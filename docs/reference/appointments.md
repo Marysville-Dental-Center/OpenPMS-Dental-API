@@ -361,9 +361,9 @@ Operation: `getAppointmentPeriod` · since 1.0 · permission: `AppointmentsModul
 | May have changed after | Which |
 |---|---|
 | `appointment.*`, `schedule.*`, `scheduleop.*` | of a day asked for |
-| `appointment.*`, `patient.*`, `procedure.*`, `claimproc.*`, `adjustment.*`, `apptfield.*`, `patfield.*`, `patplan.*`, `inssub.*`, `discountplansub.*`, `guardian.*`, `recall.*`, `refattache.*`, `disease.*`, `allergy.*`, `insverify.*`, `patrestriction.*`, `claim.created`, `claim.updated`, `claim.received`, `claim.deleted` | of a patient in `Covers` |
+| `appointment.*`, `patient.*`, `procedure.*`, `claimproc.*`, `adjustment.*`, `apptfield.*`, `patfield.*`, `patplan.*`, `inssub.*`, `discountplansub.*`, `guardian.*`, `recall.*`, `refattache.*`, `disease.*`, `allergy.*`, `insverify.*`, `patrestriction.*`, `claim.created`, `claim.updated`, `claim.received`, `claim.deleted` | of a patient in `Covers.PatNums` |
 | `labcase.*`, `laboratory.*`, `insplan.*`, `carrier.*`, `discountplan.*`, `procedurecode.*`, `provider.*`, `operatory.*`, `apptview.*`, `apptfielddef.*`, `patfielddef.*`, `clinic.*`, `employee.*`, `providercliniclink.*`, `userod.*`, `userclinic.*`, `referencedata.forksettings.changed` | any |
-| `system.screens_changed` | of a patient in `Covers` |
+| `system.screens_changed` | of a patient in `Covers.PatNums` |
 | without an event of its own | another day has begun |
 | without an event of its own | the caller's permissions or clinics changed |
 | without an event of its own | a preference changed: `AllergiesIndicateNone`, `ApptExclamationShowForUnsentIns`, `ApptModuleAdjustmentsInProd`, `ApptModuleProductionUsesOps`, `EasyNoClinics`, `InsVerifyBenefitEligibilityDays`, `InsVerifyBenefitEligibilityDaysMedicaid`, `InsVerifyExcludePatVerify`, `InsVerifyMedicaidFilingCodes`, `InsVerifyPatientEnrollmentDays`, `InsVerifyPatientEnrollmentDaysMedicaid`, `LanguageAndRegion`, `ProblemsIndicateNone`, `RecallTypeSpecialPerio`, `RecallTypeSpecialProphy` |
@@ -619,8 +619,8 @@ Operation: `getWaitingRoom` · since 1.0 · permission: `AppointmentsModule`
 | May have changed after | Which |
 |---|---|
 | `appointment.*`, `operatory.*`, `clinic.*` | any |
-| `patient.*` | of a patient in `Covers` |
-| `system.screens_changed` | of a patient in `Covers` |
+| `patient.*` | of a patient in `Covers.PatNums` |
+| `system.screens_changed` | of a patient in `Covers.PatNums` |
 | without an event of its own | another day has begun |
 | without an event of its own | the caller's permissions or clinics changed |
 | without an event of its own | a preference changed: `EasyNoClinics` |
@@ -2308,7 +2308,7 @@ The AsapComm fields to change; fields left out keep their value.
 
 ### Covers
 
-Whose data the answer shows or depends on, as the member `Covers` of a GET whose `x-changed-by` compares patients: only the server knows it. An event with one of these numbers as its `PatNum` may have changed the answer.
+Whose data the answer shows or depends on, as the member `Covers` of a GET whose `x-changed-by` compares patients: only the server knows it. An event with one of these numbers as its `PatNum` may have changed the answer. Only `getFamilyModule` has a list of the numbers as its `Covers` instead of this object; every other operation has the object.
 
 | Field | Type | Notes |
 |---|---|---|

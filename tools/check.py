@@ -60,6 +60,15 @@ def fields_of(doc, schema):
         names |= fields_of(doc, part)
     return names
 
+def member_of(doc, schema, name):
+    """The schema of a property, wherever it stands among the schemas that this one is made of; None when there is none."""
+    if "$ref" in schema:
+        schema = resolve(doc, schema["$ref"]) or {}
+    if name in (schema.get("properties") or {}):
+        found = schema["properties"][name]
+        return resolve(doc, found["$ref"]) if "$ref" in found else found
+    return next(filter(None, (member_of(doc, part, name) for part in schema.get("allOf") or [])), None)
+
 # Preferences of the practice's database that the program's own list does not have, as only a service writes them.
 WRITTEN_ELSEWHERE = {"FamilyBalancerDateLastRun", "OpenDentalServiceHeartbeat", "RecurringChargesAutomatedLastDateTime", "SignalLastClearedDate"}
 
@@ -130,6 +139,9 @@ def check_changed_by(doc, op, m, w, params, E):
         if e["By"] == "PatNum" and "Covers" not in fields and "PatNum" not in names: E(f"{w}: x-changed-by PatNum: the answer has no Covers")
         if e["By"] == "ClinicNum" and not names & {"ClinicNum", "ClinicNums"}: E(f"{w}: x-changed-by ClinicNum: the operation takes no clinic")
         if e["By"] == "Day" and not any(p.get("schema", {}).get("format") == "date" for p in params): E(f"{w}: x-changed-by Day: the operation takes no date")
+    if covers := member_of(doc, answer, "Covers"):  # published as a list in one operation, which keeps it
+        shape = "array" if op["operationId"] == "getFamilyModule" else "object"
+        if covers.get("type") != shape or shape == "object" and "PatNums" not in covers.get("properties", {}): E(f"{w}: Covers is the schema Covers of common.yaml")
     general = {by for t, by in seen if t == UNHEARD}
     if unheard and not general: E(f"{w}: x-changed-by: not everybody who may read it hears {sorted(unheard)}: add {UNHEARD}")
     if general and not unheard: E(f"{w}: x-changed-by: {UNHEARD} stands for no type here")

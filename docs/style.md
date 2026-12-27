@@ -134,7 +134,7 @@ serves the same list.
 - **Has it changed** (2026-12-27): `If-None-Match`, 304, `ETag` on every GET that answers JSON, `Server-Timing` and compression hold everywhere and are not listed at
   each operation (`common.yaml`: `IfNoneMatch`, `NotModified`, `ServerTiming`; the last never for a patient's token or without a sign-in). A file's operation says it in its own words.
 - **What makes a screen out of date** (2026-12-27): `x-changed-by` on a GET that is a screen: `Events`, a list of `{Types, By}`, and optionally `Also` and
-  `Preferences`. `Types` are event types or families (`patient.*`). `By` is `PatNum` (the answer then has a required member `Covers`, or the operation is about
+  `Preferences`. `Types` are event types or families (`patient.*`). `By` is `PatNum` (the answer then has a required member `Covers`, the schema of common.yaml; only `getFamilyModule` has a bare list, and it stays; or the operation is about
   the one patient in its parameter `PatNum`), `Day` (the operation takes a date), `ClinicNum` (it takes a clinic) or `All`. A type may stand twice with a different `By`:
   it concerns the screen when one of them fits. `Also` has `Date`, `Clock`, `Rights`, `Preferences`;
   `Preferences` then names them. **Every reader of the screen must hear of each type:** by the event itself, or, where its permission is another than the

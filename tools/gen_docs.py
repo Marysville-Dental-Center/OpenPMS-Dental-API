@@ -160,7 +160,8 @@ def op_section(doc, m, path, op, enums, page_schemas):
         lines.append("")
     if op.get("x-changed-by"):
         c, code = op["x-changed-by"], lambda names: ", ".join(f"`{n}`" for n in names)
-        by = {"PatNum": "of a patient in `Covers`" if "Covers" in answer_fields(doc, op) else "of this patient", "Day": "of a day asked for",
+        covers = "Covers" if op["operationId"] == "getFamilyModule" else "Covers.PatNums"  # tools/check.py holds each to its shape
+        by = {"PatNum": f"of a patient in `{covers}`" if "Covers" in answer_fields(doc, op) else "of this patient", "Day": "of a day asked for",
               "ClinicNum": "of a clinic asked for", "All": "any"}
         lines += ["| May have changed after | Which |", "|---|---|"]
         lines += [f"| {code(e['Types'])} | {by[e['By']]} |" for e in c["Events"]]

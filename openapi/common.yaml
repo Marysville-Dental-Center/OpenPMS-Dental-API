@@ -186,7 +186,8 @@ components:
       type: object
       description: >-
         Whose data the answer shows or depends on, as the member `Covers` of a GET whose `x-changed-by` compares patients: only the server knows it.
-        An event with one of these numbers as its `PatNum` may have changed the answer.
+        An event with one of these numbers as its `PatNum` may have changed the answer. Only `getFamilyModule` has a list of the numbers as its `Covers`
+        instead of this object; every other operation has the object.
       required: [PatNums]
       properties:
         PatNums: {type: array, items: {type: integer, format: int64}, description: 'Each patient once, in the order of their numbers.'}
