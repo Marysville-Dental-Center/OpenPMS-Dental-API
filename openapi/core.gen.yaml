@@ -8166,6 +8166,11 @@ paths:
           - apptview.*
           - apptfielddef.*
           - patfielddef.*
+          - clinic.*
+          - employee.*
+          - providercliniclink.*
+          - userod.*
+          - userclinic.*
           - referencedata.forksettings.changed
           By: All
         - Types:
@@ -8180,6 +8185,7 @@ paths:
         - ApptExclamationShowForUnsentIns
         - ApptModuleAdjustmentsInProd
         - ApptModuleProductionUsesOps
+        - EasyNoClinics
         - InsVerifyBenefitEligibilityDays
         - InsVerifyBenefitEligibilityDaysMedicaid
         - InsVerifyExcludePatVerify
@@ -8951,6 +8957,8 @@ paths:
         Events:
         - Types:
           - appointment.*
+          - operatory.*
+          - clinic.*
           By: All
         - Types:
           - patient.*
@@ -8961,6 +8969,9 @@ paths:
         Also:
         - Date
         - Rights
+        - Preferences
+        Preferences:
+        - EasyNoClinics
   /appointments/{AptNum}:
     get:
       operationId: getAppointment
