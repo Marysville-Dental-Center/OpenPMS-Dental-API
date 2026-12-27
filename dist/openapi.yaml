@@ -51481,8 +51481,8 @@ paths:
                   - B
                   - null
                   description: 'Medicare Part A or B: the plan has the practice''s filing code for it. When the practice has
-                    none it is made here, and `Setup`, which Setup, Filing Codes asks for, is not asked: `InsPlanEdit` is
-                    enough, as in the program.'
+                    none it is made here, and `Setup`, which Setup, Family / Insurance, Insurance Filing Codes asks for, is
+                    not asked: `InsPlanEdit` is enough, as in the program.'
                 EmployerNum:
                   type:
                   - integer

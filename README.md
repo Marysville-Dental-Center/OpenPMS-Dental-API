@@ -23,12 +23,12 @@ each is off until the practice turns it on.
 
 **Version 1.0, first complete draft** (2026-11-28). The design was accepted on 2026-11-28
 ([proposal](docs/proposal.md), [decisions](docs/decisions.md)); the files validate as OpenAPI 3.1. It has grown
-since by additions only; the counts below are as of 2026-12-25.
+since by additions only; the counts below are as of 2026-12-27.
 
 | | |
 |---|---|
 | Paths / operations | 1,709 / 2,590 |
-| Schemas | 2,729 |
+| Schemas | 2,730 |
 | Event types | 991 |
 | Open PMS - Dental tables | 464: 349 served by PMS core, 113 left out with a reason, 2 not yet decided ([coverage](docs/coverage.md)) |
 
