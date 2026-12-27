@@ -1657,7 +1657,7 @@ domains:
             List and the Statement window do). `DocNum` may only be set to 0 (a document is attached by
             `createStatementDocument`, removed by `deleteStatementDocument`). An invoice's `InsEst` stays its adjustment
             total. Marking a sent statement not sent keeps its document; the Open PMS program deletes it first with
-            `deleteStatementDocument` when the user may. Emits `statement.updated`.
+            `deleteStatementDocument`. Emits `statement.updated`.
           delete: >-
             Detaches the procedures, adjustments and payment plan charges it listed, and its links. Refused with 409
             while a document is attached; delete the document first, or use `deleteStatements`, which the Open PMS
@@ -1790,10 +1790,10 @@ domains:
             summary: Delete a statement's document.
             description: >-
               As the Open PMS program's Statement window does when a sent statement is marked not sent to be changed: the
-              document (the row and the file) is deleted and the statement's `DocNum` becomes 0. Needs `ImageDelete` for
-              the statement's `DateSent` as well (403 otherwise). Refused with 409 `no_document` when it has none, and with
-              409 `file_in_use` when the file cannot be deleted. Emits `statement.updated` and `document.deleted`.
-            permission: [ImageDelete]
+              document (the row and the file) is deleted and the statement's `DocNum` becomes 0. Refused with 409
+              `no_document` when it has none, with 409 `on_a_sheet` when a sheet shows it, and with 409 `file_in_use` when
+              the file cannot be deleted. Emits `statement.updated` and `document.deleted`.
+            permission: [AccountModule, Billing]
             response: self
             response_description: The statement, without its document.
         schemas:

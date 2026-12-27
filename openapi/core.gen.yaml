@@ -92007,8 +92007,7 @@ paths:
         of `createStatement`, `IsInvoiceCopy`, and `IsSent` with `DateSent` (marked sent or not sent, as the Billing List
         and the Statement window do). `DocNum` may only be set to 0 (a document is attached by `createStatementDocument`,
         removed by `deleteStatementDocument`). An invoice''s `InsEst` stays its adjustment total. Marking a sent statement
-        not sent keeps its document; the Open PMS program deletes it first with `deleteStatementDocument` when the user may.
-        Emits `statement.updated`.'
+        not sent keeps its document; the Open PMS program deletes it first with `deleteStatementDocument`. Emits `statement.updated`.'
     delete:
       operationId: deleteStatement
       summary: Delete a statement.
@@ -92053,11 +92052,12 @@ paths:
       - Account
       x-since: '1.0'
       x-permission:
-      - ImageDelete
+      - AccountModule
+      - Billing
       description: 'As the Open PMS program''s Statement window does when a sent statement is marked not sent to be changed:
-        the document (the row and the file) is deleted and the statement''s `DocNum` becomes 0. Needs `ImageDelete` for the
-        statement''s `DateSent` as well (403 otherwise). Refused with 409 `no_document` when it has none, and with 409 `file_in_use`
-        when the file cannot be deleted. Emits `statement.updated` and `document.deleted`.'
+        the document (the row and the file) is deleted and the statement''s `DocNum` becomes 0. Refused with 409 `no_document`
+        when it has none, with 409 `on_a_sheet` when a sheet shows it, and with 409 `file_in_use` when the file cannot be
+        deleted. Emits `statement.updated` and `document.deleted`.'
       parameters:
       - name: StatementNum
         in: path

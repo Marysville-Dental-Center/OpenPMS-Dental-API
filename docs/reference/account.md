@@ -2585,7 +2585,7 @@ Operation: `getStatement` · since 1.0 · permission: `AccountModule`
 
 **Update a statement: only the fields sent change.**
 
-Only the fields sent change: the mode, the notes, the e-mail subject and body, the date range, the options of `createStatement`, `IsInvoiceCopy`, and `IsSent` with `DateSent` (marked sent or not sent, as the Billing List and the Statement window do). `DocNum` may only be set to 0 (a document is attached by `createStatementDocument`, removed by `deleteStatementDocument`). An invoice's `InsEst` stays its adjustment total. Marking a sent statement not sent keeps its document; the Open PMS program deletes it first with `deleteStatementDocument` when the user may. Emits `statement.updated`.
+Only the fields sent change: the mode, the notes, the e-mail subject and body, the date range, the options of `createStatement`, `IsInvoiceCopy`, and `IsSent` with `DateSent` (marked sent or not sent, as the Billing List and the Statement window do). `DocNum` may only be set to 0 (a document is attached by `createStatementDocument`, removed by `deleteStatementDocument`). An invoice's `InsEst` stays its adjustment total. Marking a sent statement not sent keeps its document; the Open PMS program deletes it first with `deleteStatementDocument`. Emits `statement.updated`.
 
 Operation: `updateStatement` · since 1.0 · permission: `AccountModule` or `Billing`
 
@@ -2634,9 +2634,9 @@ Operation: `deleteStatement` · since 1.0 · permission: `AccountModule` or `Bil
 
 **Delete a statement's document.**
 
-As the Open PMS program's Statement window does when a sent statement is marked not sent to be changed: the document (the row and the file) is deleted and the statement's `DocNum` becomes 0. Needs `ImageDelete` for the statement's `DateSent` as well (403 otherwise). Refused with 409 `no_document` when it has none, and with 409 `file_in_use` when the file cannot be deleted. Emits `statement.updated` and `document.deleted`.
+As the Open PMS program's Statement window does when a sent statement is marked not sent to be changed: the document (the row and the file) is deleted and the statement's `DocNum` becomes 0. Refused with 409 `no_document` when it has none, with 409 `on_a_sheet` when a sheet shows it, and with 409 `file_in_use` when the file cannot be deleted. Emits `statement.updated` and `document.deleted`.
 
-Operation: `deleteStatementDocument` · since 1.0 · permission: `ImageDelete`
+Operation: `deleteStatementDocument` · since 1.0 · permission: `AccountModule` or `Billing`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
