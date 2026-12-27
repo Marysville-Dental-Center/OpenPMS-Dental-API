@@ -8576,7 +8576,8 @@ paths:
         visit's procedures pay it when the practice says so, and what is left of each goes back to unearned income. The adjustment
         and the commlog entry of a broken appointment are their own operations. `409` `broken_type_required` when the practice
         charts both kinds and `BreakType` is not sent, `not_set_up` when it makes adjustments for broken appointments and
-        has chosen no adjustment type.
+        has chosen no adjustment type, `patient_missing` when a broken procedure is charted for a patient who does not exist
+        any more.
       x-billing-write: true
       x-billing-write-when: when the practice charts a broken-appointment procedure
       parameters:
@@ -8763,13 +8764,14 @@ paths:
         payment plan charges and orthodontic case, and the labs of each (Canada) with it. After them: the default notes in
         the visit''s group note, the sales tax, the recalls, and, wherever it is done, the family''s aging and the billing
         list are brought up to date. A patient note only becomes `PtNoteCompleted`. A complete appointment is completed again
-        when procedures were added to it. Everything is checked before the first write: `AppointmentEdit`; the status (409
-        `appointment_status` for `Planned` and `UnschedList`); a date after today (`future_appointment`, `future_date`, by
-        the practice''s settings); codes in a hidden category (`hidden_code`); no procedures (`no_procedures`); `ProcComplCreate`
-        on the appointment''s date; providers past their term (`provider_term`). Procedures already complete under another
-        provider are left alone, with the reason in `Warnings`, or, when they may change, asked about: `409` `question` `completed_provider`,
-        answered by `ChangeCompletedProviders`. If a completion broke off, the same request finishes it: `If-Match` is not
-        looked at while a complete appointment has unfinished procedures.'
+        when procedures were added to it. Everything is checked before the first write: `AppointmentEdit`; the patient (409
+        `patient_missing` when it has procedures and the patient does not exist any more); the status (409 `appointment_status`
+        for `Planned` and `UnschedList`); a date after today (`future_appointment`, `future_date`, by the practice''s settings);
+        codes in a hidden category (`hidden_code`); no procedures (`no_procedures`); `ProcComplCreate` on the appointment''s
+        date; providers past their term (`provider_term`). Procedures already complete under another provider are left alone,
+        with the reason in `Warnings`, or, when they may change, asked about: `409` `question` `completed_provider`, answered
+        by `ChangeCompletedProviders`. If a completion broke off, the same request finishes it: `If-Match` is not looked at
+        while a complete appointment has unfinished procedures.'
       x-billing-write: true
       parameters:
       - name: AptNum
@@ -8944,19 +8946,20 @@ paths:
         patient''s, and `IsHygiene` follows the operatory and the providers. The attached procedures that are not complete
         take the appointment''s provider, clinic and date; an appointment that becomes scheduled has the amounts per visit
         planned on it. Everything is checked before the first write: a complete appointment needs `AppointmentCompleteEdit`
-        too, and stays on its day (`409` `completed_other_day`); it starts and ends on one day (`422` `two_days`); `409` `patient_restricted`,
-        `provider_term`, `double_booking` (the appointment rules, for the provider it gets, against that provider''s whole
-        day), `slot_taken` (unless the practice allows overlaps), `blockout` and `specialty_conflict` (when the practice blocks
-        it). When the practice wants an appointment moved to another day broken first, `409` `broken_required` asks for `Broken`.
-        Questions, one at a time, answered in `Answers`: `frequency`, `specialty`, and, which only choose, `prospective` and
-        `not_prospective` (the patient''s status follows the operatory), `reset_confirmation` and `provider_fee`. A No to
-        `frequency` or `specialty` moves nothing (`409` `cancelled`). With `FitPlace` it is an appointment of the unscheduled
-        list (`409` `appointment_status`) put where the schedule was double clicked: whatever is there does not refuse it,
-        and only `prospective` and `not_prospective` are asked. Once there it is made shorter to fit, or goes back to the
-        unscheduled list when its start is taken or on a blockout it may not sit on (`Placement`, `PlacementReason`); its
-        procedures stay as its window saved them, and a provider left out is the place''s. `AppointmentCreate` is enough with
-        `FitPlace`, and for an appointment of the unscheduled list from the pinboard, with or without a date. Any other move
-        needs `AppointmentMove`, a broken appointment''s from the pinboard too.'
+        too, and stays on its day (`409` `completed_other_day`); it starts and ends on one day (`422` `two_days`); `409` `patient_missing`
+        (the patient does not exist any more, as an old database may have it), `patient_restricted`, `provider_term`, `double_booking`
+        (the appointment rules, for the provider it gets, against that provider''s whole day), `slot_taken` (unless the practice
+        allows overlaps), `blockout` and `specialty_conflict` (when the practice blocks it). When the practice wants an appointment
+        moved to another day broken first, `409` `broken_required` asks for `Broken`. Questions, one at a time, answered in
+        `Answers`: `frequency`, `specialty`, and, which only choose, `prospective` and `not_prospective` (the patient''s status
+        follows the operatory), `reset_confirmation` and `provider_fee`. A No to `frequency` or `specialty` moves nothing
+        (`409` `cancelled`). With `FitPlace` it is an appointment of the unscheduled list (`409` `appointment_status`) put
+        where the schedule was double clicked: whatever is there does not refuse it, and only `prospective` and `not_prospective`
+        are asked. Once there it is made shorter to fit, or goes back to the unscheduled list when its start is taken or on
+        a blockout it may not sit on (`Placement`, `PlacementReason`); its procedures stay as its window saved them, and a
+        provider left out is the place''s. `AppointmentCreate` is enough with `FitPlace`, and for an appointment of the unscheduled
+        list from the pinboard, with or without a date. Any other move needs `AppointmentMove`, a broken appointment''s from
+        the pinboard too.'
       x-billing-write: true
       x-billing-write-when: when it is broken first and a procedure is charted for it
       parameters:
@@ -9177,7 +9180,8 @@ paths:
         not on another appointment, are attached to the new one; the procedures left out are in `ProcNumsElsewhere`: with
         any, the appointment is not entered as made until its window is saved (`saveAppointmentEdit`), and `cancelNewAppointment`
         takes it back. The amounts per visit are planned on it as when an appointment is completed. The checks, the questions
-        and the answers are `moveAppointment`''s, but for the confirmation status, which is copied unless `Confirmed` is sent.'
+        and the answers are `moveAppointment`''s (`409` `patient_missing` too), but for the confirmation status, which is
+        copied unless `Confirmed` is sent.'
       parameters:
       - name: AptNum
         in: path
@@ -70341,7 +70345,8 @@ paths:
         \ aging. This is a ledger save: `Idempotency-Key` is required.\n*A stop* leaves an open plan with closing charges,\
         \ and perhaps with prepayments moved already. The same request sent again finishes it from there; no closing charge\
         \ and no transfer is made twice. Until then\nnothing is charged on a dynamic plan, as `listLedgerSaves` says. A plan\
-        \ that is closed already is answered as it stands.\n"
+        \ that is closed already is answered as it stands.\n`409` `patient_missing`, and nothing is written: the patient of\
+        \ a plan that is not dynamic does not exist any more, as an old database may have it.\n"
       x-billing-write: true
       parameters:
       - name: PayPlanNum
@@ -74779,8 +74784,8 @@ paths:
         stops all. A procedure on an appointment takes its date, clinic and place, another one `ProcDate`. A completed procedure
         that becomes existing work loses its adjustments: `409` `question` `adjustments_deleted`, answered in `Answers`. Setting
         complete needs the practice''s setting to allow it from the chart, and `ProcComplCreate` within its date limit. A
-        code of a hidden category is refused for `C` only (`409` `hidden_code`). Labs (Canada) and their procedure change
-        together, as in `saveProcedure`.'
+        code of a hidden category is refused for `C` only (`409` `hidden_code`), and every status when the patient does not
+        exist any more (`409` `patient_missing`). Labs (Canada) and their procedure change together, as in `saveProcedure`.'
       x-billing-write: true
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
@@ -74925,7 +74930,8 @@ paths:
       - TPModule
       description: 'As the Treatment Plan module''s Discount: `Percent` of each fee; 0 clears it. Needs `AdjustmentCreate`
         today, and the practice''s treatment plan discount type open to the user. Procedures of an ortho case are skipped,
-        with their number in `Warnings`. `409` `question` `discount_exists` when one has a discount already.'
+        with their number in `Warnings`. `409` `question` `discount_exists` when one has a discount already, `409` `patient_missing`
+        when the patient does not exist any more.'
       x-billing-write: true
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
@@ -74984,13 +74990,14 @@ paths:
       x-permission: []
       description: 'As the Edit All Procedures window: the claim procedures follow, the estimates are computed again where
         the date changed, and the changes are entered in the security log. The attached payment splits and adjustments keep
-        their provider. Questions, answered in `Answers`: `appointment_date` when a date is not its appointment''s, and `provider_fee`.
-        Fees of planned procedures change only with `ProcTPEditFee`; without it they are left and `Warnings` says so. The
-        claim procedures of a claim keep their date. `Source` `EditClaim` is Edit Claim''s save, for procedures on a claim
-        (409 `not_on_claim`): `PlaceService`, and the prosthesis (`Prosthesis`, `DateOriginalProsth`) with a line for each
-        procedure. It needs what changing the claim needs: nothing for one not sent yet, `ClaimSentEdit` or `PreAuthSentEdit`
-        at the day it was sent for another. It takes no other field; without it, those fields are refused, and one of `ChartModule`,
-        `TPModule`, `AppointmentsModule` and `AccountModule` is needed.'
+        their provider. `409` `patient_missing` when the patient does not exist any more. Questions, answered in `Answers`:
+        `appointment_date` when a date is not its appointment''s, and `provider_fee`. Fees of planned procedures change only
+        with `ProcTPEditFee`; without it they are left and `Warnings` says so. The claim procedures of a claim keep their
+        date. `Source` `EditClaim` is Edit Claim''s save, for procedures on a claim (409 `not_on_claim`): `PlaceService`,
+        and the prosthesis (`Prosthesis`, `DateOriginalProsth`) with a line for each procedure. It needs what changing the
+        claim needs: nothing for one not sent yet, `ClaimSentEdit` or `PreAuthSentEdit` at the day it was sent for another.
+        It takes no other field; without it, those fields are refused, and one of `ChartModule`, `TPModule`, `AppointmentsModule`
+        and `AccountModule` is needed.'
       x-billing-write: true
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
@@ -75764,7 +75771,7 @@ paths:
       - TPModule
       description: 'As the Treatment Plan module''s Update Fees: the fee, the estimates and the discount plan''s amount of
         every planned procedure of the patient, on active and inactive plans. `TreatPlanNum` is the plan it is asked from;
-        a saved one is refused (409 `saved_plan`).'
+        a saved one is refused (409 `saved_plan`), and so is a patient who does not exist any more (409 `patient_missing`).'
       x-billing-write: true
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
@@ -75872,6 +75879,8 @@ paths:
           $ref: common.yaml#/components/responses/Forbidden
         '404':
           $ref: common.yaml#/components/responses/NotFound
+        '409':
+          $ref: common.yaml#/components/responses/Conflict
         '412':
           $ref: common.yaml#/components/responses/PreconditionFailed
         '422':
@@ -75882,7 +75891,8 @@ paths:
         back, and its `Priority`, are sent by themselves and are not a billing write. Any other field is saved as `saveProcedure`
         saves it, with its checks and permissions; what that would ask is answered `409` `question` here too, and the change
         is then made with `saveProcedure` and the answer. To complete a procedure use `Complete`; setting `ProcStatus` to
-        `C` here does the same. An appointment whose description the change alters gets a row in its history.
+        `C` here does the same. An appointment whose description the change alters gets a row in its history. `409` `patient_missing`
+        when the procedure's patient does not exist any more, as an old database may have it; nothing is written.
       x-billing-write: true
       x-billing-write-when: when the procedure is completed, or the change completes it or reopens it
     delete:
@@ -76702,9 +76712,9 @@ paths:
         adjustment type; the code, date, provider, fee or status of one on a sent claim `ClaimSentEdit` or `PreAuthSentEdit`.
         Another person signs with `Openpms-Signer` (Change User): the note is theirs and signed as theirs, and a signer who
         enters orders in the computer marks the procedure (`IsCpoe`). `IsLocked` locks it with the save (Lock); with a signature
-        a device encrypts by itself, the lock goes with `signProcedureNotes` instead. The procedure''s labs (Canada) follow
-        its status, and as it is completed its date, clinic, place, site and appointment; a lab saved by itself gives its
-        procedure, and the other lab, its status.'
+        a device encrypts by itself, the lock goes with `signProcedureNotes` instead. `409` `patient_missing` when the procedure''s
+        patient does not exist any more. The procedure''s labs (Canada) follow its status, and as it is completed its date,
+        clinic, place, site and appointment; a lab saved by itself gives its procedure, and the other lab, its status.'
       x-billing-write: true
       x-signer: 1
       parameters:
@@ -92304,9 +92314,9 @@ paths:
         in the statement''s total (with `BalancesDontSubtractIns` on, `BalTotal` above 0; off, `BalTotal` less `InsEst` 0
         or more). A limited custom statement also ages the families of its patients who are not billed with the super family.
         Refused with 409 `has_document` when it has one (`deleteStatementDocument` first), 422 `layout_unusable` when its
-        sheet layout cannot be drawn, 503 `images_unavailable` when the images folder cannot be written, and 503 `aging_unavailable`
-        when the balances cannot be stored: no statement is made then, and the same request may be sent again. Emits `statement.updated`
-        and `document.created`.'
+        sheet layout cannot be drawn, 422 `patient_missing` when its patient does not exist any more, 503 `images_unavailable`
+        when the images folder cannot be written, and 503 `aging_unavailable` when the balances cannot be stored: no statement
+        is made then, and the same request may be sent again. Emits `statement.updated` and `document.created`.'
       parameters:
       - name: StatementNum
         in: path

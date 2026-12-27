@@ -3524,7 +3524,8 @@ paths:
         program's Statement window's Preview and Print, and the Account module's printed statements and receipts.
         `IncludePatientLastName` and `ExcludeTransfers` are the Statement window's two boxes. A statement drawn now shows
         the aging of today, worked out for the drawing and not stored; a filed document stays as it was drawn. 422
-        `layout_unusable` when its sheet layout cannot be drawn. Nothing is written.
+        `layout_unusable` when its sheet layout cannot be drawn, 422 `patient_missing` when it is to be drawn and its
+        patient does not exist any more. Nothing is written.
       tags: [Workflow statements]
       x-since: "1.0"
       x-permission: [AccountModule, Billing]

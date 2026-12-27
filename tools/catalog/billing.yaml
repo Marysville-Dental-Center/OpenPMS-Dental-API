@@ -1016,6 +1016,7 @@ domains:
               the closing charges; the charges that go or get today's date; for a dynamic plan the transfers (payments of 0 with their splits) and the links; the plan, closed; the security log; then the aging. This is a ledger save: `Idempotency-Key` is required.
               *A stop* leaves an open plan with closing charges, and perhaps with prepayments moved already. The same request sent again finishes it from there; no closing charge and no transfer is made twice. Until then
               nothing is charged on a dynamic plan, as `listLedgerSaves` says. A plan that is closed already is answered as it stands.
+              `409` `patient_missing`, and nothing is written: the patient of a plan that is not dynamic does not exist any more, as an old database may have it.
             permission: [PayPlanEdit]
             billing_write: true
             if_match: optional
@@ -1782,7 +1783,7 @@ domains:
               `InsEst` 0 or more). A limited custom statement also ages the families of its patients who are not billed
               with the super family. Refused
               with 409 `has_document` when it has one (`deleteStatementDocument` first), 422 `layout_unusable` when its
-              sheet layout cannot be drawn, 503 `images_unavailable` when the images folder cannot be written, and 503
+              sheet layout cannot be drawn, 422 `patient_missing` when its patient does not exist any more, 503 `images_unavailable` when the images folder cannot be written, and 503
               `aging_unavailable` when the balances cannot be stored: no statement is made then, and the same request may
               be sent again. Emits
               `statement.updated` and `document.created`.

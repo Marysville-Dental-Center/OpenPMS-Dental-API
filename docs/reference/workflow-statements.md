@@ -99,7 +99,7 @@ Operation: `getStatementRunFile` · since 1.0 · permission: `Billing`
 
 **Fetch a statement's PDF, to view or print.**
 
-The statement's document when it has one and `Fresh` is false; otherwise the statement drawn now from the practice's layout as "Statement documents" in `listWorkflowJobTypes` says, without filing anything: the Open PMS program's Statement window's Preview and Print, and the Account module's printed statements and receipts. `IncludePatientLastName` and `ExcludeTransfers` are the Statement window's two boxes. A statement drawn now shows the aging of today, worked out for the drawing and not stored; a filed document stays as it was drawn. 422 `layout_unusable` when its sheet layout cannot be drawn. Nothing is written.
+The statement's document when it has one and `Fresh` is false; otherwise the statement drawn now from the practice's layout as "Statement documents" in `listWorkflowJobTypes` says, without filing anything: the Open PMS program's Statement window's Preview and Print, and the Account module's printed statements and receipts. `IncludePatientLastName` and `ExcludeTransfers` are the Statement window's two boxes. A statement drawn now shows the aging of today, worked out for the drawing and not stored; a filed document stays as it was drawn. 422 `layout_unusable` when its sheet layout cannot be drawn, 422 `patient_missing` when it is to be drawn and its patient does not exist any more. Nothing is written.
 
 Operation: `getStatementPdf` · since 1.0 · permission: `AccountModule` or `Billing`
 
