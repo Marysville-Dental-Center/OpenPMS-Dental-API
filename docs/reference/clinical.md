@@ -1679,7 +1679,7 @@ Operation: `listRxPats` · since 1.0 · permission: `ChartModule`
 
 **Create a prescription.**
 
-`RxDefNum` fills the drug, directions, quantity, refills, controlled flag and patient instructions from a prescription template; values given override it. `RxDate` defaults to today (null is refused, 400) and `ClinicNum` to the patient's. From a template, a matching entry is added to the patient's medications, ordered by the prescriber when the user is a provider; a blank prescription adds none. 422 `provider_term` when the provider's term date is past. Its pharmacy is linked to the clinic when it was not. When the medication can't be written, neither is the prescription, and the same request can be sent again. Enters the security log.
+`RxDefNum` fills the drug, directions, quantity, refills, controlled flag and patient instructions from a prescription template; values given override it. `RxDate` defaults to today (null is refused, 400) and `ClinicNum` to the patient's. From a template, a matching entry is added to the patient's medications, ordered by the prescriber when the user is a provider; a blank prescription adds none. 409 `taken_back` when that entry could not be written: the prescription was not saved and can be sent again. 422 `provider_term` when the provider's term date is past. Its pharmacy is linked to the clinic when it was not. When the medication can't be written, neither is the prescription, and the same request can be sent again. Enters the security log.
 
 Operation: `createRxPat` · since 1.0 · permission: `RxCreate`
 
