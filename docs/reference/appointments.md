@@ -335,7 +335,7 @@ Request body (`application/json`): object
 
 As `getAppointmentEdit`, for an appointment of the patient that is not stored yet, by the same rules. What hangs on a stored appointment is left out: `Appointment`, `ApptInsPlan1`, `ApptInsPlan2`, `PatientPortion` (each procedure has its own), `LabCases`, `Requirements` and e-mails; `ApptFields` has the fields without a value. The new appointment's own values are the client's.
 
-Operation: `getNewAppointmentEdit` · since 1.0 · permission: `AppointmentsModule` or `ChartModule` or `TPModule`
+Operation: `getNewAppointmentEdit` · since 1.0 · permission: `AppointmentsModule` or `FamilyModule` or `AccountModule` or `TPModule` or `ChartModule` or `ImagingModule` or `ManageModule`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -945,7 +945,7 @@ What the program's Edit Appointment window shows, in one answer: the appointment
 
 It changes nothing, and is no opening of the patient's record. A coverage whose subscription or plan is gone is left out; `HasInvalidPatPlans` says so and `InvalidPatPlans` names it. `repairInsSubPlan` repairs one whose plan is gone. An appointment of another clinic, or of a deleted patient, is answered like any other.
 
-Operation: `getAppointmentEdit` · since 1.0 · permission: `AppointmentsModule` or `ChartModule` or `TPModule`
+Operation: `getAppointmentEdit` · since 1.0 · permission: `AppointmentsModule` or `FamilyModule` or `AccountModule` or `TPModule` or `ChartModule` or `ImagingModule` or `ManageModule`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|

@@ -256,7 +256,7 @@ domains:
 
               It changes nothing, and is no opening of the patient's record. A coverage whose subscription or plan is gone is left out; `HasInvalidPatPlans` says so and
               `InvalidPatPlans` names it. `repairInsSubPlan` repairs one whose plan is gone. An appointment of another clinic, or of a deleted patient, is answered like any other.
-            permission: [AppointmentsModule, ChartModule, TPModule]
+            permission: [AppointmentsModule, FamilyModule, AccountModule, TPModule, ChartModule, ImagingModule, ManageModule]
             query:
               - name: Parts
                 description: What the answer has of the parts that a window may hide. Left out, all but `Requirements`, which only a dental school has.
@@ -284,7 +284,7 @@ domains:
               As `getAppointmentEdit`, for an appointment of the patient that is not stored yet, by the same rules. What hangs on a stored appointment is left out: `Appointment`,
               `ApptInsPlan1`, `ApptInsPlan2`, `PatientPortion` (each procedure has its own), `LabCases`, `Requirements` and e-mails; `ApptFields` has the fields without a value. The
               new appointment's own values are the client's.
-            permission: [AppointmentsModule, ChartModule, TPModule]
+            permission: [AppointmentsModule, FamilyModule, AccountModule, TPModule, ChartModule, ImagingModule, ManageModule]
             query:
               - {name: PatNum, description: The patient., required: true, schema: {type: integer, format: int64, minimum: 1}}
               - {name: AptStatus, description: 'What it is to be. For a scheduled, complete or broken one, `Procedures` also has the completed ones of `AptDate` that are on no appointment.', required: true, schema: {$ref: '#/components/schemas/ApptStatus'}}
