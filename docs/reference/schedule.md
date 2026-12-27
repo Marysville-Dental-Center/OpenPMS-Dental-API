@@ -1089,21 +1089,51 @@ Request body (`application/json`): [RecallCreate](#recallcreate)
 
 **Get the recall list, the patients due or overdue to be contacted.**
 
-The recall list as staff work it: active patients whose enabled, unscheduled recalls fall due in the date range (by default the practice's days-past and days-future preferences), with what is needed to contact them and how often they have been reminded. Recall types appended to other appointments are left out. Sorted by due date.
+The recall list as staff work it: the patients (`PatStatus` Patient) whose recalls fall due in the date range, with what is needed to contact them and how often they have been reminded. A row for each recall, also with `GroupByFamily`. Facts, not words: which number or address is shown is the client's to choose; a name that stands in a list of `getReferenceData` is its number here.
+
+**Left out:** a recall that is disabled (`IsDisabled`), or until a later date (`DisableUntilDate`), or while the family owes more than `DisableUntilBalance`: `BalTotal`, less `InsEst` unless the preference `BalancesDontSubtractIns` is on. Without `IncludeScheduled`, one with a date scheduled (`DateScheduled`); while the preference `RecallExcludeIfAnyFutureAppt` is on, instead every recall of a patient with any scheduled appointment from today on. Of the recall types, those that the preference `RecallTypesShowingInList` does not name (blank: none is left out).
+
+**Reminders** are the entries of the communication log with the type for recalls, after the recall's `DatePrevious`; `NumReminders` counts the days on which there was one. Without `IncludeReminded`, a recall is left out for `RecallShowIfDaysFirstReminder` days after the first and for `RecallShowIfDaysSecondReminder` days after a later one (-1: for good), and once it has more than `RecallMaxNumberReminders` (-1: no such limit).
+
+**`Priority=ASAP`** is the ASAP list's page of recalls: only recalls with this priority and no date scheduled, of every type, whatever the preferences for reminders, types and future appointments say.
+
+**The order** is fixed, so that no row is lost or stands twice between two pages. `DueDate`: by due date, then last name. `Name`: by last name, first name. `BillingType`: by its name, then due date, then last name. With `GroupByFamily` the family's latest due date (`FamilyDateDue`) and the guarantor's name take the place of the row's own. Then by guarantor, due date and `RecallNum`. `Count` is the number of rows on all pages.
+
+**Clinics:** `ClinicNum` is the patient's. Left out, all; a user who is limited to clinics gets the patients of theirs, whatever is asked.
+
+Nothing here is an opening of a patient's record.
 
 Operation: `listRecallList` · since 1.0 · permission: `AppointmentsModule`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `DateStart` | query | string (date) | The first due date. |
-| `DateEnd` | query | string (date) | The last due date. |
+| `DateStart` | query | string (date) | The first due date. Left out, today less the days of the preference `RecallDaysPast`; from the beginning when that is -1. `0001-01-01` is from the beginning, with the recalls that have no due date. |
+| `DateEnd` | query | string (date) | The last due date, included. Left out, today and the days of the preference `RecallDaysFuture`; without an end when that is -1. `9999-12-31` is without an end. |
 | `ProvNum` | query | integer (int64) | Only patients with this primary or secondary provider. |
 | `ClinicNum` | query | integer (int64) | Only patients of this clinic (0 for none). |
 | `SiteNum` | query | integer (int64) | Only patients of this site. |
-| `RecallTypeNums` | query | array of integer (int64) | Only these recall types (default the types the practice shows in the list). |
-| `IncludeReminded` | query | boolean | Also list recalls whose patient was reminded recently. |
+| `RecallTypeNums` | query | array of integer (int64) | Only these recall types, of those that the practice shows in the list. |
+| `Priority` | query | [RecallPriority](enums.md#recallpriority) | Only recalls with this priority. `ASAP` has rules of its own, see above. |
+| `NumReminders` | query | integer | Only recalls with this many reminders; 6 for six and more. |
+| `CodeFrom` | query | string, at most 15 characters | Only recall types with a trigger (`recalltriggers`) whose procedure code is not before this one. Codes are compared as text. |
+| `CodeTo` | query | string, at most 15 characters | The last such code, included. Left out, the one of `CodeFrom` alone; refused without it. |
+| `IncludeReminded` | query | boolean | Also list recalls whose patient was reminded recently, or often enough. |
 | `IncludeScheduled` | query | boolean | Also list recalls that already have an appointment. |
-| `GroupByFamily` | query | boolean | One row per family, on the guarantor. |
+| `ConflictingTypesOnly` | query | boolean | Only the Prophy, Child Prophy and Perio recalls (preferences `RecallTypeSpecialProphy`, `RecallTypeSpecialChildProphy`, `RecallTypeSpecialPerio`) of patients who are scheduled for the other kind: they have a Prophy recall and every procedure of the Perio type is on their scheduled appointments from now on, treatment planned, or they have none and every one of the Prophy type is, for a child of the Child Prophy type. |
+| `GroupByFamily` | query | boolean | The rows of a family together. Each recall keeps its own row. |
+| `Order` | query | one of `DueDate`, `Name`, `BillingType` | How the rows are ordered. |
+| `RecallNums` | query | array of integer (int64) | Exactly these recalls, whatever else is asked but the clinics, as for the letters to the rows chosen. One that is gone is left out. |
+| `Parts` | query | array of one of `Addresses` | `Addresses`: each row with the patient's and the guarantor's address, for postcards and labels. Left out, without. |
+| `Offset` | query | integer | Number of rows to skip. |
+| `Limit` | query | integer | Maximum number of rows to return. |
+
+| May have changed after | Which |
+|---|---|
+| `recall.*`, `recalltype.*`, `recalltrigger.*`, `commlog.*`, `appointment.*`, `procedure.*`, `procedurecode.*`, `patient.created`, `patient.updated`, `patient.deleted`, `patient.family_changed`, `patient.balances_updated`, `definition.*`, `clinic.*` | any |
+| `patplan.*`, `inssub.*`, `insplan.*`, `carrier.*`, `system.screens_changed` | of a patient in `Covers.PatNums` |
+| without an event of its own | another day has begun |
+| without an event of its own | the caller's permissions or clinics changed |
+| without an event of its own | a preference changed: `BalancesDontSubtractIns`, `EasyNoClinics`, `PatientDOBMasked`, `RecallAgeAdult`, `RecallDaysFuture`, `RecallDaysPast`, `RecallExcludeIfAnyFutureAppt`, `RecallMaxNumberReminders`, `RecallShowIfDaysFirstReminder`, `RecallShowIfDaysSecondReminder`, `RecallTypeSpecialChildProphy`, `RecallTypeSpecialPerio`, `RecallTypeSpecialProphy`, `RecallTypesShowingInList` |
 
 | Response | Meaning |
 |---|---|
@@ -1298,7 +1328,7 @@ Operation: `getRecall` · since 1.0 · permission: `AppointmentsModule` or `Fami
 
 Only the fields sent change. A new `RecallInterval` moves `DateDueCalc` on from `DatePrevious`, and `DateDue` with it when it was the calculated date and is not sent. Entered in the security log when anything changed; emits `recall.updated`.
 
-Operation: `updateRecall` · since 1.0 · permission: `AppointmentsModule` or `FamilyModule` · can answer with `getFamilyModule` (`Openpms-Screen`)
+Operation: `updateRecall` · since 1.0 · permission: `AppointmentsModule` or `FamilyModule` · can answer with `getFamilyModule` or `listRecallList` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -1351,7 +1381,7 @@ Operation: `deleteRecall` · since 1.0 · permission: `AppointmentsModule` or `F
 
 Sets `RecallStatus` (a definition in RecallUnschedStatus, or null for none) and, when `CommlogMode` is sent, adds a recall commlog for the patient with `CommlogNote`. Emits `recall.updated`, and `commlog.created` for the commlog. The practice's contact statuses combine as the Open PMS program's recall list combines them (`Recalls.UpdateStatus`; the preferences `RecallStatusEmailed`, `RecallStatusTexted` and `RecallStatusEmailedTexted`): the e-mailed status sent for a recall that is texted, or the texted status for one that is e-mailed, sets the e-mailed-and-texted status; a recall that is e-mailed and texted keeps it when one of those three, or none, is sent; an e-mailed recall keeps its status when none is sent (a text that failed after the e-mail went). A status the recall already has changes nothing and emits nothing. Not entered in the security log, as in the program.
 
-Operation: `setRecallStatus` · since 1.0 · permission: `AppointmentsModule` or `FamilyModule` · can answer with `getFamilyModule` (`Openpms-Screen`)
+Operation: `setRecallStatus` · since 1.0 · permission: `AppointmentsModule` or `FamilyModule` · can answer with `getFamilyModule` or `listRecallList` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -3055,7 +3085,17 @@ Fields for a new Recall.
 |---|---|---|
 | `Items` | array of [RecallListRow](#recalllistrow) | **required** |
 | `Next` | [NextLink](#nextlink) | **required** |
+| `Count` | integer | **required** · How many rows all pages have. |
+| `Covers` | [Covers](#covers) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
+
+### Covers
+
+Whose data the answer shows or depends on, as the member `Covers` of a GET whose `x-changed-by` compares patients: only the server knows it. An event with one of these numbers as its `PatNum` may have changed the answer. Only `getFamilyModule` has a list of the numbers as its `Covers` instead of this object; every other operation has the object.
+
+| Field | Type | Notes |
+|---|---|---|
+| `PatNums` | array of integer (int64) | **required** · Each patient once, in the order of their numbers. |
 
 ### RecallListRow
 
@@ -3069,8 +3109,18 @@ A row of the recall list.
 | `LName` | string |  |
 | `FName` | string |  |
 | `Preferred` | string |  |
-| `Birthdate` | string (date), or null |  |
+| `MiddleI` | string |  |
+| `Language` | string |  |
+| `Birthdate` | string (date), or null | Left out for a caller without `PatientDOBView`, and for everybody while the preference `PatientDOBMasked` is on. `AgeYears` is always there. |
+| `AgeYears` | integer, or null | Null without a birth date. |
+| `BillingType` | integer (int64), or null |  |
+| `GuarantorLName` | string |  |
+| `GuarantorFName` | string |  |
+| `GuarantorEmail` | string |  |
+| `FamilyDateDue` | string (date), or null | The latest due date among the recalls of the family that this list takes, before those left out for reminders or a balance. |
+| `CarrierNames` | array of string | Of the patient's plans, in their order. |
 | `RecallTypeNum` | integer (int64) | **required** |
+| `RecallInterval` | [Interval](#interval) |  |
 | `DateDue` | string (date), or null | **required** |
 | `DatePrevious` | string (date), or null |  |
 | `RecallStatus` | integer (int64), or null |  |
@@ -3086,6 +3136,23 @@ A row of the recall list.
 | `TxtMsgOk` | [YN](enums.md#yn) |  |
 | `ClinicNum` | integer (int64), or null |  |
 | `DateScheduled` | string (date), or null |  |
+| `ETag` | string | **required** · The `ETag` of `getRecall`, for `If-Match` without reading it again. |
+| `PatientAddress` | [RecallListAddress](#recalllistaddress) | Only with `Parts=Addresses`. |
+| `GuarantorAddress` | [RecallListAddress](#recalllistaddress) | Only with `Parts=Addresses`. |
+
+### RecallListAddress
+
+Where a letter goes.
+
+| Field | Type | Notes |
+|---|---|---|
+| `Address` | string | **required** |
+| `Address2` | string | **required** |
+| `City` | string | **required** |
+| `State` | string | **required** |
+| `Zip` | string | **required** |
+| `ClinicNum` | integer (int64), or null | **required** |
+| `Language` | string | **required** |
 
 ### RecallSynchProgress
 

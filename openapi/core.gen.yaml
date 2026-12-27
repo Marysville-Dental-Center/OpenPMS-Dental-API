@@ -8126,6 +8126,7 @@ paths:
         the messages sent. An appointment deleted meanwhile is passed over and named in `AptNumsGone`.
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
+      - $ref: common.yaml#/components/parameters/Screen
       requestBody:
         required: true
         content:
@@ -8185,6 +8186,171 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+      x-screens:
+      - listConfirmations
+  /appointments/Confirmations:
+    get:
+      operationId: listConfirmations
+      summary: Get the confirmation list, the appointments of some days with whom to call.
+      tags:
+      - Appointments
+      x-since: '1.0'
+      x-permission:
+      - AppointmentsModule
+      description: 'What the program''s Confirmation List shows, in one answer: the scheduled appointments of the days with
+        their patients, the guarantors and how each wants to be reached. Facts, not words: which number or address is shown,
+        and in what words, is the client''s to choose. A name that stands in a list of `getReferenceData` is its number here.
+
+
+        **The order** is fixed, so that no row is lost or stands twice between two pages: by time, then by number. With `IsGroupedByFamily`,
+        a family stands together, at the time of its last appointment of the days, whatever the other filters leave out of
+        it; then by guarantor, time and number. `Count` is the number of rows on all pages.
+
+
+        **`Patients`** has each patient of the rows once, and their guarantors. What only matters for one''s own appointment
+        (`AgeYears`, `AddrNote`, `Premed`, `MedUrgNote`) is left out for a guarantor without a row.
+
+
+        **Clinics:** `ClinicNum` is the appointment''s. Left out, all; a user who is limited to clinics gets those of theirs,
+        whatever is asked.
+
+
+        A client that keeps the list open may well show that something changed, instead of filling it anew under somebody''s
+        hands: count for this only events about the patients of `Covers`, as others may add a row but change none.
+
+
+        Nothing here is an opening of a patient''s record.'
+      parameters:
+      - name: DateFrom
+        in: query
+        description: The first day. Required, unless `AptNums` is sent.
+        schema:
+          type: string
+          format: date
+      - name: DateTo
+        in: query
+        description: The last day, included. Required, unless `AptNums` is sent.
+        schema:
+          type: string
+          format: date
+      - name: ProvNum
+        in: query
+        description: 'Only appointments of this provider: the hygienist of a hygiene appointment, the dentist of any other.'
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - name: ClinicNum
+        in: query
+        description: Only appointments of this clinic (0 for none).
+        schema:
+          type: integer
+          format: int64
+          minimum: 0
+      - name: Confirmed
+        in: query
+        description: Only appointments with this confirmation status.
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - name: Kind
+        in: query
+        description: '`Recall`: with a procedure on it whose code is a hygiene code, of a patient who has had a completed
+          procedure, whenever. `NotRecall`: every other. `HygienePrescheduled`: a hygiene appointment, or one with such a
+          code, that was made more than two months before its day or nobody knows when (`DateTimeScheduled` null).'
+        schema:
+          type: string
+          enum:
+          - All
+          - Recall
+          - NotRecall
+          - HygienePrescheduled
+          default: All
+      - name: IsGroupedByFamily
+        in: query
+        description: The rows of a family together.
+        schema:
+          type: boolean
+          default: false
+      - name: AptNums
+        in: query
+        description: Exactly these appointments, whatever their day and status and whatever else is asked, as for the postcards
+          of the rows chosen. One that is gone is left out.
+        schema:
+          type: array
+          items:
+            type: integer
+            format: int64
+            minimum: 1
+          maxItems: 1000
+        style: form
+        explode: false
+      - name: Parts
+        in: query
+        description: '`Addresses`: each of `Patients` with their address, for postcards and labels. Left out, without.'
+        schema:
+          type: array
+          items:
+            type: string
+            enum:
+            - Addresses
+        style: form
+        explode: false
+      - name: Offset
+        in: query
+        description: Number of rows to skip.
+        schema:
+          type: integer
+          minimum: 0
+          default: 0
+      - name: Limit
+        in: query
+        description: Maximum number of rows to return.
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 1000
+          default: 1000
+      responses:
+        '200':
+          description: The confirmation list.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConfirmationList'
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        default:
+          $ref: common.yaml#/components/responses/Problem
+      x-changed-by:
+        Events:
+        - Types:
+          - appointment.*
+          By: Day
+        - Types:
+          - patient.created
+          - patient.updated
+          - patient.deleted
+          - patient.family_changed
+          By: PatNum
+        - Types:
+          - procedure.*
+          - procedurecode.*
+          - clinic.*
+          By: All
+        Also:
+        - Date
+        - Rights
+        - Preferences
+        Preferences:
+        - EasyNoClinics
   /appointments/ImportMessage:
     post:
       operationId: importHl7Appointment
@@ -8951,6 +9117,7 @@ paths:
           $ref: common.yaml#/components/responses/Problem
       x-screens:
       - getAppointmentPeriod
+      - listRecallList
   /appointments/RefreshDescriptions:
     post:
       operationId: refreshAppointmentDescriptions
@@ -9104,6 +9271,7 @@ paths:
       x-screens:
       - getAppointmentPeriod
       - getChartModule
+      - listAppointmentWorklist
   /appointments/SaveEdit:
     post:
       operationId: saveAppointmentEdit
@@ -9263,6 +9431,8 @@ paths:
       - getAppointmentEdit
       - getChartModule
       - getTreatPlanModule
+      - listConfirmations
+      - listAppointmentWorklist
   /appointments/SetPriority:
     post:
       operationId: setAppointmentsPriority
@@ -9346,6 +9516,8 @@ paths:
           $ref: common.yaml#/components/responses/Problem
       x-screens:
       - getAppointmentPeriod
+      - listAppointmentWorklist
+      - listRecallList
   /appointments/SyncInsPlans:
     post:
       operationId: syncAppointmentInsPlans
@@ -9447,6 +9619,199 @@ paths:
           By: PatNum
         Also:
         - Date
+        - Rights
+        - Preferences
+        Preferences:
+        - EasyNoClinics
+  /appointments/Worklist:
+    get:
+      operationId: listAppointmentWorklist
+      summary: Get the unscheduled list, the planned appointments or the ASAP list.
+      tags:
+      - Appointments
+      x-since: '1.0'
+      x-permission:
+      - AppointmentsModule
+      description: 'What the program''s Unscheduled List, Planned Appointment Tracker and ASAP List show, in one answer: appointments
+        that wait to be scheduled, with their patients. The three lists have the same rows, filters and orders, and differ
+        in what they take:
+
+
+        - `Unscheduled`: those with `AptStatus` UnschedList, with `IncludeBroken` also Broken, of patients with `PatStatus`
+        Patient or Prospective.
+
+        - `Planned`: planned ones that no other appointment has as `NextAptNum` yet, of patients with `PatStatus` Patient.
+
+        - `Asap`: those with `Priority` ASAP that are Scheduled, UnschedList, Broken or Planned, or have one of `AptStatuses`;
+        a planned one only while no other appointment has it as `NextAptNum`. Of any patient. (`listAsapAppointments` gives
+        the rows of scheduled and unscheduled ones alone.)
+
+
+        **The order** is fixed, so that no row is lost or stands twice between two pages. `Status`: by the name of `UnschedStatus`,
+        none first, then by time. `Name`: by last name, first name. `Date`: by time. Each then by number. With `HasOpenRelease`,
+        before all that, those whose options are all taken come first, then those that wait, then the open ones. `Count` is
+        the number of rows on all pages.
+
+
+        **Without a date:** an appointment that never had a time (`AptDateTime` null) is there when `DateFrom` is left out,
+        and not otherwise.
+
+
+        **Clinics:** `ClinicNum` is the appointment''s. Left out, all; a user who is limited to clinics gets those of theirs,
+        whatever is asked.
+
+
+        A client that keeps the list open may well show that something changed, instead of filling it anew under somebody''s
+        hands: count for this only events about the patients of `Covers`, as others may add a row but change none.
+
+
+        Nothing here is an opening of a patient''s record.'
+      parameters:
+      - name: List
+        in: query
+        description: Which list.
+        schema:
+          type: string
+          enum:
+          - Unscheduled
+          - Planned
+          - Asap
+        required: true
+      - name: IncludeBroken
+        in: query
+        description: 'With `Unscheduled`: the broken appointments too.'
+        schema:
+          type: boolean
+          default: false
+      - name: AptStatuses
+        in: query
+        description: 'With `Asap`: only these statuses.'
+        schema:
+          type: array
+          items:
+            type: string
+            enum:
+            - Scheduled
+            - UnschedList
+            - Broken
+            - Planned
+        style: form
+        explode: false
+      - name: DateFrom
+        in: query
+        description: Only appointments on or after this date. Not for `Asap`.
+        schema:
+          type: string
+          format: date
+      - name: DateTo
+        in: query
+        description: Only appointments on or before this date. Not for `Asap`.
+        schema:
+          type: string
+          format: date
+      - name: ProvNum
+        in: query
+        description: Only appointments with this dentist or hygienist.
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - name: SiteNum
+        in: query
+        description: Only patients of this site.
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - name: ClinicNum
+        in: query
+        description: Only appointments of this clinic (0 for none).
+        schema:
+          type: integer
+          format: int64
+          minimum: 0
+      - name: CodeFrom
+        in: query
+        description: Only appointments with a procedure whose code is not before this one. Codes are compared as text. For
+          `Unscheduled` and `Planned` the procedure is treatment planned, for `Asap` it may have any status; of a planned
+          appointment, the procedures planned on it.
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 15
+      - name: CodeTo
+        in: query
+        description: The last such code, included. Left out, the one of `CodeFrom` alone; refused without it.
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 15
+      - name: HasOpenRelease
+        in: query
+        description: 'With `Planned`. true: only those released for scheduling whose release is waiting, open or exhausted
+          (`listSchedulingReleases`), each with its `Release`. Left out or false, all, without it.'
+        schema:
+          type: boolean
+          default: false
+      - name: Order
+        in: query
+        description: How the rows are ordered.
+        schema:
+          type: string
+          enum:
+          - Date
+          - Status
+          - Name
+          default: Date
+      - name: Offset
+        in: query
+        description: Number of rows to skip.
+        schema:
+          type: integer
+          minimum: 0
+          default: 0
+      - name: Limit
+        in: query
+        description: Maximum number of rows to return.
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 1000
+          default: 1000
+      responses:
+        '200':
+          description: The list.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AppointmentWorklist'
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        default:
+          $ref: common.yaml#/components/responses/Problem
+      x-changed-by:
+        Events:
+        - Types:
+          - appointment.*
+          - procedure.*
+          - procedurecode.*
+          - patient.created
+          - patient.updated
+          - patient.deleted
+          - scheduling.release.*
+          - definition.*
+          - clinic.*
+          By: All
+        - Types:
+          - patrestriction.*
+          By: PatNum
+        Also:
         - Rights
         - Preferences
         Preferences:
@@ -19914,7 +20279,8 @@ paths:
           Key: none
       - name: Outstanding
         in: query
-        description: 'true: only claims sent and not yet received (status Sent or Waiting), the follow-up list.'
+        description: 'true: only claims sent and not yet received (status Sent or Waiting), the follow-up list; false: only
+          the others.'
         schema:
           type: boolean
         x-filter: Special
@@ -19958,8 +20324,8 @@ paths:
           $ref: common.yaml#/components/responses/BadRequest
         default:
           $ref: common.yaml#/components/responses/Problem
-      description: 'Claims, pre-authorizations and other claim types. `Outstanding=true` with `DateSentBefore` gives the follow-up
-        list of claims sent and not paid.
+      description: 'Claims, pre-authorizations and other claim types, by `DateService`. `Outstanding=true` with `DateSentBefore`
+        gives the follow-up list of claims sent and not paid.
 
         **The claims area moves to the API whole** (feature `ClaimsArea` on `/claims`, decision 2026-12-16). With the feature
         listed and the program''s setting Legacy Open Dental claims (`forksetting`) off (`getClaimsOwner`), the API is the
@@ -75770,6 +76136,7 @@ paths:
           $ref: common.yaml#/components/responses/BadRequest
         default:
           $ref: common.yaml#/components/responses/Problem
+      description: The charges and credits of payment plans, by `ChargeDate`.
     post:
       operationId: createPayPlanCharge
       summary: Create a payment plan charge.
@@ -76514,7 +76881,7 @@ paths:
         default:
           $ref: common.yaml#/components/responses/Problem
       description: 'A patient''s payment plans (`PatNum`) or the plans a guarantor pays (`Guarantor`): dynamic plans (`IsDynamic`),
-        older patient plans, and insurance payment plans (`PlanNum` set).'
+        older patient plans, and insurance payment plans (`PlanNum` set). By `PayPlanDate`.'
     post:
       operationId: createPayPlan
       summary: Create a payment plan.
@@ -88581,19 +88948,52 @@ paths:
       x-since: '1.0'
       x-permission:
       - AppointmentsModule
-      description: 'The recall list as staff work it: active patients whose enabled, unscheduled recalls fall due in the date
-        range (by default the practice''s days-past and days-future preferences), with what is needed to contact them and
-        how often they have been reminded. Recall types appended to other appointments are left out. Sorted by due date.'
+      description: 'The recall list as staff work it: the patients (`PatStatus` Patient) whose recalls fall due in the date
+        range, with what is needed to contact them and how often they have been reminded. A row for each recall, also with
+        `GroupByFamily`. Facts, not words: which number or address is shown is the client''s to choose; a name that stands
+        in a list of `getReferenceData` is its number here.
+
+
+        **Left out:** a recall that is disabled (`IsDisabled`), or until a later date (`DisableUntilDate`), or while the family
+        owes more than `DisableUntilBalance`: `BalTotal`, less `InsEst` unless the preference `BalancesDontSubtractIns` is
+        on. Without `IncludeScheduled`, one with a date scheduled (`DateScheduled`); while the preference `RecallExcludeIfAnyFutureAppt`
+        is on, instead every recall of a patient with any scheduled appointment from today on. Of the recall types, those
+        that the preference `RecallTypesShowingInList` does not name (blank: none is left out).
+
+
+        **Reminders** are the entries of the communication log with the type for recalls, after the recall''s `DatePrevious`;
+        `NumReminders` counts the days on which there was one. Without `IncludeReminded`, a recall is left out for `RecallShowIfDaysFirstReminder`
+        days after the first and for `RecallShowIfDaysSecondReminder` days after a later one (-1: for good), and once it has
+        more than `RecallMaxNumberReminders` (-1: no such limit).
+
+
+        **`Priority=ASAP`** is the ASAP list''s page of recalls: only recalls with this priority and no date scheduled, of
+        every type, whatever the preferences for reminders, types and future appointments say.
+
+
+        **The order** is fixed, so that no row is lost or stands twice between two pages. `DueDate`: by due date, then last
+        name. `Name`: by last name, first name. `BillingType`: by its name, then due date, then last name. With `GroupByFamily`
+        the family''s latest due date (`FamilyDateDue`) and the guarantor''s name take the place of the row''s own. Then by
+        guarantor, due date and `RecallNum`. `Count` is the number of rows on all pages.
+
+
+        **Clinics:** `ClinicNum` is the patient''s. Left out, all; a user who is limited to clinics gets the patients of theirs,
+        whatever is asked.
+
+
+        Nothing here is an opening of a patient''s record.'
       parameters:
       - name: DateStart
         in: query
-        description: The first due date.
+        description: The first due date. Left out, today less the days of the preference `RecallDaysPast`; from the beginning
+          when that is -1. `0001-01-01` is from the beginning, with the recalls that have no due date.
         schema:
           type: string
           format: date
       - name: DateEnd
         in: query
-        description: The last due date.
+        description: The last due date, included. Left out, today and the days of the preference `RecallDaysFuture`; without
+          an end when that is -1. `9999-12-31` is without an end.
         schema:
           type: string
           format: date
@@ -88620,16 +89020,46 @@ paths:
           minimum: 1
       - name: RecallTypeNums
         in: query
-        description: Only these recall types (default the types the practice shows in the list).
+        description: Only these recall types, of those that the practice shows in the list.
         schema:
           type: array
           items:
             type: integer
             format: int64
             minimum: 1
+          maxItems: 100
+        style: form
+        explode: false
+      - name: Priority
+        in: query
+        description: Only recalls with this priority. `ASAP` has rules of its own, see above.
+        schema:
+          $ref: '#/components/schemas/RecallPriority'
+      - name: NumReminders
+        in: query
+        description: Only recalls with this many reminders; 6 for six and more.
+        schema:
+          type: integer
+          minimum: 0
+          maximum: 6
+      - name: CodeFrom
+        in: query
+        description: Only recall types with a trigger (`recalltriggers`) whose procedure code is not before this one. Codes
+          are compared as text.
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 15
+      - name: CodeTo
+        in: query
+        description: The last such code, included. Left out, the one of `CodeFrom` alone; refused without it.
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 15
       - name: IncludeReminded
         in: query
-        description: Also list recalls whose patient was reminded recently.
+        description: Also list recalls whose patient was reminded recently, or often enough.
         schema:
           type: boolean
           default: false
@@ -88639,12 +89069,71 @@ paths:
         schema:
           type: boolean
           default: false
-      - name: GroupByFamily
+      - name: ConflictingTypesOnly
         in: query
-        description: One row per family, on the guarantor.
+        description: 'Only the Prophy, Child Prophy and Perio recalls (preferences `RecallTypeSpecialProphy`, `RecallTypeSpecialChildProphy`,
+          `RecallTypeSpecialPerio`) of patients who are scheduled for the other kind: they have a Prophy recall and every
+          procedure of the Perio type is on their scheduled appointments from now on, treatment planned, or they have none
+          and every one of the Prophy type is, for a child of the Child Prophy type.'
         schema:
           type: boolean
           default: false
+      - name: GroupByFamily
+        in: query
+        description: The rows of a family together. Each recall keeps its own row.
+        schema:
+          type: boolean
+          default: false
+      - name: Order
+        in: query
+        description: How the rows are ordered.
+        schema:
+          type: string
+          enum:
+          - DueDate
+          - Name
+          - BillingType
+          default: DueDate
+      - name: RecallNums
+        in: query
+        description: Exactly these recalls, whatever else is asked but the clinics, as for the letters to the rows chosen.
+          One that is gone is left out.
+        schema:
+          type: array
+          items:
+            type: integer
+            format: int64
+            minimum: 1
+          maxItems: 1000
+        style: form
+        explode: false
+      - name: Parts
+        in: query
+        description: '`Addresses`: each row with the patient''s and the guarantor''s address, for postcards and labels. Left
+          out, without.'
+        schema:
+          type: array
+          items:
+            type: string
+            enum:
+            - Addresses
+        style: form
+        explode: false
+      - name: Offset
+        in: query
+        description: Number of rows to skip.
+        schema:
+          type: integer
+          minimum: 0
+          default: 0
+      - name: Limit
+        in: query
+        description: Maximum number of rows to return.
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 1000
+          default: 1000
       responses:
         '200':
           description: The recall list.
@@ -88662,6 +89151,50 @@ paths:
           $ref: common.yaml#/components/responses/NotFound
         default:
           $ref: common.yaml#/components/responses/Problem
+      x-changed-by:
+        Events:
+        - Types:
+          - recall.*
+          - recalltype.*
+          - recalltrigger.*
+          - commlog.*
+          - appointment.*
+          - procedure.*
+          - procedurecode.*
+          - patient.created
+          - patient.updated
+          - patient.deleted
+          - patient.family_changed
+          - patient.balances_updated
+          - definition.*
+          - clinic.*
+          By: All
+        - Types:
+          - patplan.*
+          - inssub.*
+          - insplan.*
+          - carrier.*
+          - system.screens_changed
+          By: PatNum
+        Also:
+        - Date
+        - Rights
+        - Preferences
+        Preferences:
+        - BalancesDontSubtractIns
+        - EasyNoClinics
+        - PatientDOBMasked
+        - RecallAgeAdult
+        - RecallDaysFuture
+        - RecallDaysPast
+        - RecallExcludeIfAnyFutureAppt
+        - RecallMaxNumberReminders
+        - RecallShowIfDaysFirstReminder
+        - RecallShowIfDaysSecondReminder
+        - RecallTypeSpecialChildProphy
+        - RecallTypeSpecialPerio
+        - RecallTypeSpecialProphy
+        - RecallTypesShowingInList
   /recalls/PatientStatus:
     post:
       operationId: applyPatientStatusToRecalls
@@ -89003,6 +89536,7 @@ paths:
         `recall.updated`.
       x-screens:
       - getFamilyModule
+      - listRecallList
     delete:
       operationId: deleteRecall
       summary: Delete a recall.
@@ -89117,6 +89651,7 @@ paths:
           $ref: common.yaml#/components/responses/Problem
       x-screens:
       - getFamilyModule
+      - listRecallList
   /recalls/{RecallNum}/SwitchType:
     post:
       operationId: switchRecallType
@@ -119370,6 +119905,216 @@ components:
         ProvBarText: *id464
         PatternSecondary: *id465
         IsMirrored: *id466
+    AppointmentWorklist:
+      type: object
+      description: A list of appointments that wait to be scheduled, or one page of it.
+      required:
+      - Items
+      - Patients
+      - Count
+      - Next
+      - Covers
+      properties:
+        Items:
+          type: array
+          items:
+            $ref: '#/components/schemas/AppointmentWorklistRow'
+        Patients:
+          type: array
+          items:
+            $ref: '#/components/schemas/AppointmentWorklistPatient'
+          description: The patients of these rows, each once, by number. One who is gone, whose appointment only the ASAP
+            list still has, is missing here.
+        Count:
+          type: integer
+          minimum: 0
+          description: How many rows all pages have.
+        Next:
+          $ref: common.yaml#/components/schemas/NextLink
+        Covers:
+          $ref: common.yaml#/components/schemas/Covers
+      x-core: true
+    AppointmentWorklistPatient:
+      type: object
+      x-table: patient
+      description: The patient of an appointment that waits to be scheduled.
+      required:
+      - PatNum
+      - LName
+      - FName
+      - MiddleI
+      - Preferred
+      - PatStatus
+      - IsScheduleRestricted
+      properties:
+        PatNum:
+          type: integer
+          format: int64
+        LName:
+          type: string
+        FName:
+          type: string
+        MiddleI:
+          type: string
+        Preferred:
+          type: string
+        PatStatus:
+          $ref: '#/components/schemas/PatientStatus'
+        IsScheduleRestricted:
+          type: boolean
+          x-computed: true
+          description: Whether the patient may not be scheduled (`patrestrictions`).
+      x-core: true
+    AppointmentWorklistRow:
+      type: object
+      x-table: appointment
+      description: An appointment that waits to be scheduled.
+      required:
+      - AptNum
+      - ETag
+      - PatNum
+      - AptDateTime
+      - AptStatus
+      - UnschedStatus
+      - Priority
+      - Pattern
+      - ProcDescript
+      - Note
+      - ProvNum
+      - ProvHyg
+      - IsHygiene
+      - ClinicNum
+      - HasCompletedProcedures
+      properties:
+        AptNum:
+          type: integer
+          format: int64
+        ETag:
+          type: string
+          description: The `ETag` of `getAppointment`, for `If-Match` without reading it again.
+        PatNum:
+          type: integer
+          format: int64
+        AptDateTime:
+          type:
+          - string
+          - 'null'
+          format: date-time
+          description: Null when it never had a time.
+        AptStatus:
+          $ref: '#/components/schemas/ApptStatus'
+        UnschedStatus:
+          type:
+          - integer
+          - 'null'
+          format: int64
+        Priority:
+          $ref: '#/components/schemas/ApptPriority'
+        Pattern:
+          type: string
+          description: The length in 5-minute steps.
+        ProcDescript:
+          type: string
+        Note:
+          type: string
+        ProvNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+        ProvHyg:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: The provider of a hygiene appointment is this one.
+        IsHygiene:
+          type: boolean
+        ClinicNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+        HasCompletedProcedures:
+          type: boolean
+          x-computed: true
+          description: Whether a procedure on it, or planned on it, is complete. Such a planned one is not brought to the
+            schedule.
+        Release:
+          type: object
+          description: 'With `HasOpenRelease`: its release that is waiting, open or exhausted, the newest of several, as in
+            `listSchedulingReleases`.'
+          required:
+          - ReleaseNum
+          - Mode
+          - State
+          - WaitingFor
+          - DateLatest
+          - RuleName
+          - NoteStaff
+          - Preferences
+          properties:
+            ReleaseNum:
+              type: integer
+              format: int64
+            Mode:
+              type: string
+              enum:
+              - SelfSchedule
+              - StaffSchedule
+            State:
+              type: string
+              enum:
+              - Waiting
+              - Open
+              - Exhausted
+            WaitingFor:
+              type: array
+              items:
+                type: string
+                enum:
+                - Signature
+                - PriorVisit
+                - SavedPlan
+              description: Empty unless `State` is `Waiting`.
+            DateLatest:
+              type: string
+              format: date
+            RuleName:
+              type:
+              - string
+              - 'null'
+              description: The automatic rule that made it.
+            NoteStaff:
+              type:
+              - string
+              - 'null'
+            Preferences:
+              type:
+              - object
+              - 'null'
+              description: How staff should schedule it.
+              properties:
+                Urgency:
+                  type: string
+                  enum:
+                  - Routine
+                  - Soon
+                  - Asap
+                  - ByDate
+                PartsOfDay:
+                  type: array
+                  items:
+                    type: string
+                    enum:
+                    - Morning
+                    - Afternoon
+                    - Evening
+                WithNextRecall:
+                  type: boolean
+                NeedsAssistant:
+                  type: boolean
+      x-core: true
     AppointmentsCounted:
       type: object
       required:
@@ -129610,6 +130355,189 @@ components:
         LessThan: 3
         GreaterThanOrEqual: 4
         LessThanOrEqual: 5
+    ConfirmationList:
+      type: object
+      description: The confirmation list, or one page of it.
+      required:
+      - Items
+      - Patients
+      - Count
+      - Next
+      - Covers
+      properties:
+        Items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ConfirmationListRow'
+        Patients:
+          type: array
+          items:
+            $ref: '#/components/schemas/ConfirmationListPatient'
+          description: The patients of these rows and their guarantors, each once, by number.
+        Count:
+          type: integer
+          minimum: 0
+          description: How many rows all pages have.
+        Next:
+          $ref: common.yaml#/components/schemas/NextLink
+        Covers:
+          $ref: common.yaml#/components/schemas/Covers
+      x-core: true
+    ConfirmationListPatient:
+      type: object
+      x-table: patient
+      description: A patient of the confirmation list, or the guarantor of one.
+      required:
+      - PatNum
+      - Guarantor
+      - LName
+      - FName
+      - MiddleI
+      - Preferred
+      - ClinicNum
+      - PriProv
+      - HmPhone
+      - WkPhone
+      - WirelessPhone
+      - TxtMsgOk
+      - Email
+      - PreferConfirmMethod
+      properties:
+        PatNum:
+          type: integer
+          format: int64
+        Guarantor:
+          type: integer
+          format: int64
+        LName:
+          type: string
+        FName:
+          type: string
+        MiddleI:
+          type: string
+        Preferred:
+          type: string
+        AgeYears:
+          type:
+          - integer
+          - 'null'
+          minimum: 0
+          description: Null without a birth date.
+          x-computed: true
+        ClinicNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+        PriProv:
+          type:
+          - integer
+          - 'null'
+          format: int64
+        HmPhone:
+          type: string
+        WkPhone:
+          type: string
+        WirelessPhone:
+          type: string
+        TxtMsgOk:
+          $ref: '#/components/schemas/YN'
+        Email:
+          type: string
+        PreferConfirmMethod:
+          $ref: '#/components/schemas/ContactMethod'
+        AddrNote:
+          type: string
+        Premed:
+          type: boolean
+        MedUrgNote:
+          type: string
+        Address:
+          type: string
+          description: This and the next four only with `Parts=Addresses`.
+        Address2:
+          type: string
+        City:
+          type: string
+        State:
+          type: string
+        Zip:
+          type: string
+      x-core: true
+    ConfirmationListRow:
+      type: object
+      x-table: appointment
+      description: An appointment in the confirmation list.
+      required:
+      - AptNum
+      - ETag
+      - PatNum
+      - AptDateTime
+      - AptStatus
+      - DateTimeAskedToArrive
+      - DateTimeScheduled
+      - Confirmed
+      - ProcDescript
+      - Note
+      - ProvNum
+      - ProvHyg
+      - IsHygiene
+      - ClinicNum
+      properties:
+        AptNum:
+          type: integer
+          format: int64
+        ETag:
+          type: string
+          description: The `ETag` of `getAppointment`, for `If-Match` without reading it again.
+        PatNum:
+          type: integer
+          format: int64
+        AptDateTime:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        AptStatus:
+          $ref: '#/components/schemas/ApptStatus'
+        DateTimeAskedToArrive:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        DateTimeScheduled:
+          type:
+          - string
+          - 'null'
+          format: date-time
+          description: When it was made, from the security log. Null when the log has no such entry.
+        Confirmed:
+          type:
+          - integer
+          - 'null'
+          format: int64
+        ProcDescript:
+          type: string
+        Note:
+          type: string
+        ProvNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+        ProvHyg:
+          type:
+          - integer
+          - 'null'
+          format: int64
+        IsHygiene:
+          type: boolean
+        ClinicNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+      x-core: true
     ConfirmationSource:
       type: string
       enum:
@@ -169414,12 +170342,44 @@ components:
           $ref: common.yaml#/components/schemas/NextLink
         ServerDateTime:
           $ref: common.yaml#/components/schemas/ServerDateTime
+    RecallListAddress:
+      type: object
+      x-table: patient
+      description: Where a letter goes.
+      required:
+      - Address
+      - Address2
+      - City
+      - State
+      - Zip
+      - ClinicNum
+      - Language
+      properties:
+        Address:
+          type: string
+        Address2:
+          type: string
+        City:
+          type: string
+        State:
+          type: string
+        Zip:
+          type: string
+        ClinicNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+        Language:
+          type: string
+      x-core: true
     RecallListRow:
       type: object
       x-table: recall
       description: A row of the recall list.
       required:
       - RecallNum
+      - ETag
       - PatNum
       - RecallTypeNum
       - DateDue
@@ -169439,14 +170399,54 @@ components:
           type: string
         Preferred:
           type: string
+        MiddleI:
+          type: string
+        Language:
+          type: string
         Birthdate:
           type:
           - string
           - 'null'
           format: date
+          description: Left out for a caller without `PatientDOBView`, and for everybody while the preference `PatientDOBMasked`
+            is on. `AgeYears` is always there.
+        AgeYears:
+          type:
+          - integer
+          - 'null'
+          minimum: 0
+          description: Null without a birth date.
+          x-computed: true
+        BillingType:
+          type:
+          - integer
+          - 'null'
+          format: int64
+        GuarantorLName:
+          type: string
+        GuarantorFName:
+          type: string
+        GuarantorEmail:
+          type: string
+        FamilyDateDue:
+          type:
+          - string
+          - 'null'
+          format: date
+          x-computed: true
+          description: The latest due date among the recalls of the family that this list takes, before those left out for
+            reminders or a balance.
+        CarrierNames:
+          type: array
+          items:
+            type: string
+          x-computed: true
+          description: Of the patient's plans, in their order.
         RecallTypeNum:
           type: integer
           format: int64
+        RecallInterval:
+          $ref: '#/components/schemas/Interval'
         DateDue:
           type:
           - string
@@ -169497,12 +170497,25 @@ components:
           - string
           - 'null'
           format: date
+        ETag:
+          type: string
+          description: The `ETag` of `getRecall`, for `If-Match` without reading it again.
+        PatientAddress:
+          allOf:
+          - $ref: '#/components/schemas/RecallListAddress'
+          description: Only with `Parts=Addresses`.
+        GuarantorAddress:
+          allOf:
+          - $ref: '#/components/schemas/RecallListAddress'
+          description: Only with `Parts=Addresses`.
       x-core: true
     RecallListRowList:
       type: object
       required:
       - Items
+      - Count
       - Next
+      - Covers
       - ServerDateTime
       properties:
         Items:
@@ -169511,6 +170524,12 @@ components:
             $ref: '#/components/schemas/RecallListRow'
         Next:
           $ref: common.yaml#/components/schemas/NextLink
+        Count:
+          type: integer
+          minimum: 0
+          description: How many rows all pages have.
+        Covers:
+          $ref: common.yaml#/components/schemas/Covers
         ServerDateTime:
           $ref: common.yaml#/components/schemas/ServerDateTime
       x-core: true

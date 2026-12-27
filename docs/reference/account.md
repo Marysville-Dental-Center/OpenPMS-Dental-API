@@ -1594,6 +1594,8 @@ Operation: `getPaymentWhole` · since 1.0 · permission: `AccountModule`
 
 **List payment plan charges.**
 
+The charges and credits of payment plans, by `ChargeDate`.
+
 Operation: `listPayPlanCharges` · since 1.0 · permission: `AccountModule`
 
 | Parameter | In | Type | Notes |
@@ -1921,7 +1923,7 @@ Operation: `deletePayPlanLink` · since 1.0 · permission: `PayPlanEdit` · can 
 
 **List payment plans.**
 
-A patient's payment plans (`PatNum`) or the plans a guarantor pays (`Guarantor`): dynamic plans (`IsDynamic`), older patient plans, and insurance payment plans (`PlanNum` set).
+A patient's payment plans (`PatNum`) or the plans a guarantor pays (`Guarantor`): dynamic plans (`IsDynamic`), older patient plans, and insurance payment plans (`PlanNum` set). By `PayPlanDate`.
 
 Operation: `listPayPlans` · since 1.0 · permission: `AccountModule`
 

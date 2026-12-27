@@ -236,11 +236,12 @@ Request body (`application/json`): object
 
 As `confirmAppointment` for each, of any patients, as the confirmation list does for the rows chosen or the messages sent. An appointment deleted meanwhile is passed over and named in `AptNumsGone`.
 
-Operation: `confirmAppointments` · since 1.0 · permission: `ApptConfirmStatusEdit`
+Operation: `confirmAppointments` · since 1.0 · permission: `ApptConfirmStatusEdit` · can answer with `listConfirmations` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): object
 
@@ -253,6 +254,56 @@ Request body (`application/json`): object
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `GET /appointments/Confirmations`
+
+**Get the confirmation list, the appointments of some days with whom to call.**
+
+What the program's Confirmation List shows, in one answer: the scheduled appointments of the days with their patients, the guarantors and how each wants to be reached. Facts, not words: which number or address is shown, and in what words, is the client's to choose. A name that stands in a list of `getReferenceData` is its number here.
+
+**The order** is fixed, so that no row is lost or stands twice between two pages: by time, then by number. With `IsGroupedByFamily`, a family stands together, at the time of its last appointment of the days, whatever the other filters leave out of it; then by guarantor, time and number. `Count` is the number of rows on all pages.
+
+**`Patients`** has each patient of the rows once, and their guarantors. What only matters for one's own appointment (`AgeYears`, `AddrNote`, `Premed`, `MedUrgNote`) is left out for a guarantor without a row.
+
+**Clinics:** `ClinicNum` is the appointment's. Left out, all; a user who is limited to clinics gets those of theirs, whatever is asked.
+
+A client that keeps the list open may well show that something changed, instead of filling it anew under somebody's hands: count for this only events about the patients of `Covers`, as others may add a row but change none.
+
+Nothing here is an opening of a patient's record.
+
+Operation: `listConfirmations` · since 1.0 · permission: `AppointmentsModule`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `DateFrom` | query | string (date) | The first day. Required, unless `AptNums` is sent. |
+| `DateTo` | query | string (date) | The last day, included. Required, unless `AptNums` is sent. |
+| `ProvNum` | query | integer (int64) | Only appointments of this provider: the hygienist of a hygiene appointment, the dentist of any other. |
+| `ClinicNum` | query | integer (int64) | Only appointments of this clinic (0 for none). |
+| `Confirmed` | query | integer (int64) | Only appointments with this confirmation status. |
+| `Kind` | query | one of `All`, `Recall`, `NotRecall`, `HygienePrescheduled` | `Recall`: with a procedure on it whose code is a hygiene code, of a patient who has had a completed procedure, whenever. `NotRecall`: every other. `HygienePrescheduled`: a hygiene appointment, or one with such a code, that was made more than two months before its day or nobody knows when (`DateTimeScheduled` null). |
+| `IsGroupedByFamily` | query | boolean | The rows of a family together. |
+| `AptNums` | query | array of integer (int64) | Exactly these appointments, whatever their day and status and whatever else is asked, as for the postcards of the rows chosen. One that is gone is left out. |
+| `Parts` | query | array of one of `Addresses` | `Addresses`: each of `Patients` with their address, for postcards and labels. Left out, without. |
+| `Offset` | query | integer | Number of rows to skip. |
+| `Limit` | query | integer | Maximum number of rows to return. |
+
+| May have changed after | Which |
+|---|---|
+| `appointment.*` | of a day asked for |
+| `patient.created`, `patient.updated`, `patient.deleted`, `patient.family_changed` | of a patient in `Covers.PatNums` |
+| `procedure.*`, `procedurecode.*`, `clinic.*` | any |
+| without an event of its own | another day has begun |
+| without an event of its own | the caller's permissions or clinics changed |
+| without an event of its own | a preference changed: `EasyNoClinics` |
+
+| Response | Meaning |
+|---|---|
+| `200` | The confirmation list. (application/json: [ConfirmationList](#confirmationlist)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
 ### `POST /appointments/ImportMessage`
@@ -496,7 +547,7 @@ Request body (`application/json`): object
 
 With the recall's length, procedures (planned, priced and estimated) and hygienist, for the recall named or the one that is due. On the unscheduled list, or, with `AptDateTime` and `Op`, scheduled there and checked as `moveAppointment` checks. Refused with `409`: `no_recall_due`, `recall_scheduled` (with its date), `patient_restricted`, `patient_status` (archived or deceased). With `FitPlace`, as at a double clicked place, only `specialty` stops it; once there it is fitted as in `moveAppointment`.
 
-Operation: `createRecallAppointment` · since 1.0 · permission: `AppointmentCreate` · can answer with `getAppointmentPeriod` (`Openpms-Screen`)
+Operation: `createRecallAppointment` · since 1.0 · permission: `AppointmentCreate` · can answer with `getAppointmentPeriod` or `listRecallList` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -547,7 +598,7 @@ Request body (`application/json`): object
 
 Each as `deleteAppointment` does, with the entry of its place. The procedures and lab cases are detached, never deleted, and a planned procedure without a date gets today's. From the `UnscheduledList` it needs `AppointmentEdit`; from the pinboard no permission; elsewhere `AppointmentDelete`, or `AppointmentCompleteDelete` for a complete one (`409` `completed_procedures` when the practice protects those). `Chart` takes only planned ones. Everything is checked for all of them first; one already gone is passed over. The pinboard's own are deleted only while they have no date, and the others passed over: `PinboardClear`, its Clear button (a planned one stays), enters nothing in the security log; `Pinboard`, those left on it when the program closes (of the unscheduled list only), does.
 
-Operation: `deleteAppointments` · since 1.0 · permission: `AppointmentDelete` or `AppointmentCompleteDelete` or `AppointmentEdit` or `AppointmentsModule` · can answer with `getAppointmentPeriod` or `getChartModule` (`Openpms-Screen`) · billing write (see the proposal, section 8)
+Operation: `deleteAppointments` · since 1.0 · permission: `AppointmentDelete` or `AppointmentCompleteDelete` or `AppointmentEdit` or `AppointmentsModule` · can answer with `getAppointmentPeriod` or `getChartModule` or `listAppointmentWorklist` (`Openpms-Screen`) · billing write (see the proposal, section 8)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -573,7 +624,7 @@ Request body (`application/json`): object
 
 Saves a new appointment, or an existing one (`AptNum`, with `If-Match`), with everything that goes with it, in one call: the procedures attached and detached, their provider, clinic and date, the links to planned appointments, the amounts per visit, what completing, breaking or unscheduling it brings, the recalls, the history and the security log. Every check and every question comes before the first write. An existing one keeps its patient, time and operatory (`moveAppointment` changes those), a planned one stays planned and a patient note a note; `NextAptNum` follows from the procedures. Permissions follow what changes: `AppointmentCreate` for a new one, also for the later saves of the user's own draft of today (`IsDraft`) up to the one that closes its window; `AppointmentEdit` for any other, or `AppointmentCompleteEdit` for one that is complete, `AppointmentMove` to the unscheduled list, `AppointmentResize` for another length, `ApptConfirmStatusEdit` for the confirmation status, and `ProcComplCreate` on its date for one set complete. Refused with `409`: `required_procedures` (the appointment type's), `no_procedures`, `procedures_completed` (taken from a complete appointment), `patient_restricted`, `specialty_conflict`, `future_appointment`, `future_date`, `hidden_code`, `completed_procedures`, `provider_term`, `broken_required`; with `422` `two_days`. Questions, one at a time, answered in `Answers`: `appointments_deleted` (another appointment is left without procedures; needs `AppointmentDelete`), `procedures_moved`, `specialty`, `recall_unscheduled`, `insurance_plans`, `frequency`, and, which only choose, `prospective` and `not_prospective` (a new one's operatory), `provider_fee` and `completed_provider`. A No to any of the others saves nothing (`409` `cancelled`). A patient who was deleted meanwhile and gets a new appointment becomes `Archived`, with a warning in the answer and a line in the security log under `PatientEdit`.
 
-Operation: `saveAppointmentEdit` · since 1.0 · permission: `AppointmentCreate` or `AppointmentEdit` or `AppointmentCompleteEdit` · can answer with `getAppointmentPeriod` or `getAppointmentEdit` or `getChartModule` or `getTreatPlanModule` (`Openpms-Screen`) · billing write (see the proposal, section 8)
+Operation: `saveAppointmentEdit` · since 1.0 · permission: `AppointmentCreate` or `AppointmentEdit` or `AppointmentCompleteEdit` · can answer with `getAppointmentPeriod` or `getAppointmentEdit` or `getChartModule` or `getTreatPlanModule` or `listConfirmations` or `listAppointmentWorklist` (`Openpms-Screen`) · billing write (see the proposal, section 8)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -601,7 +652,7 @@ Request body (`application/json`): object
 
 One that has the priority already is left alone. Taken off in the ASAP list itself (`AsapList`), it is entered in the security log. Needs `AppointmentEdit`. That is not needed for what an automation does, as in the program: `AutomationNum` names one the practice set up to do just this when an appointment is made, and the caller made the appointment today and was the last to change it. When that is not so, the permission is asked as without it.
 
-Operation: `setAppointmentsPriority` · since 1.0 · permission: `AppointmentEdit` or `AppointmentCreate` · can answer with `getAppointmentPeriod` (`Openpms-Screen`)
+Operation: `setAppointmentsPriority` · since 1.0 · permission: `AppointmentEdit` or `AppointmentCreate` · can answer with `getAppointmentPeriod` or `listAppointmentWorklist` or `listRecallList` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -666,6 +717,61 @@ Operation: `getWaitingRoom` · since 1.0 · permission: `AppointmentsModule`
 | Response | Meaning |
 |---|---|
 | `200` | Who is waiting. (application/json: [WaitingRoom](#waitingroom)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+
+### `GET /appointments/Worklist`
+
+**Get the unscheduled list, the planned appointments or the ASAP list.**
+
+What the program's Unscheduled List, Planned Appointment Tracker and ASAP List show, in one answer: appointments that wait to be scheduled, with their patients. The three lists have the same rows, filters and orders, and differ in what they take:
+
+- `Unscheduled`: those with `AptStatus` UnschedList, with `IncludeBroken` also Broken, of patients with `PatStatus` Patient or Prospective.
+- `Planned`: planned ones that no other appointment has as `NextAptNum` yet, of patients with `PatStatus` Patient.
+- `Asap`: those with `Priority` ASAP that are Scheduled, UnschedList, Broken or Planned, or have one of `AptStatuses`; a planned one only while no other appointment has it as `NextAptNum`. Of any patient. (`listAsapAppointments` gives the rows of scheduled and unscheduled ones alone.)
+
+**The order** is fixed, so that no row is lost or stands twice between two pages. `Status`: by the name of `UnschedStatus`, none first, then by time. `Name`: by last name, first name. `Date`: by time. Each then by number. With `HasOpenRelease`, before all that, those whose options are all taken come first, then those that wait, then the open ones. `Count` is the number of rows on all pages.
+
+**Without a date:** an appointment that never had a time (`AptDateTime` null) is there when `DateFrom` is left out, and not otherwise.
+
+**Clinics:** `ClinicNum` is the appointment's. Left out, all; a user who is limited to clinics gets those of theirs, whatever is asked.
+
+A client that keeps the list open may well show that something changed, instead of filling it anew under somebody's hands: count for this only events about the patients of `Covers`, as others may add a row but change none.
+
+Nothing here is an opening of a patient's record.
+
+Operation: `listAppointmentWorklist` · since 1.0 · permission: `AppointmentsModule`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `List` | query | one of `Unscheduled`, `Planned`, `Asap` | **required** · Which list. |
+| `IncludeBroken` | query | boolean | With `Unscheduled`: the broken appointments too. |
+| `AptStatuses` | query | array of one of `Scheduled`, `UnschedList`, `Broken`, `Planned` | With `Asap`: only these statuses. |
+| `DateFrom` | query | string (date) | Only appointments on or after this date. Not for `Asap`. |
+| `DateTo` | query | string (date) | Only appointments on or before this date. Not for `Asap`. |
+| `ProvNum` | query | integer (int64) | Only appointments with this dentist or hygienist. |
+| `SiteNum` | query | integer (int64) | Only patients of this site. |
+| `ClinicNum` | query | integer (int64) | Only appointments of this clinic (0 for none). |
+| `CodeFrom` | query | string, at most 15 characters | Only appointments with a procedure whose code is not before this one. Codes are compared as text. For `Unscheduled` and `Planned` the procedure is treatment planned, for `Asap` it may have any status; of a planned appointment, the procedures planned on it. |
+| `CodeTo` | query | string, at most 15 characters | The last such code, included. Left out, the one of `CodeFrom` alone; refused without it. |
+| `HasOpenRelease` | query | boolean | With `Planned`. true: only those released for scheduling whose release is waiting, open or exhausted (`listSchedulingReleases`), each with its `Release`. Left out or false, all, without it. |
+| `Order` | query | one of `Date`, `Status`, `Name` | How the rows are ordered. |
+| `Offset` | query | integer | Number of rows to skip. |
+| `Limit` | query | integer | Maximum number of rows to return. |
+
+| May have changed after | Which |
+|---|---|
+| `appointment.*`, `procedure.*`, `procedurecode.*`, `patient.created`, `patient.updated`, `patient.deleted`, `scheduling.release.*`, `definition.*`, `clinic.*` | any |
+| `patrestriction.*` | of a patient in `Covers.PatNums` |
+| without an event of its own | the caller's permissions or clinics changed |
+| without an event of its own | a preference changed: `EasyNoClinics` |
+
+| Response | Meaning |
+|---|---|
+| `200` | The list. (application/json: [AppointmentWorklist](#appointmentworklist)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
@@ -2278,6 +2384,55 @@ The Appointment fields to change; fields left out keep their value.
 | `PatternSecondary` | string, at most 255 characters | Time pattern, X for secondary provider time, / for spacing. Stored in 5 minute increments. Converted as needed to 10 or 15 minute representations for display. This could be Dr or Hyg, depending on if the IsHyg box is checked. Does not have any effect on appointment length. Probably same length as Pattern, but no guarantee |
 | `IsMirrored` | boolean | Added in Open Dental 25.2 (schema) for appointment mirroring: also show a linked copy of this appointment in the secondary provider's operatory. Column only until the mirroring feature is ported |
 
+### AppointmentWorklist
+
+A list of appointments that wait to be scheduled, or one page of it.
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [AppointmentWorklistRow](#appointmentworklistrow) | **required** |
+| `Patients` | array of [AppointmentWorklistPatient](#appointmentworklistpatient) | **required** · The patients of these rows, each once, by number. One who is gone, whose appointment only the ASAP list still has, is missing here. |
+| `Count` | integer | **required** · How many rows all pages have. |
+| `Next` | [NextLink](#nextlink) | **required** |
+| `Covers` | [Covers](#covers) | **required** |
+
+### AppointmentWorklistPatient
+
+The patient of an appointment that waits to be scheduled.
+
+| Field | Type | Notes |
+|---|---|---|
+| `PatNum` | integer (int64) | **required** |
+| `LName` | string | **required** |
+| `FName` | string | **required** |
+| `MiddleI` | string | **required** |
+| `Preferred` | string | **required** |
+| `PatStatus` | [PatientStatus](enums.md#patientstatus) | **required** |
+| `IsScheduleRestricted` | boolean | **required** · Whether the patient may not be scheduled (`patrestrictions`). |
+
+### AppointmentWorklistRow
+
+An appointment that waits to be scheduled.
+
+| Field | Type | Notes |
+|---|---|---|
+| `AptNum` | integer (int64) | **required** |
+| `ETag` | string | **required** · The `ETag` of `getAppointment`, for `If-Match` without reading it again. |
+| `PatNum` | integer (int64) | **required** |
+| `AptDateTime` | string (date-time), or null | **required** · Null when it never had a time. |
+| `AptStatus` | [ApptStatus](enums.md#apptstatus) | **required** |
+| `UnschedStatus` | integer (int64), or null | **required** |
+| `Priority` | [ApptPriority](enums.md#apptpriority) | **required** |
+| `Pattern` | string | **required** · The length in 5-minute steps. |
+| `ProcDescript` | string | **required** |
+| `Note` | string | **required** |
+| `ProvNum` | integer (int64), or null | **required** |
+| `ProvHyg` | integer (int64), or null | **required** · The provider of a hygiene appointment is this one. |
+| `IsHygiene` | boolean | **required** |
+| `ClinicNum` | integer (int64), or null | **required** |
+| `HasCompletedProcedures` | boolean | **required** · Whether a procedure on it, or planned on it, is complete. Such a planned one is not brought to the schedule. |
+| `Release` | object | With `HasOpenRelease`: its release that is waiting, open or exhausted, the newest of several, as in `listSchedulingReleases`. |
+
 ### AppointmentsCounted
 
 | Field | Type | Notes |
@@ -2483,6 +2638,69 @@ The AsapComm fields to change; fields left out keep their value.
 | `TemplateEmailSubj` | string, at most 100 characters | The template that will be used for the email subject line |
 | `Note` | string, at most 65,535 bytes | Any notes regarding this communication item |
 | `EmailTemplateType` | [EmailType](enums.md#emailtype) | Type of markup for the template |
+
+### ConfirmationList
+
+The confirmation list, or one page of it.
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [ConfirmationListRow](#confirmationlistrow) | **required** |
+| `Patients` | array of [ConfirmationListPatient](#confirmationlistpatient) | **required** · The patients of these rows and their guarantors, each once, by number. |
+| `Count` | integer | **required** · How many rows all pages have. |
+| `Next` | [NextLink](#nextlink) | **required** |
+| `Covers` | [Covers](#covers) | **required** |
+
+### ConfirmationListPatient
+
+A patient of the confirmation list, or the guarantor of one.
+
+| Field | Type | Notes |
+|---|---|---|
+| `PatNum` | integer (int64) | **required** |
+| `Guarantor` | integer (int64) | **required** |
+| `LName` | string | **required** |
+| `FName` | string | **required** |
+| `MiddleI` | string | **required** |
+| `Preferred` | string | **required** |
+| `AgeYears` | integer, or null | Null without a birth date. |
+| `ClinicNum` | integer (int64), or null | **required** |
+| `PriProv` | integer (int64), or null | **required** |
+| `HmPhone` | string | **required** |
+| `WkPhone` | string | **required** |
+| `WirelessPhone` | string | **required** |
+| `TxtMsgOk` | [YN](enums.md#yn) | **required** |
+| `Email` | string | **required** |
+| `PreferConfirmMethod` | [ContactMethod](enums.md#contactmethod) | **required** |
+| `AddrNote` | string |  |
+| `Premed` | boolean |  |
+| `MedUrgNote` | string |  |
+| `Address` | string | This and the next four only with `Parts=Addresses`. |
+| `Address2` | string |  |
+| `City` | string |  |
+| `State` | string |  |
+| `Zip` | string |  |
+
+### ConfirmationListRow
+
+An appointment in the confirmation list.
+
+| Field | Type | Notes |
+|---|---|---|
+| `AptNum` | integer (int64) | **required** |
+| `ETag` | string | **required** · The `ETag` of `getAppointment`, for `If-Match` without reading it again. |
+| `PatNum` | integer (int64) | **required** |
+| `AptDateTime` | string (date-time), or null | **required** |
+| `AptStatus` | [ApptStatus](enums.md#apptstatus) | **required** |
+| `DateTimeAskedToArrive` | string (date-time), or null | **required** |
+| `DateTimeScheduled` | string (date-time), or null | **required** · When it was made, from the security log. Null when the log has no such entry. |
+| `Confirmed` | integer (int64), or null | **required** |
+| `ProcDescript` | string | **required** |
+| `Note` | string | **required** |
+| `ProvNum` | integer (int64), or null | **required** |
+| `ProvHyg` | integer (int64), or null | **required** |
+| `IsHygiene` | boolean | **required** |
+| `ClinicNum` | integer (int64), or null | **required** |
 
 ### Covers
 

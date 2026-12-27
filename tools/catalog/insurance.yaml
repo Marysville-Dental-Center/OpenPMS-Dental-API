@@ -1332,7 +1332,7 @@ domains:
           - {name: DateServiceFrom, description: 'Only claims with a service date on or after this date.', schema: {type: string, format: date}}
           - {name: DateServiceTo, description: 'Only claims with a service date on or before this date.', schema: {type: string, format: date}}
           - {name: DateSentBefore, description: 'Only claims sent before this date (outstanding-claim follow-up).', schema: {type: string, format: date}}
-          - {name: Outstanding, description: 'true: only claims sent and not yet received (status Sent or Waiting), the follow-up list.', schema: {type: boolean}}
+          - {name: Outstanding, description: 'true: only claims sent and not yet received (status Sent or Waiting), the follow-up list; false: only the others.', schema: {type: boolean}}
           - ClaimNums
           - {name: ProvNum, description: 'Only claims that this provider bills or treats.', schema: {type: integer, format: int64, minimum: 1}}
         create_required: [PatNum, ClaimType]
@@ -1362,7 +1362,7 @@ domains:
         billing_write: [create, update, delete]
         descriptions:
           list: >-
-            Claims, pre-authorizations and other claim types. `Outstanding=true` with `DateSentBefore` gives the
+            Claims, pre-authorizations and other claim types, by `DateService`. `Outstanding=true` with `DateSentBefore` gives the
             follow-up list of claims sent and not paid.
 
             **The claims area moves to the API whole** (feature `ClaimsArea` on `/claims`, decision 2026-12-16). With the
