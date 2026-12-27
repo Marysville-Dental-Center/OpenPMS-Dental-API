@@ -112668,13 +112668,13 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/AppointmentPeriodHours'
-          description: The hours of all employees on the days, by day and start time. A note of an employee without hours
-            is not among them.
+          description: The hours on the days of all employees who are not hidden, by day and start time. A note of an employee
+            without hours is not among them.
         Providers:
           type: array
           items:
             $ref: '#/components/schemas/AppointmentPeriodHours'
-          description: The hours and notes of all providers on the days, by day and start time.
+          description: The hours and notes on the days of all providers who are not hidden, by day and start time.
         LabCases:
           type: array
           description: 'The lab cases not back yet, neither received nor checked, of the scheduled and complete appointments

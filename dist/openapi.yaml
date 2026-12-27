@@ -136211,13 +136211,13 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/AppointmentPeriodHours'
-          description: The hours of all employees on the days, by day and start time. A note of an employee without hours
-            is not among them.
+          description: The hours on the days of all employees who are not hidden, by day and start time. A note of an employee
+            without hours is not among them.
         Providers:
           type: array
           items:
             $ref: '#/components/schemas/AppointmentPeriodHours'
-          description: The hours and notes of all providers on the days, by day and start time.
+          description: The hours and notes on the days of all providers who are not hidden, by day and start time.
         LabCases:
           type: array
           description: 'The lab cases not back yet, neither received nor checked, of the scheduled and complete appointments
@@ -244226,9 +244226,11 @@ x-events:
 - Type: system.screens_changed
   Resource: /events
   Description: 'Something changed that a screen shows which the caller may read, and its own event needs a permission that
-    the caller does not have. It says no more than that: `PatNum` is the patient''s, or null where it concerns every such
-    screen. At most one for each patient of a save, with the number of the last event that it stands for. Only on a stream
-    opened with `Position`, and there whatever its `Types` are; never for a patient''s token.'
+    the caller does not have. It says no more than that: `PatNum` is the patient''s only where every such screen compares
+    the hidden event by `PatNum` (`By` in its `x-changed-by`). If one of them compares it by `Day`, `ClinicNum` or `All`,
+    or the event is of no patient, `PatNum` is null, and it concerns every screen that names this type. At most one for each
+    patient of a save, with the number of the last event that it stands for. Only on a stream opened with `Position`, and
+    there whatever its `Types` are; never for a patient''s token.'
   Permission: []
 - Type: settings.updated
   Resource: /settings/values
