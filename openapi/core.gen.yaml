@@ -6141,10 +6141,12 @@ paths:
       x-since: '1.0'
       x-permission:
       - SecurityAdmin
-      description: 'The user''s subscriptions as they are to be: each category at each clinic. With -1 (every clinic) among
-        the clinics, only that. In a practice without clinics `ClinicNums` is not used. What stays keeps its row. `AlertSubNums`
-        are the rows the user was shown: 409 `changed` when they are not the ones there now, with nothing written. Emits `alertsub.created`
-        and `alertsub.deleted`.'
+      description: 'The user''s subscriptions as they are to be, in one of two forms: `AlertCategoryNums` with `ClinicNums`,
+        each category at each clinic, or `AlertSubs`, a clinic for each category, for a user whose categories have different
+        clinics. Both forms together, or neither, are 400. With -1 (every clinic) among the clinics, only that; in `AlertSubs`
+        for each category by itself. A pair given twice is stored once. In a practice without clinics the clinics are not
+        used, in either form. What stays keeps its row. `AlertSubNums` are the rows the user was shown: 409 `changed` when
+        they are not the ones there now, with nothing written. Emits `alertsub.created` and `alertsub.deleted`.'
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
       requestBody:
@@ -6155,7 +6157,6 @@ paths:
               type: object
               required:
               - UserNum
-              - AlertCategoryNums
               - AlertSubNums
               properties:
                 UserNum:
@@ -6179,6 +6180,26 @@ paths:
                     type: integer
                     format: int64
                     minimum: -1
+                AlertSubs:
+                  type: array
+                  maxItems: 5000
+                  description: 'In place of `AlertCategoryNums` and `ClinicNums`: each subscription by itself. An empty list
+                    ends them all.'
+                  items:
+                    type: object
+                    required:
+                    - AlertCategoryNum
+                    - ClinicNum
+                    properties:
+                      AlertCategoryNum:
+                        type: integer
+                        format: int64
+                        minimum: 1
+                      ClinicNum:
+                        type: integer
+                        format: int64
+                        minimum: -1
+                        description: -1 for every clinic, 0 for the headquarters.
                 AlertSubNums:
                   type: array
                   uniqueItems: true
@@ -6187,6 +6208,11 @@ paths:
                     type: integer
                     format: int64
                     minimum: 1
+              oneOf:
+              - required:
+                - AlertCategoryNums
+              - required:
+                - AlertSubs
       responses:
         '200':
           description: The result.
