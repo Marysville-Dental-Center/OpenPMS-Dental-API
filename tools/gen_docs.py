@@ -131,6 +131,7 @@ def op_section(doc, m, path, op, enums, page_schemas):
         meta.append("permission: " + (" or ".join(f"`{p}`" for p in perm) if perm else "any signed-in user"))
     if op.get("x-patient-scope"): meta.append("patient token: own data and family only")
     if op.get("x-as-of") == "none": meta.append("the answer says nothing about its age (`Openpms-As-Of`)")
+    if op.get("x-reads-only"): meta.append("only reads, so it may be sent again")
     if op.get("x-screens"): meta.append("can answer with " + " or ".join(f"`{s}`" for s in op["x-screens"]) + " (`Openpms-Screen`)")
     if op.get("x-billing-write"): meta.append("billing write (see the proposal, section 8)")
     lines += [" · ".join(meta), ""]

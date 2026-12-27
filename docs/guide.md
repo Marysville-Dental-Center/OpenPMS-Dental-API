@@ -154,6 +154,8 @@ Lists return an envelope:
 - `DELETE` returns `204`, where the schema allows deletion at all.
 - **Concurrency:** `PUT` and `DELETE` need `If-Match: <ETag>`. If someone changed the object since you read
   it, you get `412 Precondition Failed`: re-read, re-apply, retry. Nothing is ever silently overwritten.
+- **A `POST` that only reads** is marked "only reads" (`x-reads-only`), for example `searchPatients`. It is a `POST` so that names and numbers stand in the body and not in a
+  URL. It takes no `Idempotency-Key`; send it again whenever no answer came.
 - **Retries:** send `Idempotency-Key: <unique value>` on every `POST`. A retry with the same key and the same
   request gets the first response again (`Idempotent-Replayed: true`); the same key with a different request
   is refused with `422`. Keys are kept 24 hours.

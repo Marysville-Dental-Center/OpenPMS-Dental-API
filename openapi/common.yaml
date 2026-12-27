@@ -136,7 +136,8 @@ components:
         Where the server's time went, in milliseconds, as HTTP describes it: `caller` (who asks and what they may), `wait` (for a connection to the
         database), `db` (in the database, `desc` the number of statements), `screen` (the screen a save answers with) and `total`. For example
         `caller;dur=0.1, wait;dur=0.0, db;dur=8.4;desc="9", total;dur=12.3`. Statements that ran side by side are added up, so `db` can be
-        above `total`. For measuring only: a part may be missing, others may come. Not listed at the operations; those under `/auth` never have it.
+        above `total`. For measuring only: a part may be missing, others may come. Only signed-in staff and the practice's own clients get it, never
+        a patient's token or an answer without a sign-in, nor an operation under `/auth`. Not listed at the operations.
       schema: {type: string}
     Location:
       description: The URL of the created object.
@@ -157,7 +158,7 @@ components:
         tell the number answers these with 503 and `Retry-After`, never without the header.
 
 
-        On a **read's** answer: every change made through the API up to the event with this `EventNum` is in it; newer ones may be. It does not say
+        On a **read's** answer (a GET, or a POST with `x-reads-only`): every change made through the API up to the event with this `EventNum` is in it; newer ones may be. It does not say
         that all parts of the answer are of one moment. On a **save's** answer it is a demand, not a statement: a read's answer with a lower number may be older than this
         save. It does not say that the client knows every event up to that number. A save's answer without the header means that what it
         changed has to be read again, by a request sent after that answer.

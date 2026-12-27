@@ -658,7 +658,9 @@ def build(catalog, tables, enums):
                 for q in a.get("query", []):
                     fp = filter_param(q, props)
                     if fp: params.append(fp)
-                if method == "post" or a.get("keyed"):  # keyed: a PUT that takes an Idempotency-Key (style.md)
+                if a.get("reads_only"):  # a POST that only reads, as what it is asked is personal (docs/style.md)
+                    op["x-reads-only"] = True
+                elif method == "post" or a.get("keyed"):  # keyed: a PUT that takes an Idempotency-Key (style.md)
                     params.append({"$ref": f"{COMMON}/parameters/IdempotencyKey"})
                 if a.get("certificate_alone"):  # with a session, or without one by a registered client's certificate
                     op["security"] = [{"clientCertificate": [], "bearerToken": []}, {"clientCertificate": []}]
@@ -697,6 +699,8 @@ def build(catalog, tables, enums):
                     ok = {"description": a.get("response_description", "The file."), "headers": {"ETag": {"$ref": f"{COMMON}/headers/ETag"}},
                           "content": {"application/octet-stream": {"schema": {"type": "string", "contentMediaType": "application/octet-stream"}}}}
                 errs = [("400", "BadRequest"), *STD_READ, ("404", "NotFound")] + ([("409", "Conflict"), ("422", "UnprocessableEntity")] if method in ("post", "put") else [])
+                if a.get("reads_only"):
+                    errs = [("400", "BadRequest"), *STD_READ, ("422", "UnprocessableEntity")]
                 if a.get("if_match"):
                     errs.append(("412", "PreconditionFailed"))
                 op["responses"] = responses("204" if resp is None and not a.get("file") else "200", ok, *errs)

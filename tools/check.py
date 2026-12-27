@@ -146,6 +146,17 @@ def check_screens(doc, op, m, w, names, gets, E):
         s = resolve(doc, s["$ref"]) if "$ref" in s else s
         if not s or s.get("type") != "object" and "allOf" not in s: E(f"{w}: x-screens needs an answer that is an object ({code})")
 
+def check_reads_only(op, m, w, names, E):
+    """`x-reads-only`: a POST that only reads. It has nothing that belongs to a save, and says what it is by this mark alone."""
+    if op["x-reads-only"] is not True or m != "post": E(f"{w}: x-reads-only is true, on a POST")
+    for h in ("Idempotency-Key", "If-Match", "Openpms-Screen", "Openpms-Signer"):
+        if ("header", h) in names: E(f"{w}: x-reads-only, but takes {h}")
+    for x in ("x-no-idempotency", "x-no-body", "x-billing-write", "x-screens", "x-signer"):
+        if x in op: E(f"{w}: x-reads-only and {x} exclude each other")
+    if "requestBody" not in op: E(f"{w}: x-reads-only without a body: a GET does it")
+    if set(op.get("responses", {})) & {"201", "202", "204", "409", "412"} or "200" not in op.get("responses", {}):
+        E(f"{w}: x-reads-only answers 200, and nothing that a save answers")
+
 COMPARES = {"Equals", "In", "From", "To", "Before", "After", "StartsWith", "Contains", "IsSet", "IsNotSet"}
 
 def check_filters(doc, op, w, E, slow):
@@ -285,7 +296,8 @@ def main():
                 if ("path", t) not in names: E(f"{w}: path parameter {{{t}}} not declared")
             if m in ("put", "delete") and ("header", "If-Match") not in names and not op.get("x-no-if-match"):
                 E(f"{w}: PUT and DELETE require If-Match")
-            if m == "post" and ("header", "Idempotency-Key") not in names and not op.get("x-no-idempotency"):
+            if "x-reads-only" in op: check_reads_only(op, m, w, names, E)
+            elif m == "post" and ("header", "Idempotency-Key") not in names and not op.get("x-no-idempotency"):
                 E(f"{w}: POST must accept Idempotency-Key")
             if m in ("post", "put", "patch") and "requestBody" not in op and not op.get("x-no-body"):
                 W(f"{w}: no requestBody")
