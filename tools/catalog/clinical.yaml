@@ -504,7 +504,7 @@ domains:
 
 
               **The estimates** in `ClaimProcs` are those that are stored. For values that are typed and not saved, and for the fee of another code, provider or clinic, a client
-              asks `previewClaimEstimates` without `History` and without `TreatPlanNum`, as the window itself does. Only the Claim Procedure window that is opened from it, and the
+              asks `previewClaimEstimates` with `History` false and without `TreatPlanNum`, as the window itself does. Only the Claim Procedure window that is opened from it, and the
               estimate of a row that is added there, ask with `TreatPlanNum`, when Edit Procedure was opened from a treatment plan.
 
 
@@ -2752,16 +2752,16 @@ domains:
                   maxItems: 24
                   items: {$ref: '#/components/schemas/ChartModulePart'}
               - {name: Audit, schema: {type: boolean, default: false}, description: 'For `ProgressNotes`: deleted procedures, sheets and chart letters and the letters'' old versions too, and every version of each note, the newest first.'}
-              - {name: SuperFamilyCommlogs, schema: {type: boolean, default: false}, description: 'For `ProgressNotes`: the commlogs of the whole super family too. Those of the family are always there.'}
+              - {name: SuperFamilyCommlogs, schema: {type: boolean, default: false}, description: 'For `ProgressNotes`: the commlogs of the whole super family too. Those of the family are always there. Commlogs that the program link Podium wrote are left out, unless its property `Show Commlogs In Chart` is on.'}
               - {name: NotesBefore, schema: {type: string, format: date}, description: 'The older rows of the progress notes: those of the days before this one. `NotesNext` of the answer before.'}
             changed_by:
               Events:
                 - Types: [patient.*, patientnote.*, procedure.*, procnote.*, procgroupitem.*, procmultivisit.*, toothinitial.*, appointment.*, commlog.*, task.*, tasknote.*, taskattachment.*, emailmessage.*, labcase.*, rxpat.*, sheet.*, eform.*, formpat.*, document.*, mount.*, treatplan.*, treatplanattach.*, orthochart.*, orthochartrow.*, orthohardware.*, orthocase.*, orthoproclink.*, allergy.*, disease.*, medicationpat.*, patfield.*, patrestriction.*, payortype.*, refattache.*, patplan.*, inssub.*, ehrpatient.*, ehrmeasureevent.*, popup.*, patientlink.*, adjustment.*, claim.created, claim.updated, claim.received, claim.deleted, claimproc.*, paysplit.*]
                   By: PatNum
-                - {Types: [definition.*, displayfield.*, procedurecode.*, tasklist.*, laboratory.*, allergydef.*, referral.*, patfielddef.*, insplan.*, carrier.*, employer.*, benefit.*, deflink.*], By: All}
+                - {Types: [definition.*, displayfield.*, procedurecode.*, tasklist.*, laboratory.*, allergydef.*, referral.*, patfielddef.*, insplan.*, carrier.*, employer.*, benefit.*, deflink.*, program.*, programproperty.*], By: All}
                 - {Types: [system.screens_changed], By: PatNum}
               Also: [Date, Rights, Preferences]
-              Preferences: [BrokenAppointmentAdjustmentType, PatientDOBMasked, PatientSSNMasked, ShowFeaturePatientClone, ShowFeatureSuperfamilies]
+              Preferences: [BrokenAppointmentAdjustmentType, PatientDOBMasked, PatientSSNMasked, ShowFeaturePatientClone, ShowFeatureSuperfamilies, TitleBarShowSpecialty]
             response: ChartModule
             response_description: The chart's data.
           - name: ProgNotes

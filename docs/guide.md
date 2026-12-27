@@ -226,10 +226,12 @@ data: {"EventNum":81234,"Type":"appointment.updated","Resource":"/appointments/4
 
   A change that another program made in the database itself has no number and no event.
 - **Which events concern this screen?** A `GET` that shows a whole screen says so in `x-changed-by`. `Events` names types, each with what to
-  compare: `PatNum` with the numbers in the answer's `Covers`, `Day` with the days you asked for, `ClinicNum` with the clinic you asked for, `All` with nothing.
+  compare: `PatNum` with the numbers in the answer's `Covers`, `Day` with the days you asked for, `ClinicNum` with the clinic you asked for,
+  `TaskListNum` with the answer's `TaskListNums`, `UserNum` with its `UserNums` or, without them, with your user, `Key` with the record in the path, `All` with nothing.
   A type can stand there twice with something else to compare: one that fits is enough. **An event without the member to compare concerns you.** `Also` names what changes the answer without an event for each case: `Date` (another day has begun),
   `Clock` (it changes with time by itself), `Rights` (the caller's permissions or clinics) and `Preferences` (those it lists).
   An entry with `When` counts only while one of the names there holds: a parameter that you sent with another value than its default, or a preference that is on.
+  An entry with `With` names a parameter: ask for the events' `Key`s in it and put what comes in place of what you have; what does not come is gone from the screen.
   `NewRows` in `Also`: no event tells of a row that newly belongs in the list. So ask whenever it is opened or refreshed, and never show a kept answer alone.
 - **Some of these events need a permission that whoever reads the screen may lack** (an adjustment, on the schedule). Such an event comes to them as
   `system.screens_changed`, with the patient's number or without one, and says nothing else. It stands in the screen's `x-changed-by` and is compared like any other.

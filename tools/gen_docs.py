@@ -161,10 +161,11 @@ def op_section(doc, m, path, op, enums, page_schemas):
     if op.get("x-changed-by"):
         c, code = op["x-changed-by"], lambda names: ", ".join(f"`{n}`" for n in names)
         by = {"PatNum": "of a patient in `Covers`" if "Covers" in answer_fields(doc, op) else "of this patient", "Day": "of a day asked for",
-              "ClinicNum": "of a clinic asked for", "TaskListNum": "of a task list that it shows (`TaskListNums`)", "UserNum": "of a user in `UserNums`",
+              "ClinicNum": "of a clinic asked for", "TaskListNum": "of a task list that it shows (`TaskListNums`)", "UserNum": "of a user in `UserNums`" if "UserNums" in answer_fields(doc, op) else "of the caller",
+              "Key": "of this record",
               "All": "any"}
         lines += ["| May have changed after | Which |", "|---|---|"]
-        lines += [f"| {code(e['Types'])} | {by[e['By']]}{', only with ' + code(e['When']) if 'When' in e else ''} |" for e in c["Events"]]
+        lines += [f"| {code(e['Types'])} | {by[e['By']]}{', only with ' + code(e['When']) if 'When' in e else ''}{'; asking for these alone is enough, with ' + code([e['With']]) if 'With' in e else ''} |" for e in c["Events"]]
         also = {"Date": "another day has begun", "Clock": "it changes with time by itself", "Rights": "the caller's permissions or clinics changed",
                 "NewRows": "somebody newly belongs in the list: ask whenever it is opened or refreshed",
                 "Preferences": f"a preference changed: {code(c.get('Preferences', []))}"}

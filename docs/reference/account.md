@@ -87,7 +87,7 @@ What the program's Account module shows for a patient or for the whole family, i
 
 **In what order:** the oldest day first. Within a day the procedures (by tooth range, tooth, code, number), then adjustments, payments, claims, insurance payments, payment plans, and statements, each by its number; with the preference `RandomPrimaryKeys` by the time of the last change instead. The practice's sales tax comes last in its day, and a lab fee directly after its procedure. A client keeps this order, as `Balance` follows it.
 
-**How many:** the newest 1,000 entries, counted back by whole days, and the figures of all. What is older comes with `EntriesBefore`, which takes `EntriesNext` of the answer before; that answer has only the older entries and nothing of the rest. The two answers belong together when both have the same `Openpms-As-Of`, or when no event between the two concerns this screen (`x-changed-by`); else a client asks from the start. `DateFrom` and `DateTo` leave entries out after the balances were worked out over all of them; what lies before `DateFrom` is `BalanceForward`.
+**How many:** the newest 1,000 entries, counted back by whole days, and the figures of all. What is older comes with `EntriesBefore`, which takes `EntriesNext` of the answer before; that answer has only the older entries and nothing of the rest. The two answers belong together when both have the same `Openpms-As-Of`, or when no event between the two concerns this screen (`x-changed-by`); else a client asks from the start. `CommLog` goes the same way, with `CommLogBefore` and `CommLogNext`. `DateFrom` and `DateTo` leave entries out after the balances were worked out over all of them; what lies before `DateFrom` is `BalanceForward`.
 
 **`IsFamily`** changes the entries, the payment plans and `PatEstBal`, not whose notes, insurance, custom fields and repeating charges are shown: they stay those of `PatNum`.
 
@@ -106,17 +106,18 @@ Operation: `getAccountModule` · since 1.0 · permission: `AccountModule`
 | `DateFrom` | query | string (date) | Only entries on or after this day. |
 | `DateTo` | query | string (date) | Only entries on or before this day. |
 | `EntriesBefore` | query | string (date) | The older entries: those of the days before this one. `EntriesNext` of the answer before. |
+| `CommLogBefore` | query | string (date) | The older rows of `CommLog`: those of the days before this one. `CommLogNext` of the answer before. |
 | `Entries` | query | boolean | false: without `Entries`, for a screen that shows the service date view in their place. The figures stay. |
 | `Parts` | query | array of [AccountModulePart](enums.md#accountmodulepart) | What the answer has beside the account itself. Left out, none of them. |
 
 | May have changed after | Which |
 |---|---|
 | `patient.*`, `patientnote.*`, `procedure.*`, `procnote.*`, `procmultivisit.*`, `claimproc.*`, `claim.*`, `claimpayment.*`, `payment.*`, `paysplit.*`, `adjustment.*`, `statement.*`, `payplan.*`, `payplancharge.*`, `payplanlink.*`, `installmentplan.*`, `repeatcharge.*`, `patplan.*`, `inssub.*`, `discountplansub.*`, `patfield.*`, `patientlink.*`, `commlog.*`, `emailmessage.*`, `sheet.*`, `formpat.*`, `document.*`, `orthocase.*`, `orthoproclink.*`, `orthoplanlink.*`, `popup.*`, `clearinghouse.delivery.*` | of a patient in `Covers` |
-| `insplan.*`, `benefit.*`, `carrier.*`, `definition.*`, `procedurecode.*`, `displayfield.*`, `deflink.*`, `patfielddef.*`, `discountplan.*`, `codegroup.*`, `referencedata.forksettings.changed` | any |
+| `insplan.*`, `benefit.*`, `carrier.*`, `definition.*`, `procedurecode.*`, `displayfield.*`, `deflink.*`, `patfielddef.*`, `discountplan.*`, `codegroup.*`, `program.*`, `programproperty.*`, `referencedata.forksettings.changed` | any |
 | `system.screens_changed` | of a patient in `Covers` |
 | without an event of its own | another day has begun |
 | without an event of its own | the caller's permissions or clinics changed |
-| without an event of its own | a preference changed: `PayPlansVersion`, `BalancesDontSubtractIns`, `AgingProcLifo`, `PayPlanItemDateShowProc`, `SalesTaxProcCode`, `SalesTaxAdjustmentType`, `OrthoDefaultMonthsTreat`, `OrthoClaimUseDatePlacement`, `OrthoAutoProcCodeNum`, `OrthoPlacementProcsList`, `PatientDOBMasked`, `PatientSSNMasked` |
+| without an event of its own | a preference changed: `PayPlansVersion`, `BalancesDontSubtractIns`, `AgingProcLifo`, `PayPlanItemDateShowProc`, `SalesTaxProcCode`, `SalesTaxAdjustmentType`, `OrthoDefaultMonthsTreat`, `OrthoDebondProcCompletedSetsMonthsTreat`, `OrthoClaimUseDatePlacement`, `OrthoAutoProcCodeNum`, `OrthoPlacementProcsList`, `PatientDOBMasked`, `PatientSSNMasked`, `TitleBarShowSpecialty` |
 
 | Response | Meaning |
 |---|---|
@@ -2815,7 +2816,7 @@ Request body (`application/json`): object
 
 ### AccountModule
 
-What the account screen shows for one patient or family. A part that was not asked for is left out; one that was asked for and has nothing is empty or `null`. With `EntriesBefore` only the required members and `Entries` are there.
+What the account screen shows for one patient or family. A part that was not asked for is left out; one that was asked for and has nothing is empty or `null`. With `EntriesBefore` only the required members and `Entries` are there, with `CommLogBefore` only they and `CommLog`, with both the two.
 
 | Field | Type | Notes |
 |---|---|---|
@@ -2827,16 +2828,16 @@ What the account screen shows for one patient or family. A part that was not ask
 | `PatientNote` | [PatientNote](#patientnote) | The patient's, with the family's `FamFinancial`. |
 | `Aging` | [AccountModuleAging](#accountmoduleaging) | The family's aging of today, worked out for this answer. `PatEstBal` is that of `PatNum`. |
 | `InsEstimates` | array of object | What makes the aging's `InsEst` and `InsWriteOffEst`: the claim procedures that are not received, of completed procedures or of none, by date of service and number. One with neither amount is left out. |
-| `Unearned` | array of object | Unearned money by patient and type, without the hidden types: of the family, and of every family of its super family. By patient and type. Those of the family add up to the aging's `Unearned`. |
-| `Balances` | array of object | One for each member of `Family`, in the same order: the sum of the entries of that patient, whatever `IsFamily` and the days asked for. Together they are the family's balance. |
+| `Unearned` | array of object | The family's unearned money by patient and type, without the hidden types. It adds up to the aging's `Unearned`. |
+| `Balances` | array of object | One for each member of `Family`, in the same order: the sum of the entries of that patient, whatever `IsFamily` and the days asked for. Together they are the family's balance, but for what stands on a patient of another family through a payment plan. |
 | `BalanceForward` | number, money, or null | With `DateFrom`: the balance after the last entry before it. `null` when there is no such entry. |
 | `Entries` | array of [AccountEntry](#accountentry) |  |
 | `EntriesNext` | string (date), or null | With `Entries`: the day from which on all entries are there, for `EntriesBefore`; `null` when nothing older is left. |
-| `ProblemProcs` | array of object | The procedures on the claims of `Entries` that are not completed, though the claim was made: the program warns of them. By claim, then by number. |
+| `ProblemProcs` | array of object | The procedures that are not completed though they are on a claim: the program warns of them. Of all claims among the entries between `DateFrom` and `DateTo`, also of those beyond the newest 1,000 and with `Entries` `false`. By claim, then by number. |
 | `PayPlans` | array of [AccountPayPlan](#accountpayplan) | The payment plans that have a member of the family as patient or guarantor, by number, then the installment plans. Without `IsFamily` those of `PatNum` alone. Closed ones too. |
 | `RepeatCharges` | array of [RepeatCharge](#repeatcharge) | The patient's, by code and start. |
-| `CommLog` | array of [AccountCommRow](#accountcommrow) | The commlogs, e-mails and sheets of the family and the patient's questionnaires, by time, the newest 1,000. Without the acknowledgements of Direct messages, deleted sheets and prescriptions. |
-| `IsCommLogCut` | boolean | With `CommLog`: there are older ones, which `getChartModule` has. |
+| `CommLog` | array of [AccountCommRow](#accountcommrow) | The commlogs, e-mails and sheets of the family and the patient's questionnaires, the oldest first: the newest 1,000, counted back by whole days. Without the acknowledgements of Direct messages, deleted sheets and prescriptions, and without what Podium wrote unless its property `Show Commlogs In Chart` is on. |
+| `CommLogNext` | string (date), or null | With `CommLog`: the day from which on all its rows are there, for `CommLogBefore`; `null` when nothing older is left. |
 | `Insurance` | array of [FamilyModuleInsurance](#familymoduleinsurance) | As in `getFamilyModule`. |
 | `HasInvalidPatPlans` | boolean | As in `getFamilyModule`. |
 | `InvalidPatPlans` | array of [PatPlanInvalid](#patplaninvalid) | As in `getFamilyModule`. |
@@ -2844,14 +2845,14 @@ What the account screen shows for one patient or family. A part that was not ask
 | `DiscountPlanSub` | [DiscountPlanSub](#discountplansub) or null | Of several, the one made first. |
 | `DiscountPlan` | [DiscountPlan](#discountplan) or null | The plan of `DiscountPlanSub`; `null` as well when it is gone. |
 | `DiscountPlanUsed` | number, money, or null | With `Insurance`: as in `getTreatPlanModule`, as of today. |
-| `HiddenSplits` | array of object | The splits of hidden unearned types, of the family and of every family of its super family, by date and number. |
+| `HiddenSplits` | array of object | The family's splits of hidden unearned types, by date and number. |
 | `Ortho` | object | The patient's orthodontic treatment. |
 | `SuperFamilyMembers` | array of object | As in `getFamilyModule`, with the custom fields and `IsMerged`, and the `BalTotal` and `InsEst` that are stored for each head of a family. |
 | `PatFields` | array of [PatField](#patfield) | By number. |
 | `ServiceDateView` | [AccountModuleServiceDateView](#accountmoduleservicedateview) |  |
 | `PopUps` | array of [Popup](#popup) | As in `getFamilyModule`. |
 | `ETags` | array of object | **required** · The `ETag` that the row's own GET answers with, for what the screen changes without a window that reads it again: the patient, their notes and custom fields. So a client can send `If-Match` without reading them. |
-| `Covers` | [Covers](#covers) | **required** · The family; who paid for a member and whom a member paid for; the patients and guarantors of the payment plans; every member of the super family, whose unearned money and statements the answer may have. |
+| `Covers` | [Covers](#covers) | **required** · The family; who paid for a member and whom a member paid for; the patients and guarantors of the payment plans; whom a statement of the super family names; with `SuperFamily` or `PopUps` every member of the super family. |
 
 ### AccountCommRow
 
@@ -3683,6 +3684,7 @@ Never returned: `DiscountPlanNum`, `EmploymentNote`, `PatNumCloneFrom`, `Securit
 | `AgeYears` | integer, or null | **required** · Full years, counted to today or to the day the patient died; `null` without a birth date, and for one before 1880 or after that day. |
 | `AgeMonths` | integer, or null | **required** · The full months beyond those years. |
 | `IsMerged` | boolean | **required** · The patient was merged into another chart, and nobody was merged into them later. The program does not list them. |
+| `Specialty` | integer (int64), or null | The clinic specialty, a definition; with several, the first by name. Left out while the preference `TitleBarShowSpecialty` is off. |
 
 ### PatientNames
 

@@ -4757,8 +4757,9 @@ paths:
         **How many:** the newest 1,000 entries, counted back by whole days, and the figures of all. What is older comes with
         `EntriesBefore`, which takes `EntriesNext` of the answer before; that answer has only the older entries and nothing
         of the rest. The two answers belong together when both have the same `Openpms-As-Of`, or when no event between the
-        two concerns this screen (`x-changed-by`); else a client asks from the start. `DateFrom` and `DateTo` leave entries
-        out after the balances were worked out over all of them; what lies before `DateFrom` is `BalanceForward`.
+        two concerns this screen (`x-changed-by`); else a client asks from the start. `CommLog` goes the same way, with `CommLogBefore`
+        and `CommLogNext`. `DateFrom` and `DateTo` leave entries out after the balances were worked out over all of them;
+        what lies before `DateFrom` is `BalanceForward`.
 
 
         **`IsFamily`** changes the entries, the payment plans and `PatEstBal`, not whose notes, insurance, custom fields and
@@ -4807,6 +4808,12 @@ paths:
       - name: EntriesBefore
         in: query
         description: 'The older entries: those of the days before this one. `EntriesNext` of the answer before.'
+        schema:
+          type: string
+          format: date
+      - name: CommLogBefore
+        in: query
+        description: 'The older rows of `CommLog`: those of the days before this one. `CommLogNext` of the answer before.'
         schema:
           type: string
           format: date
@@ -4891,6 +4898,8 @@ paths:
           - patfielddef.*
           - discountplan.*
           - codegroup.*
+          - program.*
+          - programproperty.*
           - referencedata.forksettings.changed
           By: All
         - Types:
@@ -4908,11 +4917,13 @@ paths:
         - SalesTaxProcCode
         - SalesTaxAdjustmentType
         - OrthoDefaultMonthsTreat
+        - OrthoDebondProcCompletedSetsMonthsTreat
         - OrthoClaimUseDatePlacement
         - OrthoAutoProcCodeNum
         - OrthoPlacementProcsList
         - PatientDOBMasked
         - PatientSSNMasked
+        - TitleBarShowSpecialty
   /accountmodules/{PatNum}/Aging:
     get:
       operationId: getAccountAging
@@ -16408,7 +16419,8 @@ paths:
           default: false
       - name: SuperFamilyCommlogs
         in: query
-        description: 'For `ProgressNotes`: the commlogs of the whole super family too. Those of the family are always there.'
+        description: 'For `ProgressNotes`: the commlogs of the whole super family too. Those of the family are always there.
+          Commlogs that the program link Podium wrote are left out, unless its property `Show Commlogs In Chart` is on.'
         schema:
           type: boolean
           default: false
@@ -16500,6 +16512,8 @@ paths:
           - employer.*
           - benefit.*
           - deflink.*
+          - program.*
+          - programproperty.*
           By: All
         - Types:
           - system.screens_changed
@@ -16514,6 +16528,7 @@ paths:
         - PatientSSNMasked
         - ShowFeaturePatientClone
         - ShowFeatureSuperfamilies
+        - TitleBarShowSpecialty
   /chartmodules/{PatNum}/HealthHistory:
     get:
       operationId: getChartHealthHistory
@@ -49311,6 +49326,7 @@ paths:
         - InsHistPerioScalingCode
         - PatientDOBMasked
         - PatientSSNMasked
+        - TitleBarShowSpecialty
   /familymodules/{PatNum}/Insurance:
     get:
       operationId: getFamilyModuleInsurance
@@ -84689,7 +84705,7 @@ paths:
 
 
         **The estimates** in `ClaimProcs` are those that are stored. For values that are typed and not saved, and for the
-        fee of another code, provider or clinic, a client asks `previewClaimEstimates` without `History` and without `TreatPlanNum`,
+        fee of another code, provider or clinic, a client asks `previewClaimEstimates` with `History` false and without `TreatPlanNum`,
         as the window itself does. Only the Claim Procedure window that is opened from it, and the estimate of a row that
         is added there, ask with `TreatPlanNum`, when Edit Procedure was opened from a treatment plan.
 
@@ -122255,8 +122271,9 @@ paths:
       operationId: openFrontdeskKiosk
       summary: Say that this workstation is now a kiosk.
       description: Called by the program with the session of the staff member who starts the kiosk. The same program (`ComputerName`
-        and `ProcessId`) again gets its kiosk anew, without a patient. 409 `name_in_use` where another kiosk of that computer
-        has the name. Emits `frontdesk.kiosk.updated`.
+        and `ProcessId`) again gets its kiosk anew, without a patient. With `WindowsSession` the kiosks that programs left
+        behind in that session of the computer, as they ended without closing them, are removed first. 409 `name_in_use` where
+        another kiosk of that computer has the name. Emits `frontdesk.kiosk.updated`.
       tags:
       - FrontdeskKiosks
       x-since: '1.0'
@@ -122289,6 +122306,13 @@ paths:
                   format: int64
                   minimum: 0
                   description: The running program, by its number on that computer.
+                WindowsSession:
+                  type:
+                  - integer
+                  - 'null'
+                  format: int64
+                  minimum: 0
+                  description: 'The Windows session that the program runs in: only one kiosk runs in each.'
       responses:
         '201':
           description: The kiosk.
@@ -138277,6 +138301,10 @@ components:
               type: number
               x-money: true
               description: What the family paid on it.
+            StatementNum:
+              type: integer
+              format: int64
+              description: The invoice it is on.
             IsSalesTax:
               type: boolean
         Payment:
@@ -138461,6 +138489,10 @@ components:
               x-money: true
             Note:
               type: string
+            StatementNum:
+              type: integer
+              format: int64
+              description: The invoice the charge is on.
         Statement:
           type: object
           required:
@@ -138520,7 +138552,7 @@ components:
       x-table: patient
       description: What the account screen shows for one patient or family. A part that was not asked for is left out; one
         that was asked for and has nothing is empty or `null`. With `EntriesBefore` only the required members and `Entries`
-        are there.
+        are there, with `CommLogBefore` only they and `CommLog`, with both the two.
       required:
       - PatNum
       - IsFamily
@@ -138611,8 +138643,8 @@ components:
                 description: The claim has `ClaimStatus` `S` or `R`.
         Unearned:
           type: array
-          description: 'Unearned money by patient and type, without the hidden types: of the family, and of every family of
-            its super family. By patient and type. Those of the family add up to the aging''s `Unearned`.'
+          description: The family's unearned money by patient and type, without the hidden types. It adds up to the aging's
+            `Unearned`.
           items:
             type: object
             required:
@@ -138632,7 +138664,8 @@ components:
         Balances:
           type: array
           description: 'One for each member of `Family`, in the same order: the sum of the entries of that patient, whatever
-            `IsFamily` and the days asked for. Together they are the family''s balance.'
+            `IsFamily` and the days asked for. Together they are the family''s balance, but for what stands on a patient of
+            another family through a payment plan.'
           items:
             type: object
             required:
@@ -138664,8 +138697,9 @@ components:
             older is left.'
         ProblemProcs:
           type: array
-          description: 'The procedures on the claims of `Entries` that are not completed, though the claim was made: the program
-            warns of them. By claim, then by number.'
+          description: 'The procedures that are not completed though they are on a claim: the program warns of them. Of all
+            claims among the entries between `DateFrom` and `DateTo`, also of those beyond the newest 1,000 and with `Entries`
+            `false`. By claim, then by number.'
           items:
             type: object
             required:
@@ -138707,13 +138741,18 @@ components:
             $ref: '#/components/schemas/RepeatCharge'
         CommLog:
           type: array
-          description: The commlogs, e-mails and sheets of the family and the patient's questionnaires, by time, the newest
-            1,000. Without the acknowledgements of Direct messages, deleted sheets and prescriptions.
+          description: 'The commlogs, e-mails and sheets of the family and the patient''s questionnaires, the oldest first:
+            the newest 1,000, counted back by whole days. Without the acknowledgements of Direct messages, deleted sheets
+            and prescriptions, and without what Podium wrote unless its property `Show Commlogs In Chart` is on.'
           items:
             $ref: '#/components/schemas/AccountCommRow'
-        IsCommLogCut:
-          type: boolean
-          description: 'With `CommLog`: there are older ones, which `getChartModule` has.'
+        CommLogNext:
+          type:
+          - string
+          - 'null'
+          format: date
+          description: 'With `CommLog`: the day from which on all its rows are there, for `CommLogBefore`; `null` when nothing
+            older is left.'
         Insurance:
           type: array
           maxItems: 1
@@ -138752,8 +138791,7 @@ components:
           description: 'With `Insurance`: as in `getTreatPlanModule`, as of today.'
         HiddenSplits:
           type: array
-          description: The splits of hidden unearned types, of the family and of every family of its super family, by date
-            and number.
+          description: The family's splits of hidden unearned types, by date and number.
           items:
             type: object
             required:
@@ -138870,13 +138908,38 @@ components:
                 - $ref: '#/components/schemas/OrthoCase'
                 - type: object
                   required:
-                  - ProcNums
+                  - Procedures
                   properties:
-                    ProcNums:
+                    Procedures:
                       type: array
+                      description: What is attached to the case, whatever its status, by the number of the attachment. A procedure
+                        that is gone is left out.
                       items:
-                        type: integer
-                        format: int64
+                        type: object
+                        required:
+                        - ProcNum
+                        - ProcLinkType
+                        - ProcDate
+                        - ProcStatus
+                        - AptNum
+                        properties:
+                          ProcNum:
+                            type: integer
+                            format: int64
+                          ProcLinkType:
+                            $ref: '#/components/schemas/OrthoProcType'
+                          ProcDate:
+                            type:
+                            - string
+                            - 'null'
+                            format: date
+                          ProcStatus:
+                            $ref: '#/components/schemas/ProcStat'
+                          AptNum:
+                            type:
+                            - integer
+                            - 'null'
+                            format: int64
         SuperFamilyMembers:
           type: array
           description: As in `getFamilyModule`, with the custom fields and `IsMerged`, and the `BalTotal` and `InsEst` that
@@ -138975,7 +139038,7 @@ components:
           allOf:
           - $ref: '#/components/schemas/Covers'
           description: The family; who paid for a member and whom a member paid for; the patients and guarantors of the payment
-            plans; every member of the super family, whose unearned money and statements the answer may have.
+            plans; whom a statement of the super family names; with `SuperFamily` or `PopUps` every member of the super family.
       x-core: true
     AccountModuleAging:
       type: object
@@ -139384,6 +139447,13 @@ components:
                 format: int64
                 description: 'What the entry is a part of: the payment of a split, the claim of an insurance payment or write-off,
                   the payment plan of a charge or credit.'
+              PayPlanNum:
+                type:
+                - integer
+                - 'null'
+                format: int64
+                description: 'The payment plan it belongs to: of a split or insurance payment on a plan, and of a charge or
+                  credit.'
               CodeNum:
                 type:
                 - integer
@@ -152887,7 +152957,7 @@ components:
                 x-money: true
                 description: 'The fee that the practice charges for the procedure as sent, by its code, provider, clinic and
                   the patient''s first plan (`Procedures.GetProcFee`): what the window fills in after another code is chosen.
-                  A procedure completed before today keeps its own.'
+                  A procedure completed before today keeps its own. Only in the answer for one procedure.'
               ClaimProcs:
                 type: array
                 items:
@@ -152982,9 +153052,9 @@ components:
           description: Counts, too, what the procedures before this one on that treatment plan use up, in the order and with
             the amounts that `getTreatPlanModule` shows. For the Claim Procedure window, and the estimate of a row added there,
             when Edit Procedure was opened from a treatment plan; what Edit Procedure works out itself (another fee or code,
-            not billed to insurance) counts neither this nor `History`, and is asked without them. For one saved procedure
-            that is on this active or inactive plan of the patient, together with `History` (400 otherwise). Without it nothing
-            changes in the answer's amounts.
+            not billed to insurance) counts neither this nor the history, and is asked with `History` false and without this.
+            For one saved procedure that is on this active or inactive plan of the patient, and not with `History` false (400
+            otherwise). Without it nothing changes in the answer's amounts.
         AsOf:
           type: string
           format: date
@@ -208694,6 +208764,13 @@ components:
           type: boolean
           description: The patient was merged into another chart, and nobody was merged into them later. The program does
             not list them.
+        Specialty:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: The clinic specialty, a definition; with several, the first by name. Left out while the preference
+            `TitleBarShowSpecialty` is off.
       x-core: true
     PatientNames:
       type: object
