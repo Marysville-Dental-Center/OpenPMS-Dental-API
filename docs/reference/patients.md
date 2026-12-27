@@ -252,6 +252,7 @@ Operation: `getFamilyModule` · since 1.0 · permission: `FamilyModule`
 |---|---|
 | `patient.*`, `patientnote.*`, `patplan.*`, `inssub.*`, `inspending.*`, `discountplansub.*`, `recall.*`, `patfield.*`, `refattache.*`, `guardian.*`, `patrestriction.*`, `payortype.*`, `patientlink.*`, `ehrpatient.*`, `document.*`, `procedure.*`, `claimproc.*` | of a patient in `Covers` |
 | `insplan.*`, `benefit.*`, `carrier.*`, `employer.*`, `discountplan.*`, `deflink.*`, `definition.*`, `displayfield.*`, `codegroup.*` | any |
+| `system.screens_changed` | of a patient in `Covers` |
 | without an event of its own | another day has begun |
 | without an event of its own | the caller's permissions or clinics changed |
 | without an event of its own | a preference changed: `InsHistPerioScalingCode`, `PatientDOBMasked`, `PatientSSNMasked` |

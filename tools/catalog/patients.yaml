@@ -1839,6 +1839,7 @@ domains:
                 - Types: [patient.*, patientnote.*, patplan.*, inssub.*, inspending.*, discountplansub.*, recall.*, patfield.*, refattache.*, guardian.*, patrestriction.*, payortype.*, patientlink.*, ehrpatient.*, document.*, procedure.*, claimproc.*]
                   By: PatNum
                 - {Types: [insplan.*, benefit.*, carrier.*, employer.*, discountplan.*, deflink.*, definition.*, displayfield.*, codegroup.*], By: All}
+                - {Types: [system.screens_changed], By: PatNum}
               Also: [Date, Rights, Preferences]
               Preferences: [InsHistPerioScalingCode, PatientDOBMasked, PatientSSNMasked]
             response: FamilyModule

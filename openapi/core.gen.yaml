@@ -8089,6 +8089,9 @@ paths:
           - apptview.*
           - referencedata.forksettings.changed
           By: All
+        - Types:
+          - system.screens_changed
+          By: PatNum
         Also:
         - Date
         - Rights
@@ -8869,6 +8872,9 @@ paths:
           By: All
         - Types:
           - patient.*
+          By: PatNum
+        - Types:
+          - system.screens_changed
           By: PatNum
         Also:
         - Date
@@ -46698,6 +46704,9 @@ paths:
           - displayfield.*
           - codegroup.*
           By: All
+        - Types:
+          - system.screens_changed
+          By: PatNum
         Also:
         - Date
         - Rights

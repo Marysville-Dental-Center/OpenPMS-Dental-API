@@ -355,6 +355,7 @@ Operation: `getAppointmentPeriod` · since 1.0 · permission: `AppointmentsModul
 | `appointment.*`, `schedule.*`, `scheduleop.*` | of a day asked for |
 | `appointment.*`, `patient.*`, `procedure.*`, `claimproc.*`, `adjustment.*`, `apptfield.*`, `patfield.*`, `patplan.*`, `inssub.*`, `discountplansub.*`, `guardian.*`, `recall.*`, `refattache.*`, `disease.*`, `allergy.*`, `insverify.*` | of a patient in `Covers` |
 | `labcase.*`, `laboratory.*`, `insplan.*`, `carrier.*`, `discountplan.*`, `procedurecode.*`, `provider.*`, `apptview.*`, `referencedata.forksettings.changed` | any |
+| `system.screens_changed` | of a patient in `Covers` |
 | without an event of its own | another day has begun |
 | without an event of its own | the caller's permissions or clinics changed |
 | without an event of its own | a preference changed: `AllergiesIndicateNone`, `ApptExclamationShowForUnsentIns`, `ApptModuleAdjustmentsInProd`, `ApptModuleProductionUsesOps`, `InsVerifyBenefitEligibilityDays`, `InsVerifyBenefitEligibilityDaysMedicaid`, `InsVerifyExcludePatVerify`, `InsVerifyMedicaidFilingCodes`, `InsVerifyPatientEnrollmentDays`, `InsVerifyPatientEnrollmentDaysMedicaid`, `ProblemsIndicateNone`, `RecallTypeSpecialPerio`, `RecallTypeSpecialProphy` |
@@ -611,6 +612,7 @@ Operation: `getWaitingRoom` · since 1.0 · permission: `AppointmentsModule`
 |---|---|
 | `appointment.*` | any |
 | `patient.*` | of a patient in `Covers` |
+| `system.screens_changed` | of a patient in `Covers` |
 | without an event of its own | another day has begun |
 | without an event of its own | it changes with time by itself |
 
