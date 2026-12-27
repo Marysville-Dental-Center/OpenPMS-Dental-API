@@ -1606,7 +1606,7 @@ Never returned: `ProvNumWebMail`.
 
 ### EmailAttachSource
 
-One attachment to record: a file in the email attachments folder (`ActualFileName`, relative to it, as `uploadEmailAttach` or `allocateEmailAttach` gave it or a draft or template holds it), or a chart document (`DocNum`), which the server copies into the folder. Exactly one of the two (422 otherwise).
+One attachment to record: a file in the email attachments folder (`ActualFileName`, relative to it, as `uploadEmailAttach` or `allocateEmailAttach` gave it or a draft or template holds it), or a chart document (`DocNum`), which the server copies into the folder. Exactly one of the two (422 otherwise). A document whose picture cannot be made from its file is 422 `attachment_unreadable`: the message is neither saved nor sent.
 
 | Field | Type | Notes |
 |---|---|---|

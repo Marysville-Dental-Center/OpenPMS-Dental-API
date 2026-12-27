@@ -157,7 +157,7 @@ Operation: `getCommEmail` · since 1.0 · permission: `EmailSend`
 | `Subject` | string, at most 255 characters, or null |  |
 | `Body` | string, or null |  |
 | `BodyHtml` | string, or null |  |
-| `AttachDocNums` | array of integer (int64) | Documents from the patient's chart to attach. |
+| `AttachDocNums` | array of integer (int64) | Documents from the patient's chart to attach. One whose picture cannot be made from its file is `422` `attachment_unreadable`, and nothing is sent. |
 
 ### NextLink
 

@@ -42812,8 +42812,10 @@ paths:
         *Read whole before anything is written:* what cannot be read is `422` `report_unreadable`, nothing written, and the
         program keeps the file for the next time. *Once:* the same X12 text of the same clearinghouse is not imported again:
         `AlreadyImported`, with the rows it made the first time. A text that is not X12 is always filed. An ERA imported and
-        not posted stays imported; the work list shows it as any ERA that waits for staff. A 997, 999 or TA1 is matched to
-        the claims of its batch, and a partly accepted one to the claims of its sets. What answers a claim of a send still
+        not posted stays imported; the work list shows it as any ERA that waits for staff. `503` `era_posting_busy`: another
+        ERA was being posted for a minute. The report is imported then, and the first of its ERAs may be posted; the others
+        wait for staff in the work list. Don''t send it again: nothing more would be posted. A 997, 999 or TA1 is matched
+        to the claims of its batch, and a partly accepted one to the claims of its sets. What answers a claim of a send still
         open or unknown settles the send as `Sent` (`SettledSendNums`). The rows carry the signed-in user. The text has the
         limit of `finishLegacyClaimSend` (`422` `message_too_large`). Emits `etrans.created`, and what the posting emits.'
       x-billing-write: true
@@ -145749,7 +145751,8 @@ components:
           - 'null'
         AttachDocNums:
           type: array
-          description: Documents from the patient's chart to attach.
+          description: Documents from the patient's chart to attach. One whose picture cannot be made from its file is `422`
+            `attachment_unreadable`, and nothing is sent.
           items:
             type: integer
             format: int64
@@ -162534,7 +162537,8 @@ components:
       type: object
       description: 'One attachment to record: a file in the email attachments folder (`ActualFileName`, relative to it, as
         `uploadEmailAttach` or `allocateEmailAttach` gave it or a draft or template holds it), or a chart document (`DocNum`),
-        which the server copies into the folder. Exactly one of the two (422 otherwise).'
+        which the server copies into the folder. Exactly one of the two (422 otherwise). A document whose picture cannot be
+        made from its file is 422 `attachment_unreadable`: the message is neither saved nor sent.'
       required:
       - DisplayedFileName
       properties:
@@ -200819,7 +200823,11 @@ components:
           description: 'A stable, machine-readable code clients branch on, such as `not_found`, `validation_failed`, `precondition_failed`,
             `slot_taken`, `consent_required`, `plan_changed`, `idempotency_mismatch`, `save_in_doubt`, `in_use`. Also what
             is refused before an operation runs has one: `405` `method_not_allowed`, `413` `too_large`, and `400` `malformed_request`
-            for a path or a body that cannot be read.'
+            for a path or a body that cannot be read. `503` `audit_unavailable`: this is shown only once the server has noted
+            who asked for it, and it cannot note that just now; nothing was shown, and the same request may be sent again.
+            `503` `settings_unavailable`: the practice''s settings that the request depends on cannot be read just now. What
+            only reads may be sent again after a minute. What saves may have saved part of it: send it again only with the
+            same `Idempotency-Key` (`409` `save_in_doubt` then says so), and without one look at the record first.'
         errors:
           type: array
           description: Field-level validation errors.

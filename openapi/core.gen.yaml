@@ -42289,8 +42289,10 @@ paths:
         *Read whole before anything is written:* what cannot be read is `422` `report_unreadable`, nothing written, and the
         program keeps the file for the next time. *Once:* the same X12 text of the same clearinghouse is not imported again:
         `AlreadyImported`, with the rows it made the first time. A text that is not X12 is always filed. An ERA imported and
-        not posted stays imported; the work list shows it as any ERA that waits for staff. A 997, 999 or TA1 is matched to
-        the claims of its batch, and a partly accepted one to the claims of its sets. What answers a claim of a send still
+        not posted stays imported; the work list shows it as any ERA that waits for staff. `503` `era_posting_busy`: another
+        ERA was being posted for a minute. The report is imported then, and the first of its ERAs may be posted; the others
+        wait for staff in the work list. Don''t send it again: nothing more would be posted. A 997, 999 or TA1 is matched
+        to the claims of its batch, and a partly accepted one to the claims of its sets. What answers a claim of a send still
         open or unknown settles the send as `Sent` (`SettledSendNums`). The rows carry the signed-in user. The text has the
         limit of `finishLegacyClaimSend` (`422` `message_too_large`). Emits `etrans.created`, and what the posting emits.'
       x-billing-write: true
@@ -124934,7 +124936,8 @@ components:
       type: object
       description: 'One attachment to record: a file in the email attachments folder (`ActualFileName`, relative to it, as
         `uploadEmailAttach` or `allocateEmailAttach` gave it or a draft or template holds it), or a chart document (`DocNum`),
-        which the server copies into the folder. Exactly one of the two (422 otherwise).'
+        which the server copies into the folder. Exactly one of the two (422 otherwise). A document whose picture cannot be
+        made from its file is 422 `attachment_unreadable`: the message is neither saved nor sent.'
       required:
       - DisplayedFileName
       properties:

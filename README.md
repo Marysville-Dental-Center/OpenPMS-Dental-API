@@ -23,7 +23,7 @@ each is off until the practice turns it on.
 
 **Version 1.0, first complete draft** (2026-11-28). The design was accepted on 2026-11-28
 ([proposal](docs/proposal.md), [decisions](docs/decisions.md)); the files validate as OpenAPI 3.1. It has grown
-since by additions only; the counts below are as of 2026-12-27.
+since by additions only; the counts below are as of 2026-12-25.
 
 | | |
 |---|---|
