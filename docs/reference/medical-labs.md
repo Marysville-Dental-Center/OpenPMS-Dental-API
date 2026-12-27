@@ -195,7 +195,7 @@ Operation: `importMedLabMessage` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -226,7 +226,7 @@ Operation: `reconcileMedLabs` · since 1.0 · permission: `ChartModule`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 | Response | Meaning |
 |---|---|
@@ -268,7 +268,7 @@ Operation: `deleteMedLabReport` · since 1.0 · permission: `ChartModule`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `MedLabNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 | Response | Meaning |
 |---|---|
@@ -293,7 +293,7 @@ Operation: `moveMedLabsToPatient` · since 1.0 · permission: `ChartModule` or `
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `MedLabNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -320,7 +320,7 @@ Operation: `setMedLabProvider` · since 1.0 · permission: `ChartModule`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `MedLabNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -409,7 +409,7 @@ One medical lab order with its status, as reported by the lab: the patient (0 un
 | `OrderingProvFName` | string, at most 255 characters | The ordering provider's first initial (ORC.12.3 and OBR.16.3). |
 | `SpecimenIDAlt` | string, at most 255 characters | An alternate accession or specimen ID, such as a control number (OBR.18). |
 | `DateTimeReported` | string (date-time), or null | When the lab released the results (OBR.22). |
-| `ResultStatus` | [ResultStatus](enums.md#resultstatus) | The order's result status (OBR.25), such as final, preliminary, corrected or cancelled. |
+| `ResultStatus` | [ResultStatus](enums.md#resultstatus) | The order's result status (OBR.25), such as final, preliminary, corrected or cancelled. Left out when the laboratory sent none. |
 | `ParentObsID` | string, at most 255 characters | OBR.26.1 - Link to Parent Result or Organism Link to Susceptibility. A reflex test will have the parent's OBX.3.1 value here for linking |
 | `ParentObsTestID` | string, at most 255 characters | OBR.29 - Link to Parent Order. A reflex test will have the value from OBR.4.1 of the original order in this field for linking |
 | `NotePat` | string, at most 65,535 bytes | NTE.3 - Comment Text, PID Level. The NTE segment is repeatable and the Comment Text component is limited to 78 characters. Multiple NTE segments can be used for longer comments. All NTE segments at the PID level will be concatenated and stored in this one field |
@@ -487,7 +487,7 @@ One observation of a medical lab order, with its value, units, reference range, 
 | `ObsUnits` | string, at most 255 characters | The units of the value (OBX.6.1). |
 | `ReferenceRange` | string, at most 255 characters | The reference range (OBX.7), when there is one. |
 | `AbnormalFlag` | [AbnormalFlag](enums.md#abnormalflag) | The abnormal flag (OBX.8); none means normal. |
-| `ResultStatus` | [ResultStatus](enums.md#resultstatus) | OBX.11 - Observation Result Status |
+| `ResultStatus` | [ResultStatus](enums.md#resultstatus) | The observation's result status (OBX.11), such as final, preliminary, corrected or cancelled. Left out when the laboratory sent none. |
 | `DateTimeObs` | string (date-time), or null | OBX.14 - Date/Time of Observation. yyyyMMddHHmm format in the message, no seconds. Date and time tech entered result into the Lab System |
 | `FacilityID` | string, at most 255 characters | The ID of the lab facility that performed the test (OBX.15); the facility itself is in `medlabfacattaches`. |
 | `DocNum` | integer (int64), or null | refers to `document.DocNum` · A result document (a PDF embedded in the message) saved as a patient document; null for none. |

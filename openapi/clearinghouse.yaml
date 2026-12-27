@@ -2262,6 +2262,7 @@ components:
         PayerNum: {type: [integer, 'null'], format: int64}
         AttachmentNum: {type: [integer, 'null'], format: int64}
         State: {$ref: '#/components/schemas/ClearinghouseDeliveryState'}
+        FailReason: {type: [string, 'null'], description: 'Why a `Failed` delivery failed, in the words of a part that did; null in any other state.'}
         IsMixed: {type: boolean, description: Its parts went by more than one channel.}
         MayBeWithPayer:
           type: [boolean, 'null']

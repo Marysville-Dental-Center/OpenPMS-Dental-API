@@ -888,6 +888,11 @@ paths:
         update message being sent to Transworld from the A/R manager."). With no collection billing type (no billing
         type definition whose `ItemValue` is `C`): `422` `collection_billing_type_missing`, and nothing is sent
         (decision 2026-12-12). Emits `patient.updated`.
+
+        **An account that was sent before is asked about first** (decision 2026-12-27): when the latest status message of some of
+        the accounts is a placement or a reinstatement of today, or of a file of which it is not known whether it arrived, `409`
+        `confirm_required` with `Reason` `sent_before`, before anything is sent. `Accounts` lists them. The same request with
+        `sent_before` in `Confirm` sends them all.
       tags: [Transworld]
       x-since: "1.0"
       x-permission: [Billing]
@@ -1100,7 +1105,7 @@ components:
         Version: {type: string, description: The implementation's own version.}
         ApiVersion: {type: string, description: 'The specification version it implements, for example `1.0`.'}
         TimeZone: {type: string, description: 'The practice''s IANA time zone, for example `America/Los_Angeles`. Every practice date and time is in it.'}
-        SchemaVersion: {type: string, description: The practice management database schema version it runs on.}
+        SchemaVersion: {type: [string, 'null'], description: 'The practice management database schema version it runs on; null or left out when the database names none or does not answer.'}
         Parts:
           type: array
           items: {$ref: '#/components/schemas/SystemPart'}
@@ -1110,12 +1115,12 @@ components:
             MaxPageSize: {type: integer}
             MaxUploadBytes: {type: integer, format: int64}
             EventRetentionDays: {type: integer}
-        Clinics: {type: boolean, description: Whether the practice uses clinics.}
+        Clinics: {type: boolean, description: Whether the practice uses clinics; left out while the database does not answer.}
     SystemPart:
       type: object
       required: [Name, Resources]
       properties:
-        Name: {type: string, enum: [core, scheduling, forms, patient, frontdesk, comm, clearinghouse, workflow, auth, audit, payments, analytics, system]}
+        Name: {type: string, enum: [core, scheduling, forms, patient, frontdesk, comm, clearinghouse, workflow, speech, auth, audit, payments, analytics, system]}
         Enabled: {type: boolean, description: False when the part is implemented but turned off at this practice.}
         Resources:
           type: array
@@ -1361,6 +1366,12 @@ components:
         PromoCode: {type: string, maxLength: 50}
         OriginalReferenceId: {type: string, maxLength: 100, description: 'For `QS`, the latest batch reference (worked out when not sent); for `RF`, the purchase''s reference.'}
         RefundOfCareCreditWebResponseNum: {type: integer, format: int64, minimum: 1, description: 'For `RF`: the recorded purchase to refund, whose values are used.'}
+        Source:
+          type: string
+          enum: [TransactionList, Payment]
+          description: >-
+            The window the page is opened from: CareCredit Transactions or Payment. Taken by an API that lists the feature
+            `CareCreditPageSource` on `/carecredit/pages`; an earlier one refuses the field.
     SystemCareCreditPage:
       type: object
       required: [CareCreditWebResponseNum, PageUrl]
@@ -1449,6 +1460,7 @@ components:
       properties:
         PatNums: {type: array, minItems: 1, maxItems: 5000, uniqueItems: true, items: {type: integer, format: int64, minimum: 1}, description: The guarantors.}
         ServiceType: {type: string, enum: [Accelerator, ProfitRecovery, ProfessionalCollections], description: "The program's `TsiServiceType`."}
+        Confirm: {type: array, items: {type: string, enum: [sent_before]}, description: 'The questions answered yes: the `Reason` of each `confirm_required` refusal. Added 2026-12-27 within `v1`.'}
     SystemTransworldStatusRequest:
       type: object
       required: [PatNums, TransType, Source]

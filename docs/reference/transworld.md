@@ -39,11 +39,16 @@ update message being sent to Transworld from the A/R manager."). With no collect
 type definition whose `ItemValue` is `C`): `422` `collection_billing_type_missing`, and nothing is sent
 (decision 2026-12-12). Emits `patient.updated`.
 
+**An account that was sent before is asked about first** (decision 2026-12-27): when the latest status message of some of
+the accounts is a placement or a reinstatement of today, or of a file of which it is not known whether it arrived, `409`
+`confirm_required` with `Reason` `sent_before`, before anything is sent. `Accounts` lists them. The same request with
+`sent_before` in `Confirm` sends them all.
+
 Operation: `sendTransworldPlacements` · since 1.0 · permission: `Billing`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): [SystemTransworldPlacementRequest](#systemtransworldplacementrequest)
 
@@ -78,7 +83,7 @@ Operation: `updateTransworldAccountStatus` · since 1.0 · permission: `Billing`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): [SystemTransworldStatusRequest](#systemtransworldstatusrequest)
 
@@ -100,6 +105,7 @@ Request body (`application/json`): [SystemTransworldStatusRequest](#systemtransw
 |---|---|---|
 | `PatNums` | array of integer (int64) | **required** · The guarantors. |
 | `ServiceType` | one of `Accelerator`, `ProfitRecovery`, `ProfessionalCollections` | **required** · The program's `TsiServiceType`. |
+| `Confirm` | array of one of `sent_before` | The questions answered yes: the `Reason` of each `confirm_required` refusal. Added 2026-12-27 within `v1`. |
 
 ### SystemTransworldSendResult
 

@@ -151,7 +151,7 @@ Request body (`application/json`): [WorkflowSendingUpdate](#workflowsendingupdat
 | `QuietHours` | array of [WorkflowQuietHours](#workflowquiethours) | **required** |
 | `Channels` | array of [WorkflowChannel](enums.md#workflowchannel) | **required** · The channels quiet hours apply to (usually texts and calls). |
 | `QuietDates` | array of string (date) | Extra whole days when nothing is sent (beyond the closed dates in `scheduling/rules`). |
-| `DateTimeModified` | string (date-time) | read-only |
+| `DateTimeModified` | string (date-time), or null | read-only · Null when nobody has changed the calendar. |
 
 ### WorkflowCalendarUpdate
 

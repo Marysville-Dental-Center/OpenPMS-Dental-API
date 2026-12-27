@@ -1596,7 +1596,8 @@ paths:
         and is returned once (`Cache-Control: no-store`); a patient-facing application puts it in a URL of its
         own. Purposes:
 
-        - `Recall`: book the recall's visit type (a hygiene visit when the recall is), or request a time.
+        - `Recall`: book a visit for the recall, or request a time. A recall type names no visit type, so the visit is
+          of the link's `AppointmentTypeNum`, or else of the rule set's default visit type.
         - `Treatment`, `Benefits`: request a time for the patient's unscheduled treatment-planned procedures.
         - `Missed`: rebook a missed or cancelled appointment (`AptNum`): book again when it was a hygiene
           visit, else request.
@@ -2261,7 +2262,7 @@ components:
         ProcNums: {type: array, items: {type: integer, format: int64}, description: Procedures on the appointment.}
         AddedProcNums: {type: array, items: {type: integer, format: int64}, description: Treatment-planned procedures this booking created from the type.}
         RecallNum: {type: [integer, 'null'], format: int64}
-        Source: {$ref: '#/components/schemas/SchedulingSource'}
+        Source: {oneOf: [{$ref: '#/components/schemas/SchedulingSource'}, {type: 'null'}], description: Null for an appointment that was not booked through the API.}
         DateTimeBooked: {type: [string, 'null'], format: date-time, description: When it was booked at its current time (from the appointment history).}
         CancelDeadline: {type: [string, 'null'], format: date-time, description: Cancelling after this is late.}
         CancelWouldBeLate: {type: boolean}

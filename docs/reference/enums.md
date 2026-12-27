@@ -3463,7 +3463,7 @@ A database maintenance check of the ledger, by the program's method name; `PaySp
 
 ## LedgerSaveStep
 
-A step of a ledger save: the adjustments, the installment plan, the payment, its splits (or their provider), the recurring charge's row, the document of an accounting transaction, the transaction, its entries, a plan's overpayment, the saved card, X-Web's row, the mark on the card transaction, the deposit, its number on the payments, the insurance payment, the payment plan, its charges, its production, the transfer of its prepayments, the patient's billing day, the repeating charge, the completed procedure, the commlogs, the claim procedures taken off a plan, the records for the collection agency, the late charges of statements, the delete, the security log, the aging. More are added with the operations that need them.
+A step of a ledger save: the adjustments, the installment plan, the payment, its splits (or their provider), the recurring charge's row, the document of an accounting transaction, the transaction, its entries, a plan's overpayment, the transfer of money paid ahead that is given back, the saved card, X-Web's row, the mark on the card transaction, the deposit, its number on the payments, the insurance payment, the payment plan, its charges, its production, the transfer of its prepayments, the patient's billing day, the repeating charge, the completed procedure, the commlogs, the claim procedures (taken off a plan, or with what the insurance paid), the claim's totals and status (of a split: the new claim), the plan's allowed fees, the estimates and what else follows a received claim (of a split: both claims' totals and what else follows), the records for the collection agency, the late charges of statements, the delete, the security log, the aging. More are added with the operations that need them.
 
 | Value | Stored as |
 |---|---|
@@ -3476,6 +3476,7 @@ A step of a ledger save: the adjustments, the installment plan, the payment, its
 | `Accounting` |  |
 | `Entries` |  |
 | `PlanOverpayment` |  |
+| `PrepaidReturn` |  |
 | `SavedCard` |  |
 | `WebAnswer` |  |
 | `Collections` |  |
@@ -3493,6 +3494,9 @@ A step of a ledger save: the adjustments, the installment plan, the payment, its
 | `Procedure` |  |
 | `Commlogs` |  |
 | `ClaimProcs` |  |
+| `Claim` |  |
+| `Fees` |  |
+| `Estimates` |  |
 | `Delete` |  |
 | `Logs` |  |
 | `Aging` |  |
@@ -6982,7 +6986,7 @@ How a step reaches a person. `Task` files a staff task instead of sending anythi
 
 ## WorkflowItemReason
 
-Why an item ended as it did. Skips: `NoTextConsent` (the patient has not agreed to texts), `NoEmailConsent`, `OptedOut` (STOP or unsubscribe on that number or address), `QuietHours`, `AlreadySent` (the deduplication key was used), `NoAddress` (no usable phone number or email), `InvalidAddress`, `NotEligible` (the patient, appointment or claim no longer meets the job's conditions), `AppointmentChanged` (moved, broken or confirmed since), `Booked`, `Replied`, `Paid` (a sequence's stop condition), `PatientInactive`, `Deceased`, `SendingDisabled` (the global switch), `NotOnTestAllowlist`, `ClosedDate`, `TooLate` (past its useful time, also work whose moment passed while the API was down: `listWorkflowJobTypes`, "Catching up after downtime"), `LimitReached` (the job's per-patient or per-run limit), `ChannelUnavailable` (no texting or mail service, or the e-mail area not available for an e-mail statement; or bulk email while the practice's unsubscribe page is not set, `Detail` `unsubscribe_page_not_set`), `DoNotContact` (the chart's contact preference says not to), `MessagedRecently` (inside the minimum gap between messages), `InConversation` (already texting with the office), `AlreadyKnown` (a caller who is a patient, a business or already booked), `NotTextable` (a toll-free or landline number), `BookedOnline` (booked so recently that the reminder would repeat the booking confirmation), `CheckUnavailable` (consent, opt-outs or history could not be read: fail closed). Failures: `ProviderRejected`, `ProviderUnavailable`, `TemplateMissing`, `RenderFailed`, `PayerUnreachable`, `NeedsPerson` (an outside site needs a person to act, such as a sign-in step; or a write into the practice database that is entered under a user, such as a staff task, while the job acts as none: `ActsAsUserNum`), `ValidationFailed`, `InternalError`. `None` for an item that went as planned.
+Why an item ended as it did. Skips: `NoTextConsent` (the patient has not agreed to texts), `NoEmailConsent`, `OptedOut` (STOP or unsubscribe on that number or address), `QuietHours`, `AlreadySent` (the deduplication key was used), `NoAddress` (no usable phone number or email), `InvalidAddress`, `NotEligible` (the patient, appointment or claim no longer meets the job's conditions), `AppointmentChanged` (moved, broken or confirmed since), `Booked`, `Replied`, `Paid` (a sequence's stop condition), `PatientInactive`, `Deceased`, `SendingDisabled` (the global switch), `NotOnTestAllowlist`, `ClosedDate`, `TooLate` (past its useful time, also work whose moment passed while the API was down: `listWorkflowJobTypes`, "Catching up after downtime"), `LimitReached` (the job's per-patient or per-run limit), `ChannelUnavailable` (no texting or mail service, or the e-mail area not available for an e-mail statement; or bulk email while the practice's unsubscribe page is not set, `Detail` `unsubscribe_page_not_set`), `DoNotContact` (the chart's contact preference says not to), `MessagedRecently` (inside the minimum gap between messages), `InConversation` (already texting with the office), `AlreadyKnown` (a caller who is a patient, a business or already booked), `NotTextable` (a toll-free or landline number), `BookedOnline` (booked so recently that the reminder would repeat the booking confirmation), `CheckUnavailable` (consent, opt-outs or history could not be read: fail closed). Failures: `ProviderRejected`, `ProviderUnavailable`, `TemplateMissing`, `RenderFailed`, `PayerUnreachable`, `NeedsPerson` (an outside site needs a person to act, such as a sign-in step; or a write into the practice database that is entered under a user, such as a staff task, while the job acts as none: `ActsAsUserNum`; or, as a skip, a statement that may have gone by e-mail already), `ValidationFailed`, `InternalError`. `None` for an item that went as planned.
 
 | Value | Stored as |
 |---|---|

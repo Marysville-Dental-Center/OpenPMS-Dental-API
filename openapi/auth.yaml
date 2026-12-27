@@ -1496,8 +1496,8 @@ components:
           type: object
           required: [SessionNum, ExpiresAt]
           properties:
-            SessionNum: {type: integer, format: int64}
-            ExpiresAt: {type: string, format: date-time}
+            SessionNum: {type: [integer, 'null'], format: int64, description: Null for a service that signs in without a session.}
+            ExpiresAt: {type: [string, 'null'], format: date-time, description: Null for a service that signs in without a session.}
             IdleTimeout: {type: [string, 'null'], format: duration-hms}
         Permissions: {type: array, items: {$ref: '#/components/schemas/AuthPermission'}}
         Locks:

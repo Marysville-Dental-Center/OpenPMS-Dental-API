@@ -28,7 +28,7 @@ since by additions only; the counts below are as of 2026-12-25.
 | | |
 |---|---|
 | Paths / operations | 1,709 / 2,590 |
-| Schemas | 2,729 |
+| Schemas | 2,730 |
 | Event types | 991 |
 | Open PMS - Dental tables | 464: 349 served by PMS core, 113 left out with a reason, 2 not yet decided ([coverage](docs/coverage.md)) |
 

@@ -972,8 +972,11 @@ are not among the billing writes the client keeps (decision 2026-11-28); the led
   30, 60 and 90 day balances count only what is dated on or before today, credits paid against the oldest
   charges first; `BalTotal`, `InsEst` and `PayPlanDue` count everything), in batches of guarantors, each batch
   read and written in one transaction. Stored on each guarantor's patient row (`Bal_0_30`, `Bal_31_60`,
-  `Bal_61_90`, `BalOver90`, `BalTotal`, `InsEst`, `PayPlanDue`), 0 on the other members and on families with
-  nothing; then the preference `DateLastAging` becomes today. The security log gets `AgingRan` "Starting Aging -
+  `Bal_61_90`, `BalOver90`, `BalTotal`, `InsEst`, `PayPlanDue`), 0 on families with nothing and on everybody
+  whom nobody names as guarantor. A guarantor who has another guarantor themselves (old
+  records) carries the balance of those who name them; the `NeedsPerson` alert `guarantor_chains` names such
+  accounts, says that the runs leave them out (`LeftOut`), and closes by itself when none is left. Then the
+  preference `DateLastAging` becomes today. The security log gets `AgingRan` "Starting Aging -
   OpenPMS API" and "Aging complete - OpenPMS API", as the program wrote them. One aging of all families at a
   time is the API's (the lane), so the program's lock preference `AgingBeginDateTime` is not used; the API
   leaves it blank. `updateAccountAging` may store one family meanwhile. A run that fails stores what its
@@ -995,7 +998,8 @@ are not among the billing writes the client keeps (decision 2026-11-28); the led
      `BillingExcludeLessThan`, inactive patients (`BillingExcludeInactive`), in-person billing types
      (`BillingIgnoreInPerson`), pending insurance (`BillingExcludeInsPending`, `BillingDaysExcludeInsPending`) and
      unsent procedures (`BillingExcludeIfUnsentProcs`), and taking in accounts changed since their last statement
-     (`BillingIncludeChanged`). Super family statements are not made here, as in Open Dental.
+     (`BillingIncludeChanged`). The account of a guarantor who has another guarantor is left out and is in
+     `WorkflowStatementRun.LeftOut`: the statement would show the other one's family. Super family statements are not made here, as in Open Dental.
   4. *The statements,* one per account (the program's `BillingL.CreateStatementHelper`): `DateRangeFrom` today
      less `BillingDefaultsLastDays` days (blank: the whole history), or the day the balance was last zero when
      `BillingShowTransSinceBalZero` (kept on the statement); `DateRangeTo` today; `Intermingled`
@@ -1027,7 +1031,12 @@ are not among the billing writes the client keeps (decision 2026-11-28); the led
     blank: the hosted statement page is not offered), as HTML when `BillingEmailType` or the dunning message's
     type says so, with the clinic's autograph when `BillingEmailIncludeAutograph`. The e-mail area records it in
     the patient's e-mail as it records every message. Marked sent (`IsSent`, `DateSent` today) once the mail
-    service took it; a message the service refused is skipped `ProviderRejected` with the service's reason.
+    service took it; a message the service refused is skipped `ProviderRejected` with the service's reason. An
+    e-mail whose end is not known (the server stopped while the mail service had it, or the mail service did not
+    confirm it) may have gone (additive, 2026-12-27): no run sends the statement by itself, a scheduled run does not
+    delete it, and a `NeedsPerson` alert `statement_may_have_gone.<StatementNum>` names it until it is sent, marked
+    sent or deleted. A `sendStatements` that names it skips it once (`NeedsPerson`, `Detail` says when the e-mail
+    may have gone; show it); the same request made after that run answered sends it.
   - *Electronic* (`Electronic`): the guarantor's address must be complete (else skipped `InvalidAddress`), and a
     limited statement, receipt or invoice is not sent this way (`NotEligible`). Each batch becomes one file in
     the format of the practice's service (`BillingUseElectronic`: DentalXChange, Output to File, ClaimX
@@ -1088,7 +1097,8 @@ are not among the billing writes the client keeps (decision 2026-11-28); the led
 - Features on `/workflow/jobs`: `Aging`, listed once the `Aging` job does all of the above, and `Statements`,
   listed once the `Statements` job does (it needs `Aging`, and `EmailArea` on `/emailmessages` for e-mail
   statements). Both are listed only with `StatementsArea` on `/statements`, and the three together: the
-  program's release that routes the area needs all three.
+  program's release that routes the area needs all three. `DunningAllClinics`: `ClinicNums` of
+  `createBillingStatements` takes -2, and `createDunning` and `updateDunning` take a `ClinicNum` of -2.
 
 **The billing charges** (`RepeatingCharges`, `PayPlanCharges`, `RecurringCharges`, `FamilyBalancer`; decision
 2026-12-12). The automation of the Open PMS program's Repeating Charges tool, its dynamic payment plans' charges,
@@ -1330,7 +1340,7 @@ Recurring Charges list's Send is `runRecurringCharges`):
 
 *Finance and billing charges* (`FinanceCharges`; the program's Billing/Finance Charges window):
 - Staff start every run; nothing starts one by itself, and a run that was due while the API was down does not exist. It waits in the billing lane, after the runs that are due and before `Aging`. Aging runs first, unless it was done today, and again after a run that changed an account.
-- *Who:* the families of the aging list that the window's filters leave, with an overdue balance above 0.01: the part older than 90 days, and with `Over60` or `Over30` the younger parts too.
+- *Who:* the families of the aging list that the window's filters leave, with an overdue balance above 0.01: the part older than 90 days, and with `Over60` or `Over30` the younger parts too. Not the account of a guarantor who has another guarantor, whose account the charge would be on: it is in `LeftOut`.
 - *Finance:* the rate, a twelfth of `APR` or of the family's installment plan's, times the overdue balance, rounded to the cent as the program rounds. Without `IsCompound` the guarantor's finance charges from before the overdue limit are taken off the balance first. No charge when it is 0 or below `OnlyIfOver`; at least `AtLeast`.
   *Billing:* the fixed amount.
 - *Per family, under its lock:* the adjustment on the guarantor, dated `ChargeDate`, of the type set in Setup; the collection agency's record when that type is excluded. A stop leaves at most one adjustment without its record; the run that continues finds it and never charges the family twice.
@@ -1339,7 +1349,7 @@ Recurring Charges list's Send is `runRecurringCharges`):
 
 *Late charges* (`LateCharges`; the program's Late Charges window):
 - *Which statements:* sent on those days, not in person, no invoice or receipt, of the chosen billing types, with a balance of at least `ExcludeLessThan` (a super family's together), whose document is still there. For each the items on it that still owe something and have no late charge yet; an item on two statements counts on the
-  oldest one that counted it. On a super family's statement the items of all its families count. A statement counts only what its families owe now: one of a patient who is in another family since is left to that family's own statement.
+  oldest one that counted it. On a super family's statement the items of all its families count. A statement counts only what its families owe now: one of a patient who is in another family since is left to that family's own statement. A statement of the account of a guarantor who has another guarantor is charged nothing: that account is in `LeftOut`.
 - *Amount:* `Percent` of what those items still owe, between `MinCharge` and `MaxCharge`, rounded to the cent; `MinCharge` when `Percent` is 0. None when nothing is owed.
 - *Per statement, under the family's lock:* the adjustment on the guarantor with the note "Late charge for statement sent on <date>."; its number on the statements' items; the collection agency's record; the security log (`AdjustmentCreate`). Before the adjustment the run notes for itself which statement it is on: the program finds a late charge only by the statements' items, so one that a stop left without them is found by that note, by the run that continues and by the undo.
 - *A run's end* sets `LateChargeLastRunDate`, only when it got to its end. *Undo* notes each late charge for itself, then writes the security log (`AdjustmentEdit`), deletes the adjustment and frees the items; at the end the aging. An undo of the same date sent after a stop first frees what the stopped one left.

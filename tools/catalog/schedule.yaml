@@ -893,8 +893,8 @@ domains:
           create: >-
             Adds a recall, as the Open PMS program's Edit Recall window does. `RecallInterval` is the type's default
             interval when it is not sent; the dates stay blank until the patient's recalls are next synced
-            (`synchRecalls`), which a client asks for after adding one. Entered in the security log; emits
-            `recall.created`.
+            (`synchRecalls`), which a client asks for after adding one. A type without triggers is dated by hand: its
+            recall gets the day it is added as `DatePrevious`. Entered in the security log; emits `recall.created`.
           update: >-
             Only the fields sent change. A new `RecallInterval` moves `DateDueCalc` on from `DatePrevious`, and
             `DateDue` with it when it was the calculated date and is not sent. Entered in the security log when

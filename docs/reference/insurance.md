@@ -46,7 +46,7 @@ Operation: `createBenefit` · since 1.0 · permission: `InsPlanEdit`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): [BenefitCreate](#benefitcreate)
 
@@ -161,7 +161,7 @@ Operation: `createCarrier` · since 1.0 · permission: `CarrierCreate`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): [CarrierCreate](#carriercreate)
 
@@ -185,7 +185,7 @@ Operation: `findOrCreateCarrier` · since 1.0 · permission: `CarrierEdit`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -204,13 +204,13 @@ Request body (`application/json`): object
 
 **Bring the carriers in line with the Canadian network's carrier list.**
 
-The program reads the network's list from the vendor's own program and sends it here, by hand or on its hourly check (`IsAutomatic`: the edit log then names no user). For each entry, every CDAnet carrier (`IsCDA`) with its `ElectID` gets its network, transaction types and version; the two reversal types are dropped when the entry has them no more, other types are only added. `Import` says what else is taken: `Name`; `Phone` and `Address` where the carrier has none; `AddMissing` makes a carrier when none with the `ElectID` has the entry's name. An entry whose carrier cannot be written is left out and counted in `Skipped`; the others go on. For a practice in Canada only (409 `not_canada`). Emits `carrier.created` for each new one and one `carrier.updated` without a number.
+The program reads the network's list from the vendor's own program and sends it here, by hand or on its hourly check (`IsAutomatic`: the edit log then names no user). For each entry, every CDAnet carrier (`IsCDA`) with its `ElectID` gets its network, transaction types and version; the two reversal types are dropped when the entry has them no more, other types are only added. `Import` says what else is taken: `Name`; `Phone` and `Address` where the carrier has none; `AddMissing` makes a carrier when none with the `ElectID` has the entry's name. What an entry lacks leaves what is stored: without `Versions` the version, without a `CarrierName` the name, and then no carrier is added. An entry without an `ElectID`, or whose carrier cannot be written, is left out and counted in `Skipped`; the others go on. For a practice in Canada only (409 `not_canada`). Emits `carrier.created` for each new one and one `carrier.updated` without a number.
 
 Operation: `importCanadianCarriers` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -303,7 +303,7 @@ Operation: `combineCarriers` · since 1.0 · permission: `InsCarrierCombine`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `CarrierNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -350,7 +350,7 @@ Operation: `saveClaimForm` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 | `If-Match` | header | string | The `ETag` of the record with its rows as last read; required unless `ClaimFormNum` is 0 or left out. The save is refused with 412 if it has changed since. |
 
 Request body (`application/json`): [ClaimFormSave](#claimformsave)
@@ -419,7 +419,7 @@ Operation: `reassignClaimForm` · since 1.0 · permission: `Setup`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `ClaimFormNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -488,6 +488,8 @@ Operation: `listClaimPayments` · since 1.0 · permission: `ClaimView` or `Accou
 
 Records an insurance check or electronic payment with nothing attached yet (`IsPartial` true), as the batch-payment window does; attach received claim procedures by setting their `ClaimPaymentNum`. To pay claims in one step use `Batch`. `ClinicNum` defaults to headquarters, `PayType` and `PayGroup` to the first definitions of their kinds. `DepositNum` (decision 2026-12-17, S7): the deposit Edit Insurance Payment's OK inserted for it when the practice makes deposits automatically (`FormClaimPayEdit`), with the deposit checks `updateClaimPayment` states (the deposit's amount must equal its payments with this one's, `422`).
 
+A card number typed into `Note`, and the security code beside it, is masked before it is stored, by the rule of `recordCardTransactionResult`, "What is kept"; the payment is never refused for it. `CheckNum` stays as it is sent, and so does its number in the note: an electronic payment's trace number may be as long as a card's. In this first note a processor's number stays too, behind one of the labels that the program writes before it: a card run at the desk before the payment is saved could not be voided without it. `createClaimPaymentBatch` takes its note in the same way.
+
 **With `AutoDeposit`** (feature `AutoDeposit` on `/claimpayments`, decision 2026-12-24) one call makes the automatic deposit and the payment, so a payment that is refused leaves no deposit behind. Both are checked before the first write: the deposit's date is valid ("Please enter a valid Auto Deposit Date."), and `DepositSlips` reaches it. The deposit's amount is `CheckAmt`; it has no accounting transaction. No deposit is made when the payment's type is one that is left out of deposits (its value is `N`): `DepositNum` is then 0. With a `DepositNum` beside it, 400; when the practice makes no automatic deposits (`ShowAutoDeposit` off), 422 `auto_deposit_off`.
 
 **Written, in this order:** the deposit, its security log entry ("Auto Deposit created via the Edit Insurance Payment window: ..."), the payment on it, the payment's entry. With `AutoDeposit`, and only then, this is a ledger save (docs/style.md): `Idempotency-Key` is required. A stop leaves a deposit without its payment; the same request sent again makes the payment on that deposit, and never a second one of either.
@@ -498,7 +500,7 @@ Operation: `createClaimPayment` · since 1.0 · permission: `InsPayCreate` · bi
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): [ClaimPaymentToCreate](#claimpaymenttocreate)
 
@@ -516,25 +518,26 @@ Request body (`application/json`): [ClaimPaymentToCreate](#claimpaymenttocreate)
 
 **Pay one or more received claims with one insurance payment.**
 
-Before calling, the claims' procedures carry their final `InsPayAmt` and are marked received, and the claims are received (`R`). Every received, unattached procedure of the listed claims is attached; the payment is partial when `CheckAmt` differs from their total. When the practice makes deposits automatically, one is created. Refused with 409 when a claim has nothing received to attach. **The program's selection** (`FinalizeClaimNum`, decision 2026-12-16; then `ClaimNums` and `CheckAmt` are not given): Edit Claim's Batch and This Claim Only (`FormClaimEdit.FinalizePayment`) and Unfinalized Insurance Payments' Create Check (`FormRpUnfinalizedInsPay`). Refused with `409` and the program's words when `ClaimPaymentBatchOnly` is on ("Please use Batch Insurance in Manage Module to Finalize Payments.") or the claim has no row `Received`, `Supplemental`, `CapComplete` or `CapClaim` ("There are no valid received payments for this claim."). The payment is made as the program makes it: `CheckDate` today, `IsPartial` true, the claim's clinic (Create Check: the report row's clinic, `ClinicNum`), the carrier of the claim's plan. Both refusals are the program's in all three callers: Edit Claim's Batch and This Claim Only (`FinalizePayment`) and Create Check (`createCheckToolStripMenuItem_Click`) each refuse on `ClaimPaymentBatchOnly` and on a claim with no such row before they make the payment (decision 2026-12-17: the C# shows Create Check refuses too); `Source` gives each caller its own words where they differ. Then `ClaimProcs.AttachAllOutstandingToPayment`: every row on no payment, not a transfer, with one of those statuses and an amount paid gets the payment; with `ThisClaimOnly`, only that claim's rows, and also those paid nothing whose `DateCP` is within `ClaimPaymentNoShowZeroDate` days of today when that is not negative; without it (Batch, Create Check) every such row of every claim, as the program attaches them. No row attached: nothing is made (`409` `nothing_to_attach`, "There are no insurance payments to attach. Older insurance payments may be filtered out due to the Preference 'Show $0 claim payments in batch ins for number days'.", and for `Source` `UnfinalizedInsPay` Create Check's: "... due to the Preference 'Show claims received after days (blank to disable)'."). `CheckAmt` is the attached rows' paid total, in the answer. No deposit and no security log here: the windows after it are `updateClaimPayment` (Edit Insurance Payment, logging `InsPayCreate`, and the batch window's close), `deleteClaimPayment` on a Cancel (with `DeleteEobs` in the batch window), and after both OKs `finalizeClaimPaymentDates` (with `OnlyClaimNum` for This Claim Only).
+Before calling, the claims' procedures carry their final `InsPayAmt` and are marked received, and the claims are received (`R`). Every received, unattached procedure of the listed claims is attached; the payment is partial when `CheckAmt` differs from their total. When the practice makes deposits automatically, one is created. Refused with 409 when a claim has nothing received to attach. **The program's selection** (`FinalizeClaimNum`, decision 2026-12-16; then `ClaimNums` and `CheckAmt` are not given): Edit Claim's Batch and This Claim Only (`FormClaimEdit.FinalizePayment`) and Unfinalized Insurance Payments' Create Check (`FormRpUnfinalizedInsPay`). Refused with `409` and the program's words when `ClaimPaymentBatchOnly` is on ("Please use Batch Insurance in Manage Module to Finalize Payments.") or the claim has no row `Received`, `Supplemental`, `CapComplete` or `CapClaim` ("There are no valid received payments for this claim."). The payment is made as the program makes it: `CheckDate` today, `IsPartial` true, the claim's clinic (Create Check: the report row's clinic, `ClinicNum`), the carrier of the claim's plan. Both refusals are the program's in all three callers: Edit Claim's Batch and This Claim Only (`FinalizePayment`) and Create Check (`createCheckToolStripMenuItem_Click`) each refuse on `ClaimPaymentBatchOnly` and on a claim with no such row before they make the payment (decision 2026-12-17: the C# shows Create Check refuses too); `Source` gives each caller its own words where they differ. Then `ClaimProcs.AttachAllOutstandingToPayment`: every row on no payment, not a transfer, with one of those statuses and an amount paid gets the payment; with `ThisClaimOnly`, only that claim's rows, and also those paid nothing whose `DateCP` is within `ClaimPaymentNoShowZeroDate` days of today when that is not negative; without it (Batch, Create Check) every such row of every claim, as the program attaches them. No row attached: nothing is made (`409` `nothing_to_attach`, "There are no insurance payments to attach. Older insurance payments may be filtered out due to the Preference 'Show $0 claim payments in batch ins for number days'.", and for `Source` `UnfinalizedInsPay` Create Check's: "... due to the Preference 'Show claims received after days (blank to disable)'."). `CheckAmt` is the attached rows' paid total, in the answer. No deposit and no security log here: the windows after it are `updateClaimPayment` (Edit Insurance Payment, logging `InsPayCreate`, and the batch window's close), `deleteClaimPayment` on a Cancel (with `DeleteEobs` in the batch window), and after both OKs `finalizeClaimPaymentDates` (with `OnlyClaimNum` for This Claim Only). **Somebody else was first:** with `ClaimProcs`, when one of them has changed since or is gone, the refusals `no_received_payments` and `nothing_to_attach` answer `412` `precondition_failed` in their place, its `detail` that the claim was changed on another computer and then the program's words. A check that can be made is made, whatever the times say.
 
 Operation: `createClaimPaymentBatch` · since 1.0 · permission: `InsPayCreate` · billing write (see the proposal, section 8)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
 | Response | Meaning |
 |---|---|
-| `200` | The result. (application/json: [ClaimPayment](#claimpayment)) |
+| `201` | Created. (application/json: [ClaimPayment](#claimpayment)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `default` | An error. |
 
 ### `POST /claimpayments/Fix`
@@ -547,7 +550,7 @@ Operation: `fixInsurancePayments` · since 1.0 · permission: `Setup` · billing
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 | Response | Meaning |
 |---|---|
@@ -584,7 +587,9 @@ Operation: `getClaimPayment` · since 1.0 · permission: `ClaimView` or `Account
 
 `ClinicNum` cannot change once claims are attached. A `CheckAmt` that no longer equals the attached amounts makes the payment partial. With the feature `ClaimsArea` on `/claims` (decision 2026-12-16), as the program's windows save it (`ClaimPayments.Update`): a `CheckDate` changed with claims attached moves their claim procedures' `DateCP` to it, transfers excepted (`ClaimProcs.SynchDateCP`, Edit Insurance Payment's save); `DepositNum` attaches the payment to a deposit or detaches it (0), as Edit Deposit's save, its delete and its detach write it (`FormDepositEdit.SaveToDB`, `Deposits.Delete`, `Deposits.DetachFromDeposit`), and the amount of a payment on a deposit cannot change ("Not allowed to change the amount on checks attached to deposits.", `422`): when the practice makes deposits automatically, the deposit's amount must still equal its payments with this one's; `IsPartial` false finishes the payment, as the batch window's close does when its amount equals the attached total (`422` when it does not), true makes it partial again. The security log is the window's: `InsPayCreate` for the first save of a payment `createClaimPaymentBatch` made from a claim (`FinalizeClaimNum`) or `finalizeEraPayment` made with `Partial` (Edit Insurance Payment's `IsCreateLogEntry`), `InsPayEdit` with the previous and new amounts otherwise; a save that only finishes the payment (`IsPartial` false alone) writes none, since the batch window's close has a line of its own. **Permissions, by case, as the program checks them** (decision 2026-12-17, S8; the listed permissions are the ones some case needs; the operation checks the case's, `403` otherwise): `Context` `DepositEdit`, Edit Deposit's save, delete and detach (`FormDepositEdit`, `Deposits`), needs only `DepositSlips`, and `DepositNum` is then the only field (`422` otherwise); the payment's first save (`IsCreateLogEntry`: a payment just made by Finalize Payment, Create Check or a new batch payment) needs `InsPayCreate`, as Edit Insurance Payment checks it; `IsPartial` false alone on a payment that is partial, the batch window's close with OK, needs `InsPayCreate` or `InsPayEdit` whatever its `CheckDate`, as the window asks nothing when it finishes the payment (2026-12-24; a field sent with its stored value is no change); every other update, finished back to partial too, needs `InsPayEdit`, as published.
 
-**With `AutoDeposit`** (feature `AutoDeposit` on `/claimpayments`, decision 2026-12-24) the automatic deposit is saved with the payment in one call; not with a `Context` (400). A payment on no deposit gets one, as in `createClaimPayment`. For one that has its automatic deposit, the deposit's amount follows a changed `CheckAmt`, but only while the deposit is still an automatic one: `ShowAutoDeposit` is on, this payment is alone on it, without a patient payment, and it has no accounting transaction; otherwise a changed amount is 422 `deposit_amount`, as without the object, and the deposit keeps its amount. A payment that keeps its deposit and its amount is never refused for it. The other fields of a deposit that is there are changed with `saveDeposit`: sent as they are they are no change, others are 409 `deposit_finished`. **Written, in this order:** the new deposit with its log entry, or the amount of the one that is there; then the payment as above. A `DepositNum` beside the object is the one the payment has, which is no change; another is 400. This is a ledger save: `Idempotency-Key` is then required. A stop leaves a deposit without its payment, or a deposit whose amount is the new one and the payment's the old one; the same request sent again finishes it. Without the object nothing is different from before, and a server without the feature refuses it with 400.
+A changed `Note` is masked as in `createClaimPayment`. What stays in it whole is the payment's own: its `CheckNum`, the trace number of the 835 that has its claims, and a number that stood behind the same label in the stored note. A note that is sent as it is stored is no change.
+
+**With `AutoDeposit`** (feature `AutoDeposit` on `/claimpayments`, decision 2026-12-24) the automatic deposit is saved with the payment in one call; not with a `Context` (400). A payment on no deposit gets one, as in `createClaimPayment`. For one that has its automatic deposit, the deposit's amount follows a changed `CheckAmt`, but only while the deposit is still an automatic one: `ShowAutoDeposit` is on, this payment is alone on it, without a patient payment, and it has no accounting transaction; otherwise a changed amount is 422 `deposit_amount`, as without the object, and the deposit keeps its amount. A payment that keeps its deposit and its amount is never refused for it. The other fields of a deposit that is there are changed with `saveDeposit`: sent as they are they are no change, others are 409 `deposit_finished`. **Written, in this order:** the new deposit with its log entry, or the amount of the one that is there; then the payment as above. A `DepositNum` beside the object is the one the payment has, which is no change; another is 400. This is a ledger save: `Idempotency-Key` is then required. A stop leaves a deposit without its payment, or a deposit whose amount is the new one and the payment's the old one; the same request sent again finishes it. Without the object an `Idempotency-Key` may be sent too: the same request sent again is then answered with the payment as it is now. Nothing else is different from before, and a server without the feature refuses the object with 400.
 
 Operation: `updateClaimPayment` · since 1.0 · permission: `InsPayEdit` or `InsPayCreate` or `DepositSlips` · billing write (see the proposal, section 8)
 
@@ -593,7 +598,7 @@ Operation: `updateClaimPayment` · since 1.0 · permission: `InsPayEdit` or `Ins
 | `ClaimPaymentNum` | path | integer (int64) | **required** ·  |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
 | `Context` | query | one of `DepositEdit` | The caller's case, when the program checks other permissions in it (decision 2026-12-17, S8): `DepositEdit`, Edit Deposit's save, delete and detach. Left out: the update as published. |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): [ClaimPaymentToUpdate](#claimpaymenttoupdate)
 
@@ -669,7 +674,7 @@ Operation: `attachClaimsToClaimPayment` · since 1.0 · permission: `InsPayEdit`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `ClaimPaymentNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
 
 Request body (`application/json`): object
@@ -697,7 +702,7 @@ Operation: `detachClaimsFromClaimPayment` · since 1.0 · permission: `InsPayEdi
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `ClaimPaymentNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
 
 Request body (`application/json`): object
@@ -725,7 +730,7 @@ Operation: `finalizeClaimPaymentDates` · since 1.0 · permission: `InsPayCreate
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `ClaimPaymentNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -751,7 +756,7 @@ Operation: `setClaimPaymentRowOrder` · since 1.0 · permission: `InsPayEdit` or
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `ClaimPaymentNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -809,7 +814,7 @@ Operation: `createInsuranceAdjustment` · since 1.0 · permission: any signed-in
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -834,7 +839,7 @@ Operation: `detachClaimProcsFromPayPlan` · since 1.0 · permission: `PayPlanEdi
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -859,7 +864,7 @@ Operation: `createClaimProcEstimate` · since 1.0 · permission: `InsWriteOffEdi
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -884,7 +889,7 @@ Operation: `deleteProcedureClaimProcs` · since 1.0 · permission: `ProcDelete` 
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -909,7 +914,7 @@ Operation: `adjustInsuranceBenefits` · since 1.0 · permission: `InsPlanEdit` �
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -934,7 +939,7 @@ Operation: `saveInsuranceHistoryClaimProcs` · since 1.0 · permission: `FamilyM
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -959,7 +964,7 @@ Operation: `previewClaimEstimates` · since 1.0 · permission: `ClaimView` or `T
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): [ClaimEstimatePreviewRequest](#claimestimatepreviewrequest)
 
@@ -984,7 +989,7 @@ Operation: `recomputeClaimEstimates` · since 1.0 · permission: `ClaimView` or 
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -1009,7 +1014,7 @@ Operation: `updateSecondaryClaimFees` · since 1.0 · permission: any signed-in 
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -1034,7 +1039,7 @@ Operation: `transferInsuranceOverpayments` · since 1.0 · permission: `Security
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -1059,7 +1064,7 @@ Operation: `transferClaimsPayAsTotal` · since 1.0 · permission: `PaymentCreate
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -1133,7 +1138,7 @@ Operation: `deleteClaimProc` · since 1.0 · permission: `InsWriteOffEdit` or `C
 | `ClaimProcNum` | path | integer (int64) | **required** ·  |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
 | `Context` | query | one of `AddEstimateCancel`, `OverpaidUnderpaid`, `NewClaimIncompleteProcedures`, `InsuranceAdjustment`, `ClaimProcWindow`, `NewProcedureCancel` | The caller's case, when the program checks other permissions in it (decision 2026-12-17): `AddEstimateCancel`, `OverpaidUnderpaid`, `NewClaimIncompleteProcedures`, `InsuranceAdjustment`, `ClaimProcWindow` or `NewProcedureCancel`, as the operation states them. Left out: the delete as published. |
-| `Opener` | query | one of `ProcEdit` | With `Context` `ClaimProcWindow`: the window's opener; `ProcEdit`, Edit Procedure's insurance grid (decision 2026-12-17). |
+| `Opener` | query | one of `ProcEdit`, `EraClaimPay` | With `Context` `ClaimProcWindow`: where the window was opened from; `ProcEdit`, Edit Procedure's insurance grid (decision 2026-12-17); `EraClaimPay`, the ERA payment window (decision 2026-12-27). Left out: Edit Claim. |
 | `InsEditLog` | query | boolean | Also write the subscription's edit log (`InsEditPatLogs`, type `Adjustment`), as Edit Insurance Adjustment does. Left out: the client writes it, as before. Only with `Context` `InsuranceAdjustment`. |
 
 | Response | Meaning |
@@ -1157,7 +1162,7 @@ Operation: `setPendingSupplementalClaimProc` · since 1.0 · permission: `InsPay
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `ClaimProcNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object or object or object
 
@@ -1184,7 +1189,7 @@ Operation: `saveClaimProc` · since 1.0 · permission: `ClaimView` or `InsPayEdi
 |---|---|---|---|
 | `ClaimProcNum` | path | integer (int64) | **required** ·  |
 | `Context` | query | one of `ProcEdit` | The window's opener (decision 2026-12-17): `ProcEdit`, Edit Procedure's insurance grid; left out, as published. |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
 
 Request body (`application/json`): [ClaimProcUpdate](#claimprocupdate) and object
@@ -1212,7 +1217,7 @@ Operation: `createSupplementalClaimProc` · since 1.0 · permission: `InsPayCrea
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `ClaimProcNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -1276,7 +1281,7 @@ Operation: `createClaim` · since 1.0 · permission: `ClaimEdit` · billing writ
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): [ClaimWithProcs](#claimwithprocs)
 
@@ -1300,7 +1305,7 @@ Operation: `updateClaimsCustomTracking` · since 1.0 · permission: `UpdateCusto
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -1326,7 +1331,7 @@ Operation: `createClaimsFromProcedures` · since 1.0 · permission: `ClaimView` 
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -1369,7 +1374,7 @@ Operation: `listLegacyClaimSends` · since 1.0 · permission: `ClaimSend` or `Cl
 
 Feature `ClaimsLegacySending` on `/claims` (decision 2026-12-23). A claim never goes to its payer twice by itself, also when the program or the computer stops between the payer having it and the API knowing. So the program asks first, then builds and hands over the file, then says what became of it (`finishLegacyClaimSend`). Nothing may leave the computer before this answers `200`.
 **Checks, before any write, in this order.** A refusal refuses the whole batch and names every claim it concerns:
-| Check | Answer | |---|---| | The program sends (`getClaimsOwner`) | `409` `claims_sent_by_api`; `claims_owned_by_program` without the second row; `older_program_running` | | The claims and the clearinghouse are there | `404`; `400` for the clearinghouse | | Its format is not Canada's | `422` `canada_not_served`, until a later feature serves it | | No claim is being sent, or may have gone | `409` `claim_being_sent` | | None waits for its procedures' seat | `409` `claim_seat_held` | | None was sent (`S`), unless `IsResend`, or the last answer to it was a rejection | `409` `already_sent` | | None is held in process (`I`) | `422` `claims_invalid`, "Cannot send a claim with a status of Hold for In Process." | | One clinic, one `MedType`, the one the format takes | `422` `claims_invalid`, in Send Claims' words | | The carrier takes electronic claims, of this order of coverage | `422` `claims_invalid`, in the words of `Context`'s window | | The providers' term dates, unless `IsResend` | `422` `claims_invalid` | | An X12 format: the practice as sender | `422` `claims_invalid`, `X12Sender.GetSender`'s words | | The procedures' attachments, completed by their provider | `409` `attachments_incomplete` | | None may be with the payer from a send of the API's | `409` `may_be_with_payer`, unless `SendAnyway` names the delivery | | The next insurance's question, as `sendClaims` asks it | `409` `question`, answered in `Answers` |
+| Check | Answer | |---|---| | The program sends (`getClaimsOwner`) | `409` `claims_sent_by_api`; `claims_owned_by_program` without the second row; `older_program_running` | | The claims and the clearinghouse are there | `404`; `400` for the clearinghouse | | Its format is not Canada's | `422` `canada_not_served`, until a later feature serves it | | No claim is being sent, or may have gone | `409` `claim_being_sent` | | None waits for its procedures' seat | `409` `claim_seat_held` | | None was sent (`S`, or `R` because its send received it as no payment, decision 2026-12-26), unless `IsResend`, or the last answer to it was a rejection | `409` `already_sent` | | None is held in process (`I`) | `422` `claims_invalid`, "Cannot send a claim with a status of Hold for In Process." | | One clinic, one `MedType`, the one the format takes | `422` `claims_invalid`, in Send Claims' words | | The carrier takes electronic claims, of this order of coverage | `422` `claims_invalid`, in the words of `Context`'s window | | The providers' term dates, unless `IsResend` | `422` `claims_invalid` | | An X12 format: the practice as sender | `422` `claims_invalid`, `X12Sender.GetSender`'s words | | The procedures' attachments, completed by their provider | `409` `attachments_incomplete` | | What the provider chose for a new claim is on it (additive, 2026-12-27) | `409` `claim_attachments_owed` or `claim_attachments_missing`, once for a claim, as at `sendClaims`: the same request made again goes on | | None may be with the payer from a send of the API's | `409` `may_be_with_payer`, unless `SendAnyway` names the delivery | | The next insurance's question, as `sendClaims` asks it | `409` `question`, answered in `Answers` |
 **The API's own send of a claim**, from before the setting changed (decision 2026-12-24): while it is being entered at the payer or waits to be handed over, `409` `already_sent`, with `IsResend` too. Once it failed, electronically or by fax, with `MayBeWithPayer` `true`, `409` `may_be_with_payer`, looked for on the payer's site or not; the problem's `MayBeWithPayer` names each such delivery. A person asks the payer; when it does not have the claim, the same request goes with those deliveries in `SendAnyway`, and the claim's `ClaimSend` security log entry names the delivery. Software never sets it by itself.
 The data a connection's own format needs is the program's to check before it calls.
 **Writes:** the send's own record; the clearinghouse's next batch number, in one statement; each claim's fee as the sum of its rows, and its `CorrectionType` when `AsReplacement`; an `etrans` for each claim (`ClaimSent`, or `Claim_Ren` or `Claim_Ramq` by the format), with the note "Being sent". `ClaimStatus` and the dates sent do not change. The claims' ETags change. Emits `claim.updated` for each.
@@ -1379,7 +1384,7 @@ Operation: `beginLegacyClaimSend` · since 1.0 · permission: `ClaimSend` · bil
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -1423,7 +1428,7 @@ Feature `ClaimsLegacySending`. What the implementation writes, by `Result`, for 
 - **`Sent`**: the message text, once, and its number on each `etrans`, whose note is emptied; the claim marked as the
   program marks a claim sent (`Etranss.SetClaimSentOrPrinted`: `S` unless it is `R` or `I`, `DateSent`, `DateSentOrig` the
   first time), and `DateResent` for a resend that is not a replacement, all with the day the send began; the security log `ClaimSend` in the
-  words of `Context`'s window; the acknowledgment imported; the claim received as no payment where the practice does that
+  words of `Context`'s window; the acknowledgment imported; the claim, unless it was `S` as the send began, received as no payment where the practice does that
   (`Claims.ReceiveAsNoPaymentIfNeeded`), and the answer given at `beginLegacyClaimSend` to the next insurance's
   question carried out. Emits `claim.sent`.
 - **`NotSent`**: the `etrans` rows removed; the claim is as it was, and may be sent again. The batch number stays used.
@@ -1443,7 +1448,7 @@ Operation: `finishLegacyClaimSend` · since 1.0 · permission: `ClaimSend` · bi
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `LegacySendNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -1469,7 +1474,7 @@ Operation: `settleLegacyClaimSend` · since 1.0 · permission: `ClaimSend` · bi
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `LegacySendNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -1494,7 +1499,7 @@ Operation: `runClaimsMaintenanceCheck` · since 1.0 · permission: `Setup` · bi
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -1519,7 +1524,7 @@ Operation: `updateMultiVisitClaims` · since 1.0 · permission: `ChartModule` or
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -1583,13 +1588,13 @@ Request body (`application/json`): object
 
 **Mark claims printed, as the program does after printing their claim forms.**
 
-The client draws and prints the claim form itself (read only); this records it as the program's `Etranss.SetClaimSentOrPrinted` with a printed transaction: an `etrans` per claim, the claim `S` with `DateSent` (and `DateSentOrig` the first time), unless it is received or held in process. A claim with a procedure whose attachments are not completed is refused (`409` `attachments_incomplete`). Each claim printed is then received as no payment, and the next insurance's claims asked about, as `sendClaims` does it (decision 2026-12-16): the question `next_insurance_claims`, answered in `Answers`, before anything is written. Claims printed from that question's `Print` are marked with `AskNextInsurance` false: received as no payment if needed, not asked again, as the program prints them. Emits `claim.sent`. Feature `ClaimsArea` on `/claims`; `409` `claims_owned_by_program` while the program owns the area. **A claim waiting for its seat** (feature `ClaimSeatDate`, `SeatHold` `State` `Waiting`) is refused with `409` `claim_seat_held`, naming the claims, whatever its status: it goes by itself once released (`releaseClaimSeatHold`). Feature `ClaimsLegacySending`: `409` `claim_being_sent` for a claim the program is sending, or of which nobody knows whether it went (`LegacySend`).
+The client draws and prints the claim form itself (read only); this records it as the program's `Etranss.SetClaimSentOrPrinted` with a printed transaction: an `etrans` per claim, the claim `S` with `DateSent` (and `DateSentOrig` the first time), unless it is received or held in process. A claim with a procedure whose attachments are not completed is refused (`409` `attachments_incomplete`). One whose chosen pictures and narrative are not on it yet is refused once (`409` `claim_attachments_owed` or `claim_attachments_missing`, as at `sendClaims`; additive, 2026-12-27): the same request made again is recorded. Each claim printed is then received as no payment, and the next insurance's claims asked about, as `sendClaims` does it (decision 2026-12-16): the question `next_insurance_claims`, answered in `Answers`, before anything is written. Claims printed from that question's `Print` are marked with `AskNextInsurance` false: received as no payment if needed, not asked again, as the program prints them. The security log's line about the printing is the client's, which prints. Emits `claim.sent`. Feature `ClaimsArea` on `/claims`; `409` `claims_owned_by_program` while the program owns the area. **A claim waiting for its seat** (feature `ClaimSeatDate`, `SeatHold` `State` `Waiting`) is refused with `409` `claim_seat_held`, naming the claims, whatever its status: it goes by itself once released (`releaseClaimSeatHold`). Feature `ClaimsLegacySending`: `409` `claim_being_sent` for a claim the program is sending, or of which nobody knows whether it went (`LegacySend`).
 
 Operation: `markClaimsPrinted` · since 1.0 · permission: `ClaimSend` · billing write (see the proposal, section 8)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -1614,7 +1619,7 @@ Operation: `reassignClaimReferences` · since 1.0 · permission: `InsPlanMerge` 
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -1656,13 +1661,13 @@ Operation: `listClaimSeatHolds` · since 1.0 · permission: `ClaimView`
 
 **Send claims to their payers, as the program's Send Claims does.**
 
-Builds the 837 for the claims (the program's `X837_5010`, for the OpenPMS API connection), numbers the batch (`clearinghouse.LastBatchNumber`, wrapping at 999), writes the batch's `etrans` and message text, marks each claim sent as `Etranss.SetClaimSentOrPrinted` and `Claims.SetClaimSent` do (`S`, `DateSent`, `DateSentOrig` the first time; a claim received `R` or held in process `I` keeps its status), corrects the claim fee as the 837 is made, and hands the batch to the clearinghouse in process, whose 999 is written as the program's `ImportAck` writes it; each claim then goes by its payer's channel (`deliveries`). All or nothing: `422` `claims_invalid` when a claim fails validation (`validateClaims`; the problem's `errors` name each claim), `409` `attachments_incomplete` when a procedure on a claim needs attachments its provider has not completed, naming the procedures (no send-anyway; the claim goes by itself once they are completed, decision 2026-12-16). **Once** (decision 2026-12-22): `409` `already_sent`, naming the claim, while it is being entered at its payer, and when it is `S` and its last delivery went electronically or by fax, or is a letter that waits to be printed or mailed (decision 2026-12-25; the `detail` says which); it is sent again on purpose with `resendClaim`. A claim whose delivery failed, or whose letter was mailed or cancelled, is sent. The `ClaimSubmission` job sends the same way. **One that may be with the payer is asked about first** (decision 2026-12-24): when the newest delivery of some of the claims failed, electronically or by fax, with `MayBeWithPayer` `true`, `409` `question` with code `may_be_with_payer`, once for all of them (`question.claimNums`, `question.deliveryNums`; the text names the first ten, with until when each is looked for), before anything is written. The choices are `No` and `Yes`: `Yes` sends them again, and each claim's `ClaimSend` security log entry names the delivery; `No` is `409` `may_be_with_payer`, and nothing of the request is sent, the other claims neither. Show the choices' labels. Not asked for a claim found at its payer meanwhile, one the payer refused, or one with a later delivery. Software never answers it: the `ClaimSubmission` job leaves such a claim, and so does the answer `Send` to `next_insurance_claims` and `primary_claims`, which leaves it `W`. **A send cut short** (decision 2026-12-23) after the clearinghouse took the batch is finished by the server itself, with the day it was handed over, before anything else is sent: until then, and for a send asked again, `409` `already_sent`, `resendClaim` too. The answer in `Answers` is then not carried out: an alert names the claims. When the clearinghouse took the batch but what it kept of it cannot be read just then, the send itself answers `503` `acknowledgement_unavailable`, with the batch in `BatchNum`: the claims went and must not be sent again, although they still read as waiting; the server marks them once it can read it. A batch number whose batch went within the last 14 days is passed over. **Received as no payment** (decision 2026-12-16): each claim that ends sent (`S`) is then received as the program's `Claims.ReceiveAsNoPaymentIfNeeded` receives it when its clinic's `InsAutoReceiveNoAssign` is on: not a pre-authorization, benefits not assigned to the provider, not a rejected Canadian claim, and no row received or paid yet; each row (but a capitation row or an overpayment) `Received` with `DateEntry` and `DateCP` today, every row's insurance estimate, paid amount, deductible and payment plan cleared (write-offs kept), with its payment audit entry; the claim `R` with `DateReceived` today and its totals cleared but the write-off, the security log `ClaimSentEdit` under no user ("A claim was automatically received by the 'Auto receive claims with no assignment of benefits' preference."), and the next insurance's claims recalculated when `ClaimPrimaryReceivedRecalcSecondary` is on; `claim.received` is emitted for it. **Then the program's question** (`ClaimL.PromptForPrimaryOrSecondaryClaim`, as Send Claims asks it for the claims it received): when the received claims' procedures are on claims of the next insurance not yet received, `409` `question` with code `next_insurance_claims` (the program's words, "There is at least one unsent claim for the next insurance on the received procedures.", the claims in the problem's `question.claimNums`), asked before anything is sent, with the choices `WaitingToSend`, `Send`, `Print`, and `DoNothing` unless `ClaimPrimaryRecievedForceSecondaryStatus` is on. `WaitingToSend`, `Send` and `Print` set those claims `W` keeping their attachments (`ClaimAttaches.SetClaimsWaitingToSend`) and recalculate them when `ClaimPrimaryReceivedRecalcSecondary` is on; `Send` then sends them as this operation does (those that fail validation stay `W`) and receives them as no payment if needed, as the program's Send does it (`ClaimL.cs`, S16): the clearinghouse-side validations the program runs on those claims before sending (its two queue filters; a claim with errors stays `W`), then `SendClaimSendQueueItems`' checks in its words (one clinic, one clearinghouse, one `MedType` matching the clearinghouse's format: refused, nothing sent), its question `icd9_codes` ("There are ICD-9 codes attached to a procedure.  Would you like to send the claim without the ICD-9 codes?", `Yes` or `No`; `No` sends nothing; asked as a `409` `question` before anything is written), the missing-information check, and `NoSendElect` ("Not allowed to send e-claims."; "Only allowed to send primary insurance e-claims." for a claim not primary under `NoSendSecondaryElect`), and the sender check above; `Print` leaves them for the client to print and mark with `markClaimsPrinted` (`AskNextInsurance` false). After a medical claim the same question is `primary_claims` ("There is at least one unsent primary claim for the received procedures.", `ClaimMedReceivedForcePrimaryStatus`), where the program asks it (Edit Claim, the ERA claim payment window, `createClaimsFromProcedures` `Others`). Emits `claim.sent` for each claim. Feature `ClaimsArea` on `/claims`; `409` `claims_owned_by_program` while the program owns the area. Every send refuses with `422` and the program's words what `x837Controller.CanMakeSender` refuses (S16). **A claim waiting for its seat** (feature `ClaimSeatDate`, `SeatHold` `State` `Waiting`) is refused with `409` `claim_seat_held`, naming the claims, whatever its status: it goes by itself once released (`releaseClaimSeatHold`). Feature `ClaimsLegacySending`: `409` `claims_sent_by_program` while the program sends (`getClaimsOwner`).
+Builds the 837 for the claims (the program's `X837_5010`, for the OpenPMS API connection), numbers the batch (`clearinghouse.LastBatchNumber`, wrapping at 999), writes the batch's `etrans` and message text, marks each claim sent as `Etranss.SetClaimSentOrPrinted` and `Claims.SetClaimSent` do (`S`, `DateSent`, `DateSentOrig` the first time; a claim received `R` or held in process `I` keeps its status), corrects the claim fee as the 837 is made, and hands the batch to the clearinghouse in process, whose 999 is written as the program's `ImportAck` writes it; each claim then goes by its payer's channel (`deliveries`). All or nothing: `422` `claims_invalid` when a claim fails validation (`validateClaims`; the problem's `errors` name each claim), `409` `attachments_incomplete` when a procedure on a claim needs attachments its provider has not completed, naming the procedures (no send-anyway; the claim goes by itself once they are completed, decision 2026-12-16). **Pictures and narrative on their way** (additive, 2026-12-27): what the procedures' providers chose for a new claim is put on it as it is made (`createClaimsFromProcedures`). While some of it could not be read or saved, no job sends the claim, and the server goes on by itself. This operation then tries once more, and answers `409` `claim_attachments_owed`, naming the claims, when it still can't, or `409` `claim_attachments_missing` when a chosen picture is not there. Nothing of the request is sent. Show the `detail`. Both are said once for a claim: the same request made again by a person goes on without what is missing. **Once** (decision 2026-12-22): `409` `already_sent`, naming the claim, while it is being entered at its payer, and when it is `S`, or `R` because its send itself received it as no payment (decision 2026-12-26: not once staff received or paid it), and its last delivery went electronically or by fax, or is a letter that waits to be printed or mailed (decision 2026-12-25; the `detail` says which); it is sent again on purpose with `resendClaim`. A claim whose delivery failed, or whose letter was mailed or cancelled, is sent. The `ClaimSubmission` job sends the same way. **One that may be with the payer is asked about first** (decision 2026-12-24): when the newest delivery of some of the claims failed, electronically or by fax, with `MayBeWithPayer` `true`, `409` `question` with code `may_be_with_payer`, once for all of them (`question.claimNums`, `question.deliveryNums`; the text names the first ten, with until when each is looked for), before anything is written. The choices are `No` and `Yes`: `Yes` sends them again, and each claim's `ClaimSend` security log entry names the delivery; `No` is `409` `may_be_with_payer`, and nothing of the request is sent, the other claims neither. Show the choices' labels. Not asked for a claim found at its payer meanwhile, one the payer refused, or one with a later delivery. Software never answers it: the `ClaimSubmission` job leaves such a claim, and so does the answer `Send` to `next_insurance_claims` and `primary_claims`, which leaves it `W`. **A send cut short** (decision 2026-12-23) after the clearinghouse took the batch is finished by the server itself, with the day it was handed over, before anything else is sent: until then, and for a send asked again, `409` `already_sent`, `resendClaim` too. The answer in `Answers` is then not carried out: an alert names the claims. When the clearinghouse took the batch but what it kept of it cannot be read just then, the send itself answers `503` `acknowledgement_unavailable`, with the batch in `BatchNum`: the claims went and must not be sent again, although they still read as waiting; the server marks them once it can read it. A batch number whose batch went within the last 14 days is passed over. **Received as no payment** (decision 2026-12-16): each claim that was not `S` before and ends sent (`S`) is then received as the program's `Claims.ReceiveAsNoPaymentIfNeeded` receives it when its clinic's `InsAutoReceiveNoAssign` is on: not a pre-authorization, benefits not assigned to the provider, not a rejected Canadian claim, and no row received or paid yet; each row (but a capitation row or an overpayment) `Received` with `DateEntry` and `DateCP` today, every row's insurance estimate, paid amount, deductible and payment plan cleared (write-offs kept), with its payment audit entry; the claim `R` with `DateReceived` today and its totals cleared but the write-off, the security log `ClaimSentEdit` under no user ("A claim was automatically received by the 'Auto receive claims with no assignment of benefits' preference."), and the next insurance's claims recalculated when `ClaimPrimaryReceivedRecalcSecondary` is on; `claim.received` is emitted for it. **Then the program's question** (`ClaimL.PromptForPrimaryOrSecondaryClaim`, as Send Claims asks it for the claims it received): when the received claims' procedures are on claims of the next insurance not yet received, `409` `question` with code `next_insurance_claims` (the program's words, "There is at least one unsent claim for the next insurance on the received procedures.", the claims in the problem's `question.claimNums`), asked before anything is sent, with the choices `WaitingToSend`, `Send`, `Print`, and `DoNothing` unless `ClaimPrimaryRecievedForceSecondaryStatus` is on. `WaitingToSend`, `Send` and `Print` set those claims `W` keeping their attachments (`ClaimAttaches.SetClaimsWaitingToSend`) and recalculate them when `ClaimPrimaryReceivedRecalcSecondary` is on; `Send` then sends them as this operation does (those that fail validation stay `W`) and receives them as no payment if needed, as the program's Send does it (`ClaimL.cs`, S16): the clearinghouse-side validations the program runs on those claims before sending (its two queue filters; a claim with errors stays `W`), then `SendClaimSendQueueItems`' checks in its words (one clinic, one clearinghouse, one `MedType` matching the clearinghouse's format: refused, nothing sent), its question `icd9_codes` ("There are ICD-9 codes attached to a procedure.  Would you like to send the claim without the ICD-9 codes?", `Yes` or `No`; `No` sends nothing; asked as a `409` `question` before anything is written), the missing-information check, and `NoSendElect` ("Not allowed to send e-claims."; "Only allowed to send primary insurance e-claims." for a claim not primary under `NoSendSecondaryElect`), and the sender check above; `Print` leaves them for the client to print and mark with `markClaimsPrinted` (`AskNextInsurance` false). After a medical claim the same question is `primary_claims` ("There is at least one unsent primary claim for the received procedures.", `ClaimMedReceivedForcePrimaryStatus`), where the program asks it (Edit Claim, the ERA claim payment window, `createClaimsFromProcedures` `Others`). Emits `claim.sent` for each claim. Feature `ClaimsArea` on `/claims`; `409` `claims_owned_by_program` while the program owns the area. Every send refuses with `422` and the program's words what `x837Controller.CanMakeSender` refuses (S16). **A claim waiting for its seat** (feature `ClaimSeatDate`, `SeatHold` `State` `Waiting`) is refused with `409` `claim_seat_held`, naming the claims, whatever its status: it goes by itself once released (`releaseClaimSeatHold`). Feature `ClaimsLegacySending`: `409` `claims_sent_by_program` while the program sends (`getClaimsOwner`).
 
 Operation: `sendClaims` · since 1.0 · permission: `ClaimSend` · billing write (see the proposal, section 8)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -1687,7 +1692,7 @@ Operation: `validateClaims` · since 1.0 · permission: `ClaimSend` or `ClaimVie
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -1712,7 +1717,7 @@ Operation: `zeroOutClaims` · since 1.0 · permission: `SecurityAdmin` · billin
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -1805,7 +1810,7 @@ Operation: `cancelNewClaim` · since 1.0 · permission: `ClaimView` · billing w
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `ClaimNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
 
 | Response | Meaning |
@@ -1832,7 +1837,7 @@ Operation: `deleteClaimWithProcedures` · since 1.0 · permission: `ClaimDelete`
 |---|---|---|---|
 | `ClaimNum` | path | integer (int64) | **required** ·  |
 | `Context` | query | one of `EditClaim` | The caller's case, when the program checks other permissions in it: `EditClaim`, Edit Claim's Delete; left out, `ClaimDelete` as published. |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
 
 | Response | Meaning |
@@ -1851,14 +1856,16 @@ Operation: `deleteClaimWithProcedures` · since 1.0 · permission: `ClaimDelete`
 
 **Enter an insurance payment on a claim, by total, by procedure or as a supplemental payment.**
 
-Edit Claim's By Total, By Procedure and Supplemental: the claim's procedures' paid amounts, write-offs and deductibles as entered, marked received (`DateCP`, `DateEntry`; for `ByTotal` the procedure rows `DateEntry` only, S2), the claim's totals, the claim's status as Edit Claim's pay buttons set it (decision 2026-12-17): `R` for By Total when a payment was made (`FormClaimEdit`, `PayAsTotal`), for By Procedure, a preauthorization's included, and for In Place when it received rows, with `DateReceived` today when the claim has none; Supplemental leaves the status as it is; the security logs (below), the claim snapshot when taken at payment, blue book data, and the program's follow-ups: the secondary claims recalculated (`CalculateAndUpdateSecondaries`, `ClaimPrimaryReceivedRecalcSecondary`) and **the secondary after the primary** (`ClaimL.PromptForPrimaryOrSecondaryClaim`): the next insurance's claims set to `W`, or, where the program asks, a `409` `question` (for example whether to send the secondary now) answered with `Answers`. A `W` secondary is then sent by the `ClaimSubmission` job like any other. **The windows' rows** (decision 2026-12-16): Edit Claim's By Total (`ByTotal`: the total row the program inserts, `PayAsTotal`, its payment plan the one valid insurance payment plan or the answer to `insurance_payment_plan`, and the procedures' rows received with their deductible moved into the estimate; or, with `ClaimPayByTotalSplitsAuto` and no capitation row, the amount split over the rows by By Procedure's window, refused on a claim with a received row), By Procedure (`ByProcedure`, `FormClaimPayTotal`, and a preauthorization's estimates, `FormClaimPayPreAuth`: rows `Preauth` with their `InsPayEst`, saved as the procedure's total estimate override), Supplemental (`Supplemental`: the new rows `ClaimProcs.CreateSuppClaimProcs` makes, each named by a `RowKey` with `NewRow` `Supplemental` and the received row it follows, `FromClaimProcNum`) and the payments typed into Edit Claim's grid (`InPlace`: By Procedure's save on the rows typed, a correction of a received row with its audit entry and no snapshot, refused with `409` `row_changed` when a row's `SecDateTEdit` is not the one it was typed on). Each row takes the window's columns: the amounts, the allowed amount, `PayPlanNum`, the pay tracking (`ClaimPaymentTracking`), `Remarks`, `Status` (`Preauth`, `CapClaim` kept as the program keeps them), `InsPayEst`; a row the window makes (`ClaimProcNum` 0) has a `RowKey` and its kind in `NewRow`: `Total`, `Supplemental`, or `LabsTotal` (Canada's Write Off Unpaid with the labs, the total row `ClaimPayEntry.GetLabsTotalPayment` makes). Refused as the windows refuse (`ClaimPayEntry.GetRowsError`, the overpaid checks with the question `overpaid_procedures`, a claim `I`, rows on a check or already received for By Procedure, an ortho auto procedure under consolidated ortho payments), with `422` and the program's words. Then `ClaimPayEntry.SaveSideEffects`, as By Procedure's save and `InPlace` run it for the rows received: the allowed fees saved to the plan's allowed fee schedule unless blue book estimates apply (`FeeL.SaveAllowedFeesFromClaimPayment`, the question `save_allowed_fees`, as `receiveEraClaim` states it), the claim snapshot when `ClaimSnapshotEnabled` is on and the claim is not a preauthorization (`InsPayment`), the claim tracking entry `ClaimProcReceived` for the caller unless the claim has one by that user (`ClaimTrackings.InsertClaimProcReceived`), and each row's payment audit entry (`ClaimProcs.CreateAuditTrailEntryForClaimProcPayment`); then the rows written and the supplemental transfers removed (`ClaimProcs.RemoveSupplementalTransfersForClaims`). The questions are asked before anything is written. **The security logs per row** (decision 2026-12-17, S5), as the Claim Procedure window's save writes them (`FormClaimProc`): the payment entry (`MakeAuditTrailEntries`: `InsPayCreate` for a new payment and for a change made from Edit Claim, `InsWriteOffEdit` when the write-off or its estimate changed), the provider's change on a received, not received or capitation claim row (`ClaimProcClaimAttachedProvEdit`), the billed fields (`CreateAuditTrailEntryForBilledToIns`, `ClaimProcFieldsBilledToInsEdit`) and the overrides (`CreateAuditTrailEntriesForOverrides`); the API writes them, the client writes none of its own. **The medical EOB is not asked here** (S4): no `medical_eob` or `medical_eob_files`; Edit Claim's OK asks it after this call and attaches through `createClaimAttach`, so it is never asked twice. **Permissions, by mode, as Edit Claim checks them:** `InsPayCreate` for every entry except a preauthorization's By Procedure (`ByProcedure` on a claim of type `PreAuth`), which the program lets through without it (`butPayProc_Click`, `FormClaimPayPreAuth`) and needs only `ClaimView`, the permission Edit Claim is opened with; and, as Edit Claim enables its payment buttons, a sent or received claim also needs `ClaimSentEdit` at its date sent, a sent or received preauthorization `PreAuthSentEdit` at its date sent. The listed permissions are the ones some mode needs; the operation checks the mode's (`403` otherwise). Emits `claim.received` when the claim becomes received. Feature `ClaimsArea` on `/claims`; `409` `claims_owned_by_program` while the program owns the area.
+Edit Claim's By Total, By Procedure and Supplemental: the claim's procedures' paid amounts, write-offs and deductibles as entered, marked received (`DateCP`, `DateEntry`; for `ByTotal` the procedure rows `DateEntry` only, S2), the claim's totals, the claim's status as Edit Claim's pay buttons set it (decision 2026-12-17): `R` for By Total when a payment was made (`FormClaimEdit`, `PayAsTotal`), for By Procedure, a preauthorization's included, and for In Place when it received rows, with `DateReceived` today when the claim has none; Supplemental leaves the status as it is; the security logs (below), the claim snapshot when taken at payment, blue book data, and the program's follow-ups: the secondary claims recalculated (`CalculateAndUpdateSecondaries`, `ClaimPrimaryReceivedRecalcSecondary`) and **the secondary after the primary** (`ClaimL.PromptForPrimaryOrSecondaryClaim`): the next insurance's claims set to `W`, or, where the program asks, a `409` `question` (for example whether to send the secondary now) answered with `Answers`. A `W` secondary is then sent by the `ClaimSubmission` job like any other. **The windows' rows** (decision 2026-12-16): Edit Claim's By Total (`ByTotal`: the total row the program inserts, `PayAsTotal`, its payment plan the one valid insurance payment plan or the answer to `insurance_payment_plan`, and the procedures' rows received with their deductible moved into the estimate; or, with `ClaimPayByTotalSplitsAuto` and no capitation row, the amount split over the rows by By Procedure's window, refused on a claim with a received row), By Procedure (`ByProcedure`, `FormClaimPayTotal`, and a preauthorization's estimates, `FormClaimPayPreAuth`: rows `Preauth` with their `InsPayEst`, saved as the procedure's total estimate override), Supplemental (`Supplemental`: the new rows `ClaimProcs.CreateSuppClaimProcs` makes, each named by a `RowKey` with `NewRow` `Supplemental` and the received row it follows, `FromClaimProcNum`) and the payments typed into Edit Claim's grid (`InPlace`: By Procedure's save on the rows typed, a correction of a received row with its audit entry and no snapshot, refused with `409` `row_changed` when a row's `SecDateTEdit` is not the one it was typed on). Each row takes the window's columns: the amounts, the allowed amount, `PayPlanNum`, the pay tracking (`ClaimPaymentTracking`), `Remarks`, `Status` (`Preauth`, `CapClaim` kept as the program keeps them), `InsPayEst`; a row the window makes (`ClaimProcNum` 0) has a `RowKey` and its kind in `NewRow`: `Total`, `Supplemental`, or `LabsTotal` (Canada's Write Off Unpaid with the labs, the total row `ClaimPayEntry.GetLabsTotalPayment` makes). Refused as the windows refuse (`ClaimPayEntry.GetRowsError`, the overpaid checks with the question `overpaid_procedures`, a claim `I`, rows on a check or already received for By Procedure, an ortho auto procedure under consolidated ortho payments), with `422` and the program's words. Then `ClaimPayEntry.SaveSideEffects`, as By Procedure's save and `InPlace` run it for the rows received: the allowed fees saved to the plan's allowed fee schedule unless blue book estimates apply (`FeeL.SaveAllowedFeesFromClaimPayment`, the question `save_allowed_fees`, as `receiveEraClaim` states it), the claim snapshot when `ClaimSnapshotEnabled` is on and the claim is not a preauthorization (`InsPayment`), the claim tracking entry `ClaimProcReceived` for the caller unless the claim has one by that user (`ClaimTrackings.InsertClaimProcReceived`), and each row's payment audit entry (`ClaimProcs.CreateAuditTrailEntryForClaimProcPayment`); then the rows written and the supplemental transfers removed (`ClaimProcs.RemoveSupplementalTransfersForClaims`). The questions are asked before anything is written. **The security logs per row** (decision 2026-12-17, S5), as the Claim Procedure window's save writes them (`FormClaimProc`): the payment entry (`MakeAuditTrailEntries`: `InsPayCreate` for a new payment and for a change made from Edit Claim, `InsWriteOffEdit` when the write-off or its estimate changed), the provider's change on a received, not received or capitation claim row (`ClaimProcClaimAttachedProvEdit`), the billed fields (`CreateAuditTrailEntryForBilledToIns`, `ClaimProcFieldsBilledToInsEdit`) and the overrides (`CreateAuditTrailEntriesForOverrides`); the API writes them, the client writes none of its own. **The medical EOB is not asked here** (S4): no `medical_eob` or `medical_eob_files`; Edit Claim's OK asks it after this call and attaches through `createClaimAttach`, so it is never asked twice. **Permissions, by mode, as Edit Claim checks them:** `InsPayCreate` for every entry except a preauthorization's By Procedure (`ByProcedure` on a claim of type `PreAuth`), which the program lets through without it (`butPayProc_Click`, `FormClaimPayPreAuth`) and needs only `ClaimView`, the permission Edit Claim is opened with; and, as Edit Claim enables its payment buttons, a sent or received claim also needs `ClaimSentEdit` at its date sent, a sent or received preauthorization `PreAuthSentEdit` at its date sent. The listed permissions are the ones some mode needs; the operation checks the mode's (`403` otherwise). The answer is the claim as it is now, also when the same request is answered again. Emits `claim.received` when the claim becomes received. Feature `ClaimsArea` on `/claims`; `409` `claims_owned_by_program` while the program owns the area.
+**Somebody else was first:** where the rows carry `SecDateTEdit` and one of them has changed since or is gone, a payment refused with the window's words (`422` `payment_refused`) answers `412` `precondition_failed` in its place, its `detail` that the claim was changed on another computer and then those words. A payment that can be entered is entered, whatever the times say.
+**Whole or not at all** (docs/style.md, "Ledger saves"; decision 2026-12-25). Nothing rolls back, so the payment is a ledger save: the claim procedures, the claim's totals and status, the allowed fees, the log, then what follows (the income transfer, the other claims' estimates, the snapshot). Send an `Idempotency-Key`; the same request sent again finishes what stopped. Once the claim procedures are written the server finishes the rest by itself. `409` `record_busy` while the family's account is being written; `409` `record_changed` when somebody changed the claim's payment since the stop, and nothing is written over it; `409` `save_unfinished`, with `LedgerSaveNum`, while another payment on the claim is unfinished, and `409` `split_unfinished` while a split of it is.
 
 Operation: `receiveClaimPayment` · since 1.0 · permission: `InsPayCreate` or `ClaimView` · billing write (see the proposal, section 8)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `ClaimNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
 
 Request body (`application/json`): [ClaimPaymentEntry](#claimpaymententry)
@@ -1886,7 +1893,7 @@ Operation: `releaseClaimSeatHold` · since 1.0 · permission: `ClaimSend` · bil
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `ClaimNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
 
 Request body (`application/json`): object
@@ -1907,14 +1914,14 @@ Request body (`application/json`): object
 
 **Send a claim again, as an original or as a replacement, as Edit Claim's Resend does.**
 
-As the program's Resend: `AsReplacement` sets the claim's `CorrectionType` to replacement; otherwise it stays original and `DateResent` and `DateSent` become today. The claim is sent as `sendClaims` sends it, with the same refusals (`422` `claims_invalid`, `409` `attachments_incomplete`; `409` `already_sent` only while the claim is being entered at its payer or an earlier send of it is being finished) and the same question `may_be_with_payer` (decision 2026-12-24). `503` `acknowledgement_unavailable` means here too that the claim went. `CorrectionType` and the dates are saved once the claim went: a refused Resend changes nothing (decision 2026-12-23). Then, as Edit Claim's save after the send (`SaveCleanup`, `ReceiveAsNoPaymentIfNeeded`; decision 2026-12-17, S14): when the claim was not `S` before and is `S` now, it is received as no payment as `sendClaims` states it, and the next insurance's question follows as there (`next_insurance_claims` or `primary_claims`, `409` `question` asked before anything is written, answered in `Answers`). Edit Claim's next-insurance prompt after a payment typed in the window is `receiveClaimPayment`'s, not this one's. Emits `claim.sent`. Feature `ClaimsArea` on `/claims`. **A claim waiting for its seat** (feature `ClaimSeatDate`, `SeatHold` `State` `Waiting`) is refused with `409` `claim_seat_held`, naming the claims, whatever its status: it goes by itself once released (`releaseClaimSeatHold`). Feature `ClaimsLegacySending`: `409` `claims_sent_by_program` while the program sends (`getClaimsOwner`).
+As the program's Resend: `AsReplacement` sets the claim's `CorrectionType` to replacement; otherwise it stays original and `DateResent` and `DateSent` become today. The claim is sent as `sendClaims` sends it, with the same refusals (`422` `claims_invalid`, `409` `attachments_incomplete`; `409` `already_sent` only while the claim is being entered at its payer or an earlier send of it is being finished; `409` `claim_attachments_owed` and `claim_attachments_missing`, once for the claim as there, additive, 2026-12-27) and the same question `may_be_with_payer` (decision 2026-12-24). **A claim that went today already** (decision 2026-12-27): when this Resend would leave it as it is (`S`, the same `CorrectionType`, today's dates), so that its `ETag` is still the one from before the last send, `409` `question` with code `sent_today`, whose text says when it went. `Yes` sends it again; `No` is `409` `sent_today`, and nothing is sent. Show the choices' labels. `503` `acknowledgement_unavailable` means here too that the claim went. `CorrectionType` and the dates are saved once the claim went: a refused Resend changes nothing (decision 2026-12-23). Then, as Edit Claim's save after the send (`SaveCleanup`, `ReceiveAsNoPaymentIfNeeded`; decision 2026-12-17, S14): when the claim was not `S` before and is `S` now, it is received as no payment as `sendClaims` states it, and the next insurance's question follows as there (`next_insurance_claims` or `primary_claims`, `409` `question` asked before anything is written, answered in `Answers`). Edit Claim's next-insurance prompt after a payment typed in the window is `receiveClaimPayment`'s, not this one's. Emits `claim.sent`. Feature `ClaimsArea` on `/claims`. **A claim waiting for its seat** (feature `ClaimSeatDate`, `SeatHold` `State` `Waiting`) is refused with `409` `claim_seat_held`, naming the claims, whatever its status: it goes by itself once released (`releaseClaimSeatHold`). Feature `ClaimsLegacySending`: `409` `claims_sent_by_program` while the program sends (`getClaimsOwner`).
 
 Operation: `resendClaim` · since 1.0 · permission: `ClaimSend` · billing write (see the proposal, section 8)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `ClaimNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
 
 Request body (`application/json`): object
@@ -1942,7 +1949,7 @@ Operation: `retryClaim` · since 1.0 · permission: `ClaimSend` · billing write
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `ClaimNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -1961,7 +1968,7 @@ Request body (`application/json`): object
 
 **Save the Edit Claim window, as the program's save does.**
 
-`ClaimEdit.UpdateClaim` step for step: the claim's fields, its procedures' rows as the window changed them, its attached images (`claimattach`, written again on every save as the program does, with each image's kind in `claimattachkind`), its value codes and condition codes; the claim's totals as the window sums them from its rows, and the security log as the program writes it. The claim's columns the window writes that `ClaimUpdate` does not carry come beside it (decision 2026-12-16): `CorrectionType`, `ClaimIdentifier`, `OrigRefNum` (the window's number, `PayerClaimNumbers.GetForEditClaimSave`: what is typed, except that a number an import filled in while the window was open is kept), `AttachedImages` and `AttachedModels`. **Recalculate** (`Recalculate` true: Edit Claim's Recalculate, and the next insurance's claims recalculated after a claim is received, `SaveCleanup`): `Claims.CalculateAndUpdate` after the save, which the window's plain save does not run. Refused with `422` and the program's words when the claim's plan is no longer the patient's ("You cannot recalculate estimates for an insurance plan that has been dropped."). The received rows count toward the totals as they are; for each procedure of the claim, the estimates of all its rows are computed again (`Procedures.ComputeEstimates`, with the patient's benefits, the claim's history as of its service date leaving out the not-received rows of the claim's own procedures, the loop list, ortho cases, substitution links and fees) and saved (`ClaimProcs.Synch`); then each not-received, preauthorization or capitation row of a procedure gets its fee billed again (the plan's UCR fee for `ClaimsUseUCR`, else the procedure's fee) unless the claim is sent or received, and the claim's fee, estimate, deductible, paid and write-off totals are saved. A sent claim needs `ClaimSentEdit` (within its date limit), a sent pre-authorization `PreAuthSentEdit`, a change of history `ClaimHistoryEdit`. A change to the narrative or the attached images reopens the completed attachments of the claim's procedures (`getProcedureAttachments`). **A claim sent meanwhile** (decision 2026-12-22): `ClaimStatus` `W` on a claim `S` or `R` is left out, with the sent dates, and the rest saved, when the window opened before the claim was sent: `IsNew`, or the claim is being entered at its payer or went within the minutes an Edit Claim lock counts (by mail: its letter was made within them and waits to be printed or mailed). **`Context` `NextInsuranceRecalc`** (decision 2026-12-17, S12): Edit Claim's OK after a payment recalculating the next insurance's claims (`Claims.CalculateAndUpdate`, which checks nothing): only the recalculation, with `Recalculate` true and no other change (`422` otherwise), no `ClaimSentEdit` or `PreAuthSentEdit` check and no security log; `ClaimView`, the permission Edit Claim is opened with. Emits `claim.updated`. Feature `ClaimsArea` on `/claims`. **A claim waiting for its seat** (feature `ClaimSeatDate`): the save may change anything Edit Claim changes but the status, which stays as it is while the hold waits (`U` for the primary, `H` for a claim behind it): a `ClaimStatus` other than the stored one, whatever it is, is refused with `409` `claim_seat_held`; a person sends it without the seat with `releaseClaimSeatHold` `On` `PrepDate`. A row's `ProcDate` the window sends is saved as sent; the release dates every row again. Feature `ClaimsLegacySending`: `409` `claim_being_sent` for a claim the program is sending, or of which nobody knows whether it went (`LegacySend`).
+`ClaimEdit.UpdateClaim` step for step: the claim's fields, its procedures' rows as the window changed them, its attached images (`claimattach`, written again on every save as the program does, with each image's kind in `claimattachkind`), its value codes and condition codes; the claim's totals as the window sums them from its rows, and the security log as the program writes it. The claim's columns the window writes that `ClaimUpdate` does not carry come beside it (decision 2026-12-16): `CorrectionType`, `ClaimIdentifier`, `OrigRefNum` (the window's number, `PayerClaimNumbers.GetForEditClaimSave`: what is typed, except that a number an import filled in while the window was open is kept), `AttachedImages` and `AttachedModels`. **Recalculate** (`Recalculate` true: Edit Claim's Recalculate, and the next insurance's claims recalculated after a claim is received, `SaveCleanup`): `Claims.CalculateAndUpdate` after the save, which the window's plain save does not run. Refused with `422` and the program's words when the claim's plan is no longer the patient's ("You cannot recalculate estimates for an insurance plan that has been dropped."). The received rows count toward the totals as they are; for each procedure of the claim, the estimates of all its rows are computed again (`Procedures.ComputeEstimates`, with the patient's benefits, the claim's history as of its service date leaving out the not-received rows of the claim's own procedures, the loop list, ortho cases, substitution links and fees) and saved (`ClaimProcs.Synch`); then each not-received, preauthorization or capitation row of a procedure gets its fee billed again (the plan's UCR fee for `ClaimsUseUCR`, else the procedure's fee) unless the claim is sent or received, and the claim's fee, estimate, deductible, paid and write-off totals are saved. A sent claim needs `ClaimSentEdit` (within its date limit), a sent pre-authorization `PreAuthSentEdit`, a change of history `ClaimHistoryEdit`. A change to the narrative or the attached images reopens the completed attachments of the claim's procedures (`getProcedureAttachments`). **What the save writes beside it** (2026-12-26): a line in the security log, "Claim saved." with the claim's status, for a claim that is not new (`IsNew`); today's date as `DateEntry` on each row that becomes received with this save; and, when the save sets the claim to `S` and it is one that is received without a payment, that receipt with its own line. **The next insurance's claims** (2026-12-26): after that receipt the question that follows a received claim, as `resendClaim` asks it: `409` `question`, `primary_claims` after a medical claim or else `next_insurance_claims`, before anything is written, answered in `Answers` with the same save. It is asked of callers with `ClaimSend` only, not when the save itself receives or pays a row, and its choices are the ones to show: `Print`, and `Send` while the program sends the claims, may be missing. **A claim sent meanwhile** (decision 2026-12-22): `ClaimStatus` `W` on a claim `S` or `R` is left out, with the sent dates, and the rest saved, when the window opened before the claim was sent: `IsNew`, or the claim is being entered at its payer or went within the minutes an Edit Claim lock counts (by mail: its letter was made within them and waits to be printed or mailed). **`Context` `NextInsuranceRecalc`** (decision 2026-12-17, S12): Edit Claim's OK after a payment recalculating the next insurance's claims (`Claims.CalculateAndUpdate`, which checks nothing): only the recalculation, with `Recalculate` true and no other change (`422` otherwise), no `ClaimSentEdit` or `PreAuthSentEdit` check and no security log; `ClaimView`, the permission Edit Claim is opened with. Emits `claim.updated`. Feature `ClaimsArea` on `/claims`. **A claim waiting for its seat** (feature `ClaimSeatDate`): the save may change anything Edit Claim changes but the status, which stays as it is while the hold waits (`U` for the primary, `H` for a claim behind it): a `ClaimStatus` other than the stored one, whatever it is, is refused with `409` `claim_seat_held`; a person sends it without the seat with `releaseClaimSeatHold` `On` `PrepDate`. A row's `ProcDate` the window sends is saved as sent; the release dates every row again. Feature `ClaimsLegacySending`: `409` `claim_being_sent` for a claim the program is sending, or of which nobody knows whether it went (`LegacySend`).
 
 Operation: `saveClaimEdit` · since 1.0 · permission: `ClaimView` · billing write (see the proposal, section 8)
 
@@ -1969,7 +1976,7 @@ Operation: `saveClaimEdit` · since 1.0 · permission: `ClaimView` · billing wr
 |---|---|---|---|
 | `ClaimNum` | path | integer (int64) | **required** ·  |
 | `Context` | query | one of `NextInsuranceRecalc` | The caller's case (decision 2026-12-17, S12): `NextInsuranceRecalc`; left out, the save as published. |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
 
 Request body (`application/json`): [ClaimEditSave](#claimeditsave)
@@ -1997,7 +2004,7 @@ Operation: `markClaimSent` · since 1.0 · permission: `ClaimSend` · billing wr
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `ClaimNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -2017,13 +2024,15 @@ Request body (`application/json`): object
 **Move some of a claim's procedures to a new claim.**
 
 The listed procedures leave this claim for a new claim of the same type, coverage and dates; both claims' totals are recomputed. Refused with 409 if a listed procedure is not on the claim, has a payment attached, or would leave the claim empty. With the feature `ClaimsArea`, as the program's `InsertSplitClaim` does it, step for step. Then, as Edit Claim's Split does right after (decision 2026-12-17, S13), inside this operation: `ProcMultiVisits.UpdateGroupForProc` for each procedure of the patient's rows, moved and remaining (each claim of a group's procedures in `U`, `W`, `I` or `H` and not a preauthorization set `I` while a procedure of it is in process, else `W` or `H`, with its rows' `ProcDate` and its `DateService`), and the new claim's `ClaimStatus` `I` set to `W` when none of its procedures is in process, the one field the program's following `Claims.Update` of the new claim changes; so no follow-up save is needed and none is made (no security log, as the program writes none). The original claim's own `I` to `W` stays the window's, saved at its OK. Any signed-in user may split a claim not yet sent, as in the program; a sent or received claim needs `ClaimSentEdit` (`PreAuthSentEdit` for a preauthorization) for its `DateSent`, else 403. Feature `ClaimsLegacySending`: `409` `claim_being_sent` for a claim the program is sending, or of which nobody knows whether it went (`LegacySend`).
+**Somebody else was first:** when the listed procedures that are not on the claim have been split off it meanwhile (each is on a later claim of the same type and coverage), the answer is `412` `precondition_failed` in place of the 409, its `detail` that the claim was changed on another computer and then the reason.
+**Whole, and never a third claim** (decision 2026-12-25). What is written is worked out first and kept as a ledger save. One that stopped part-way (`500`/`503` `save_stopped`, or no answer) is finished by the same request with the same `Idempotency-Key`, which answers as the first would have, or by the server by itself within two minutes. When somebody changed one of the two claims or their procedures meanwhile, nothing is written over it: a `NeedsPerson` alert names both claims, the split is in `listLedgerSaves`, and until a person has put them right and closed it (`settleLedgerSave`, `Close`), a split or a payment of either claim is `409` `split_unfinished` with `LedgerSaveNum`. `409` `record_busy` while the family's account is being written, or when a procedure has left the claim meanwhile: nothing was written.
 
 Operation: `splitClaim` · since 1.0 · permission: any signed-in user · billing write (see the proposal, section 8)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `ClaimNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -2036,6 +2045,7 @@ Request body (`application/json`): object
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `default` | An error. |
 
 ### `POST /claims/{ClaimNum}/WaitForSeat`
@@ -2049,7 +2059,7 @@ Operation: `waitClaimSeatHold` · since 1.0 · permission: `ClaimSend`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `ClaimNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
 
 | Response | Meaning |
@@ -2098,7 +2108,7 @@ Operation: `createClaimTracking` · since 1.0 · permission: `UpdateCustomTracki
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): [ClaimTrackingCreate](#claimtrackingcreate)
 
@@ -2122,7 +2132,7 @@ Operation: `assignClaimTrackings` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -2235,7 +2245,7 @@ Operation: `createCovCat` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): [CovCatCreate](#covcatcreate)
 
@@ -2259,7 +2269,7 @@ Operation: `reorderCovCats` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -2282,7 +2292,7 @@ Operation: `resetCovCats` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 | Response | Meaning |
 |---|---|
@@ -2369,7 +2379,7 @@ Operation: `createCovSpan` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): [CovSpanCreate](#covspancreate)
 
@@ -2477,7 +2487,7 @@ Operation: `createDiscountPlan` · since 1.0 · permission: `InsPlanEdit`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): [DiscountPlanCreate](#discountplancreate)
 
@@ -2546,7 +2556,7 @@ Operation: `mergeDiscountPlans` · since 1.0 · permission: `InsPlanEdit`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `DiscountPlanNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -2592,7 +2602,7 @@ Operation: `createDiscountPlanSub` · since 1.0 · permission: any signed-in use
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): [DiscountPlanSubCreate](#discountplansubcreate)
 
@@ -2616,7 +2626,7 @@ Operation: `saveDiscountPlanSub` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -2709,7 +2719,7 @@ Operation: `dropDiscountPlanSub` · since 1.0 · permission: any signed-in user
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `DiscountSubNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -2755,7 +2765,7 @@ Operation: `createEobAttach` · since 1.0 · permission: `InsPayEdit`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): [EobAttachCreate](#eobattachcreate)
 
@@ -2782,7 +2792,7 @@ Operation: `attachEob` · since 1.0 · permission: `ClaimView` or `InsPayCreate`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`multipart/form-data`): object
 
@@ -2925,7 +2935,7 @@ Operation: `acknowledgeEras` · since 1.0 · permission: `Reports`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -2950,7 +2960,7 @@ Operation: `addMissingEraSummaries` · since 1.0 · permission: `Reports`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -2975,7 +2985,7 @@ Operation: `requestEligibility` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -2995,13 +3005,13 @@ Request body (`application/json`): object
 **Import a report the program fetched through one of its own connections.**
 
 Feature `ClaimsLegacySending` on `/claims` (decision 2026-12-23), refused as `beginLegacyClaimSend` is while the program does not send. `Etranss.ProcessIncomingReport` step for step: a TA1, 997, 999, 277, ERA (835) or any other text of a clearinghouse, filed as an `etrans` with its text, matched to the claims it answers, and an ERA posted at once where the carrier or the practice posts fully automatically.
-*Read whole before anything is written:* what cannot be read is `422` `report_unreadable`, nothing written, and the program keeps the file for the next time. *Once:* the same X12 text of the same clearinghouse is not imported again: `AlreadyImported`, with the rows it made the first time. A text that is not X12 is always filed. An ERA imported and not posted stays imported; the work list shows it as any ERA that waits for staff. A 997, 999 or TA1 is matched to the claims of its batch, and a partly accepted one to the claims of its sets. What answers a claim of a send still open or unknown settles the send as `Sent` (`SettledSendNums`). The rows carry the signed-in user. The text has the limit of `finishLegacyClaimSend` (`422` `message_too_large`). Emits `etrans.created`, and what the posting emits.
+*Read whole before anything is written:* what cannot be read is `422` `report_unreadable`, nothing written, and the program keeps the file for the next time. *Once:* the same X12 text of the same clearinghouse is not imported again: `AlreadyImported`, with the rows it made the first time. A text that is not X12 is always filed. An ERA imported and not posted stays imported; the work list shows it as any ERA that waits for staff. `503` `era_posting_busy`: another ERA was being posted for a minute. The report is imported then, and the first of its ERAs may be posted; the others wait for staff in the work list. Don't send it again: nothing more would be posted. A 997, 999 or TA1 is matched to the claims of its batch, and a partly accepted one to the claims of its sets. What answers a claim of a send still open or unknown settles the send as `Sent` (`SettledSendNums`). The rows carry the signed-in user. The text has the limit of `finishLegacyClaimSend` (`422` `message_too_large`). Emits `etrans.created`, and what the posting emits.
 
 Operation: `importLegacyReport` · since 1.0 · permission: any signed-in user · billing write (see the proposal, section 8)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -3030,7 +3040,7 @@ Operation: `beginLegacyRequest` · since 1.0 · permission: any signed-in user �
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -3065,7 +3075,7 @@ Operation: `finishLegacyRequest` · since 1.0 · permission: any signed-in user 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `LegacyRequestNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -3090,7 +3100,7 @@ Operation: `undoClaimSends` · since 1.0 · permission: `ClaimSend` · billing w
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -3134,7 +3144,7 @@ Operation: `attachEraClaim` · since 1.0 · permission: `InsPayCreate` · billin
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `EtransNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -3153,14 +3163,14 @@ Request body (`application/json`): object
 
 **Post what can be posted of an ERA, as the ERA window's automatic button does.**
 
-The program's semi-automatic posting of one ERA (`TryAutoProcessEraEob` for each claim, not fully automatic), the same rows as the `EraPosting` job's posting; what cannot be posted is left, with the program's reason for each claim. **What the window's button writes besides** (`FormEtrans835Edit`'s Auto Process, decision 2026-12-16): refused with `409` and the program's words unless the ERA is `Unprocessed`, `Partial` or `NotFinalized` ("Only ERAs with a status of Unprocessed, Partial, or NotFinalized can be processed automatically."), and without `DepositSlips` when the practice makes deposits automatically (`ShowAutoDeposit`); the security log `InsPayCreate` "ERA auto-process button clicked."; the claims of the next insurance on the posted procedures set `W` (kept on hold where an automatic split moved a procedure to a new unsent claim) and recalculated when `ClaimPrimaryReceivedRecalcSecondary` is on; when every claim posts, the payment finalized as `finalizeEraPayment` makes it on the automatic path (the amounts must equal the ERA's; the deposit when `ShowAutoDeposit` is on, with its security log `DepositSlips`; the security log `InsPayCreate`; the claim procedures' payment, date and date finalized); the ERA's note (`EraAutomationResult.CreateEtransNote`): the automatic splits' lines on top of the note, "Automatically received on" or "Automatic processing attempted on" and today's date, and the count of claims processed with a mismatched name, before the ERA's stored note (a window with unsaved note edits saves them first with `updateEtransNote`), saved on the ERA's `etrans`; and the summary (`Etrans835s.Upsert`) with `AutoProcessed` `SemiAutoComplete` when the ERA ends `Finalized`, else `SemiAutoIncomplete`. The window's close after a finalized ERA is `updateEtransNote` with `EraWindowClosed`. The answer gives the ERA's status, the note written and the payment made. Emits `etrans.updated`, and `claim.received` and `claimpayment.created` for what it posts and makes. Feature `ClaimsArea` on `/claims`; `409` `claims_owned_by_program` while the program owns the area.
+The program's semi-automatic posting of one ERA (`TryAutoProcessEraEob` for each claim, not fully automatic), the same rows as the `EraPosting` job's posting; what cannot be posted is left, with the program's reason for each claim. When several ERAs pay a claim, the first payment is the ERA with the earliest `DateTimeTrans`, and at the same time (the ERAs of one file) the one with the lowest `EtransNum`; the others are supplemental payments and are left until the first one is entered. A payment on the claim that was not entered from an ERA counts as the ERA's only when its amount, its check number, or an earlier ERA with the same payment says so; otherwise the ERA is `Unprocessed`, and the claim is left. This is asked only for ERAs since the practice's first update to a release of the program after 0.5.3 (for all, where `updatehistory` has no release of the program). A supplemental ERA is also left when the claim has a payment or write-off that was not entered from an ERA and may already include it. **What the window's button writes besides** (`FormEtrans835Edit`'s Auto Process, decision 2026-12-16): refused with `409` and the program's words unless the ERA is `Unprocessed`, `Partial` or `NotFinalized` ("Only ERAs with a status of Unprocessed, Partial, or NotFinalized can be processed automatically."), and without `DepositSlips` when the practice makes deposits automatically (`ShowAutoDeposit`); the security log `InsPayCreate` "ERA auto-process button clicked."; the claims of the next insurance on the posted procedures set `W` (kept on hold where an automatic split moved a procedure to a new unsent claim) and recalculated when `ClaimPrimaryReceivedRecalcSecondary` is on; when every claim posts, the payment finalized as `finalizeEraPayment` makes it on the automatic path (the amounts must equal the ERA's; the deposit when `ShowAutoDeposit` is on, with its security log `DepositSlips`; the security log `InsPayCreate`; the claim procedures' payment, date and date finalized); the ERA's note (`EraAutomationResult.CreateEtransNote`): the automatic splits' lines on top of the note, "Automatically received on" or "Automatic processing attempted on" and today's date, and the count of claims processed with a mismatched name, before the ERA's stored note (a window with unsaved note edits saves them first with `updateEtransNote`), saved on the ERA's `etrans`; and the summary (`Etrans835s.Upsert`) with `AutoProcessed` `SemiAutoComplete` when the ERA ends `Finalized`, else `SemiAutoIncomplete`. The window's close after a finalized ERA is `updateEtransNote` with `EraWindowClosed`. The answer gives the ERA's status, the note written and the payment made. Emits `etrans.updated`, and `claim.received` and `claimpayment.created` for what it posts and makes. Feature `ClaimsArea` on `/claims`; `409` `claims_owned_by_program` while the program owns the area.
 
 Operation: `autoProcessEra` · since 1.0 · permission: `InsPayCreate` · billing write (see the proposal, section 8)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `EtransNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 | Response | Meaning |
 |---|---|
@@ -3184,7 +3194,7 @@ Operation: `deleteEligibilityRequest` · since 1.0 · permission: any signed-in 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `EtransNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
 
 | Response | Meaning |
@@ -3210,7 +3220,7 @@ Operation: `deleteEra` · since 1.0 · permission: `InsPayCreate` · billing wri
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `EtransNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
 
 | Response | Meaning |
@@ -3236,7 +3246,7 @@ Operation: `detachEraClaim` · since 1.0 · permission: `InsPayCreate` · billin
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `EtransNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -3262,7 +3272,7 @@ Operation: `finalizeEraPayment` · since 1.0 · permission: `InsPayCreate` · bi
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `EtransNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -3288,7 +3298,7 @@ Operation: `applyNextInsuranceClaims` · since 1.0 · permission: `Reports` · b
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `EtransNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -3314,7 +3324,7 @@ Operation: `updateEtransNote` · since 1.0 · permission: `ClaimView` or `ClaimS
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `EtransNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
 
 Request body (`application/json`): object
@@ -3342,7 +3352,7 @@ Operation: `previewEraClaim` · since 1.0 · permission: `InsPayCreate`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `EtransNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -3361,14 +3371,15 @@ Request body (`application/json`): object
 
 **Post one claim of an ERA by hand, as the ERA claim payment window does.**
 
-`FormEtrans835ClaimPay`: the matched claim's payment entered from the ERA's lines as the user reviewed them (the program's `ImportEraClaimData` and its receive step): split claims, supplemental rows, each procedure row's amounts, remarks, adjustment codes and ERA link, the claim received, the security log, and the secondary after the primary as `receiveClaimPayment` (`409` `question`, `Answers`). The rows are the ones `previewEraClaim` answered, as the window edited them, with `Payment.Mode` `Supplemental` when the preview answered `IsSupplemental` and `ByProcedure` otherwise: a row it made (the supplemental rows, the total row) is named by its `RowKey` with `ClaimProcNum` 0 and is inserted now (`409` `era_claim_changed` when the preview would no longer make it). **What the window's save writes** (`FormEtrans835ClaimPay.butSave_Click`, decision 2026-12-16), in the program's order: the overpaid-procedure and write-off checks on the window's rows (`ClaimL.AreCreditsGreaterThanProcFee`: refused with `422` and the program's words, or, when `ClaimProcAllowCreditsGreaterThanProcFee` is `Warn`, the question `overpaid_procedures`, `Yes` or `No`, as `splitEraClaim` asks it; decision 2026-12-17); refused with `422` and the program's words when `EraAllowTotalPayments` is off and a total row still holds an amount ("Please allocate all InsPay, Deductible, and Writeoff amounts from Total Payment rows to a procedure before continuing."); the question `era_eob_totals`, "Some of the EOB totals do not match the totals entered.  Continue?", `Yes` or `No` (`No` writes nothing), when the ERA's totals for the claim (the claim fee, 0 for a supplemental payment; the patient's deductible; the allowed amount; the amount paid, or a preauthorization's estimate) differ at two decimals from the rows' (fee billed, deductible, allowed amount, paid), for a split claim from those of the rows new on this claim that are `Received` (`Supplemental` for a supplemental payment) (`HasValidSplitClaimTotals`; decision 2026-12-17); the allowed fees (`FeeL.SaveAllowedFeesFromClaimPayment`, when the caller has `FeeSchedEdit` or `AllowFeeEditWhileReceivingClaim`, the plan has an allowed fee schedule that is not hidden and a row has an allowed amount: after the question `save_allowed_fees`, "Save the allowed amounts to the allowed fee schedule?", `Yes` or `No`, each procedure's fee in that schedule inserted or updated, with the security log `ProcFeeEdit` and `LogFeeEdit` for each); the receive (`Etranss.ReceiveEraPayment`: each row inserted or updated, a preauthorization row's estimate as its total override, the claim's paid, deductible and write-off totals, the write-offs of a category percentage or flat copay plan left out unless `IncludeWriteOffPercCoPay`, the claim `R` with the ERA claim's received date once every row is received (not for a supplemental payment), the security log `InsPayCreate` "ERA claim payment received", the supplemental transfers removed, blue book data, the next insurance's claims recalculated when `ClaimPrimaryReceivedRecalcSecondary` is on, and the income transfer for the claim's procedures when the caller has `PaymentCreate`); the audit entries of the allowed overrides against the rows as they were stored (`ClaimProcs.CreateAuditTrailEntriesForOverrides`); when the caller has `ClaimSend`, the medical EOB (the questions `medical_eob.{ClaimNum}` and `medical_eob_files.{ClaimNum}`, as `createClaimAttach` states them) and the next insurance's claims (`next_insurance_claims`, or `primary_claims` after a medical claim, by `PromptForSecondaryClaim` and `ClaimMedReceivedPromptForPrimaryClaim`, as `sendClaims` describes them); the claim snapshot when `ClaimSnapshotEnabled` is on and the claim is not a preauthorization (`InsPayment`); and each row's payment audit entry, from the ERA (`ClaimProcs.CreateAuditTrailEntryForClaimProcPayment`); and, for each row the user changed in the Claim Procedure window the ERA window opens on a row (`FormClaimProc`, not saving; decision 2026-12-17), the logs that window writes at its OK: the payment entry's (`MakeAuditTrailEntries`: `InsPayCreate` for a new payment, `InsPayEdit` for a change, the window not being Edit Claim's; `InsWriteOffEdit` when the write-off or its estimate changed), `InsPayEdit` "Date and amount not changed." for a row on an insurance payment, `ClaimProcClaimAttachedProvEdit` for a provider changed on a received, not received or capitation row, and `ClaimProcFieldsBilledToInsEdit` for the billed fields (`CreateAuditTrailEntryForBilledToIns`); the overrides' entry of those rows is the save's own above (`CreateAuditTrailEntriesForOverrides`), not a second one. The API writes them; the client writes none of its own. The questions are asked before anything is written. What the window cannot enter is refused (decision 2026-12-17): a `Payment.Mode` other than its own (above) is `422`; `Payment`'s `DateCP` and its `ByTotal` amounts (`InsPayAmt`, `WriteOff`, `DedApplied`), and a row's `NewRow`, `FromClaimProcNum`, `Status`, `PayPlanNum` and `SecDateTEdit` are `400`; a row (its `ClaimProcNum`, or `RowKey` for a row the preview makes) or an `InsPayPlanNum` that `previewEraClaim` would no longer answer is `409` `era_claim_changed`. Emits `claim.received`. Feature `ClaimsArea` on `/claims`; `409` `claims_owned_by_program` while the program owns the area.
+`FormEtrans835ClaimPay`: the matched claim's payment entered from the ERA's lines as the user reviewed them (the program's `ImportEraClaimData` and its receive step): split claims, supplemental rows, each procedure row's amounts, remarks, adjustment codes and ERA link, the claim received, the security log, and the secondary after the primary as `receiveClaimPayment` (`409` `question`, `Answers`). The rows are the ones `previewEraClaim` answered, as the window edited them, with `Payment.Mode` `Supplemental` when the preview answered `IsSupplemental` and `ByProcedure` otherwise: a row it made (the supplemental rows, the total row) is named by its `RowKey` with `ClaimProcNum` 0 and is inserted now (`409` `era_claim_changed` when the preview would no longer make it). Only what the request names is written: a row the preview made that is not in `Payment` is neither written nor counted in the claim's totals, and a stored row of the claim that is left out counts with the values the window has for it (2026-12-26). **What the window's save writes** (`FormEtrans835ClaimPay.butSave_Click`, decision 2026-12-16), in the program's order: the overpaid-procedure and write-off checks on the window's rows (`ClaimL.AreCreditsGreaterThanProcFee`: refused with `422` and the program's words, or, when `ClaimProcAllowCreditsGreaterThanProcFee` is `Warn`, the question `overpaid_procedures`, `Yes` or `No`, as `splitEraClaim` asks it; decision 2026-12-17); refused with `422` and the program's words when `EraAllowTotalPayments` is off and a total row still holds an amount ("Please allocate all InsPay, Deductible, and Writeoff amounts from Total Payment rows to a procedure before continuing."); the question `era_eob_totals`, "Some of the EOB totals do not match the totals entered.  Continue?", `Yes` or `No` (`No` writes nothing), when the ERA's totals for the claim (the claim fee, 0 for a supplemental payment; the patient's deductible; the allowed amount; the amount paid, or a preauthorization's estimate) differ at two decimals from the rows' (fee billed, deductible, allowed amount, paid), for a split claim from those of the rows new on this claim that are `Received` (`Supplemental` for a supplemental payment) (`HasValidSplitClaimTotals`; decision 2026-12-17); the allowed fees (`FeeL.SaveAllowedFeesFromClaimPayment`, when the caller has `FeeSchedEdit` or `AllowFeeEditWhileReceivingClaim`, the plan has an allowed fee schedule that is not hidden and a row has an allowed amount: after the question `save_allowed_fees`, "Save the allowed amounts to the allowed fee schedule?", `Yes` or `No`, each procedure's fee in that schedule inserted or updated, with the security log `ProcFeeEdit` and `LogFeeEdit` for each); the receive (`Etranss.ReceiveEraPayment`: each row inserted or updated, a preauthorization row's estimate as its total override, the claim's paid, deductible and write-off totals, the write-offs of a category percentage or flat copay plan left out unless `IncludeWriteOffPercCoPay`, the claim `R` with the ERA claim's received date once every row is received (not for a supplemental payment), the security log `InsPayCreate` "ERA claim payment received", the supplemental transfers removed, blue book data, the next insurance's claims recalculated when `ClaimPrimaryReceivedRecalcSecondary` is on, and the income transfer for the claim's procedures when the caller has `PaymentCreate`); the audit entries of the allowed overrides against the rows as they were stored (`ClaimProcs.CreateAuditTrailEntriesForOverrides`); when the caller has `ClaimSend`, the medical EOB (the questions `medical_eob.{ClaimNum}` and `medical_eob_files.{ClaimNum}`, as `createClaimAttach` states them) and the next insurance's claims (`next_insurance_claims`, or `primary_claims` after a medical claim, by `PromptForSecondaryClaim` and `ClaimMedReceivedPromptForPrimaryClaim`, as `sendClaims` describes them); the claim snapshot when `ClaimSnapshotEnabled` is on and the claim is not a preauthorization (`InsPayment`); and each row's payment audit entry, from the ERA (`ClaimProcs.CreateAuditTrailEntryForClaimProcPayment`); and, for each row the user changed in the Claim Procedure window the ERA window opens on a row (`FormClaimProc`, not saving; decision 2026-12-17), the logs that window writes at its OK: the payment entry's (`MakeAuditTrailEntries`: `InsPayCreate` for a new payment, `InsPayEdit` for a change, the window not being Edit Claim's; `InsWriteOffEdit` when the write-off or its estimate changed), `InsPayEdit` "Date and amount not changed." for a row on an insurance payment, `ClaimProcClaimAttachedProvEdit` for a provider changed on a received, not received or capitation row, and `ClaimProcFieldsBilledToInsEdit` for the billed fields (`CreateAuditTrailEntryForBilledToIns`); the overrides' entry of those rows is the save's own above (`CreateAuditTrailEntriesForOverrides`), not a second one. The API writes them; the client writes none of its own. The questions are asked before anything is written. What the window cannot enter is refused (decision 2026-12-17): a `Payment.Mode` other than its own (above) is `422`; `Payment`'s `DateCP` and its `ByTotal` amounts (`InsPayAmt`, `WriteOff`, `DedApplied`), and a row's `NewRow`, `FromClaimProcNum`, `Status`, `PayPlanNum` and `SecDateTEdit` are `400`; a row (its `ClaimProcNum`, or `RowKey` for a row the preview makes) or an `InsPayPlanNum` that `previewEraClaim` would no longer answer is `409` `era_claim_changed`. Emits `claim.received`. Feature `ClaimsArea` on `/claims`; `409` `claims_owned_by_program` while the program owns the area.
+**Whole or not at all** (docs/style.md, "Ledger saves"; decision 2026-12-25). Nothing rolls back, so the payment is a ledger save: the claim procedures, the claim's totals and status, the allowed fees, the log, then what follows (the income transfer, the other claims' estimates, the snapshot). Send an `Idempotency-Key`; the same request sent again finishes what stopped. Once the claim procedures are written the server finishes the rest by itself. `409` `record_busy` while the family's account is being written; `409` `record_changed` when somebody changed the claim's payment since the stop, and nothing is written over it; `409` `save_unfinished`, with `LedgerSaveNum`, while another payment on the claim is unfinished, and `409` `split_unfinished` while a split of it is.
 
 Operation: `receiveEraClaim` · since 1.0 · permission: `InsPayCreate` · billing write (see the proposal, section 8)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `EtransNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -3387,14 +3398,15 @@ Request body (`application/json`): object
 
 **Split procedures off a claim an ERA pays, as the ERA claim payment window's Split does.**
 
-`FormEtrans835ClaimPay.butSplitProcs_Click`, the window's own steps (not the automatic split's `Claims.InsertSplitClaimForEra`): the rows listed in `Split` (rows of the window, as `previewEraClaim` answers them) leave `ClaimNum` for a new claim. Refused as the window refuses, in its order, with `422` and the program's words: no row listed ("Please use the Split column to select at least one procedure."); the overpaid-procedure and write-off checks on the window's rows (`ClaimL.AreCreditsGreaterThanProcFee`; its Continue question, when `ClaimProcAllowCreditsGreaterThanProcFee` is `Warn`, as `409` `question` `overpaid_procedures`, `Yes` or `No`); the claim's checks on the rows listed (`ClaimL.ClaimIsValid`: the service date, the date sent, an ADDP plan's ACN note under `ClaimsValidateACN`, the correction type with a type of bill); a total row ("Only procedures can be selected.  No total payments allowed.  Deselect all total payments before continuing."); every row of the window ("All procedures were selected.  At least one procedure must remain on this claim after splitting.  Deselect at least one procedure before continuing."). For a preauthorization, the rows listed that are not `Preauth` are set back to `Preauth` with their claim's blue book rows deleted, and nothing is split (`409` `claimprocs_changed`, "Status of procedures was changed back to preauth to match status of claim."), as the program does. Then `Claims.InsertSplitClaim`: the new claim a copy of the claim with its own `ClaimIdentifier` (the `ClaimIdPrefix` and its `ClaimNum`) and no custom tracking; each row moved keeps what is stored, its claim and payment plan (none) changed, and a supplemental row the preview made is inserted there as the program pre-inserted it; the two claims' fee, deductible, estimate, paid and write-off totals moved by the rows' amounts as the window holds them (`Payment`, else as stored), as the program computes them; the claim's tracking entries copied to the new claim, the supplemental transfers removed, blue book data for both. Then a plain `etrans835attach` row tying the new claim to the same ERA claim (`EtransNum`, `ClpSegmentIndex`, `Etrans835Attaches.Insert`; its entry time is not moved, as the window does not move it). Then, as the window does right after, inside this operation, for each row that was on the claim before the split (the split rows included) whose procedure is in a multi-visit group, in the window's order: `ProcMultiVisits.UpdateGroupForProc` with the procedure's own status, whose claim part is the one `updateMultiVisitClaims` `Changed` describes (each claim of the group's procedures that is `U`, `W`, `I` or `H` and not a preauthorization set `I` while a procedure of it is in process, else `W` or `H`, with its rows' `ProcDate` and its `DateService` when set `W` or `H`). Its `procmultivisit` write is the procedure's status, which the row already holds, so nothing is written there: that table stays the program's (G4). The client calls no `updateMultiVisitClaims` for the split. The other rows' keys stay valid for `receiveEraClaim`. Emits `claim.split`. Feature `ClaimsArea` on `/claims` (decision 2026-12-16); `409` `claims_owned_by_program` while the program owns the area.
+`FormEtrans835ClaimPay.butSplitProcs_Click`, the window's own steps (not the automatic split's `Claims.InsertSplitClaimForEra`): the rows listed in `Split` (rows of the window, as `previewEraClaim` answers them) leave `ClaimNum` for a new claim. `409` `not_attached` when the ERA claim is not matched to `ClaimNum` yet, but only found by its number (no `etrans835attach` row): match it first with `attachEraClaim`, as the window does when it opens; nothing is written. Refused as the window refuses, in its order, with `422` and the program's words: no row listed ("Please use the Split column to select at least one procedure."); the overpaid-procedure and write-off checks on the window's rows (`ClaimL.AreCreditsGreaterThanProcFee`; its Continue question, when `ClaimProcAllowCreditsGreaterThanProcFee` is `Warn`, as `409` `question` `overpaid_procedures`, `Yes` or `No`); a listed row with a payment or a write-off, also one the window took from the ERA and has not saved (2026-12-26): the payment is entered on the new claim after the split; the claim's checks on the rows listed (`ClaimL.ClaimIsValid`: the service date, the date sent, an ADDP plan's ACN note under `ClaimsValidateACN`, the correction type with a type of bill); a total row ("Only procedures can be selected.  No total payments allowed.  Deselect all total payments before continuing."); every row of the window ("All procedures were selected.  At least one procedure must remain on this claim after splitting.  Deselect at least one procedure before continuing."). For a preauthorization, the rows listed that are not `Preauth` are set back to `Preauth` with their claim's blue book rows deleted, and nothing is split (`409` `claimprocs_changed`, "Status of procedures was changed back to preauth to match status of claim."), as the program does. Then `Claims.InsertSplitClaim`: the new claim a copy of the claim with its own `ClaimIdentifier` (the `ClaimIdPrefix` and its `ClaimNum`) and no custom tracking; each row moved keeps what is stored, its claim and payment plan (none) changed, and a supplemental row the preview made is inserted there without amounts, its fee 0; the two claims' fee, deductible, estimate, paid and write-off totals are the sums of their own rows as they are stored (2026-12-26); the claim's tracking entries copied to the new claim, the supplemental transfers removed, blue book data for both. Then an `etrans835attach` row tying the new claim to the same ERA claim (`EtransNum`, `ClpSegmentIndex`, `Etrans835Attaches.Insert`), its `DateTimeEntry` one second behind the ERA claim's other rows when it is not later by itself (`Claims.MoveEraSplitAttachAfterOriginal`), so that the ERA still pays the claim of the first row. Then, as the window does right after, inside this operation, for each row that was on the claim before the split (the split rows included) whose procedure is in a multi-visit group, in the window's order: `ProcMultiVisits.UpdateGroupForProc` with the procedure's own status, whose claim part is the one `updateMultiVisitClaims` `Changed` describes (each claim of the group's procedures that is `U`, `W`, `I` or `H` and not a preauthorization set `I` while a procedure of it is in process, else `W` or `H`, with its rows' `ProcDate` and its `DateService` when set `W` or `H`). Its `procmultivisit` write is the procedure's status, which the row already holds, so nothing is written there: that table stays the program's (G4). The client calls no `updateMultiVisitClaims` for the split. The other rows' keys stay valid for `receiveEraClaim`. Emits `claim.split`. Feature `ClaimsArea` on `/claims` (decision 2026-12-16); `409` `claims_owned_by_program` while the program owns the area.
+**Whole, and never a third claim** (decision 2026-12-25). What is written is worked out first and kept as a ledger save. One that stopped part-way (`500`/`503` `save_stopped`, or no answer) is finished by the same request with the same `Idempotency-Key`, which answers as the first would have, or by the server by itself within two minutes. When somebody changed one of the two claims or their procedures meanwhile, nothing is written over it: a `NeedsPerson` alert names both claims, the split is in `listLedgerSaves`, and until a person has put them right and closed it (`settleLedgerSave`, `Close`), a split or a payment of either claim is `409` `split_unfinished` with `LedgerSaveNum`. `409` `record_busy` while the family's account is being written, or when a procedure has left the claim meanwhile: nothing was written.
 
 Operation: `splitEraClaim` · since 1.0 · permission: `InsPayCreate` · billing write (see the proposal, section 8)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `EtransNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -3445,7 +3457,7 @@ Operation: `createInsPlan` · since 1.0 · permission: `InsPlanEdit`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): [InsPlanCreate](#insplancreate)
 
@@ -3469,7 +3481,7 @@ Operation: `applyTrojanPlan` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -3494,7 +3506,7 @@ Operation: `changeInsPlansFeeSched` · since 1.0 · permission: `InsPlanEdit`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -3519,7 +3531,7 @@ Operation: `changeInsPlansPlanType` · since 1.0 · permission: `InsPlanEdit`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -3544,7 +3556,7 @@ Operation: `dropTrojanPlan` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -3569,7 +3581,7 @@ Operation: `hideUnusedInsPlans` · since 1.0 · permission: `InsPlanEdit`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 | Response | Meaning |
 |---|---|
@@ -3592,7 +3604,7 @@ Operation: `importInsPlanMember` · since 1.0 · permission: `InsPlanEdit`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -3617,7 +3629,7 @@ Operation: `runInsuranceMaintenanceCheck` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -3673,7 +3685,7 @@ Operation: `saveInsPlanEdit` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
 
 Request body (`application/json`): object
@@ -3700,7 +3712,7 @@ Operation: `setAllInsPlans` · since 1.0 · permission: `Setup` or `SecurityAdmi
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -3816,7 +3828,7 @@ Operation: `mergeInsPlans` · since 1.0 · permission: `InsPlanMerge`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `PlanNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -3842,7 +3854,7 @@ Operation: `moveInsPlanSubscribers` · since 1.0 · permission: `InsPlanChangeSu
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `PlanNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -3938,7 +3950,7 @@ Operation: `createInsSub` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): [InsSubCreate](#inssubcreate)
 
@@ -3962,7 +3974,7 @@ Operation: `setAllInsSubsAssignBen` · since 1.0 · permission: `InsPlanChangeAs
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -4056,7 +4068,7 @@ Operation: `repairInsSubPlan` · since 1.0 · permission: any signed-in user
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `InsSubNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 | Response | Meaning |
 |---|---|
@@ -4106,7 +4118,7 @@ Operation: `assignInsVerifies` · since 1.0 · permission: `InsuranceVerificatio
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -4131,7 +4143,7 @@ Operation: `clearExpiredInsVerifies` · since 1.0 · permission: `InsuranceVerif
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 | Response | Meaning |
 |---|---|
@@ -4225,7 +4237,7 @@ Operation: `verifyInsVerify` · since 1.0 · permission: `InsuranceVerification`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `InsVerifyNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -4320,7 +4332,7 @@ Operation: `createPatPlan` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): [PatPlanCreate](#patplancreate)
 
@@ -4344,7 +4356,7 @@ Operation: `addPatientInsurance` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -4363,13 +4375,13 @@ Request body (`application/json`): object
 
 **Add the super family guarantor's primary insurance to a family.**
 
-What the program offers when a family joins a super family (`SuperFamNewPatAddIns`): each member of `Guarantor`'s family not yet covered by the super family guarantor's primary plan becomes a subscriber of it (`SubscriberID` the member's `MedicaidID`), covered as `Self` after their other coverage. `PatNumsNeedingID` are the members added without a member ID: the client opens Edit Insurance Plan for each, and its `saveInsPlanEdit` sends `CoverageLogged`, as the one `PatPlanCreate` entry for the family is written here. `Added` is empty when the super family's guarantor has no coverage of their own.
+What the program offers when a family joins a super family (`SuperFamNewPatAddIns`): each member of `Guarantor`'s family not yet covered by the super family guarantor's primary plan becomes a subscriber of it (`SubscriberID` the member's `MedicaidID`), covered as `Self` after their other coverage. `PatNumsNeedingID` are the members added without a member ID: the client opens Edit Insurance Plan for each, and its `saveInsPlanEdit` sends `CoverageLogged`, as the family has one `PatPlanCreate` entry: written here when a member with an ID is added, else with the first of those saves, and never when every window is cancelled. `Added` is empty when the super family's guarantor has no coverage of their own.
 
 Operation: `addSuperFamilyInsurance` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -4394,7 +4406,7 @@ Operation: `copyCoverageToClone` · since 1.0 · permission: `PatientEdit`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -4419,7 +4431,7 @@ Operation: `coverPatients` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -4504,7 +4516,7 @@ Request body (`application/json`): [PatPlanUpdate](#patplanupdate)
 
 **Delete a patient coverage.**
 
-Drops the coverage ("drop" in the client). The plan and the subscriber are kept, and claims already made are not affected. The later coverages move up, and the patient's estimates and appointments are brought up to date. Refused with 409 (`in_use`) while the patient has a claim for the plan dated today: delete it first.
+Drops the coverage ("drop" in the client). The plan and the subscriber are kept, and claims already made are not affected. The coverages that stay are numbered from 1 in their order, and the patient's estimates and appointments are brought up to date. Refused with 409 (`in_use`) while the patient has a claim for the plan dated today: delete it first.
 
 Operation: `deletePatPlan` · since 1.0 · permission: any signed-in user
 
@@ -4527,14 +4539,14 @@ Operation: `deletePatPlan` · since 1.0 · permission: any signed-in user
 
 **Take back insurance that was being added.**
 
-The Cancel of Edit Insurance Plan for coverage `addPatientInsurance` made: with `IsNewPlan` the subscription, the plan with its benefits and the plan's edit log rows, else the coverage alone; the patient's other coverage moves up and the estimates are worked out again. Refused with 409 (`in_use`), nothing taken back, when something refers to the new plan or subscription already.
+The Cancel of Edit Insurance Plan for coverage `addPatientInsurance` made: with `IsNewPlan` the subscription, the plan with its benefits and the plan's edit log rows, else the coverage alone; the patient's other coverages are numbered from 1 and the estimates are worked out again. Refused with 409 (`in_use`), nothing taken back, when something refers to the new plan or subscription already.
 
 Operation: `cancelNewInsPlanEdit` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `PatPlanNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -4574,13 +4586,13 @@ Operation: `listSubstitutionLinks` · since 1.0 · permission: `FamilyModule` or
 
 **Create a procedure substitution.**
 
-For this plan, estimate the procedure (`CodeNum`) as if it were `SubstitutionCode` (a procedure code, case-sensitive) when `SubstOnlyIf` holds (always, molars, second molars, posterior teeth, or never to turn off the code's own substitution). The program's window saves a plan's substitutions with the plan (`saveInsPlanEdit`).
+For this plan, estimate the procedure (`CodeNum`) as if it were `SubstitutionCode` (a procedure code, case-sensitive; stored as it is typed, and one that is no procedure code substitutes nothing) when `SubstOnlyIf` holds (always, molars, second molars, posterior teeth, or never to turn off the code's own substitution). The program's window saves a plan's substitutions with the plan (`saveInsPlanEdit`).
 
 Operation: `createSubstitutionLink` · since 1.0 · permission: `InsPlanEdit`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): [SubstitutionLinkCreate](#substitutionlinkcreate)
 
@@ -6166,7 +6178,7 @@ A move of subscribers that runs on its own, asked for until `State` is no longer
 |---|---|---|
 | `SubstitutionLinkNum` | integer (int64), or null | `null` or left out for a new one. |
 | `CodeNum` | integer (int64) | **required** |
-| `SubstitutionCode` | string, at most 255 characters | **required** · The code estimated instead. |
+| `SubstitutionCode` | string, at most 255 characters | **required** · The code estimated instead, stored as it is typed. One that is no procedure code, or is written in another case, substitutes nothing. |
 | `SubstOnlyIf` | [SubstitutionCondition](enums.md#substitutioncondition) | **required** |
 
 ### InsPlanSubstitutionList
@@ -6508,7 +6520,7 @@ Fields for a new PatPlan.
 | `PatPlan` | [PatPlan](#patplan) | **required** |
 | `InsSub` | [InsSub](#inssub) | **required** |
 | `InsPlan` | [InsPlan](#insplan) | **required** |
-| `Carrier` | [Carrier](#carrier) | **required** |
+| `Carrier` | [Carrier](#carrier) or null | **required** · Null when the plan's carrier no longer exists. |
 | `SubscriberName` | string | The subscriber's name as the practice shows it. |
 | `IsTerminated` | boolean | **required** · The subscriber's term date has passed. |
 | `BenefitYearStart` | string (date) |  |

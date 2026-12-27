@@ -18,7 +18,7 @@ Operation: `runClinicalMaintenanceCheck` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -59,14 +59,14 @@ Operation: `getChartHealthHistory` · since 1.0 · permission: `ChartModule` or 
 
 **Take over what a filled form or an outside system says of a patient's health history.**
 
-The health history part of the program's imports (sheets, eForms, HL7 messages, file bridges), in one request. Each item says what to do with one allergy, problem or medication. `Add` finds the definition by its number, code or name, whatever the `Source`: an allergy's or a problem's name in any case, one that is not hidden first and then a hidden one; a medication's among those that are not hidden. A name that no definition has goes by `Unlisted`. Then it adds a row, unless the patient has an active one of it (`AlreadyThere`), so that two items of one definition count as one. A row that is not active stays as history beside the new one; only with `Sheet` is it set active instead, the one with the lowest number when there are several, as `Reactivate` does (`Reactivated`), and a problem's `Text` goes on a new line below the note it has, unless the note has it already. A medication that was stopped is a new row. `Stop` sets the row inactive (a problem with a stop date of yesterday unless `KeepDateStop`, a medication with a stop date of yesterday), `Reactivate` makes it active again, and `SetNote` replaces its note. The dates of a problem linked to a vital sign as a pregnancy are not checked, as in the program. Emits the events of the rows it writes. Everything is checked before the first write. While the feature `ClinicalArea` is listed on `/chartmodules`, the program saves the clinical records through the API: allergies, problems, medications, prescriptions, vital signs, periodontal and orthodontic charts and what belongs to them. Needs no permission of its own, as in the program: who may fill or import the form is asked there. What changed is one line of the security log for a sheet or an eForm imported by staff, and one for each list with `EFormAuto`; vital signs added are a line of their own. `Hl7` and `Bridge` enter none, as in the program.
+The health history part of the program's imports (sheets, eForms, HL7 messages, file bridges), in one request. Each item says what to do with one allergy, problem or medication. `Add` finds the definition by its number, code or name, whatever the `Source`: an allergy's or a problem's name in any case, one that is not hidden first and then a hidden one; a medication's among those that are not hidden. A name that no definition has goes by `Unlisted`. Then it adds a row, unless the patient has an active one of it (`AlreadyThere`), so that two items of one definition count as one. For a sheet or an eForm the patient's active one is known by its name, without the blanks around it and in any case, whichever definition of that name it is of, also a hidden one; and a name that no definition has is the patient's active entry made as "Other" with these words, if there is one, whatever `Unlisted` says. For `Hl7` an allergy that is sent with its `RxCui` is there also when the patient's active one is of another definition of that medication, and a new one takes a definition that is not hidden first, then the lowest number. A row that is not active stays as history beside the new one; only with `Sheet` is it set active instead, the one with the lowest number when there are several, as `Reactivate` does (`Reactivated`), and a problem's `Text` goes on a new line below the note it has, unless the note has it already. A medication that was stopped is a new row. In each of the three lists the items with `Stop` are done first, so that one sent with `Stop` and with `Add` or `Reactivate` ends as active, in whatever order they come (a problem then keeps the stop date it had). `Stop` sets the row inactive (a problem with a stop date of yesterday unless `KeepDateStop`, a medication with a stop date of yesterday), `Reactivate` makes it active again, and `SetNote` replaces its note. The dates of a problem linked to a vital sign as a pregnancy are not checked, as in the program. Emits the events of the rows it writes. Everything is checked before the first write. While the feature `ClinicalArea` is listed on `/chartmodules`, the program saves the clinical records through the API: allergies, problems, medications, prescriptions, vital signs, periodontal and orthodontic charts and what belongs to them. Needs no permission of its own, as in the program: who may fill or import the form is asked there. What changed is one line of the security log for a sheet or an eForm imported by staff, and one for each list with `EFormAuto`; vital signs added are a line of their own. `Hl7` and `Bridge` enter none, as in the program.
 
 Operation: `importHealthHistory` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `PatNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -92,7 +92,7 @@ Operation: `saveMedicalHistory` · since 1.0 · permission: `ChartModule`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `PatNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -210,7 +210,7 @@ Operation: `createCodeGroup` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): [CodeGroupCreate](#codegroupcreate)
 
@@ -235,7 +235,7 @@ Operation: `replaceCodeGroups` · since 1.0 · permission: `Setup`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): [CodeGroupWholeListUpdate](#codegroupwholelistupdate)
 
@@ -275,7 +275,7 @@ Operation: `resetCodeGroups` · since 1.0 · permission: `ProcCodeEdit`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -318,7 +318,7 @@ Operation: `updateCodeGroup` · since 1.0 · permission: `Setup`
 |---|---|---|---|
 | `CodeGroupNum` | path | integer (int64) | **required** ·  |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): [CodeGroupUpdate](#codegroupupdate)
 
@@ -388,7 +388,7 @@ Operation: `createPerioExam` · since 1.0 · permission: `PerioEdit`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): [PerioExamNew](#perioexamnew)
 
@@ -480,7 +480,7 @@ Operation: `savePerioExam` · since 1.0 · permission: `PerioEdit`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `PerioExamNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
 
 Request body (`application/json`): object
@@ -508,7 +508,7 @@ Operation: `setPerioExamSkippedTeeth` · since 1.0 · permission: `PerioEdit`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `PerioExamNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
 
 Request body (`application/json`): object
@@ -580,7 +580,7 @@ Operation: `createPerioMeasure` · since 1.0 · permission: `PerioEdit`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): [PerioMeasureCreate](#periomeasurecreate)
 
@@ -695,7 +695,7 @@ Operation: `createProcedureCode` · since 1.0 · permission: `ProcCodeEdit`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): [ProcedureCodeCreate](#procedurecodecreate)
 
@@ -721,7 +721,7 @@ Operation: `applyProcedureCodeImport` · since 1.0 · permission: `ProcCodeEdit`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): [ProcedureCodeImport](#procedurecodeimport)
 
@@ -746,7 +746,7 @@ Operation: `clearTCodes` · since 1.0 · permission: `ProcCodeEdit`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -791,7 +791,7 @@ Operation: `updateProcedureCode` · since 1.0 · permission: `ProcCodeEdit`
 |---|---|---|---|
 | `CodeNum` | path | integer (int64) | **required** ·  |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): [ProcedureCodeUpdate](#procedurecodeupdate)
 
@@ -855,7 +855,7 @@ Operation: `createProcedure` · since 1.0 · permission: `ChartModule` or `Treat
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): [ProcedureNew](#procedurenew)
 
@@ -898,13 +898,13 @@ Operation: `getProcedureAmounts` · since 1.0 · permission: `TPModule` or `Char
 
 **Add procedures to a patient as the chart or the treatment plan does.**
 
-One call for one entry of the chart: each procedure with its code, tooth and area, in order. Every entry is checked before any is written. An entry's defaults are those of `createProcedure`; a completed one also gets its discount, sales tax and group note, and is linked to the patient's active ortho case; a planned one goes on `TreatPlanNums`, else on the active plan, which is made when there is none. This is the chart's quick entry: whatever the status, the first visit is dated today when the patient has none and no completed procedure (never by `D9986` or `D9987`). A new procedure that went through the Edit Procedure window is sent once, at its Save, as the one entry with `Edited`: it is then checked, asked about, dated and logged as `saveProcedure` does, and nothing is written before; cancelling the window sends nothing. When a practice's auto code suggests another code, `409` `question` `auto_code` names the entry (`Entry`) and the code (`CodeNum`), answered with the entry's `AutoCode` (with `Edited`, in its `Answers`). `Source` says who enters them and what goes with it. `Dictation`: the chart's entry, each with a line that it was entered from dictation. `QuickCharge` and `SalesTax` (needs `AccountProcsQuickAdd`): the account's, one entry with `Edited`, with the account's line; a quick charge of several codes sends them in one call, with `EditedEntries`, and is one line that names them all, in order: each is checked as with `Edited`, a refusal or question names its `Entry`, and nothing is written until none is left; the sales tax's fee is worked out here from `SalesTaxProcNums`, its provider is the practice's for sales tax, and `409` `question` `sales_tax_exists` is asked when one of them has a sales tax adjustment (`409` `no_sales_tax_code`, `none_taxable` or `no_sales_tax` when there is nothing to add). `Screening`: planned or completed as a school screening does, with its line and no first visit. `RepeatingCharge`: the manual charge of a repeating charge's window, completed, with the charge's code, fee and note unless others are sent, and no log. `Hl7`: a procedure of an inbound message (PR1), its completion logged with the source HL7 and the first visit dated on its own day; one with an `ExternalId` taken already is `409` `external_id_taken`. `Appointment`: the quick add of the appointment window, planned only; the first visit is dated on `AptDate`, not today, and not at all without it. It is put on the appointment when the window is saved, not here. `Screening`, `RepeatingCharge` and `Hl7` do not look at the setting to complete from the chart; they, `Dictation` and `Appointment` suggest no code. A completed entry needs `ProcComplCreate`, within its date limit; a message's (`Hl7`) without the limit. `Openpms-Signer` is taken with `Edited` or `EditedEntries` only. When the user was changed in some of the windows of a quick charge, or to different persons, the header has each of them, and an entry says whose it is with `SignerUserNum`: whoever signs, it is one request and one line. Nobody's signature is guessed: as soon as the header has more than one person, or any entry names its signer, every entry with a `Signature` or `DeviceSignature` names its own (400 `signer_required` at the entry's field), one without either is the signed-in user's, and a person of the header whom no entry names is refused (400 `signer_not_named`). Nothing is stored then. A signature that a device or the practice's digital signature made goes with its entry too (`DeviceSignature` in place of `Signature`), so that a window signed so waits for the others like any other: it is stored on the note's row, and locks with it (`IsLocked`). It is made before the note is stored. What it is bound to is known then: the entry's `Note` with every line end a line feed, and after it the `UserNum` of who signs. The client encrypts with the 16 characters of that text, as for `getProcedureNoteSignatureKey`'s `KeyText`, and sends them in `ExpectedKeyText`. When the note would be stored with another text, or the signature does not open with them, it is 409 `signature_stale`, and nothing of the request is stored (what a signature pad encrypted cannot be opened here: for it the 16 characters decide). An entry with a `DeviceSignature` has its `Note`, the whole text that was signed: without it 400 `required` at the entry's `Note`. The server adds nothing to that note: no default note of the code or the provider, no prompt filled in, nothing of another rule (the default notes of a completed procedure go to the visit's group note, as always).
+One call for one entry of the chart: each procedure with its code, tooth and area, in order. Every entry is checked before any is written. An entry's defaults are those of `createProcedure`; a completed one also gets its discount, sales tax and group note, and is linked to the patient's active ortho case; a planned one goes on `TreatPlanNums`, else on the active plan, which is made when there is none. This is the chart's quick entry: whatever the status, the first visit is dated today when the patient has none and no completed procedure (never by `D9986` or `D9987`). A new procedure that went through the Edit Procedure window is sent once, at its Save, as the one entry with `Edited`: it is then checked, asked about, dated and logged as `saveProcedure` does, and nothing is written before; cancelling the window sends nothing. When a practice's auto code suggests another code, `409` `question` `auto_code` names the entry (`Entry`) and the code (`CodeNum`), answered with the entry's `AutoCode` (with `Edited`, in its `Answers`). `Source` says who enters them and what goes with it. `Dictation`: the chart's entry, each with a line that it was entered from dictation. `QuickCharge` and `SalesTax` (needs `AccountProcsQuickAdd`): the account's, one entry with `Edited`, with the account's line; a quick charge of several codes sends them in one call, with `EditedEntries`, and is one line that names them all, in order: each is checked as with `Edited`, a refusal or question names its `Entry`, and nothing is written until none is left; the sales tax's fee is worked out here from `SalesTaxProcNums`, its provider is the practice's for sales tax, and `409` `question` `sales_tax_exists` is asked when one of them has a sales tax adjustment (`409` `no_sales_tax_code`, `none_taxable` or `no_sales_tax` when there is nothing to add). `Screening`: planned or completed as a school screening does, with its line and no first visit. `RepeatingCharge`: the manual charge of a repeating charge's window, completed, with the charge's code, fee and note unless others are sent, and no log. `Hl7`: a procedure of an inbound message (PR1), its completion logged with the source HL7 and the first visit dated on its own day; one with an `ExternalId` taken already is `409` `external_id_taken`. `OrthoAuto`: the procedure of an automatic ortho claim, one entry, completed, with nothing but its code, `ProcDate` (the day the claim was due), `ProvNum` and `ClinicNum`; its fee is 0. It gets no estimate, no first visit and no line in the log: `createClaimsFromProcedures` with `OrthoAuto` makes the claim and its estimate next. `Appointment`: the quick add of the appointment window, planned only; the first visit is dated on `AptDate`, not today, and not at all without it. It is put on the appointment when the window is saved, not here. `Screening`, `RepeatingCharge`, `Hl7` and `OrthoAuto` do not look at the setting to complete from the chart; they, `Dictation` and `Appointment` suggest no code. A completed entry needs `ProcComplCreate`, within its date limit; a message's (`Hl7`) without the limit; `OrthoAuto`'s needs `ClaimView` alone, as the claim that follows. Every other source needs one of the module permissions. `Openpms-Signer` is taken with `Edited` or `EditedEntries` only. When the user was changed in some of the windows of a quick charge, or to different persons, the header has each of them, and an entry says whose it is with `SignerUserNum`: whoever signs, it is one request and one line. Nobody's signature is guessed: as soon as the header has more than one person, or any entry names its signer, every entry with a `Signature` or `DeviceSignature` names its own (400 `signer_required` at the entry's field), one without either is the signed-in user's, and a person of the header whom no entry names is refused (400 `signer_not_named`). Nothing is stored then. A signature that a device or the practice's digital signature made goes with its entry too (`DeviceSignature` in place of `Signature`), so that a window signed so waits for the others like any other: it is stored on the note's row, and locks with it (`IsLocked`). It is made before the note is stored. What it is bound to is known then: the entry's `Note` with every line end a line feed, and after it the `UserNum` of who signs. The client encrypts under the 16 bytes of the MD5 of that text in UTF-8, as the program's signature box does. The same digest with every byte from 0x80 up as `?` are the 16 characters, as in `getProcedureNoteSignatureKey`'s `KeyText`: they say which text was signed, and the client sends them in `ExpectedKeyText`. When the note would be stored with another text, or the signature does not open with them, it is 409 `signature_stale`, and nothing of the request is stored (what a signature pad encrypted cannot be opened here: for it the 16 characters decide). An entry with a `DeviceSignature` has its `Note`, the whole text that was signed: without it 400 `required` at the entry's `Note`. The server adds nothing to that note: no default note of the code or the provider, no prompt filled in, nothing of another rule (the default notes of a completed procedure go to the visit's group note, as always).
 
-Operation: `createProcedures` · since 1.0 · permission: `ChartModule` or `TPModule` or `AppointmentsModule` or `AccountModule` · billing write (see the proposal, section 8)
+Operation: `createProcedures` · since 1.0 · permission: `ChartModule` or `TPModule` or `AppointmentsModule` or `AccountModule` or `ClaimView` · billing write (see the proposal, section 8)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 | `Openpms-Signer` | header | string | As the shared header of that name, for one person or more: `Bearer <access token>` of each, at most 10, separated by commas. Rows that name nobody are the first one's, unless the operation says otherwise; the signed-in user needs no place here. |
 
 Request body (`application/json`): object
@@ -924,13 +924,13 @@ Request body (`application/json`): object
 
 **Set several procedures of a patient complete, or as existing work.**
 
-As the chart's Set Complete, Set EO and Set EC. Every procedure is checked first; one that cannot change stops all. A procedure on an appointment takes its date, clinic and place, another one `ProcDate`. A completed procedure that becomes existing work loses its adjustments: `409` `question` `adjustments_deleted`, answered in `Answers`. Setting complete needs the practice's setting to allow it from the chart, and `ProcComplCreate` within its date limit. A code of a hidden category is refused for `C` only (`409` `hidden_code`). Labs (Canada) and their procedure change together, as in `saveProcedure`.
+As the chart's Set Complete, Set EO and Set EC. Every procedure is checked first; one that cannot change stops all. A procedure on an appointment takes its date, clinic and place, another one `ProcDate`. A completed procedure that becomes existing work loses its adjustments: `409` `question` `adjustments_deleted`, answered in `Answers`. Setting complete needs the practice's setting to allow it from the chart, and `ProcComplCreate` within its date limit. A code of a hidden category is refused for `C` only (`409` `hidden_code`), and every status when the patient does not exist any more (`409` `patient_missing`). Labs (Canada) and their procedure change together, as in `saveProcedure`.
 
 Operation: `changeProcedureStatuses` · since 1.0 · permission: `ChartModule` or `AppointmentsModule` · billing write (see the proposal, section 8)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -955,7 +955,7 @@ Operation: `setProceduresCpoe` · since 1.0 · permission: `ChartModule` or `App
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 | `Openpms-Signer` | header | string | `Bearer <access token>` of the person who signs, when it is not the signed-in user: they signed in on this client (`/auth`) and their session is good only for this. Same client, a staff user's session. The signature, the note's user and what follows from who signed are that person's; everything else, permissions on the note included, is the signed-in user's. A token that is not accepted refuses the request with 403 `signer_session` and nothing is saved. An operation that does not take it answers 400 `signer_not_taken`. The token is never logged or stored, and a retry with another signer is a different request. |
 
 Request body (`application/json`): object
@@ -975,13 +975,13 @@ Request body (`application/json`): object
 
 **Give planned procedures of a patient a percent discount.**
 
-As the Treatment Plan module's Discount: `Percent` of each fee; 0 clears it. Needs `AdjustmentCreate` today, and the practice's treatment plan discount type open to the user. Procedures of an ortho case are skipped, with their number in `Warnings`. `409` `question` `discount_exists` when one has a discount already.
+As the Treatment Plan module's Discount: `Percent` of each fee; 0 clears it. Needs `AdjustmentCreate` today, and the practice's treatment plan discount type open to the user. Procedures of an ortho case are skipped, with their number in `Warnings`. `409` `question` `discount_exists` when one has a discount already, `409` `patient_missing` when the patient does not exist any more.
 
 Operation: `discountProcedures` · since 1.0 · permission: `TPModule` · billing write (see the proposal, section 8)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -1000,13 +1000,13 @@ Request body (`application/json`): object
 
 **Change the date, provider or clinic of several procedures of a patient.**
 
-As the Edit All Procedures window: the claim procedures follow, the estimates are computed again where the date changed, and the changes are entered in the security log. The attached payment splits and adjustments keep their provider. Questions, answered in `Answers`: `appointment_date` when a date is not its appointment's, and `provider_fee`. Fees of planned procedures change only with `ProcTPEditFee`; without it they are left and `Warnings` says so. The claim procedures of a claim keep their date. `Source` `EditClaim` is Edit Claim's save, for procedures on a claim (409 `not_on_claim`): `PlaceService`, and the prosthesis (`Prosthesis`, `DateOriginalProsth`) with a line for each procedure. It needs what changing the claim needs: nothing for one not sent yet, `ClaimSentEdit` or `PreAuthSentEdit` at the day it was sent for another. It takes no other field; without it, those fields are refused, and one of `ChartModule`, `TPModule`, `AppointmentsModule` and `AccountModule` is needed.
+As the Edit All Procedures window: the claim procedures follow, the estimates are computed again where the date changed, and the changes are entered in the security log. The attached payment splits and adjustments keep their provider. `409` `patient_missing` when the patient does not exist any more. Questions, answered in `Answers`: `appointment_date` when a date is not its appointment's, and `provider_fee`. Fees of planned procedures change only with `ProcTPEditFee`; without it they are left and `Warnings` says so. The claim procedures of a claim keep their date. `Source` `EditClaim` is Edit Claim's save, for procedures on a claim (409 `not_on_claim`): `PlaceService`, and the prosthesis (`Prosthesis`, `DateOriginalProsth`) with a line for each procedure. It needs what changing the claim needs: nothing for one not sent yet, `ClaimSentEdit` or `PreAuthSentEdit` at the day it was sent for another. It takes no other field; without it, those fields are refused, and one of `ChartModule`, `TPModule`, `AppointmentsModule` and `AccountModule` is needed.
 
 Operation: `updateProcedures` · since 1.0 · permission: any signed-in user · billing write (see the proposal, section 8)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -1031,7 +1031,7 @@ Operation: `createProcedureGroupNote` · since 1.0 · permission: `ProcCompleteN
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 | `Openpms-Signer` | header | string | `Bearer <access token>` of the person who signs, when it is not the signed-in user: they signed in on this client (`/auth`) and their session is good only for this. Same client, a staff user's session. The signature, the note's user and what follows from who signed are that person's; everything else, permissions on the note included, is the signed-in user's. A token that is not accepted refuses the request with 403 `signer_session` and nothing is saved. An operation that does not take it answers 400 `signer_not_taken`. The token is never logged or stored, and a retry with another signer is a different request. |
 | `Openpms-Signer2` | header | string | The person who makes the second signature, as `Openpms-Signer`. |
 
@@ -1099,7 +1099,7 @@ Operation: `createProcedureInsuranceHistory` · since 1.0 · permission: `ProcEx
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -1124,7 +1124,7 @@ Operation: `saveProcedureInsuranceHistory` · since 1.0 · permission: `InsPlanE
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -1149,7 +1149,7 @@ Operation: `lockProcedures` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -1174,7 +1174,7 @@ Operation: `runProceduresMaintenanceCheck` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -1223,7 +1223,7 @@ Operation: `deleteProcedures` · since 1.0 · permission: `ProcDelete` or `ProcC
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -1242,13 +1242,13 @@ Request body (`application/json`): object
 
 **Sign procedures' notes as they are.**
 
-The signed-in user signs the newest note of each procedure (a group note included), in a new note row with the same text. Another person signs with `Openpms-Signer`. `Signature` is drawn once for all; a device that encrypts by itself sends one text per procedure (`Signatures`), made with the key text of `getProcedureNoteSignatureKey`. A note that may not be signed is skipped with its reason. `IsLocked` is Lock with a signature a device encrypts by itself, sent after `saveProcedure`: each procedure is locked as it is signed, and one skipped is not. Refused as in `saveProcedure` before anything is signed: `409` `locking_off`, or `not_complete` with the `ProcNum` (a group note is not locked here); it needs `ProcCompleteEditMisc` within its date limit. `IsSameSave` puts a device's signatures on the note rows named, instead of new ones: the second half of a save whose note is signed on a device, whose key text needs what was stored. Only within 5 minutes, and only on a row written by the caller or the signer; another is skipped.
+The signed-in user signs the newest note of each procedure (a group note included), in a new note row with the same text. Another person signs with `Openpms-Signer`. `Signature` is drawn once for all; a device that encrypts by itself sends one text per procedure (`Signatures`), made with the key text of `getProcedureNoteSignatureKey`. A note that may not be signed is skipped with its reason. `IsLocked` is Lock with a signature a device encrypts by itself, sent after `saveProcedure`: each procedure is locked as it is signed, and one skipped is not. Refused as in `saveProcedure` before anything is signed: `409` `locking_off`, or `not_complete` with the `ProcNum` (a group note is not locked here); it needs `ProcCompleteEditMisc` within its date limit. `IsSameSave` puts a device's signatures on the note rows named, instead of new ones: the second half of a save whose note is signed on a device, whose key text needs what was stored. Only within 5 minutes, and only on a row written by the caller or the signer; another is skipped. With `Box` 2 also on the row by which the caller has just taken the second signature away, when nothing else of the note changed.
 
 Operation: `signProcedureNotes` · since 1.0 · permission: `ProcedureNoteFull` or `ProcedureNoteUser`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 | `Openpms-Signer` | header | string | `Bearer <access token>` of the person who signs, when it is not the signed-in user: they signed in on this client (`/auth`) and their session is good only for this. Same client, a staff user's session. The signature, the note's user and what follows from who signed are that person's; everything else, permissions on the note included, is the signed-in user's. A token that is not accepted refuses the request with 403 `signer_session` and nothing is saved. An operation that does not take it answers 400 `signer_not_taken`. The token is never logged or stored, and a retry with another signer is a different request. |
 
 Request body (`application/json`): object
@@ -1268,13 +1268,13 @@ Request body (`application/json`): object
 
 **Bring a patient's planned procedures to today's fees.**
 
-As the Treatment Plan module's Update Fees: the fee, the estimates and the discount plan's amount of every planned procedure of the patient, on active and inactive plans. `TreatPlanNum` is the plan it is asked from; a saved one is refused (409 `saved_plan`).
+As the Treatment Plan module's Update Fees: the fee, the estimates and the discount plan's amount of every planned procedure of the patient, on active and inactive plans. `TreatPlanNum` is the plan it is asked from; a saved one is refused (409 `saved_plan`), and so is a patient who does not exist any more (409 `patient_missing`).
 
 Operation: `updateTreatPlanFees` · since 1.0 · permission: `TPModule` · billing write (see the proposal, section 8)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -1311,7 +1311,7 @@ Operation: `getProcedure` · since 1.0 · permission: `ChartModule` or `TPModule
 
 **Update a procedure: only the fields sent change.**
 
-Only the fields sent change. Moving a planned procedure to an appointment (`AptNum`, `PlannedAptNum`) or back, and its `Priority`, are sent by themselves and are not a billing write. Any other field is saved as `saveProcedure` saves it, with its checks and permissions; what that would ask is answered `409` `question` here too, and the change is then made with `saveProcedure` and the answer. To complete a procedure use `Complete`; setting `ProcStatus` to `C` here does the same. An appointment whose description the change alters gets a row in its history.
+Only the fields sent change. Moving a planned procedure to an appointment (`AptNum`, `PlannedAptNum`) or back, and its `Priority`, are sent by themselves and are not a billing write. Any other field is saved as `saveProcedure` saves it, with its checks and permissions; what that would ask is answered `409` `question` here too, and the change is then made with `saveProcedure` and the answer. To complete a procedure use `Complete`; setting `ProcStatus` to `C` here does the same. An appointment whose description the change alters gets a row in its history. `409` `patient_missing` when the procedure's patient does not exist any more, as an old database may have it; nothing is written.
 
 Operation: `updateProcedure` · since 1.0 · permission: `ProcEdit` or `ProcCompleteEdit` or `ProcCompleteStatusEdit` or `ProcExistingEdit` or `TreatPlanEdit` · billing write (see the proposal, section 8)
 
@@ -1329,6 +1329,7 @@ Request body (`application/json`): [ProcedureUpdate](#procedureupdate)
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
@@ -1367,7 +1368,7 @@ Operation: `getAppendedNoteSignatureKey` · since 1.0 · permission: `ProcedureN
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `ProcNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -1393,7 +1394,7 @@ Operation: `attachProcedureLab` · since 1.0 · permission: `ChartModule` · bil
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `ProcNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -1467,7 +1468,7 @@ Operation: `completeProcedureAttachments` · since 1.0 · permission: any signed
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `ProcNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
 
 | Response | Meaning |
@@ -1486,14 +1487,14 @@ Operation: `completeProcedureAttachments` · since 1.0 · permission: any signed
 
 **Take back a new procedure whose window was cancelled.**
 
-For a procedure entered with `IsDraft` (`createProcedures`), whose window is not saved yet: it is kept with status `D`, as `deleteProcedure` leaves it, and its estimates and the adjustments the same user made on it are deleted. An adjustment that was there before the procedure and was put on it stays, on no procedure, with the `ProcDate` it had before. A referral or a prescription added in the window does not keep the procedure: it stays with the deleted one. Nothing is entered in the security log, and `ProcDelete` is not needed. Any other procedure is refused with `409` `not_new`: one not entered as a draft, another user's, one of an earlier day, one whose window was saved, or one that anything has changed since (its fields, its note, an appointment). What else `deleteProcedure` refuses is refused here with the same codes (a claim, a payment, a payment plan, a preauthorization, an ortho case), and `adjusted` for an adjustment made since that another user made or that a payment is on. A refused procedure stays as it is, and is still a draft.
+For a procedure entered with `IsDraft` (`createProcedures`), whose window is not saved yet: it is kept with status `D`, as `deleteProcedure` leaves it, and its estimates and the adjustments the same user made on it are deleted. An adjustment that was there before the procedure and was put on it stays, on no procedure, with the `ProcDate` it had before. A referral or a prescription added in the window does not keep the procedure: it stays with the deleted one. Nothing is entered in the security log, and `ProcDelete` is not needed. Any other procedure is refused with `409` `not_new`: one not entered as a draft, another user's, one of an earlier day, one whose window was saved, or one that anything has changed since (its fields, its note, an appointment). What else `deleteProcedure` refuses is refused here with the same codes (a claim, a payment, a payment plan, a preauthorization, an ortho case), and `adjusted` for an adjustment made since that another user made or that a payment is on. A refused procedure stays as it is, and is still a draft. The procedure of an automatic ortho claim (`Source` `OrthoAuto`) is taken back the same way when its claim was refused, by the same user and on the same day, with `ClaimView` alone; once `createClaimsFromProcedures` has made the claim it is no draft any more. A draft of the chart needs one of the module permissions.
 
-Operation: `cancelNewProcedure` · since 1.0 · permission: `ChartModule` or `TPModule` or `AppointmentsModule` or `AccountModule` · billing write (see the proposal, section 8)
+Operation: `cancelNewProcedure` · since 1.0 · permission: `ChartModule` or `TPModule` or `AppointmentsModule` or `AccountModule` or `ClaimView` · billing write (see the proposal, section 8)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `ProcNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 | Response | Meaning |
 |---|---|
@@ -1517,7 +1518,7 @@ Operation: `completeProcedure` · since 1.0 · permission: `ProcComplCreate` · 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `ProcNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -1543,7 +1544,7 @@ Operation: `detachProcedureLab` · since 1.0 · permission: `ChartModule` · bil
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `ProcNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 | Response | Meaning |
 |---|---|
@@ -1588,7 +1589,7 @@ Operation: `updateProcedureGroupNote` · since 1.0 · permission: `ProcCompleteN
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `ProcNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 | `Openpms-Signer` | header | string | `Bearer <access token>` of the person who signs, when it is not the signed-in user: they signed in on this client (`/auth`) and their session is good only for this. Same client, a staff user's session. The signature, the note's user and what follows from who signed are that person's; everything else, permissions on the note included, is the signed-in user's. A token that is not accepted refuses the request with 403 `signer_session` and nothing is saved. An operation that does not take it answers 400 `signer_not_taken`. The token is never logged or stored, and a retry with another signer is a different request. |
 | `Openpms-Signer2` | header | string | The person who makes the second signature, as `Openpms-Signer`. |
 
@@ -1640,7 +1641,7 @@ Operation: `invalidateProcedure` · since 1.0 · permission: `ProcCompleteStatus
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `ProcNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
 
 | Response | Meaning |
@@ -1666,7 +1667,7 @@ Operation: `saveProcedureNote` · since 1.0 · permission: `ProcedureNoteFull` o
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `ProcNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 | `Openpms-Signer` | header | string | `Bearer <access token>` of the person who signs, when it is not the signed-in user: they signed in on this client (`/auth`) and their session is good only for this. Same client, a staff user's session. The signature, the note's user and what follows from who signed are that person's; everything else, permissions on the note included, is the signed-in user's. A token that is not accepted refuses the request with 403 `signer_session` and nothing is saved. An operation that does not take it answers 400 `signer_not_taken`. The token is never logged or stored, and a retry with another signer is a different request. |
 
 Request body (`application/json`): object
@@ -1686,14 +1687,14 @@ Request body (`application/json`): object
 
 **Save a procedure as the Edit Procedure window does.**
 
-Changes the fields sent in `Procedure`, with everything that goes with them, in one call: the claim procedures' provider, clinic and date, the payment splits' and adjustments' provider, the ortho case, the discount, sales tax and payment plan credits of a completion, the visit's group note, the tooth of an extraction, the first visit, the note with its signature, the insurance estimates, the recalls, the appointments' descriptions and the security log. Every check comes before the first write. What the window asks is asked with `409` `question`, one at a time, and answered in `Answers`: `drug_quantity`, `prosthesis_date`, `prosthesis_type` (Canada, in its place: no type code is checked), `split_provider`, `adjustment_provider`, `adjustments_deleted`, `provider_fee` and `auto_code` (with `CodeNum`, the code suggested; with the practice's setting to require it, No is refused). A No to any but `provider_fee` and `auto_code` saves nothing (`409` `cancelled`). `note_merge` and `signature_cleared` are answered as in `saveProcedureNote`. A procedure completed here, or entered as completed in this window (`createProcedures` with `Edited`), dates the patient's first visit on its own `ProcDate`, unless the patient has another completed procedure or a first visit more than a week ago; `D9986` and `D9987` never do. An entry of the chart (`createProcedures`, `createProcedure`) dates it today. Permissions follow the fields changed: a completed procedure needs `ProcCompleteEdit`, `ProcCompleteStatusEdit`, `ProcCompleteNote` or `ProcCompleteEditMisc`, existing work `ProcExistingEdit`, each within its date limit; a completion `ProcComplCreate`; a fee typed on a planned procedure `ProcTPEditFee`; a discount `AdjustmentCreate` and the treatment plan discount's adjustment type; the code, date, provider, fee or status of one on a sent claim `ClaimSentEdit` or `PreAuthSentEdit`. Another person signs with `Openpms-Signer` (Change User): the note is theirs and signed as theirs, and a signer who enters orders in the computer marks the procedure (`IsCpoe`). `IsLocked` locks it with the save (Lock); with a signature a device encrypts by itself, the lock goes with `signProcedureNotes` instead. The procedure's labs (Canada) follow its status, and as it is completed its date, clinic, place, site and appointment; a lab saved by itself gives its procedure, and the other lab, its status.
+Changes the fields sent in `Procedure`, with everything that goes with them, in one call: the claim procedures' provider, clinic and date, the payment splits' and adjustments' provider, the ortho case, the discount, sales tax and payment plan credits of a completion, the visit's group note, the tooth of an extraction, the first visit, the note with its signature, the insurance estimates, the recalls, the appointments' descriptions and the security log. Every check comes before the first write. What the window asks is asked with `409` `question`, one at a time, and answered in `Answers`: `drug_quantity`, `prosthesis_date`, `prosthesis_type` (Canada, in its place: no type code is checked), `split_provider`, `adjustment_provider`, `adjustments_deleted`, `provider_fee` and `auto_code` (with `CodeNum`, the code suggested; with the practice's setting to require it, No is refused). A No to any but `provider_fee` and `auto_code` saves nothing (`409` `cancelled`). `note_merge` and `signature_cleared` are answered as in `saveProcedureNote`. A procedure completed here, or entered as completed in this window (`createProcedures` with `Edited`), dates the patient's first visit on its own `ProcDate`, unless the patient has another completed procedure or a first visit more than a week ago; `D9986` and `D9987` never do. An entry of the chart (`createProcedures`, `createProcedure`) dates it today. Permissions follow the fields changed: a completed procedure needs `ProcCompleteEdit`, `ProcCompleteStatusEdit`, `ProcCompleteNote` or `ProcCompleteEditMisc`, existing work `ProcExistingEdit`, each within its date limit; a completion `ProcComplCreate`; a fee typed on a planned procedure `ProcTPEditFee`; a discount `AdjustmentCreate` and the treatment plan discount's adjustment type; the code, date, provider, fee or status of one on a sent claim `ClaimSentEdit` or `PreAuthSentEdit`. Another person signs with `Openpms-Signer` (Change User): the note is theirs and signed as theirs, and a signer who enters orders in the computer marks the procedure (`IsCpoe`). `IsLocked` locks it with the save (Lock); with a signature a device encrypts by itself, the lock goes with `signProcedureNotes` instead. `409` `patient_missing` when the procedure's patient does not exist any more. The procedure's labs (Canada) follow its status, and as it is completed its date, clinic, place, site and appointment; a lab saved by itself gives its procedure, and the other lab, its status.
 
 Operation: `saveProcedure` · since 1.0 · permission: `ChartModule` or `TPModule` or `AppointmentsModule` or `AccountModule` · billing write (see the proposal, section 8)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `ProcNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 | `Openpms-Signer` | header | string | `Bearer <access token>` of the person who signs, when it is not the signed-in user: they signed in on this client (`/auth`) and their session is good only for this. Same client, a staff user's session. The signature, the note's user and what follows from who signed are that person's; everything else, permissions on the note included, is the signed-in user's. A token that is not accepted refuses the request with 403 `signer_session` and nothing is saved. An operation that does not take it answers 400 `signer_not_taken`. The token is never logged or stored, and a retry with another signer is a different request. |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
 
@@ -1715,7 +1716,7 @@ Request body (`application/json`): object
 
 **Get the text a device encrypts a note's signature with.**
 
-For a signature device that encrypts by itself: the text the signature of the procedure's newest note is bound to, for the signed-in user or the `Openpms-Signer`. A signature drawn in a client needs no key (`signProcedureNotes`).
+For a signature device that encrypts by itself: the text the signature of the procedure's newest note is bound to, for the signed-in user or the `Openpms-Signer`. A signature drawn in a client needs no key (`signProcedureNotes`). `KeyText` is the MD5 of that text with every byte from 0x80 up as `?`: it says which text it is. The program's signature box encrypts under the MD5's own bytes.
 
 Operation: `getProcedureNoteSignatureKey` · since 1.0 · permission: `ProcedureNoteFull` or `ProcedureNoteUser`
 
@@ -1813,7 +1814,7 @@ Operation: `createProcTP` · since 1.0 · permission: `TreatPlanEdit`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): [ProcTPCreate](#proctpcreate)
 
@@ -1928,7 +1929,7 @@ Operation: `createToothInitial` · since 1.0 · permission: `ChartModule`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): [ToothInitialCreate](#toothinitialcreate)
 
@@ -1950,7 +1951,7 @@ Operation: `clearToothMovements` · since 1.0 · permission: `ChartModule`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object or object
 
@@ -1975,7 +1976,7 @@ Operation: `setToothMarks` · since 1.0 · permission: `ChartModule`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -2084,7 +2085,7 @@ Operation: `createTreatPlanAttach` · since 1.0 · permission: `TreatPlanEdit`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): [TreatPlanAttachCreate](#treatplanattachcreate)
 
@@ -2199,7 +2200,7 @@ Operation: `createTreatPlan` · since 1.0 · permission: `TPModule` or `ChartMod
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): [TreatPlanNew](#treatplannew)
 
@@ -2223,7 +2224,7 @@ Operation: `runTreatPlansMaintenanceCheck` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -2248,7 +2249,7 @@ Operation: `setTreatPlanPriorities` · since 1.0 · permission: `TPModule` or `C
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -2273,7 +2274,7 @@ Operation: `replaceTreatPlanNotes` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -2298,7 +2299,7 @@ Operation: `synchronizeTreatPlans` · since 1.0 · permission: `TPModule` or `Ch
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -2392,7 +2393,7 @@ Operation: `saveTreatPlanEdit` · since 1.0 · permission: `TPModule` or `ChartM
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `TreatPlanNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
 
 Request body (`application/json`): object
@@ -2420,7 +2421,7 @@ Operation: `saveTreatPlan` · since 1.0 · permission: `TPModule` or `TreatPlanE
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `TreatPlanNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -2447,7 +2448,7 @@ Operation: `signTreatPlan` · since 1.0 · permission: `TreatPlanSign`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `TreatPlanNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 | `Openpms-Signer` | header | string | `Bearer <access token>` of the person who signs, when it is not the signed-in user: they signed in on this client (`/auth`) and their session is good only for this. Same client, a staff user's session. The signature, the note's user and what follows from who signed are that person's; everything else, permissions on the note included, is the signed-in user's. A token that is not accepted refuses the request with 403 `signer_session` and nothing is saved. An operation that does not take it answers 400 `signer_not_taken`. The token is never logged or stored, and a retry with another signer is a different request. |
 | `Openpms-Signer2` | header | string | The person who makes the second signature, as `Openpms-Signer`. |
 | `If-Match` | header | string | The `ETag` the record was read with; required unless the request makes a new one. Refused with 412 if it has changed since. |
@@ -2921,7 +2922,7 @@ Database table is procedurelog. A procedure for a patient. Can be treatment plan
 | `ToothNum` | string, at most 2 characters | May be blank, otherwise 1-32 or A-T, 1 or 2 char. For supernumerary, add 50 to use 51-82. For supernumerary primary, use AS-TS. For Canadian users, using FDI nomenclature, we use 51 as a placeholder for supernumerary teeth, which is tooth number 99 according to CDHA standards (2/17/2014). Logic for this is handled in the tooth logic class |
 | `ToothRange` | string, at most 100 characters | May be blank, otherwise is series of toothnumbers separated by commas. No dashes. Tooth numbers include 1-32 or A-T. Supernumeraries not supported here yet |
 | `Priority` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum, which contains the text of the priority |
-| `ProcStatus` | [ProcStat](enums.md#procstat) | TP=1,Complete=2,Existing Cur Prov=3,Existing Other Prov=4,Referred=5,Deleted=6,Condition=7 |
+| `ProcStatus` | [ProcStat](enums.md#procstat) or null | TP=1,Complete=2,Existing Cur Prov=3,Existing Other Prov=4,Referred=5,Deleted=6,Condition=7. Null in an old row that holds no status. |
 | `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum |
 | `Dx` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum, which contains text of the Diagnosis |
 | `PlannedAptNum` | integer (int64), or null | refers to `appointment.AptNum` · FK to appointment.AptNum. Was called NextAptNum in older versions. Allows this procedure to be attached to a Planned appointment as well as a standard appointment |
@@ -3935,7 +3936,7 @@ What a maintenance check found or fixed.
 |---|---|---|
 | `Check` | [ProceduresMaintenanceCheckName](enums.md#proceduresmaintenancecheckname) | **required** |
 | `Mode` | one of `Check`, `Breakdown`, `Fix` | **required** |
-| `NumberFound` | integer (int64) | **required** · The rows found or fixed. |
+| `NumberFound` | integer (int64) | **required** · The rows found or fixed. The `Check` of `ProcedurelogFixInvalidToothranges` answers the sum of the two lines of its `Log`: the procedures whose `ToothRange` its `Fix` changes, and those a person has to look at. A procedure can be in both. Its `Fix` answers the procedures it changed. |
 | `Log` | string | **required** · The program's log text, with numbers only. |
 
 ### ProceduresWritten

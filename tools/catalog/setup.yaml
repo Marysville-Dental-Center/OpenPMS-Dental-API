@@ -362,6 +362,7 @@ domains:
           delete: "A clinic goes back to the practice's value with `setClinicPrefs`."
         filters: [PrefName]
         create_required: [ClinicNum, PrefName, ValueString]
+        read_as: {PrefName: {as: text, why: 'The preference''s name as stored: one of `PrefName`, or in a row of an older or newer program version another one.'}}
         permissions:
           read: []
           create: [Setup]

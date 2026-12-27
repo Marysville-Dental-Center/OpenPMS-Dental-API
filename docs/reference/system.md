@@ -127,7 +127,7 @@ Operation: `createSubscription` · since 1.0 · permission: `ApiSubscription`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): [SystemSubscriptionCreate](#systemsubscriptioncreate)
 
@@ -211,10 +211,10 @@ Operation: `deleteSubscription` · since 1.0 · permission: `ApiSubscription`
 | `Version` | string | **required** · The implementation's own version. |
 | `ApiVersion` | string | **required** · The specification version it implements, for example `1.0`. |
 | `TimeZone` | string | **required** · The practice's IANA time zone, for example `America/Los_Angeles`. Every practice date and time is in it. |
-| `SchemaVersion` | string | The practice management database schema version it runs on. |
+| `SchemaVersion` | string, or null | The practice management database schema version it runs on; null or left out when the database names none or does not answer. |
 | `Parts` | array of [SystemPart](#systempart) | **required** |
 | `Limits` | object | **required** |
-| `Clinics` | boolean | Whether the practice uses clinics. |
+| `Clinics` | boolean | Whether the practice uses clinics; left out while the database does not answer. |
 
 ### SystemHealth
 
@@ -232,7 +232,7 @@ The server's time when the response was produced; use it as the next `DateTStamp
 
 | Field | Type | Notes |
 |---|---|---|
-| `Name` | one of `core`, `scheduling`, `forms`, `patient`, `frontdesk`, `comm`, `clearinghouse`, `workflow`, `auth`, `audit`, `payments`, `analytics`, `system` | **required** |
+| `Name` | one of `core`, `scheduling`, `forms`, `patient`, `frontdesk`, `comm`, `clearinghouse`, `workflow`, `speech`, `auth`, `audit`, `payments`, `analytics`, `system` | **required** |
 | `Enabled` | boolean | False when the part is implemented but turned off at this practice. |
 | `Resources` | array of object | **required** |
 

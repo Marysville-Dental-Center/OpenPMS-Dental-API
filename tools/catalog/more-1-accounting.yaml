@@ -166,6 +166,10 @@ domains:
         filters: [BillingType, AgeAccount]
         create_required: [DunMessage]
         field_descriptions:
+          ClinicNum: >-
+            The clinic whose accounts it is for; null (0) for those without one, and -2 for the accounts of all clinics, which a list
+            made by hand uses and the scheduled run does not. A create or update with -2 is refused with 400 by a server
+            without the feature `DunningAllClinics` on `/workflow/jobs`; any other number below 0 always is.
           EmailType: 'The format of the dunning email: regular, HTML or raw HTML.'
         permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}
 

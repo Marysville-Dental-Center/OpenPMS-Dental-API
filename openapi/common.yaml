@@ -112,7 +112,10 @@ components:
       description: >-
         A unique key for this request, at most 80 characters. A retry with the same key and the same
         request replays the first response; the same key with a different request is refused with 422.
-        Keys are kept 24 hours per caller.
+        Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with
+        this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to
+        90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user
+        look; never repeat the request by yourself under a new key.
       schema: {type: string, maxLength: 80}
 
   headers:
@@ -239,9 +242,14 @@ components:
           type: string
           description: >-
             A stable, machine-readable code clients branch on, such as `not_found`, `validation_failed`,
-            `precondition_failed`, `slot_taken`, `consent_required`, `plan_changed`, `idempotency_mismatch`, `in_use`.
+            `precondition_failed`, `slot_taken`, `consent_required`, `plan_changed`, `idempotency_mismatch`, `save_in_doubt`, `in_use`.
             Also what is refused before an operation runs has one: `405` `method_not_allowed`, `413` `too_large`, and `400`
-            `malformed_request` for a path or a body that cannot be read.
+            `malformed_request` for a path or a body that cannot be read. `503` `audit_unavailable`: this is shown only once
+            the server has noted who asked for it, and it cannot note that just now; nothing was shown, and the same request
+            may be sent again. `503` `settings_unavailable`: the practice's settings that the request depends on cannot be
+            read just now. What only reads may be sent again after a minute. What saves may have saved part of it: send it
+            again only with the same `Idempotency-Key` (`409` `save_in_doubt` then says so), and without one look at the
+            record first.
         errors:
           type: array
           description: Field-level validation errors.
@@ -269,6 +277,18 @@ components:
             For `409` with `code` `confirm_required`: which question `detail` asks, for example `definition_in_use`. The client asks the
             user and, on yes, sends the same request again with it in `Confirm`. Nothing was written. An operation that asks
             this way names its reasons at `Confirm`. Added 2026-12-22 within `v1`.
+        Accounts:
+          type: array
+          description: >-
+            For `409` with `code` `confirm_required` and `Reason` `sent_before` (`sendTransworldPlacements`): the accounts that were sent before.
+            Added 2026-12-27 within `v1`.
+          items:
+            type: object
+            required: [PatNum, SentAt, IsUnsettled]
+            properties:
+              PatNum: {type: integer, format: int64, description: The guarantor.}
+              SentAt: {type: string, format: date-time, description: When the account was sent.}
+              IsUnsettled: {type: boolean, description: 'Whether it is not known yet that the file arrived.'}
         Permissions:
           type: array
           description: >-

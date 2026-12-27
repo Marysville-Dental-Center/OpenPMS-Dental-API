@@ -2975,6 +2975,14 @@ components:
             The practice's list of lead sources (how people hear of it), in the order a client offers them: a
             contact's `ReferralSource` is one of them. Names are unique without regard to case. Taking a name off
             the list changes no contact: those keep it, shown as no longer listed. An implementation may seed it.
+        TextCatchUpDays: {type: integer, minimum: 2, maximum: 90, default: 14, description: How many days back the server reads texts at most after an outage and the very first time. A change applies from the server's next start.}
+        TextRetrySeconds: {type: integer, minimum: 5, maximum: 600, default: 30, description: 'After how many seconds a failed read of texts is tried again: doubled after each failure in a row, and never later than the next regular read.'}
+        TextReadSeconds: {type: integer, minimum: 10, maximum: 120, default: 40, description: 'How many seconds each request of a regular read of texts may take at the messaging provider, its tries again included. A change applies from the server''s next start.'}
+        TextNotifySeconds: {type: integer, minimum: 3, maximum: 25, default: 15, description: 'The same for a text that was announced by `notifyCommText`, whose caller waits for the answer. A change applies from the server''s next start.'}
+        UnsubscribePageUrl: {type: string, maxLength: 255, description: 'The address of the website''s page to unsubscribe from email, `https://` without a `#fragment`. Empty: none is set, and no email that has to carry the link is sent.'}
+        EmailLayout: {type: boolean, default: true, description: 'Whether email to patients goes out in the practice''s layout: a card with the practice''s name in its header and its website at the foot.'}
+        EmailLayoutWebsiteUrl: {type: string, maxLength: 255, description: 'The website that the foot of the layout names, `https://` without a `#fragment`. Empty: the foot names the practice only.'}
+        EmailLayoutHeaderColor: {type: string, pattern: '^#[0-9a-fA-F]{6}$', description: 'The colour of the layout''s header, `#rrggbb`; answered in small letters.'}
         DateTimeModified: {type: [string, 'null'], format: date-time, readOnly: true}
     CommCall:
       type: object
@@ -3253,6 +3261,7 @@ components:
         DateTimeCreated: {type: string, format: date-time}
         DateTimeSent: {type: [string, 'null'], format: date-time}
         DateTimeBounced: {type: [string, 'null'], format: date-time}
+        DateTStamp: {type: string, format: date-time, readOnly: true, description: 'When the email last changed, for `DateTStamp` of the list.'}
     CommEmailSend:
       type: object
       properties:
@@ -3267,7 +3276,9 @@ components:
         BodyHtml: {type: [string, 'null']}
         AttachDocNums:
           type: array
-          description: Documents from the patient's chart to attach.
+          description: >-
+            Documents from the patient's chart to attach. One whose picture cannot be made from its file is `422`
+            `attachment_unreadable`, and nothing is sent.
           items: {type: integer, format: int64}
     CommEmailList:
       type: object

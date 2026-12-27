@@ -11,6 +11,7 @@ domains:
         table: Patient
         label: patients
         label_one: patient
+        create_existing: "A `NonPatient` (a subscriber entered for an insurance plan) with this name and birth date was there already: the existing person."
         description: >-
           One patient, including prospective, inactive, archived and deceased ones. A patient whose `PatStatus` is
           `Deleted` is hidden from lists unless `PatStatus=Deleted` is asked for, and cannot be changed. The family is
