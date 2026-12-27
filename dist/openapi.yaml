@@ -121720,8 +121720,9 @@ paths:
       operationId: openFrontdeskKiosk
       summary: Say that this workstation is now a kiosk.
       description: Called by the program with the session of the staff member who starts the kiosk. The same program (`ComputerName`
-        and `ProcessId`) again gets its kiosk anew, without a patient. 409 `name_in_use` where another kiosk of that computer
-        has the name. Emits `frontdesk.kiosk.updated`.
+        and `ProcessId`) again gets its kiosk anew, without a patient. With `WindowsSession` the kiosks that programs left
+        behind in that session of the computer, as they ended without closing them, are removed first. 409 `name_in_use` where
+        another kiosk of that computer has the name. Emits `frontdesk.kiosk.updated`.
       tags:
       - FrontdeskKiosks
       x-since: '1.0'
@@ -121754,6 +121755,13 @@ paths:
                   format: int64
                   minimum: 0
                   description: The running program, by its number on that computer.
+                WindowsSession:
+                  type:
+                  - integer
+                  - 'null'
+                  format: int64
+                  minimum: 0
+                  description: 'The Windows session that the program runs in: only one kiosk runs in each.'
       responses:
         '201':
           description: The kiosk.
