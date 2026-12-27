@@ -99,6 +99,12 @@ components:
         The refresh signals (`signalods`) the operation wrote, separated by commas, for a client that reads the signals and ignores its own. Left out when it
         wrote none.
       schema: {type: string, pattern: '^[0-9]+(,[0-9]+)*$'}
+    AsOf:
+      description: >-
+        How new the answer is: `<series>.<number>`, for example `7f3a9c21.81234`. Every change made through the API up to the event with this
+        `EventNum` is in the answer; newer ones may be. The series changes when the server can't go on counting (a restored database):
+        numbers of two series say nothing about each other. Left out where the server can't say.
+      schema: {type: string, pattern: '^[A-Za-z0-9]+\.[0-9]+$'}
     DeletedEobs:
       description: How many EOBs were deleted with the payment, 0 for none. Only when `DeleteEobs` was sent.
       schema: {type: integer, minimum: 0}

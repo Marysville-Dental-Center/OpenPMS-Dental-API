@@ -9,7 +9,7 @@ what it can. The design behind it is in [proposal.md](proposal.md) and [decision
 |---|---|
 | `openapi/openapi.yaml` | The root: `info`, `servers`, `security`, `tags`. Paths and components come from the part files |
 | `openapi/common.yaml` | Shared components: parameters, headers, responses, the problem schema, security schemes |
-| `openapi/<part>.yaml` | One file per part: `system`, `auth`, `audit`, `scheduling`, `forms`, `patient`, `frontdesk`, `comm`, `clearinghouse`, `workflow`, `payments`, `analytics` |
+| `openapi/<part>.yaml` | One file per part: `system`, `auth`, `audit`, `scheduling`, `forms`, `patient`, `frontdesk`, `comm`, `clearinghouse`, `workflow`, `payments`, `analytics`, `reference` |
 | `tools/catalog/<domain>.yaml` | The PMS core catalog: one entry per core resource (its table, operations, filters, actions, permissions) |
 | `openapi/core.gen.yaml` | **Generated** from the catalog and the Open PMS table classes by `tools/gen_core.py`. Never edit by hand |
 | `dist/openapi.yaml` | **Generated** single-file bundle of everything, by `tools/bundle.py`, for code generators and readers |
@@ -51,7 +51,7 @@ serves the same list.
   a row without an invented encoding, and a key that is not a number is not named as one (decision 2026-12-12).
 - **Schemas:** core schemas are the table class names (`Patient`). Every other schema starts with its part's
   prefix, so names never collide in the bundle: `Comm`, `Clearinghouse`, `Workflow`, `Scheduling`, `Forms`,
-  `Patient` → `PatientMe`, `Frontdesk`, `Auth`, `Audit`, `Payments`, `Analytics`, `System`.
+  `Patient` → `PatientMe`, `Frontdesk`, `Auth`, `Audit`, `Payments`, `Analytics`, `Reference`, `System`.
 - **operationId:** camelCase verb + noun, unique in the whole API: `listPatients`, `getPatient`,
   `createPatient`, `updatePatient`, `deletePatient`, `confirmAppointment`, `listCommContacts`.
 - **Tags:** one per resource group; core tags are the domain names in the catalog.
@@ -128,6 +128,10 @@ serves the same list.
 - **An answer with a secret** (2026-12-24): where an answer has to hold a token (`x-secret: true`), the answer kept for `Idempotency-Key` is without it,
   and it is read again for the same request sent again. A secret in a request is left out of what is kept and of the request's fingerprint; everything else is in it, so
   the same key with another amount is still refused (422). No secret is in a log, an error or an event.
+- **Lists in memory** (2026-12-27): `x-lists` on `getReferenceData` is the table of the lists a client keeps: `Name` (also in
+  `ReferenceListName`, in the same order), `Row` (the schema of a row), `Order`, `Without` or `Fields` (fields left out, or the only ones), `Rows`
+  (which rows, in words), `PerUser` (depends on who asks) and `Events`. A list holds no secret, and a field that only a few windows need is left out; all its events
+  are for every signed-in user; one whose own events are not has a type `referencedata.<list>.changed`, which names no row. `tools/check.py` checks all of it.
 - **In use** (2026-12-22): a delete refused because other records use the row is `409` `in_use`, with `count` and the first
   of those records in `detail` and `references`. A name is only ever in `references`.
 - Single-object responses carry `ETag`. Lists return the envelope `{ "Items": [...], "Next": ..., "ServerDateTime": ... }`.

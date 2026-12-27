@@ -997,3 +997,14 @@ Every event type the server emits, on `GET /events` and to webhook subscriptions
 | `analytics.dashboard.created` | `/analytics/dashboards` | A dashboard was saved. | `Reports`, `GraphicalReports`, `DashboardWidget` |
 | `analytics.dashboard.updated` | `/analytics/dashboards` | A dashboard's metrics or layout changed. | `Reports`, `GraphicalReports`, `DashboardWidget` |
 | `analytics.dashboard.deleted` | `/analytics/dashboards` | A dashboard was deleted. | `Reports`, `GraphicalReports`, `DashboardWidget` |
+| `referencedata.carriers.changed` | `/referencedata` | The carriers changed. The event names no row: ask for the list `Carriers` again. | any signed-in user |
+| `referencedata.ebills.changed` | `/referencedata` | The accounts for sending statements changed. The event names no row: ask for the list `Ebills` again. | any signed-in user |
+| `referencedata.grouppermissions.changed` | `/referencedata` | What a group may do changed. The event names no row: ask for the list `GroupPermissions` again. | any signed-in user |
+| `referencedata.mountdefs.changed` | `/referencedata` | The mount layouts changed. The event names no row: ask for the list `MountDefs` again. | any signed-in user |
+| `referencedata.procmultivisits.changed` | `/referencedata` | A treatment of several visits began or ended, or its procedures changed. The event names no row: ask for the list `ProcMultiVisits` again. | any signed-in user |
+| `referencedata.programproperties.changed` | `/referencedata` | The settings of a program link changed. The event names no row: ask for the list `ProgramProperties` again. | any signed-in user |
+| `referencedata.providererxs.changed` | `/referencedata` | The providers' states for electronic prescriptions changed. The event names no row: ask for the list `ProviderErxs` again. | any signed-in user |
+| `referencedata.canadiannetworks.changed` | `/referencedata` | The Canadian networks changed. The event names no row: ask for the list `CanadianNetworks` again. | any signed-in user |
+| `referencedata.forksettings.changed` | `/referencedata` | One of the program's own settings changed. The event names no row: ask for the list `ForkSettings` again. | any signed-in user |
+| `referencedata.icd9s.changed` | `/referencedata` | The ICD-9 codes changed. The event names no row: ask for the list `ICD9s` again. | any signed-in user |
+| `referencedata.sops.changed` | `/referencedata` | The sources of payment changed. The event names no row: ask for the list `Sops` again. | any signed-in user |
