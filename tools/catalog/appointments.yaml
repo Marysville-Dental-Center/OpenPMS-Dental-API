@@ -268,10 +268,10 @@ domains:
               Events:
                 - Types: [appointment.*, apptfield.*, procedure.*, procnote.*, claimproc.*, claim.created, claim.updated, claim.received, claim.deleted, adjustment.*, patplan.*, inssub.*, discountplansub.*, patient.*, commlog.*, emailmessage.*, labcase.*, reqstudent.*]
                   By: PatNum
-                - {Types: [insplan.*, carrier.*, discountplan.*, laboratory.*, apptfielddef.*, fielddeflink.*], By: All}
+                - {Types: [insplan.*, carrier.*, discountplan.*, procedurecode.*, laboratory.*, apptfielddef.*, fielddeflink.*], By: All}
                 - {Types: [system.screens_changed], By: PatNum}
               Also: [Date, Rights, Preferences]
-              Preferences: [LanguageAndRegion, PatientDOBMasked]
+              Preferences: [LanguageAndRegion, PatientDOBMasked, PatientSSNMasked]
             response: AppointmentEditWindow
             response_description: The appointment's window.
           - name: NewEdit
@@ -299,10 +299,10 @@ domains:
               Events:
                 - Types: [appointment.*, procedure.*, procnote.*, claimproc.*, claim.created, claim.updated, claim.received, claim.deleted, adjustment.*, patplan.*, inssub.*, discountplansub.*, patient.*, commlog.*]
                   By: PatNum
-                - {Types: [insplan.*, carrier.*, discountplan.*, apptfielddef.*, fielddeflink.*], By: All}
+                - {Types: [insplan.*, carrier.*, discountplan.*, procedurecode.*, apptfielddef.*, fielddeflink.*], By: All}
                 - {Types: [system.screens_changed], By: PatNum}
               Also: [Date, Rights, Preferences]
-              Preferences: [LanguageAndRegion, PatientDOBMasked]
+              Preferences: [LanguageAndRegion, PatientDOBMasked, PatientSSNMasked]
             response: AppointmentEditWindow
             response_description: The new appointment's window.
           - name: Planned
