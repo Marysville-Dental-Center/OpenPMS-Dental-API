@@ -144505,8 +144505,9 @@ components:
         BrokenAppts:
           type: integer
           minimum: 0
-          description: 'How many appointments the patient broke: the procedures D9986 that the chart shows without `Audit`;
-            where the practice has no such code, the adjustments of the type in `BrokenAppointmentAdjustmentType`.'
+          description: 'How many appointments the patient broke: the procedures D9986 that are not deleted, whatever `Audit`
+            says, so a locked one that was made invalid does not count; where the practice has no such code, the adjustments
+            of the type in `BrokenAppointmentAdjustmentType`.'
         Allergies:
           type: array
           description: The active ones.

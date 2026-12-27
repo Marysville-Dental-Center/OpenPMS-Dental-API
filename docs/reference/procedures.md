@@ -2589,7 +2589,7 @@ What the chart shows for one patient. A part that was not asked for is left out;
 | `PopUps` | array of [Popup](#popup) | As in `getFamilyModule`. |
 | `Specialty` | integer (int64), or null | The clinic specialty, a definition; with several, the first by name. |
 | `TobaccoUses` | array of object | The last three assessments of tobacco use, the newest first. |
-| `BrokenAppts` | integer | How many appointments the patient broke: the procedures D9986 that the chart shows without `Audit`; where the practice has no such code, the adjustments of the type in `BrokenAppointmentAdjustmentType`. |
+| `BrokenAppts` | integer | How many appointments the patient broke: the procedures D9986 that are not deleted, whatever `Audit` says, so a locked one that was made invalid does not count; where the practice has no such code, the adjustments of the type in `BrokenAppointmentAdjustmentType`. |
 | `Allergies` | array of object | The active ones. |
 | `Problems` | array of object | The active ones. |
 | `Medications` | array of object | Those without an end, and those that end today or later. |
