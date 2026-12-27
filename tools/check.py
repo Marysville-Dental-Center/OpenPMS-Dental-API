@@ -66,6 +66,8 @@ def member_of(doc, schema, name):
         schema = resolve(doc, schema["$ref"]) or {}
     if name in (schema.get("properties") or {}):
         found = schema["properties"][name]
+        if len(found.get("allOf") or []) == 1:  # a reference with words of its own
+            found = found["allOf"][0]
         return resolve(doc, found["$ref"]) if "$ref" in found else found
     return next(filter(None, (member_of(doc, part, name) for part in schema.get("allOf") or [])), None)
 
