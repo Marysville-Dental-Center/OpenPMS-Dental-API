@@ -1106,7 +1106,7 @@ domains:
                       the adjustments; never below 0.
                   LabCases:
                     type: array
-                    description: Its lab cases, by number.
+                    description: Its lab cases, by number. A planned one has those planned on it that no other appointment has yet.
                     items:
                       type: object
                       required: [LabCaseNum, LaboratoryNum, Laboratory, DateTimeDue, DateTimeSent, DateTimeRecd, DateTimeChecked]
