@@ -74,7 +74,7 @@ domains:
           - name: Batch
             scope: collection
             operationId: createCommlogs
-            screens: [getAppointmentEdit, getNewAppointmentEdit]
+            screens: [getAppointmentEdit, getNewAppointmentEdit, listRecallList, listReactivationList]
             summary: Add commlog entries, each kind as the program records it.
             description: >-
               Up to 500 entries, all checked before any is written, in the order sent, by the signed-in user. `Origin` says what records them, and with it who may and what the security log says.
@@ -86,9 +86,22 @@ domains:
             permission: []
             request: CommlogBatch
             response: CommlogBatchResult
+          - name: RecallUndoCount
+            scope: collection
+            method: GET
+            operationId: getRecallUndoCount
+            summary: Count the recall list's entries of a day.
+            description: >-
+              How many entries `undoRecallCommlogs` would delete for that day, by its rule, for the question before it and its `ExpectedCount`.
+            permission: [SecurityAdmin]
+            query:
+              - {name: Date, description: The day., required: true, schema: {type: string, format: date}}
+            response: CommlogUndoCount
+            response_description: The number of entries.
           - name: UndoRecall
             scope: collection
             operationId: undoRecallCommlogs
+            screens: [listRecallList, listRecallReminders]
             summary: Delete the recall list's entries of a day.
             description: >-
               Deletes every entry of that day whose type is a recall (a CommLogTypes definition with the value RECALL), whoever made it: after a list was
@@ -177,6 +190,11 @@ domains:
                   properties:
                     Commlog: {$ref: '#/components/schemas/Commlog'}
                     Created: {type: boolean, description: 'False: the day''s entry was there already.'}
+          CommlogUndoCount:
+            type: object
+            required: [Count]
+            properties:
+              Count: {type: integer, format: int32, minimum: 0}
           CommlogUndoResult:
             type: object
             required: [DeletedCount]

@@ -5078,6 +5078,7 @@ components:
               ClinicNum: {type: integer, format: int64}
               Created: {type: integer, minimum: 0}
         StatementNumsCreated: {type: array, items: {type: integer, format: int64}, description: 'The statements made, once it ended.'}
+        StatementNumsForEmail: {type: array, items: {type: integer, format: int64}, description: 'Those of `StatementNumsCreated` that are to go by e-mail (`Mode_` Email), once it ended.'}
         Printed: {type: integer, minimum: 0, description: Statements put in the print batch.}
         Emailed: {type: integer, minimum: 0}
         SentElectronically: {type: integer, minimum: 0}
