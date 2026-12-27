@@ -216751,11 +216751,11 @@ components:
             now.
         Fields:
           type: array
-          minItems: 1
+          minItems: 0
           maxItems: 5000
           items:
             $ref: '#/components/schemas/SheetFieldSave'
-          description: Required for a new sheet.
+          description: Required for a new sheet; empty for one without fields.
         ClearSignatures:
           type: boolean
           default: false

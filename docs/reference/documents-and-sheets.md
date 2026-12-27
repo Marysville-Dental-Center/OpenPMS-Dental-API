@@ -4928,7 +4928,7 @@ The SheetField fields to change; fields left out keep their value.
 |---|---|---|
 | `SheetNum` | integer (int64), or null | Left out or `null`: a new sheet. |
 | `Sheet` | [SheetUpdate](#sheetupdate) | **required** · What is left out stays. Of an existing sheet the date, description, note, patient, submitted date, `ShowInTerminal`, the font and `IsDeleted` (`false` restores it; `deleteSheet` deletes) can change; the rest is as it was when the sheet was made (422 `sheet_fixed`). `DateTSheetEdited` is the server's. A new patient form, medical history or consent that is saved with a signature and without `DateTimeSubmitted` counts as submitted now. |
-| `Fields` | array of [SheetFieldSave](#sheetfieldsave) | Required for a new sheet. |
+| `Fields` | array of [SheetFieldSave](#sheetfieldsave) | Required for a new sheet; empty for one without fields. |
 | `ClearSignatures` | boolean | The person unlocked the signed sheet and knows that its signatures go when a value changes. |
 | `RequiredSkipped` | boolean | The sheet is saved to be printed, sent by e-mail, made a PDF or sent to a shared device, although something required may be missing. |
 | `ToKiosk` | boolean | Put it at the end of the patient's queue for a shared device: `ShowInTerminal` becomes the next number, at most 255. Not for a letter kept as a PDF (409 `kept_as_document`). |
