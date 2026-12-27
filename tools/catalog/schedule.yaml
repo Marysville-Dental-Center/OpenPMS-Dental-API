@@ -998,9 +998,9 @@ domains:
                 schema: {type: boolean, default: false}
               - name: ConflictingTypesOnly
                 description: >-
-                  Only the Prophy and Perio recalls (preferences `RecallTypeSpecialProphy`, `RecallTypeSpecialPerio`) of patients who are scheduled for the other kind: they have a Prophy
-                  recall and every procedure of the Perio type is on their scheduled appointments from now on, treatment planned, or they have none and every one of the Prophy type is,
-                  for a child of the Child Prophy type.
+                  Only the Prophy, Child Prophy and Perio recalls (preferences `RecallTypeSpecialProphy`, `RecallTypeSpecialChildProphy`, `RecallTypeSpecialPerio`) of patients who are
+                  scheduled for the other kind: they have a Prophy recall and every procedure of the Perio type is on their scheduled appointments from now on, treatment planned, or
+                  they have none and every one of the Prophy type is, for a child of the Child Prophy type.
                 schema: {type: boolean, default: false}
               - name: GroupByFamily
                 description: The rows of a family together. Each recall keeps its own row.
@@ -1022,11 +1022,11 @@ domains:
               - {name: Limit, description: Maximum number of rows to return., schema: {type: integer, minimum: 1, maximum: 1000, default: 1000}}
             changed_by:
               Events:
-                - Types: [recall.*, recalltype.*, recalltrigger.*, commlog.*, appointment.*, procedure.*, procedurecode.*, patient.created, patient.updated, patient.deleted, patient.family_changed, patient.balances_updated, definition.*]
+                - Types: [recall.*, recalltype.*, recalltrigger.*, commlog.*, appointment.*, procedure.*, procedurecode.*, patient.created, patient.updated, patient.deleted, patient.family_changed, patient.balances_updated, definition.*, clinic.*]
                   By: All
                 - {Types: [patplan.*, inssub.*, insplan.*, carrier.*, system.screens_changed], By: PatNum}
               Also: [Date, Rights, Preferences]
-              Preferences: [BalancesDontSubtractIns, PatientDOBMasked, RecallAgeAdult, RecallDaysFuture, RecallDaysPast, RecallExcludeIfAnyFutureAppt, RecallMaxNumberReminders, RecallShowIfDaysFirstReminder, RecallShowIfDaysSecondReminder, RecallTypeSpecialChildProphy, RecallTypeSpecialPerio, RecallTypeSpecialProphy, RecallTypesShowingInList]
+              Preferences: [BalancesDontSubtractIns, EasyNoClinics, PatientDOBMasked, RecallAgeAdult, RecallDaysFuture, RecallDaysPast, RecallExcludeIfAnyFutureAppt, RecallMaxNumberReminders, RecallShowIfDaysFirstReminder, RecallShowIfDaysSecondReminder, RecallTypeSpecialChildProphy, RecallTypeSpecialPerio, RecallTypeSpecialProphy, RecallTypesShowingInList]
             response: RecallListRowList
             response_description: The recall list.
           - name: Status

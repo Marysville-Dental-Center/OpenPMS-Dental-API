@@ -283,8 +283,9 @@ domains:
               Events:
                 - {Types: [appointment.*], By: Day}
                 - {Types: [patient.created, patient.updated, patient.deleted, patient.family_changed], By: PatNum}
-                - {Types: [procedure.*, procedurecode.*], By: All}
-              Also: [Date, Rights]
+                - {Types: [procedure.*, procedurecode.*, clinic.*], By: All}
+              Also: [Date, Rights, Preferences]
+              Preferences: [EasyNoClinics]
             response: ConfirmationList
             response_description: The confirmation list.
           - name: Worklist
@@ -351,9 +352,10 @@ domains:
               - {name: Limit, description: Maximum number of rows to return., schema: {type: integer, minimum: 1, maximum: 1000, default: 1000}}
             changed_by:
               Events:
-                - {Types: [appointment.*, procedure.*, procedurecode.*, patient.created, patient.updated, patient.deleted, scheduling.release.*, definition.*], By: All}
+                - {Types: [appointment.*, procedure.*, procedurecode.*, patient.created, patient.updated, patient.deleted, scheduling.release.*, definition.*, clinic.*], By: All}
                 - {Types: [patrestriction.*], By: PatNum}
-              Also: [Rights]
+              Also: [Rights, Preferences]
+              Preferences: [EasyNoClinics]
             response: AppointmentWorklist
             response_description: The list.
           - name: Edit
