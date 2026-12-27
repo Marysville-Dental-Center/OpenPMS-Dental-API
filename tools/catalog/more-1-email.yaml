@@ -73,6 +73,11 @@ domains:
             type: [string, 'null']
             format: date-time
             description: Feature `EmailArea`. When the server last downloaded the address's inbox without an error.
+          IsMailboxOfCaller:
+            type: boolean
+            description: >-
+              In `listEmailAddresses` alone. Whether the address's mailbox is one of those that the inbox shows the caller, by the very rule by
+              which `searchEmailMessages` refuses any other.
           LastReceiveError:
             type: [string, 'null']
             description: >-
@@ -528,8 +533,8 @@ domains:
               `another_mailbox`. In it are the messages received for the address (`RecipientAddress` is its `EmailUsername`; not web
               mail) and those sent from it, with those whose sending failed (`FromAddress` is its `EmailUsername` or its
               `SenderAddress`). Addresses are compared whole, without the name before them and without regard to case. Drafts and
-              acknowledgements are in no mailbox. With nothing searched for, the answer is the mailbox itself; `SentOrReceived` says to
-              which list a row belongs.
+              acknowledgements are in no mailbox. With nothing searched for, the answer is the mailbox itself. `Box` asks for one of its two
+              lists, what was received or what was sent; without it `SentOrReceived` says to which of them a row belongs.
 
 
               Texts are compared as they are sent: blanks at the ends count, a `%` stands for any text and a `_` for any one
@@ -538,7 +543,18 @@ domains:
 
               The newest come first (`MsgDateTime`, then `EmailMessageNum`). The next page is the same request with `Offset` moved on by
               the rows received; `HasMore` says whether there is one.
+
+
+              A row has the `ETag` of `getEmailMessage`, so a client marks, files or hides a message without reading it first. `Signature`
+              says whether the message is signed and whether its sender is trusted, by the rule of `checkEmailTrust`.
             permission: []
+            changed_by:
+              Events:
+                - {Types: [emailmessage.*, system.screens_changed], By: EmailAddressNum}
+                - {Types: [patient.updated, patient.deleted, system.screens_changed], By: PatNum}
+                - {Types: [emailaddress.*, clinic.*], By: All}
+              Also: [Rights, Preferences]
+              Preferences: [EasyNoClinics, EmailDefaultAddressNum]
             request: EmailMessageSearch
             response: EmailMessageSearchResult
             response_description: One page of the matching messages.
@@ -551,7 +567,7 @@ domains:
             description: >-
               What a client offers when somebody writes an address: the addresses in `FromAddress`, `ToAddress`, `RecipientAddress`, `CcAddress` and `BccAddress` of the mailbox's messages, but not its own. The mailbox and
               its messages are those of `searchEmailMessages`, and any other is refused in the same way, `403` `another_mailbox`. Without `Text`, the addresses of the last 365 days; with it, of all days, those that contain
-              it (compared as in `searchEmailMessages`, without regard to case).
+              it, without regard to case. What was typed is compared as it is: a `%` or a `_` stands for itself.
 
 
               Each address stands once, whatever its case and the name before it, as the newest message has it. The one in most messages comes first, then by address.
@@ -885,6 +901,7 @@ domains:
             required: [EmailAddressNum]
             properties:
               EmailAddressNum: {type: integer, format: int64, minimum: 1, description: 'The address whose mailbox is searched.'}
+              Box: {type: [string, 'null'], enum: [Inbox, Sent, null], description: '`Inbox`: only what was received; `Sent`: only what was sent from the address, with what could not be sent. Left out or null, both.'}
               Text: {type: [string, 'null'], maxLength: 1000, description: 'In the subject or in the body as it is stored.'}
               Address: {type: [string, 'null'], maxLength: 255, description: 'In `FromAddress`, `ToAddress`, `RecipientAddress`, `CcAddress` or `BccAddress`.'}
               PatNum: {type: [integer, 'null'], format: int64, minimum: 1, description: 'The patient the message is filed under.'}
@@ -897,21 +914,29 @@ domains:
             type: object
             x-table: emailmessage
             description: What the Email Inbox shows of a message in its lists. `getEmailMessage` has the rest.
-            required: [EmailMessageNum, PatNum, PatNumSubj, FromAddress, ToAddress, RecipientAddress, Subject, BodyStart, MsgDateTime, SentOrReceived, HideIn, MsgType, FailReason, Attachments]
+            required: [EmailMessageNum, PatNum, PatNumSubj, FromAddress, ToAddress, RecipientAddress, Subject, BodyStart, MsgDateTime, SentOrReceived, HideIn, MsgType, FailReason, Attachments, PatientName, Signature, ETag]
             properties:
               EmailMessageNum: {type: integer, format: int64}
               PatNum: {type: [integer, 'null'], format: int64}
               PatNumSubj: {type: [integer, 'null'], format: int64, description: 'The patient a web mail message is about.'}
+              PatientName:
+                oneOf: [{$ref: '#/components/schemas/PatientNames'}, {type: 'null'}]
+                description: 'Of the patient the message is filed under; of web mail, of the one it is about (`PatNumSubj`). Null without one, and when they are gone.'
               FromAddress: {type: string}
               ToAddress: {type: string}
               RecipientAddress: {type: string}
               Subject: {type: string}
-              BodyStart: {type: string, description: 'The first 50 characters of the body as it is stored.'}
+              BodyStart: {type: string, deprecated: true, description: 'Always empty: no list shows what a message says.'}
               MsgDateTime: {type: [string, 'null'], format: date-time}
               SentOrReceived: {$ref: '#/components/schemas/EmailSentOrReceived'}
               HideIn: {type: array, items: {$ref: '#/components/schemas/HideInFlags'}}
               MsgType: {$ref: '#/components/schemas/EmailMessageSource'}
               FailReason: {type: string}
+              Signature:
+                type: string
+                enum: [None, NotTrusted, Trusted]
+                description: '`None`: not signed (no attachment named `smime.p7s`). Else whether `FromAddress` is trusted now, as `checkEmailTrust` says.'
+              ETag: {type: string, description: 'The `ETag` of `getEmailMessage`, for `If-Match` without reading the message.'}
               Attachments:
                 type: array
                 description: Those of the message, by `EmailAttachNum`.
@@ -924,10 +949,11 @@ domains:
           EmailMessageSearchResult:
             type: object
             x-table: emailmessage
-            required: [Items, HasMore, ServerDateTime]
+            required: [Items, HasMore, Covers, ServerDateTime]
             properties:
               Items: {type: array, items: {$ref: '#/components/schemas/EmailMessageSearchRow'}}
               HasMore: {type: boolean, description: 'More messages match after these.'}
+              Covers: {$ref: 'common.yaml#/components/schemas/Covers'}
               ServerDateTime: {$ref: 'common.yaml#/components/schemas/ServerDateTime'}
           EmailContactsQuery:
             type: object

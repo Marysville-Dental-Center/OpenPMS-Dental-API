@@ -227,7 +227,7 @@ data: {"EventNum":81234,"Type":"appointment.updated","Resource":"/appointments/4
   A change that another program made in the database itself has no number and no event.
 - **Which events concern this screen?** A `GET` that shows a whole screen says so in `x-changed-by`. `Events` names types, each with what to
   compare: `PatNum` with the numbers in the answer's `Covers`, `Day` with the days you asked for, `ClinicNum` with the clinic you asked for,
-  `TaskListNum` with the answer's `TaskListNums`, `UserNum` with its `UserNums` or, without them, with your user, `Key` with the record in the path, `All` with nothing.
+  `TaskListNum` with the answer's `TaskListNums`, `EmailAddressNum` with the mailbox you asked for (the event's `EmailAddressNums`; an empty list is no mailbox of yours), `UserNum` with its `UserNums` or, without them, with your user, `Key` with the record in the path, `All` with nothing.
   A type can stand there twice with something else to compare: one that fits is enough. **An event without the member to compare concerns you.** `Also` names what changes the answer without an event for each case: `Date` (another day has begun),
   `Clock` (it changes with time by itself), `Rights` (the caller's permissions or clinics) and `Preferences` (those it lists).
   An entry with `When` counts only while one of the names there holds: a parameter that you sent with another value than its default, or a preference that is on.

@@ -161,7 +161,7 @@ def op_section(doc, m, path, op, enums, page_schemas):
     if op.get("x-changed-by"):
         c, code = op["x-changed-by"], lambda names: ", ".join(f"`{n}`" for n in names)
         by = {"PatNum": "of a patient in `Covers`" if "Covers" in answer_fields(doc, op) else "of this patient", "Day": "of a day asked for",
-              "ClinicNum": "of a clinic asked for", "TaskListNum": "of a task list that it shows (`TaskListNums`)", "UserNum": "of a user in `UserNums`" if "UserNums" in answer_fields(doc, op) else "of the caller",
+              "ClinicNum": "of a clinic asked for", "TaskListNum": "of a task list that it shows (`TaskListNums`)", "EmailAddressNum": "of the mailbox asked for", "UserNum": "of a user in `UserNums`" if "UserNums" in answer_fields(doc, op) else "of the caller",
               "Key": "of this record",
               "All": "any"}
         lines += ["| May have changed after | Which |", "|---|---|"]

@@ -979,7 +979,7 @@ domains:
                 description: Only patients of this site.
                 schema: {type: integer, format: int64, minimum: 1}
               - name: RecallTypeNums
-                description: Only these recall types, of those that the practice shows in the list.
+                description: 'Only these recall types, of those that the practice shows in the list. Separated by commas; the parameter may as well be repeated (`RecallTypeNums=1&RecallTypeNums=2`).'
                 style: form
                 explode: false
                 schema: {type: array, items: {type: integer, format: int64, minimum: 1}, maxItems: 100}
@@ -1075,7 +1075,7 @@ domains:
                 - {Types: [commlog.*, recall.*, patient.updated, patient.deleted], By: PatNum}
                 - {Types: [clinic.*, definition.*], By: All}
               Also: [Date, Rights, NewRows, Preferences]
-              Preferences: [EasyNoClinics, PatientDOBMasked]
+              Preferences: [EasyNoClinics]
             response: RecallReminderList
             response_description: The reminders.
           - name: Status
@@ -1101,6 +1101,30 @@ domains:
                 CommlogMode: {$ref: '#/components/schemas/CommItemMode'}
                 CommlogNote: {x-column: commlog.Note, type: string, description: 'A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. The member IDs and group numbers of the patient''s own plans stay.'}
             response: self
+          - name: SetStatus
+            scope: collection
+            operationId: setRecallStatuses
+            screens: [getFamilyModule, listRecallList]
+            summary: Set the status of many recalls.
+            description: >-
+              Sets `RecallStatus` of each recall in `RecallNums` by the rule of `setRecallStatus`, with the practice's e-mailed and texted statuses combined for each by itself. For the recall list, where staff choose many rows
+              and one status, and after letters, postcards and e-mails went out. It adds no entry to the communication log: those are `createCommlogs`'.
+
+
+              A recall that is gone is named in `NotSet`, and the others are set. **Not all or nothing:** each recall is set by itself. A call whose answer did not come can be sent again: with its `Idempotency-Key`, or
+              without, as a status that a recall already has changes nothing.
+
+
+              Emits `recall.updated` for each that changed. Not entered in the security log, as in the program.
+            permission: [AppointmentsModule, FamilyModule]
+            request:
+              type: object
+              required: [RecallNums, RecallStatus]
+              properties:
+                RecallNums: {type: array, minItems: 1, maxItems: 1000, items: {type: integer, format: int64, minimum: 1}}
+                RecallStatus: {type: [integer, 'null'], format: int64, description: 'A definition in RecallUnschedStatus; null or 0 for none.'}
+            response: RecallStatusResult
+            response_description: What was set.
           - name: SwitchType
             scope: item
             operationId: switchRecallType
@@ -1324,6 +1348,20 @@ domains:
               Count: {type: integer, minimum: 0, description: How many rows all pages have.}
               Covers: {$ref: 'common.yaml#/components/schemas/Covers'}
               ServerDateTime: {$ref: 'common.yaml#/components/schemas/ServerDateTime'}
+          RecallStatusResult:
+            type: object
+            required: [Set, Unchanged, NotSet]
+            properties:
+              Set: {type: array, items: {type: integer, format: int64}, description: 'The recalls whose status changed.'}
+              Unchanged: {type: array, items: {type: integer, format: int64}, description: 'Those left as they were by the rule: they had the status already, or keep the e-mailed one, or the e-mailed-and-texted one.'}
+              NotSet:
+                type: array
+                items:
+                  type: object
+                  required: [RecallNum, Reason]
+                  properties:
+                    RecallNum: {type: integer, format: int64}
+                    Reason: {type: string, description: 'Why its status was not set: `not_found` when the recall is gone.'}
           RecallReminder:
             type: object
             x-table: commlog
@@ -1338,7 +1376,7 @@ domains:
               FName: {type: string}
               MiddleI: {type: string}
               Preferred: {type: string}
-              Birthdate: {type: [string, 'null'], format: date, description: 'Left out for a caller without `PatientDOBView`, and for everybody while the preference `PatientDOBMasked` is on. `AgeYears` is always there.'}
+              Birthdate: {type: [string, 'null'], format: date, deprecated: true, description: 'Always left out: a list shows `AgeYears`, and nobody needs the date in it.'}
               AgeYears: {type: [integer, 'null'], minimum: 0, description: 'Null without a birth date.', x-computed: true}
 
               Way: {type: string, enum: [Commlog, OnlineByHand, OnlineByItself], description: 'How it went out: as `Mode_` says, or by an online scheduling service, sent by a person or by itself.'}

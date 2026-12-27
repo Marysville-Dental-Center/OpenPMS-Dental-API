@@ -1114,7 +1114,7 @@ Operation: `listRecallList` · since 1.0 · permission: `AppointmentsModule`
 | `ProvNum` | query | integer (int64) | Only patients with this primary or secondary provider. |
 | `ClinicNum` | query | integer (int64) | Only patients of this clinic (0 for none). |
 | `SiteNum` | query | integer (int64) | Only patients of this site. |
-| `RecallTypeNums` | query | array of integer (int64) | Only these recall types, of those that the practice shows in the list. |
+| `RecallTypeNums` | query | array of integer (int64) | Only these recall types, of those that the practice shows in the list. Separated by commas; the parameter may as well be repeated (`RecallTypeNums=1&RecallTypeNums=2`). |
 | `Priority` | query | [RecallPriority](enums.md#recallpriority) | Only recalls with this priority. `ASAP` has rules of its own, see above. |
 | `NumReminders` | query | integer | Only recalls with this many reminders; 6 for six and more. |
 | `CodeFrom` | query | string, at most 15 characters | Only recall types with a trigger (`recalltriggers`) whose procedure code is not before this one. Codes are compared as text. |
@@ -1206,7 +1206,7 @@ Operation: `listRecallReminders` · since 1.0 · permission: `AppointmentsModule
 | without an event of its own | another day has begun |
 | without an event of its own | the caller's permissions or clinics changed |
 | without an event of its own | somebody newly belongs in the list: ask whenever it is opened or refreshed |
-| without an event of its own | a preference changed: `EasyNoClinics`, `PatientDOBMasked` |
+| without an event of its own | a preference changed: `EasyNoClinics` |
 
 | Response | Meaning |
 |---|---|
@@ -1215,6 +1215,36 @@ Operation: `listRecallReminders` · since 1.0 · permission: `AppointmentsModule
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+
+### `POST /recalls/SetStatus`
+
+**Set the status of many recalls.**
+
+Sets `RecallStatus` of each recall in `RecallNums` by the rule of `setRecallStatus`, with the practice's e-mailed and texted statuses combined for each by itself. For the recall list, where staff choose many rows and one status, and after letters, postcards and e-mails went out. It adds no entry to the communication log: those are `createCommlogs`'.
+
+A recall that is gone is named in `NotSet`, and the others are set. **Not all or nothing:** each recall is set by itself. A call whose answer did not come can be sent again: with its `Idempotency-Key`, or without, as a status that a recall already has changes nothing.
+
+Emits `recall.updated` for each that changed. Not entered in the security log, as in the program.
+
+Operation: `setRecallStatuses` · since 1.0 · permission: `AppointmentsModule` or `FamilyModule` · can answer with `getFamilyModule` or `listRecallList` (`Openpms-Screen`)
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | What was set. (application/json: [RecallStatusResult](#recallstatusresult)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
 ### `POST /recalls/Synch`
@@ -3226,7 +3256,7 @@ A reminder that a patient was sent.
 | `FName` | string | **required** |
 | `MiddleI` | string | **required** |
 | `Preferred` | string | **required** |
-| `Birthdate` | string (date), or null | Left out for a caller without `PatientDOBView`, and for everybody while the preference `PatientDOBMasked` is on. `AgeYears` is always there. |
+| `Birthdate` | string (date), or null | Always left out: a list shows `AgeYears`, and nobody needs the date in it. |
 | `AgeYears` | integer, or null | **required** · Null without a birth date. |
 | `Way` | one of `Commlog`, `OnlineByHand`, `OnlineByItself` | **required** · How it went out: as `Mode_` says, or by an online scheduling service, sent by a person or by itself. |
 | `Mode_` | [CommItemMode](enums.md#commitemmode) |  |
@@ -3236,6 +3266,14 @@ A reminder that a patient was sent.
 | `RecallTypeNum` | integer (int64), or null | The recall's type now. |
 | `DateDue` | string (date), or null | The recall's due date now. |
 | `RecallStatus` | integer (int64), or null | The recall's status now. |
+
+### RecallStatusResult
+
+| Field | Type | Notes |
+|---|---|---|
+| `Set` | array of integer (int64) | **required** · The recalls whose status changed. |
+| `Unchanged` | array of integer (int64) | **required** · Those left as they were by the rule: they had the status already, or keep the e-mailed one, or the e-mailed-and-texted one. |
+| `NotSet` | array of object | **required** |
 
 ### RecallSynchProgress
 

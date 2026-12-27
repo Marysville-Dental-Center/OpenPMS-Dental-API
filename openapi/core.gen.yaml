@@ -43990,8 +43990,8 @@ paths:
       description: 'What a client offers when somebody writes an address: the addresses in `FromAddress`, `ToAddress`, `RecipientAddress`,
         `CcAddress` and `BccAddress` of the mailbox''s messages, but not its own. The mailbox and its messages are those of
         `searchEmailMessages`, and any other is refused in the same way, `403` `another_mailbox`. Without `Text`, the addresses
-        of the last 365 days; with it, of all days, those that contain it (compared as in `searchEmailMessages`, without regard
-        to case).
+        of the last 365 days; with it, of all days, those that contain it, without regard to case. What was typed is compared
+        as it is: a `%` or a `_` stands for itself.
 
 
         Each address stands once, whatever its case and the name before it, as the newest message has it. The one in most
@@ -44239,8 +44239,8 @@ paths:
         `403` `another_mailbox`. In it are the messages received for the address (`RecipientAddress` is its `EmailUsername`;
         not web mail) and those sent from it, with those whose sending failed (`FromAddress` is its `EmailUsername` or its
         `SenderAddress`). Addresses are compared whole, without the name before them and without regard to case. Drafts and
-        acknowledgements are in no mailbox. With nothing searched for, the answer is the mailbox itself; `SentOrReceived`
-        says to which list a row belongs.
+        acknowledgements are in no mailbox. With nothing searched for, the answer is the mailbox itself. `Box` asks for one
+        of its two lists, what was received or what was sent; without it `SentOrReceived` says to which of them a row belongs.
 
 
         Texts are compared as they are sent: blanks at the ends count, a `%` stands for any text and a `_` for any one character,
@@ -44248,7 +44248,11 @@ paths:
 
 
         The newest come first (`MsgDateTime`, then `EmailMessageNum`). The next page is the same request with `Offset` moved
-        on by the rows received; `HasMore` says whether there is one.'
+        on by the rows received; `HasMore` says whether there is one.
+
+
+        A row has the `ETag` of `getEmailMessage`, so a client marks, files or hides a message without reading it first. `Signature`
+        says whether the message is signed and whether its sender is trusted, by the rule of `checkEmailTrust`.'
       x-reads-only: true
       requestBody:
         required: true
@@ -44273,6 +44277,27 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+      x-changed-by:
+        Events:
+        - Types:
+          - emailmessage.*
+          - system.screens_changed
+          By: EmailAddressNum
+        - Types:
+          - patient.updated
+          - patient.deleted
+          - system.screens_changed
+          By: PatNum
+        - Types:
+          - emailaddress.*
+          - clinic.*
+          By: All
+        Also:
+        - Rights
+        - Preferences
+        Preferences:
+        - EasyNoClinics
+        - EmailDefaultAddressNum
   /emailmessages/Send:
     post:
       operationId: sendEmailMessage
@@ -89240,10 +89265,10 @@ paths:
 
 
         **Contacts** are the entries of the communication log with a type for reactivations, all that there ever were. Left
-        out are a patient whose last contact is less than `ReactivationContactInterval` days ago (a preference; -1: no such
-        rule); one who was contacted `ReactivationCountContactMax` times or more (-1: no such limit), unless `NumContacts`
-        is sent; and, without `IncludeDoNotContact`, one with `DoNotContact`. While the practice has no type for reactivations,
-        the list is empty.
+        out are a patient whose last contact is less than `ReactivationContactInterval` calendar days ago, whatever the time
+        of day (a preference; -1: no such rule); one who was contacted `ReactivationCountContactMax` times or more (-1: no
+        such limit), unless `NumContacts` is sent; and, without `IncludeDoNotContact`, one with `DoNotContact`. While the
+        practice has no type for reactivations, the list is empty.
 
 
         **The order** is fixed, so that no row is lost or stands twice between two pages. `LastSeen`: by the day last seen.
@@ -89418,7 +89443,6 @@ paths:
         - Preferences
         Preferences:
         - EasyNoClinics
-        - PatientDOBMasked
         - ReactivationContactInterval
         - ReactivationCountContactMax
   /reactivations/SetStatus:
@@ -89868,7 +89892,8 @@ paths:
           minimum: 1
       - name: RecallTypeNums
         in: query
-        description: Only these recall types, of those that the practice shows in the list.
+        description: Only these recall types, of those that the practice shows in the list. Separated by commas; the parameter
+          may as well be repeated (`RecallTypeNums=1&RecallTypeNums=2`).
         schema:
           type: array
           items:
@@ -90228,7 +90253,78 @@ paths:
         - Preferences
         Preferences:
         - EasyNoClinics
-        - PatientDOBMasked
+  /recalls/SetStatus:
+    post:
+      operationId: setRecallStatuses
+      summary: Set the status of many recalls.
+      tags:
+      - Schedule
+      x-since: '1.0'
+      x-permission:
+      - AppointmentsModule
+      - FamilyModule
+      description: 'Sets `RecallStatus` of each recall in `RecallNums` by the rule of `setRecallStatus`, with the practice''s
+        e-mailed and texted statuses combined for each by itself. For the recall list, where staff choose many rows and one
+        status, and after letters, postcards and e-mails went out. It adds no entry to the communication log: those are `createCommlogs`''.
+
+
+        A recall that is gone is named in `NotSet`, and the others are set. **Not all or nothing:** each recall is set by
+        itself. A call whose answer did not come can be sent again: with its `Idempotency-Key`, or without, as a status that
+        a recall already has changes nothing.
+
+
+        Emits `recall.updated` for each that changed. Not entered in the security log, as in the program.'
+      parameters:
+      - $ref: common.yaml#/components/parameters/IdempotencyKey
+      - $ref: common.yaml#/components/parameters/Screen
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - RecallNums
+              - RecallStatus
+              properties:
+                RecallNums:
+                  type: array
+                  minItems: 1
+                  maxItems: 1000
+                  items:
+                    type: integer
+                    format: int64
+                    minimum: 1
+                RecallStatus:
+                  type:
+                  - integer
+                  - 'null'
+                  format: int64
+                  description: A definition in RecallUnschedStatus; null or 0 for none.
+      responses:
+        '200':
+          description: What was set.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RecallStatusResult'
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        '409':
+          $ref: common.yaml#/components/responses/Conflict
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
+        default:
+          $ref: common.yaml#/components/responses/Problem
+      x-screens:
+      - getFamilyModule
+      - listRecallList
   /recalls/Synch:
     post:
       operationId: synchRecalls
@@ -102886,6 +102982,50 @@ paths:
           By: PatNum
         Also:
         - Rights
+  /statements/{StatementNum}/EmailPreview:
+    get:
+      operationId: previewStatementEmail
+      summary: Get the e-mail that a statement would go out with.
+      tags:
+      - Account
+      x-since: '1.0'
+      x-permission:
+      - AccountModule
+      - Billing
+      description: 'The message that `sendStatements` would send for this statement now, for somebody who wants to look at
+        it first: from the statement''s own subject and text or the Billing Defaults of the patient''s clinic, the names and
+        amounts filled in, with the autograph where the practice has it added. It is made by the same rule and in the same
+        place as the one that goes out. The amounts are those of now: a statement that is not sent yet is drawn anew when
+        it goes.
+
+
+        It only reads: nothing is sent, drawn, filed or noted. `sendStatements` sends it; somebody who changes the text sends
+        their own with `sendEmailMessage`, and gives no autograph with it, as it is in the text already.'
+      parameters:
+      - name: StatementNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      responses:
+        '200':
+          description: The e-mail.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StatementEmailPreview'
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        default:
+          $ref: common.yaml#/components/responses/Problem
   /stmtlinks:
     get:
       operationId: listStmtLinks
@@ -107229,10 +107369,12 @@ paths:
       x-changed-by:
         Events:
         - Types:
-          - tasklist.*
           - tasksubscription.*
-          - userod.*
           - userodpref.*
+          By: UserNum
+        - Types:
+          - tasklist.*
+          - userod.*
           By: All
         Also:
         - Rights
@@ -108100,7 +108242,8 @@ paths:
         user changes; or, with `TaskNums`, those of them that are the caller''s, after an event: a task that was asked for
         and is not in the answer is done, deleted, or none the caller follows at this clinic. After `task.popup` a client
         pops up each task of the answer, unless it is open there already, `IsListBlocked`, a reminder due later, or, for a
-        task that is no reminder, the caller wrote the last note (without notes: is its author).'
+        task that is no reminder, the caller wrote the last note (without notes: is its author). What a task is about (`About`)
+        and the names in `References` are as old as the answer.'
       parameters:
       - name: TaskNums
         in: query
@@ -108138,6 +108281,30 @@ paths:
           $ref: common.yaml#/components/responses/NotFound
         default:
           $ref: common.yaml#/components/responses/Problem
+      x-changed-by:
+        Events:
+        - Types:
+          - task.created
+          - task.updated
+          - task.deleted
+          - task.unread.updated
+          - task.popup
+          By: All
+          With: TaskNums
+        - Types:
+          - tasksubscription.*
+          - userodpref.*
+          By: UserNum
+        - Types:
+          - tasklist.*
+          By: All
+        Also:
+        - Clock
+        - Rights
+        - Preferences
+        Preferences:
+        - TasksGlobalFilterType
+        - TasksNewTrackedByUser
   /tasks/RefreshDated:
     post:
       operationId: refreshDatedTasks
@@ -108351,25 +108518,26 @@ paths:
         dated nor repeating; `New` each one that is not done and is unread for the caller, once, in whatever list; `Open`
         those the caller made for a patient, not done, not repeating, neither dated nor below a dated list; `Patient` those
         for `PatNum`, not done and not repeating (not those for their appointments); `Appointment` all for `AptNum`, done
-        ones too; `Repeating` the repeating ones in no list; `Day`, `Week` and `Month` those of the day, week or month of
-        `Date`. On `Reminders` only reminders, those due later too, and no others on it or in its lists; on `Repeating` and
-        the dated tabs none; elsewhere all but those due later. Done tasks are left out where not said otherwise; with `FinishedSince`
-        those finished from that day on are there too, and those without a time of finishing.
+        ones too; `Repeating` the repeating ones in no list, done ones too; `Day`, `Week` and `Month` those of the day, week
+        or month of `Date`. On `Reminders` only reminders, those due later too, and no others on it or in its lists; on `Repeating`
+        and the dated tabs none; on `Patient` and `Appointment` also those due later; elsewhere all but those due later. Done
+        tasks are left out where not said otherwise; with `FinishedSince` those finished from that day on are there too, and
+        those without a time of finishing.
 
 
         **Order of the tasks.** In a list: with `SortByAppointment`, where the list is for appointments, first the tasks for
         an appointment, by its time, those that are unscheduled or gone last; then the unread ones, where the practice tracks
-        new tasks by user (`TasksNewTrackedByUser`); then by the place of the priority, none counting as the practice''s default
-        one and one that is gone or hidden as the last; then `DateTimeEntry`; then `TaskNum`. On `New` the same without the
-        appointments. Elsewhere `DateTimeEntry`, then `TaskNum`; on `Appointment` the newest first, by `DateTimeOriginal`,
-        or `DateTimeEntry` without it.
+        new tasks by user (`TasksNewTrackedByUser`); then by the place of the priority, a hidden one keeping its own, none
+        counting as the practice''s default one; one that is gone, and none where there is no default one, come last; then
+        `DateTimeEntry`; then `TaskNum`. On `New` the same without the appointments. Elsewhere `DateTimeEntry`, then `TaskNum`;
+        on `Appointment` the newest first, by `DateTimeOriginal`, or `DateTimeEntry` without it.
 
 
         **Whose clinics.** `ClinicNum` and the filter as for `getMyTasks`: by default the open list''s own (`GlobalTaskFilterType`),
         on a top level the practice''s (`TasksGlobalFilterType`). `Filter` and the parameters that begin with it say another.
         Whatever the filter, of the tasks with a patient or an appointment only those of clinics the caller may use come,
-        and those of no clinic. A task about nothing always comes. `NewCount` of a list goes by `ClinicNum` and by each task''s
-        own list, whatever is chosen here. No list is left out for a clinic.
+        and those of no clinic. A task about nothing always comes. On `Appointment` nothing is left out for a clinic. `NewCount`
+        of a list goes by `ClinicNum` and by each task''s own list, whatever is chosen here. No list is left out for a clinic.
 
 
         **Whose marks.** In a list that is somebody''s inbox, or below one through which the user came (`TopTaskListNum`),
@@ -108554,11 +108722,13 @@ paths:
           - task.unread.updated
           By: UserNum
         - Types:
-          - tasklist.*
           - tasksubscription.*
+          - userodpref.*
+          By: UserNum
+        - Types:
+          - tasklist.*
           - definition.*
           - userod.*
-          - userodpref.*
           By: All
         - Types:
           - appointment.*
@@ -108880,16 +109050,11 @@ paths:
           - task.created
           - task.updated
           - task.deleted
-          - tasknote.*
-          - taskattachment.*
-          By: TaskListNum
-        - Types:
           - task.unread.updated
-          By: UserNum
+          By: Key
         - Types:
           - tasklist.*
           - tasksubscription.*
-          - document.*
           - userod.*
           By: All
         - Types:
@@ -108897,10 +109062,11 @@ paths:
           - patient.created
           - patient.updated
           - patient.deleted
+          - document.*
           By: PatNum
         - Types:
           - system.screens_changed
-          By: All
+          By: PatNum
         Also:
         - Rights
         - Preferences
@@ -141391,6 +141557,12 @@ components:
           description: Feature `EmailArea`. When the server last downloaded the address's inbox without an error.
           readOnly: true
           x-computed: true
+        IsMailboxOfCaller:
+          type: boolean
+          description: In `listEmailAddresses` alone. Whether the address's mailbox is one of those that the inbox shows the
+            caller, by the very rule by which `searchEmailMessages` refuses any other.
+          readOnly: true
+          x-computed: true
         LastReceiveError:
           type:
           - string
@@ -141990,6 +142162,16 @@ components:
           format: int64
           minimum: 1
           description: The address whose mailbox is searched.
+        Box:
+          type:
+          - string
+          - 'null'
+          enum:
+          - Inbox
+          - Sent
+          - null
+          description: '`Inbox`: only what was received; `Sent`: only what was sent from the address, with what could not
+            be sent. Left out or null, both.'
         Text:
           type:
           - string
@@ -142046,6 +142228,7 @@ components:
       required:
       - Items
       - HasMore
+      - Covers
       - ServerDateTime
       properties:
         Items:
@@ -142055,6 +142238,8 @@ components:
         HasMore:
           type: boolean
           description: More messages match after these.
+        Covers:
+          $ref: common.yaml#/components/schemas/Covers
         ServerDateTime:
           $ref: common.yaml#/components/schemas/ServerDateTime
       x-core: true
@@ -142077,6 +142262,9 @@ components:
       - MsgType
       - FailReason
       - Attachments
+      - PatientName
+      - Signature
+      - ETag
       properties:
         EmailMessageNum:
           type: integer
@@ -142092,6 +142280,12 @@ components:
           - 'null'
           format: int64
           description: The patient a web mail message is about.
+        PatientName:
+          oneOf:
+          - $ref: '#/components/schemas/PatientNames'
+          - type: 'null'
+          description: Of the patient the message is filed under; of web mail, of the one it is about (`PatNumSubj`). Null
+            without one, and when they are gone.
         FromAddress:
           type: string
         ToAddress:
@@ -142102,7 +142296,8 @@ components:
           type: string
         BodyStart:
           type: string
-          description: The first 50 characters of the body as it is stored.
+          deprecated: true
+          description: 'Always empty: no list shows what a message says.'
         MsgDateTime:
           type:
           - string
@@ -142118,6 +142313,17 @@ components:
           $ref: '#/components/schemas/EmailMessageSource'
         FailReason:
           type: string
+        Signature:
+          type: string
+          enum:
+          - None
+          - NotTrusted
+          - Trusted
+          description: '`None`: not signed (no attachment named `smime.p7s`). Else whether `FromAddress` is trusted now, as
+            `checkEmailTrust` says.'
+        ETag:
+          type: string
+          description: The `ETag` of `getEmailMessage`, for `If-Match` without reading the message.
         Attachments:
           type: array
           description: Those of the message, by `EmailAttachNum`.
@@ -172584,8 +172790,8 @@ components:
           - string
           - 'null'
           format: date
-          description: Left out for a caller without `PatientDOBView`, and for everybody while the preference `PatientDOBMasked`
-            is on. `AgeYears` is always there.
+          deprecated: true
+          description: 'Always left out: a list shows `AgeYears`, and nobody needs the date in it.'
         AgeYears:
           type:
           - integer
@@ -173112,8 +173318,8 @@ components:
           - string
           - 'null'
           format: date
-          description: Left out for a caller without `PatientDOBView`, and for everybody while the preference `PatientDOBMasked`
-            is on. `AgeYears` is always there.
+          deprecated: true
+          description: 'Always left out: a list shows `AgeYears`, and nobody needs the date in it.'
         AgeYears:
           type:
           - integer
@@ -173187,6 +173393,41 @@ components:
           $ref: common.yaml#/components/schemas/Covers
         ServerDateTime:
           $ref: common.yaml#/components/schemas/ServerDateTime
+      x-core: true
+    RecallStatusResult:
+      type: object
+      required:
+      - Set
+      - Unchanged
+      - NotSet
+      properties:
+        Set:
+          type: array
+          items:
+            type: integer
+            format: int64
+          description: The recalls whose status changed.
+        Unchanged:
+          type: array
+          items:
+            type: integer
+            format: int64
+          description: 'Those left as they were by the rule: they had the status already, or keep the e-mailed one, or the
+            e-mailed-and-texted one.'
+        NotSet:
+          type: array
+          items:
+            type: object
+            required:
+            - RecallNum
+            - Reason
+            properties:
+              RecallNum:
+                type: integer
+                format: int64
+              Reason:
+                type: string
+                description: 'Why its status was not set: `not_found` when the recall is gone.'
       x-core: true
     RecallSynchProgress:
       type: object
@@ -179263,6 +179504,54 @@ components:
         Covers:
           $ref: common.yaml#/components/schemas/Covers
       x-core: true
+    StatementEmailPreview:
+      type: object
+      required:
+      - StatementNum
+      - PatNum
+      - EmailAddressNum
+      - IsSenderReady
+      - FromAddress
+      - ToAddress
+      - Subject
+      - BodyText
+      - HtmlType
+      - AttachmentName
+      properties:
+        StatementNum:
+          type: integer
+          format: int64
+        PatNum:
+          type: integer
+          format: int64
+        EmailAddressNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: The address it goes out through, that of the patient's clinic or the practice's; null without one.
+        IsSenderReady:
+          type: boolean
+          description: 'False: there is no address, or it has no working password or sign-in, and `sendStatements` skips the
+            statement.'
+        FromAddress:
+          type: string
+          description: What the patient sees as the sender; empty without an address.
+        ToAddress:
+          type: string
+          description: The patient's; empty without one, and `sendStatements` skips the statement.
+        Subject:
+          type: string
+        BodyText:
+          type: string
+          description: 'As `sendEmailMessage` takes it: plain text, the markup that the program translates, or a whole HTML
+            document, as `HtmlType` says.'
+        HtmlType:
+          $ref: '#/components/schemas/EmailType'
+        AttachmentName:
+          type: string
+          description: The name that the statement's PDF gets.
+      x-core: true
     StatementList:
       type: object
       required:
@@ -181473,7 +181762,7 @@ components:
           - integer
           - 'null'
           minimum: 0
-          description: 'For a reminder: how many tasks its group has from this one''s time of entry on; null for none.'
+          description: 'For a reminder: how many tasks of its group are due after it; null for a task that is no reminder.'
         Readers:
           type: array
           items:
@@ -181491,7 +181780,8 @@ components:
           items:
             type: integer
             format: int64
-          description: Its list with those above it, 0 in none.
+          description: 'Its list with those above it, 0 in none. Not needed to tell whether the answer is old: that goes by
+            the task.'
         UserNums:
           type:
           - array
@@ -181499,7 +181789,7 @@ components:
           items:
             type: integer
             format: int64
-          description: 'The caller; null with `Parts=Readers`: any.'
+          description: 'Whose marks it shows: the caller''s; null with `Parts=Readers`: any.'
         Covers:
           $ref: common.yaml#/components/schemas/Covers
         May:
@@ -182293,8 +182583,8 @@ components:
     TaskReferences:
       type: array
       description: 'The records that the texts here name by number, each once, as staff know them (`RecordReference`): a client
-        shows the name in place of `Text`. A record that the caller may not see is there with `Withheld`; a reference to a
-        record that is gone is left out. No event tells of a new name: it is as old as the answer.'
+        shows the name in place of `Text`. A record that the caller may not see is there with `Withheld`; one that is gone
+        is named by its kind. At most 1,000. No event tells of a new name: it is as old as the answer.'
       items:
         $ref: common.yaml#/components/schemas/RecordReference
       x-core: true
@@ -182805,7 +183095,8 @@ components:
         NewCount:
           type: integer
           minimum: 0
-          description: How many of these are new, and the `NewCount` of the lists together.
+          description: How many of these are new, and the `NewCount` of the lists together; on a page that follows without
+            the lists.
         References:
           $ref: '#/components/schemas/TaskReferences'
         Counts:
@@ -182832,13 +183123,14 @@ components:
             type: integer
             format: int64
           description: 'What an event''s `TaskListNums` are compared with: the open list; on a top level 0, the lists shown
-            and those of the tasks shown. Null on `Open`, `Patient` and `Appointment`: any list.'
+            and those of the tasks shown; on `New` also the lists that the caller subscribes to and those with a task of theirs.
+            Null on `Open`, `Patient` and `Appointment`: any list.'
         UserNums:
           type: array
           items:
             type: integer
             format: int64
-          description: Whose marks it shows and counts.
+          description: Whose marks it shows and counts, and the caller, whose settings and subscriptions it shows.
         Covers:
           $ref: common.yaml#/components/schemas/Covers
         Next:
@@ -182914,6 +183206,8 @@ components:
       - IsNew
       - TaskListDescript
       - HasAttachments
+      - TaskListPath
+      - Attachments
       - About
       - Notes
       - NoteCount
@@ -182935,8 +183229,34 @@ components:
           - string
           - 'null'
           description: The name of its list; null in none.
+        TaskListPath:
+          type: array
+          items:
+            type: string
+          description: The name of its list and of those above it, the uppermost first; empty in none.
         HasAttachments:
           type: boolean
+          description: Whether `Attachments` has any.
+        Attachments:
+          type: array
+          description: Its attachments, by number, without their texts (`getTaskEdit`).
+          items:
+            type: object
+            required:
+            - TaskAttachmentNum
+            - DocNum
+            - Description
+            properties:
+              TaskAttachmentNum:
+                type: integer
+                format: int64
+              DocNum:
+                type:
+                - integer
+                - 'null'
+                format: int64
+              Description:
+                type: string
         About:
           oneOf:
           - $ref: '#/components/schemas/TaskAbout'
