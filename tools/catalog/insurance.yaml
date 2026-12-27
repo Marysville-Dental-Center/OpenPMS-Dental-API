@@ -224,6 +224,7 @@ domains:
           - name: Save
             scope: collection
             operationId: saveInsPlanEdit
+            screens: [getFamilyModule]
             summary: Save an insurance plan as its window does.
             description: >-
               The Save of the program's Edit Insurance Plan window as one operation: the coverage, the plan or a plan of this
@@ -741,6 +742,7 @@ domains:
               Warnings: {type: array, items: {type: string}, description: 'What was saved but not finished, in words to show.'}
 
       - path: inssubs
+        screens: {update: [getFamilyModule]}
         table: InsSub
         key: InsSubNum
         noun: InsSub
@@ -797,6 +799,7 @@ domains:
           - name: RepairPlan
             scope: item
             operationId: repairInsSubPlan
+            screens: [getFamilyModule]
             summary: Repair a subscription whose plan is gone.
             description: >-
               A client that finds a subscription naming no plan sends this instead of showing an error. With a plan: `Valid`,
@@ -814,6 +817,7 @@ domains:
               PlanNum: {type: [integer, "null"], format: int64, description: 'The plan it is on; `null` when it was deleted.'}
 
       - path: patplans
+        screens: {create: [getFamilyModule], update: [getFamilyModule], delete: [getFamilyModule]}
         table: PatPlan
         key: PatPlanNum
         noun: PatPlan
@@ -851,6 +855,7 @@ domains:
           - name: Add
             scope: collection
             operationId: addPatientInsurance
+            screens: [getFamilyModule]
             summary: Add insurance to a patient, to be completed in its window.
             description: >-
               What the program's Add Insurance writes before it opens Edit Insurance Plan: with `InsSubNum`, the patient covered
@@ -872,6 +877,7 @@ domains:
           - name: CancelNew
             scope: item
             operationId: cancelNewInsPlanEdit
+            screens: [getFamilyModule]
             summary: Take back insurance that was being added.
             description: >-
               The Cancel of Edit Insurance Plan for coverage `addPatientInsurance` made: with `IsNewPlan` the subscription, the
@@ -924,6 +930,7 @@ domains:
           - name: CopyToClone
             scope: collection
             operationId: copyCoverageToClone
+            screens: [getFamilyModule]
             summary: Make a clone's coverage the same as the patient's.
             description: >-
               The insurance part of synchronizing a clone: coverage the patient does not have at a position is dropped, what is missing is
@@ -942,6 +949,7 @@ domains:
           - name: AddSuperFamilyPlan
             scope: collection
             operationId: addSuperFamilyInsurance
+            screens: [getFamilyModule]
             summary: Add the super family guarantor's primary insurance to a family.
             description: >-
               What the program offers when a family joins a super family (`SuperFamNewPatAddIns`): each member of `Guarantor`'s
@@ -4897,6 +4905,7 @@ domains:
             response: self
 
       - path: discountplansubs
+        screens: {create: [getFamilyModule], update: [getFamilyModule], delete: [getFamilyModule]}
         table: DiscountPlanSub
         key: DiscountSubNum
         noun: DiscountPlanSub
@@ -4919,6 +4928,7 @@ domains:
           - name: Save
             scope: collection
             operationId: saveDiscountPlanSub
+            screens: [getFamilyModule]
             summary: Give a patient a discount plan, or change the one they have.
             description: >-
               The Save of the program's discount plan window: the patient's subscription is changed when there is one, else made;
@@ -4942,6 +4952,7 @@ domains:
           - name: Drop
             scope: item
             operationId: dropDiscountPlanSub
+            screens: [getFamilyModule]
             summary: Take a patient off their discount plan.
             description: >-
               The discounts of the patient's treatment planned procedures become 0, the subscription is deleted, and their treatment plans

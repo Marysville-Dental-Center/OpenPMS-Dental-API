@@ -855,6 +855,7 @@ domains:
           delete: [ProviderEdit]
 
       - path: recalls
+        screens: {create: [getFamilyModule], update: [getFamilyModule], delete: [getFamilyModule]}
         table: Recall
         label: recalls
         label_one: recall
@@ -959,6 +960,7 @@ domains:
           - name: Status
             scope: item
             operationId: setRecallStatus
+            screens: [getFamilyModule]
             summary: Set a recall's status, and log the contact.
             description: >-
               Sets `RecallStatus` (a definition in RecallUnschedStatus, or null for none) and, when `CommlogMode` is
@@ -981,6 +983,7 @@ domains:
           - name: SwitchType
             scope: item
             operationId: switchRecallType
+            screens: [getFamilyModule]
             summary: Switch a recall between the practice's prophy and perio recall types.
             description: >-
               Changes the recall to `RecallTypeNum`, or, when it is left out, to the other of the practice's prophy
