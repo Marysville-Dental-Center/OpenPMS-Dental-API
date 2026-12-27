@@ -621,7 +621,7 @@ The range a metric's value is meant to stay in, in the metric's unit: at or abov
 | `To` | string (date) | **required** |
 | `GroupBy` | array of [AnalyticsGrouping](enums.md#analyticsgrouping) | **required** |
 | `Rows` | array of [AnalyticsRow](#analyticsrow) | **required** |
-| `Total` | [AnalyticsValue](#analyticsvalue) | **required** |
+| `Total` | [AnalyticsValue](#analyticsvalue) and object | **required** |
 | `CompareFrom` | string (date), or null |  |
 | `CompareTo` | string (date), or null |  |
 | `AsOf` | string (date-time), or null | When precomputed values were computed (UTC); null when live. |

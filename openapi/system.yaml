@@ -1083,7 +1083,7 @@ components:
         Version: {type: string, description: The implementation's own version.}
         ApiVersion: {type: string, description: 'The specification version it implements, for example `1.0`.'}
         TimeZone: {type: string, description: 'The practice''s IANA time zone, for example `America/Los_Angeles`. Every practice date and time is in it.'}
-        SchemaVersion: {type: string, description: The practice management database schema version it runs on.}
+        SchemaVersion: {type: [string, 'null'], description: 'The practice management database schema version it runs on; null when the database names none or does not answer.'}
         Parts:
           type: array
           items: {$ref: '#/components/schemas/SystemPart'}

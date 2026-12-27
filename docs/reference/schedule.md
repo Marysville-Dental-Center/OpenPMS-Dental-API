@@ -1061,7 +1061,7 @@ Operation: `listRecalls` · since 1.0 · permission: `AppointmentsModule` or `Fa
 
 **Create a recall.**
 
-Adds a recall, as the Open PMS program's Edit Recall window does. `RecallInterval` is the type's default interval when it is not sent; the dates stay blank until the patient's recalls are next synced (`synchRecalls`), which a client asks for after adding one. Entered in the security log; emits `recall.created`.
+Adds a recall, as the Open PMS program's Edit Recall window does. `RecallInterval` is the type's default interval when it is not sent; the dates stay blank until the patient's recalls are next synced (`synchRecalls`), which a client asks for after adding one. A type without triggers is dated by hand: its recall gets the day it is added as `DatePrevious`. Entered in the security log; emits `recall.created`.
 
 Operation: `createRecall` · since 1.0 · permission: `AppointmentsModule` or `FamilyModule`
 

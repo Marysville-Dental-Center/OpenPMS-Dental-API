@@ -644,9 +644,11 @@ def build(catalog, tables, enums):
                     ok = {"description": a.get("response_description", "The file."), "headers": {"ETag": {"$ref": f"{COMMON}/headers/ETag"}},
                           "content": {"application/octet-stream": {"schema": {"type": "string", "contentMediaType": "application/octet-stream"}}}}
                 errs = [("400", "BadRequest"), *STD_READ, ("404", "NotFound")] + ([("409", "Conflict"), ("422", "UnprocessableEntity")] if method in ("post", "put") else [])
-                if a.get("if_match"):
+                if a.get("if_match") or a.get("tells_changed"):  # tells_changed: no If-Match, but what the client saw stands in the body
                     errs.append(("412", "PreconditionFailed"))
-                op["responses"] = responses("204" if resp is None and not a.get("file") else "200", ok, *errs)
+                if a.get("created"):  # an action that makes a record answers as `create` does: 201 with its place
+                    ok = {"description": "Created.", "headers": {"ETag": {"$ref": f"{COMMON}/headers/ETag"}, "Location": {"$ref": f"{COMMON}/headers/Location"}}, "content": ok["content"]}
+                op["responses"] = responses("201" if a.get("created") else "204" if resp is None and not a.get("file") else "200", ok, *errs)
                 if a.get("file"):
                     op["parameters"].append({"name": "Range", "in": "header", "schema": {"type": "string", "examples": ["bytes=0-"]}, "description": "A part of the file, for a video."})
                     op["responses"]["206"] = {"description": "The part of the file asked for with `Range`.", "content": ok["content"]}
@@ -661,6 +663,14 @@ def build(catalog, tables, enums):
                 schemas[s_name] = dict(s, **{"x-core": True}) if isinstance(s, dict) and "$ref" not in s else s
                 if not composite:
                     table_of[s_name] = tables[cls]["table"].lower()
+    # read_as: what a field of an enum answers for a stored value that the enum doesn't have: `none` (null) or `text` (the stored
+    # text, for an enum stored by its names). Filters and writes, made above, take the enum's values only.
+    for res in (r for domain in catalog for r in domain["resources"]):
+        for name, how in (res.get("read_as") or {}).items():
+            fields = schemas[res["table"]]["properties"]
+            desc = fields[name].get("description", "").strip(": ")
+            sch = {"type": "string"} if how["as"] == "text" else {"anyOf": [fields[name].get("allOf", [fields[name]])[0], {"type": "null"}]}
+            fields[name] = dict(sch, description=how["why"] if desc in ("", "Enum") else f"{desc}. {how['why']}")
     def level(node, cls, key, what):
         """The `<cls>Whole` and `<cls>Save` schemas of one level of a tree, and of the levels below it."""
         whole, save = dict(node.get("whole") or {}), dict(node.get("save") or {})

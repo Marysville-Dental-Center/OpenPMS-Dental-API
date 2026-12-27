@@ -1551,7 +1551,7 @@ A preference's value for one clinic, overriding the practice-wide value for that
 |---|---|---|
 | `ClinicPrefNum` | integer (int64) | read-only · Primary key |
 | `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum |
-| `PrefName` | [PrefName](enums.md#prefname) | Enum: |
+| `PrefName` | string | The preference's name as stored: one of `PrefName`, or in a row of an older or newer program version another one. |
 | `ValueString` | string, at most 65,535 bytes | The stored value |
 
 ### ClinicPrefCreate

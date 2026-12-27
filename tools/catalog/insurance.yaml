@@ -1429,12 +1429,17 @@ domains:
               Feature `ClaimsLegacySending`: `409` `claim_being_sent` for a claim the program is sending, or of which
               nobody knows whether it went (`LegacySend`).
 
+              **Somebody else was first:** when the listed procedures that are not on the
+              claim have been split off it meanwhile (each is on a later claim of the same type and coverage), the answer is `412`
+              `precondition_failed` in place of the 409, its `detail` that the claim was changed on another computer and then the reason.
+
               **Whole, and never a third claim** (decision 2026-12-25). What is written is worked out first and kept as a ledger save. One that stopped part-way (`500`/`503` `save_stopped`, or no answer) is finished by the same request with the same
               `Idempotency-Key`, which answers as the first would have, or by the server by itself within two minutes. When somebody changed one of the two claims or their procedures meanwhile, nothing is written over it: a
               `NeedsPerson` alert names both claims, the split is in `listLedgerSaves`, and until a person has put them right and closed it (`settleLedgerSave`, `Close`), a split or a payment of either claim is `409` `split_unfinished` with
               `LedgerSaveNum`. `409` `record_busy` while the family's account is being written, or when a procedure has left the claim meanwhile: nothing was written.
             permission: []
             billing_write: true
+            tells_changed: true
             event: claim.split
             event_description: Procedures were moved from a claim to a new claim.
             request:
@@ -1942,6 +1947,11 @@ domains:
               otherwise). The answer is the claim as it is now, also when the same request is answered again.
               Emits `claim.received` when the claim becomes received. Feature `ClaimsArea` on `/claims`; `409`
               `claims_owned_by_program` while the program owns the area.
+
+              **Somebody else was first:** where the rows carry
+              `SecDateTEdit` and one of them has changed since or is gone, a payment refused with the window's words (`422`
+              `payment_refused`) answers `412` `precondition_failed` in its place, its `detail` that the claim was changed on
+              another computer and then those words. A payment that can be entered is entered, whatever the times say.
 
               **Whole or not at all** (docs/style.md, "Ledger saves"; decision 2026-12-25). Nothing rolls back, so the payment is a ledger save: the claim procedures, the claim's totals and status, the allowed fees, the log, then what
               follows (the income transfer, the other claims' estimates, the snapshot). Send an `Idempotency-Key`; the same request sent again finishes what stopped. Once the claim procedures are written the server finishes the rest by itself. `409`
@@ -2831,7 +2841,7 @@ domains:
                     WriteOffEstOverride: {type: [number, "null"], x-money: true, description: 'S1: left out: unchanged; -1 for none; needs `InsWriteOffEdit` within its date limit, as `saveClaimProc` checks it.'}
                     PayPlanNum: {type: [integer, "null"], format: int64, description: 'The insurance payment plan the row is paid on; 0 for none.'}
                     ClaimPaymentTracking: {type: [integer, "null"], format: int64, description: 'The pay tracking definition; 0 for none; left out: unchanged.'}
-                    SecDateTEdit: {type: [string, "null"], format: date-time, description: 'For `InPlace`: the row''s time as it was typed on, for the check that no one else changed it.'}
+                    SecDateTEdit: {type: [string, "null"], format: date-time, description: 'The row''s time as it was typed on (of a new `Supplemental` row, that of the row it follows). For `InPlace`: refused with `409` `row_changed` when somebody else changed the row. For the other modes of `receiveClaimPayment` it refuses nothing by itself; a payment that is refused anyway answers `412` when the row has changed.'}
                     InsPayAmt: {type: number, x-money: true}
                     WriteOff: {type: number, x-money: true}
                     DedApplied: {type: number, x-money: true}
@@ -3839,6 +3849,7 @@ domains:
             scope: collection
             method: POST
             operationId: createClaimPaymentBatch
+            created: true
             summary: Pay one or more received claims with one insurance payment.
             description: >-
               Before calling, the claims' procedures carry their final `InsPayAmt` and are marked received, and the
@@ -3865,15 +3876,28 @@ domains:
               after days (blank to disable)'."). `CheckAmt` is the attached rows' paid total, in the answer. No deposit and no security log here:
               the windows after it are `updateClaimPayment` (Edit Insurance Payment, logging `InsPayCreate`, and the batch
               window's close), `deleteClaimPayment` on a Cancel (with `DeleteEobs` in the batch window), and after both OKs `finalizeClaimPaymentDates` (with
-              `OnlyClaimNum` for This Claim Only).
+              `OnlyClaimNum` for This Claim Only). **Somebody else was first:** with `ClaimProcs`, when one of them has changed
+              since or is gone, the refusals `no_received_payments` and `nothing_to_attach` answer `412` `precondition_failed` in
+              their place, its `detail` that the claim was changed on another computer and then the program's words. A check that
+              can be made is made, whatever the times say.
             permission: [InsPayCreate]
             billing_write: true
+            tells_changed: true
             request:
               type: object
               properties:
                 FinalizeClaimNum: {type: [integer, "null"], format: int64, description: 'The program''s selection: the claim the payment is finalized from (its clinic and carrier).'}
                 ThisClaimOnly: {type: boolean, default: false, description: 'With `FinalizeClaimNum`: Edit Claim''s This Claim Only, only that claim''s rows; false: Batch and Create Check, every outstanding row.'}
                 Source: {type: string, enum: [EditClaim, UnfinalizedInsPay], default: EditClaim, description: 'With `FinalizeClaimNum`: the window calling, for its words (Unfinalized Insurance Payments'' Create Check: `UnfinalizedInsPay`).'}
+                ClaimProcs:
+                  type: array
+                  description: 'With `FinalizeClaimNum`: the claim''s procedures as the window shows them, each with its time. They refuse nothing by themselves; a check that is refused anyway answers `412` when one of them has changed. Sent only to a server that lists the feature `BatchClaimProcs` on `/claimpayments`; another refuses the field.'
+                  items:
+                    type: object
+                    required: [ClaimProcNum, SecDateTEdit]
+                    properties:
+                      ClaimProcNum: {type: integer, format: int64}
+                      SecDateTEdit: {type: string, format: date-time, description: 'The row''s time as the window read it.'}
                 ClaimNums:
                   type: array
                   minItems: 1
@@ -4367,7 +4391,9 @@ domains:
             description: >-
               `FormEtrans835ClaimPay.butSplitProcs_Click`, the window's own steps (not the automatic split's
               `Claims.InsertSplitClaimForEra`): the rows listed in `Split` (rows of the window, as `previewEraClaim` answers them) leave `ClaimNum` for a new
-              claim. Refused as the window refuses, in its order, with `422` and the program's words: no row listed
+              claim. `409` `not_attached` when the ERA claim is not matched to `ClaimNum` yet, but only found by its number (no
+              `etrans835attach` row): match it first with `attachEraClaim`, as the window does when it opens; nothing is written.
+              Refused as the window refuses, in its order, with `422` and the program's words: no row listed
               ("Please use the Split column to select at least one procedure."); the overpaid-procedure and write-off
               checks on the window's rows (`ClaimL.AreCreditsGreaterThanProcFee`; its Continue question, when
               `ClaimProcAllowCreditsGreaterThanProcFee` is `Warn`, as `409` `question` `overpaid_procedures`, `Yes` or
@@ -4384,8 +4410,9 @@ domains:
               and payment plan (none) changed, and a supplemental row the preview made is inserted there without amounts, its fee 0;
               the two claims' fee, deductible, estimate, paid and write-off totals are the sums of their own rows as they are stored (2026-12-26); the claim's
               tracking entries copied to the new claim, the supplemental transfers removed, blue book data for both. Then
-              a plain `etrans835attach` row tying the new claim to the same ERA claim (`EtransNum`, `ClpSegmentIndex`,
-              `Etrans835Attaches.Insert`; its entry time is not moved, as the window does not move it). Then, as the window
+              an `etrans835attach` row tying the new claim to the same ERA claim (`EtransNum`, `ClpSegmentIndex`,
+              `Etrans835Attaches.Insert`), its `DateTimeEntry` one second behind the ERA claim's other rows when it is not later
+              by itself (`Claims.MoveEraSplitAttachAfterOriginal`), so that the ERA still pays the claim of the first row. Then, as the window
               does right after, inside this operation, for each row that was on the claim before the split (the split rows
               included) whose procedure is in a multi-visit group, in the window's order: `ProcMultiVisits.UpdateGroupForProc`
               with the procedure's own status, whose claim part is the one `updateMultiVisitClaims` `Changed` describes
@@ -4466,11 +4493,13 @@ domains:
             description: >-
               The program's semi-automatic posting of one ERA (`TryAutoProcessEraEob` for each claim, not fully
               automatic), the same rows as the `EraPosting` job's posting; what cannot be posted is left, with the
-              program's reason for each claim. A payment on the claim that was not entered from an ERA counts as the ERA's only
-              when its amount, its check number, or an earlier ERA with the same payment says so; otherwise the ERA is
-              `Unprocessed`, and the claim is left. This is asked only for ERAs since the practice's first update to a
-              release of the program after 0.5.3 (for all, where `updatehistory` has no release of the program). A supplemental ERA is also left when the claim has a payment or write-off
-              that was not entered from an ERA and may already include it. **What the window's button writes besides** (`FormEtrans835Edit`'s Auto
+              program's reason for each claim. When several ERAs pay a claim, the first payment is the ERA with the earliest
+              `DateTimeTrans`, and at the same time (the ERAs of one file) the one with the lowest `EtransNum`; the others are supplemental
+              payments and are left until the first one is entered. A payment on the claim that was not entered from an ERA counts as
+              the ERA's only when its amount, its check number, or an earlier ERA with the same payment says so; otherwise the ERA is
+              `Unprocessed`, and the claim is left. This is asked only for ERAs since the practice's first update to a release of the
+              program after 0.5.3 (for all, where `updatehistory` has no release of the program). A supplemental ERA is also left when the claim has a payment or write-off that was not
+              entered from an ERA and may already include it. **What the window's button writes besides** (`FormEtrans835Edit`'s Auto
               Process, decision 2026-12-16): refused with `409` and the program's words unless the ERA is `Unprocessed`,
               `Partial` or `NotFinalized` ("Only ERAs with a status of Unprocessed, Partial, or NotFinalized can be
               processed automatically."), and without `DepositSlips` when the practice makes deposits automatically

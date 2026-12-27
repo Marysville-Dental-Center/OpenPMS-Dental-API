@@ -15966,7 +15966,10 @@ paths:
         is the attached rows'' paid total, in the answer. No deposit and no security log here: the windows after it are `updateClaimPayment`
         (Edit Insurance Payment, logging `InsPayCreate`, and the batch window''s close), `deleteClaimPayment` on a Cancel
         (with `DeleteEobs` in the batch window), and after both OKs `finalizeClaimPaymentDates` (with `OnlyClaimNum` for This
-        Claim Only).'
+        Claim Only). **Somebody else was first:** with `ClaimProcs`, when one of them has changed since or is gone, the refusals
+        `no_received_payments` and `nothing_to_attach` answer `412` `precondition_failed` in their place, its `detail` that
+        the claim was changed on another computer and then the program''s words. A check that can be made is made, whatever
+        the times say.'
       x-billing-write: true
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
@@ -15996,6 +15999,25 @@ paths:
                   default: EditClaim
                   description: 'With `FinalizeClaimNum`: the window calling, for its words (Unfinalized Insurance Payments''
                     Create Check: `UnfinalizedInsPay`).'
+                ClaimProcs:
+                  type: array
+                  description: 'With `FinalizeClaimNum`: the claim''s procedures as the window shows them, each with its time.
+                    They refuse nothing by themselves; a check that is refused anyway answers `412` when one of them has changed.
+                    Sent only to a server that lists the feature `BatchClaimProcs` on `/claimpayments`; another refuses the
+                    field.'
+                  items:
+                    type: object
+                    required:
+                    - ClaimProcNum
+                    - SecDateTEdit
+                    properties:
+                      ClaimProcNum:
+                        type: integer
+                        format: int64
+                      SecDateTEdit:
+                        type: string
+                        format: date-time
+                        description: The row's time as the window read it.
                 ClaimNums:
                   type: array
                   minItems: 1
@@ -16044,8 +16066,13 @@ paths:
                   format: int64
                   description: An insurance payment group definition.
       responses:
-        '200':
-          description: The result.
+        '201':
+          description: Created.
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+            Location:
+              $ref: '#/components/headers/Location'
           content:
             application/json:
               schema:
@@ -16062,6 +16089,8 @@ paths:
           $ref: '#/components/responses/Conflict'
         '422':
           $ref: '#/components/responses/UnprocessableEntity'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
         default:
           $ref: '#/components/responses/Problem'
   /claimpayments/Fix:
@@ -20038,6 +20067,11 @@ paths:
         claim becomes received. Feature `ClaimsArea` on `/claims`; `409` `claims_owned_by_program` while the program owns
         the area.
 
+        **Somebody else was first:** where the rows carry `SecDateTEdit` and one of them has changed since or is gone, a payment
+        refused with the window''s words (`422` `payment_refused`) answers `412` `precondition_failed` in its place, its `detail`
+        that the claim was changed on another computer and then those words. A payment that can be entered is entered, whatever
+        the times say.
+
         **Whole or not at all** (docs/style.md, "Ledger saves"; decision 2026-12-25). Nothing rolls back, so the payment is
         a ledger save: the claim procedures, the claim''s totals and status, the allowed fees, the log, then what follows
         (the income transfer, the other claims'' estimates, the snapshot). Send an `Idempotency-Key`; the same request sent
@@ -20519,6 +20553,10 @@ paths:
         claim needs `ClaimSentEdit` (`PreAuthSentEdit` for a preauthorization) for its `DateSent`, else 403. Feature `ClaimsLegacySending`:
         `409` `claim_being_sent` for a claim the program is sending, or of which nobody knows whether it went (`LegacySend`).
 
+        **Somebody else was first:** when the listed procedures that are not on the claim have been split off it meanwhile
+        (each is on a later claim of the same type and coverage), the answer is `412` `precondition_failed` in place of the
+        409, its `detail` that the claim was changed on another computer and then the reason.
+
         **Whole, and never a third claim** (decision 2026-12-25). What is written is worked out first and kept as a ledger
         save. One that stopped part-way (`500`/`503` `save_stopped`, or no answer) is finished by the same request with the
         same `Idempotency-Key`, which answers as the first would have, or by the server by itself within two minutes. When
@@ -20571,6 +20609,8 @@ paths:
           $ref: '#/components/responses/Conflict'
         '422':
           $ref: '#/components/responses/UnprocessableEntity'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
         default:
           $ref: '#/components/responses/Problem'
   /claims/{ClaimNum}/WaitForSeat:
@@ -24921,15 +24961,17 @@ paths:
             schema:
               $ref: '#/components/schemas/SavedCardCreate'
       responses:
-        '200':
-          description: The result.
+        '201':
+          description: Created.
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+            Location:
+              $ref: '#/components/headers/Location'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/SavedCard'
-          headers:
-            ETag:
-              $ref: '#/components/headers/ETag'
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
@@ -43236,26 +43278,29 @@ paths:
       - InsPayCreate
       description: 'The program''s semi-automatic posting of one ERA (`TryAutoProcessEraEob` for each claim, not fully automatic),
         the same rows as the `EraPosting` job''s posting; what cannot be posted is left, with the program''s reason for each
-        claim. A payment on the claim that was not entered from an ERA counts as the ERA''s only when its amount, its check
-        number, or an earlier ERA with the same payment says so; otherwise the ERA is `Unprocessed`, and the claim is left.
-        This is asked only for ERAs since the practice''s first update to a release of the program after 0.5.3 (for all, where
-        `updatehistory` has no release of the program). A supplemental ERA is also left when the claim has a payment or write-off
-        that was not entered from an ERA and may already include it. **What the window''s button writes besides** (`FormEtrans835Edit`''s
-        Auto Process, decision 2026-12-16): refused with `409` and the program''s words unless the ERA is `Unprocessed`, `Partial`
-        or `NotFinalized` ("Only ERAs with a status of Unprocessed, Partial, or NotFinalized can be processed automatically."),
-        and without `DepositSlips` when the practice makes deposits automatically (`ShowAutoDeposit`); the security log `InsPayCreate`
-        "ERA auto-process button clicked."; the claims of the next insurance on the posted procedures set `W` (kept on hold
-        where an automatic split moved a procedure to a new unsent claim) and recalculated when `ClaimPrimaryReceivedRecalcSecondary`
-        is on; when every claim posts, the payment finalized as `finalizeEraPayment` makes it on the automatic path (the amounts
-        must equal the ERA''s; the deposit when `ShowAutoDeposit` is on, with its security log `DepositSlips`; the security
-        log `InsPayCreate`; the claim procedures'' payment, date and date finalized); the ERA''s note (`EraAutomationResult.CreateEtransNote`):
-        the automatic splits'' lines on top of the note, "Automatically received on" or "Automatic processing attempted on"
-        and today''s date, and the count of claims processed with a mismatched name, before the ERA''s stored note (a window
-        with unsaved note edits saves them first with `updateEtransNote`), saved on the ERA''s `etrans`; and the summary (`Etrans835s.Upsert`)
-        with `AutoProcessed` `SemiAutoComplete` when the ERA ends `Finalized`, else `SemiAutoIncomplete`. The window''s close
-        after a finalized ERA is `updateEtransNote` with `EraWindowClosed`. The answer gives the ERA''s status, the note written
-        and the payment made. Emits `etrans.updated`, and `claim.received` and `claimpayment.created` for what it posts and
-        makes. Feature `ClaimsArea` on `/claims`; `409` `claims_owned_by_program` while the program owns the area.'
+        claim. When several ERAs pay a claim, the first payment is the ERA with the earliest `DateTimeTrans`, and at the same
+        time (the ERAs of one file) the one with the lowest `EtransNum`; the others are supplemental payments and are left
+        until the first one is entered. A payment on the claim that was not entered from an ERA counts as the ERA''s only
+        when its amount, its check number, or an earlier ERA with the same payment says so; otherwise the ERA is `Unprocessed`,
+        and the claim is left. This is asked only for ERAs since the practice''s first update to a release of the program
+        after 0.5.3 (for all, where `updatehistory` has no release of the program). A supplemental ERA is also left when the
+        claim has a payment or write-off that was not entered from an ERA and may already include it. **What the window''s
+        button writes besides** (`FormEtrans835Edit`''s Auto Process, decision 2026-12-16): refused with `409` and the program''s
+        words unless the ERA is `Unprocessed`, `Partial` or `NotFinalized` ("Only ERAs with a status of Unprocessed, Partial,
+        or NotFinalized can be processed automatically."), and without `DepositSlips` when the practice makes deposits automatically
+        (`ShowAutoDeposit`); the security log `InsPayCreate` "ERA auto-process button clicked."; the claims of the next insurance
+        on the posted procedures set `W` (kept on hold where an automatic split moved a procedure to a new unsent claim) and
+        recalculated when `ClaimPrimaryReceivedRecalcSecondary` is on; when every claim posts, the payment finalized as `finalizeEraPayment`
+        makes it on the automatic path (the amounts must equal the ERA''s; the deposit when `ShowAutoDeposit` is on, with
+        its security log `DepositSlips`; the security log `InsPayCreate`; the claim procedures'' payment, date and date finalized);
+        the ERA''s note (`EraAutomationResult.CreateEtransNote`): the automatic splits'' lines on top of the note, "Automatically
+        received on" or "Automatic processing attempted on" and today''s date, and the count of claims processed with a mismatched
+        name, before the ERA''s stored note (a window with unsaved note edits saves them first with `updateEtransNote`), saved
+        on the ERA''s `etrans`; and the summary (`Etrans835s.Upsert`) with `AutoProcessed` `SemiAutoComplete` when the ERA
+        ends `Finalized`, else `SemiAutoIncomplete`. The window''s close after a finalized ERA is `updateEtransNote` with
+        `EraWindowClosed`. The answer gives the ERA''s status, the note written and the payment made. Emits `etrans.updated`,
+        and `claim.received` and `claimpayment.created` for what it posts and makes. Feature `ClaimsArea` on `/claims`; `409`
+        `claims_owned_by_program` while the program owns the area.'
       x-billing-write: true
       parameters:
       - name: EtransNum
@@ -43942,8 +43987,10 @@ paths:
       - InsPayCreate
       description: '`FormEtrans835ClaimPay.butSplitProcs_Click`, the window''s own steps (not the automatic split''s `Claims.InsertSplitClaimForEra`):
         the rows listed in `Split` (rows of the window, as `previewEraClaim` answers them) leave `ClaimNum` for a new claim.
-        Refused as the window refuses, in its order, with `422` and the program''s words: no row listed ("Please use the Split
-        column to select at least one procedure."); the overpaid-procedure and write-off checks on the window''s rows (`ClaimL.AreCreditsGreaterThanProcFee`;
+        `409` `not_attached` when the ERA claim is not matched to `ClaimNum` yet, but only found by its number (no `etrans835attach`
+        row): match it first with `attachEraClaim`, as the window does when it opens; nothing is written. Refused as the window
+        refuses, in its order, with `422` and the program''s words: no row listed ("Please use the Split column to select
+        at least one procedure."); the overpaid-procedure and write-off checks on the window''s rows (`ClaimL.AreCreditsGreaterThanProcFee`;
         its Continue question, when `ClaimProcAllowCreditsGreaterThanProcFee` is `Warn`, as `409` `question` `overpaid_procedures`,
         `Yes` or `No`); a listed row with a payment or a write-off, also one the window took from the ERA and has not saved
         (2026-12-26): the payment is entered on the new claim after the split; the claim''s checks on the rows listed (`ClaimL.ClaimIsValid`:
@@ -43958,17 +44005,18 @@ paths:
         payment plan (none) changed, and a supplemental row the preview made is inserted there without amounts, its fee 0;
         the two claims'' fee, deductible, estimate, paid and write-off totals are the sums of their own rows as they are stored
         (2026-12-26); the claim''s tracking entries copied to the new claim, the supplemental transfers removed, blue book
-        data for both. Then a plain `etrans835attach` row tying the new claim to the same ERA claim (`EtransNum`, `ClpSegmentIndex`,
-        `Etrans835Attaches.Insert`; its entry time is not moved, as the window does not move it). Then, as the window does
-        right after, inside this operation, for each row that was on the claim before the split (the split rows included)
-        whose procedure is in a multi-visit group, in the window''s order: `ProcMultiVisits.UpdateGroupForProc` with the procedure''s
-        own status, whose claim part is the one `updateMultiVisitClaims` `Changed` describes (each claim of the group''s procedures
-        that is `U`, `W`, `I` or `H` and not a preauthorization set `I` while a procedure of it is in process, else `W` or
-        `H`, with its rows'' `ProcDate` and its `DateService` when set `W` or `H`). Its `procmultivisit` write is the procedure''s
-        status, which the row already holds, so nothing is written there: that table stays the program''s (G4). The client
-        calls no `updateMultiVisitClaims` for the split. The other rows'' keys stay valid for `receiveEraClaim`. Emits `claim.split`.
-        Feature `ClaimsArea` on `/claims` (decision 2026-12-16); `409` `claims_owned_by_program` while the program owns the
-        area.
+        data for both. Then an `etrans835attach` row tying the new claim to the same ERA claim (`EtransNum`, `ClpSegmentIndex`,
+        `Etrans835Attaches.Insert`), its `DateTimeEntry` one second behind the ERA claim''s other rows when it is not later
+        by itself (`Claims.MoveEraSplitAttachAfterOriginal`), so that the ERA still pays the claim of the first row. Then,
+        as the window does right after, inside this operation, for each row that was on the claim before the split (the split
+        rows included) whose procedure is in a multi-visit group, in the window''s order: `ProcMultiVisits.UpdateGroupForProc`
+        with the procedure''s own status, whose claim part is the one `updateMultiVisitClaims` `Changed` describes (each claim
+        of the group''s procedures that is `U`, `W`, `I` or `H` and not a preauthorization set `I` while a procedure of it
+        is in process, else `W` or `H`, with its rows'' `ProcDate` and its `DateService` when set `W` or `H`). Its `procmultivisit`
+        write is the procedure''s status, which the row already holds, so nothing is written there: that table stays the program''s
+        (G4). The client calls no `updateMultiVisitClaims` for the split. The other rows'' keys stay valid for `receiveEraClaim`.
+        Emits `claim.split`. Feature `ClaimsArea` on `/claims` (decision 2026-12-16); `409` `claims_owned_by_program` while
+        the program owns the area.
 
         **Whole, and never a third claim** (decision 2026-12-25). What is written is worked out first and kept as a ledger
         save. One that stopped part-way (`500`/`503` `save_stopped`, or no answer) is finished by the same request with the
@@ -65441,6 +65489,16 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+        '200':
+          description: 'A `NonPatient` (a subscriber entered for an insurance plan) with this name and birth date was there
+            already: the existing person.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Patient'
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
       description: 'Creates the patient (and their empty patient note). Without `Guarantor` the patient heads a new family;
         with one (a family''s head), they join it. `PriProv` and `BillingType` default from the clinic and the practice. A
         patient with the same first name, last name and birth date as an existing one is refused with 409 `duplicate_patient`,
@@ -81352,9 +81410,10 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
-      description: Adds a recall, as the Open PMS program's Edit Recall window does. `RecallInterval` is the type's default
-        interval when it is not sent; the dates stay blank until the patient's recalls are next synced (`synchRecalls`), which
-        a client asks for after adding one. Entered in the security log; emits `recall.created`.
+      description: 'Adds a recall, as the Open PMS program''s Edit Recall window does. `RecallInterval` is the type''s default
+        interval when it is not sent; the dates stay blank until the patient''s recalls are next synced (`synchRecalls`),
+        which a client asks for after adding one. A type without triggers is dated by hand: its recall gets the day it is
+        added as `DatePrevious`. Entered in the security log; emits `recall.created`.'
   /recalls/List:
     get:
       operationId: listRecallList
@@ -108866,6 +108925,9 @@ paths:
               - type: object
                 minProperties: 1
                 properties:
+                  Language:
+                    type: string
+                    pattern: ^[a-z]{3}$
                   ResumeTexts:
                     type: boolean
                     description: The patient asks to receive texts again after a STOP.
@@ -109922,8 +109984,9 @@ paths:
     get:
       operationId: listPatientMeStatements
       summary: List the statements sent to the patient's family.
-      description: 'Only those sent to a patient the token reaches: a guarantor''s token lists the ones sent to them and to
-        the family members they may act for; a dependent''s only their own.'
+      description: 'Only those marked sent (`IsSent`), and sent to a patient the token reaches: a guarantor''s token lists
+        the ones sent to them and to the family members they may act for; a dependent''s only their own. A statement that
+        waits to be printed or sent is not listed. `HasFile` is false for one without an archived PDF.'
       tags:
       - PatientMe
       x-since: '1.0'
@@ -109972,9 +110035,8 @@ paths:
       operationId: getPatientMeStatementFile
       summary: Download a statement's PDF.
       description: Scope `read`. Only a statement sent to a patient the token reaches (404 otherwise, as for `listPatientMeStatements`).
-        The statement's archived PDF, streamed by the server from the file store; when the statement has none, one is produced
-        from the ledger for the statement's dates (a printable statement of the latest 200 entries when `StatementNum` is
-        the family's current statement).
+        The statement's archived PDF, streamed by the server from the file store; 404 when the statement has none (`HasFile`
+        false) or is not marked sent.
       tags:
       - PatientMe
       x-since: '1.0'
@@ -128294,7 +128356,15 @@ components:
           items:
             $ref: '#/components/schemas/AnalyticsRow'
         Total:
-          $ref: '#/components/schemas/AnalyticsValue'
+          allOf:
+          - $ref: '#/components/schemas/AnalyticsValue'
+          - type: object
+            properties:
+              Compared:
+                oneOf:
+                - $ref: '#/components/schemas/AnalyticsValue'
+                - type: 'null'
+                description: The total of the comparison period; null without one.
         CompareFrom:
           type:
           - string
@@ -131817,11 +131887,17 @@ components:
           - ExpiresAt
           properties:
             SessionNum:
-              type: integer
+              type:
+              - integer
+              - 'null'
               format: int64
+              description: Null for a service that signs in without a session.
             ExpiresAt:
-              type: string
+              type:
+              - string
+              - 'null'
               format: date-time
+              description: Null for a service that signs in without a session.
             IdleTimeout:
               type:
               - string
@@ -138440,7 +138516,10 @@ components:
                 - string
                 - 'null'
                 format: date-time
-                description: 'For `InPlace`: the row''s time as it was typed on, for the check that no one else changed it.'
+                description: 'The row''s time as it was typed on (of a new `Supplemental` row, that of the row it follows).
+                  For `InPlace`: refused with `409` `row_changed` when somebody else changed the row. For the other modes
+                  of `receiveClaimPayment` it refuses nothing by itself; a payment that is refused anyway answers `412` when
+                  the row has changed.'
               InsPayAmt:
                 type: number
                 x-money: true
@@ -141424,6 +141503,11 @@ components:
           format: int64
         State:
           $ref: '#/components/schemas/ClearinghouseDeliveryState'
+        FailReason:
+          type:
+          - string
+          - 'null'
+          description: Why a `Failed` delivery failed, in the words of a part that did; null in any other state.
         IsMixed:
           type: boolean
           description: Its parts went by more than one channel.
@@ -143491,9 +143575,9 @@ components:
           x-references: clinic.ClinicNum
           description: FK to clinic.ClinicNum
         PrefName:
-          allOf:
-          - $ref: '#/components/schemas/PrefName'
-          description: 'Enum:'
+          type: string
+          description: 'The preference''s name as stored: one of `PrefName`, or in a row of an older or newer program version
+            another one.'
         ValueString:
           type: string
           x-max-bytes: 65535
@@ -145550,6 +145634,11 @@ components:
           - string
           - 'null'
           format: date-time
+        DateTStamp:
+          type: string
+          format: date-time
+          readOnly: true
+          description: When the email last changed, for `DateTStamp` of the list.
     CommEmailList:
       type: object
       required:
@@ -146896,6 +146985,53 @@ components:
           description: 'The practice''s list of lead sources (how people hear of it), in the order a client offers them: a
             contact''s `ReferralSource` is one of them. Names are unique without regard to case. Taking a name off the list
             changes no contact: those keep it, shown as no longer listed. An implementation may seed it.'
+        TextCatchUpDays:
+          type: integer
+          minimum: 2
+          maximum: 90
+          default: 14
+          description: How many days back the server reads texts at most after an outage and the very first time. A change
+            applies from the server's next start.
+        TextRetrySeconds:
+          type: integer
+          minimum: 5
+          maximum: 600
+          default: 30
+          description: 'After how many seconds a failed read of texts is tried again: doubled after each failure in a row,
+            and never later than the next regular read.'
+        TextReadSeconds:
+          type: integer
+          minimum: 10
+          maximum: 120
+          default: 40
+          description: How many seconds each request of a regular read of texts may take at the messaging provider, its tries
+            again included. A change applies from the server's next start.
+        TextNotifySeconds:
+          type: integer
+          minimum: 3
+          maximum: 25
+          default: 15
+          description: The same for a text that was announced by `notifyCommText`, whose caller waits for the answer. A change
+            applies from the server's next start.
+        UnsubscribePageUrl:
+          type: string
+          maxLength: 255
+          description: 'The address of the website''s page to unsubscribe from email, `https://` without a `#fragment`. Empty:
+            none is set, and no email that has to carry the link is sent.'
+        EmailLayout:
+          type: boolean
+          default: true
+          description: 'Whether email to patients goes out in the practice''s layout: a card with the practice''s name in
+            its header and its website at the foot.'
+        EmailLayoutWebsiteUrl:
+          type: string
+          maxLength: 255
+          description: 'The website that the foot of the layout names, `https://` without a `#fragment`. Empty: the foot names
+            the practice only.'
+        EmailLayoutHeaderColor:
+          type: string
+          pattern: ^#[0-9a-fA-F]{6}$
+          description: The colour of the layout's header, `#rrggbb`; answered in small letters.
         DateTimeModified:
           type:
           - string
@@ -169871,6 +170007,13 @@ components:
           - string
           - 'null'
           format: date-time
+        State:
+          type: string
+          enum:
+          - Active
+          - Ended
+          readOnly: true
+          description: Whether the session is still open.
     FrontdeskSessionIssued:
       allOf:
       - $ref: '#/components/schemas/FrontdeskSession'
@@ -191365,7 +191508,8 @@ components:
           - 'No'
         Language:
           type: string
-          pattern: ^[a-z]{3}$
+          description: 'As the chart has it: three lower-case letters, another text that the practice entered, or empty for
+            none. A change takes only the three letters.'
         Preferred:
           type: string
           maxLength: 100
@@ -201406,10 +201550,11 @@ components:
           maxLength: 255
           description: The time pattern in 5-minute increments, `X` for provider time and `/` for assistant time.
         ProcStatus:
-          allOf:
+          anyOf:
           - $ref: '#/components/schemas/ProcStat'
+          - type: 'null'
           description: Indicates which status the procedure has to be set to in order for this note to take affect. Should
-            only ever be 1 (TP) or 2 (C). See procedurelog.ProcStatus for more info
+            only ever be 1 (TP) or 2 (C). See procedurelog.ProcStatus for more info. Null in an old row that holds no status.
       x-key: ProcCodeNoteNum
     ProcCodeNoteCreate:
       type: object
@@ -202339,9 +202484,11 @@ components:
           x-references: definition.DefNum
           description: FK to definition.DefNum, which contains the text of the priority
         ProcStatus:
-          allOf:
+          anyOf:
           - $ref: '#/components/schemas/ProcStat'
-          description: TP=1,Complete=2,Existing Cur Prov=3,Existing Other Prov=4,Referred=5,Deleted=6,Condition=7
+          - type: 'null'
+          description: TP=1,Complete=2,Existing Cur Prov=3,Existing Other Prov=4,Referred=5,Deleted=6,Condition=7. Null in
+            an old row that holds no status.
         ProvNum:
           type:
           - integer
@@ -222826,8 +222973,11 @@ components:
           description: The practice's IANA time zone, for example `America/Los_Angeles`. Every practice date and time is in
             it.
         SchemaVersion:
-          type: string
-          description: The practice management database schema version it runs on.
+          type:
+          - string
+          - 'null'
+          description: The practice management database schema version it runs on; null when the database names none or does
+            not answer.
         Parts:
           type: array
           items:
@@ -228480,7 +228630,9 @@ components:
           description: Specifies which flag is overridden for the specified definition, since an individual definition can
             have multiple flags
         ValueString:
-          type: string
+          type:
+          - string
+          - 'null'
           x-max-bytes: 65535
           description: 'The setting''s value. Always null for the kind `ProgramPassword`, a user''s own password with a vendor,
             which is never answered: that the row is there says that one is stored.'

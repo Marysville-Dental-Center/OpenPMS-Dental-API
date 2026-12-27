@@ -115,6 +115,7 @@ domains:
         keyed_update: true
         filters: [CodeNum, ProvNum, ProcStatus]
         create_required: [CodeNum, ProvNum, ProcStatus]
+        read_as: {ProcStatus: {as: none, why: Null in an old row that holds no status.}}
         field_descriptions:
           ProcTime: The time pattern in 5-minute increments, `X` for provider time and `/` for assistant time.
         permissions: {read: [], create: [ProcCodeEdit], update: [ProcCodeEdit], delete: [ProcCodeEdit]}
