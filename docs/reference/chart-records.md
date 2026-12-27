@@ -292,11 +292,12 @@ Operation: `listProcMultiVisits` · since 1.0 · permission: `ChartModule`
 
 Puts the patient's listed procedures (at least two, of one patient, no group note, none already in a group, `409` `multi_visit` otherwise) in a new group, sets its in-process state and brings its claims up to date: an unsent claim of a completed procedure waits while the group is in process. The program asks no permission of its own for it beyond the chart.
 
-Operation: `groupProcMultiVisits` · since 1.0 · permission: `ChartModule`
+Operation: `groupProcMultiVisits` · since 1.0 · permission: `ChartModule` · can answer with `getChartModule` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): [ProcMultiVisitProcs](#procmultivisitprocs)
 
@@ -317,11 +318,12 @@ Request body (`application/json`): [ProcMultiVisitProcs](#procmultivisitprocs)
 
 The listed procedures, all of one group, leave it; when only one would be left, the group ends. The group's in-process state and its procedures' claims are brought up to date.
 
-Operation: `ungroupProcMultiVisits` · since 1.0 · permission: `ChartModule`
+Operation: `ungroupProcMultiVisits` · since 1.0 · permission: `ChartModule` · can answer with `getChartModule` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): [ProcMultiVisitProcs](#procmultivisitprocs)
 

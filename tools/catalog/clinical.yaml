@@ -19,7 +19,7 @@ domains:
         label_one: procedure
         event: procedure
         ops: [list, get, create, update, delete]
-        screens: {delete: [getAppointmentEdit, getNewAppointmentEdit]}
+        screens: {create: [getChartModule], update: [getChartModule], delete: [getAppointmentEdit, getNewAppointmentEdit, getChartModule]}
         filters:
           - AptNum
           - PlannedAptNum
@@ -100,7 +100,7 @@ domains:
             scope: item
             method: POST
             operationId: completeProcedure
-            screens: [getAppointmentEdit, getNewAppointmentEdit]
+            screens: [getAppointmentEdit, getNewAppointmentEdit, getChartModule]
             summary: Set a procedure complete.
             description: >-
               As `changeProcedureStatuses` with `C` for one procedure, dated by its appointment, else `ProcDate` (today
@@ -120,7 +120,7 @@ domains:
             scope: item
             method: POST
             operationId: saveProcedure
-            screens: [getAppointmentEdit, getNewAppointmentEdit]
+            screens: [getAppointmentEdit, getNewAppointmentEdit, getChartModule]
             summary: Save a procedure as the Edit Procedure window does.
             description: >-
               Changes the fields sent in `Procedure`, with everything that goes with them, in one call: the claim
@@ -175,7 +175,7 @@ domains:
             scope: collection
             method: POST
             operationId: createProcedures
-            screens: [getAppointmentEdit, getNewAppointmentEdit]
+            screens: [getAppointmentEdit, getNewAppointmentEdit, getChartModule]
             summary: Add procedures to a patient as the chart or the treatment plan does.
             description: >-
               One call for one entry of the chart: each procedure with its code, tooth and area, in order. Every entry is
@@ -253,6 +253,7 @@ domains:
             scope: collection
             method: POST
             operationId: updateProcedures
+            screens: [getChartModule]
             summary: Change the date, provider or clinic of several procedures of a patient.
             description: >-
               As the Edit All Procedures window: the claim procedures follow, the estimates are computed again where the
@@ -287,6 +288,7 @@ domains:
             scope: collection
             method: POST
             operationId: changeProcedureStatuses
+            screens: [getChartModule]
             summary: Set several procedures of a patient complete, or as existing work.
             description: >-
               As the chart's Set Complete, Set EO and Set EC. Every procedure is checked first; one that cannot change
@@ -314,6 +316,7 @@ domains:
             scope: collection
             method: POST
             operationId: lockProcedures
+            screens: [getChartModule]
             summary: Lock the completed procedures and group notes of some dates.
             description: >-
               As the Procedure Lock Tool: they can then only be invalidated or appended to, for good. More than 7 days needs
@@ -330,6 +333,7 @@ domains:
             scope: collection
             method: POST
             operationId: setProceduresCpoe
+            screens: [getChartModule]
             summary: Approve radiology orders.
             description: >-
               Marks procedures as entered by a provider (`IsCpoe`), never the other way. Only a provider who enters orders in
@@ -368,6 +372,7 @@ domains:
             scope: collection
             method: POST
             operationId: discountProcedures
+            screens: [getChartModule]
             summary: Give planned procedures of a patient a percent discount.
             description: >-
               As the Treatment Plan module's Discount: `Percent` of each fee; 0 clears it. Needs `AdjustmentCreate` today, and
@@ -389,7 +394,7 @@ domains:
             scope: collection
             method: POST
             operationId: deleteProcedures
-            screens: [getAppointmentEdit, getNewAppointmentEdit]
+            screens: [getAppointmentEdit, getNewAppointmentEdit, getChartModule]
             summary: Delete several procedures of a patient.
             description: >-
               As the module named in `Source` deletes the rows selected in it. The chart and the treatment plan skip a
@@ -415,6 +420,7 @@ domains:
             scope: item
             method: POST
             operationId: cancelNewProcedure
+            screens: [getChartModule]
             summary: Take back a new procedure whose window was cancelled.
             description: >-
               For a procedure entered with `IsDraft` (`createProcedures`), whose window is not saved yet: it is kept with status `D`, as
@@ -434,6 +440,7 @@ domains:
             scope: item
             method: POST
             operationId: invalidateProcedure
+            screens: [getChartModule]
             summary: Invalidate a locked procedure.
             description: >-
               The locked procedure is kept with status `D`, hidden from the tooth chart, and entered in the security log.
@@ -448,6 +455,7 @@ domains:
             scope: item
             method: POST
             operationId: attachProcedureLab
+            screens: [getChartModule]
             summary: Attach one or two lab procedures to a procedure (Canada).
             description: >-
               As the chart's Attach Lab Fee: each lab procedure (`IsCanadianLab` on its code) gets this procedure as its
@@ -469,6 +477,7 @@ domains:
             scope: item
             method: POST
             operationId: detachProcedureLab
+            screens: [getChartModule]
             summary: Detach a lab procedure from its procedure (Canada).
             description: >-
               As the chart's Detach Lab Fee, for the lab procedure: its `ProcNumLab` becomes 0, and the estimates of the
@@ -558,6 +567,7 @@ domains:
             scope: collection
             method: POST
             operationId: createProcedureGroupNote
+            screens: [getChartModule]
             summary: Write one note for several procedures.
             description: >-
               Creates a group note: a procedure of the code `~GRP~`, status `EC`, linked to the procedures given (of any
@@ -580,6 +590,7 @@ domains:
             scope: item
             method: POST
             operationId: updateProcedureGroupNote
+            screens: [getChartModule]
             summary: Save a group note's text, members, date, provider and signatures, or lock it.
             description: >-
               Only the fields sent change; what the user did not touch is left out. A changed text or signature adds a
@@ -600,6 +611,7 @@ domains:
             scope: item
             method: DELETE
             operationId: deleteProcedureGroupNote
+            screens: [getChartModule]
             summary: Delete a group note, or invalidate a locked one.
             description: >-
               The group note's procedure is kept with status `D`, its links to procedures are removed, and the procedures
@@ -614,6 +626,7 @@ domains:
             scope: item
             method: POST
             operationId: saveProcedureNote
+            screens: [getChartModule]
             summary: Save a procedure's note, or add to a locked one.
             description: >-
               Writes the text as a new note row by the user; earlier rows are the history. The text as it is already
@@ -651,6 +664,7 @@ domains:
             scope: collection
             method: POST
             operationId: signProcedureNotes
+            screens: [getChartModule]
             summary: Sign procedures' notes as they are.
             description: >-
               The signed-in user signs the newest note of each procedure (a group note included), in a new note row with
@@ -1533,6 +1547,7 @@ domains:
                 CountProcCodesKept: {type: integer, description: 'Default groups that took the codes of the group they replace.'}
 
       - path: treatplans
+        screens: {create: [getChartModule], update: [getChartModule], delete: [getChartModule]}
         table: TreatPlan
         key: TreatPlanNum
         noun: TreatPlan
@@ -1593,6 +1608,7 @@ domains:
             scope: collection
             method: POST
             operationId: synchronizeTreatPlans
+            screens: [getChartModule]
             summary: Bring a patient's treatment plans in step with their procedures.
             description: >-
               What the program does each time the Treatment Plan or Chart module is read: one active plan (the first; others
@@ -1613,6 +1629,7 @@ domains:
             scope: item
             method: POST
             operationId: saveTreatPlanEdit
+            screens: [getChartModule]
             summary: Save an active or inactive plan with its procedures, and make it active.
             description: >-
               While the feature `TreatmentPlansArea` is listed on `/treatplans`, the program saves treatment plans, their
@@ -1641,6 +1658,7 @@ domains:
             scope: collection
             method: POST
             operationId: setTreatPlanPriorities
+            screens: [getChartModule]
             summary: Set the priority of procedures on one or more plans of a patient.
             description: >-
               As a click in the priority list of the Treatment Plan or Chart module. Each plan with its own procedures; one that is
@@ -1724,6 +1742,7 @@ domains:
             scope: item
             method: POST
             operationId: saveTreatPlan
+            screens: [getChartModule]
             summary: Save a frozen copy of an active or inactive plan.
             description: >-
               Creates a saved plan with one row per procedure (all of the plan's, or those in `ProcNums`) in
@@ -1761,6 +1780,7 @@ domains:
             scope: item
             method: POST
             operationId: signTreatPlan
+            screens: [getChartModule]
             summary: Sign a saved plan, for the patient or for the practice.
             description: >-
               The server stores the signature the way the client verifies it: scaled to the client's signature box
@@ -1952,6 +1972,7 @@ domains:
           update: Changes the priority only (several at once with `setTreatPlanPriorities`).
 
       - path: toothinitials
+        screens: {create: [getChartModule], update: [getChartModule], delete: [getChartModule]}
         table: ToothInitial
         key: ToothInitialNum
         noun: ToothInitial
@@ -1975,6 +1996,7 @@ domains:
             scope: collection
             method: POST
             operationId: setToothMarks
+            screens: [getChartModule]
             summary: Set, move and clear the marks of a patient's teeth in one call.
             description: >-
               What one button of the tooth chart does. `ClearTypes` first removes every mark of those types from the whole mouth;
@@ -2006,6 +2028,7 @@ domains:
             scope: collection
             method: POST
             operationId: clearToothMovements
+            screens: [getChartModule]
             summary: Remove the movement marks from some or all teeth.
             permission: [ChartModule]
             event: toothinitial.deleted
@@ -2187,6 +2210,63 @@ domains:
         noun: ChartModule
         permissions: {read: [ChartModule]}
         actions:
+          - name: ""
+            scope: item
+            method: GET
+            operationId: getChartModule
+            summary: Get everything the chart shows for a patient.
+            description: >-
+              What the program's Chart module shows for a patient, in one answer. `Parts` says which of it; a client asks for what its screen shows, as
+              its display fields and preferences say, and the rest is not read. Facts, not words: a name that stands in a list of `getReferenceData`
+              (providers, clinics, users, procedure codes, definitions, medications, problems, referrals, pharmacies) is its number here.
+
+
+              **Without `Parts`** the answer has `ProgressNotes`, `ToothChart`, `PlannedAppts`, `Appointments` and `Ortho`.
+
+
+              **The progress notes** come with every kind of row, whatever a chart view shows: the client hides. All the patient's procedures are there, always; of the
+              other rows and of the procedures' notes the newest 1,000, counted back by whole days. What is older comes with `NotesBefore`, which takes
+              `NotesNext` of the answer before; that answer has only the older rows and notes and nothing of the other parts. A procedure whose notes are still to
+              come has `IsNoteLeftOut`. The two answers belong together when both have the same `Openpms-As-Of`, or when no event between the two concerns this
+              screen (`x-changed-by`); else a client asks from the start.
+
+
+              **Rights:** the chart shows its rows to everybody who may open it, the e-mails, tasks, commlogs and prescriptions too, and those of any clinic. No part
+              needs another permission. **Masks** are those of `getFamilyModule`: `SSN`, and `Birthdate` of every patient in the answer; `showPatientField`
+              answers the one that somebody asks to see, and the ages are always there (`MemberFacts`).
+
+
+              **Reading is an opening** of the patient's record: it is entered in the security log as a view of the chart, before anything is
+              answered, and when that can't be done the answer is 503 and has nothing of the patient. `Openpms-Background` says when there is no
+              second entry; an answer beside a save (`Openpms-Screen`) of somebody in the same family makes none. It changes nothing else: the places of the
+              planned appointments are answered without a gap and stay as they are stored, and the treatment plans are not brought in step.
+
+
+              404 for a number that is no patient. An archived patient is refused to a caller without `ArchivedPatientSelect` (403 `patient_archived`), and
+              the opening is entered all the same. A deleted or merged patient is answered, as is one of another clinic.
+            permission: [ChartModule]
+            query:
+              - name: Parts
+                description: What the answer has beside the family itself. Left out, it is as said above.
+                style: form
+                explode: false
+                schema:
+                  type: array
+                  maxItems: 24
+                  items: {$ref: '#/components/schemas/ChartModulePart'}
+              - {name: Audit, schema: {type: boolean, default: false}, description: 'For `ProgressNotes`: deleted procedures, sheets and chart letters and the letters'' old versions too, and every version of each note, the newest first.'}
+              - {name: SuperFamilyCommlogs, schema: {type: boolean, default: false}, description: 'For `ProgressNotes`: the commlogs of the whole super family too. Those of the family are always there.'}
+              - {name: NotesBefore, schema: {type: string, format: date}, description: 'The older rows of the progress notes: those of the days before this one. `NotesNext` of the answer before.'}
+            changed_by:
+              Events:
+                - Types: [patient.*, patientnote.*, procedure.*, procnote.*, procgroupitem.*, procmultivisit.*, toothinitial.*, appointment.*, commlog.*, task.*, tasknote.*, taskattachment.*, emailmessage.*, labcase.*, rxpat.*, sheet.*, eform.*, formpat.*, document.*, mount.*, treatplan.*, treatplanattach.*, orthochart.*, orthochartrow.*, orthohardware.*, orthocase.*, orthoproclink.*, allergy.*, disease.*, medicationpat.*, patfield.*, patrestriction.*, payortype.*, refattache.*, patplan.*, inssub.*, ehrpatient.*, ehrmeasureevent.*, popup.*, patientlink.*, adjustment.*, claim.created, claim.updated, claim.received, claim.deleted, claimproc.*, paysplit.*]
+                  By: PatNum
+                - {Types: [definition.*, displayfield.*, procedurecode.*, tasklist.*, laboratory.*, allergydef.*, referral.*, patfielddef.*, insplan.*, carrier.*, employer.*, benefit.*, deflink.*], By: All}
+                - {Types: [system.screens_changed], By: PatNum}
+              Also: [Date, Rights, Preferences]
+              Preferences: [BrokenAppointmentAdjustmentType, PatientDOBMasked, PatientSSNMasked, ShowFeaturePatientClone, ShowFeatureSuperfamilies]
+            response: ChartModule
+            response_description: The chart's data.
           - name: ProgNotes
             scope: item
             method: GET
@@ -2436,6 +2516,398 @@ domains:
             properties:
               Result: {type: string, enum: [Added, Stopped, Reactivated, NoteSet, Updated, AlreadyThere, LeftOut]}
               Key: {type: [integer, 'null'], format: int64, description: 'The patient''s row.'}
+          ChartModulePart:
+            type: string
+            description: >-
+              A part of `getChartModule`:
+
+
+              - `ProgressNotes`: `ProgressNotes` and `NotesNext`.
+
+              - `ToothChart`: `ToothInitials`. The procedures drawn are those of `ProgressNotes`.
+
+              - `PlannedAppts`: `PlannedAppts`.
+
+              - `Appointments`: `Appointments`.
+
+              - `Ortho`: `OrthoHardwares`. `OrthoChart`: `OrthoChartRows`.
+
+              - `PatientNote`, `Insurance` (the patient's own), `Benefits`, `PatFields`, `PatRestrictions`, `Referrals` (`RefAttaches`), `PayorType`,
+              `Discharge` (`DischargeDate`), `PopUps`: as in `getFamilyModule`.
+
+              - `Specialty`, `Tobacco` (`TobaccoUses`), `BrokenAppts`, `Allergies`, `Problems`, `Medications`: the patient's.
+
+              - `TreatPlans`: `TreatPlans`.
+
+              - `Images`: `Images`.
+
+              - `Buttons`: `ProcButtonQuicks`, the same for every patient, so once is enough.
+            enum: [ProgressNotes, ToothChart, PlannedAppts, Appointments, Ortho, OrthoChart, PatientNote, Insurance, Benefits, PatFields, PatRestrictions, Referrals, PayorType, Discharge, PopUps, Specialty, Tobacco, BrokenAppts, Allergies, Problems, Medications, TreatPlans, Images, Buttons]
+          ChartModule:
+            type: object
+            x-table: patient
+            description: What the chart shows for one patient. A part that was not asked for is left out; one that was asked for and has nothing is empty or `null`.
+            required: [PatNum, Family, MemberFacts, OtherPatients, ETags, Covers]
+            properties:
+              PatNum: {type: integer, format: int64}
+              Family:
+                allOf: [{$ref: '#/components/schemas/PatientFamily'}]
+                description: The patient and their family, deleted members too, as in `getFamilyModule` with `Parts`.
+              MemberFacts:
+                type: array
+                description: One for each member of `Family`, in the same order.
+                items: {$ref: '#/components/schemas/PatientMemberFacts'}
+              OtherPatients:
+                type: array
+                description: >-
+                  The names of the patients outside the family that the answer names by number: whose commlog, sheet or form a row is, a subscriber, or the head of the
+                  super family. One who is gone is left out.
+                items: {$ref: '#/components/schemas/PatientNames'}
+              ProgressNotes:
+                type: array
+                description: >-
+                  By day, the oldest first, and what has no date before all others. Within a day: the appointments;
+                  the procedures by status, priority (the definitions' order), tooth and code; the commlogs and tasks together by time; e-mails; lab cases; prescriptions;
+                  the sheets, eForms and questionnaires together; chart letters, each by time. The number decides last. A lab fee of a procedure (`ProcNumLab`) comes after it, and a group note after the last
+                  procedure that is attached to it.
+                items: {$ref: '#/components/schemas/ChartModuleRow'}
+              NotesNext: {type: [string, 'null'], format: date, description: 'With `ProgressNotes`: the day from which on all rows and notes are there, for `NotesBefore`; `null` when nothing older is left.'}
+              ProcNotes:
+                type: array
+                description: 'With `NotesBefore`: the notes of procedures that were left out before.'
+                items:
+                  type: object
+                  required: [ProcNum, Notes]
+                  properties:
+                    ProcNum: {type: integer, format: int64}
+                    Notes: {type: array, items: {$ref: '#/components/schemas/ChartModuleProcNote'}}
+              ToothInitials: {type: array, description: By number., items: {$ref: '#/components/schemas/ToothInitial'}}
+              PlannedAppts:
+                type: array
+                description: The planned appointments in their order.
+                items: {$ref: '#/components/schemas/ChartModulePlanned'}
+              Appointments: {type: array, description: 'All of the patient, by time.', items: {$ref: '#/components/schemas/Appointment'}}
+              OrthoHardwares: {type: array, description: 'Of every exam, by date, kind and teeth.', items: {$ref: '#/components/schemas/OrthoHardware'}}
+              OrthoChartRows:
+                type: array
+                description: The rows of the ortho chart by time, each with its cells and its signature.
+                items:
+                  allOf:
+                    - {$ref: '#/components/schemas/OrthoChartRow'}
+                    - type: object
+                      required: [Cells]
+                      properties:
+                        Cells: {type: array, items: {$ref: '#/components/schemas/OrthoChart'}}
+              PatientNote: {$ref: '#/components/schemas/PatientNote'}
+              Insurance: {type: array, maxItems: 1, description: As in `getFamilyModule`., items: {$ref: '#/components/schemas/FamilyModuleInsurance'}}
+              HasInvalidPatPlans: {type: boolean, description: As in `getFamilyModule`.}
+              InvalidPatPlans: {type: array, description: As in `getFamilyModule`., items: {$ref: '#/components/schemas/PatPlanInvalid'}}
+              Benefits: {type: array, description: As in `getFamilyModule`., items: {$ref: '#/components/schemas/Benefit'}}
+              PatFields: {type: array, description: By number., items: {$ref: '#/components/schemas/PatField'}}
+              PatRestrictions: {type: array, description: By number., items: {$ref: '#/components/schemas/PatRestriction'}}
+              RefAttaches: {type: array, description: 'By `ItemOrder`, without those whose referral is gone.', items: {$ref: '#/components/schemas/RefAttach'}}
+              PayorType: {oneOf: [{$ref: '#/components/schemas/PayorType'}, {type: 'null'}], description: 'The one that started last; of several on one day, the one made last.'}
+              DischargeDate: {type: [string, 'null'], format: date}
+              PopUps: {type: array, description: As in `getFamilyModule`., items: {$ref: '#/components/schemas/Popup'}}
+              Specialty: {type: [integer, 'null'], format: int64, description: 'The clinic specialty, a definition; with several, the first by name.'}
+              TobaccoUses:
+                type: array
+                maxItems: 3
+                description: The last three assessments of tobacco use, the newest first.
+                items:
+                  type: object
+                  required: [EhrMeasureEventNum, DateTEvent, Description, MoreInfo]
+                  properties:
+                    EhrMeasureEventNum: {type: integer, format: int64}
+                    DateTEvent: {type: [string, 'null'], format: date-time}
+                    Description: {type: string, description: 'Of the code that was found; blank when the practice doesn''t have it.'}
+                    MoreInfo: {type: string}
+              BrokenAppts: {type: integer, minimum: 0, description: 'How many appointments the patient broke: the procedures D9986 that are not deleted, whatever `Audit` says, so a locked one that was made invalid does not count; where the practice has no such code, the adjustments of the type in `BrokenAppointmentAdjustmentType`.'}
+              Allergies:
+                type: array
+                description: 'The active ones, by number.'
+                items:
+                  type: object
+                  required: [AllergyNum, AllergyDefNum, Description, Reaction]
+                  properties:
+                    AllergyNum: {type: integer, format: int64}
+                    AllergyDefNum: {type: [integer, 'null'], format: int64}
+                    Description: {type: [string, 'null'], description: 'The allergy''s name; `null` when its definition is gone.'}
+                    Reaction: {type: string}
+              Problems:
+                type: array
+                description: 'The active ones, by number.'
+                items:
+                  type: object
+                  required: [DiseaseNum, DiseaseDefNum, PatNote]
+                  properties:
+                    DiseaseNum: {type: integer, format: int64}
+                    DiseaseDefNum: {type: [integer, 'null'], format: int64}
+                    PatNote: {type: string}
+              Medications:
+                type: array
+                description: 'Those without an end, and those that end today or later, by number.'
+                items:
+                  type: object
+                  required: [MedicationPatNum, MedicationNum, PatNote, MedDescript, DateStop]
+                  properties:
+                    MedicationPatNum: {type: integer, format: int64}
+                    MedicationNum: {type: [integer, 'null'], format: int64, description: '`null` for an order from electronic prescribing, which has `MedDescript` instead.'}
+                    PatNote: {type: string}
+                    MedDescript: {type: string}
+                    DateStop: {type: [string, 'null'], format: date}
+              TreatPlans:
+                type: array
+                description: 'The active and the inactive plans, the active one first, then by number; the rows of each by `ProcNum`.'
+                items:
+                  allOf:
+                    - {$ref: '#/components/schemas/TreatPlanBrief'}
+                    - type: object
+                      required: [Rows]
+                      properties:
+                        Rows: {type: array, items: {$ref: '#/components/schemas/TreatPlanRowBrief'}}
+              Images:
+                type: array
+                description: The documents and mounts of the patient, by date, without their pictures. A picture that is part of a mount has its place in it.
+                items:
+                  type: object
+                  required: [DocCategory, Description, DateCreated]
+                  properties:
+                    DocNum: {type: integer, format: int64, description: Of a document; left out for a mount.}
+                    MountNum: {type: integer, format: int64, description: 'Of a mount, or of the mount that the document is part of.'}
+                    MountItemNum: {type: integer, format: int64, description: Where the document is in that mount.}
+                    DocCategory: {type: [integer, 'null'], format: int64}
+                    Description: {type: string}
+                    DateCreated: {type: [string, 'null'], format: date-time}
+                    ImgType: {$ref: '#/components/schemas/ImageType'}
+                    FileName: {type: string}
+                    IsFlipped: {type: boolean}
+                    DegreesRotated: {type: number}
+              ProcButtonQuicks: {type: array, description: By line and place., items: {$ref: '#/components/schemas/ProcButtonQuick'}}
+              ETags:
+                type: array
+                description: >-
+                  The `ETag` that the row's own GET answers with, for what the screen changes without a window that reads it again: the patient, their notes
+                  (with `PatientNote`), and the custom fields in `PatFields`. So a client can send `If-Match` without reading them.
+                items:
+                  type: object
+                  required: [Resource, Key, ETag]
+                  properties:
+                    Resource: {type: string, enum: [patients, patientnotes, patfields]}
+                    Key: {type: integer, format: int64}
+                    ETag: {type: string}
+              Covers: {$ref: 'common.yaml#/components/schemas/Covers'}
+          ChartModuleRowType:
+            type: string
+            enum: [Appointment, EForm, Questionnaire, Procedure, Commlog, Task, Email, LabCase, Rx, Sheet, ChartLetter]
+          ChartModuleRow:
+            type: object
+            description: >-
+              A row of the progress notes. The member with the name of its kind has what only that kind has. A member that has nothing to say is left out: no
+              number, a blank text, `false`, 0.
+            required: [ObjectType, ObjectNum, Date]
+            properties:
+              ObjectType: {$ref: '#/components/schemas/ChartModuleRowType'}
+              ObjectNum: {type: integer, format: int64, description: The row's own number in its resource.}
+              PatNum: {type: integer, format: int64, description: 'Whose row it is, when it is not the patient''s: the family''s commlogs and tasks, the clones'' sheets and eForms.'}
+              Date: {type: [string, 'null'], format: date, description: 'The day it stands under, on the practice''s clock: of a task its due date, else the day of its entry.'}
+              Time: {type: string, format: duration-hms, description: 'The time of that day; left out for midnight, which is no time.'}
+              ProvNum: {type: integer, format: int64}
+              ClinicNum: {type: integer, format: int64}
+              UserNum: {type: integer, format: int64}
+              Note: {type: string, description: 'The text: the note of an appointment, commlog or prescription, a task''s description, a lab case''s instructions, an e-mail''s text. A procedure''s is in `Procedure.Notes`.'}
+              IsNoteCut: {type: boolean, description: 'The text of the e-mail goes on beyond its first 30,000 characters, which are here.'}
+              Signed: {type: string, enum: [Partly, 'Yes'], description: 'Left out for one without a signature. `Partly`: some of the signature boxes of a sheet or eForm.'}
+              Procedure: {$ref: '#/components/schemas/ChartModuleProcedure'}
+              Appointment:
+                type: object
+                required: [AptStatus]
+                properties:
+                  AptStatus: {$ref: '#/components/schemas/ApptStatus'}
+                  ProcDescript: {type: string}
+                  Pattern: {type: string, description: 'As the appointment''s: its length is five minutes for each character.'}
+                  NextAptNum: {type: integer, format: int64}
+              Commlog:
+                type: object
+                properties:
+                  CommType: {type: integer, format: int64}
+                  CommSource: {$ref: '#/components/schemas/CommItemSource'}
+                  DateTimeEnd: {type: string, format: date-time}
+              Task:
+                type: object
+                required: [TaskStatus]
+                properties:
+                  TaskStatus: {$ref: '#/components/schemas/TaskStatusEnum'}
+                  TaskListNum: {type: integer, format: int64}
+                  TaskListPath: {type: string, description: 'The task list with those above it, as the program shows it.'}
+                  AttachmentCount: {type: integer}
+                  Notes:
+                    type: array
+                    description: By time.
+                    items:
+                      type: object
+                      required: [TaskNoteNum, DateTimeNote, Note]
+                      properties:
+                        TaskNoteNum: {type: integer, format: int64}
+                        UserNum: {type: integer, format: int64}
+                        DateTimeNote: {type: [string, 'null'], format: date-time}
+                        Note: {type: string}
+              Email:
+                type: object
+                required: [SentOrReceived]
+                properties:
+                  Subject: {type: string}
+                  SentOrReceived: {$ref: '#/components/schemas/EmailSentOrReceived'}
+                  HideIn: {type: array, items: {$ref: '#/components/schemas/HideInFlags'}}
+                  HtmlType: {$ref: '#/components/schemas/EmailType'}
+              LabCase:
+                type: object
+                required: [LaboratoryNum, LaboratoryName]
+                properties:
+                  LaboratoryNum: {type: integer, format: int64}
+                  LaboratoryName: {type: string}
+                  LaboratoryPhone: {type: string}
+                  DateTimeDue: {type: string, format: date-time}
+                  DateTimeSent: {type: string, format: date-time}
+                  DateTimeRecd: {type: string, format: date-time}
+                  DateTimeChecked: {type: string, format: date-time}
+              Rx:
+                type: object
+                required: [RxType]
+                properties:
+                  RxType: {$ref: '#/components/schemas/RxTypes'}
+                  Drug: {type: string}
+                  Disp: {type: string}
+                  PharmacyNum: {type: integer, format: int64}
+                  DateTStamp: {type: string, format: date-time, description: 'When a monitoring program was asked: only for a `RxType` other than `Rx`.'}
+              Sheet:
+                type: object
+                required: [SheetType]
+                properties:
+                  SheetType: {$ref: '#/components/schemas/SheetTypeEnum'}
+                  Description: {type: string}
+                  DocNum: {type: integer, format: int64}
+                  IsDeleted: {type: boolean}
+              EForm:
+                type: object
+                required: [Status]
+                properties:
+                  Status: {$ref: '#/components/schemas/EnumEFormStatus'}
+                  Description: {type: string}
+              ChartLetter:
+                type: object
+                required: [ChartLetterStatus]
+                properties:
+                  ChartLetterStatus: {$ref: '#/components/schemas/ChartLetterStatus'}
+                  Description: {type: string}
+          ChartModuleProcNote:
+            type: object
+            required: [ProcNoteNum, EntryDateTime]
+            properties:
+              ProcNoteNum: {type: integer, format: int64}
+              EntryDateTime: {type: [string, 'null'], format: date-time}
+              UserNum: {type: integer, format: int64}
+              Note: {type: string}
+              IsSigned: {type: boolean}
+              UserNum2: {type: integer, format: int64, description: The user of the second signature.}
+              IsSigned2: {type: boolean}
+          ChartModuleProcedure:
+            type: object
+            description: >-
+              A procedure as the chart needs it. As in the row, what has nothing to say is left out. The last five only say what a menu offers; the save checks for itself.
+            required: [CodeNum, ProcStatus]
+            properties:
+              CodeNum: {type: integer, format: int64}
+              ProcStatus: {$ref: '#/components/schemas/ProcStat'}
+              ProcTimeEnd: {type: string, format: duration-hms}
+              DateTP: {type: string, format: date}
+              DateEntryC: {type: string, format: date}
+              ToothNum: {type: string}
+              ToothRange: {type: string}
+              Surf: {type: string}
+              IsLingualClassV: {type: boolean, description: As the procedure's.}
+              Dx: {type: integer, format: int64}
+              Priority: {type: integer, format: int64}
+              Prognosis: {type: integer, format: int64}
+              ProcFee: {type: number, x-money: true}
+              UnitQty: {type: integer}
+              BaseUnits: {type: integer}
+              ProcNumLab: {type: integer, format: int64}
+              IsLocked: {type: boolean, description: 'With `ProcStatus` `D` the program shows it as invalid.'}
+              HideGraphics: {type: boolean}
+              IsHL7Sent: {type: boolean}
+              AptNum: {type: integer, format: int64}
+              AptDateTime: {type: string, format: date-time, description: 'Of the appointment `AptNum`, when it is scheduled, broken or complete.'}
+              PlannedAptNum: {type: integer, format: int64}
+              Notes: {type: array, description: 'The newest note alone; with `Audit` every one, the newest first.', items: {$ref: '#/components/schemas/ChartModuleProcNote'}}
+              IsNoteLeftOut: {type: boolean, description: It has notes that come with `NotesBefore`.}
+              GroupProcNums: {type: array, description: 'Of a group note: the procedures attached to it.', items: {type: integer, format: int64}}
+              MultiVisit:
+                type: object
+                description: One of the visits of a treatment that takes several.
+                required: [GroupProcMultiVisitNum, IsInProcess]
+                properties:
+                  GroupProcMultiVisitNum: {type: integer, format: int64}
+                  IsInProcess: {type: boolean}
+              HasAdjustments: {type: boolean}
+              HasPaySplits: {type: boolean}
+              IsOnClaim: {type: boolean, description: On a claim that is no preauthorization.}
+              PreauthClaimNums: {type: array, items: {type: integer, format: int64}}
+              IsOnOrthoCase: {type: boolean}
+          TreatPlanBrief:
+            type: object
+            description: What every screen that lists a patient's treatment plans has of one.
+            required: [TreatPlanNum, TPStatus, Heading, Note]
+            properties:
+              TreatPlanNum: {type: integer, format: int64}
+              TPStatus: {$ref: '#/components/schemas/TreatPlanStatus'}
+              Heading: {type: string}
+              Note: {type: string}
+          TreatPlanRowBrief:
+            type: object
+            description: A procedure on an active or inactive treatment plan.
+            required: [ProcNum, Priority]
+            properties:
+              ProcNum: {type: integer, format: int64}
+              Priority: {type: [integer, 'null'], format: int64, description: 'On this plan, a definition; not the procedure''s own.'}
+          ChartModulePlanned:
+            type: object
+            required: [AptNum, ItemOrder, Pattern, Note, ProcDescript, Procs]
+            properties:
+              AptNum: {type: integer, format: int64}
+              ItemOrder: {type: integer, description: 'Its place, counted without a gap; what is stored stays.'}
+              Pattern: {type: string}
+              Note: {type: string}
+              ProcDescript: {type: string}
+              Procs:
+                type: array
+                items:
+                  type: object
+                  required: [ProcNum, ProcStatus]
+                  properties:
+                    ProcNum: {type: integer, format: int64}
+                    ProcStatus: {$ref: '#/components/schemas/ProcStat'}
+              Scheduled:
+                type: object
+                description: The appointment made from it; of several the one with the lowest `AptStatus`.
+                required: [AptNum, AptStatus, AptDateTime]
+                properties:
+                  AptNum: {type: integer, format: int64}
+                  AptStatus: {$ref: '#/components/schemas/ApptStatus'}
+                  AptDateTime: {type: [string, 'null'], format: date-time}
+              Release:
+                type: object
+                description: Its release for scheduling, the newest that is open, else the newest that is booked or expired. Left out where there is none.
+                required: [ReleaseNum, State, Mode, WaitingFor, DateLatest]
+                properties:
+                  ReleaseNum: {type: integer, format: int64}
+                  State: {type: string, enum: [Waiting, Open, Exhausted, Booked, Expired], description: As `SchedulingReleaseState`.}
+                  Mode: {type: string, enum: [SelfSchedule, StaffSchedule], description: As `SchedulingReleaseMode`.}
+                  WaitingFor: {type: array, items: {type: string}, description: As `SchedulingReleaseWaitingFor`.}
+                  Urgency: {type: string, enum: [Routine, Soon, Asap, ByDate], description: Of its preferences.}
+                  DateLatest: {type: string, format: date}
+                  BookedAptDateTime: {type: string, format: date-time}
+                  RuleName: {type: string}
           ChartModuleProgNoteType:
             type: string
             enum: [Procedure, Appointment, Commlog, Task, Email, LabCase, Rx, Sheet, EForm]
@@ -2540,6 +3012,7 @@ domains:
       lab cases with their laboratories and turnaround times.
     resources:
       - path: allergies
+        screens: {create: [getChartModule], update: [getChartModule], delete: [getChartModule]}
         table: Allergy
         key: AllergyNum
         noun: Allergy
@@ -2669,6 +3142,7 @@ domains:
             response_description: The definition that stays.
 
       - path: diseases
+        screens: {create: [getChartModule], update: [getChartModule], delete: [getChartModule]}
         table: Disease
         key: DiseaseNum
         noun: Disease
@@ -2942,6 +3416,7 @@ domains:
             response_description: The medication.
 
       - path: medicationpats
+        screens: {create: [getChartModule], update: [getChartModule], delete: [getChartModule]}
         table: MedicationPat
         key: MedicationPatNum
         noun: MedicationPat
@@ -3006,6 +3481,7 @@ domains:
               Stopped: {type: array, items: {type: integer, format: int64}, description: 'The keys of the rows stopped.'}
 
       - path: rxpats
+        screens: {create: [getChartModule], update: [getChartModule], delete: [getChartModule]}
         table: RxPat
         key: RxNum
         noun: RxPat
@@ -3045,6 +3521,7 @@ domains:
             scope: collection
             method: POST
             operationId: printRxPats
+            screens: [getChartModule]
             summary: Record that prescriptions were printed.
             description: >-
               Sent once the printer took them. Each becomes `Printed`, unless it is queued or was sent electronically, and enters the
@@ -3068,6 +3545,7 @@ domains:
             scope: collection
             method: POST
             operationId: syncErxPrescriptions
+            screens: [getChartModule]
             summary: Bring a patient's prescriptions in step with the electronic prescribing service.
             description: >-
               The client asks its prescribing service and sends what it answered; the matching is done here. A prescription is found
@@ -3345,7 +3823,7 @@ domains:
           - {name: DueTo, description: 'Only cases due on or before this time.', schema: {type: string, format: date-time}}
           - {name: Open, description: 'true: only cases not yet checked in; false: only finished ones.', schema: {type: boolean}}
         create_required: [PatNum, LaboratoryNum, ProvNum]
-        screens: {create: [getAppointmentEdit], update: [getAppointmentEdit], delete: [getAppointmentEdit], save: [getAppointmentEdit]}
+        screens: {create: [getAppointmentEdit], update: [getAppointmentEdit], delete: [getAppointmentEdit, getChartModule], save: [getAppointmentEdit, getChartModule]}
         read_only: [PatNum]
         permissions: {read: [AppointmentsModule, ChartModule, TPModule], create: [AppointmentsModule, ChartModule, TPModule], update: [AppointmentsModule, ChartModule, TPModule], delete: [AppointmentsModule, ChartModule, TPModule]}
         descriptions:

@@ -759,7 +759,7 @@ Operation: `getPatientNote` · since 1.0 · permission: `FamilyModule` or `Chart
 
 Each field needs the permission of the screen it is on, or `PatientEdit`: `Treatment`, `Medical`, `Service` and `MedicalComp` `ChartModule`; `OrthoMonthsTreatOverride` and `DateOrthoPlacementOverride` `AccountModule`; the others `PatientEdit`. A text that differs only in its line ends is no change. Emits `patientnote.updated`.
 
-Operation: `updatePatientNote` · since 1.0 · permission: `PatientEdit` or `ChartModule` or `AccountModule` · can answer with `getFamilyModule` (`Openpms-Screen`)
+Operation: `updatePatientNote` · since 1.0 · permission: `PatientEdit` or `ChartModule` or `AccountModule` · can answer with `getFamilyModule` or `getChartModule` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -2285,12 +2285,12 @@ What the family screen shows for one patient. A part that was not asked for is l
 |---|---|---|
 | `PatNum` | integer (int64) | **required** |
 | `Family` | [PatientFamily](#patientfamily) | **required** · The patient and their family, deleted members too. With `Parts`, `SuperFamilyGuarantors` is left out (`SuperFamilyMembers`). |
-| `MemberFacts` | array of object | **required** · One for each member of `Family`, in the same order. |
-| `OtherPatients` | array of object | **required** · The names of the patients outside the family that the answer names by number, as a subscriber (also of insurance not taken over yet), a guardian, the responsible party or the head of the super family. One who is gone is left out. |
+| `MemberFacts` | array of [PatientMemberFacts](#patientmemberfacts) | **required** · One for each member of `Family`, in the same order. |
+| `OtherPatients` | array of [PatientNames](#patientnames) | **required** · The names of the patients outside the family that the answer names by number, as a subscriber (also of insurance not taken over yet), a guardian, the responsible party or the head of the super family. One who is gone is left out. |
 | `PatientNote` | [PatientNote](#patientnote) |  |
 | `Insurance` | array of [FamilyModuleInsurance](#familymoduleinsurance) | The coverage of the patient, or of each family member. One without coverage has an empty `Items`. |
 | `HasInvalidPatPlans` | boolean | With `Insurance`: a coverage was left out because its subscription or its plan is gone. |
-| `InvalidPatPlans` | array of object | With `Insurance`: the coverages that were left out. |
+| `InvalidPatPlans` | array of [PatPlanInvalid](#patplaninvalid) | With `Insurance`: the coverages that were left out. |
 | `Benefits` | array of [Benefit](#benefit) | The benefits of the plans of the patient's coverage and of the coverage itself. A client puts them in the order it shows. |
 | `InsHistory` | array of object | The insurance history of the patient's coverage: for each coverage and each row of history (a code group with `ShowInHistory`, or one of its quadrants) that has a date. The others have none. |
 | `InsPendings` | array of [InsPending](#inspending) | Insurance the patient entered that nobody has taken over yet, by `Ordinal`. |
@@ -2603,6 +2603,15 @@ The PatField fields to change; fields left out keep their value.
 | Field | Type | Notes |
 |---|---|---|
 | `FieldValue` | string, at most 65,535 bytes | Any text that the user types in. For picklists, this will contain the picked text. For dates, this is stored as the user typed it, after validating that it could be parsed. So queries that involve dates won't work very well. If we want better handling of date fields, we should add a column to this table. Checkbox will either have a value of 1, or else the row will be deleted from the db. Currency is handled in a culture neutral way, just like other currency in the db |
+
+### PatPlanInvalid
+
+| Field | Type | Notes |
+|---|---|---|
+| `PatPlanNum` | integer (int64) | **required** |
+| `PatNum` | integer (int64) | **required** |
+| `InsSubNum` | integer (int64) | **required** |
+| `IsSubscriptionGone` | boolean | **required** · `false`: its plan is gone, and `repairInsSubPlan` with `InsSubNum` repairs it. `true`: the subscription itself is gone, so there is nothing to repair; the coverage goes with `deletePatPlan`. |
 
 ### PatRestriction
 
@@ -2990,6 +2999,25 @@ Who an HL7 message saved.
 | `Items` | array of [Patient](#patient) | **required** |
 | `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
+
+### PatientMemberFacts
+
+| Field | Type | Notes |
+|---|---|---|
+| `PatNum` | integer (int64) | **required** |
+| `AgeYears` | integer, or null | **required** · Full years, counted to today or to the day the patient died; `null` without a birth date, and for one before 1880 or after that day. |
+| `AgeMonths` | integer, or null | **required** · The full months beyond those years. |
+| `IsMerged` | boolean | **required** · The patient was merged into another chart, and nobody was merged into them later. The program does not list them. |
+
+### PatientNames
+
+| Field | Type | Notes |
+|---|---|---|
+| `PatNum` | integer (int64) | **required** |
+| `LName` | string | **required** |
+| `FName` | string | **required** |
+| `MiddleI` | string | **required** |
+| `Preferred` | string | **required** |
 
 ### PatientNew
 

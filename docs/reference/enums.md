@@ -618,6 +618,37 @@ The processor and way, by the names of `CreditCardSource`: X-Charge, X-Web, PayC
 | `Superseded` |  |
 | `Deleted` |  |
 
+## ChartModulePart
+
+A part of `getChartModule`:  - `ProgressNotes`: `ProgressNotes` and `NotesNext`. - `ToothChart`: `ToothInitials`. The procedures drawn are those of `ProgressNotes`. - `PlannedAppts`: `PlannedAppts`. - `Appointments`: `Appointments`. - `Ortho`: `OrthoHardwares`. `OrthoChart`: `OrthoChartRows`. - `PatientNote`, `Insurance` (the patient's own), `Benefits`, `PatFields`, `PatRestrictions`, `Referrals` (`RefAttaches`), `PayorType`, `Discharge` (`DischargeDate`), `PopUps`: as in `getFamilyModule`. - `Specialty`, `Tobacco` (`TobaccoUses`), `BrokenAppts`, `Allergies`, `Problems`, `Medications`: the patient's. - `TreatPlans`: `TreatPlans`. - `Images`: `Images`. - `Buttons`: `ProcButtonQuicks`, the same for every patient, so once is enough.
+
+| Value | Stored as |
+|---|---|
+| `ProgressNotes` |  |
+| `ToothChart` |  |
+| `PlannedAppts` |  |
+| `Appointments` |  |
+| `Ortho` |  |
+| `OrthoChart` |  |
+| `PatientNote` |  |
+| `Insurance` |  |
+| `Benefits` |  |
+| `PatFields` |  |
+| `PatRestrictions` |  |
+| `Referrals` |  |
+| `PayorType` |  |
+| `Discharge` |  |
+| `PopUps` |  |
+| `Specialty` |  |
+| `Tobacco` |  |
+| `BrokenAppts` |  |
+| `Allergies` |  |
+| `Problems` |  |
+| `Medications` |  |
+| `TreatPlans` |  |
+| `Images` |  |
+| `Buttons` |  |
+
 ## ChartModuleProgNoteType
 
 
@@ -633,6 +664,24 @@ The processor and way, by the names of `CreditCardSource`: X-Charge, X-Web, PayC
 | `Rx` |  |
 | `Sheet` |  |
 | `EForm` |  |
+
+## ChartModuleRowType
+
+
+
+| Value | Stored as |
+|---|---|
+| `Appointment` |  |
+| `EForm` |  |
+| `Questionnaire` |  |
+| `Procedure` |  |
+| `Commlog` |  |
+| `Task` |  |
+| `Email` |  |
+| `LabCase` |  |
+| `Rx` |  |
+| `Sheet` |  |
+| `ChartLetter` |  |
 
 ## ChartViewDates
 
