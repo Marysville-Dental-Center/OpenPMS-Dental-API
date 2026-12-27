@@ -18193,9 +18193,11 @@ paths:
         takes electronic claims, of this order of coverage | `422` `claims_invalid`, in the words of `Context`''s window |
         | The providers'' term dates, unless `IsResend` | `422` `claims_invalid` | | An X12 format: the practice as sender
         | `422` `claims_invalid`, `X12Sender.GetSender`''s words | | The procedures'' attachments, completed by their provider
-        | `409` `attachments_incomplete` | | None may be with the payer from a send of the API''s | `409` `may_be_with_payer`,
-        unless `SendAnyway` names the delivery | | The next insurance''s question, as `sendClaims` asks it | `409` `question`,
-        answered in `Answers` |
+        | `409` `attachments_incomplete` | | What the provider chose for a new claim is on it (additive, 2026-12-27) | `409`
+        `claim_attachments_owed` or `claim_attachments_missing`, once for a claim, as at `sendClaims`: the same request made
+        again goes on | | None may be with the payer from a send of the API''s | `409` `may_be_with_payer`, unless `SendAnyway`
+        names the delivery | | The next insurance''s question, as `sendClaims` asks it | `409` `question`, answered in `Answers`
+        |
 
         **The API''s own send of a claim**, from before the setting changed (decision 2026-12-24): while it is being entered
         at the payer or waits to be handed over, `409` `already_sent`, with `IsResend` too. Once it failed, electronically
@@ -18874,8 +18876,10 @@ paths:
       description: 'The client draws and prints the claim form itself (read only); this records it as the program''s `Etranss.SetClaimSentOrPrinted`
         with a printed transaction: an `etrans` per claim, the claim `S` with `DateSent` (and `DateSentOrig` the first time),
         unless it is received or held in process. A claim with a procedure whose attachments are not completed is refused
-        (`409` `attachments_incomplete`). Each claim printed is then received as no payment, and the next insurance''s claims
-        asked about, as `sendClaims` does it (decision 2026-12-16): the question `next_insurance_claims`, answered in `Answers`,
+        (`409` `attachments_incomplete`). One whose chosen pictures and narrative are not on it yet is refused once (`409`
+        `claim_attachments_owed` or `claim_attachments_missing`, as at `sendClaims`; additive, 2026-12-27): the same request
+        made again is recorded. Each claim printed is then received as no payment, and the next insurance''s claims asked
+        about, as `sendClaims` does it (decision 2026-12-16): the question `next_insurance_claims`, answered in `Answers`,
         before anything is written. Claims printed from that question''s `Print` are marked with `AskNextInsurance` false:
         received as no payment if needed, not asked again, as the program prints them. The security log''s line about the
         printing is the client''s, which prints. Emits `claim.sent`. Feature `ClaimsArea` on `/claims`; `409` `claims_owned_by_program`
@@ -19097,15 +19101,20 @@ paths:
         claim then goes by its payer''s channel (`deliveries`). All or nothing: `422` `claims_invalid` when a claim fails
         validation (`validateClaims`; the problem''s `errors` name each claim), `409` `attachments_incomplete` when a procedure
         on a claim needs attachments its provider has not completed, naming the procedures (no send-anyway; the claim goes
-        by itself once they are completed, decision 2026-12-16). **Once** (decision 2026-12-22): `409` `already_sent`, naming
-        the claim, while it is being entered at its payer, and when it is `S` and its last delivery went electronically or
-        by fax, or is a letter that waits to be printed or mailed (decision 2026-12-25; the `detail` says which); it is sent
-        again on purpose with `resendClaim`. A claim whose delivery failed, or whose letter was mailed or cancelled, is sent.
-        The `ClaimSubmission` job sends the same way. **One that may be with the payer is asked about first** (decision 2026-12-24):
-        when the newest delivery of some of the claims failed, electronically or by fax, with `MayBeWithPayer` `true`, `409`
-        `question` with code `may_be_with_payer`, once for all of them (`question.claimNums`, `question.deliveryNums`; the
-        text names the first ten, with until when each is looked for), before anything is written. The choices are `No` and
-        `Yes`: `Yes` sends them again, and each claim''s `ClaimSend` security log entry names the delivery; `No` is `409`
+        by itself once they are completed, decision 2026-12-16). **Pictures and narrative on their way** (additive, 2026-12-27):
+        what the procedures'' providers chose for a new claim is put on it as it is made (`createClaimsFromProcedures`). While
+        some of it could not be read or saved, no job sends the claim, and the server goes on by itself. This operation then
+        tries once more, and answers `409` `claim_attachments_owed`, naming the claims, when it still can''t, or `409` `claim_attachments_missing`
+        when a chosen picture is not there. Nothing of the request is sent. Show the `detail`. Both are said once for a claim:
+        the same request made again by a person goes on without what is missing. **Once** (decision 2026-12-22): `409` `already_sent`,
+        naming the claim, while it is being entered at its payer, and when it is `S` and its last delivery went electronically
+        or by fax, or is a letter that waits to be printed or mailed (decision 2026-12-25; the `detail` says which); it is
+        sent again on purpose with `resendClaim`. A claim whose delivery failed, or whose letter was mailed or cancelled,
+        is sent. The `ClaimSubmission` job sends the same way. **One that may be with the payer is asked about first** (decision
+        2026-12-24): when the newest delivery of some of the claims failed, electronically or by fax, with `MayBeWithPayer`
+        `true`, `409` `question` with code `may_be_with_payer`, once for all of them (`question.claimNums`, `question.deliveryNums`;
+        the text names the first ten, with until when each is looked for), before anything is written. The choices are `No`
+        and `Yes`: `Yes` sends them again, and each claim''s `ClaimSend` security log entry names the delivery; `No` is `409`
         `may_be_with_payer`, and nothing of the request is sent, the other claims neither. Show the choices'' labels. Not
         asked for a claim found at its payer meanwhile, one the payer refused, or one with a later delivery. Software never
         answers it: the `ClaimSubmission` job leaves such a claim, and so does the answer `Send` to `next_insurance_claims`
@@ -19729,16 +19738,17 @@ paths:
       description: 'As the program''s Resend: `AsReplacement` sets the claim''s `CorrectionType` to replacement; otherwise
         it stays original and `DateResent` and `DateSent` become today. The claim is sent as `sendClaims` sends it, with the
         same refusals (`422` `claims_invalid`, `409` `attachments_incomplete`; `409` `already_sent` only while the claim is
-        being entered at its payer or an earlier send of it is being finished) and the same question `may_be_with_payer` (decision
-        2026-12-24). `503` `acknowledgement_unavailable` means here too that the claim went. `CorrectionType` and the dates
-        are saved once the claim went: a refused Resend changes nothing (decision 2026-12-23). Then, as Edit Claim''s save
-        after the send (`SaveCleanup`, `ReceiveAsNoPaymentIfNeeded`; decision 2026-12-17, S14): when the claim was not `S`
-        before and is `S` now, it is received as no payment as `sendClaims` states it, and the next insurance''s question
-        follows as there (`next_insurance_claims` or `primary_claims`, `409` `question` asked before anything is written,
-        answered in `Answers`). Edit Claim''s next-insurance prompt after a payment typed in the window is `receiveClaimPayment`''s,
-        not this one''s. Emits `claim.sent`. Feature `ClaimsArea` on `/claims`. **A claim waiting for its seat** (feature
-        `ClaimSeatDate`, `SeatHold` `State` `Waiting`) is refused with `409` `claim_seat_held`, naming the claims, whatever
-        its status: it goes by itself once released (`releaseClaimSeatHold`). Feature `ClaimsLegacySending`: `409` `claims_sent_by_program`
+        being entered at its payer or an earlier send of it is being finished; `409` `claim_attachments_owed` and `claim_attachments_missing`,
+        once for the claim as there, additive, 2026-12-27) and the same question `may_be_with_payer` (decision 2026-12-24).
+        `503` `acknowledgement_unavailable` means here too that the claim went. `CorrectionType` and the dates are saved once
+        the claim went: a refused Resend changes nothing (decision 2026-12-23). Then, as Edit Claim''s save after the send
+        (`SaveCleanup`, `ReceiveAsNoPaymentIfNeeded`; decision 2026-12-17, S14): when the claim was not `S` before and is
+        `S` now, it is received as no payment as `sendClaims` states it, and the next insurance''s question follows as there
+        (`next_insurance_claims` or `primary_claims`, `409` `question` asked before anything is written, answered in `Answers`).
+        Edit Claim''s next-insurance prompt after a payment typed in the window is `receiveClaimPayment`''s, not this one''s.
+        Emits `claim.sent`. Feature `ClaimsArea` on `/claims`. **A claim waiting for its seat** (feature `ClaimSeatDate`,
+        `SeatHold` `State` `Waiting`) is refused with `409` `claim_seat_held`, naming the claims, whatever its status: it
+        goes by itself once released (`releaseClaimSeatHold`). Feature `ClaimsLegacySending`: `409` `claims_sent_by_program`
         while the program sends (`getClaimsOwner`).'
       x-billing-write: true
       parameters:
