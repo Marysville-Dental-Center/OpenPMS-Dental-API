@@ -1541,7 +1541,7 @@ domains:
                 items: {$ref: '#/components/schemas/PatientSimple'}
 
       - path: patientnotes
-        screens: {update: [getFamilyModule]}
+        screens: {update: [getFamilyModule, getChartModule]}
         table: PatientNote
         label: patient notes
         label_one: patient note
@@ -1962,26 +1962,11 @@ domains:
               MemberFacts:
                 type: array
                 description: One for each member of `Family`, in the same order.
-                items:
-                  type: object
-                  required: [PatNum, AgeYears, AgeMonths, IsMerged]
-                  properties:
-                    PatNum: {type: integer, format: int64}
-                    AgeYears: {type: [integer, 'null'], description: 'Full years, counted to today or to the day the patient died; `null` without a birth date, and for one before 1880 or after that day.'}
-                    AgeMonths: {type: [integer, 'null'], description: 'The full months beyond those years.'}
-                    IsMerged: {type: boolean, description: 'The patient was merged into another chart, and nobody was merged into them later. The program does not list them.'}
+                items: {$ref: '#/components/schemas/PatientMemberFacts'}
               OtherPatients:
                 type: array
                 description: The names of the patients outside the family that the answer names by number, as a subscriber (also of insurance not taken over yet), a guardian, the responsible party or the head of the super family. One who is gone is left out.
-                items:
-                  type: object
-                  required: [PatNum, LName, FName, MiddleI, Preferred]
-                  properties:
-                    PatNum: {type: integer, format: int64}
-                    LName: {type: string}
-                    FName: {type: string}
-                    MiddleI: {type: string}
-                    Preferred: {type: string}
+                items: {$ref: '#/components/schemas/PatientNames'}
               PatientNote: {$ref: '#/components/schemas/PatientNote'}
               Insurance:
                 type: array
@@ -1991,14 +1976,7 @@ domains:
               InvalidPatPlans:
                 type: array
                 description: 'With `Insurance`: the coverages that were left out.'
-                items:
-                  type: object
-                  required: [PatPlanNum, PatNum, InsSubNum, IsSubscriptionGone]
-                  properties:
-                    PatPlanNum: {type: integer, format: int64}
-                    PatNum: {type: integer, format: int64}
-                    InsSubNum: {type: integer, format: int64}
-                    IsSubscriptionGone: {type: boolean, description: '`false`: its plan is gone, and `repairInsSubPlan` with `InsSubNum` repairs it. `true`: the subscription itself is gone, so there is nothing to repair; the coverage goes with `deletePatPlan`.'}
+                items: {$ref: '#/components/schemas/PatPlanInvalid'}
               Benefits:
                 type: array
                 description: The benefits of the plans of the patient's coverage and of the coverage itself. A client puts them in the order it shows.
@@ -2112,6 +2090,31 @@ domains:
                   Every patient whose records this answer shows, for `x-changed-by`: the family, those of `OtherPatients`, and with their parts the super family
                   and the clones, for `PopUps` the super family too.
                 items: {type: integer, format: int64}
+          PatientMemberFacts:
+            type: object
+            required: [PatNum, AgeYears, AgeMonths, IsMerged]
+            properties:
+              PatNum: {type: integer, format: int64}
+              AgeYears: {type: [integer, 'null'], description: 'Full years, counted to today or to the day the patient died; `null` without a birth date, and for one before 1880 or after that day.'}
+              AgeMonths: {type: [integer, 'null'], description: 'The full months beyond those years.'}
+              IsMerged: {type: boolean, description: 'The patient was merged into another chart, and nobody was merged into them later. The program does not list them.'}
+          PatientNames:
+            type: object
+            required: [PatNum, LName, FName, MiddleI, Preferred]
+            properties:
+              PatNum: {type: integer, format: int64}
+              LName: {type: string}
+              FName: {type: string}
+              MiddleI: {type: string}
+              Preferred: {type: string}
+          PatPlanInvalid:
+            type: object
+            required: [PatPlanNum, PatNum, InsSubNum, IsSubscriptionGone]
+            properties:
+              PatPlanNum: {type: integer, format: int64}
+              PatNum: {type: integer, format: int64}
+              InsSubNum: {type: integer, format: int64}
+              IsSubscriptionGone: {type: boolean, description: '`false`: its plan is gone, and `repairInsSubPlan` with `InsSubNum` repairs it. `true`: the subscription itself is gone, so there is nothing to repair; the coverage goes with `deletePatPlan`.'}
           FamilyModuleInsurance:
             type: object
             x-table: patplan

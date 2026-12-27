@@ -71,7 +71,7 @@ domains:
             schema: {type: string, minLength: 3, maxLength: 255}
         create_required: [PatNum, AptStatus]
         read_only: [ProcDescript, ProcsColored, InsPlan1, InsPlan2, ItemOrderPlanned]
-        screens: {create: [getAppointmentPeriod], delete: [getAppointmentPeriod]}
+        screens: {create: [getAppointmentPeriod], delete: [getAppointmentPeriod, getChartModule]}
         permissions:
           read: [AppointmentsModule]
           get: [AppointmentsModule, ChartModule]
@@ -308,6 +308,7 @@ domains:
           - name: Planned
             scope: collection
             operationId: createPlannedAppointment
+            screens: [getChartModule]
             summary: Create a planned appointment from treatment-planned procedures or an appointment type.
             description: >-
               A planned appointment records the next visit the patient needs, before it is scheduled. Send
@@ -340,7 +341,7 @@ domains:
           - name: SchedulePlanned
             scope: item
             operationId: schedulePlannedAppointment
-            screens: [getAppointmentPeriod]
+            screens: [getAppointmentPeriod, getChartModule]
             summary: Schedule a planned appointment at a time and operatory.
             description: >-
               Copies the planned appointment into a new scheduled one (its `NextAptNum` pointing at the planned one), with
@@ -418,7 +419,7 @@ domains:
           - name: Break
             scope: item
             operationId: breakAppointment
-            screens: [getAppointmentPeriod]
+            screens: [getAppointmentPeriod, getChartModule]
             summary: Break an appointment, as missed or cancelled.
             description: >-
               Sets the appointment `Broken`, whatever its status but a patient note's (`409` `patient_note`), and records a
@@ -451,7 +452,7 @@ domains:
           - name: Unschedule
             scope: item
             operationId: unscheduleAppointment
-            screens: [getAppointmentPeriod]
+            screens: [getAppointmentPeriod, getChartModule]
             summary: Take an appointment off the schedule and put it on the unscheduled list.
             description: >-
               Sets `AptStatus` to `UnschedList` and clears `Op`; the procedures stay attached. A complete one needs
@@ -472,7 +473,7 @@ domains:
           - name: Complete
             scope: item
             operationId: completeAppointment
-            screens: [getAppointmentPeriod]
+            screens: [getAppointmentPeriod, getChartModule]
             summary: Set an appointment complete, with its procedures.
             description: >-
               The one Set Complete, of the Appointments module and of the chart. The appointment becomes `Complete`, with the
@@ -602,7 +603,7 @@ domains:
             scope: collection
             method: POST
             operationId: saveAppointmentEdit
-            screens: [getAppointmentPeriod, getAppointmentEdit]
+            screens: [getAppointmentPeriod, getAppointmentEdit, getChartModule]
             summary: Save an appointment as the Edit Appointment window does.
             description: >-
               Saves a new appointment, or an existing one (`AptNum`, with `If-Match`), with everything that goes with it, in one call: the
@@ -676,7 +677,7 @@ domains:
           - name: CancelNew
             scope: item
             operationId: cancelNewAppointment
-            screens: [getAppointmentPeriod]
+            screens: [getAppointmentPeriod, getChartModule]
             summary: Take back a new appointment whose window was cancelled.
             description: >-
               Deletes an appointment made with `IsDraft` or by `schedulePlannedAppointment` with `ProcNumsElsewhere`, or left on the pinboard without ever having a date, as `deleteAppointments` does, and
@@ -729,7 +730,7 @@ domains:
             scope: collection
             method: POST
             operationId: deleteAppointments
-            screens: [getAppointmentPeriod]
+            screens: [getAppointmentPeriod, getChartModule]
             summary: Delete appointments, as the place they are deleted from does.
             description: >-
               Each as `deleteAppointment` does, with the entry of its place. The procedures and lab cases are detached, never deleted, and a
@@ -760,6 +761,7 @@ domains:
             scope: collection
             method: POST
             operationId: setPlannedAppointmentsDone
+            screens: [getChartModule]
             summary: Say that a patient's planned appointments are done.
             description: >-
               With `IsDone`, deletes every planned appointment of the patient as `deleteAppointments` does from the `Chart` (it needs `AppointmentDelete` when there
@@ -781,6 +783,7 @@ domains:
             scope: collection
             method: POST
             operationId: reorderPlannedAppointments
+            screens: [getChartModule]
             summary: Put a patient's planned appointments in order.
             description: >-
               `AptNums` names every planned appointment of the patient, first to last; `409` `list_changed` when there are others now.
