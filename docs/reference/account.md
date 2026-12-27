@@ -2565,14 +2565,14 @@ Operation: `listStatements` · since 1.0 · permission: `AccountModule` or `Bill
 
 Records a statement, receipt or walkout statement as the Open PMS program's Account module and Statement window make one, with the fields sent (`Mode_`, `HidePayment`, `SinglePatient`, `Intermingled`, `IsReceipt`, `StatementType`, `ShowTransSinceBalZero`, `IsServiceDateView`, `DateRangeFrom`, `DateRangeTo`, `Note`, `NoteBold`, `EmailSubject`, `EmailBody`, `SuperFamily`, `IsSent`, `DateSent`). `BalTotal` and `InsEst` are the guarantor's stored aging and `IsBalValid` true, as the program sets them; `DateSent` is today when not sent. An invoice is made with `createStatementInvoice` and a limited statement with `createLimitedStatement`, which attach their items. Nothing is drawn or sent here: `createStatementDocument` draws and files the PDF, `sendStatements` sends it; the practice's billing is `createBillingStatements`. Emits `statement.created`.
 
-Operation: `createStatement` · since 1.0 · permission: `AccountModule` or `Billing` · can answer with `getAccountModule` (`Openpms-Screen`)
+Operation: `createStatement` · since 1.0 · permission: `AccountModule` or `Billing` · can answer with `getAccountModule` or `getBillingList` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 | `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
-Request body (`application/json`): [StatementCreate](#statementcreate)
+Request body (`application/json`): [StatementNew](#statementnew)
 
 | Response | Meaning |
 |---|---|
@@ -2584,13 +2584,59 @@ Request body (`application/json`): [StatementCreate](#statementcreate)
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
+### `GET /statements/BillingList`
+
+**Get the billing list, the statements to send or sent.**
+
+What the program's Billing List shows, in one answer: the unsent or the sent statements of some days, each with its patient and what their account owes. Facts, not words: a name that stands in a list of `getReferenceData` is its number here.
+
+**The balances** are the stored aging of the family's guarantor as it is now, not the statement's own. For a statement of a super family (`SuperFamily`) they are the sums over its families whose guarantor has `HasSuperBilling`, without those that owe nothing (`BalTotal` less `InsEst`; `BalTotal` alone while the preference `BalancesDontSubtractIns` is on, and `InsEst` is 0 then). The amount due is `BalTotal` less `InsEst`; the program shows none while `BalancesDontSubtractIns` is on.
+
+**The order** is fixed, so that no row is lost or stands twice between two pages. `BillingType`: by the place of the billing type in its definitions, then last name, first name, middle initial. `Name`: by last name, first name. Then by `StatementNum`. `Count` is the number of rows on all pages; with `Limit` 0 it is all that is answered, for the question whether anything is waiting.
+
+**Clinics:** `ClinicNums` compares the patient's. Left out, all; a user who is limited to clinics gets the statements of theirs, whatever is asked.
+
+A client that keeps the list open puts changed rows in their place and leaves what is selected; while a run of `createBillingStatements` or `sendStatements` goes on, it asks once, at its end (`getStatementRun`).
+
+Nothing here is an opening of a patient's record.
+
+Operation: `getBillingList` · since 1.0 · permission: `Billing`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `IsSent` | query | boolean | True: the statements that were sent, false: those that wait. |
+| `DateFrom` | query | string (date) | Only statements with `DateSent` on or after this day. |
+| `DateTo` | query | string (date) | Only statements with `DateSent` on or before this day. |
+| `ClinicNums` | query | array of integer (int64) | Only patients of these clinics (0 for none). |
+| `Order` | query | one of `BillingType`, `Name` | How the rows are ordered. |
+| `StatementNums` | query | array of integer (int64) | Exactly these statements, sent or not, whatever else is asked but the clinics, as for the rows chosen. One that is gone is left out. |
+| `Parts` | query | array of one of `Options` | `Options`: each row with the notes, days and choices of its statement, for a window that changes many. Left out, without. |
+| `Offset` | query | integer | Number of rows to skip. |
+| `Limit` | query | integer | Maximum number of rows to return; 0 for the count alone. |
+
+| May have changed after | Which |
+|---|---|
+| `statement.*`, `definition.*`, `clinic.*` | any |
+| `patient.updated`, `patient.deleted`, `patient.family_changed`, `patient.balances_updated`, `system.screens_changed` | of a patient in `Covers` |
+| without an event of its own | the caller's permissions or clinics changed |
+| without an event of its own | a preference changed: `BalancesDontSubtractIns`, `BillingIgnoreInPerson`, `EasyNoClinics` |
+
+| Response | Meaning |
+|---|---|
+| `200` | The billing list. (application/json: [BillingList](#billinglist)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+
 ### `POST /statements/Delete`
 
 **Delete statements, with their documents.**
 
-Deletes each statement as the Open PMS program's Billing List, Statement window and Account module do (`Statements.DeleteStatements`): its links go, and the procedures, adjustments and payment plan charges it listed get `StatementNum` 0. Its document, with `Documents` `WhenPermitted` (the default), is deleted (the row and the file) when the user may delete images dated the statement's `DateSent` (`ImageDelete`), and otherwise kept; with `Cancelled`, always deleted, for a statement the client made and the user cancelled (its Statement window or e-mail closed without saving), refused with 422 `not_just_made` for one sent before today; with `Never`, kept. A document that cannot be deleted (its file in use) leaves its statement in place, listed in `NotDeleted` with the reason. A statement already gone is left out, and one waiting in a print batch leaves it (the batch is cancelled when none is left). `From` `BillingList` enters the program's security log line (`Accounting`, "Billing: Unsent statements were deleted."). Emits `statement.deleted`.
+Deletes each statement as the Open PMS program's Billing List, Statement window and Account module do (`Statements.DeleteStatements`): its links go, and the procedures, adjustments and payment plan charges it listed get `StatementNum` 0. Its document, with `Documents` `WhenPermitted` (the default), is deleted (the row and the file) when the user may delete images dated the statement's `DateSent` (`ImageDelete`), and otherwise kept; with `Cancelled`, always deleted, for a statement the client made and the user cancelled (its Statement window or e-mail closed without saving), refused with 422 `not_just_made` for one sent before today; with `Never`, kept. A document that cannot be deleted (its file in use) leaves its statement in place, listed in `NotDeleted` with the reason. A statement already gone is left out, and one waiting in a print batch leaves it (the batch is cancelled when none is left). `From` `BillingList` enters the program's security log line (`Accounting`, "Billing: Unsent statements were deleted."). With `UnsentOnly`, one that was sent meanwhile is left as it is and listed in `NotDeleted`. Emits `statement.deleted`.
 
-Operation: `deleteStatements` · since 1.0 · permission: `AccountModule` or `Billing` · can answer with `getAccountModule` (`Openpms-Screen`)
+Operation: `deleteStatements` · since 1.0 · permission: `AccountModule` or `Billing` · can answer with `getAccountModule` or `getBillingList` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -2713,7 +2759,7 @@ Operation: `getStatement` · since 1.0 · permission: `AccountModule` or `Billin
 
 Only the fields sent change: the mode, the notes, the e-mail subject and body, the date range, the options of `createStatement`, `IsInvoiceCopy`, and `IsSent` with `DateSent` (marked sent or not sent, as the Billing List and the Statement window do). `DocNum` may only be set to 0 (a document is attached by `createStatementDocument`, removed by `deleteStatementDocument`). An invoice's `InsEst` stays its adjustment total. Marking a sent statement not sent keeps its document; the Open PMS program deletes it first with `deleteStatementDocument` when the user may. Emits `statement.updated`.
 
-Operation: `updateStatement` · since 1.0 · permission: `AccountModule` or `Billing` · can answer with `getAccountModule` (`Openpms-Screen`)
+Operation: `updateStatement` · since 1.0 · permission: `AccountModule` or `Billing` · can answer with `getAccountModule` or `getBillingList` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -2721,7 +2767,7 @@ Operation: `updateStatement` · since 1.0 · permission: `AccountModule` or `Bil
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
 | `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
-Request body (`application/json`): [StatementUpdate](#statementupdate)
+Request body (`application/json`): [StatementChange](#statementchange)
 
 | Response | Meaning |
 |---|---|
@@ -2730,6 +2776,7 @@ Request body (`application/json`): [StatementUpdate](#statementupdate)
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
@@ -2740,7 +2787,7 @@ Request body (`application/json`): [StatementUpdate](#statementupdate)
 
 Detaches the procedures, adjustments and payment plan charges it listed, and its links. Refused with 409 while a document is attached; delete the document first, or use `deleteStatements`, which the Open PMS program uses.
 
-Operation: `deleteStatement` · since 1.0 · permission: `AccountModule` or `Billing` · can answer with `getAccountModule` (`Openpms-Screen`)
+Operation: `deleteStatement` · since 1.0 · permission: `AccountModule` or `Billing` · can answer with `getAccountModule` or `getBillingList` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -2810,6 +2857,35 @@ Request body (`application/json`): object
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `GET /statements/{StatementNum}/Edit`
+
+**Get a statement with all its edit window shows.**
+
+What the program's Statement window shows of one statement, in one answer: the statement, its patient, who heads the family and the super family, and its document. `Statement` has the `ETag` of `getStatement`, so a client sends it as `If-Match` with `updateStatement` without reading again; the answer's own `ETag` is the whole window's. The PDF is `getStatementPdf`'s. For many statements, `getBillingList` with `Parts=Options`.
+
+It is no opening of the patient's record.
+
+Operation: `getStatementEdit` · since 1.0 · permission: `AccountModule` or `Billing`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `StatementNum` | path | integer (int64) | **required** ·  |
+
+| May have changed after | Which |
+|---|---|
+| `statement.*` | of this record |
+| `document.*`, `patient.updated`, `patient.deleted`, `patient.family_changed`, `patient.balances_updated`, `system.screens_changed` | of a patient in `Covers` |
+| without an event of its own | the caller's permissions or clinics changed |
+
+| Response | Meaning |
+|---|---|
+| `200` | The statement's window. (application/json: [StatementEditWindow](#statementeditwindow)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
 ## Schemas
@@ -3103,6 +3179,60 @@ The adjustments a call made.
 |---|---|---|
 | `Items` | array of [Adjustment](#adjustment) | **required** · Those made, in the order sent. |
 | `Skipped` | array of object | **required** · The procedures that got none; always empty for `createAdjustments`. |
+
+### BillingList
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [BillingListRow](#billinglistrow) | **required** |
+| `Next` | [NextLink](#nextlink) | **required** |
+| `Count` | integer | **required** · How many rows all pages have. |
+| `Covers` | [Covers](#covers) | **required** |
+| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
+
+### BillingListRow
+
+A row of the billing list.
+
+| Field | Type | Notes |
+|---|---|---|
+| `StatementNum` | integer (int64) | **required** |
+| `ETag` | string | **required** · The `ETag` of `getStatement`, for `If-Match` without reading it again. |
+| `PatNum` | integer (int64) | **required** |
+| `LName` | string | **required** |
+| `FName` | string | **required** |
+| `MiddleI` | string | **required** |
+| `Preferred` | string | **required** |
+| `ClinicNum` | integer (int64), or null | **required** · The patient's. |
+| `BillingType` | integer (int64), or null | **required** · The patient's. |
+| `IsSent` | boolean | **required** |
+| `DateSent` | string (date), or null | **required** |
+| `Mode_` | [StatementMode](enums.md#statementmode) | **required** |
+| `StatementType` | [StmtType](enums.md#stmttype) | **required** |
+| `LimitedCustomFamily` | [EnumLimitedCustomFamily](enums.md#enumlimitedcustomfamily) | **required** |
+| `SuperFamily` | integer (int64), or null | **required** · The head of the super family that the statement is for; null for the statement of one family. |
+| `DateLastStatement` | string (date), or null | **required** · When this patient's last sent statement was sent; without those given in person while the preference `BillingIgnoreInPerson` is on. |
+| `BalTotal` | number, money | **required** |
+| `InsEst` | number, money | **required** |
+| `PayPlanDue` | number, money | **required** |
+| `Options` | [BillingListOptions](#billinglistoptions) | Only with `Parts=Options`. |
+
+### BillingListOptions
+
+What the program's Statement window changes of many statements at once, beside the mode and the day.
+
+| Field | Type | Notes |
+|---|---|---|
+| `HidePayment` | boolean | **required** |
+| `SinglePatient` | boolean | **required** |
+| `Intermingled` | boolean | **required** |
+| `IsReceipt` | boolean | **required** |
+| `ShowTransSinceBalZero` | boolean | **required** |
+| `IsServiceDateView` | boolean | **required** |
+| `DateRangeFrom` | string (date), or null | **required** |
+| `DateRangeTo` | string (date), or null | **required** |
+| `Note` | string | **required** |
+| `NoteBold` | string | **required** |
 
 ### ConversionTransferList
 
@@ -4483,6 +4613,59 @@ A statement, receipt, walkout statement, invoice or limited statement of a famil
 
 Never returned: `ShortGUID`, `StatementShortURL`, `StatementURL`.
 
+### StatementChange
+
+All of: [StatementUpdate](#statementupdate), the fields below.
+
+| Field | Type | Notes |
+|---|---|---|
+| `IsSinceBalZero` | boolean | The server sets `DateRangeFrom` to the day since when the account owes something: the first transaction after its balance was last zero or less, of a super family's statement the earliest of its families; to today when the account owes nothing. Without any transaction the day stays. Not with `DateRangeFrom` (400). |
+
+### StatementDeleteResult
+
+| Field | Type | Notes |
+|---|---|---|
+| `Deleted` | array of integer (int64) | **required** · The statements deleted. |
+| `DocumentsKept` | array of integer (int64) | Documents of deleted statements that were kept (`WhenPermitted` without `ImageDelete`, or `Never`). |
+| `NotDeleted` | array of object | **required** |
+
+### StatementEditWindow
+
+What the window for a statement shows.
+
+| Field | Type | Notes |
+|---|---|---|
+| `Statement` | [Statement](#statement) and object | **required** · The statement, as `getStatement` has it. |
+| `Patient` | object, or null | **required** · The statement's patient, with what the text of an e-mail names; null when they are gone. |
+| `Guarantor` | [StatementEditHead](#statementedithead) or null | **required** · The guarantor of the patient's family; null when they are gone. |
+| `SuperHead` | [StatementEditHead](#statementedithead) or null | **required** · The head of the guarantor's super family; null without one. |
+| `Document` | object, or null | **required** · The statement's filed PDF; null without one, or when its record is gone. |
+| `Covers` | [Covers](#covers) | **required** |
+
+### StatementEditHead
+
+| Field | Type | Notes |
+|---|---|---|
+| `PatNum` | integer (int64) | **required** |
+| `SuperFamily` | integer (int64), or null | **required** |
+| `HasSuperBilling` | boolean | **required** |
+
+### StatementList
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [Statement](#statement) | **required** |
+| `Next` | [NextLink](#nextlink) | **required** |
+| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
+
+### StatementNew
+
+All of: [StatementCreate](#statementcreate), the fields below.
+
+| Field | Type | Notes |
+|---|---|---|
+| `IsSinceBalZero` | boolean | The server sets `DateRangeFrom` to the day since when the account owes something: the first transaction after its balance was last zero or less, of a super family's statement the earliest of its families; to today when the account owes nothing. Without any transaction the day stays. Not with `DateRangeFrom` (400). |
+
 ### StatementCreate
 
 Fields for a new Statement.
@@ -4512,22 +4695,6 @@ Fields for a new Statement.
 | `LimitedCustomFamily` | [EnumLimitedCustomFamily](enums.md#enumlimitedcustomfamily) | Indicates the scope of a custom limited statement. Special behavior in getSuperFamAccount for Family and SuperFamily |
 | `ShowTransSinceBalZero` | boolean | Added in Open Dental 25.2: remembers the "show transactions since the balance was last zero" option for this statement. On a database that comes from 24.3, the fork migration fills existing rows once from the BillingShowTransSinceBalZero preference |
 | `IsServiceDateView` | boolean | Added in Open Dental 26.1: build the statement's main grid in service date view instead of the transaction view |
-
-### StatementDeleteResult
-
-| Field | Type | Notes |
-|---|---|---|
-| `Deleted` | array of integer (int64) | **required** · The statements deleted. |
-| `DocumentsKept` | array of integer (int64) | Documents of deleted statements that were kept (`WhenPermitted` without `ImageDelete`, or `Never`). |
-| `NotDeleted` | array of object | **required** |
-
-### StatementList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [Statement](#statement) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
 
 ### StatementUpdate
 

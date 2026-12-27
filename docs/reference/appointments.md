@@ -264,11 +264,11 @@ What the program's Confirmation List shows, in one answer: the scheduled appoint
 
 **The order** is fixed, so that no row is lost or stands twice between two pages: by time, then by number. With `IsGroupedByFamily`, a family stands together, at the time of its last appointment of the days, whatever the other filters leave out of it; then by guarantor, time and number. `Count` is the number of rows on all pages.
 
-**`Patients`** has each patient of the rows once, and their guarantors. What only matters for one's own appointment (`AgeYears`, `AddrNote`, `Premed`, `MedUrgNote`) is left out for a guarantor without a row.
+**`Patients`** has each patient of the rows once, and their guarantors. What only matters for one's own appointment (`AgeYears`, `AddrNote`, `Premed`, `MedUrgNote`) is left out for a guarantor without a row. An appointment whose patient has a guarantor that is gone from the database is there all the same; the guarantor is missing in `Patients` then.
 
 **Clinics:** `ClinicNum` is the appointment's. Left out, all; a user who is limited to clinics gets those of theirs, whatever is asked.
 
-A client that keeps the list open may well show that something changed, instead of filling it anew under somebody's hands: count for this only events about the patients of `Covers`, as others may add a row but change none.
+A client that keeps the list open shows that something changed, instead of filling it anew under somebody's hands. Its events compare the patients of the rows (`Covers`): who newly belongs in it is there after the next Refresh. Opening it and Refresh always ask the service, never a kept answer alone.
 
 Nothing here is an opening of a patient's record.
 
@@ -291,10 +291,13 @@ Operation: `listConfirmations` · since 1.0 · permission: `AppointmentsModule`
 | May have changed after | Which |
 |---|---|
 | `appointment.*` | of a day asked for |
-| `patient.created`, `patient.updated`, `patient.deleted`, `patient.family_changed` | of a patient in `Covers` |
-| `procedure.*`, `procedurecode.*`, `clinic.*` | any |
+| `appointment.*`, `patient.updated`, `patient.deleted`, `patient.family_changed` | of a patient in `Covers` |
+| `procedure.*` | of a patient in `Covers`, only with `Kind` |
+| `procedurecode.*` | any, only with `Kind` |
+| `clinic.*` | any |
 | without an event of its own | another day has begun |
 | without an event of its own | the caller's permissions or clinics changed |
+| without an event of its own | somebody newly belongs in the list: ask whenever it is opened or refreshed |
 | without an event of its own | a preference changed: `EasyNoClinics` |
 
 | Response | Meaning |
@@ -738,7 +741,7 @@ What the program's Unscheduled List, Planned Appointment Tracker and ASAP List s
 
 **Clinics:** `ClinicNum` is the appointment's. Left out, all; a user who is limited to clinics gets those of theirs, whatever is asked.
 
-A client that keeps the list open may well show that something changed, instead of filling it anew under somebody's hands: count for this only events about the patients of `Covers`, as others may add a row but change none.
+A client that keeps the list open shows that something changed, instead of filling it anew under somebody's hands. Its events compare the patients of the rows (`Covers`): who newly belongs in it is there after the next Refresh. Opening it and Refresh always ask the service, never a kept answer alone.
 
 Nothing here is an opening of a patient's record.
 
@@ -763,9 +766,11 @@ Operation: `listAppointmentWorklist` · since 1.0 · permission: `AppointmentsMo
 
 | May have changed after | Which |
 |---|---|
-| `appointment.*`, `procedure.*`, `procedurecode.*`, `patient.created`, `patient.updated`, `patient.deleted`, `scheduling.release.*`, `definition.*`, `clinic.*` | any |
-| `patrestriction.*` | of a patient in `Covers` |
+| `appointment.*`, `procedure.*`, `patient.updated`, `patient.deleted`, `patrestriction.*` | of a patient in `Covers` |
+| `procedurecode.*` | any, only with `CodeFrom` |
+| `scheduling.release.*`, `definition.*`, `clinic.*` | any |
 | without an event of its own | the caller's permissions or clinics changed |
+| without an event of its own | somebody newly belongs in the list: ask whenever it is opened or refreshed |
 | without an event of its own | a preference changed: `EasyNoClinics` |
 
 | Response | Meaning |
