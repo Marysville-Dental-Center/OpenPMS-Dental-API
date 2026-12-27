@@ -1158,6 +1158,7 @@ components:
         ClinicNum: {type: [integer, 'null'], format: int64}
         ServerDateTime: {$ref: 'common.yaml#/components/schemas/ServerDateTime'}
         Types: {type: [array, 'null'], items: {type: string}, description: 'Only with `system.changes_unknown`: the families of types it may concern, for example `patient.*`. Null or left out: everything.'}
+        Days: {type: [array, 'null'], items: {type: string, format: date}, description: 'With an event of an appointment or a schedule block: the days concerned, the old and the new one. Null or left out: not known, so any day.'}
     SystemPosition:
       type: object
       description: 'The data of `event: position` on `streamEvents`: every event up to `EventNum` that the caller may see was sent before it.'

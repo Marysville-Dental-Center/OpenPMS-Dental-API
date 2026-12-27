@@ -155596,6 +155596,19 @@ components:
         IsInsSubCreated:
           type: boolean
       x-core: true
+    Covers:
+      type: object
+      description: 'Whose data the answer shows or depends on, as the member `Covers` of a GET whose `x-changed-by` compares
+        patients: only the server knows it. An event with one of these numbers as its `PatNum` may have changed the answer.'
+      required:
+      - PatNums
+      properties:
+        PatNums:
+          type: array
+          items:
+            type: integer
+            format: int64
+          description: Each patient once, in the order of their numbers.
     Cpt:
       type: object
       description: A CPT procedure code with its description and the versions it is in. The office imports CPT from its own
@@ -229281,6 +229294,15 @@ components:
             type: string
           description: 'Only with `system.changes_unknown`: the families of types it may concern, for example `patient.*`.
             Null or left out: everything.'
+        Days:
+          type:
+          - array
+          - 'null'
+          items:
+            type: string
+            format: date
+          description: 'With an event of an appointment or a schedule block: the days concerned, the old and the new one.
+            Null or left out: not known, so any day.'
     SystemEventType:
       type: object
       required:
@@ -241587,6 +241609,15 @@ components:
       description: The `ETag` of the object as last read. The write is refused with 412 if it has changed since.
       schema:
         type: string
+    IfNoneMatch:
+      name: If-None-Match
+      in: header
+      description: 'The version of an answer that the client holds: the `ETag` of an earlier answer to the same request, or
+        several, separated by commas. If it is still the current one, the answer is 304 without a body. Every GET that answers
+        JSON takes it, though the operations do not list it one by one. A server that does not know it, or an answer without
+        an `ETag`, is answered in full.'
+      schema:
+        type: string
     JobNum:
       name: JobNum
       in: path
@@ -241791,7 +241822,11 @@ components:
         type: integer
         minimum: 0
     ETag:
-      description: The object's version. Send it back in `If-Match` to update or delete it.
+      description: 'The version, a text without a meaning. On a single object''s answer: send it back in `If-Match` to update
+        or delete the object. On every GET''s answer: send it back in `If-None-Match` to be answered 304 when nothing changed.
+        It covers the whole answer with the names shown in it, but not `ServerDateTime`. It is the same whether the answer
+        came compressed or not. A save''s `ETag`, and a member `ETag` in a body, are for `If-Match`: with `If-None-Match`
+        they may get the full answer.'
       schema:
         type: string
     IdempotentReplayed:
@@ -241808,6 +241843,14 @@ components:
       schema:
         type: integer
         minimum: 0
+    ServerTiming:
+      description: 'Where the server''s time went, in milliseconds, as HTTP describes it: `caller` (who asks and what they
+        may), `wait` (for a connection to the database), `db` (in the database, `desc` the number of statements), `screen`
+        (the screen a save answers with) and `total`. For example `caller;dur=0.1, wait;dur=0.0, db;dur=8.4;desc="9", total;dur=12.3`.
+        Statements that ran side by side are added up, so `db` can be above `total`. For measuring only: a part may be missing,
+        others may come. Not listed at the operations; those under `/auth` never have it.'
+      schema:
+        type: string
     SignalNums:
       description: The refresh signals (`signalods`) the operation wrote, separated by commas, for a client that reads the
         signals and ignores its own. Left out when it wrote none.
@@ -241849,6 +241892,10 @@ components:
         application/problem+json:
           schema:
             $ref: '#/components/schemas/Problem'
+    NotModified:
+      description: 'The version named in `If-None-Match` is still the current one. No body; `ETag` and `Openpms-As-Of` as
+        on a full answer: what the client holds is right as of that event. An opening of a patient''s record is written in
+        the audit trail all the same.'
     PreconditionFailed:
       description: The object changed since it was read (`If-Match` does not match its `ETag`).
       content:
