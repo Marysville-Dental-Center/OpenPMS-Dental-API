@@ -302,7 +302,7 @@ domains:
           OrderingProvFName: The ordering provider's first initial (ORC.12.3 and OBR.16.3).
           SpecimenIDAlt: An alternate accession or specimen ID, such as a control number (OBR.18).
           DateTimeReported: When the lab released the results (OBR.22).
-          ResultStatus: The order's result status (OBR.25), such as final, preliminary, corrected or cancelled.
+          ResultStatus: The order's result status (OBR.25), such as final, preliminary, corrected or cancelled. Left out when the laboratory sent none.
           FileName: The archived HL7 message the order came in, in the practice's file store; several orders can share one file.
           OriginalPIDSegment: The patient segment of the HL7 message, kept to match the patient later.
         permissions: {read: [ChartModule]}
@@ -486,6 +486,7 @@ domains:
           ObsUnits: The units of the value (OBX.6.1).
           ReferenceRange: The reference range (OBX.7), when there is one.
           AbnormalFlag: The abnormal flag (OBX.8); none means normal.
+          ResultStatus: The observation's result status (OBX.11), such as final, preliminary, corrected or cancelled. Left out when the laboratory sent none.
           FacilityID: The ID of the lab facility that performed the test (OBX.15); the facility itself is in `medlabfacattaches`.
           DocNum: A result document (a PDF embedded in the message) saved as a patient document; null for none.
         permissions: {read: [ChartModule]}
