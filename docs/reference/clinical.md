@@ -41,7 +41,7 @@ Operation: `createAllergy` · since 1.0 · permission: `PatAllergyListEdit`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): [AllergyCreate](#allergycreate)
 
@@ -65,7 +65,7 @@ Operation: `reconcilePatientAllergies` · since 1.0 · permission: `PatAllergyLi
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -156,7 +156,7 @@ Operation: `convertPatientAllergy` · since 1.0 · permission: `PatAllergyListEd
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `AllergyNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
 
 Request body (`application/json`): object
@@ -206,7 +206,7 @@ Operation: `createAllergyDef` · since 1.0 · permission: `AllergyDefEdit`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): [AllergyDefCreate](#allergydefcreate)
 
@@ -230,7 +230,7 @@ Operation: `mergeAllergyDefs` · since 1.0 · permission: `AllergyMerge`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -346,7 +346,7 @@ Operation: `createDiseaseDef` · since 1.0 · permission: `ProblemDefEdit`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): [DiseaseDefNew](#diseasedefnew)
 
@@ -371,7 +371,7 @@ Operation: `replaceDiseaseDefs` · since 1.0 · permission: `ProblemDefEdit`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): [DiseaseDefWholeListUpdate](#diseasedefwholelistupdate)
 
@@ -411,7 +411,7 @@ Operation: `fillDiseaseDefSnomedCodes` · since 1.0 · permission: `ProblemDefEd
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 | Response | Meaning |
 |---|---|
@@ -434,7 +434,7 @@ Operation: `mergeDiseaseDefs` · since 1.0 · permission: `ProblemDefEdit`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -549,7 +549,7 @@ Operation: `createDisease` · since 1.0 · permission: `PatProblemListEdit`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): [DiseaseCreate](#diseasecreate)
 
@@ -573,7 +573,7 @@ Operation: `reconcilePatientProblems` · since 1.0 · permission: `PatProblemLis
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -666,7 +666,7 @@ Operation: `convertPatientProblem` · since 1.0 · permission: `PatProblemListEd
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `DiseaseNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
 
 Request body (`application/json`): object
@@ -721,7 +721,7 @@ Operation: `createLabCase` · since 1.0 · permission: `AppointmentsModule` or `
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): [LabCaseCreate](#labcasecreate)
 
@@ -745,7 +745,7 @@ Operation: `attachLabCases` · since 1.0 · permission: `AppointmentsModule` or 
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -770,7 +770,7 @@ Operation: `saveLabCase` · since 1.0 · permission: `AppointmentsModule` or `Ch
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 | `If-Match` | header | string | The `ETag` of the record with its rows as last read; required unless `LabCaseNum` is 0 or left out. The save is refused with 412 if it has changed since. |
 
 Request body (`application/json`): [LabCaseSave](#labcasesave)
@@ -904,7 +904,7 @@ Operation: `createLaboratory` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): [LaboratoryCreate](#laboratorycreate)
 
@@ -928,7 +928,7 @@ Operation: `saveLaboratory` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 | `If-Match` | header | string | The `ETag` of the record with its rows as last read; required unless `LaboratoryNum` is 0 or left out. The save is refused with 412 if it has changed since. |
 
 Request body (`application/json`): [LaboratorySave](#laboratorysave)
@@ -973,7 +973,7 @@ Operation: `updateLaboratory` · since 1.0 · permission: `Setup`
 |---|---|---|---|
 | `LaboratoryNum` | path | integer (int64) | **required** ·  |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): [LaboratoryUpdate](#laboratoryupdate)
 
@@ -1059,7 +1059,7 @@ Operation: `createLabTurnaround` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): [LabTurnaroundCreate](#labturnaroundcreate)
 
@@ -1194,7 +1194,7 @@ Operation: `createMedicationPat` · since 1.0 · permission: `PatMedicationListE
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): [MedicationPatCreate](#medicationpatcreate)
 
@@ -1218,7 +1218,7 @@ Operation: `reconcilePatientMedications` · since 1.0 · permission: `PatMedicat
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -1332,7 +1332,7 @@ Operation: `createMedication` · since 1.0 · permission: `MedicationDefEdit`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): [MedicationCreate](#medicationcreate)
 
@@ -1356,7 +1356,7 @@ Operation: `findOrCreateMedication` · since 1.0 · permission: `ChartModule`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -1381,7 +1381,7 @@ Operation: `importMedications` · since 1.0 · permission: `MedicationDefEdit`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -1406,7 +1406,7 @@ Operation: `mergeMedications` · since 1.0 · permission: `MedicationMerge`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -1518,7 +1518,7 @@ Operation: `createPharmacy` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): [PharmacyCreate](#pharmacycreate)
 
@@ -1542,7 +1542,7 @@ Operation: `savePharmacy` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 | `If-Match` | header | string | The `ETag` of the record with its rows as last read; required unless `PharmacyNum` is 0 or left out. The save is refused with 412 if it has changed since. |
 
 Request body (`application/json`): [PharmacySave](#pharmacysave)
@@ -1587,7 +1587,7 @@ Operation: `updatePharmacy` · since 1.0 · permission: any signed-in user
 |---|---|---|---|
 | `PharmacyNum` | path | integer (int64) | **required** ·  |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): [PharmacyUpdate](#pharmacyupdate)
 
@@ -1685,7 +1685,7 @@ Operation: `createRxPat` · since 1.0 · permission: `RxCreate`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): [RxPatNew](#rxpatnew)
 
@@ -1709,7 +1709,7 @@ Operation: `setErxGuids` · since 1.0 · permission: `ChartModule`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -1734,7 +1734,7 @@ Operation: `recordErxOpened` · since 1.0 · permission: `RxCreate`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -1759,7 +1759,7 @@ Operation: `setOidExternal` · since 1.0 · permission: `ChartModule`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -1784,7 +1784,7 @@ Operation: `syncErxPrescriptions` · since 1.0 · permission: `ChartModule`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -1809,7 +1809,7 @@ Operation: `recordPdmpAccess` · since 1.0 · permission: `ChartModule`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -1834,7 +1834,7 @@ Operation: `printRxPats` · since 1.0 · permission: `ChartModule`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -1948,7 +1948,7 @@ Operation: `createVitalsign` · since 1.0 · permission: `ChartModule`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): [VitalsignCreate](#vitalsigncreate)
 
@@ -1972,7 +1972,7 @@ Operation: `saveVitalsign` · since 1.0 · permission: `ChartModule`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 | `If-Match` | header | string | The `ETag` the record was read with; required unless the request makes a new one. Refused with 412 if it has changed since. |
 
 Request body (`application/json`): object

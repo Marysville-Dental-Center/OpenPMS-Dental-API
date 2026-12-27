@@ -56,7 +56,7 @@ Operation: `requestClearinghouseEligibility` · since 1.0 · permission: `Insura
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 | `Prefer` | header | string | RFC 7240. `respond-async` asks for `202` at once; `wait=<seconds>` (at most 120) sets how long to wait for the payer before answering `202`. |
 
 Request body (`application/edi-x12`): [ClearinghouseX12](#clearinghousex12)
@@ -165,7 +165,7 @@ Operation: `requestClearinghouseClaimStatus` · since 1.0 · permission: `ClaimV
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 | `Prefer` | header | string | RFC 7240. `respond-async` asks for `202` at once; `wait=<seconds>` (at most 120) sets how long to wait for the payer before answering `202`. |
 
 Request body (`application/edi-x12`): [ClearinghouseX12](#clearinghousex12)

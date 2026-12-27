@@ -3263,7 +3263,9 @@ components:
         BodyHtml: {type: [string, 'null']}
         AttachDocNums:
           type: array
-          description: Documents from the patient's chart to attach.
+          description: >-
+            Documents from the patient's chart to attach. One whose picture cannot be made from its file is `422`
+            `attachment_unreadable`, and nothing is sent.
           items: {type: integer, format: int64}
     CommEmailList:
       type: object

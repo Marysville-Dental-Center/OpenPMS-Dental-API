@@ -19730,12 +19730,15 @@ paths:
         it stays original and `DateResent` and `DateSent` become today. The claim is sent as `sendClaims` sends it, with the
         same refusals (`422` `claims_invalid`, `409` `attachments_incomplete`; `409` `already_sent` only while the claim is
         being entered at its payer or an earlier send of it is being finished) and the same question `may_be_with_payer` (decision
-        2026-12-24). `503` `acknowledgement_unavailable` means here too that the claim went. `CorrectionType` and the dates
-        are saved once the claim went: a refused Resend changes nothing (decision 2026-12-23). Then, as Edit Claim''s save
-        after the send (`SaveCleanup`, `ReceiveAsNoPaymentIfNeeded`; decision 2026-12-17, S14): when the claim was not `S`
-        before and is `S` now, it is received as no payment as `sendClaims` states it, and the next insurance''s question
-        follows as there (`next_insurance_claims` or `primary_claims`, `409` `question` asked before anything is written,
-        answered in `Answers`). Edit Claim''s next-insurance prompt after a payment typed in the window is `receiveClaimPayment`''s,
+        2026-12-24). **A claim that went today already** (decision 2026-12-27): when this Resend would leave it as it is (`S`,
+        the same `CorrectionType`, today''s dates), so that its `ETag` is still the one from before the last send, `409` `question`
+        with code `sent_today`, whose text says when it went. `Yes` sends it again; `No` is `409` `sent_today`, and nothing
+        is sent. Show the choices'' labels. `503` `acknowledgement_unavailable` means here too that the claim went. `CorrectionType`
+        and the dates are saved once the claim went: a refused Resend changes nothing (decision 2026-12-23). Then, as Edit
+        Claim''s save after the send (`SaveCleanup`, `ReceiveAsNoPaymentIfNeeded`; decision 2026-12-17, S14): when the claim
+        was not `S` before and is `S` now, it is received as no payment as `sendClaims` states it, and the next insurance''s
+        question follows as there (`next_insurance_claims` or `primary_claims`, `409` `question` asked before anything is
+        written, answered in `Answers`). Edit Claim''s next-insurance prompt after a payment typed in the window is `receiveClaimPayment`''s,
         not this one''s. Emits `claim.sent`. Feature `ClaimsArea` on `/claims`. **A claim waiting for its seat** (feature
         `ClaimSeatDate`, `SeatHold` `State` `Waiting`) is refused with `409` `claim_seat_held`, naming the claims, whatever
         its status: it goes by itself once released (`releaseClaimSeatHold`). Feature `ClaimsLegacySending`: `409` `claims_sent_by_program`
@@ -39678,8 +39681,10 @@ paths:
         \ message is entered in the security log\n(`EmailSend`, \"Email Sent\", for `PatNum`). An address that is not set\
         \ up (`CredentialState` `None` or\n`NeedsSignIn`, or a Google or Microsoft address whose OAuth client is not set up)\
         \ is 409\n`address_not_ready` and records nothing. The response is the recorded message (`SentOrReceived`\n`SendFailed`\
-        \ when the mail service refused it: HTTP 200, the failure is the message's). Emits\n`emailmessage.sent` for a sent\
-        \ message and `emailmessage.created` or `emailmessage.updated` for the\nrecord.\n"
+        \ when the mail service refused it: HTTP 200, the failure is the message's). While the server hands a message over\
+        \ it is\nstored as `SendFailed` with a `FailReason` that says that it may have gone, and it stays so when the end\n\
+        was never written (decision 2026-12-27). Emits\n`emailmessage.sent` for a sent message and `emailmessage.created`\
+        \ or `emailmessage.updated` for the\nrecord.\n"
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
       requestBody:
@@ -42141,8 +42146,10 @@ paths:
         *Read whole before anything is written:* what cannot be read is `422` `report_unreadable`, nothing written, and the
         program keeps the file for the next time. *Once:* the same X12 text of the same clearinghouse is not imported again:
         `AlreadyImported`, with the rows it made the first time. A text that is not X12 is always filed. An ERA imported and
-        not posted stays imported; the work list shows it as any ERA that waits for staff. A 997, 999 or TA1 is matched to
-        the claims of its batch, and a partly accepted one to the claims of its sets. What answers a claim of a send still
+        not posted stays imported; the work list shows it as any ERA that waits for staff. `503` `era_posting_busy`: another
+        ERA was being posted for a minute. The report is imported then, and the first of its ERAs may be posted; the others
+        wait for staff in the work list. Don''t send it again: nothing more would be posted. A 997, 999 or TA1 is matched
+        to the claims of its batch, and a partly accepted one to the claims of its sets. What answers a claim of a send still
         open or unknown settles the send as `Sent` (`SettledSendNums`). The rows carry the signed-in user. The text has the
         limit of `finishLegacyClaimSend` (`422` `message_too_large`). Emits `etrans.created`, and what the posting emits.'
       x-billing-write: true
@@ -124700,7 +124707,8 @@ components:
       type: object
       description: 'One attachment to record: a file in the email attachments folder (`ActualFileName`, relative to it, as
         `uploadEmailAttach` or `allocateEmailAttach` gave it or a draft or template holds it), or a chart document (`DocNum`),
-        which the server copies into the folder. Exactly one of the two (422 otherwise).'
+        which the server copies into the folder. Exactly one of the two (422 otherwise). A document whose picture cannot be
+        made from its file is 422 `attachment_unreadable`: the message is neither saved nor sent.'
       required:
       - DisplayedFileName
       properties:
@@ -138381,7 +138389,8 @@ components:
         ResultStatus: &id2109
           allOf:
           - *id2082
-          description: The order's result status (OBR.25), such as final, preliminary, corrected or cancelled.
+          description: The order's result status (OBR.25), such as final, preliminary, corrected or cancelled. Left out when
+            the laboratory sent none.
         ParentObsID: &id2110
           type: string
           maxLength: 255
@@ -138686,7 +138695,8 @@ components:
         ResultStatus: &id2141
           allOf:
           - *id2129
-          description: OBX.11 - Observation Result Status
+          description: The observation's result status (OBX.11), such as final, preliminary, corrected or cancelled. Left
+            out when the laboratory sent none.
         DateTimeObs: &id2142
           type:
           - string

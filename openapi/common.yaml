@@ -182,7 +182,12 @@ components:
             A stable, machine-readable code clients branch on, such as `not_found`, `validation_failed`,
             `precondition_failed`, `slot_taken`, `consent_required`, `plan_changed`, `idempotency_mismatch`, `save_in_doubt`, `in_use`.
             Also what is refused before an operation runs has one: `405` `method_not_allowed`, `413` `too_large`, and `400`
-            `malformed_request` for a path or a body that cannot be read.
+            `malformed_request` for a path or a body that cannot be read. `503` `audit_unavailable`: this is shown only once
+            the server has noted who asked for it, and it cannot note that just now; nothing was shown, and the same request
+            may be sent again. `503` `settings_unavailable`: the practice's settings that the request depends on cannot be
+            read just now. What only reads may be sent again after a minute. What saves may have saved part of it: send it
+            again only with the same `Idempotency-Key` (`409` `save_in_doubt` then says so), and without one look at the
+            record first.
         errors:
           type: array
           description: Field-level validation errors.

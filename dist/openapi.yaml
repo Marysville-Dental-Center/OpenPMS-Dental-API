@@ -2124,7 +2124,11 @@ paths:
         Patient billing type changed from '<old>' to '<new>' due\nto the account being sent to Transworld from the A/R Manager.\"\
         , for a reinstatement \"... due to a status\nupdate message being sent to Transworld from the A/R manager.\"). With\
         \ no collection billing type (no billing\ntype definition whose `ItemValue` is `C`): `422` `collection_billing_type_missing`,\
-        \ and nothing is sent\n(decision 2026-12-12). Emits `patient.updated`.\n"
+        \ and nothing is sent\n(decision 2026-12-12). Emits `patient.updated`.\n\n**An account that was sent before is asked\
+        \ about first** (decision 2026-12-27): when the latest status message of some of\nthe accounts is a placement or a\
+        \ reinstatement of today, or of a file of which it is not known whether it arrived, `409`\n`confirm_required` with\
+        \ `Reason` `sent_before`, before anything is sent. `Accounts` lists them. The same request with\n`sent_before` in\
+        \ `Confirm` sends them all.\n"
       tags:
       - Transworld
       x-since: '1.0'
@@ -20121,12 +20125,15 @@ paths:
         it stays original and `DateResent` and `DateSent` become today. The claim is sent as `sendClaims` sends it, with the
         same refusals (`422` `claims_invalid`, `409` `attachments_incomplete`; `409` `already_sent` only while the claim is
         being entered at its payer or an earlier send of it is being finished) and the same question `may_be_with_payer` (decision
-        2026-12-24). `503` `acknowledgement_unavailable` means here too that the claim went. `CorrectionType` and the dates
-        are saved once the claim went: a refused Resend changes nothing (decision 2026-12-23). Then, as Edit Claim''s save
-        after the send (`SaveCleanup`, `ReceiveAsNoPaymentIfNeeded`; decision 2026-12-17, S14): when the claim was not `S`
-        before and is `S` now, it is received as no payment as `sendClaims` states it, and the next insurance''s question
-        follows as there (`next_insurance_claims` or `primary_claims`, `409` `question` asked before anything is written,
-        answered in `Answers`). Edit Claim''s next-insurance prompt after a payment typed in the window is `receiveClaimPayment`''s,
+        2026-12-24). **A claim that went today already** (decision 2026-12-27): when this Resend would leave it as it is (`S`,
+        the same `CorrectionType`, today''s dates), so that its `ETag` is still the one from before the last send, `409` `question`
+        with code `sent_today`, whose text says when it went. `Yes` sends it again; `No` is `409` `sent_today`, and nothing
+        is sent. Show the choices'' labels. `503` `acknowledgement_unavailable` means here too that the claim went. `CorrectionType`
+        and the dates are saved once the claim went: a refused Resend changes nothing (decision 2026-12-23). Then, as Edit
+        Claim''s save after the send (`SaveCleanup`, `ReceiveAsNoPaymentIfNeeded`; decision 2026-12-17, S14): when the claim
+        was not `S` before and is `S` now, it is received as no payment as `sendClaims` states it, and the next insurance''s
+        question follows as there (`next_insurance_claims` or `primary_claims`, `409` `question` asked before anything is
+        written, answered in `Answers`). Edit Claim''s next-insurance prompt after a payment typed in the window is `receiveClaimPayment`''s,
         not this one''s. Emits `claim.sent`. Feature `ClaimsArea` on `/claims`. **A claim waiting for its seat** (feature
         `ClaimSeatDate`, `SeatHold` `State` `Waiting`) is refused with `409` `claim_seat_held`, naming the claims, whatever
         its status: it goes by itself once released (`releaseClaimSeatHold`). Feature `ClaimsLegacySending`: `409` `claims_sent_by_program`
@@ -40182,8 +40189,10 @@ paths:
         \ message is entered in the security log\n(`EmailSend`, \"Email Sent\", for `PatNum`). An address that is not set\
         \ up (`CredentialState` `None` or\n`NeedsSignIn`, or a Google or Microsoft address whose OAuth client is not set up)\
         \ is 409\n`address_not_ready` and records nothing. The response is the recorded message (`SentOrReceived`\n`SendFailed`\
-        \ when the mail service refused it: HTTP 200, the failure is the message's). Emits\n`emailmessage.sent` for a sent\
-        \ message and `emailmessage.created` or `emailmessage.updated` for the\nrecord.\n"
+        \ when the mail service refused it: HTTP 200, the failure is the message's). While the server hands a message over\
+        \ it is\nstored as `SendFailed` with a `FailReason` that says that it may have gone, and it stays so when the end\n\
+        was never written (decision 2026-12-27). Emits\n`emailmessage.sent` for a sent message and `emailmessage.created`\
+        \ or `emailmessage.updated` for the\nrecord.\n"
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
@@ -42660,8 +42669,10 @@ paths:
         *Read whole before anything is written:* what cannot be read is `422` `report_unreadable`, nothing written, and the
         program keeps the file for the next time. *Once:* the same X12 text of the same clearinghouse is not imported again:
         `AlreadyImported`, with the rows it made the first time. A text that is not X12 is always filed. An ERA imported and
-        not posted stays imported; the work list shows it as any ERA that waits for staff. A 997, 999 or TA1 is matched to
-        the claims of its batch, and a partly accepted one to the claims of its sets. What answers a claim of a send still
+        not posted stays imported; the work list shows it as any ERA that waits for staff. `503` `era_posting_busy`: another
+        ERA was being posted for a minute. The report is imported then, and the first of its ERAs may be posted; the others
+        wait for staff in the work list. Don''t send it again: nothing more would be posted. A 997, 999 or TA1 is matched
+        to the claims of its batch, and a partly accepted one to the claims of its sets. What answers a claim of a send still
         open or unknown settles the send as `Sent` (`SettledSendNums`). The rows carry the signed-in user. The text has the
         limit of `finishLegacyClaimSend` (`422` `message_too_large`). Emits `etrans.created`, and what the posting emits.'
       x-billing-write: true
@@ -145473,7 +145484,8 @@ components:
           - 'null'
         AttachDocNums:
           type: array
-          description: Documents from the patient's chart to attach.
+          description: Documents from the patient's chart to attach. One whose picture cannot be made from its file is `422`
+            `attachment_unreadable`, and nothing is sent.
           items:
             type: integer
             format: int64
@@ -162202,7 +162214,8 @@ components:
       type: object
       description: 'One attachment to record: a file in the email attachments folder (`ActualFileName`, relative to it, as
         `uploadEmailAttach` or `allocateEmailAttach` gave it or a draft or template holds it), or a chart document (`DocNum`),
-        which the server copies into the folder. Exactly one of the two (422 otherwise).'
+        which the server copies into the folder. Exactly one of the two (422 otherwise). A document whose picture cannot be
+        made from its file is 422 `attachment_unreadable`: the message is neither saved nor sent.'
       required:
       - DisplayedFileName
       properties:
@@ -182277,7 +182290,8 @@ components:
         ResultStatus:
           allOf:
           - $ref: '#/components/schemas/ResultStatus'
-          description: The order's result status (OBR.25), such as final, preliminary, corrected or cancelled.
+          description: The order's result status (OBR.25), such as final, preliminary, corrected or cancelled. Left out when
+            the laboratory sent none.
         ParentObsID:
           type: string
           maxLength: 255
@@ -182435,7 +182449,8 @@ components:
         ResultStatus:
           allOf:
           - $ref: '#/components/schemas/ResultStatus'
-          description: The order's result status (OBR.25), such as final, preliminary, corrected or cancelled.
+          description: The order's result status (OBR.25), such as final, preliminary, corrected or cancelled. Left out when
+            the laboratory sent none.
         ParentObsID:
           type: string
           maxLength: 255
@@ -182792,7 +182807,8 @@ components:
         ResultStatus:
           allOf:
           - $ref: '#/components/schemas/ResultStatus'
-          description: OBX.11 - Observation Result Status
+          description: The observation's result status (OBX.11), such as final, preliminary, corrected or cancelled. Left
+            out when the laboratory sent none.
         DateTimeObs:
           type:
           - string
@@ -182879,7 +182895,8 @@ components:
         ResultStatus:
           allOf:
           - $ref: '#/components/schemas/ResultStatus'
-          description: OBX.11 - Observation Result Status
+          description: The observation's result status (OBX.11), such as final, preliminary, corrected or cancelled. Left
+            out when the laboratory sent none.
         DateTimeObs:
           type:
           - string
@@ -182981,7 +182998,8 @@ components:
         ResultStatus:
           allOf:
           - $ref: '#/components/schemas/ResultStatus'
-          description: OBX.11 - Observation Result Status
+          description: The observation's result status (OBX.11), such as final, preliminary, corrected or cancelled. Left
+            out when the laboratory sent none.
         DateTimeObs:
           type:
           - string
@@ -183245,7 +183263,8 @@ components:
         ResultStatus:
           allOf:
           - $ref: '#/components/schemas/ResultStatus'
-          description: The order's result status (OBR.25), such as final, preliminary, corrected or cancelled.
+          description: The order's result status (OBR.25), such as final, preliminary, corrected or cancelled. Left out when
+            the laboratory sent none.
         ParentObsID:
           type: string
           maxLength: 255
@@ -200444,9 +200463,13 @@ components:
         code:
           type: string
           description: 'A stable, machine-readable code clients branch on, such as `not_found`, `validation_failed`, `precondition_failed`,
-            `slot_taken`, `consent_required`, `plan_changed`, `idempotency_mismatch`, `in_use`. Also what is refused before
-            an operation runs has one: `405` `method_not_allowed`, `413` `too_large`, and `400` `malformed_request` for a
-            path or a body that cannot be read.'
+            `slot_taken`, `consent_required`, `plan_changed`, `idempotency_mismatch`, `save_in_doubt`, `in_use`. Also what
+            is refused before an operation runs has one: `405` `method_not_allowed`, `413` `too_large`, and `400` `malformed_request`
+            for a path or a body that cannot be read. `503` `audit_unavailable`: this is shown only once the server has noted
+            who asked for it, and it cannot note that just now; nothing was shown, and the same request may be sent again.
+            `503` `settings_unavailable`: the practice''s settings that the request depends on cannot be read just now. What
+            only reads may be sent again after a minute. What saves may have saved part of it: send it again only with the
+            same `Idempotency-Key` (`409` `save_in_doubt` then says so), and without one look at the record first.'
         errors:
           type: array
           description: Field-level validation errors.
@@ -200480,6 +200503,28 @@ components:
           description: 'For `409` with `code` `confirm_required`: which question `detail` asks, for example `definition_in_use`.
             The client asks the user and, on yes, sends the same request again with it in `Confirm`. Nothing was written.
             An operation that asks this way names its reasons at `Confirm`. Added 2026-12-22 within `v1`.'
+        Accounts:
+          type: array
+          description: 'For `409` with `code` `confirm_required` and `Reason` `sent_before` (`sendTransworldPlacements`):
+            the accounts that were sent before. Added 2026-12-27 within `v1`.'
+          items:
+            type: object
+            required:
+            - PatNum
+            - SentAt
+            - IsUnsettled
+            properties:
+              PatNum:
+                type: integer
+                format: int64
+                description: The guarantor.
+              SentAt:
+                type: string
+                format: date-time
+                description: When the account was sent.
+              IsUnsettled:
+                type: boolean
+                description: Whether it is not known yet that the file arrived.
         Permissions:
           type: array
           description: 'For a `403` that a permission would have opened (`code` `not_granted`, `date_limit`, `fee_not_granted`,
@@ -223771,6 +223816,14 @@ components:
           - ProfitRecovery
           - ProfessionalCollections
           description: The program's `TsiServiceType`.
+        Confirm:
+          type: array
+          items:
+            type: string
+            enum:
+            - sent_before
+          description: 'The questions answered yes: the `Reason` of each `confirm_required` refusal. Added 2026-12-27 within
+            `v1`.'
     SystemTransworldSendOutcome:
       type: object
       required:
@@ -235180,8 +235233,12 @@ components:
     IdempotencyKey:
       name: Idempotency-Key
       in: header
-      description: A unique key for this request, at most 80 characters. A retry with the same key and the same request replays
+      description: 'A unique key for this request, at most 80 characters. A retry with the same key and the same request replays
         the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller.
+        `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done,
+        or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It
+        can also be the first answer, when an error came after something was saved or sent. Show it and let the user look;
+        never repeat the request by yourself under a new key.'
       schema:
         type: string
         maxLength: 80
