@@ -250,7 +250,7 @@ Operation: `deleteAutoNote` · since 1.0 · permission: `AutoNoteQuickNoteEdit`
 
 **List commlog entries.**
 
-Operation: `listCommlogs` · since 1.0 · permission: `FamilyModule` or `ChartModule` or `AccountModule` or `AppointmentsModule`
+Operation: `listCommlogs` · since 1.0 · permission: `FamilyModule` or `ChartModule` or `AccountModule` or `AppointmentsModule` or `TPModule`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -356,7 +356,7 @@ Request body (`application/json`): object
 
 **Get one commlog entry.**
 
-Operation: `getCommlog` · since 1.0 · permission: `FamilyModule` or `ChartModule` or `AccountModule` or `AppointmentsModule`
+Operation: `getCommlog` · since 1.0 · permission: `FamilyModule` or `ChartModule` or `AccountModule` or `AppointmentsModule` or `TPModule`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|

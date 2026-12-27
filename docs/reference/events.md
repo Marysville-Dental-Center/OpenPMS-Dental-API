@@ -140,9 +140,9 @@ Every event type the server emits, on `GET /events` and to webhook subscriptions
 | `labturnaround.created` | `/labturnarounds` | A lab turnaround time was created. | any signed-in user |
 | `labturnaround.updated` | `/labturnarounds` | A lab turnaround time was updated. | any signed-in user |
 | `labturnaround.deleted` | `/labturnarounds` | A lab turnaround time was deleted. | any signed-in user |
-| `commlog.created` | `/commlogs` | A commlog entry was created. | `FamilyModule`, `ChartModule`, `AccountModule`, `AppointmentsModule` |
-| `commlog.updated` | `/commlogs` | A commlog entry was updated. | `FamilyModule`, `ChartModule`, `AccountModule`, `AppointmentsModule` |
-| `commlog.deleted` | `/commlogs` | A commlog entry was deleted. | `FamilyModule`, `ChartModule`, `AccountModule`, `AppointmentsModule` |
+| `commlog.created` | `/commlogs` | A commlog entry was created. | `FamilyModule`, `ChartModule`, `AccountModule`, `AppointmentsModule`, `TPModule` |
+| `commlog.updated` | `/commlogs` | A commlog entry was updated. | `FamilyModule`, `ChartModule`, `AccountModule`, `AppointmentsModule`, `TPModule` |
+| `commlog.deleted` | `/commlogs` | A commlog entry was deleted. | `FamilyModule`, `ChartModule`, `AccountModule`, `AppointmentsModule`, `TPModule` |
 | `popup.created` | `/popups` | A popup was created. | `FamilyModule`, `AppointmentsModule`, `ChartModule`, `AccountModule` |
 | `popup.updated` | `/popups` | A popup was updated. | `FamilyModule`, `AppointmentsModule`, `ChartModule`, `AccountModule` |
 | `task.created` | `/tasks` | A task was created. | any signed-in user |

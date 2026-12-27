@@ -51,7 +51,7 @@ domains:
                 is accepted). It needs `CommlogCreate` only.
               schema: {type: string, enum: [Deleted, AutosaveDiscarded], default: Deleted}
         permissions:
-          read: [FamilyModule, ChartModule, AccountModule, AppointmentsModule]
+          read: [FamilyModule, ChartModule, AccountModule, AppointmentsModule, TPModule]
           create: [CommlogCreate]
           update: []
           delete: []
