@@ -229,12 +229,14 @@ data: {"EventNum":81234,"Type":"appointment.updated","Resource":"/appointments/4
   compare: `PatNum` with the numbers in the answer's `Covers`, `Day` with the days you asked for, `ClinicNum` with the clinic you asked for, `All` with nothing.
   A type can stand there twice with something else to compare: one that fits is enough. **An event without the member to compare concerns you.** `Also` names what changes the answer without an event for each case: `Date` (another day has begun),
   `Clock` (it changes with time by itself), `Rights` (the caller's permissions or clinics) and `Preferences` (those it lists).
+- **Some of these events need a permission that whoever reads the screen may lack** (an adjustment, on the schedule). Such an event comes to them as
+  `system.screens_changed`, with the patient's number or without one, and says nothing else. It stands in the screen's `x-changed-by` and is compared like any other.
 - **After each answer, judge again every event whose number is above the answer's N, whenever it came,** also one from before you asked. It may have
   concerned nobody you showed then and somebody in the new `Covers`. N can be lower than an event you have already heard, because it stops before any
   number that is still open. So keep the events above the lowest N of what you show.
 - **One stream for everything.** With `Position=true` leave `Types` and `ClinicNum` out and sort the events yourself. If you add a type later and resume with
-  `Last-Event-ID`, its events from before are never sent. `position`, `reset` and `system.changes_unknown` come whatever `Types` says.
-- **A missing number means nothing.** Events you may not see are left out without a word, and some numbers are never used. Only `position` says that nothing
+  `Last-Event-ID`, its events from before are never sent. `position`, `reset`, `system.changes_unknown` and `system.screens_changed` come whatever `Types` says.
+- **A missing number means nothing.** Events you may not see are left out, and some numbers are never used. Only `position` says that nothing
   is missing up to there. When the user's permissions or clinics change, read again what depends on them: events from before the change are not sent afterwards.
 - Every type is listed in the [events reference](reference/events.md) and at `GET /events/types`.
 

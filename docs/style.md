@@ -137,7 +137,9 @@ serves the same list.
   `Preferences`. `Types` are event types or families (`patient.*`). `By` is `PatNum` (the answer then has a required member `Covers`, or the operation is about
   the one patient in its parameter `PatNum`), `Day` (the operation takes a date), `ClinicNum` (it takes a clinic) or `All`. A type may stand twice with a different `By`:
   it concerns the screen when one of them fits. `Also` has `Date`, `Clock`, `Rights`, `Preferences`;
-  `Preferences` then names them. A type too many costs a request, one too few leaves an old screen: in doubt it goes in. Such a GET always answers with
+  `Preferences` then names them. **Every reader of the screen must hear of each type:** by the event itself, or, where its permission is another than the
+  screen's, by `system.screens_changed`, which then stands in the list, `By: PatNum` where the screen compares patients. An event's permission is never widened
+  for a screen, as its type tells something already. A type too many costs a request, one too few leaves an old screen: in doubt it goes in. Such a GET always answers with
   `Openpms-As-Of` (503 where the server can't tell the number), so it has no `x-as-of: none`. A row, or a list of one table's rows, has none: its events are those of its resource. The lists in memory have theirs in `x-lists`.
 - **A save that answers with its screen** (2026-12-27): `x-screens` on a save lists the GETs it can answer with (`operationId`s; catalog `screens` on an action, or by
   `create`, `update` and `delete` on a resource; `changed_by` is a screen's `x-changed-by`). The save then takes the

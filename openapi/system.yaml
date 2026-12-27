@@ -22,6 +22,7 @@ x-tags:
       suspensions and cancellations, and the account updates.
 x-events:
   - {Type: system.changes_unknown, Resource: /events, Description: 'Something may have changed that no other event tells. `Types` names the families it may concern; without it, everything. The client reads again what it shows of them. Only on a stream opened with `Position`, and there whatever its `Types` are.', Permission: []}
+  - {Type: system.screens_changed, Resource: /events, Description: 'Something changed that a screen shows which the caller may read, and its own event needs a permission that the caller does not have. It says no more than that: `PatNum` is the patient''s, or null where it concerns every such screen. At most one for each patient of a save, with the number of the last event that it stands for. Only on a stream opened with `Position`, and there whatever its `Types` are; never for a patient''s token.', Permission: []}
   - {Type: settings.updated, Resource: /settings/values, Description: 'Settings of a part changed (the part and the keys changed, never the values).', Permission: []}
   - {Type: subscription.failing, Resource: /subscriptions, Description: A webhook subscription stopped receiving deliveries after 3 days of retries., Permission: [ApiSubscription]}
   - {Type: programlink.updated, Resource: /programlinks, Description: 'A program link''s credentials were set or cleared, or a test was recorded (never a value).', Permission: [Setup]}
@@ -94,10 +95,11 @@ paths:
         then every 5 seconds, with `id` and `data` (`SystemPosition`). It says that every event up to `EventNum` that the caller may see
         was sent on this stream before this line. So a client knows that it missed nothing, and that a stream without three of these lines in a
         row is broken. `EventNum` with `Series` is what `Openpms-As-Of` has on an answer. A client that resumes sends `Series` beside
-        `Last-Event-ID`. Numbers that are missing between two events say nothing: events that the caller may not see are left out without a word, and some
-        numbers are never used. A client that keeps lists or screens opens the stream before it reads them, without `Types` and `ClinicNum`: the events of a type that it
-        adds later are not sent for the time before. Without `Position` neither this line nor `system.changes_unknown` is
-        ever sent.
+        `Last-Event-ID`. Numbers that are missing between two events say nothing: events that the caller may not see are left out, and some
+        numbers are never used. One that changes a screen which the caller may read (it is in the screen's `x-changed-by`) is told as
+        `system.screens_changed`, without its type. A client that keeps lists or screens opens the stream before it reads them, without `Types` and `ClinicNum`: the events of a type that it
+        adds later are not sent for the time before. Without `Position` neither this line nor
+        `system.changes_unknown` and `system.screens_changed` are ever sent.
 
         Each event is checked against the caller's permissions as it is sent (its `Permission` in
         `listEventTypes`: any one suffices), and the caller is checked again as the stream runs, so a sign-out,
@@ -121,13 +123,13 @@ paths:
         - {$ref: 'common.yaml#/components/parameters/Background'}
         - name: Types
           in: query
-          description: Only these event types; a type ending in `.*` matches its whole family (`appointment.*`). `reset` and, with `Position`, the lines `position` and the event `system.changes_unknown` come whatever stands here.
+          description: Only these event types; a type ending in `.*` matches its whole family (`appointment.*`). `reset` and, with `Position`, the lines `position` and the events `system.changes_unknown` and `system.screens_changed` come whatever stands here.
           style: form
           explode: false
           schema: {type: array, items: {type: string}}
         - name: Position
           in: query
-          description: '`true` for the lines `event: position` and the event `system.changes_unknown`. Added 2026-12-27 within `v1`.'
+          description: '`true` for the lines `event: position` and the events `system.changes_unknown` and `system.screens_changed`. Added 2026-12-27 within `v1`.'
           schema: {type: boolean, default: false}
         - name: Series
           in: query

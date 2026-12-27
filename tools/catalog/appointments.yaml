@@ -179,6 +179,7 @@ domains:
                 - Types: [appointment.*, patient.*, procedure.*, claimproc.*, adjustment.*, apptfield.*, patfield.*, patplan.*, inssub.*, discountplansub.*, guardian.*, recall.*, refattache.*, disease.*, allergy.*, insverify.*]
                   By: PatNum
                 - {Types: [labcase.*, laboratory.*, insplan.*, carrier.*, discountplan.*, procedurecode.*, provider.*, apptview.*, referencedata.forksettings.changed], By: All}
+                - {Types: [system.screens_changed], By: PatNum}
               Also: [Date, Rights, Preferences]
               Preferences: [AllergiesIndicateNone, ApptExclamationShowForUnsentIns, ApptModuleAdjustmentsInProd, ApptModuleProductionUsesOps, InsVerifyBenefitEligibilityDays, InsVerifyBenefitEligibilityDaysMedicaid, InsVerifyExcludePatVerify, InsVerifyMedicaidFilingCodes, InsVerifyPatientEnrollmentDays, InsVerifyPatientEnrollmentDaysMedicaid, ProblemsIndicateNone, RecallTypeSpecialPerio, RecallTypeSpecialProphy]
             response: AppointmentPeriod
@@ -198,6 +199,7 @@ domains:
               Events:
                 - {Types: [appointment.*], By: All}
                 - {Types: [patient.*], By: PatNum}
+                - {Types: [system.screens_changed], By: PatNum}
               Also: [Date, Clock]
             response: WaitingRoom
             response_description: Who is waiting.
