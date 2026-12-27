@@ -106529,10 +106529,12 @@ paths:
       x-changed-by:
         Events:
         - Types:
-          - tasklist.*
           - tasksubscription.*
-          - userod.*
           - userodpref.*
+          By: UserNum
+        - Types:
+          - tasklist.*
+          - userod.*
           By: All
         Also:
         - Rights
@@ -107400,7 +107402,8 @@ paths:
         user changes; or, with `TaskNums`, those of them that are the caller''s, after an event: a task that was asked for
         and is not in the answer is done, deleted, or none the caller follows at this clinic. After `task.popup` a client
         pops up each task of the answer, unless it is open there already, `IsListBlocked`, a reminder due later, or, for a
-        task that is no reminder, the caller wrote the last note (without notes: is its author).'
+        task that is no reminder, the caller wrote the last note (without notes: is its author). What a task is about (`About`)
+        and the names in `References` are as old as the answer.'
       parameters:
       - name: TaskNums
         in: query
@@ -107438,6 +107441,30 @@ paths:
           $ref: common.yaml#/components/responses/NotFound
         default:
           $ref: common.yaml#/components/responses/Problem
+      x-changed-by:
+        Events:
+        - Types:
+          - task.created
+          - task.updated
+          - task.deleted
+          - task.unread.updated
+          - task.popup
+          By: All
+          With: TaskNums
+        - Types:
+          - tasksubscription.*
+          - userodpref.*
+          By: UserNum
+        - Types:
+          - tasklist.*
+          By: All
+        Also:
+        - Clock
+        - Rights
+        - Preferences
+        Preferences:
+        - TasksGlobalFilterType
+        - TasksNewTrackedByUser
   /tasks/RefreshDated:
     post:
       operationId: refreshDatedTasks
@@ -107651,25 +107678,26 @@ paths:
         dated nor repeating; `New` each one that is not done and is unread for the caller, once, in whatever list; `Open`
         those the caller made for a patient, not done, not repeating, neither dated nor below a dated list; `Patient` those
         for `PatNum`, not done and not repeating (not those for their appointments); `Appointment` all for `AptNum`, done
-        ones too; `Repeating` the repeating ones in no list; `Day`, `Week` and `Month` those of the day, week or month of
-        `Date`. On `Reminders` only reminders, those due later too, and no others on it or in its lists; on `Repeating` and
-        the dated tabs none; elsewhere all but those due later. Done tasks are left out where not said otherwise; with `FinishedSince`
-        those finished from that day on are there too, and those without a time of finishing.
+        ones too; `Repeating` the repeating ones in no list, done ones too; `Day`, `Week` and `Month` those of the day, week
+        or month of `Date`. On `Reminders` only reminders, those due later too, and no others on it or in its lists; on `Repeating`
+        and the dated tabs none; on `Patient` and `Appointment` also those due later; elsewhere all but those due later. Done
+        tasks are left out where not said otherwise; with `FinishedSince` those finished from that day on are there too, and
+        those without a time of finishing.
 
 
         **Order of the tasks.** In a list: with `SortByAppointment`, where the list is for appointments, first the tasks for
         an appointment, by its time, those that are unscheduled or gone last; then the unread ones, where the practice tracks
-        new tasks by user (`TasksNewTrackedByUser`); then by the place of the priority, none counting as the practice''s default
-        one and one that is gone or hidden as the last; then `DateTimeEntry`; then `TaskNum`. On `New` the same without the
-        appointments. Elsewhere `DateTimeEntry`, then `TaskNum`; on `Appointment` the newest first, by `DateTimeOriginal`,
-        or `DateTimeEntry` without it.
+        new tasks by user (`TasksNewTrackedByUser`); then by the place of the priority, a hidden one keeping its own, none
+        counting as the practice''s default one; one that is gone, and none where there is no default one, come last; then
+        `DateTimeEntry`; then `TaskNum`. On `New` the same without the appointments. Elsewhere `DateTimeEntry`, then `TaskNum`;
+        on `Appointment` the newest first, by `DateTimeOriginal`, or `DateTimeEntry` without it.
 
 
         **Whose clinics.** `ClinicNum` and the filter as for `getMyTasks`: by default the open list''s own (`GlobalTaskFilterType`),
         on a top level the practice''s (`TasksGlobalFilterType`). `Filter` and the parameters that begin with it say another.
         Whatever the filter, of the tasks with a patient or an appointment only those of clinics the caller may use come,
-        and those of no clinic. A task about nothing always comes. `NewCount` of a list goes by `ClinicNum` and by each task''s
-        own list, whatever is chosen here. No list is left out for a clinic.
+        and those of no clinic. A task about nothing always comes. On `Appointment` nothing is left out for a clinic. `NewCount`
+        of a list goes by `ClinicNum` and by each task''s own list, whatever is chosen here. No list is left out for a clinic.
 
 
         **Whose marks.** In a list that is somebody''s inbox, or below one through which the user came (`TopTaskListNum`),
@@ -107854,11 +107882,13 @@ paths:
           - task.unread.updated
           By: UserNum
         - Types:
-          - tasklist.*
           - tasksubscription.*
+          - userodpref.*
+          By: UserNum
+        - Types:
+          - tasklist.*
           - definition.*
           - userod.*
-          - userodpref.*
           By: All
         - Types:
           - appointment.*
@@ -108180,16 +108210,11 @@ paths:
           - task.created
           - task.updated
           - task.deleted
-          - tasknote.*
-          - taskattachment.*
-          By: TaskListNum
-        - Types:
           - task.unread.updated
-          By: UserNum
+          By: Key
         - Types:
           - tasklist.*
           - tasksubscription.*
-          - document.*
           - userod.*
           By: All
         - Types:
@@ -108197,10 +108222,11 @@ paths:
           - patient.created
           - patient.updated
           - patient.deleted
+          - document.*
           By: PatNum
         - Types:
           - system.screens_changed
-          By: All
+          By: PatNum
         Also:
         - Rights
         - Preferences
@@ -179875,7 +179901,7 @@ components:
           - integer
           - 'null'
           minimum: 0
-          description: 'For a reminder: how many tasks its group has from this one''s time of entry on; null for none.'
+          description: 'For a reminder: how many tasks of its group are due after it; null for a task that is no reminder.'
         Readers:
           type: array
           items:
@@ -179893,7 +179919,8 @@ components:
           items:
             type: integer
             format: int64
-          description: Its list with those above it, 0 in none.
+          description: 'Its list with those above it, 0 in none. Not needed to tell whether the answer is old: that goes by
+            the task.'
         UserNums:
           type:
           - array
@@ -179901,7 +179928,7 @@ components:
           items:
             type: integer
             format: int64
-          description: 'The caller; null with `Parts=Readers`: any.'
+          description: 'Whose marks it shows: the caller''s; null with `Parts=Readers`: any.'
         Covers:
           $ref: common.yaml#/components/schemas/Covers
         May:
@@ -180695,8 +180722,8 @@ components:
     TaskReferences:
       type: array
       description: 'The records that the texts here name by number, each once, as staff know them (`RecordReference`): a client
-        shows the name in place of `Text`. A record that the caller may not see is there with `Withheld`; a reference to a
-        record that is gone is left out. No event tells of a new name: it is as old as the answer.'
+        shows the name in place of `Text`. A record that the caller may not see is there with `Withheld`; one that is gone
+        is named by its kind. At most 1,000. No event tells of a new name: it is as old as the answer.'
       items:
         $ref: common.yaml#/components/schemas/RecordReference
       x-core: true
@@ -181207,7 +181234,8 @@ components:
         NewCount:
           type: integer
           minimum: 0
-          description: How many of these are new, and the `NewCount` of the lists together.
+          description: How many of these are new, and the `NewCount` of the lists together; on a page that follows without
+            the lists.
         References:
           $ref: '#/components/schemas/TaskReferences'
         Counts:
@@ -181234,13 +181262,14 @@ components:
             type: integer
             format: int64
           description: 'What an event''s `TaskListNums` are compared with: the open list; on a top level 0, the lists shown
-            and those of the tasks shown. Null on `Open`, `Patient` and `Appointment`: any list.'
+            and those of the tasks shown; on `New` also the lists that the caller subscribes to and those with a task of theirs.
+            Null on `Open`, `Patient` and `Appointment`: any list.'
         UserNums:
           type: array
           items:
             type: integer
             format: int64
-          description: Whose marks it shows and counts.
+          description: Whose marks it shows and counts, and the caller, whose settings and subscriptions it shows.
         Covers:
           $ref: common.yaml#/components/schemas/Covers
         Next:
@@ -181316,6 +181345,8 @@ components:
       - IsNew
       - TaskListDescript
       - HasAttachments
+      - TaskListPath
+      - Attachments
       - About
       - Notes
       - NoteCount
@@ -181337,8 +181368,34 @@ components:
           - string
           - 'null'
           description: The name of its list; null in none.
+        TaskListPath:
+          type: array
+          items:
+            type: string
+          description: The name of its list and of those above it, the uppermost first; empty in none.
         HasAttachments:
           type: boolean
+          description: Whether `Attachments` has any.
+        Attachments:
+          type: array
+          description: Its attachments, by number, without their texts (`getTaskEdit`).
+          items:
+            type: object
+            required:
+            - TaskAttachmentNum
+            - DocNum
+            - Description
+            properties:
+              TaskAttachmentNum:
+                type: integer
+                format: int64
+              DocNum:
+                type:
+                - integer
+                - 'null'
+                format: int64
+              Description:
+                type: string
         About:
           oneOf:
           - $ref: '#/components/schemas/TaskAbout'
@@ -186079,6 +186136,7 @@ components:
         FinalizedSomeDetached: 4
         FinalizedAllDetached: 5
         Finalized: 6
+      description: Stored in etrans835.Status by its number, so a new value goes to the end.
     XChargeReportRow:
       type: object
       required:

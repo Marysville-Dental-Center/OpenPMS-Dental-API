@@ -101,14 +101,14 @@ def check_lists(doc, op, w, E):
             for e in hit:
                 if events[e]: E(f"{at}: event {e} is not for everybody who may have the list")
 
-CHANGED_BY = {"PatNum", "Day", "ClinicNum", "TaskListNum", "UserNum", "Key", "All"}
+CHANGED_BY = {"PatNum", "Day", "ClinicNum", "TaskListNum", "EmailAddressNum", "UserNum", "Key", "All"}
 UNHEARD = "system.screens_changed"  # what a caller gets in place of an event that changes a screen of theirs and needs a permission they lack
 CHANGED_ALSO = {"Date", "Clock", "Rights", "NewRows", "Preferences"}
 
 def check_changed_by(doc, op, m, w, params, E):
     """`x-changed-by` of a screen: the event types and preferences exist, and the client has what each event is compared with."""
     c = op["x-changed-by"]
-    if m != "get": E(f"{w}: x-changed-by is for a GET")
+    if m != "get" and not op.get("x-reads-only"): E(f"{w}: x-changed-by is for a GET, or for a POST with x-reads-only")
     if op.get("x-as-of") == "none": E(f"{w}: x-changed-by and x-as-of: none exclude each other")
     if not isinstance(c, dict) or "Events" not in c or set(c) - {"Events", "Also", "Preferences"}:
         E(f"{w}: x-changed-by has Events, and may have Also and Preferences"); return
@@ -116,6 +116,7 @@ def check_changed_by(doc, op, m, w, params, E):
     unheard = set()  # types that somebody who may read the screen is not sent: any one of the permissions suffices, for both
     answer = op.get("responses", {}).get("200", {}).get("content", {}).get("application/json", {}).get("schema", {})
     fields = fields_of(doc, answer)
+    asked = fields_of(doc, op.get("requestBody", {}).get("content", {}).get("application/json", {}).get("schema", {}))
     names = {p["name"] for p in params}
     always = {(t, e.get("By")) for e in c["Events"] if isinstance(e, dict) and "When" not in e for t in e.get("Types") or []}
     for e in c["Events"]:
@@ -139,6 +140,7 @@ def check_changed_by(doc, op, m, w, params, E):
         if e["By"] == "PatNum" and "Covers" not in fields and "PatNum" not in names: E(f"{w}: x-changed-by PatNum: the answer has no Covers")
         if e["By"] == "ClinicNum" and not names & {"ClinicNum", "ClinicNums"}: E(f"{w}: x-changed-by ClinicNum: the operation takes no clinic")
         if e["By"] == "TaskListNum" and "TaskListNums" not in fields and "TaskListNum" not in names: E(f"{w}: x-changed-by TaskListNum: neither the operation nor its answer says the lists")
+        if e["By"] == "EmailAddressNum" and "EmailAddressNum" not in names | set(asked): E(f"{w}: x-changed-by EmailAddressNum: the operation takes no mailbox")
         if e["By"] == "Key" and not any(p["in"] == "path" for p in params): E(f"{w}: x-changed-by Key: the operation is not about one record")
         if e["By"] == "Day" and not any(p.get("schema", {}).get("format") == "date" for p in params): E(f"{w}: x-changed-by Day: the operation takes no date")
     general = {by for t, by in seen if t == UNHEARD}
