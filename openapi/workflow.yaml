@@ -372,8 +372,8 @@ paths:
         - *A changed host key* raises the `NeedsPerson` alert `transworld_host_key_refused.<ClinicNum>` (`Resource`
           `/programlinks/<ProgramNum>`, `Detail` the server and both fingerprints), resolved when a connection to that
           server succeeds; a person accepts the new key in the program's SSH Host Keys window.
-        - *A billing type still owed* (decision 2026-12-27): where the file of `sendTransworldPlacements` or
-          `updateTransworldAccountStatus` arrived and the families' `BillingType` could not be written, the next run writes it
+        - *A billing type still owed* (decision 2026-12-27): where the file of `sendTransworldPlacements`, of
+          `updateTransworldAccountStatus` or of a run (an account paid in full) arrived and the families' `BillingType` could not be written, the next run writes it
           before it looks for changes, with the same security log. It is left as it is when a member of the family has another
           billing type than before the message, when a later status message went for the account, or when the account has another
           guarantor. One item per account: `Step` `BillingType`, `Done`, `Skipped` (`NotEligible`, `ReasonDetail` why) or
