@@ -1348,9 +1348,9 @@ Request body (`application/json`): [MedicationCreate](#medicationcreate)
 
 ### `POST /medications/FindOrCreate`
 
-**Get the medication with an RxNorm code, made when there is none.**
+**Get the medication with an RxNorm code or a name, made when there is none.**
 
-The first medication with the code. When there is none it is made, its own generic, with the `Name` sent, else as the practice's RxNorm table names the code; 422 `unknown_code` when no name is sent and the table does not have the code.
+With an `RxCui` the first medication with the code. When there is none it is made, its own generic, with the `Name` sent, else as the practice's RxNorm table names the code; 422 `unknown_code` when no name is sent and the table does not have the code. The code wins when both are sent: the `Name` then only names a medication that is made. Without an `RxCui`, or with 0, which is how a medication without a code is stored, the medication with the `Name`, in any case and without the blanks around it; when there is none it is made with that name and no code. Of several with the code or the name the one with the lowest `MedicationNum` is taken, a hidden one too. 400 when there is neither a code nor a name.
 
 Operation: `findOrCreateMedication` · since 1.0 · permission: `ChartModule`
 
