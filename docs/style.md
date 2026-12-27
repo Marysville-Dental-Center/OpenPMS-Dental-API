@@ -82,7 +82,7 @@ serves the same list.
   `default` that refers to `common.yaml#/components/responses/Problem`.
 - Writes: `POST` creates return `201` with the object and a `Location` header; `PUT` updates send only the
   fields to change and require `If-Match`; `DELETE` requires `If-Match` and returns `204`. Every `POST`
-  accepts `Idempotency-Key`. An action that changes an object the client read first (catalog `if_match: true`)
+  accepts `Idempotency-Key`, but one that only reads (`x-reads-only`). An action that changes an object the client read first (catalog `if_match: true`)
   also requires `If-Match` and answers 412 when the object moved; one whose result the client edits later
   (catalog `etag: true`) carries `ETag`.
 - **Lists saved whole** (2026-12-22): where the program saves a list as one (its `Crud.Sync`), the catalog entry's
@@ -132,20 +132,35 @@ serves the same list.
   answer does not come from the practice's records at that moment (a live call list, a sound file from the phone system, figures worked out earlier) has
   `x-as-of: none`.
 - **Has it changed** (2026-12-27): `If-None-Match`, 304, `ETag` on every GET that answers JSON, `Server-Timing` and compression hold everywhere and are not listed at
-  each operation (`common.yaml`: `IfNoneMatch`, `NotModified`, `ServerTiming`). A file's operation says it in its own words.
+  each operation (`common.yaml`: `IfNoneMatch`, `NotModified`, `ServerTiming`; the last never for a patient's token or without a sign-in). A file's operation says it in its own words.
 - **What makes a screen out of date** (2026-12-27): `x-changed-by` on a GET that is a screen: `Events`, a list of `{Types, By}`, and optionally `Also` and
   `Preferences`. `Types` are event types or families (`patient.*`). `By` is `PatNum` (the answer then has a required member `Covers`, or the operation is about
-  the one patient in its parameter `PatNum`), `Day` (the operation takes a date), `ClinicNum` (it takes a clinic) or `All`. `Also` has `Date`, `Clock`, `Rights`, `Preferences`;
-  `Preferences` then names them. A type too many costs a request, one too few leaves an old screen: in doubt it goes in. Such a GET always answers with
-  `Openpms-As-Of`, so it has no `x-as-of: none`. A row, or a list of one table's rows, has none: its events are those of its resource. The lists in memory have theirs in `x-lists`.
-- **A save that answers with its screen** (2026-12-27): `x-screens` on a save lists the GETs it can answer with (`operationId`s). The save then takes the
+  the one patient in its parameter `PatNum`), `Day` (the operation takes a date), `ClinicNum` (it takes a clinic) or `All`. A type may stand twice with a different `By`:
+  it concerns the screen when one of them fits. `Also` has `Date`, `Clock`, `Rights`, `Preferences`;
+  `Preferences` then names them. **Every reader of the screen must hear of each type:** by the event itself, or, where its permission is another than the
+  screen's, by `system.screens_changed`, which then stands in the list, `By: PatNum` where the screen compares patients. An event's permission is never widened
+  for a screen, as its type tells something already. A type too many costs a request, one too few leaves an old screen: in doubt it goes in. Such a GET always answers with
+  `Openpms-As-Of` (503 where the server can't tell the number), so it has no `x-as-of: none`. A row, or a list of one table's rows, has none: its events are those of its resource. The lists in memory have theirs in `x-lists`.
+- **A save that answers with its screen** (2026-12-27): `x-screens` on a save lists the GETs it can answer with (`operationId`s; catalog `screens` on an action, or by
+  `create`, `update` and `delete` on a resource; `changed_by` is a screen's `x-changed-by`). The save then takes the
   parameter `Openpms-Screen` (`common.yaml`, `Screen`), answers an object or 204, and lists `422`. Its answer may have a member `Screen`
   (`ScreenResult`), sent only when a screen was asked for; where it answers 204 it also lists `200` for that. `tools/check.py` checks it, and that such a save has no `x-as-of: none`.
 - **Lists in memory** (2026-12-27): `x-lists` on `getReferenceData` is the table of the lists a client keeps: `Name` (also in
   `ReferenceListName`, in the same order), `Row` (the schema of a row), `Order`, `Without` or `Fields` (fields left out, or the only ones), `Rows`
-  (which rows, in words), `WithoutRows` (the rows left out by name, for a client to read), `PerUser` (depends on who asks) and `Events`. `WithoutRows` of the
+  (which rows, in words), `WithoutRows` (the rows left out by name, for a client to read) or `OnlyRows` (the only ones), `PerUser` (depends on who asks) and `Events`. `WithoutRows` of the
   preferences has every credential of `tools/catalog/preferences`. A list holds no secret, and a field that only a few windows need is left out; all its events
   are for every signed-in user; one whose own events are not has a type `referencedata.<list>.changed`, which names no row. `tools/check.py` checks all of it.
+- **A read by POST** (2026-12-27): `x-reads-only: true` (catalog `reads_only: true`) on a POST that only reads and is no GET because what it is asked is
+  personal (a name, a phone number, a birth date): a URL is kept in the logs of servers and proxies, in traces and in error reports, a body is not. It is a read in
+  everything else: no `Idempotency-Key`, no event, nothing kept, `Openpms-Background` and `Openpms-As-Of` as on a GET, and a client may send it again
+  whenever no answer came. Its answer has `Cache-Control: no-store` and no `ETag`. When the client gives up, the server ends the work. **What stands in the body goes into no log, no trace, no
+  `Server-Timing` and no error's text:** a 400 or 422 names the field and never its value. It pages by `Offset` and `Limit` in the body and says `HasMore`, as a link to
+  the next page could not hold the body. `tools/check.py` checks that it has nothing of a save.
+- **Nothing personal in a URL** (2026-12-27): `x-personal: true` on a query parameter that takes something personal of a patient or another person: a name, a phone
+  number, an address, an e-mail address, a birth date, a Social Security number, a member ID, a file name, free text. `tools/personal.txt` decides it, by the parameter's name and the column its
+  filter compares, so nobody decides it at each operation; the generator sets it in the core, a hand-written part writes it. **A GET gets no new one:** the operation is a read by
+  POST. The published ones stay in `v1` and are listed in `tools/personal-in-url.txt`; a client's generator should leave these parameters out and use a read by POST.
+  IDs, a patient's number among them, are not personal in this sense.
 - **What a filter compares** (2026-12-27): `x-filter` on each filter of the core's lists, so that a client can make its queries from the specification:
   `Column` (a field of the row), `Compare` and `Key`. `Compare` is `Equals`, `In` (several values, comma separated), `From`, `To` (a day counts whole, a
   time itself), `Before`, `After`, `StartsWith`, `Contains`, `IsSet` or `IsNotSet` (true and false; a column is not set when it is empty, 0 or a date

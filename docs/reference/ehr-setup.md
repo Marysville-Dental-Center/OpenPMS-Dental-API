@@ -520,8 +520,8 @@ Operation: `listEhrProvKeys` · since 1.0 · permission: any signed-in user
 | `Offset` | query | integer | Number of items to skip. |
 | `Limit` | query | integer | Maximum number of items to return. |
 | `PatNum` | query | integer (int64) | Only items of this patient. |
-| `LName` | query | string | Only items whose LName is this value. No index: use it beside another filter. |
-| `FName` | query | string | Only items whose FName is this value. No index: use it beside another filter. |
+| `LName` | query | string | Only items whose LName is this value. No index: use it beside another filter. Personal: it stands in the URL. |
+| `FName` | query | string | Only items whose FName is this value. No index: use it beside another filter. Personal: it stands in the URL. |
 | `YearValue` | query | integer (int32) | Only items whose YearValue is this value. No index: use it beside another filter. |
 
 | Response | Meaning |

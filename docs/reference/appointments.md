@@ -144,7 +144,7 @@ Operation: `listAppointments` · since 1.0 · permission: `AppointmentsModule`
 | `PatNums` | query | array of integer (int64) | Only appointments of these patients (at most 1000). |
 | `AptNums` | query | array of integer (int64) | Only these appointments (at most 1000). |
 | `SecDateTEntryFrom` | query | string (date-time) | Only appointments created at or after this time. No index: use it beside another filter. |
-| `NoteContains` | query | string, at most 255 characters | Only appointments whose note contains this text (case ignored). No index: use it beside another filter. |
+| `NoteContains` | query | string, at most 255 characters | Only appointments whose note contains this text (case ignored). No index: use it beside another filter. Personal: it stands in the URL. |
 
 | Response | Meaning |
 |---|---|
@@ -160,11 +160,12 @@ Operation: `listAppointments` · since 1.0 · permission: `AppointmentsModule`
 
 Creates the appointment. A scheduled one needs `AptDateTime` and `Op`, must not overlap another in the operatory (409 `slot_taken`, unless the practice allows overlaps), and the patient must not be restricted from scheduling (409 `patient_restricted`). With `AppointmentTypeNum`, the type's procedures are added as treatment-planned and its pattern and color are used unless sent. `AptStatus` is `Scheduled`, `UnschedList`, `PtNote` or `PtNoteCompleted`. What is not sent is the program's own for a new appointment: the patient's providers and clinic, or those the operatory and the schedule give at that time. Also refused with `409`: `blockout`, `provider_term`, `patient_status` (archived or deceased); with `422` `two_days`. Records a `Created` history row; emits `appointment.created`.
 
-Operation: `createAppointment` · since 1.0 · permission: `AppointmentCreate`
+Operation: `createAppointment` · since 1.0 · permission: `AppointmentCreate` · can answer with `getAppointmentPeriod` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): [AppointmentCreate](#appointmentcreate)
 
@@ -328,6 +329,54 @@ Request body (`application/json`): object
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
+### `GET /appointments/Period`
+
+**Get a day or a week of the schedule, with all its picture shows.**
+
+What the program's Appointments module shows for the days, in one answer: the appointments with their patients' facts, the schedule's blocks, the staff's hours, the lab cases still out, the production goal and who is waiting. `Parts` says which; a part not asked for is left out. Facts, not words: figures, dates and numbers of rows. A name that stands in a list of `getReferenceData` (providers, employees, carriers, definitions, operatories, referrals) is its number here.
+
+**Which appointments:** those of the days that are scheduled, complete, broken or a patient note, in one of `OperatoryNums` or with one of `ProvNums` as provider or hygienist. `ApptViewNum` names the operatories and providers of an appointment view, so that a request stays short however many the view has. Without an operatory, named or of the view, there are none, as an appointment view without operatories shows none. Those of `PinnedAptNums` are there in any case, whatever their day and status; one that is gone is left out without an error. So one appointment alone is a request with it in `PinnedAptNums` and no operatories. A planned one has the procedures and lab cases planned on it.
+
+**The patients waiting** (`WaitingRoom`) are today's, whatever days are shown, and today then counts as one of the days in what may have changed the answer. A client that shows only them has `getWaitingRoom`.
+
+**`Covers`** has the patients of the appointments, their guarantors (`FamFinUrgNote`, `HasFamilyBalance`) and guardians, and the patients waiting; with the preference `ApptExclamationShowForUnsentIns` also everybody in the families of those who are insured.
+
+**A user who is limited to clinics** gets what the program shows in one of them: the patients waiting and the lab cases of their operatories, the hours of the employees and providers that belong to them, and the notes and holidays of the practice and of these clinics. The appointments are those of the operatories and providers asked for. For everybody else a client picks by clinic itself.
+
+Nothing here is an opening of a patient's record.
+
+Operation: `getAppointmentPeriod` · since 1.0 · permission: `AppointmentsModule`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `DateFrom` | query | string (date) | **required** · The first day. |
+| `DateTo` | query | string (date) | **required** · The last day, at most six days after the first. |
+| `ApptViewNum` | query | integer (int64) | An appointment view: its operatories and providers count beside those of the two lists. 0 is the view "none": every operatory that is not hidden, with the providers that belong to it. A view that is gone has none. |
+| `ClinicNum` | query | integer (int64) | With `ApptViewNum` 0 where clinics are used: only the operatories of this clinic. Left out or 0, those of all. |
+| `OperatoryNums` | query | array of integer (int64) | The operatories of the view shown. |
+| `ProvNums` | query | array of integer (int64) | The providers of the view shown. |
+| `PinnedAptNums` | query | array of integer (int64) | The appointments on the pinboard. |
+| `Parts` | query | array of one of `Appointments`, `Schedules`, `Employees`, `Providers`, `LabCases`, `ProductionGoal`, `VerifyInsurance`, `WaitingRoom` | What the answer has. Left out: `Appointments` and `Schedules`. `VerifyInsurance` adds a mark to the appointments and is refused without them. |
+
+| May have changed after | Which |
+|---|---|
+| `appointment.*`, `schedule.*`, `scheduleop.*` | of a day asked for |
+| `appointment.*`, `patient.*`, `procedure.*`, `claimproc.*`, `adjustment.*`, `apptfield.*`, `patfield.*`, `patplan.*`, `inssub.*`, `discountplansub.*`, `guardian.*`, `recall.*`, `refattache.*`, `disease.*`, `allergy.*`, `insverify.*`, `patrestriction.*`, `claim.created`, `claim.updated`, `claim.received`, `claim.deleted` | of a patient in `Covers` |
+| `labcase.*`, `laboratory.*`, `insplan.*`, `carrier.*`, `discountplan.*`, `procedurecode.*`, `provider.*`, `operatory.*`, `apptview.*`, `apptfielddef.*`, `patfielddef.*`, `referencedata.forksettings.changed` | any |
+| `system.screens_changed` | of a patient in `Covers` |
+| without an event of its own | another day has begun |
+| without an event of its own | the caller's permissions or clinics changed |
+| without an event of its own | a preference changed: `AllergiesIndicateNone`, `ApptExclamationShowForUnsentIns`, `ApptModuleAdjustmentsInProd`, `ApptModuleProductionUsesOps`, `InsVerifyBenefitEligibilityDays`, `InsVerifyBenefitEligibilityDaysMedicaid`, `InsVerifyExcludePatVerify`, `InsVerifyMedicaidFilingCodes`, `InsVerifyPatientEnrollmentDays`, `InsVerifyPatientEnrollmentDaysMedicaid`, `LanguageAndRegion`, `ProblemsIndicateNone`, `RecallTypeSpecialPerio`, `RecallTypeSpecialProphy` |
+
+| Response | Meaning |
+|---|---|
+| `200` | The days. (application/json: [AppointmentPeriod](#appointmentperiod)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+
 ### `POST /appointments/Planned`
 
 **Create a planned appointment from treatment-planned procedures or an appointment type.**
@@ -409,11 +458,12 @@ Request body (`application/json`): object
 
 With the recall's length, procedures (planned, priced and estimated) and hygienist, for the recall named or the one that is due. On the unscheduled list, or, with `AptDateTime` and `Op`, scheduled there and checked as `moveAppointment` checks. Refused with `409`: `no_recall_due`, `recall_scheduled` (with its date), `patient_restricted`, `patient_status` (archived or deceased). With `FitPlace`, as at a double clicked place, only `specialty` stops it; once there it is fitted as in `moveAppointment`.
 
-Operation: `createRecallAppointment` · since 1.0 · permission: `AppointmentCreate`
+Operation: `createRecallAppointment` · since 1.0 · permission: `AppointmentCreate` · can answer with `getAppointmentPeriod` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): object
 
@@ -459,11 +509,12 @@ Request body (`application/json`): object
 
 Each as `deleteAppointment` does, with the entry of its place. The procedures and lab cases are detached, never deleted, and a planned procedure without a date gets today's. From the `UnscheduledList` it needs `AppointmentEdit`; from the pinboard no permission; elsewhere `AppointmentDelete`, or `AppointmentCompleteDelete` for a complete one (`409` `completed_procedures` when the practice protects those). `Chart` takes only planned ones. Everything is checked for all of them first; one already gone is passed over. The pinboard's own are deleted only while they have no date, and the others passed over: `PinboardClear`, its Clear button (a planned one stays), enters nothing in the security log; `Pinboard`, those left on it when the program closes (of the unscheduled list only), does.
 
-Operation: `deleteAppointments` · since 1.0 · permission: `AppointmentDelete` or `AppointmentCompleteDelete` or `AppointmentEdit` or `AppointmentsModule` · billing write (see the proposal, section 8)
+Operation: `deleteAppointments` · since 1.0 · permission: `AppointmentDelete` or `AppointmentCompleteDelete` or `AppointmentEdit` or `AppointmentsModule` · can answer with `getAppointmentPeriod` (`Openpms-Screen`) · billing write (see the proposal, section 8)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): object
 
@@ -484,12 +535,13 @@ Request body (`application/json`): object
 
 Saves a new appointment, or an existing one (`AptNum`, with `If-Match`), with everything that goes with it, in one call: the procedures attached and detached, their provider, clinic and date, the links to planned appointments, the amounts per visit, what completing, breaking or unscheduling it brings, the recalls, the history and the security log. Every check and every question comes before the first write. An existing one keeps its patient, time and operatory (`moveAppointment` changes those), a planned one stays planned and a patient note a note; `NextAptNum` follows from the procedures. Permissions follow what changes: `AppointmentCreate` for a new one, also for the later saves of the user's own draft of today (`IsDraft`) up to the one that closes its window; `AppointmentEdit` for any other, or `AppointmentCompleteEdit` for one that is complete, `AppointmentMove` to the unscheduled list, `AppointmentResize` for another length, `ApptConfirmStatusEdit` for the confirmation status, and `ProcComplCreate` on its date for one set complete. Refused with `409`: `required_procedures` (the appointment type's), `no_procedures`, `procedures_completed` (taken from a complete appointment), `patient_restricted`, `specialty_conflict`, `future_appointment`, `future_date`, `hidden_code`, `completed_procedures`, `provider_term`, `broken_required`; with `422` `two_days`. Questions, one at a time, answered in `Answers`: `appointments_deleted` (another appointment is left without procedures; needs `AppointmentDelete`), `procedures_moved`, `specialty`, `recall_unscheduled`, `insurance_plans`, `frequency`, and, which only choose, `prospective` and `not_prospective` (a new one's operatory), `provider_fee` and `completed_provider`. A No to any of the others saves nothing (`409` `cancelled`). A patient who was deleted meanwhile and gets a new appointment becomes `Archived`, with a warning in the answer and a line in the security log under `PatientEdit`.
 
-Operation: `saveAppointmentEdit` · since 1.0 · permission: `AppointmentCreate` or `AppointmentEdit` or `AppointmentCompleteEdit` · billing write (see the proposal, section 8)
+Operation: `saveAppointmentEdit` · since 1.0 · permission: `AppointmentCreate` or `AppointmentEdit` or `AppointmentCompleteEdit` · can answer with `getAppointmentPeriod` (`Openpms-Screen`) · billing write (see the proposal, section 8)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 | `If-Match` | header | string | The `ETag` the record was read with; required unless the request makes a new one. Refused with 412 if it has changed since. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): object
 
@@ -501,8 +553,8 @@ Request body (`application/json`): object
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
 ### `POST /appointments/SetPriority`
@@ -511,11 +563,12 @@ Request body (`application/json`): object
 
 One that has the priority already is left alone. Taken off in the ASAP list itself (`AsapList`), it is entered in the security log. Needs `AppointmentEdit`. That is not needed for what an automation does, as in the program: `AutomationNum` names one the practice set up to do just this when an appointment is made, and the caller made the appointment today and was the last to change it. When that is not so, the permission is asked as without it.
 
-Operation: `setAppointmentsPriority` · since 1.0 · permission: `AppointmentEdit` or `AppointmentCreate`
+Operation: `setAppointmentsPriority` · since 1.0 · permission: `AppointmentEdit` or `AppointmentCreate` · can answer with `getAppointmentPeriod` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): object
 
@@ -553,6 +606,31 @@ Request body (`application/json`): object
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `GET /appointments/WaitingRoom`
+
+**Get who is in the waiting room now.**
+
+Today's appointments, scheduled or complete, whose patient has arrived today and is neither seated nor dismissed, of the whole practice, by the appointment's time. An arrival that is entered for later today is there already: show it from its `DateTimeArrived` on. Which of them a view or a clinic shows is the client's to choose by `Op`; a user who is limited to clinics gets only those in an operatory of one of these, as the program shows no others. `getAppointmentPeriod` has the same as its part `WaitingRoom`. The answer has when each patient arrived, and not how long they have waited, so that it stays the same while nobody comes or goes: count from `DateTimeArrived`, with the answer's `Date` header as the server's clock.
+
+Operation: `getWaitingRoom` · since 1.0 · permission: `AppointmentsModule`
+
+| May have changed after | Which |
+|---|---|
+| `appointment.*` | any |
+| `patient.*` | of a patient in `Covers` |
+| `system.screens_changed` | of a patient in `Covers` |
+| without an event of its own | another day has begun |
+| without an event of its own | the caller's permissions or clinics changed |
+
+| Response | Meaning |
+|---|---|
+| `200` | Who is waiting. (application/json: [WaitingRoom](#waitingroom)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
 ### `GET /appointments/{AptNum}`
@@ -605,21 +683,24 @@ Request body (`application/json`): [AppointmentUpdate](#appointmentupdate)
 
 Deletes the appointment, detaching its procedures (which stay treatment-planned) and deleting its custom fields; records a `Deleted` history row. A completed appointment also needs `AppointmentCompleteDelete`. Emits `appointment.deleted`.
 
-Operation: `deleteAppointment` · since 1.0 · permission: `AppointmentDelete`
+Operation: `deleteAppointment` · since 1.0 · permission: `AppointmentDelete` · can answer with `getAppointmentPeriod` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `AptNum` | path | integer (int64) | **required** ·  |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 | Response | Meaning |
 |---|---|
+| `200` | Done, as with `204`, when `Openpms-Screen` asked for a screen. The answer is that screen alone. (application/json: object) |
 | `204` | Deleted. |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
 ### `POST /appointments/{AptNum}/Arrive`
@@ -654,13 +735,14 @@ Request body (`application/json`): object
 
 Sets the appointment `Broken`, whatever its status but a patient note's (`409` `patient_note`), and records a `Missed` or `Cancelled` history row when a broken procedure is charted. A complete one needs `AppointmentCompleteEdit` too, and is refused with `409` `completed_procedures` when the practice protects completed appointments. The broken procedure is completed today with what `Broken` says, else at the fee the program works out; the prepayments on the visit's procedures pay it when the practice says so, and what is left of each goes back to unearned income. The adjustment and the commlog entry of a broken appointment are their own operations. `409` `broken_type_required` when the practice charts both kinds and `BreakType` is not sent, `not_set_up` when it makes adjustments for broken appointments and has chosen no adjustment type, `patient_missing` when a broken procedure is charted for a patient who does not exist any more.
 
-Operation: `breakAppointment` · since 1.0 · permission: `AppointmentEdit` · billing write (see the proposal, section 8)
+Operation: `breakAppointment` · since 1.0 · permission: `AppointmentEdit` · can answer with `getAppointmentPeriod` (`Openpms-Screen`) · billing write (see the proposal, section 8)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `AptNum` | path | integer (int64) | **required** ·  |
 | `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): object
 
@@ -672,8 +754,8 @@ Request body (`application/json`): object
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
 ### `POST /appointments/{AptNum}/CancelNew`
@@ -682,15 +764,17 @@ Request body (`application/json`): object
 
 Deletes an appointment made with `IsDraft` or by `schedulePlannedAppointment` with `ProcNumsElsewhere`, or left on the pinboard without ever having a date, as `deleteAppointments` does, and enters the cancellation. Any other is refused with `409` `not_new`.
 
-Operation: `cancelNewAppointment` · since 1.0 · permission: `AppointmentCreate` or `AppointmentEdit`
+Operation: `cancelNewAppointment` · since 1.0 · permission: `AppointmentCreate` or `AppointmentEdit` · can answer with `getAppointmentPeriod` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `AptNum` | path | integer (int64) | **required** ·  |
 | `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 | Response | Meaning |
 |---|---|
+| `200` | Done, as with `204`, when `Openpms-Screen` asked for a screen. The answer is that screen alone. (application/json: object) |
 | `204` | Done. |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
@@ -706,13 +790,14 @@ Operation: `cancelNewAppointment` · since 1.0 · permission: `AppointmentCreate
 
 Its hygienist when it is a hygiene appointment, else its provider. The attached procedures that are not complete follow. Whoever opens the schedule may do it, as on the program's pinboard; the change is in the appointment's history, not in the security log. A complete one is never on the pinboard: `409` `completed_other_day`. Refused with `409` `provider_term` unless it is on the unscheduled list. Question, answered in `Answers`: `provider_fee`.
 
-Operation: `changeAppointmentProvider` · since 1.0 · permission: `AppointmentsModule` or `AppointmentMove` or `AppointmentCreate`
+Operation: `changeAppointmentProvider` · since 1.0 · permission: `AppointmentsModule` or `AppointmentMove` or `AppointmentCreate` · can answer with `getAppointmentPeriod` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `AptNum` | path | integer (int64) | **required** ·  |
 | `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): object
 
@@ -724,8 +809,8 @@ Request body (`application/json`): object
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
 ### `POST /appointments/{AptNum}/Complete`
@@ -734,13 +819,14 @@ Request body (`application/json`): object
 
 The one Set Complete, of the Appointments module and of the chart. The appointment becomes `Complete`, with the patient's primary and secondary dental plans now in `InsPlan1` and `InsPlan2`; the procedures of the primary plan's amounts per visit are planned on it (`PerVisitPatAmountProcCode`, `PerVisitInsAmountProcCode`); then each procedure not deleted is completed on the appointment's date, with its clinic and providers, its estimates, discounts, payment plan charges and orthodontic case, and the labs of each (Canada) with it. After them: the default notes in the visit's group note, the sales tax, the recalls, and, wherever it is done, the family's aging and the billing list are brought up to date. A patient note only becomes `PtNoteCompleted`. A complete appointment is completed again when procedures were added to it. Everything is checked before the first write: `AppointmentEdit`; the patient (409 `patient_missing` when it has procedures and the patient does not exist any more); the status (409 `appointment_status` for `Planned` and `UnschedList`); a date after today (`future_appointment`, `future_date`, by the practice's settings); codes in a hidden category (`hidden_code`); no procedures (`no_procedures`); `ProcComplCreate` on the appointment's date; providers past their term (`provider_term`). Procedures already complete under another provider are left alone, with the reason in `Warnings`, or, when they may change, asked about: `409` `question` `completed_provider`, answered by `ChangeCompletedProviders`. If a completion broke off, the same request finishes it: `If-Match` is not looked at while a complete appointment has unfinished procedures.
 
-Operation: `completeAppointment` · since 1.0 · permission: `AppointmentEdit` · billing write (see the proposal, section 8)
+Operation: `completeAppointment` · since 1.0 · permission: `AppointmentEdit` · can answer with `getAppointmentPeriod` (`Openpms-Screen`) · billing write (see the proposal, section 8)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `AptNum` | path | integer (int64) | **required** ·  |
 | `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): object
 
@@ -752,8 +838,8 @@ Request body (`application/json`): object
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
 ### `POST /appointments/{AptNum}/Confirm`
@@ -762,12 +848,13 @@ Request body (`application/json`): object
 
 `Confirmed` is a definition in the `ApptConfirmed` category. Statuses the practice has tied to arrival, seating or dismissal (by preference) also stamp `DateTimeArrived`, `DateTimeSeated` or `DateTimeDismissed`. The status it has already, set again, writes nothing when that time is filled in. Emits `appointment.updated`.
 
-Operation: `confirmAppointment` · since 1.0 · permission: `ApptConfirmStatusEdit` or `AppointmentEdit`
+Operation: `confirmAppointment` · since 1.0 · permission: `ApptConfirmStatusEdit` or `AppointmentEdit` · can answer with `getAppointmentPeriod` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `AptNum` | path | integer (int64) | **required** ·  |
 | `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): object
 
@@ -814,13 +901,14 @@ Request body (`application/json`): object
 
 An unscheduled or broken appointment becomes scheduled. The clinic becomes the operatory's, else the patient's, and `IsHygiene` follows the operatory and the providers. The attached procedures that are not complete take the appointment's provider, clinic and date; an appointment that becomes scheduled has the amounts per visit planned on it. Everything is checked before the first write: a complete appointment needs `AppointmentCompleteEdit` too, and stays on its day (`409` `completed_other_day`); it starts and ends on one day (`422` `two_days`); `409` `patient_missing` (the patient does not exist any more, as an old database may have it), `patient_restricted`, `provider_term`, `double_booking` (the appointment rules, for the provider it gets, against that provider's whole day), `slot_taken` (unless the practice allows overlaps), `blockout` and `specialty_conflict` (when the practice blocks it). When the practice wants an appointment moved to another day broken first, `409` `broken_required` asks for `Broken`. Questions, one at a time, answered in `Answers`: `frequency`, `specialty`, and, which only choose, `prospective` and `not_prospective` (the patient's status follows the operatory), `reset_confirmation` and `provider_fee`. A No to `frequency` or `specialty` moves nothing (`409` `cancelled`). With `FitPlace` it is an appointment of the unscheduled list (`409` `appointment_status`) put where the schedule was double clicked: whatever is there does not refuse it, and only `prospective` and `not_prospective` are asked. Once there it is made shorter to fit, or goes back to the unscheduled list when its start is taken or on a blockout it may not sit on (`Placement`, `PlacementReason`); its procedures stay as its window saved them, and a provider left out is the place's. `AppointmentCreate` is enough with `FitPlace`, and for an appointment of the unscheduled list from the pinboard, with or without a date. Any other move needs `AppointmentMove`, a broken appointment's from the pinboard too.
 
-Operation: `moveAppointment` · since 1.0 · permission: `AppointmentMove` or `AppointmentCreate` · billing write (see the proposal, section 8)
+Operation: `moveAppointment` · since 1.0 · permission: `AppointmentMove` or `AppointmentCreate` · can answer with `getAppointmentPeriod` (`Openpms-Screen`) · billing write (see the proposal, section 8)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `AptNum` | path | integer (int64) | **required** ·  |
 | `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): object
 
@@ -832,8 +920,8 @@ Request body (`application/json`): object
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
 ### `POST /appointments/{AptNum}/Note`
@@ -868,13 +956,14 @@ Request body (`application/json`): object
 
 From 5 to 390 minutes. A longer one is cut at the next appointment, unless the practice allows overlaps, and at the next blockout it may not sit on; the answer has the pattern saved. A complete one needs no other permission; the change is entered in the security log under `AppointmentEdit`, for a complete one too.
 
-Operation: `resizeAppointment` · since 1.0 · permission: `AppointmentResize`
+Operation: `resizeAppointment` · since 1.0 · permission: `AppointmentResize` · can answer with `getAppointmentPeriod` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `AptNum` | path | integer (int64) | **required** ·  |
 | `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): object
 
@@ -886,8 +975,8 @@ Request body (`application/json`): object
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
 ### `POST /appointments/{AptNum}/SchedulePlanned`
@@ -896,12 +985,13 @@ Request body (`application/json`): object
 
 Copies the planned appointment into a new scheduled one (its `NextAptNum` pointing at the planned one), with its custom fields; the planned one stays as the record of the plan. Its lab cases, and its procedures that are not on another appointment, are attached to the new one; the procedures left out are in `ProcNumsElsewhere`: with any, the appointment is not entered as made until its window is saved (`saveAppointmentEdit`), and `cancelNewAppointment` takes it back. The amounts per visit are planned on it as when an appointment is completed. The checks, the questions and the answers are `moveAppointment`'s (`409` `patient_missing` too), but for the confirmation status, which is copied unless `Confirmed` is sent.
 
-Operation: `schedulePlannedAppointment` · since 1.0 · permission: `AppointmentCreate`
+Operation: `schedulePlannedAppointment` · since 1.0 · permission: `AppointmentCreate` · can answer with `getAppointmentPeriod` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `AptNum` | path | integer (int64) | **required** ·  |
 | `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): object
 
@@ -948,17 +1038,19 @@ Request body (`application/json`): object
 
 `FieldName` names an appointment field definition (`404` when it is gone); for a pick list the value is one of its items, or the one it has. An empty value deletes the field's row. Written at once; no history, no security log entry.
 
-Operation: `setAppointmentField` · since 1.0 · permission: `AppointmentsModule` or `AppointmentEdit`
+Operation: `setAppointmentField` · since 1.0 · permission: `AppointmentsModule` or `AppointmentEdit` · can answer with `getAppointmentPeriod` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `AptNum` | path | integer (int64) | **required** ·  |
 | `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): object
 
 | Response | Meaning |
 |---|---|
+| `200` | Done, as with `204`, when `Openpms-Screen` asked for a screen. The answer is that screen alone. (application/json: object) |
 | `204` | Done. |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
@@ -974,12 +1066,13 @@ Request body (`application/json`): object
 
 The procedures of the type that it does not have yet are planned on it, and its description follows. As the program's automation does. Needs `AppointmentEdit`, or `AppointmentCompleteEdit` for a complete one. That is not needed for what an automation does, as in the program: `AutomationNum` names one the practice set up to do just this when an appointment is made, and the caller is the last who made or changed the appointment, today by the practice's day and as its history has it; the appointment itself may be older. When that is not so, the permission is asked as without it.
 
-Operation: `setAppointmentType` · since 1.0 · permission: `AppointmentEdit` or `AppointmentCreate`
+Operation: `setAppointmentType` · since 1.0 · permission: `AppointmentEdit` or `AppointmentCreate` · can answer with `getAppointmentPeriod` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `AptNum` | path | integer (int64) | **required** ·  |
 | `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): object
 
@@ -1000,13 +1093,14 @@ Request body (`application/json`): object
 
 Sets `AptStatus` to `UnschedList` and clears `Op`; the procedures stay attached. A complete one needs `AppointmentCompleteEdit` too. Refused for a patient note (`409` `patient_note`) and a restricted patient (`patient_restricted`). A recall appointment, when the practice keeps those off the list, is `409` `question` `recall_unscheduled`: Yes deletes it instead, and needs what a delete needs. `409` `broken_required` as in `moveAppointment`.
 
-Operation: `unscheduleAppointment` · since 1.0 · permission: `AppointmentMove` · billing write (see the proposal, section 8)
+Operation: `unscheduleAppointment` · since 1.0 · permission: `AppointmentMove` · can answer with `getAppointmentPeriod` (`Openpms-Screen`) · billing write (see the proposal, section 8)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `AptNum` | path | integer (int64) | **required** ·  |
 | `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 | `If-Match` | header | string | The `ETag` the record was read with; required unless the request makes a new one. Refused with 412 if it has changed since. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): object
 
@@ -1018,8 +1112,8 @@ Request body (`application/json`): object
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
 ### `GET /appointmenttypes`
@@ -1711,6 +1805,118 @@ The appointment an HL7 message saved.
 | `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
 
+### AppointmentPeriod
+
+A day or a week of the schedule. A part that was not asked for is left out.
+
+| Field | Type | Notes |
+|---|---|---|
+| `DateFrom` | string (date) | **required** |
+| `DateTo` | string (date) | **required** |
+| `Appointments` | array of [AppointmentInPeriod](#appointmentinperiod) | By number, so that they are always drawn in the same order. |
+| `Patients` | array of [AppointmentPeriodPatient](#appointmentperiodpatient) | With `Appointments`: each patient of theirs once, by number. |
+| `Schedules` | array of [ScheduleBlock](#scheduleblock) and object | The blocks of the days, of every kind (hours, blockouts, notes and holidays), that are linked to one of the operatories asked for or to no operatory, by start time. None without an operatory. `OperatoryNums` of a block has all of its operatories, also those not asked for. |
+| `Employees` | array of [AppointmentPeriodHours](#appointmentperiodhours) | The hours on the days of all employees who are not hidden, by day and start time. A note of an employee without hours is not among them. |
+| `Providers` | array of [AppointmentPeriodHours](#appointmentperiodhours) | The hours and notes on the days of all providers who are not hidden, by day and start time. |
+| `LabCases` | array of object | The lab cases not back yet, neither received nor checked, of the scheduled and complete appointments of the days in the whole practice (for a user limited to clinics, in theirs), counted by operatory. An operatory without one is left out: an empty list says that all are back. |
+| `WaitingRoom` | array of [WaitingPatient](#waitingpatient) | Who is waiting today, as in `getWaitingRoom`. |
+| `ProductionGoal` | number, money | What the providers are to produce on the days: the hours each is scheduled, those that overlap counted once, times the goal for an hour. The providers are those of `ProvNums` and the view, or, with the preference `ApptModuleProductionUsesOps`, those scheduled in the operatories asked for. When that list is empty, all providers. |
+| `Covers` | [Covers](#covers) | **required** |
+
+### AppointmentInPeriod
+
+An appointment as the schedule shows it.
+
+All of: [Appointment](#appointment), the fields below.
+
+| Field | Type | Notes |
+|---|---|---|
+| `ETag` | string | **required** · The `ETag` that `getAppointment` answers with, so a client can send `If-Match` without reading it again. |
+| `CodeNums` | array of integer (int64) | **required** · The code of each of its procedures, by `ProcNum`; of a planned one, those planned on it. With them a client works out the length for another provider before it moves the appointment. |
+| `CarrierNum1` | integer (int64), or null | **required** · The carrier of `InsPlan1`; `null` without a plan. |
+| `CarrierNum2` | integer (int64), or null | **required** · The carrier of `InsPlan2`; `null` without a plan. |
+| `Production` | number, money | **required** · The fees of its treatment-planned and completed procedures, times their units, less capitation write-offs. In Canada (the preference `LanguageAndRegion` ends with `CA`) the lab fees of each count with it, here and in the next two, their write-offs always as estimated. |
+| `NetProduction` | number, money | **required** · `Production` less the insurance write-offs, real or estimated; with the preference `ApptModuleAdjustmentsInProd` also with the adjustments of the procedures and less the discounts and the discount plan's amounts of those not completed. |
+| `PatientPortion` | number, money | **required** · What the patient is expected to pay for it: production less write-offs, insurance paid or estimated, discounts and the discount plan, with the adjustments; never below 0. |
+| `LabCases` | array of object | **required** · Its lab cases, by number. |
+| `ApptFields` | array of [AppointmentPeriodField](#appointmentperiodfield) | **required** · Its custom fields. |
+| `IsProphyOrPerioPastDue` | boolean | **required** · A cleaning or periodontal recall of the patient was due before today, and it is not scheduled or only on a later day than this appointment's. One that was disabled counts too, as in the program. |
+| `IsRecallPastDue` | boolean | **required** · The same for a recall of another type. |
+| `IsInsuranceToVerify` | boolean | With `VerifyInsurance` only. The benefits of `InsPlan1` or `InsPlan2`, or the patient's enrollment in any of their coverages, were last verified longer ago than the practice's preferences allow (`InsVerifyBenefitEligibilityDays`, `InsVerifyPatientEnrollmentDays`, those for Medicaid's filing codes). What has no record of a verification makes no mark. The benefits of a plan marked not to be verified never count; the enrollment in it does, unless the preference `InsVerifyExcludePatVerify` is on. |
+| `PreAuths` | array of object | **required** · Its treatment-planned procedures that may need a preauthorization and have none yet, sent or not: one line for each plan of the patient whose carrier lists the code, and for the primary plan, the one with the lowest `Ordinal`, also when the practice's own list has it. By the plan's place, then by `ProcNum`. No line for an estimate marked not to be billed to the plan, nor for a Canadian lab procedure; two subscriptions of one plan make one line. What a provider decided about them is `listWorkflowPredeterminations`'s. |
+
+### AppointmentPeriodField
+
+A custom field and its value.
+
+| Field | Type | Notes |
+|---|---|---|
+| `FieldName` | string | **required** |
+| `FieldValue` | string | **required** |
+
+### AppointmentPeriodHours
+
+One block of a person's hours.
+
+| Field | Type | Notes |
+|---|---|---|
+| `ScheduleNum` | integer (int64) | **required** |
+| `SchedDate` | string (date) | **required** |
+| `ProvNum` | integer (int64), or null | **required** |
+| `EmployeeNum` | integer (int64), or null | **required** |
+| `StartTime` | string (duration-hms) | **required** |
+| `StopTime` | string (duration-hms) | **required** |
+| `Note` | string | **required** |
+
+### AppointmentPeriodPatient
+
+The facts of a patient that the schedule shows with their appointments.
+
+| Field | Type | Notes |
+|---|---|---|
+| `PatNum` | integer (int64) | **required** |
+| `Guarantor` | integer (int64), or null | **required** |
+| `LName` | string | **required** |
+| `FName` | string | **required** |
+| `MiddleI` | string | **required** |
+| `Preferred` | string | **required** |
+| `Birthdate` | string (date), or null | Only when one of the practice's appointment views has the element `Birthdate`: then the schedule shows it to everybody, as in the program. Otherwise it is left out for every caller, as nothing shows it. |
+| `AgeYears` | integer, or null | **required** · Full years, counted to today or to the day the patient died; `null` without a birth date, and for one before 1880 or after that day. |
+| `AgeMonths` | integer, or null | **required** · The full months beyond those years. |
+| `Address` | string | **required** |
+| `Address2` | string | **required** |
+| `City` | string | **required** |
+| `State` | string | **required** |
+| `Zip` | string | **required** |
+| `AddrNote` | string | **required** |
+| `HmPhone` | string | **required** |
+| `WkPhone` | string | **required** |
+| `WirelessPhone` | string | **required** |
+| `Email` | string | **required** |
+| `PreferConfirmMethod` | [ContactMethod](enums.md#contactmethod) | **required** |
+| `PreferContactMethod` | [ContactMethod](enums.md#contactmethod) | **required** |
+| `PreferRecallMethod` | [ContactMethod](enums.md#contactmethod) | **required** |
+| `AskToArriveEarly` | integer | **required** · Minutes before the appointment's time the patient is asked to come; 0 for none. |
+| `IsSchedulingRestricted` | boolean | **required** · The patient has a restriction of type `ApptSchedule`: their appointments are neither made nor changed. |
+| `Language` | string | **required** |
+| `Ward` | string | **required** |
+| `BillingType` | integer (int64), or null | **required** · A definition in `BillingTypes`. |
+| `CreditType` | string | **required** |
+| `ImageFolder` | string | **required** |
+| `ApptModNote` | string | **required** |
+| `MedUrgNote` | string | **required** |
+| `Premed` | boolean | **required** |
+| `HasMedicalAlert` | boolean | **required** · There is an urgent medical note, premedication, a problem or an allergy, whatever their status: a resolved one counts too. The entries that say "none" (preferences `ProblemsIndicateNone` and `AllergiesIndicateNone`) do not count. |
+| `FamFinUrgNote` | string | **required** · The family's urgent financial note, from its guarantor. |
+| `HasFamilyBalance` | boolean | **required** · The guarantor's `BalTotal` is above 0. |
+| `HasInsurance` | boolean | **required** · The patient has a primary plan. |
+| `HasUnsentInsurance` | boolean, or null | **required** · The patient is insured, and somebody in the family has a procedure completed within a year, with insurance expected, that is on no claim. `null` while the preference `ApptExclamationShowForUnsentIns` is off: not looked for. |
+| `DiscountPlanNum` | integer (int64), or null | **required** |
+| `DiscountPlan` | string | **required** · Its description; empty without one. |
+| `Guardians` | array of object | **required** · Those marked as the patient's guardian, by relationship. |
+| `Referrals` | array of object | **required** · Who referred the patient, and to whom they were referred. |
+| `PatFields` | array of [AppointmentPeriodField](#appointmentperiodfield) | **required** · The patient's custom fields. |
+
 ### AppointmentPlaced
 
 | Field | Type | Notes |
@@ -2099,6 +2305,14 @@ The AsapComm fields to change; fields left out keep their value.
 | `Note` | string, at most 65,535 bytes | Any notes regarding this communication item |
 | `EmailTemplateType` | [EmailType](enums.md#emailtype) | Type of markup for the template |
 
+### Covers
+
+Whose data the answer shows or depends on, as the member `Covers` of a GET whose `x-changed-by` compares patients: only the server knows it. An event with one of these numbers as its `PatNum` may have changed the answer.
+
+| Field | Type | Notes |
+|---|---|---|
+| `PatNums` | array of integer (int64) | **required** · Each patient once, in the order of their numbers. |
+
 ### HistAppointment
 
 A copy of an appointment as it was after a change: created, changed, missed, cancelled or deleted, with the user who made the change (`HistUserNum`), when (`HistDateTStamp`) and through what (`ApptSource`). The API writes one for every appointment write; they cannot be written or deleted through the API.
@@ -2237,6 +2451,59 @@ Database table is procedurelog. A procedure for a patient. Can be treatment plan
 
 Never returned: `OldCode`.
 
+### ScheduleBlock
+
+A schedule block with the operatories it is linked to.
+
+All of: [Schedule](#schedule), the fields below.
+
+| Field | Type | Notes |
+|---|---|---|
+| `OperatoryNums` | array of integer (int64) | **required** · The operatories the block is linked to (its `scheduleops`); empty for none. |
+
+### Schedule
+
+One block of time on one date. `SchedType` says what it is: a provider's hours (`ProvNum`), an employee's hours (`EmployeeNum`), a blockout (`BlockoutType`, a definition in BlockoutTypes), or a practice note or holiday (`Status` Holiday). A block is linked to the operatories it covers through `scheduleops`; `Blocks` returns blocks with their operatories. Hours, notes and holidays are saved a day at a time (`saveScheduleDay`) or copied and cleared over a range (`Schedules`). Blockouts are saved one at a time or copied and cleared by day. A blockout type marked `NS` (no scheduling) or `DC` (no cut, copy or paste) needs `BlockoutsFlagged` for everything; for any other, making one needs `BlockoutAdd`, changing one `Blockouts` and deleting one `BlockoutDelete`. A blockout may not overlap another in the same operatory (`409` `blockout_overlap`), unless the preference `ReplaceExistingBlockout` is on and its type blocks scheduling: then the ones in the way are deleted, after a question. A question is `409` `question`; it is answered by its `code` in `Answers` on the retry, and nothing is written before the last answer. A change of several blocks at once emits one `schedule.changed`, with no key.
+
+| Field | Type | Notes |
+|---|---|---|
+| `ScheduleNum` | integer (int64) | read-only · Primary key |
+| `SchedDate` | string (date), or null | Date for this timeblock |
+| `StartTime` | string (duration-hms) | Start time for this timeblock |
+| `StopTime` | string (duration-hms) | Stop time for this timeblock |
+| `SchedType` | [ScheduleType](enums.md#scheduletype) | 0=Practice,1=Provider,2=Blockout,3=Employee. Practice is used as a way to indicate holidays and as a way to put a note in for the entire practice for one day. But whenever type is Practice, times will be ignored. Practice notes and holidays (and those of the selected clinic) show in the upper left corner of the Appointments module, with a hover tip (Open Dental 26.2) |
+| `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum if a provider type |
+| `BlockoutType` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum if blockout. eg. HighProduction, RCT Only, Emerg |
+| `Note` | string, at most 65,535 bytes | This contains various types of text entered by the user |
+| `Status` | [SchedStatus](enums.md#schedstatus) | enumeration 0=Open,1=Closed,2=Holiday. All blocks have a status of Open, but user doesn't see the status. The "closed" status was previously used to override the defaults when the last timeblock was deleted. But it's nearly phased out now. Still used by blockouts. Holidays are a special type of practice schedule item which do not have providers attached. Used to differentiate between Practice SchedType Holidays and Notes |
+| `EmployeeNum` | integer (int64), or null | refers to `employee.EmployeeNum` · FK to employee.EmployeeNum |
+| `DateTStamp` | string (date-time), or null | read-only · Last datetime that this row was inserted or updated |
+| `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum if SchedType.Practice (holidays and practice notes) and applies to one clinic (operatories for one clinic). If SchedType.Practice and this applies to all clinics, or if any other SchedType, ClinicNum will be 0. There won't be any scheduleop rows linking this schedule to operatories when the type is SchedType.Practice. Instead, the linkage is implied based on the operatory.ClinicNum and applies to all operatories for the clinic |
+
 ### ServerDateTime
 
 The server's time when the response was produced; use it as the next `DateTStamp`.
+
+### WaitingPatient
+
+A patient who has arrived and waits.
+
+| Field | Type | Notes |
+|---|---|---|
+| `AptNum` | integer (int64) | **required** |
+| `PatNum` | integer (int64) | **required** |
+| `LName` | string | **required** |
+| `FName` | string | **required** |
+| `Preferred` | string | **required** |
+| `Op` | integer (int64), or null | **required** |
+| `AptDateTime` | string (date-time) | **required** |
+| `DateTimeArrived` | string (date-time) | **required** |
+
+### WaitingRoom
+
+Who is waiting now.
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [WaitingPatient](#waitingpatient) | **required** |
+| `Covers` | [Covers](#covers) | **required** |

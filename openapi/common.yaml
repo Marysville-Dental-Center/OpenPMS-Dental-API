@@ -89,8 +89,9 @@ components:
         otherwise answers 204 answers 200 with `Screen` alone.
 
 
-        `$Saved` stands for the key of the record that the save makes, the one its `Location` names, also among other values of a list
-        (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word.
+        `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer
+        shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes
+        the key of another kind of record.
 
 
         The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422
@@ -139,7 +140,8 @@ components:
         Where the server's time went, in milliseconds, as HTTP describes it: `caller` (who asks and what they may), `wait` (for a connection to the
         database), `db` (in the database, `desc` the number of statements), `screen` (the screen a save answers with) and `total`. For example
         `caller;dur=0.1, wait;dur=0.0, db;dur=8.4;desc="9", total;dur=12.3`. Statements that ran side by side are added up, so `db` can be
-        above `total`. For measuring only: a part may be missing, others may come. Not listed at the operations; those under `/auth` never have it.
+        above `total`. For measuring only: a part may be missing, others may come. Only signed-in staff and the practice's own clients get it, never
+        a patient's token or an answer without a sign-in, nor an operation under `/auth`. Not listed at the operations.
       schema: {type: string}
     Location:
       description: The URL of the created object.
@@ -156,7 +158,11 @@ components:
         the answer says nothing about its age.
 
 
-        On a **read's** answer: every change made through the API up to the event with this `EventNum` is in it; newer ones may be. It does not say
+        **Always there** on 200 and 304 of a GET with `x-changed-by` and of `getReferenceData`, and as `AsOf` of a `Screen` that is `There`. A server that can't
+        tell the number answers these with 503 and `Retry-After`, never without the header.
+
+
+        On a **read's** answer (a GET, or a POST with `x-reads-only`): every change made through the API up to the event with this `EventNum` is in it; newer ones may be. It does not say
         that all parts of the answer are of one moment. On a **save's** answer it is a demand, not a statement: a read's answer with a lower number may be older than this
         save. It does not say that the client knows every event up to that number. A save's answer without the header means that what it
         changed has to be read again, by a request sent after that answer.
@@ -548,6 +554,15 @@ components:
       description: >-
         The version named in `If-None-Match` is still the current one. No body; `ETag` and `Openpms-As-Of` as on a full answer: what the client holds is right as of
         that event. An opening of a patient's record is written in the audit trail all the same.
+    ScreenAlone:
+      description: Done, as with `204`, when `Openpms-Screen` asked for a screen. The answer is that screen alone.
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [Screen]
+            properties:
+              Screen: {$ref: '#/components/schemas/ScreenResult'}
     Problem:
       description: An error.
       content:

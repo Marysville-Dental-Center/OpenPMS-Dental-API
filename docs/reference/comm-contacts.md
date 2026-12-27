@@ -18,8 +18,8 @@ Operation: `listCommContacts` · since 1.0 · permission: `CommContacts`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Q` | query | string, at most 100 characters | A name, or at least three digits of a phone number. |
-| `Phone` | query | string | Exactly this number (any common format; it is normalized). |
+| `Q` | query | string, at most 100 characters | A name, or at least three digits of a phone number. Personal: it stands in the URL. |
+| `Phone` | query | string | Exactly this number (any common format; it is normalized). Personal: it stands in the URL. |
 | `Stage` | query | [CommContactStage](enums.md#commcontactstage) |  |
 | `Category` | query | [CommContactCategory](enums.md#commcontactcategory) |  |
 | `ProspectStatus` | query | [CommProspectStatus](enums.md#commprospectstatus) |  |
@@ -82,7 +82,7 @@ Operation: `matchCommPhoneNumber` · since 1.0 · permission: `CommContacts`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Phone` | query | string, at most 32 characters | **required** ·  |
+| `Phone` | query | string, at most 32 characters | **required** ·  Personal: it stands in the URL. |
 
 | Response | Meaning |
 |---|---|

@@ -154,6 +154,8 @@ Lists return an envelope:
 - `DELETE` returns `204`, where the schema allows deletion at all.
 - **Concurrency:** `PUT` and `DELETE` need `If-Match: <ETag>`. If someone changed the object since you read
   it, you get `412 Precondition Failed`: re-read, re-apply, retry. Nothing is ever silently overwritten.
+- **A `POST` that only reads** is marked "only reads" (`x-reads-only`), for example `searchPatients`. It is a `POST` so that names and numbers stand in the body and not in a
+  URL. It takes no `Idempotency-Key`; send it again whenever no answer came.
 - **Retries:** send `Idempotency-Key: <unique value>` on every `POST`. A retry with the same key and the same
   request gets the first response again (`Idempotent-Replayed: true`); the same key with a different request
   is refused with `422`. Keys are kept 24 hours. `409` `save_in_doubt` means that the request was done, or may
@@ -216,7 +218,7 @@ data: {"EventNum":81234,"Type":"appointment.updated","Resource":"/appointments/4
   | You have | You may conclude | You may not conclude |
   |---|---|---|
   | a read's answer with N | every change made through the API up to event N is in it | that nothing newer is in it, or that its parts are of one moment |
-  | a read's answer without the header | nothing about its age | that it is old |
+  | a read's answer without the header | nothing about its age. A `GET` with `x-changed-by` and `getReferenceData` always have it on `200` and `304`; if it is missing there, the answer is broken: ask again | that it is old |
   | a save's answer with N | what it changed must be read at N or later: a read's answer below N may be older than this save | that you know every event up to N |
   | a save's answer without the header | what it changed must be read again, by a request sent after that answer | |
   | `position` with N | no event up to N that you may see is still on its way | that nothing changed that you may not see |
@@ -226,9 +228,18 @@ data: {"EventNum":81234,"Type":"appointment.updated","Resource":"/appointments/4
   A change that another program made in the database itself has no number and no event.
 - **Which events concern this screen?** A `GET` that shows a whole screen says so in `x-changed-by`. `Events` names types, each with what to
   compare: `PatNum` with the numbers in the answer's `Covers`, `Day` with the days you asked for, `ClinicNum` with the clinic you asked for, `All` with nothing.
-  **An event without the member to compare concerns you.** `Also` names what changes the answer without an event for each case: `Date` (another day has begun),
-  `Clock` (it changes with time by itself), `Rights` (the caller's permissions or clinics) and `Preferences` (those it lists). An event that arrives while a read
-  is under way is judged again with the new answer's `Covers`.
+  A type can stand there twice with something else to compare: one that fits is enough. **An event without the member to compare concerns you.** `Also` names what changes the answer without an event for each case: `Date` (another day has begun),
+  `Clock` (it changes with time by itself), `Rights` (the caller's permissions or clinics) and `Preferences` (those it lists).
+- **Some of these events need a permission that whoever reads the screen may lack** (an adjustment, on the schedule). Such an event comes to them as
+  `system.screens_changed`, with the patient's number or without one, and says nothing else. It stands in the screen's `x-changed-by` and is compared like any other.
+  The number is there only where every screen that the caller may read compares the hidden event by `PatNum`; without it, it concerns each screen that names the type.
+- **After each answer, judge again every event whose number is above the answer's N, whenever it came,** also one from before you asked. It may have
+  concerned nobody you showed then and somebody in the new `Covers`. N can be lower than an event you have already heard, because it stops before any
+  number that is still open. So keep the events above the lowest N of what you show.
+- **One stream for everything.** With `Position=true` leave `Types` and `ClinicNum` out and sort the events yourself. If you add a type later and resume with
+  `Last-Event-ID`, its events from before are never sent. `position`, `reset`, `system.changes_unknown` and `system.screens_changed` come whatever `Types` says.
+- **A missing number means nothing.** Events you may not see are left out, and some numbers are never used. Only `position` says that nothing
+  is missing up to there. When the user's permissions or clinics change, read again what depends on them: events from before the change are not sent afterwards.
 - Every type is listed in the [events reference](reference/events.md) and at `GET /events/types`.
 
 **Webhooks** are for integrations that cannot hold a stream open: `POST /subscriptions` with an endpoint on

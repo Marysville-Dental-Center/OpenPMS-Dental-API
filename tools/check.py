@@ -6,7 +6,7 @@ Run tools/bundle.py first. Exit status 1 on any error; warnings do not fail.
 import argparse, os, re, sys
 import yaml
 
-import preferences
+import personal, preferences
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 METHODS = ("get", "put", "post", "delete", "patch")
@@ -61,7 +61,7 @@ def fields_of(doc, schema):
     return names
 
 # Preferences of the practice's database that the program's own list does not have, as only a service writes them.
-WRITTEN_ELSEWHERE = {"OpenDentalServiceHeartbeat"}
+WRITTEN_ELSEWHERE = {"FamilyBalancerDateLastRun", "OpenDentalServiceHeartbeat", "RecurringChargesAutomatedLastDateTime", "SignalLastClearedDate"}
 
 def check_lists(doc, op, w, E):
     """`x-lists` of getReferenceData: each list's row, fields, order and events exist, and every signed-in user hears its events."""
@@ -76,7 +76,7 @@ def check_lists(doc, op, w, E):
         E(f"{w}: x-lists and ReferenceListName differ: {sorted(set(map(str, names)) ^ set(map(str, known))) or 'their order'}")
     for l in op["x-lists"]:
         at = f"{w}: list {l.get('Name')}"
-        extra = set(l) - {"Name", "Row", "Order", "Without", "Fields", "PerUser", "Rows", "WithoutRows", "Events"}
+        extra = set(l) - {"Name", "Row", "Order", "Without", "Fields", "PerUser", "Rows", "WithoutRows", "OnlyRows", "Events"}
         if extra: E(f"{at}: unknown {sorted(extra)}")
         if l.get("Row") not in schemas:
             E(f"{at}: no schema {l.get('Row')}"); continue
@@ -87,7 +87,12 @@ def check_lists(doc, op, w, E):
         if "SSN" in fields and "SSN" not in l.get("Without", []): E(f"{at}: answers SSN")
         gone = l.get("WithoutRows", [])
         if gone != sorted(set(gone)): E(f"{at}: WithoutRows is not in order, or names a row twice")
-        if l["Row"] in ("Pref", "ClinicPref"):
+        if only := l.get("OnlyRows"):
+            if only != sorted(set(only)): E(f"{at}: OnlyRows is not in order, or names a row twice")
+            if strange := sorted(set(only) & credentials | set(only) - prefs - WRITTEN_ELSEWHERE): E(f"{at}: OnlyRows names a credential or no preference: {strange}")
+            both = [o["Name"] for o in op["x-lists"] if o is not l and o["Row"] == l["Row"] and not set(only) <= set(o.get("WithoutRows", []))]
+            if both: E(f"{at}: its rows are in {both} too")
+        elif l["Row"] in ("Pref", "ClinicPref"):
             if missing := sorted(credentials - set(gone)): E(f"{at}: WithoutRows lacks credentials: {missing}")
             if strange := sorted(set(gone) - credentials - prefs - WRITTEN_ELSEWHERE): E(f"{at}: WithoutRows names no preference: {strange}")
         for t in l.get("Events") or [None]:
@@ -97,6 +102,7 @@ def check_lists(doc, op, w, E):
                 if events[e]: E(f"{at}: event {e} is not for everybody who may have the list")
 
 CHANGED_BY = {"PatNum", "Day", "ClinicNum", "All"}
+UNHEARD = "system.screens_changed"  # what a caller gets in place of an event that changes a screen of theirs and needs a permission they lack
 CHANGED_ALSO = {"Date", "Clock", "Rights", "Preferences"}
 
 def check_changed_by(doc, op, m, w, params, E):
@@ -106,20 +112,27 @@ def check_changed_by(doc, op, m, w, params, E):
     if op.get("x-as-of") == "none": E(f"{w}: x-changed-by and x-as-of: none exclude each other")
     if not isinstance(c, dict) or "Events" not in c or set(c) - {"Events", "Also", "Preferences"}:
         E(f"{w}: x-changed-by has Events, and may have Also and Preferences"); return
-    known, seen = [e["Type"] for e in doc.get("x-events", [])], set()
+    known, seen = {e["Type"]: e.get("Permission") or [] for e in doc.get("x-events", [])}, set()
+    unheard = set()  # types that somebody who may read the screen is not sent: any one of the permissions suffices, for both
     answer = op.get("responses", {}).get("200", {}).get("content", {}).get("application/json", {}).get("schema", {})
     fields = fields_of(doc, answer)
     for e in c["Events"]:
         if not isinstance(e, dict) or set(e) != {"Types", "By"} or e["By"] not in CHANGED_BY or not e["Types"]:
             E(f"{w}: x-changed-by: each of Events has Types and By ({', '.join(sorted(CHANGED_BY))})"); continue
         for t in e["Types"]:
-            if t in seen: E(f"{w}: x-changed-by names {t} twice")
-            seen.add(t)
-            if not any(k == t or t.endswith(".*") and k.startswith(t[:-1]) for k in known): E(f"{w}: x-changed-by: no event {t}")
+            if (t, e["By"]) in seen: E(f"{w}: x-changed-by names {t} twice for {e['By']}")
+            if e["By"] == "All" and any(s == t for s, _ in seen) or (t, "All") in seen: E(f"{w}: x-changed-by: {t} for All needs no other line")
+            seen.add((t, e["By"]))
+            hit = [k for k in known if k == t or t.endswith(".*") and k.startswith(t[:-1])]
+            if not hit: E(f"{w}: x-changed-by: no event {t}")
+            if any(known[k] and not set(op.get("x-permission") or ["(everybody)"]) <= set(known[k]) for k in hit): unheard.add(t)
         names = {p["name"] for p in params}
         if e["By"] == "PatNum" and "Covers" not in fields and "PatNum" not in names: E(f"{w}: x-changed-by PatNum: the answer has no Covers")
         if e["By"] == "ClinicNum" and not names & {"ClinicNum", "ClinicNums"}: E(f"{w}: x-changed-by ClinicNum: the operation takes no clinic")
         if e["By"] == "Day" and not any(p.get("schema", {}).get("format") == "date" for p in params): E(f"{w}: x-changed-by Day: the operation takes no date")
+    general = {by for t, by in seen if t == UNHEARD}
+    if unheard and not general: E(f"{w}: x-changed-by: not everybody who may read it hears {sorted(unheard)}: add {UNHEARD}")
+    if general and not unheard: E(f"{w}: x-changed-by: {UNHEARD} stands for no type here")
     also, prefs = c.get("Also", []), c.get("Preferences", [])
     if strange := set(also) - CHANGED_ALSO: E(f"{w}: x-changed-by: Also has {sorted(strange)}")
     if ("Preferences" in also) != bool(prefs): E(f"{w}: x-changed-by: Preferences in Also, and the list of their names, go together")
@@ -145,6 +158,17 @@ def check_screens(doc, op, m, w, names, gets, E):
         s = ((r or {}).get("content") or {}).get("application/json", {}).get("schema", {})
         s = resolve(doc, s["$ref"]) if "$ref" in s else s
         if not s or s.get("type") != "object" and "allOf" not in s: E(f"{w}: x-screens needs an answer that is an object ({code})")
+
+def check_reads_only(op, m, w, names, E):
+    """`x-reads-only`: a POST that only reads. It has nothing that belongs to a save, and says what it is by this mark alone."""
+    if op["x-reads-only"] is not True or m != "post": E(f"{w}: x-reads-only is true, on a POST")
+    for h in ("Idempotency-Key", "If-Match", "Openpms-Screen", "Openpms-Signer"):
+        if ("header", h) in names: E(f"{w}: x-reads-only, but takes {h}")
+    for x in ("x-no-idempotency", "x-no-body", "x-billing-write", "x-screens", "x-signer"):
+        if x in op: E(f"{w}: x-reads-only and {x} exclude each other")
+    if "requestBody" not in op: E(f"{w}: x-reads-only without a body: a GET does it")
+    if set(op.get("responses", {})) & {"201", "202", "204", "409", "412"} or "200" not in op.get("responses", {}):
+        E(f"{w}: x-reads-only answers 200, and nothing that a save answers")
 
 COMPARES = {"Equals", "In", "From", "To", "Before", "After", "StartsWith", "Contains", "IsSet", "IsNotSet"}
 
@@ -243,7 +267,7 @@ def main():
     walk(doc, chk_ref)
 
     # operations
-    op_ids, slow = {}, set()
+    op_ids, slow, in_url = {}, set(), set()
     gets = {item["get"].get("operationId") for item in doc["paths"].values() if "get" in item}
     for p, item in doc["paths"].items():
         if not p.startswith("/"): E(f"path {p} must start with /")
@@ -278,6 +302,12 @@ def main():
             names = set()
             for prm in params:
                 names.add((prm.get("in"), prm.get("name")))
+            for prm in params:
+                if prm.get("in") != "query": continue
+                at = f"{op.get('operationId')}.{prm.get('name')}"
+                if bool(prm.get("x-personal")) != personal.is_personal(op.get("operationId"), prm):
+                    E(f"{at}: {'without' if not prm.get('x-personal') else 'has'} x-personal, against tools/personal.txt")
+                elif prm.get("x-personal"): in_url.add(at)
             if "x-changed-by" in op: check_changed_by(doc, op, m, w, params, E)
             if "x-screens" in op: check_screens(doc, op, m, w, names, gets, E)
             elif ("header", "Openpms-Screen") in names: E(f"{w}: takes Openpms-Screen without x-screens")
@@ -285,13 +315,20 @@ def main():
                 if ("path", t) not in names: E(f"{w}: path parameter {{{t}}} not declared")
             if m in ("put", "delete") and ("header", "If-Match") not in names and not op.get("x-no-if-match"):
                 E(f"{w}: PUT and DELETE require If-Match")
-            if m == "post" and ("header", "Idempotency-Key") not in names and not op.get("x-no-idempotency"):
+            if "x-reads-only" in op: check_reads_only(op, m, w, names, E)
+            elif m == "post" and ("header", "Idempotency-Key") not in names and not op.get("x-no-idempotency"):
                 E(f"{w}: POST must accept Idempotency-Key")
             if m in ("post", "put", "patch") and "requestBody" not in op and not op.get("x-no-body"):
                 W(f"{w}: no requestBody")
 
     for oid in sorted(known - ungrantable):
         E(f"tools/ungrantable-known.txt: {oid} is right now, or gone: take it off the list")
+
+    published = names_in("personal-in-url.txt")
+    for f in sorted(in_url - published):
+        E(f"{f}: something personal in a URL: make it a POST with x-reads-only (docs/style.md)")
+    for f in sorted(published - in_url):
+        E(f"tools/personal-in-url.txt: {f} is gone: take it off the list")
 
     allowed = names_in("filters-without-key.txt")
     for f in sorted(slow - allowed):

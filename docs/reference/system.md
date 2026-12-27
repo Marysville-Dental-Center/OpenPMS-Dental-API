@@ -55,8 +55,11 @@ numbers were given out, and when `Series` is not the server's. It may come in th
 then every 5 seconds, with `id` and `data` (`SystemPosition`). It says that every event up to `EventNum` that the caller may see
 was sent on this stream before this line. So a client knows that it missed nothing, and that a stream without three of these lines in a
 row is broken. `EventNum` with `Series` is what `Openpms-As-Of` has on an answer. A client that resumes sends `Series` beside
-`Last-Event-ID`. A client that keeps lists or screens opens the stream before it reads them. Without `Position` neither this line nor `system.changes_unknown` is
-ever sent.
+`Last-Event-ID`. Numbers that are missing between two events say nothing: events that the caller may not see are left out, and some
+numbers are never used. One that changes a screen which the caller may read (it is in the screen's `x-changed-by`) is told as
+`system.screens_changed`, without its type. A client that keeps lists or screens opens the stream before it reads them, without `Types` and `ClinicNum`: the events of a type that it
+adds later are not sent for the time before. Without `Position` neither this line nor
+`system.changes_unknown` and `system.screens_changed` are ever sent.
 
 Each event is checked against the caller's permissions as it is sent (its `Permission` in
 `listEventTypes`: any one suffices), and the caller is checked again as the stream runs, so a sign-out,
@@ -76,8 +79,8 @@ Operation: `streamEvents` · since 1.0 · permission: any signed-in user · the 
 |---|---|---|---|
 | `Last-Event-ID` | header | string | The last `EventNum` received, to resume after it. |
 | `Openpms-Background` | header | string | `true` for a request the client makes on its own, not for something a person did: a refresh on a timer, a poll, renewing its tokens, reopening the event stream after a dropped connection. It is served as usual but does not count as activity, so it never keeps an idle session open.  `reread` for a request that a person made to see the same thing again (a refresh of the patient already on the screen): it counts as activity.  An operation that writes in the audit trail that a patient's record was opened writes no second line for either value when this session has already opened this patient with the same operation; the first is always written, whatever the header says. Without the header, or with any other value, a request counts as activity and as an opening. A server from before `reread` was added treats it so. |
-| `Types` | query | array of string | Only these event types; a type ending in `.*` matches its whole family (`appointment.*`). |
-| `Position` | query | boolean | `true` for the lines `event: position` and the event `system.changes_unknown`. Added 2026-12-27 within `v1`. |
+| `Types` | query | array of string | Only these event types; a type ending in `.*` matches its whole family (`appointment.*`). `reset` and, with `Position`, the lines `position` and the events `system.changes_unknown` and `system.screens_changed` come whatever stands here. |
+| `Position` | query | boolean | `true` for the lines `event: position` and the events `system.changes_unknown` and `system.screens_changed`. Added 2026-12-27 within `v1`. |
 | `Series` | query | string | The `Series` that `Last-Event-ID` is of. Where it is not the server's, the stream starts with `event: reset`. Added 2026-12-27 within `v1`. |
 | `ClinicNum` | query | integer (int64) | Only items of this clinic. `0` is the practice's headquarters (no clinic). |
 
@@ -232,7 +235,7 @@ The server's time when the response was produced; use it as the next `DateTStamp
 
 | Field | Type | Notes |
 |---|---|---|
-| `Name` | one of `core`, `scheduling`, `forms`, `patient`, `frontdesk`, `comm`, `clearinghouse`, `workflow`, `speech`, `auth`, `audit`, `payments`, `analytics`, `system` | **required** |
+| `Name` | one of `core`, `scheduling`, `forms`, `patient`, `frontdesk`, `comm`, `clearinghouse`, `workflow`, `speech`, `auth`, `audit`, `payments`, `analytics`, `system`, `reference` | **required** |
 | `Enabled` | boolean | False when the part is implemented but turned off at this practice. |
 | `Resources` | array of object | **required** |
 

@@ -13,6 +13,7 @@ its CrudColumn attributes and its <summary> give the schema. Credentials are nev
 """
 import argparse, copy, glob, os, re, sys
 import yaml
+import personal
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
@@ -399,6 +400,16 @@ def responses(ok_code, ok, *errs):
     r["default"] = {"$ref": f"{COMMON}/responses/Problem"}
     return r
 
+def answers_with(op, screens):
+    """Makes a save one that can answer with a screen (docs/style.md): the header, the 422 that refuses it, and a 200 beside a 204."""
+    op["x-screens"] = list(screens)
+    op.setdefault("parameters", []).append({"$ref": f"{COMMON}/parameters/Screen"})
+    r = op["responses"]
+    r.setdefault("422", {"$ref": f"{COMMON}/responses/UnprocessableEntity"})
+    if "204" in r:
+        r["200"] = {"$ref": f"{COMMON}/responses/ScreenAlone"}
+    op["responses"] = dict(sorted(r.items(), key=lambda kv: (kv[0] == "default", kv[0])))
+
 TABLE_CLASSES = set()
 
 def list_name(cls):
@@ -562,6 +573,13 @@ def build(catalog, tables, enums):
             for verb, op in (("create", coll.get("post")), ("update", item.get("put")), ("delete", item.get("delete"))):
                 if op and verb in (res.get("store") or []):
                     op["responses"]["503"] = {"$ref": f"{COMMON}/responses/ServiceUnavailable"}
+            # screens: {create|update|delete: [operationIds]}: the screens the operation can answer with (`x-screens`; an action says `screens: [...]`).
+            for verb, op in (("create", coll.get("post")), ("update", item.get("put")), ("delete", item.get("delete"))):
+                if op and verb in (res.get("screens") or {}):
+                    answers_with(op, res["screens"][verb])
+            # more_events: [{Type, Description}]: events of the resource beside created, updated and deleted that no single action emits.
+            for e in res.get("more_events") or []:
+                events.append({"Type": e["Type"], "Resource": p, "Description": e["Description"], "Permission": perms.get("read", [])})
             # signal_header: [create|update|delete]: the answer names the signals the operation wrote in a header, where its body does not.
             for verb, op in (("create", coll.get("post")), ("update", item.get("put")), ("delete", item.get("delete"))):
                 if op and verb in (res.get("signal_header") or []):
@@ -661,7 +679,9 @@ def build(catalog, tables, enums):
                 for q in a.get("query", []):
                     fp = filter_param(q, props)
                     if fp: params.append(fp)
-                if method == "post" or a.get("keyed"):  # keyed: a PUT that takes an Idempotency-Key (style.md)
+                if a.get("reads_only"):  # a POST that only reads, as what it is asked is personal (docs/style.md)
+                    op["x-reads-only"] = True
+                elif method == "post" or a.get("keyed"):  # keyed: a PUT that takes an Idempotency-Key (style.md)
                     params.append({"$ref": f"{COMMON}/parameters/IdempotencyKey"})
                 if a.get("certificate_alone"):  # with a session, or without one by a registered client's certificate
                     op["security"] = [{"clientCertificate": [], "bearerToken": []}, {"clientCertificate": []}]
@@ -700,6 +720,8 @@ def build(catalog, tables, enums):
                     ok = {"description": a.get("response_description", "The file."), "headers": {"ETag": {"$ref": f"{COMMON}/headers/ETag"}},
                           "content": {"application/octet-stream": {"schema": {"type": "string", "contentMediaType": "application/octet-stream"}}}}
                 errs = [("400", "BadRequest"), *STD_READ, ("404", "NotFound")] + ([("409", "Conflict"), ("422", "UnprocessableEntity")] if method in ("post", "put") else [])
+                if a.get("reads_only"):
+                    errs = [("400", "BadRequest"), *STD_READ, ("422", "UnprocessableEntity")]
                 if a.get("if_match") or a.get("tells_changed"):  # tells_changed: no If-Match, but what the client saw stands in the body
                     errs.append(("412", "PreconditionFailed"))
                 if a.get("created"):  # an action that makes a record answers as `create` does: 201 with its place
@@ -710,6 +732,10 @@ def build(catalog, tables, enums):
                     op["responses"]["206"] = {"description": "The part of the file asked for with `Range`.", "content": ok["content"]}
                 if a.get("store"):  # it reads or writes the file store, which may be away
                     op["responses"]["503"] = {"$ref": f"{COMMON}/responses/ServiceUnavailable"}
+                if a.get("changed_by"):  # a screen: which events change it (docs/style.md, x-changed-by)
+                    op["x-changed-by"] = a["changed_by"]
+                if a.get("screens"):
+                    answers_with(op, a["screens"])
                 if ap in paths and method in paths[ap]:
                     warnings.append(f"duplicate {method} {ap}")
                 paths.setdefault(ap, {})[method] = op
@@ -782,6 +808,11 @@ def build(catalog, tables, enums):
             continue
         schemas[e] = enum_schema(e, enums[e])
     limit_requests(paths, schemas, table_of)
+    for item in paths.values():
+        for op in item.values():
+            for p in op.get("parameters", []) if isinstance(op, dict) else []:
+                if p.get("in") == "query" and personal.is_personal(op["operationId"], p):
+                    p["x-personal"] = True
     return paths, schemas, tags, warnings, events
 
 def grantable(opms):

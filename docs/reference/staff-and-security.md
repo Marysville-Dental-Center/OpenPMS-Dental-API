@@ -1737,7 +1737,7 @@ Operation: `listUserods` · since 1.0 · permission: any signed-in user
 | `Offset` | query | integer | Number of items to skip. |
 | `Limit` | query | integer | Maximum number of items to return. |
 | `ClinicNum` | query | integer (int64) | Only items of this clinic. `0` is the practice's headquarters (no clinic). |
-| `UserName` | query | string | Only items whose UserName is this value. |
+| `UserName` | query | string | Only items whose UserName is this value. Personal: it stands in the URL. |
 | `IsHidden` | query | boolean | Only items whose IsHidden is this value. |
 | `EmployeeNum` | query | integer (int64) | Only items whose EmployeeNum is this value. |
 | `ProvNum` | query | integer (int64) | Only items whose ProvNum is this value. |

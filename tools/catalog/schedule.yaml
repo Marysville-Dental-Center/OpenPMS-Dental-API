@@ -113,6 +113,7 @@ domains:
           - name: SaveDay
             scope: collection
             operationId: saveScheduleDay
+            screens: [getAppointmentPeriod]
             summary: Save the hours, notes and holidays of one day.
             description: >-
               The blocks of the day as they are to be, as the program's Edit Day window saves them: one with its key is that block, one
@@ -223,6 +224,7 @@ domains:
           - name: Blockout
             scope: collection
             operationId: createBlockout
+            screens: [getAppointmentPeriod]
             summary: Create a blockout in one or more operatories.
             description: >-
               As the program's Add Blockout, or its Paste (`Source`). Question `BlockoutReplace`: it would delete the blockouts
@@ -251,6 +253,7 @@ domains:
           - name: Blockout
             scope: item
             operationId: updateBlockout
+            screens: [getAppointmentPeriod]
             summary: Change a blockout.
             description: >-
               As the program's Edit Blockout; only the fields sent change. A change of type needs the permission of both types.
@@ -281,6 +284,7 @@ domains:
           - name: Move
             scope: item
             operationId: moveBlockout
+            screens: [getAppointmentPeriod]
             summary: Move or resize a blockout, as dragging it on the schedule does.
             description: >-
               A move keeps its length and sends `SchedDate`, `StartTime`, and for another operatory `OperatoryNumFrom` (the one it was
@@ -308,6 +312,7 @@ domains:
           - name: DeleteBlockout
             scope: item
             operationId: deleteBlockout
+            screens: [getAppointmentPeriod]
             summary: Delete a blockout, or cut it.
             description: >-
               With its operatory links. A type marked `DC` cannot be cut (`409` `blockout_not_copied`). Entered in the security log.
@@ -333,6 +338,7 @@ domains:
           - name: ClearBlockouts
             scope: collection
             operationId: clearBlockouts
+            screens: [getAppointmentPeriod]
             summary: Clear a day's blockouts, in one operatory, a clinic or everywhere.
             description: >-
               Takes the blockouts of the day off the operatory, or off the clinic's operatories, and deletes those left on none;
@@ -351,6 +357,7 @@ domains:
           - name: CopyBlockouts
             scope: collection
             operationId: copyBlockouts
+            screens: [getAppointmentPeriod]
             summary: Copy the blockouts of a day or a week, repeated if asked.
             description: >-
               As Paste and Repeat in the program's Blockout Cut-Copy-Paste window: the blockouts in the operatories of an
@@ -848,6 +855,7 @@ domains:
           delete: [ProviderEdit]
 
       - path: recalls
+        screens: {create: [getFamilyModule], update: [getFamilyModule], delete: [getFamilyModule]}
         table: Recall
         label: recalls
         label_one: recall
@@ -952,6 +960,7 @@ domains:
           - name: Status
             scope: item
             operationId: setRecallStatus
+            screens: [getFamilyModule]
             summary: Set a recall's status, and log the contact.
             description: >-
               Sets `RecallStatus` (a definition in RecallUnschedStatus, or null for none) and, when `CommlogMode` is
@@ -974,6 +983,7 @@ domains:
           - name: SwitchType
             scope: item
             operationId: switchRecallType
+            screens: [getFamilyModule]
             summary: Switch a recall between the practice's prophy and perio recall types.
             description: >-
               Changes the recall to `RecallTypeNum`, or, when it is left out, to the other of the practice's prophy

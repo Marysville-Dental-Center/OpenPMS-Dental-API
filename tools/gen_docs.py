@@ -131,6 +131,7 @@ def op_section(doc, m, path, op, enums, page_schemas):
         meta.append("permission: " + (" or ".join(f"`{p}`" for p in perm) if perm else "any signed-in user"))
     if op.get("x-patient-scope"): meta.append("patient token: own data and family only")
     if op.get("x-as-of") == "none": meta.append("the answer says nothing about its age (`Openpms-As-Of`)")
+    if op.get("x-reads-only"): meta.append("only reads, so it may be sent again")
     if op.get("x-screens"): meta.append("can answer with " + " or ".join(f"`{s}`" for s in op["x-screens"]) + " (`Openpms-Screen`)")
     if op.get("x-billing-write"): meta.append("billing write (see the proposal, section 8)")
     lines += [" · ".join(meta), ""]
@@ -141,6 +142,7 @@ def op_section(doc, m, path, op, enums, page_schemas):
             notes = ("**required** · " if p.get("required") else "") + cell(p.get("description"))
             f = p.get("x-filter")
             if isinstance(f, dict) and f["Key"] == "none": notes += " No index: use it beside another filter."
+            if p.get("x-personal"): notes += " Personal: it stands in the URL."
             lines.append(f"| `{p['name']}` | {p['in']} | {type_of(doc, p.get('schema', {}), enums, page_schemas)} | {notes} |")
         lines.append("")
     if op.get("x-lists"):
@@ -150,6 +152,7 @@ def op_section(doc, m, path, op, enums, page_schemas):
             what = [cell(l["Rows"])] if l.get("Rows") else []
             if l.get("Without"): what.append(f"Without {code(l['Without'])}.")
             if l.get("WithoutRows"): what.append(f"Without the rows {code(l['WithoutRows'])}.")
+            if l.get("OnlyRows"): what.append(f"Only the rows {code(l['OnlyRows'])}.")
             if l.get("Fields"): what.append(f"Only {code(l['Fields'])}.")
             if l.get("PerUser"): what.append("Depends on who asks.")
             row = type_of(doc, {"$ref": f"#/components/schemas/{l['Row']}"}, enums, page_schemas)

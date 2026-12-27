@@ -1112,10 +1112,18 @@ paths:
         row is broken. `EventNum` with `Series` is what `Openpms-As-Of` has on an answer. A client that resumes sends `Series`
         beside
 
-        `Last-Event-ID`. A client that keeps lists or screens opens the stream before it reads them. Without `Position` neither
-        this line nor `system.changes_unknown` is
+        `Last-Event-ID`. Numbers that are missing between two events say nothing: events that the caller may not see are left
+        out, and some
 
-        ever sent.
+        numbers are never used. One that changes a screen which the caller may read (it is in the screen''s `x-changed-by`)
+        is told as
+
+        `system.screens_changed`, without its type. A client that keeps lists or screens opens the stream before it reads
+        them, without `Types` and `ClinicNum`: the events of a type that it
+
+        adds later are not sent for the time before. Without `Position` neither this line nor
+
+        `system.changes_unknown` and `system.screens_changed` are ever sent.
 
 
         Each event is checked against the caller''s permissions as it is sent (its `Permission` in
@@ -1153,7 +1161,9 @@ paths:
       - $ref: '#/components/parameters/Background'
       - name: Types
         in: query
-        description: Only these event types; a type ending in `.*` matches its whole family (`appointment.*`).
+        description: Only these event types; a type ending in `.*` matches its whole family (`appointment.*`). `reset` and,
+          with `Position`, the lines `position` and the events `system.changes_unknown` and `system.screens_changed` come
+          whatever stands here.
         style: form
         explode: false
         schema:
@@ -1162,8 +1172,8 @@ paths:
             type: string
       - name: Position
         in: query
-        description: '`true` for the lines `event: position` and the event `system.changes_unknown`. Added 2026-12-27 within
-          `v1`.'
+        description: '`true` for the lines `event: position` and the events `system.changes_unknown` and `system.screens_changed`.
+          Added 2026-12-27 within `v1`.'
         schema:
           type: boolean
           default: false
@@ -7974,6 +7984,7 @@ paths:
           Column: Note
           Compare: Contains
           Key: none
+        x-personal: true
       responses:
         '200':
           description: A page of items.
@@ -7999,6 +8010,7 @@ paths:
       - AppointmentCreate
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -8036,6 +8048,8 @@ paths:
         What is not sent is the program''s own for a new appointment: the patient''s providers and clinic, or those the operatory
         and the schedule give at that time. Also refused with `409`: `blockout`, `provider_term`, `patient_status` (archived
         or deceased); with `422` `two_days`. Records a `Created` history row; emits `appointment.created`.'
+      x-screens:
+      - getAppointmentPeriod
   /appointments/ASAP:
     get:
       operationId: listAsapAppointments
@@ -8371,6 +8385,215 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+  /appointments/Period:
+    get:
+      operationId: getAppointmentPeriod
+      summary: Get a day or a week of the schedule, with all its picture shows.
+      tags:
+      - Appointments
+      x-since: '1.0'
+      x-permission:
+      - AppointmentsModule
+      description: 'What the program''s Appointments module shows for the days, in one answer: the appointments with their
+        patients'' facts, the schedule''s blocks, the staff''s hours, the lab cases still out, the production goal and who
+        is waiting. `Parts` says which; a part not asked for is left out. Facts, not words: figures, dates and numbers of
+        rows. A name that stands in a list of `getReferenceData` (providers, employees, carriers, definitions, operatories,
+        referrals) is its number here.
+
+
+        **Which appointments:** those of the days that are scheduled, complete, broken or a patient note, in one of `OperatoryNums`
+        or with one of `ProvNums` as provider or hygienist. `ApptViewNum` names the operatories and providers of an appointment
+        view, so that a request stays short however many the view has. Without an operatory, named or of the view, there are
+        none, as an appointment view without operatories shows none. Those of `PinnedAptNums` are there in any case, whatever
+        their day and status; one that is gone is left out without an error. So one appointment alone is a request with it
+        in `PinnedAptNums` and no operatories. A planned one has the procedures and lab cases planned on it.
+
+
+        **The patients waiting** (`WaitingRoom`) are today''s, whatever days are shown, and today then counts as one of the
+        days in what may have changed the answer. A client that shows only them has `getWaitingRoom`.
+
+
+        **`Covers`** has the patients of the appointments, their guarantors (`FamFinUrgNote`, `HasFamilyBalance`) and guardians,
+        and the patients waiting; with the preference `ApptExclamationShowForUnsentIns` also everybody in the families of
+        those who are insured.
+
+
+        **A user who is limited to clinics** gets what the program shows in one of them: the patients waiting and the lab
+        cases of their operatories, the hours of the employees and providers that belong to them, and the notes and holidays
+        of the practice and of these clinics. The appointments are those of the operatories and providers asked for. For everybody
+        else a client picks by clinic itself.
+
+
+        Nothing here is an opening of a patient''s record.'
+      parameters:
+      - name: DateFrom
+        in: query
+        description: The first day.
+        schema:
+          type: string
+          format: date
+        required: true
+      - name: DateTo
+        in: query
+        description: The last day, at most six days after the first.
+        schema:
+          type: string
+          format: date
+        required: true
+      - name: ApptViewNum
+        in: query
+        description: 'An appointment view: its operatories and providers count beside those of the two lists. 0 is the view
+          "none": every operatory that is not hidden, with the providers that belong to it. A view that is gone has none.'
+        schema:
+          type: integer
+          format: int64
+          minimum: 0
+      - name: ClinicNum
+        in: query
+        description: 'With `ApptViewNum` 0 where clinics are used: only the operatories of this clinic. Left out or 0, those
+          of all.'
+        schema:
+          type: integer
+          format: int64
+          minimum: 0
+      - name: OperatoryNums
+        in: query
+        description: The operatories of the view shown.
+        schema:
+          type: array
+          items:
+            type: integer
+            format: int64
+            minimum: 1
+          maxItems: 500
+        style: form
+        explode: false
+      - name: ProvNums
+        in: query
+        description: The providers of the view shown.
+        schema:
+          type: array
+          items:
+            type: integer
+            format: int64
+            minimum: 1
+          maxItems: 500
+        style: form
+        explode: false
+      - name: PinnedAptNums
+        in: query
+        description: The appointments on the pinboard.
+        schema:
+          type: array
+          items:
+            type: integer
+            format: int64
+            minimum: 1
+          maxItems: 100
+        style: form
+        explode: false
+      - name: Parts
+        in: query
+        description: 'What the answer has. Left out: `Appointments` and `Schedules`. `VerifyInsurance` adds a mark to the
+          appointments and is refused without them.'
+        schema:
+          type: array
+          items:
+            type: string
+            enum:
+            - Appointments
+            - Schedules
+            - Employees
+            - Providers
+            - LabCases
+            - ProductionGoal
+            - VerifyInsurance
+            - WaitingRoom
+        style: form
+        explode: false
+      responses:
+        '200':
+          description: The days.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AppointmentPeriod'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        default:
+          $ref: '#/components/responses/Problem'
+      x-changed-by:
+        Events:
+        - Types:
+          - appointment.*
+          - schedule.*
+          - scheduleop.*
+          By: Day
+        - Types:
+          - appointment.*
+          - patient.*
+          - procedure.*
+          - claimproc.*
+          - adjustment.*
+          - apptfield.*
+          - patfield.*
+          - patplan.*
+          - inssub.*
+          - discountplansub.*
+          - guardian.*
+          - recall.*
+          - refattache.*
+          - disease.*
+          - allergy.*
+          - insverify.*
+          - patrestriction.*
+          - claim.created
+          - claim.updated
+          - claim.received
+          - claim.deleted
+          By: PatNum
+        - Types:
+          - labcase.*
+          - laboratory.*
+          - insplan.*
+          - carrier.*
+          - discountplan.*
+          - procedurecode.*
+          - provider.*
+          - operatory.*
+          - apptview.*
+          - apptfielddef.*
+          - patfielddef.*
+          - referencedata.forksettings.changed
+          By: All
+        - Types:
+          - system.screens_changed
+          By: PatNum
+        Also:
+        - Date
+        - Rights
+        - Preferences
+        Preferences:
+        - AllergiesIndicateNone
+        - ApptExclamationShowForUnsentIns
+        - ApptModuleAdjustmentsInProd
+        - ApptModuleProductionUsesOps
+        - InsVerifyBenefitEligibilityDays
+        - InsVerifyBenefitEligibilityDaysMedicaid
+        - InsVerifyExcludePatVerify
+        - InsVerifyMedicaidFilingCodes
+        - InsVerifyPatientEnrollmentDays
+        - InsVerifyPatientEnrollmentDaysMedicaid
+        - LanguageAndRegion
+        - ProblemsIndicateNone
+        - RecallTypeSpecialPerio
+        - RecallTypeSpecialProphy
   /appointments/Planned:
     post:
       operationId: createPlannedAppointment
@@ -8593,6 +8816,7 @@ paths:
         fitted as in `moveAppointment`.'
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -8648,6 +8872,8 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - getAppointmentPeriod
   /appointments/RefreshDescriptions:
     post:
       operationId: refreshAppointmentDescriptions
@@ -8725,6 +8951,7 @@ paths:
       x-billing-write-when: when they are broken first and a procedure is charted for it
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -8797,6 +9024,8 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - getAppointmentPeriod
   /appointments/SaveEdit:
     post:
       operationId: saveAppointmentEdit
@@ -8836,6 +9065,7 @@ paths:
           type: string
         description: The `ETag` the record was read with; required unless the request makes a new one. Refused with 412 if
           it has changed since.
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -8944,12 +9174,14 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
-        '422':
-          $ref: '#/components/responses/UnprocessableEntity'
         '412':
           $ref: '#/components/responses/PreconditionFailed'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - getAppointmentPeriod
   /appointments/SetPriority:
     post:
       operationId: setAppointmentsPriority
@@ -8966,6 +9198,7 @@ paths:
         appointment today and was the last to change it. When that is not so, the permission is asked as without it.'
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -9030,6 +9263,8 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - getAppointmentPeriod
   /appointments/SyncInsPlans:
     post:
       operationId: syncAppointmentInsPlans
@@ -9083,6 +9318,53 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+  /appointments/WaitingRoom:
+    get:
+      operationId: getWaitingRoom
+      summary: Get who is in the waiting room now.
+      tags:
+      - Appointments
+      x-since: '1.0'
+      x-permission:
+      - AppointmentsModule
+      description: 'Today''s appointments, scheduled or complete, whose patient has arrived today and is neither seated nor
+        dismissed, of the whole practice, by the appointment''s time. An arrival that is entered for later today is there
+        already: show it from its `DateTimeArrived` on. Which of them a view or a clinic shows is the client''s to choose
+        by `Op`; a user who is limited to clinics gets only those in an operatory of one of these, as the program shows no
+        others. `getAppointmentPeriod` has the same as its part `WaitingRoom`. The answer has when each patient arrived, and
+        not how long they have waited, so that it stays the same while nobody comes or goes: count from `DateTimeArrived`,
+        with the answer''s `Date` header as the server''s clock.'
+      responses:
+        '200':
+          description: Who is waiting.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WaitingRoom'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        default:
+          $ref: '#/components/responses/Problem'
+      x-changed-by:
+        Events:
+        - Types:
+          - appointment.*
+          By: All
+        - Types:
+          - patient.*
+          By: PatNum
+        - Types:
+          - system.screens_changed
+          By: PatNum
+        Also:
+        - Date
+        - Rights
   /appointments/{AptNum}:
     get:
       operationId: getAppointment
@@ -9166,7 +9448,10 @@ paths:
       - AppointmentDelete
       parameters:
       - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/Screen'
       responses:
+        '200':
+          $ref: '#/components/responses/ScreenAlone'
         '204':
           description: Deleted.
         '401':
@@ -9179,10 +9464,14 @@ paths:
           $ref: '#/components/responses/Conflict'
         '412':
           $ref: '#/components/responses/PreconditionFailed'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
       description: Deletes the appointment, detaching its procedures (which stay treatment-planned) and deleting its custom
         fields; records a `Deleted` history row. A completed appointment also needs `AppointmentCompleteDelete`. Emits `appointment.deleted`.
+      x-screens:
+      - getAppointmentPeriod
     parameters:
     - name: AptNum
       in: path
@@ -9277,6 +9566,7 @@ paths:
           minimum: 1
       - $ref: '#/components/parameters/IdempotencyKey'
       - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -9321,12 +9611,14 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
-        '422':
-          $ref: '#/components/responses/UnprocessableEntity'
         '412':
           $ref: '#/components/responses/PreconditionFailed'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - getAppointmentPeriod
   /appointments/{AptNum}/CancelNew:
     post:
       operationId: cancelNewAppointment
@@ -9349,8 +9641,11 @@ paths:
           format: int64
           minimum: 1
       - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/Screen'
       x-no-body: true
       responses:
+        '200':
+          $ref: '#/components/responses/ScreenAlone'
         '204':
           description: Done.
         '400':
@@ -9367,6 +9662,8 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - getAppointmentPeriod
   /appointments/{AptNum}/ChangeProvider:
     post:
       operationId: changeAppointmentProvider
@@ -9392,6 +9689,7 @@ paths:
           minimum: 1
       - $ref: '#/components/parameters/IdempotencyKey'
       - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -9429,12 +9727,14 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
-        '422':
-          $ref: '#/components/responses/UnprocessableEntity'
         '412':
           $ref: '#/components/responses/PreconditionFailed'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - getAppointmentPeriod
   /appointments/{AptNum}/Complete:
     post:
       operationId: completeAppointment
@@ -9470,6 +9770,7 @@ paths:
           minimum: 1
       - $ref: '#/components/parameters/IdempotencyKey'
       - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -9500,12 +9801,14 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
-        '422':
-          $ref: '#/components/responses/UnprocessableEntity'
         '412':
           $ref: '#/components/responses/PreconditionFailed'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - getAppointmentPeriod
   /appointments/{AptNum}/Confirm:
     post:
       operationId: confirmAppointment
@@ -9528,6 +9831,7 @@ paths:
           format: int64
           minimum: 1
       - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -9565,6 +9869,8 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - getAppointmentPeriod
   /appointments/{AptNum}/Dismiss:
     post:
       operationId: dismissAppointment
@@ -9659,6 +9965,7 @@ paths:
           minimum: 1
       - $ref: '#/components/parameters/IdempotencyKey'
       - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -9732,12 +10039,14 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
-        '422':
-          $ref: '#/components/responses/UnprocessableEntity'
         '412':
           $ref: '#/components/responses/PreconditionFailed'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - getAppointmentPeriod
   /appointments/{AptNum}/Note:
     post:
       operationId: appendAppointmentNote
@@ -9816,6 +10125,7 @@ paths:
           minimum: 1
       - $ref: '#/components/parameters/IdempotencyKey'
       - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -9847,12 +10157,14 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
-        '422':
-          $ref: '#/components/responses/UnprocessableEntity'
         '412':
           $ref: '#/components/responses/PreconditionFailed'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - getAppointmentPeriod
   /appointments/{AptNum}/SchedulePlanned:
     post:
       operationId: schedulePlannedAppointment
@@ -9878,6 +10190,7 @@ paths:
           format: int64
           minimum: 1
       - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -9950,6 +10263,8 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - getAppointmentPeriod
   /appointments/{AptNum}/Seat:
     post:
       operationId: seatAppointment
@@ -10026,6 +10341,7 @@ paths:
           format: int64
           minimum: 1
       - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -10044,6 +10360,8 @@ paths:
                   type: string
                   maxLength: 65535
       responses:
+        '200':
+          $ref: '#/components/responses/ScreenAlone'
         '204':
           description: Done.
         '400':
@@ -10060,6 +10378,8 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - getAppointmentPeriod
   /appointments/{AptNum}/SetType:
     post:
       operationId: setAppointmentType
@@ -10085,6 +10405,7 @@ paths:
           format: int64
           minimum: 1
       - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -10126,6 +10447,8 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - getAppointmentPeriod
   /appointments/{AptNum}/Unschedule:
     post:
       operationId: unscheduleAppointment
@@ -10157,6 +10480,7 @@ paths:
           type: string
         description: The `ETag` the record was read with; required unless the request makes a new one. Refused with 412 if
           it has changed since.
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -10191,12 +10515,14 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
-        '422':
-          $ref: '#/components/responses/UnprocessableEntity'
         '412':
           $ref: '#/components/responses/PreconditionFailed'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - getAppointmentPeriod
   /appointmenttypes:
     get:
       operationId: listAppointmentTypes
@@ -24978,6 +25304,7 @@ paths:
           Column: LName
           Compare: Equals
           Key: none
+        x-personal: true
       responses:
         '200':
           description: A page of items.
@@ -28578,6 +28905,7 @@ paths:
       x-permission: []
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -28611,6 +28939,8 @@ paths:
       description: 'A patient has at most one discount plan, and not together with insurance. `DateEffective` `null` is stored
         as no date, `DateTerm` `null` means no end. The discounts of the patient''s treatment planned procedures are worked
         out again after every write. 409: `has_insurance`, or `exists` when the patient has a discount plan.'
+      x-screens:
+      - getFamilyModule
   /discountplansubs/Save:
     post:
       operationId: saveDiscountPlanSub
@@ -28626,6 +28956,7 @@ paths:
         or `discountplansub.updated`.'
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -28685,6 +29016,8 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - getFamilyModule
   /discountplansubs/{DiscountSubNum}:
     get:
       operationId: getDiscountPlanSub
@@ -28722,6 +29055,7 @@ paths:
       x-permission: []
       parameters:
       - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -28753,6 +29087,8 @@ paths:
         default:
           $ref: '#/components/responses/Problem'
       description: The client saves with `saveDiscountPlanSub`, which finds the patient's row.
+      x-screens:
+      - getFamilyModule
     delete:
       operationId: deleteDiscountPlanSub
       summary: Delete a discount plan subscription.
@@ -28762,7 +29098,10 @@ paths:
       x-permission: []
       parameters:
       - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/Screen'
       responses:
+        '200':
+          $ref: '#/components/responses/ScreenAlone'
         '204':
           description: Deleted.
         '401':
@@ -28775,9 +29114,13 @@ paths:
           $ref: '#/components/responses/Conflict'
         '412':
           $ref: '#/components/responses/PreconditionFailed'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
       description: As `dropDiscountPlanSub`, with the subscriber note not kept.
+      x-screens:
+      - getFamilyModule
     parameters:
     - name: DiscountSubNum
       in: path
@@ -28809,6 +29152,7 @@ paths:
           format: int64
           minimum: 1
       - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -28831,6 +29175,8 @@ paths:
                     out or `null`: the stored note.'
                   x-max-bytes: 65535
       responses:
+        '200':
+          $ref: '#/components/responses/ScreenAlone'
         '204':
           description: Dropped.
         '400':
@@ -28847,6 +29193,8 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - getFamilyModule
   /diseasedefs:
     get:
       operationId: listDiseaseDefs
@@ -31019,6 +31367,7 @@ paths:
           Column: FileName
           Compare: Equals
           Key: FileName
+        x-personal: true
       - name: FileNamePrefix
         in: query
         description: Only documents whose file name starts with this text.
@@ -31028,6 +31377,7 @@ paths:
           Column: FileName
           Compare: StartsWith
           Key: FileName
+        x-personal: true
       - name: Extensions
         in: query
         description: Only files with these extensions (for example `jpg,png`).
@@ -39199,6 +39549,7 @@ paths:
       - ChartModule
       parameters:
       - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -39230,6 +39581,8 @@ paths:
         default:
           $ref: '#/components/responses/Problem'
       description: '`VacShareOk` needs `ChartModule` or `PatientEdit`, the other fields `PatientEdit`. Emits `ehrpatient.updated`.'
+      x-screens:
+      - getFamilyModule
     parameters:
     - name: PatNum
       in: path
@@ -39269,6 +39622,7 @@ paths:
           Column: LName
           Compare: Equals
           Key: none
+        x-personal: true
       - name: FName
         in: query
         description: Only items whose FName is this value.
@@ -39278,6 +39632,7 @@ paths:
           Column: FName
           Compare: Equals
           Key: none
+        x-personal: true
       - name: YearValue
         in: query
         description: Only items whose YearValue is this value.
@@ -40083,6 +40438,7 @@ paths:
           Column: SenderAddress
           Compare: Equals
           Key: small
+        x-personal: true
       - name: DownloadInbox
         in: query
         description: Only items whose DownloadInbox is this value.
@@ -40270,6 +40626,7 @@ paths:
         required: true
         style: form
         explode: false
+        x-personal: true
       responses:
         '200':
           description: The result.
@@ -41282,6 +41639,7 @@ paths:
           Column: EmailAddress
           Compare: Equals
           Key: small
+        x-personal: true
       responses:
         '200':
           description: A page of items.
@@ -41478,6 +41836,7 @@ paths:
           Column: RecipientAddress
           Compare: Equals
           Key: none
+        x-personal: true
       - name: FromAddress
         in: query
         description: Only items whose FromAddress is this value.
@@ -41487,6 +41846,7 @@ paths:
           Column: FromAddress
           Compare: Equals
           Key: none
+        x-personal: true
       - name: AptNum
         in: query
         description: Only items whose AptNum is this value.
@@ -41544,6 +41904,7 @@ paths:
           minLength: 2
           maxLength: 255
         x-filter: Special
+        x-personal: true
       responses:
         '200':
           description: A page of items.
@@ -47066,9 +47427,37 @@ paths:
       x-since: '1.0'
       x-permission:
       - FamilyModule
-      description: The patient's family (guarantor first) and super family, the patient's note, each member's insurance coverage,
-        the patient's recalls, custom field values, referrals, relationships and restrictions. Reading it is entered in the
-        security log as a view of the family module.
+      description: 'What the program''s Family module shows for a patient, in one answer. `Parts` says which of it; a client
+        asks for what its screen shows, as its display fields and preferences say, and the rest is not read. Facts, not words:
+        a name that stands in a list of `getReferenceData` (providers, clinics, definitions, referrals, fee schedules, field
+        definitions) is its number here.
+
+
+        **Without `Parts`** the answer has `PatientNote`, `Insurance` of every member of the family, the patient''s `Recalls`,
+        `PatFields`, `RefAttaches`, `Guardians` and `PatRestrictions`, and the guarantors of the super family (`Family.SuperFamilyGuarantors`).
+
+
+        **Masks:** `SSN` is masked for a caller without `PatientSSNView`, and for everybody while the preference `PatientSSNMasked`
+        is on; `Birthdate` is left out for a caller without `PatientDOBView`, and for everybody while `PatientDOBMasked` is
+        on. That holds for every patient in the answer. `showPatientField` answers the one that somebody asks to see; the
+        ages are always there (`MemberFacts`).
+
+
+        **Reading is an opening** of the patient''s record: it is entered in the security log as a view of the family module,
+        before anything is answered, and when that can''t be done the answer is 503 and has nothing of the patient. `Openpms-Background`
+        says when there is no second entry; an answer beside a save (`Openpms-Screen`) of somebody in the same family makes
+        none. It changes nothing else. A coverage whose subscription or plan is gone is left out; `HasInvalidPatPlans` says
+        so and `InvalidPatPlans` names it. `repairInsSubPlan` repairs one whose plan is gone.
+
+
+        **In what order:** the family with its guarantor first and then by birth date, also where the dates are masked; recalls,
+        custom fields and the rows for which nothing is said by their number. Of several recalls of a cleaning or a periodontal
+        type the program shows the last one as due, and of two custom fields of one name the first.
+
+
+        404 for a number that is no patient. An archived patient is refused to a caller without `ArchivedPatientSelect` (403
+        `patient_archived`), and the opening is entered all the same. A deleted or merged patient is answered, as is one of
+        another clinic: the program asks about clinics where a patient is chosen (`MayOpen` of `searchPatients`), not here.'
       parameters:
       - name: PatNum
         in: path
@@ -47077,6 +47466,16 @@ paths:
           type: integer
           format: int64
           minimum: 1
+      - name: Parts
+        in: query
+        description: What the answer has beside the family itself. Left out, it is as said above.
+        schema:
+          type: array
+          maxItems: 19
+          items:
+            $ref: '#/components/schemas/FamilyModulePart'
+        style: form
+        explode: false
       responses:
         '200':
           description: The family screen's data.
@@ -47094,6 +47493,55 @@ paths:
           $ref: '#/components/responses/NotFound'
         default:
           $ref: '#/components/responses/Problem'
+      x-changed-by:
+        Events:
+        - Types:
+          - patient.*
+          - patientnote.*
+          - patplan.*
+          - inssub.*
+          - inspending.*
+          - discountplansub.*
+          - recall.*
+          - patfield.*
+          - refattache.*
+          - guardian.*
+          - patrestriction.*
+          - payortype.*
+          - patientlink.*
+          - ehrpatient.*
+          - document.*
+          - procedure.*
+          - claimproc.*
+          - claim.received
+          - claim.deleted
+          - popup.*
+          By: PatNum
+        - Types:
+          - insplan.*
+          - benefit.*
+          - carrier.*
+          - employer.*
+          - discountplan.*
+          - deflink.*
+          - definition.*
+          - displayfield.*
+          - codegroup.*
+          - procedurecode.*
+          - patfielddef.*
+          - referral.*
+          By: All
+        - Types:
+          - system.screens_changed
+          By: PatNum
+        Also:
+        - Date
+        - Rights
+        - Preferences
+        Preferences:
+        - InsHistPerioScalingCode
+        - PatientDOBMasked
+        - PatientSSNMasked
   /familymodules/{PatNum}/Insurance:
     get:
       operationId: getFamilyModuleInsurance
@@ -49311,6 +49759,7 @@ paths:
       - PatientEdit
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -49341,6 +49790,8 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - getFamilyModule
   /guardians/{GuardianNum}:
     get:
       operationId: getGuardian
@@ -49378,6 +49829,7 @@ paths:
       - PatientEdit
       parameters:
       - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -49408,6 +49860,8 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - getFamilyModule
     delete:
       operationId: deleteGuardian
       summary: Delete a patient relationship.
@@ -49418,7 +49872,10 @@ paths:
       - PatientEdit
       parameters:
       - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/Screen'
       responses:
+        '200':
+          $ref: '#/components/responses/ScreenAlone'
         '204':
           description: Deleted.
         '401':
@@ -49431,8 +49888,12 @@ paths:
           $ref: '#/components/responses/Conflict'
         '412':
           $ref: '#/components/responses/PreconditionFailed'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - getFamilyModule
     parameters:
     - name: GuardianNum
       in: path
@@ -52799,6 +53260,7 @@ paths:
       - InsPlanEdit
       parameters:
       - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -52829,6 +53291,8 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - getFamilyModule
     delete:
       operationId: deleteInsPending
       summary: Delete a pending insurance entry.
@@ -52839,7 +53303,10 @@ paths:
       - InsPlanEdit
       parameters:
       - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/Screen'
       responses:
+        '200':
+          $ref: '#/components/responses/ScreenAlone'
         '204':
           description: Deleted.
         '401':
@@ -52852,8 +53319,12 @@ paths:
           $ref: '#/components/responses/Conflict'
         '412':
           $ref: '#/components/responses/PreconditionFailed'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - getFamilyModule
     parameters:
     - name: InsPendingNum
       in: path
@@ -52888,6 +53359,7 @@ paths:
           format: int64
           minimum: 1
       - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -52942,6 +53414,8 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - getFamilyModule
   /insplanpreferences:
     get:
       operationId: listInsPlanPreferences
@@ -53926,6 +54400,7 @@ paths:
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
       - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -54052,12 +54527,14 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
-        '422':
-          $ref: '#/components/responses/UnprocessableEntity'
         '412':
           $ref: '#/components/responses/PreconditionFailed'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - getFamilyModule
   /insplans/SetAll:
     post:
       operationId: setAllInsPlans
@@ -54200,6 +54677,7 @@ paths:
       - InsPlanEdit
       parameters:
       - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/Screen'
       - name: PatNum
         in: query
         description: 'The patient whose window the plan is deleted from, named by the log entry; 0 from the list of plans.
@@ -54209,6 +54687,8 @@ paths:
           format: int64
           minimum: 0
       responses:
+        '200':
+          $ref: '#/components/responses/ScreenAlone'
         '204':
           description: Deleted.
         '401':
@@ -54221,12 +54701,16 @@ paths:
           $ref: '#/components/responses/Conflict'
         '412':
           $ref: '#/components/responses/PreconditionFailed'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
       description: Deletes the plan with its benefits, billing overrides, procedure substitutions and verification, and with
         its only subscriber when it has one (their coverage is dropped, the patients' appointments and estimates brought up
         to date). Refused with 409 (`in_use`) while a claim, a procedure's claim record, an appointment that is complete,
         broken or a note, or a payment plan refers to the plan, and while it has more than one subscriber.
+      x-screens:
+      - getFamilyModule
     parameters:
     - name: PlanNum
       in: path
@@ -54549,6 +55033,7 @@ paths:
           Column: SubscriberID
           Compare: Equals
           Key: none
+        x-personal: true
       - name: SecDateTEdit
         in: query
         description: Only subscribers changed at or after this time.
@@ -54699,6 +55184,7 @@ paths:
       x-permission: []
       parameters:
       - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -54734,6 +55220,8 @@ paths:
         subscriber (procedures'' estimates alone do not refuse it, and the practice''s setting may allow it). Changing `AssignBen`
         needs `InsPlanChangeAssign`. The `InsSubNum` stays the same, so family members'' coverage keeps pointing at it. The
         estimates of the subscriber''s patients are recomputed.'
+      x-screens:
+      - getFamilyModule
     delete:
       operationId: deleteInsSub
       summary: Delete a insurance subscriber.
@@ -54744,6 +55232,7 @@ paths:
       - InsPlanEdit
       parameters:
       - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/Screen'
       - name: PatNum
         in: query
         description: 'The patient whose window the subscription is deleted from, named by the log entry. Left out: one it
@@ -54753,6 +55242,8 @@ paths:
           format: int64
           minimum: 0
       responses:
+        '200':
+          $ref: '#/components/responses/ScreenAlone'
         '204':
           description: Deleted.
         '401':
@@ -54765,11 +55256,15 @@ paths:
           $ref: '#/components/responses/Conflict'
         '412':
           $ref: '#/components/responses/PreconditionFailed'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
       description: Drops every patient's coverage through it, with their estimates and appointments brought up to date, and
         deletes the subscription; the plan is kept. Refused with 409 (`in_use`) while a claim, a procedure's claim record
         that is more than an estimate, a transaction record or a payment plan refers to it.
+      x-screens:
+      - getFamilyModule
     parameters:
     - name: InsSubNum
       in: path
@@ -54799,6 +55294,7 @@ paths:
           format: int64
           minimum: 1
       - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/Screen'
       x-no-body: true
       responses:
         '200':
@@ -54821,6 +55317,8 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - getFamilyModule
   /installmentplans:
     get:
       operationId: listInstallmentPlans
@@ -67674,6 +68172,7 @@ paths:
       x-permission: []
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -67704,6 +68203,8 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - getFamilyModule
   /patfields/{PatFieldNum}:
     get:
       operationId: getPatField
@@ -67742,6 +68243,7 @@ paths:
       x-permission: []
       parameters:
       - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -67773,6 +68275,8 @@ paths:
         default:
           $ref: '#/components/responses/Problem'
       description: The old and the new value are entered in the security log. Emits `patfield.updated`.
+      x-screens:
+      - getFamilyModule
     delete:
       operationId: deletePatField
       summary: Delete a patient field value.
@@ -67782,7 +68286,10 @@ paths:
       x-permission: []
       parameters:
       - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/Screen'
       responses:
+        '200':
+          $ref: '#/components/responses/ScreenAlone'
         '204':
           description: Deleted.
         '401':
@@ -67795,9 +68302,13 @@ paths:
           $ref: '#/components/responses/Conflict'
         '412':
           $ref: '#/components/responses/PreconditionFailed'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
       description: The value is entered in the security log. Emits `patfield.deleted`.
+      x-screens:
+      - getFamilyModule
     parameters:
     - name: PatFieldNum
       in: path
@@ -68073,6 +68584,7 @@ paths:
       - AccountModule
       parameters:
       - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -68106,6 +68618,8 @@ paths:
       description: 'Each field needs the permission of the screen it is on, or `PatientEdit`: `Treatment`, `Medical`, `Service`
         and `MedicalComp` `ChartModule`; `OrthoMonthsTreatOverride` and `DateOrthoPlacementOverride` `AccountModule`; the
         others `PatientEdit`. A text that differs only in its line ends is no change. Emits `patientnote.updated`.'
+      x-screens:
+      - getFamilyModule
     parameters:
     - name: PatNum
       in: path
@@ -68452,6 +68966,7 @@ paths:
           Column: LName
           Compare: Equals
           Key: indexLFName
+        x-personal: true
       - name: FName
         in: query
         description: Only items whose FName is this value.
@@ -68461,6 +68976,7 @@ paths:
           Column: FName
           Compare: Equals
           Key: indexFName
+        x-personal: true
       - name: PatStatus
         in: query
         description: Only items whose PatStatus is this value.
@@ -68489,6 +69005,7 @@ paths:
           Column: Birthdate
           Compare: Equals
           Key: BirthdateStatus
+        x-personal: true
       - name: Guarantor
         in: query
         description: Only items whose Guarantor is this value.
@@ -68577,6 +69094,7 @@ paths:
           Column: Email
           Compare: Equals
           Key: Email
+        x-personal: true
       - name: TxtMsgOk
         in: query
         description: Only items whose TxtMsgOk is this value.
@@ -68594,6 +69112,7 @@ paths:
           type: string
           maxLength: 30
         x-filter: Special
+        x-personal: true
       - name: PatNums
         in: query
         description: Only these patients (at most 1000).
@@ -68643,6 +69162,7 @@ paths:
       - PatientEdit
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -68650,6 +69170,16 @@ paths:
             schema:
               $ref: '#/components/schemas/PatientNew'
       responses:
+        '200':
+          description: 'A `NonPatient` (a subscriber entered for an insurance plan) with this name and birth date was there
+            already: the existing person.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Patient'
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
         '201':
           description: Created.
           headers:
@@ -68673,16 +69203,6 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
-        '200':
-          description: 'A `NonPatient` (a subscriber entered for an insurance plan) with this name and birth date was there
-            already: the existing person.'
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Patient'
-          headers:
-            ETag:
-              $ref: '#/components/headers/ETag'
       description: 'Creates the patient (and their empty patient note). Without `Guarantor` the patient heads a new family;
         with one (a family''s head), they join it. `PriProv` and `BillingType` default from the clinic and the practice. A
         patient with the same first name, last name and birth date as an existing one is refused with 409 `duplicate_patient`,
@@ -68694,6 +69214,8 @@ paths:
         `Email` is empty then). With the source `EForm`, a person added to a form''s patient list, `Guarantor` and a `Birthdate`
         from 1880 until today are required, no duplicate is asked about, the names get a capital, the status is `NonPatient`
         unless sent, and address, home phone, primary provider and clinic are the guarantor''s unless sent.'
+      x-screens:
+      - getFamilyModule
   /patients/AddFamily:
     post:
       operationId: addFamily
@@ -68709,7 +69231,7 @@ paths:
         two members share, or another patient has), `duplicate_patient` until `DuplicateOk`. The family is added whole or
         not at all: when a member cannot be added after all, those before are taken back (status `Deleted`), and the family
         can be sent again; `PatNums` in the answer names any that could not be. Insurance is entered after it. Entered in
-        the security log; emits `patient.created` for each member.'
+        the security log; emits `patient.created` for each member and `patient.family_changed`.'
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
@@ -69379,6 +69901,72 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+  /patients/Search:
+    post:
+      operationId: searchPatients
+      summary: Search patients by name, phone, address, number or insurance, for a patient picker.
+      tags:
+      - Patients
+      x-since: '1.0'
+      x-permission: []
+      description: 'The search of the program''s Select Patient window, as short rows. What is searched for stands in the
+        body, as a URL is kept in logs. All that is sent must match, and case is ignored; an empty text is as one left out.
+        Deleted patients are never returned; inactive ones, archived and deceased ones only when asked. A search that matches
+        nobody is no error.
+
+
+        Texts are compared as they are sent: blanks at the ends count (`ClaimNumber`''s do not). In `LName`, `FName`, `Address`,
+        `City`, `State`, `Country`, `SSN`, `ChartNumber`, `Email` and `SubscriberID` a `%` stands for any text and a `_` for
+        any one character, as in the window; `\%` and `\_` are the characters themselves.
+
+
+        *Clinics:* a caller who is limited to clinics may get only a part of the matches without being told (`ClinicNums`).
+        A client that does something with the only patient found, as opening them, sends `AllClinics`: with a limit, two patients
+        of one name look like one. Whether the patient may be opened says `MayOpen`.
+
+
+        *Order:* exact matches first (`IsExactMatch`), then by last name, first name and `PatNum`, unless `Sort` names a column.
+        `InitialPatNum` comes before all others while no column is named. So a page never repeats or skips a patient, unless
+        one was changed meanwhile.
+
+
+        The next page is the same request with `Offset` moved on by the rows received; `HasMore` says whether there is one.
+        The number of all matches is not told, as the window shows none either: it has Previous 40, Next 40 and Get All, which
+        asks for page after page of 1,000.
+
+
+        *Masks:* `SSN` is masked for a caller without `PatientSSNView`, and for everybody while the preference `PatientSSNMasked`
+        is on; `Birthdate` is left out for a caller without `PatientDOBView`, and for everybody while `PatientDOBMasked` is
+        on. `showPatientField` answers the one that somebody asks to see. Everybody may search by them, as in the window,
+        and the search needs no permission of its own.
+
+
+        A client asks with each letter typed. When it gives up a request because a later letter made it useless, the server
+        ends the search.'
+      x-reads-only: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatientSearch'
+      responses:
+        '200':
+          description: One page of the matching patients.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PatientSearchResult'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
   /patients/SetStatuses:
     post:
       operationId: setPatientStatuses
@@ -69445,9 +70033,13 @@ paths:
       x-since: '1.0'
       x-permission:
       - PatientEdit
-      description: The patient select window's search, as short rows. Names match from the start of the name and ignore case;
-        `Phone` matches any of the three phone numbers on its digits. Deleted patients are never returned; inactive, archived
-        and non-patients only when asked. Results are ordered by last name, first name.
+      description: 'A client uses `searchPatients` instead: here what is searched for stands in the URL, which is kept in
+        logs, and it finds by less.
+
+
+        The patient select window''s search, as short rows. Names match from the start of the name and ignore case; `Phone`
+        matches any of the three phone numbers on its digits. Deleted patients are never returned; inactive, archived and
+        non-patients only when asked. Results are ordered by last name, first name.'
       parameters:
       - name: LName
         in: query
@@ -69455,42 +70047,48 @@ paths:
         schema:
           type: string
           maxLength: 100
+        x-personal: true
       - name: FName
         in: query
         description: First or preferred name, or its beginning.
         schema:
           type: string
           maxLength: 100
+        x-personal: true
       - name: Phone
         in: query
         description: Any phone number of the patient (digits are compared, punctuation ignored).
         schema:
           type: string
           maxLength: 30
+        x-personal: true
       - name: Birthdate
         in: query
         description: Exact birth date.
         schema:
           type: string
           format: date
+        x-personal: true
       - name: ChartNumber
         in: query
-        description: Exact chart number.
+        description: Chart number, or its beginning.
         schema:
           type: string
           maxLength: 100
       - name: Email
         in: query
-        description: Exact email address.
+        description: A part of the email address.
         schema:
           type: string
           maxLength: 100
+        x-personal: true
       - name: SubscriberID
         in: query
-        description: An insurance subscriber ID of a plan the patient is on.
+        description: An insurance subscriber ID of a plan the patient is on, or its beginning.
         schema:
           type: string
           maxLength: 255
+        x-personal: true
       - name: ClinicNum
         in: query
         description: Only patients of this clinic (0 for none).
@@ -69671,6 +70269,7 @@ paths:
       - PatientBillingEdit
       parameters:
       - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -69725,6 +70324,8 @@ paths:
         line; the permissions asked are the same. `WhenEmailTaken` `LeaveOut` saves the rest without an address that is taken.
         When a signed-in member of staff turns `TxtMsgOk` from `Yes` to `No` (not with the source `Ins834`), the patient may
         get one text that confirms it: `OptOutText` of the answer says what became of it.'
+      x-screens:
+      - getFamilyModule
     delete:
       operationId: deletePatient
       summary: Delete a patient.
@@ -69735,7 +70336,10 @@ paths:
       - PatientEdit
       parameters:
       - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/Screen'
       responses:
+        '200':
+          $ref: '#/components/responses/ScreenAlone'
         '204':
           description: Deleted.
         '401':
@@ -69748,6 +70352,8 @@ paths:
           $ref: '#/components/responses/Conflict'
         '412':
           $ref: '#/components/responses/PreconditionFailed'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
       description: 'A soft delete: `PatStatus` becomes `Deleted` and the patient their own guarantor, in no super family and
@@ -69756,6 +70362,8 @@ paths:
         appointments, claims, payments, insurance, images, eForms and the rest), all of it in `Kinds` (each with `Kind` and
         `Count`; a mount is one image), and with 409 `guarantor_has_family` for a guarantor with other members. Entered in
         the security log.'
+      x-screens:
+      - getFamilyModule
     parameters:
     - name: PatNum
       in: path
@@ -69787,6 +70395,7 @@ paths:
           format: int64
           minimum: 1
       - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -69829,6 +70438,8 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - getFamilyModule
   /patients/{PatNum}/BreakClones:
     post:
       operationId: breakPatientClones
@@ -69839,7 +70450,7 @@ paths:
       x-permission:
       - PatientEdit
       description: A clone leaves its group; for the original, every link of the group ends. The charts stay. Nothing to break
-        changes nothing. Entered in the security log.
+        changes nothing. Entered in the security log; emits `patientlink.updated`.
       parameters:
       - name: PatNum
         in: path
@@ -69849,8 +70460,11 @@ paths:
           format: int64
           minimum: 1
       - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/Screen'
       x-no-body: true
       responses:
+        '200':
+          $ref: '#/components/responses/ScreenAlone'
         '204':
           description: Done.
         '400':
@@ -69867,6 +70481,8 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - getFamilyModule
   /patients/{PatNum}/CancelNew:
     post:
       operationId: cancelNewPatient
@@ -69887,8 +70503,11 @@ paths:
           format: int64
           minimum: 1
       - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/Screen'
       x-no-body: true
       responses:
+        '200':
+          $ref: '#/components/responses/ScreenAlone'
         '204':
           description: Done.
         '400':
@@ -69905,6 +70524,8 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - getFamilyModule
   /patients/{PatNum}/Clone:
     post:
       operationId: createPatientClone
@@ -69920,7 +70541,7 @@ paths:
         when there is none), else a member of the original''s family. Its e-mail address stays empty. It gets the original''s
         insurance coverage (`copyCoverageToClone`); when that cannot be finished the answer is an error with the clone in
         `PatNumClone`: it is there, and `syncPatientClones` copies the coverage. Entered in the security log; emits `patient.created`,
-        and `patient.updated` for each patient put into a new super family.'
+        `patientlink.updated` and `patient.family_changed`, and `patient.updated` for each patient put into a new super family.'
       parameters:
       - name: PatNum
         in: path
@@ -69930,6 +70551,7 @@ paths:
           format: int64
           minimum: 1
       - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -69978,6 +70600,8 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - getFamilyModule
   /patients/{PatNum}/CommOptOuts:
     get:
       operationId: getPatientCommOptOuts
@@ -70103,6 +70727,7 @@ paths:
           format: int64
           minimum: 1
       - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/Screen'
       x-no-body: true
       responses:
         '200':
@@ -70125,6 +70750,8 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - getFamilyModule
   /patients/{PatNum}/Edit:
     get:
       operationId: getPatientEdit
@@ -70201,6 +70828,77 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        default:
+          $ref: '#/components/responses/Problem'
+  /patients/{PatNum}/ForProgramLink:
+    post:
+      operationId: getPatientForProgramLink
+      summary: Get what a program link sends of a patient beyond the patient's own record.
+      tags:
+      - Patients
+      x-since: '1.0'
+      x-permission: []
+      description: 'A program link starts another program with a patient. Some links send the Social Security number or the
+        birth date, which the answers made for screens mask or leave out. This answers the two for one patient and one link,
+        and only what that link sends, with the link''s own settings. The other fields come from the patient''s own record.
+        Each call is entered in the audit log before anything is answered; when that can''t be done, the answer is 503 `audit_unavailable`
+        and has nothing of the patient. It has `Cache-Control: no-store` and is not kept for its `Idempotency-Key`: a client
+        asks each time it starts the link, hands the values to the other program and does not keep them. No log line, event
+        or error has a value.
+
+
+        **Which of the two a link gets** is the server''s to say. A link that the program has a bridge for gets what that
+        bridge sends. Any other link, one of the practice''s own too, gets what its stored texts name (`[SSN]`, `[Birthdate]`,
+        `[Birthdate_yyyyMMdd]`, in capitals or not): `CommandLine`, `Path`, the path of any computer, and `FileTemplate` where
+        there is a `FilePath`. One that names neither gets neither, and so does a plug-in, which is given the patient''s number
+        only. What such a text names of the guarantor or the referring provider is not here: the client has it from their
+        own records.
+
+
+        Only for a signed-in member of the staff (403 `staff_only`). Refused with 409: `link_off` (the link is switched off);
+        `link_discontinued` (its service no longer exists).'
+      parameters:
+      - name: PatNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - ProgramNum
+              properties:
+                ProgramNum:
+                  type: integer
+                  format: int64
+                  minimum: 1
+                  description: The program link. It must be switched on.
+      responses:
+        '200':
+          description: What the link sends.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PatientForProgramLink'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
   /patients/{PatNum}/ImageFolder:
@@ -70395,6 +71093,7 @@ paths:
           format: int64
           minimum: 1
       - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -70436,6 +71135,8 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - getFamilyModule
   /patients/{PatNum}/RemoveFromSuperFamily:
     post:
       operationId: removeFromSuperFamily
@@ -70457,6 +71158,7 @@ paths:
           format: int64
           minimum: 1
       - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/Screen'
       x-no-body: true
       responses:
         '200':
@@ -70479,6 +71181,8 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - getFamilyModule
   /patients/{PatNum}/Save:
     post:
       operationId: savePatientEdit
@@ -70543,6 +71247,7 @@ paths:
           minimum: 1
       - $ref: '#/components/parameters/IdempotencyKey'
       - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -70569,12 +71274,14 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
-        '422':
-          $ref: '#/components/responses/UnprocessableEntity'
         '412':
           $ref: '#/components/responses/PreconditionFailed'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - getFamilyModule
   /patients/{PatNum}/SetFamilyBillingType:
     post:
       operationId: setFamilyBillingType
@@ -70658,6 +71365,7 @@ paths:
           format: int64
           minimum: 1
       - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -70687,6 +71395,8 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - getFamilyModule
   /patients/{PatNum}/SetStatus:
     post:
       operationId: setPatientStatus
@@ -70759,6 +71469,74 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+  /patients/{PatNum}/ShowField:
+    post:
+      operationId: showPatientField
+      summary: Show a patient's masked Social Security number or birth date.
+      tags:
+      - Patients
+      x-since: '1.0'
+      x-permission: []
+      description: 'The View of a screen that masks them, for one field of one patient at a time. Needs `PatientSSNView` for
+        the one and `PatientDOBView` for the other. Each look is an entry in the security log, the same as `logPatientFieldView`
+        writes, and it is written before the value is answered: when it cannot be written, there is no value in the answer.
+        Refused with 409 `nothing_stored` when the patient has none, without an entry. The answer has `Cache-Control: no-store`
+        and is not kept for its `Idempotency-Key` either: the same request sent again is another look, with its own entry.
+        No log line, event or error has the value. A client shows it and does not keep it. `logPatientFieldView` stays for
+        a client that has the value already.'
+      parameters:
+      - name: PatNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - Field
+              - Place
+              properties:
+                Field:
+                  type: string
+                  enum:
+                  - SSN
+                  - Birthdate
+                Place:
+                  type: string
+                  enum:
+                  - PatientEdit
+                  - FamilyModule
+                  - ChartModule
+                  - PatientSelect
+                  description: The screen it is shown on.
+      responses:
+        '200':
+          description: The value asked for.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PatientFieldShown'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
   /patients/{PatNum}/SyncClones:
     post:
       operationId: syncPatientClones
@@ -70784,6 +71562,7 @@ paths:
           format: int64
           minimum: 1
       - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/Screen'
       x-no-body: true
       responses:
         '200':
@@ -70806,6 +71585,8 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - getFamilyModule
   /patients/{PatNum}/TrophyFolder:
     post:
       operationId: setPatientTrophyFolder
@@ -70942,6 +71723,7 @@ paths:
       x-permission: []
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -70979,6 +71761,8 @@ paths:
         primary and secondary dental plans (`InsPlan1`, `InsPlan2`), as the client does. `IsPending` marks coverage a patient
         reported that staff have not yet checked. The insurance estimates of the patient's procedures that are not completed
         are recomputed; claims and the ledger do not change. When that fails the coverage stands and `Warnings` says so.
+      x-screens:
+      - getFamilyModule
   /patplans/Add:
     post:
       operationId: addPatientInsurance
@@ -70995,6 +71779,7 @@ paths:
         with 409 (`has_discount_plan`) while the patient has a discount plan.'
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -71044,6 +71829,8 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - getFamilyModule
   /patplans/AddSuperFamilyPlan:
     post:
       operationId: addSuperFamilyInsurance
@@ -71061,6 +71848,7 @@ paths:
         of their own.'
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -71096,6 +71884,8 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - getFamilyModule
   /patplans/CopyToClone:
     post:
       operationId: copyCoverageToClone
@@ -71112,6 +71902,7 @@ paths:
         coverage already the same is left alone. `PatNumClone` must be a clone of `PatNum`, or the other way round (422).'
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -71153,6 +71944,8 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - getFamilyModule
   /patplans/Cover:
     post:
       operationId: coverPatients
@@ -71326,6 +72119,7 @@ paths:
       x-permission: []
       parameters:
       - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -71360,6 +72154,8 @@ paths:
         other coverage the same way creating does. The patient''s estimates are recomputed. Not so for the orthodontic fields
         (`OrthoAutoFeeBilledOverride`, `OrthoAutoNextClaimDate`), nor when `Ordinal` only takes one of two coverages at the
         same position to a free one: that is written alone, with no edit log entry and no estimates.'
+      x-screens:
+      - getFamilyModule
     delete:
       operationId: deletePatPlan
       summary: Delete a patient coverage.
@@ -71369,7 +72165,10 @@ paths:
       x-permission: []
       parameters:
       - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/Screen'
       responses:
+        '200':
+          $ref: '#/components/responses/ScreenAlone'
         '204':
           description: Deleted.
         '401':
@@ -71382,12 +72181,16 @@ paths:
           $ref: '#/components/responses/Conflict'
         '412':
           $ref: '#/components/responses/PreconditionFailed'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
       description: 'Drops the coverage ("drop" in the client). The plan and the subscriber are kept, and claims already made
         are not affected. The coverages that stay are numbered from 1 in their order, and the patient''s estimates and appointments
         are brought up to date. Refused with 409 (`in_use`) while the patient has a claim for the plan dated today: delete
         it first.'
+      x-screens:
+      - getFamilyModule
     parameters:
     - name: PatPlanNum
       in: path
@@ -71417,6 +72220,7 @@ paths:
           format: int64
           minimum: 1
       - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -71429,6 +72233,8 @@ paths:
                   default: false
                   description: The plan was made with the coverage.
       responses:
+        '200':
+          $ref: '#/components/responses/ScreenAlone'
         '204':
           description: Taken back.
         '400':
@@ -71445,6 +72251,8 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - getFamilyModule
   /patrestrictions:
     get:
       operationId: listPatRestrictions
@@ -71503,6 +72311,7 @@ paths:
       - PatientApptRestrict
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -71510,6 +72319,15 @@ paths:
             schema:
               $ref: '#/components/schemas/PatRestrictionCreate'
       responses:
+        '200':
+          description: The patient had this restriction already.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PatRestriction'
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
         '201':
           description: Created.
           headers:
@@ -71533,15 +72351,8 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
-        '200':
-          description: The patient had this restriction already.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/PatRestriction'
-          headers:
-            ETag:
-              $ref: '#/components/headers/ETag'
+      x-screens:
+      - getFamilyModule
   /patrestrictions/{PatRestrictionNum}:
     get:
       operationId: getPatRestriction
@@ -71580,7 +72391,10 @@ paths:
       - PatientApptRestrict
       parameters:
       - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/Screen'
       responses:
+        '200':
+          $ref: '#/components/responses/ScreenAlone'
         '204':
           description: Deleted.
         '401':
@@ -71593,8 +72407,12 @@ paths:
           $ref: '#/components/responses/Conflict'
         '412':
           $ref: '#/components/responses/PreconditionFailed'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - getFamilyModule
     parameters:
     - name: PatRestrictionNum
       in: path
@@ -72678,6 +73496,7 @@ paths:
       - ChartModule
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -72708,6 +73527,8 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - getFamilyModule
   /payortypes/{PayorTypeNum}:
     get:
       operationId: getPayorType
@@ -72747,6 +73568,7 @@ paths:
       - ChartModule
       parameters:
       - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -72777,6 +73599,8 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - getFamilyModule
     delete:
       operationId: deletePayorType
       summary: Delete a payor type.
@@ -72788,7 +73612,10 @@ paths:
       - ChartModule
       parameters:
       - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/Screen'
       responses:
+        '200':
+          $ref: '#/components/responses/ScreenAlone'
         '204':
           description: Deleted.
         '401':
@@ -72801,8 +73628,12 @@ paths:
           $ref: '#/components/responses/Conflict'
         '412':
           $ref: '#/components/responses/PreconditionFailed'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - getFamilyModule
     parameters:
     - name: PayorTypeNum
       in: path
@@ -79740,6 +80571,7 @@ paths:
         above.'
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -79849,6 +80681,8 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - getFamilyModule
   /procedurelogs/Lock:
     post:
       operationId: lockProcedures
@@ -85417,6 +86251,7 @@ paths:
       - FamilyModule
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -85451,6 +86286,8 @@ paths:
         interval when it is not sent; the dates stay blank until the patient''s recalls are next synced (`synchRecalls`),
         which a client asks for after adding one. A type without triggers is dated by hand: its recall gets the day it is
         added as `DatePrevious`. Entered in the security log; emits `recall.created`.'
+      x-screens:
+      - getFamilyModule
   /recalls/List:
     get:
       operationId: listRecallList
@@ -85848,6 +86685,7 @@ paths:
       - FamilyModule
       parameters:
       - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -85881,6 +86719,8 @@ paths:
       description: Only the fields sent change. A new `RecallInterval` moves `DateDueCalc` on from `DatePrevious`, and `DateDue`
         with it when it was the calculated date and is not sent. Entered in the security log when anything changed; emits
         `recall.updated`.
+      x-screens:
+      - getFamilyModule
     delete:
       operationId: deleteRecall
       summary: Delete a recall.
@@ -85892,7 +86732,10 @@ paths:
       - FamilyModule
       parameters:
       - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/Screen'
       responses:
+        '200':
+          $ref: '#/components/responses/ScreenAlone'
         '204':
           description: Deleted.
         '401':
@@ -85905,10 +86748,14 @@ paths:
           $ref: '#/components/responses/Conflict'
         '412':
           $ref: '#/components/responses/PreconditionFailed'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
       description: Deletes the recall. Entered in the security log with its type and interval; emits `recall.deleted`. A recall
         that has a previous date is normally disabled instead; the program asks before deleting one.
+      x-screens:
+      - getFamilyModule
     parameters:
     - name: RecallNum
       in: path
@@ -85944,6 +86791,7 @@ paths:
           format: int64
           minimum: 1
       - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -85985,6 +86833,8 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - getFamilyModule
   /recalls/{RecallNum}/SwitchType:
     post:
       operationId: switchRecallType
@@ -86010,6 +86860,7 @@ paths:
           format: int64
           minimum: 1
       - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -86043,6 +86894,8 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - getFamilyModule
   /recalltriggers:
     get:
       operationId: listRecallTriggers
@@ -87139,6 +87992,7 @@ paths:
       - RefAttachAdd
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -87169,6 +88023,8 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - getFamilyModule
   /refattaches/{RefAttachNum}:
     get:
       operationId: getRefAttach
@@ -87207,6 +88063,7 @@ paths:
       - RefAttachAdd
       parameters:
       - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -87238,6 +88095,8 @@ paths:
         default:
           $ref: '#/components/responses/Problem'
       description: Only a referral out (`RefTo`) keeps a `ProvNum`. The change is entered in the security log. Emits `refattache.updated`.
+      x-screens:
+      - getFamilyModule
     delete:
       operationId: deleteRefAttach
       summary: Delete a patient referral.
@@ -87248,7 +88107,10 @@ paths:
       - RefAttachDelete
       parameters:
       - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/Screen'
       responses:
+        '200':
+          $ref: '#/components/responses/ScreenAlone'
         '204':
           description: Deleted.
         '401':
@@ -87261,9 +88123,13 @@ paths:
           $ref: '#/components/responses/Conflict'
         '412':
           $ref: '#/components/responses/PreconditionFailed'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
       description: Those after it on the patient's list move up one. Emits `refattache.deleted`.
+      x-screens:
+      - getFamilyModule
     parameters:
     - name: RefAttachNum
       in: path
@@ -87293,6 +88159,7 @@ paths:
           format: int64
           minimum: 1
       - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -87338,6 +88205,8 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - getFamilyModule
   /referralcliniclinks:
     get:
       operationId: listReferralClinicLinks
@@ -87461,6 +88330,7 @@ paths:
           Column: LName
           Compare: Equals
           Key: small
+        x-personal: true
       - name: FName
         in: query
         description: Only items whose FName is this value.
@@ -87470,6 +88340,7 @@ paths:
           Column: FName
           Compare: Equals
           Key: small
+        x-personal: true
       - name: IsHidden
         in: query
         description: Only items whose IsHidden is this value.
@@ -87532,6 +88403,7 @@ paths:
           type: string
           maxLength: 30
         x-filter: Special
+        x-personal: true
       - name: BusinessName
         in: query
         description: Only referrals whose business name contains this (case ignored).
@@ -91460,6 +92332,7 @@ paths:
         one replaced. Emits `schedule.created`, and `schedule.deleted` for each one replaced.'
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -91533,6 +92406,8 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - getAppointmentPeriod
   /schedules/Blocks:
     get:
       operationId: listScheduleBlocks
@@ -91691,6 +92566,7 @@ paths:
         and are counted in `CountSkipped`. Entered in the security log, once for each kind. Emits one `schedule.changed`.
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -91737,6 +92613,8 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - getAppointmentPeriod
   /schedules/Copy:
     post:
       operationId: copySchedules
@@ -91861,6 +92739,7 @@ paths:
         is copied. Entered in the security log, once for each kind. Emits one `schedule.changed`.'
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -91925,6 +92804,8 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - getAppointmentPeriod
   /schedules/Day:
     get:
       operationId: getScheduleDay
@@ -92061,6 +92942,7 @@ paths:
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
       - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -92123,12 +93005,14 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
-        '422':
-          $ref: '#/components/responses/UnprocessableEntity'
         '412':
           $ref: '#/components/responses/PreconditionFailed'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - getAppointmentPeriod
   /schedules/{ScheduleNum}:
     get:
       operationId: getSchedule
@@ -92295,6 +93179,7 @@ paths:
           minimum: 1
       - $ref: '#/components/parameters/IdempotencyKey'
       - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -92351,12 +93236,14 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
-        '422':
-          $ref: '#/components/responses/UnprocessableEntity'
         '412':
           $ref: '#/components/responses/PreconditionFailed'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - getAppointmentPeriod
   /schedules/{ScheduleNum}/DeleteBlockout:
     post:
       operationId: deleteBlockout
@@ -92380,6 +93267,7 @@ paths:
           minimum: 1
       - $ref: '#/components/parameters/IdempotencyKey'
       - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -92394,6 +93282,8 @@ paths:
                   - Cut
                   default: Delete
       responses:
+        '200':
+          $ref: '#/components/responses/ScreenAlone'
         '204':
           description: Deleted.
         '400':
@@ -92406,12 +93296,14 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
-        '422':
-          $ref: '#/components/responses/UnprocessableEntity'
         '412':
           $ref: '#/components/responses/PreconditionFailed'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - getAppointmentPeriod
   /schedules/{ScheduleNum}/LogBlockoutCopied:
     post:
       operationId: logBlockoutCopied
@@ -92477,6 +93369,7 @@ paths:
           minimum: 1
       - $ref: '#/components/parameters/IdempotencyKey'
       - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -92534,12 +93427,14 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
-        '422':
-          $ref: '#/components/responses/UnprocessableEntity'
         '412':
           $ref: '#/components/responses/PreconditionFailed'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - getAppointmentPeriod
   /schedules/{ScheduleNum}/SetOperatories:
     post:
       operationId: setScheduleOperatories
@@ -102590,6 +103485,7 @@ paths:
           Column: Descript
           Compare: Contains
           Key: none
+        x-personal: true
       - name: HasNotes
         in: query
         description: Only tasks with (true) or without (false) task notes.
@@ -107534,6 +108430,7 @@ paths:
           Column: UserName
           Compare: Equals
           Key: small
+        x-personal: true
       - name: IsHidden
         in: query
         description: Only items whose IsHidden is this value.
@@ -117092,12 +117989,14 @@ paths:
       parameters:
       - name: Q
         in: query
+        x-personal: true
         description: A name, or at least three digits of a phone number.
         schema:
           type: string
           maxLength: 100
       - name: Phone
         in: query
+        x-personal: true
         description: Exactly this number (any common format; it is normalized).
         schema:
           type: string
@@ -117251,6 +118150,7 @@ paths:
       parameters:
       - name: Phone
         in: query
+        x-personal: true
         required: true
         schema:
           type: string
@@ -118958,6 +119858,7 @@ paths:
       - $ref: '#/components/parameters/PatNum'
       - name: Phone
         in: query
+        x-personal: true
         schema:
           type: string
           maxLength: 32
@@ -119576,6 +120477,7 @@ paths:
           $ref: '#/components/schemas/CommOptOutChannel'
       - name: Address
         in: query
+        x-personal: true
         description: A phone number (any format) or an email address.
         schema:
           type: string
@@ -119681,6 +120583,7 @@ paths:
       parameters:
       - name: Address
         in: query
+        x-personal: true
         required: true
         description: A phone number or an email address.
         schema:
@@ -131145,8 +132048,10 @@ paths:
         `WithoutRows` names the rows left out, by `PrefName` or `SettingKey`: a client that needs one of these reads it as
         "not known here",
 
-        not as blank and not as an error. A preference that the server doesn''t know and whose name reads like a credential''s
-        is left out too.
+        not as blank and not as an error. `OnlyRows` names the only
+
+        rows a list has. A preference that the server doesn''t know and whose name reads like a credential''s is left out
+        too.
 
         A row is otherwise as in the resource''s own operations. Every signed-in member of the staff may have every list,
         also the few whose
@@ -131502,9 +132407,9 @@ paths:
         Row: ReferenceProgramSetting
         Order:
         - SettingKey
-        Rows: 'None of the program''s settings holds a credential. Without `PredetCatchUpLease`, a mark that a computer renews
-          while it does a task, and the two that identify the program to a clearinghouse''s service: only the windows that
-          use them ask for them.'
+        Rows: 'Without a setting whose name reads like a credential''s, as with the preferences; none of the program''s settings
+          holds one today. Without `PredetCatchUpLease`, a mark that a computer renews while it does a task, and the two that
+          identify the program to a clearinghouse''s service: only the windows that use them ask for them.'
         WithoutRows:
         - DxcPartnerClient
         - DxcPartnerServiceID
@@ -131668,9 +132573,10 @@ paths:
         - pharmacy.*
       - Name: Prefs
         Row: Pref
-        Rows: Without preferences that hold a credential, as in `listPreferences`, without `PracticeBankNumber`, and without
-          `OpenDentalServiceHeartbeat`, which is renewed every few minutes.
+        Rows: Without preferences that hold a credential, as in `listPreferences`, without `PracticeBankNumber`, without `OpenDentalServiceHeartbeat`,
+          which is renewed every few minutes, and without those of `PrefsOfJobs`.
         WithoutRows:
+        - AgingBeginDateTime
         - ArchiveKey
         - ArchivePassHash
         - BillingElectPassword
@@ -131679,25 +132585,57 @@ paths:
         - CentralManagerPassHash
         - CentralManagerPassSalt
         - CentralManagerSyncCode
+        - ClaimReportReceiveLastDateTime
         - CustomersHQMySqlPassHash
+        - DateLastAging
         - DistributorKey
+        - DynamicPayPlanLastDateTime
+        - DynamicPayPlanStartDateTime
         - EHREmailPassword
         - EmailPassword
+        - FamilyBalancerDateLastRun
+        - GlobalUpdateWriteOffLastClinicCompleted
         - HQVideoToken
         - HelpKey
+        - InsPlanMergeInProgress
         - MassEmailSecret
         - NewCropPassword
         - OpenDentalServiceHeartbeat
         - PracticeBankNumber
         - ReadOnlyServerMySqlPassHash
+        - RecurringChargesAutomatedLastDateTime
+        - RecurringChargesBeginDateTime
         - RegistrationKey
+        - RepeatingChargesBeginDateTime
+        - RepeatingChargesLastDateTime
         - ReportingServerMySqlPassHash
         - ServicesHqMySqpPasswordObf
+        - SignalLastClearedDate
         - TerminalClosePassword
         - TrojanExpressCollectPassword
         - UpdateStreamLinePassword
         - UpdateWebProxyPassword
         - VoiceMailSMB2Password
+        Events:
+        - preference.*
+      - Name: PrefsOfJobs
+        Row: Pref
+        Rows: 'The preferences that only the practice''s jobs write: when each ran last, that it is running, how far it is.
+          A list of its own, as they change every night and the others seldom.'
+        OnlyRows:
+        - AgingBeginDateTime
+        - ClaimReportReceiveLastDateTime
+        - DateLastAging
+        - DynamicPayPlanLastDateTime
+        - DynamicPayPlanStartDateTime
+        - FamilyBalancerDateLastRun
+        - GlobalUpdateWriteOffLastClinicCompleted
+        - InsPlanMergeInProgress
+        - RecurringChargesAutomatedLastDateTime
+        - RecurringChargesBeginDateTime
+        - RepeatingChargesBeginDateTime
+        - RepeatingChargesLastDateTime
+        - SignalLastClearedDate
         Events:
         - preference.*
       - Name: Printers
@@ -131745,8 +132683,9 @@ paths:
       - Name: ProgramProperties
         Row: ProgramProperty
         PerUser: true
-        Rows: 'As `listProgramProperties` answers them to the caller, but without its permission: a property that holds a
-          credential has no `PropertyValue`.'
+        Rows: 'As `listProgramProperties` answers them to the caller, but without its permission: the `PropertyValue` of a
+          credential is null, and that of one marked `IsHighSecurity` is absent for a caller without `Setup`; `getPatientForProgramLink`
+          answers it with a link that the program has a bridge for.'
         Events:
         - referencedata.programproperties.changed
       - Name: Programs
@@ -135367,6 +136306,165 @@ components:
             format: int64
           description: The procedures made for the plan's amounts per visit.
       x-core: true
+    AppointmentInPeriod:
+      description: An appointment as the schedule shows it.
+      allOf:
+      - $ref: '#/components/schemas/Appointment'
+      - type: object
+        required:
+        - ETag
+        - CodeNums
+        - CarrierNum1
+        - CarrierNum2
+        - Production
+        - NetProduction
+        - PatientPortion
+        - LabCases
+        - ApptFields
+        - IsProphyOrPerioPastDue
+        - IsRecallPastDue
+        - PreAuths
+        properties:
+          ETag:
+            type: string
+            description: The `ETag` that `getAppointment` answers with, so a client can send `If-Match` without reading it
+              again.
+          CodeNums:
+            type: array
+            items:
+              type: integer
+              format: int64
+            description: The code of each of its procedures, by `ProcNum`; of a planned one, those planned on it. With them
+              a client works out the length for another provider before it moves the appointment.
+          CarrierNum1:
+            type:
+            - integer
+            - 'null'
+            format: int64
+            description: The carrier of `InsPlan1`; `null` without a plan.
+          CarrierNum2:
+            type:
+            - integer
+            - 'null'
+            format: int64
+            description: The carrier of `InsPlan2`; `null` without a plan.
+          Production:
+            type: number
+            x-money: true
+            description: The fees of its treatment-planned and completed procedures, times their units, less capitation write-offs.
+              In Canada (the preference `LanguageAndRegion` ends with `CA`) the lab fees of each count with it, here and in
+              the next two, their write-offs always as estimated.
+          NetProduction:
+            type: number
+            x-money: true
+            description: '`Production` less the insurance write-offs, real or estimated; with the preference `ApptModuleAdjustmentsInProd`
+              also with the adjustments of the procedures and less the discounts and the discount plan''s amounts of those
+              not completed.'
+          PatientPortion:
+            type: number
+            x-money: true
+            description: 'What the patient is expected to pay for it: production less write-offs, insurance paid or estimated,
+              discounts and the discount plan, with the adjustments; never below 0.'
+          LabCases:
+            type: array
+            description: Its lab cases, by number.
+            items:
+              type: object
+              required:
+              - LabCaseNum
+              - LaboratoryNum
+              - Laboratory
+              - DateTimeDue
+              - DateTimeSent
+              - DateTimeRecd
+              - DateTimeChecked
+              properties:
+                LabCaseNum:
+                  type: integer
+                  format: int64
+                LaboratoryNum:
+                  type:
+                  - integer
+                  - 'null'
+                  format: int64
+                Laboratory:
+                  type: string
+                  description: The laboratory's name; empty when it is gone.
+                DateTimeDue:
+                  type:
+                  - string
+                  - 'null'
+                  format: date-time
+                DateTimeSent:
+                  type:
+                  - string
+                  - 'null'
+                  format: date-time
+                DateTimeRecd:
+                  type:
+                  - string
+                  - 'null'
+                  format: date-time
+                DateTimeChecked:
+                  type:
+                  - string
+                  - 'null'
+                  format: date-time
+                  description: When its quality was checked.
+          ApptFields:
+            type: array
+            description: Its custom fields.
+            items:
+              $ref: '#/components/schemas/AppointmentPeriodField'
+          IsProphyOrPerioPastDue:
+            type: boolean
+            description: A cleaning or periodontal recall of the patient was due before today, and it is not scheduled or
+              only on a later day than this appointment's. One that was disabled counts too, as in the program.
+          IsRecallPastDue:
+            type: boolean
+            description: The same for a recall of another type.
+          IsInsuranceToVerify:
+            type: boolean
+            description: With `VerifyInsurance` only. The benefits of `InsPlan1` or `InsPlan2`, or the patient's enrollment
+              in any of their coverages, were last verified longer ago than the practice's preferences allow (`InsVerifyBenefitEligibilityDays`,
+              `InsVerifyPatientEnrollmentDays`, those for Medicaid's filing codes). What has no record of a verification makes
+              no mark. The benefits of a plan marked not to be verified never count; the enrollment in it does, unless the
+              preference `InsVerifyExcludePatVerify` is on.
+          PreAuths:
+            type: array
+            description: 'Its treatment-planned procedures that may need a preauthorization and have none yet, sent or not:
+              one line for each plan of the patient whose carrier lists the code, and for the primary plan, the one with the
+              lowest `Ordinal`, also when the practice''s own list has it. By the plan''s place, then by `ProcNum`. No line
+              for an estimate marked not to be billed to the plan, nor for a Canadian lab procedure; two subscriptions of
+              one plan make one line. What a provider decided about them is `listWorkflowPredeterminations`''s.'
+            items:
+              type: object
+              required:
+              - ProcNum
+              - ProcCode
+              - PlanNum
+              - CarrierNum
+              - Ordinal
+              - IsPracticeListOnly
+              properties:
+                ProcNum:
+                  type: integer
+                  format: int64
+                ProcCode:
+                  type: string
+                PlanNum:
+                  type: integer
+                  format: int64
+                CarrierNum:
+                  type: integer
+                  format: int64
+                Ordinal:
+                  type: integer
+                  description: 'The plan''s place for the patient: 1 primary, 2 secondary.'
+                IsPracticeListOnly:
+                  type: boolean
+                  description: Only the practice's list names the code, not the carrier's.
+      x-core: true
     AppointmentList:
       type: object
       required:
@@ -135382,6 +136480,343 @@ components:
           $ref: '#/components/schemas/NextLink'
         ServerDateTime:
           $ref: '#/components/schemas/ServerDateTime'
+    AppointmentPeriod:
+      type: object
+      description: A day or a week of the schedule. A part that was not asked for is left out.
+      required:
+      - DateFrom
+      - DateTo
+      - Covers
+      properties:
+        DateFrom:
+          type: string
+          format: date
+        DateTo:
+          type: string
+          format: date
+        Appointments:
+          type: array
+          items:
+            $ref: '#/components/schemas/AppointmentInPeriod'
+          description: By number, so that they are always drawn in the same order.
+        Patients:
+          type: array
+          items:
+            $ref: '#/components/schemas/AppointmentPeriodPatient'
+          description: 'With `Appointments`: each patient of theirs once, by number.'
+        Schedules:
+          type: array
+          description: The blocks of the days, of every kind (hours, blockouts, notes and holidays), that are linked to one
+            of the operatories asked for or to no operatory, by start time. None without an operatory. `OperatoryNums` of
+            a block has all of its operatories, also those not asked for.
+          items:
+            allOf:
+            - $ref: '#/components/schemas/ScheduleBlock'
+            - type: object
+              required:
+              - ETag
+              properties:
+                ETag:
+                  type: string
+                  description: The `ETag` that `getScheduleBlock` answers with, so a client can send `If-Match` without reading
+                    it again.
+        Employees:
+          type: array
+          items:
+            $ref: '#/components/schemas/AppointmentPeriodHours'
+          description: The hours on the days of all employees who are not hidden, by day and start time. A note of an employee
+            without hours is not among them.
+        Providers:
+          type: array
+          items:
+            $ref: '#/components/schemas/AppointmentPeriodHours'
+          description: The hours and notes on the days of all providers who are not hidden, by day and start time.
+        LabCases:
+          type: array
+          description: 'The lab cases not back yet, neither received nor checked, of the scheduled and complete appointments
+            of the days in the whole practice (for a user limited to clinics, in theirs), counted by operatory. An operatory
+            without one is left out: an empty list says that all are back.'
+          items:
+            type: object
+            required:
+            - OperatoryNum
+            - NotReceived
+            properties:
+              OperatoryNum:
+                type:
+                - integer
+                - 'null'
+                format: int64
+                description: '`null` for appointments without an operatory.'
+              NotReceived:
+                type: integer
+                minimum: 1
+        WaitingRoom:
+          type: array
+          items:
+            $ref: '#/components/schemas/WaitingPatient'
+          description: Who is waiting today, as in `getWaitingRoom`.
+        ProductionGoal:
+          type: number
+          x-money: true
+          description: 'What the providers are to produce on the days: the hours each is scheduled, those that overlap counted
+            once, times the goal for an hour. The providers are those of `ProvNums` and the view, or, with the preference
+            `ApptModuleProductionUsesOps`, those scheduled in the operatories asked for. When that list is empty, all providers.'
+        Covers:
+          $ref: '#/components/schemas/Covers'
+      x-core: true
+    AppointmentPeriodField:
+      type: object
+      description: A custom field and its value.
+      required:
+      - FieldName
+      - FieldValue
+      properties:
+        FieldName:
+          type: string
+        FieldValue:
+          type: string
+      x-core: true
+    AppointmentPeriodHours:
+      type: object
+      description: One block of a person's hours.
+      required:
+      - ScheduleNum
+      - SchedDate
+      - ProvNum
+      - EmployeeNum
+      - StartTime
+      - StopTime
+      - Note
+      properties:
+        ScheduleNum:
+          type: integer
+          format: int64
+        SchedDate:
+          type: string
+          format: date
+        ProvNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+        EmployeeNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+        StartTime:
+          type: string
+          format: duration-hms
+          pattern: ^-?\d{1,3}:\d{2}:\d{2}$
+        StopTime:
+          type: string
+          format: duration-hms
+          pattern: ^-?\d{1,3}:\d{2}:\d{2}$
+        Note:
+          type: string
+      x-core: true
+    AppointmentPeriodPatient:
+      type: object
+      description: The facts of a patient that the schedule shows with their appointments.
+      required:
+      - PatNum
+      - Guarantor
+      - LName
+      - FName
+      - MiddleI
+      - Preferred
+      - AgeYears
+      - AgeMonths
+      - Address
+      - Address2
+      - City
+      - State
+      - Zip
+      - AddrNote
+      - HmPhone
+      - WkPhone
+      - WirelessPhone
+      - Email
+      - PreferConfirmMethod
+      - PreferContactMethod
+      - PreferRecallMethod
+      - AskToArriveEarly
+      - IsSchedulingRestricted
+      - Language
+      - Ward
+      - BillingType
+      - CreditType
+      - ImageFolder
+      - ApptModNote
+      - MedUrgNote
+      - Premed
+      - HasMedicalAlert
+      - FamFinUrgNote
+      - HasFamilyBalance
+      - HasInsurance
+      - HasUnsentInsurance
+      - DiscountPlanNum
+      - DiscountPlan
+      - Guardians
+      - Referrals
+      - PatFields
+      properties:
+        PatNum:
+          type: integer
+          format: int64
+        Guarantor:
+          type:
+          - integer
+          - 'null'
+          format: int64
+        LName:
+          type: string
+        FName:
+          type: string
+        MiddleI:
+          type: string
+        Preferred:
+          type: string
+        Birthdate:
+          type:
+          - string
+          - 'null'
+          format: date
+          description: 'Only when one of the practice''s appointment views has the element `Birthdate`: then the schedule
+            shows it to everybody, as in the program. Otherwise it is left out for every caller, as nothing shows it.'
+        AgeYears:
+          type:
+          - integer
+          - 'null'
+          description: Full years, counted to today or to the day the patient died; `null` without a birth date, and for one
+            before 1880 or after that day.
+        AgeMonths:
+          type:
+          - integer
+          - 'null'
+          description: The full months beyond those years.
+        Address:
+          type: string
+        Address2:
+          type: string
+        City:
+          type: string
+        State:
+          type: string
+        Zip:
+          type: string
+        AddrNote:
+          type: string
+        HmPhone:
+          type: string
+        WkPhone:
+          type: string
+        WirelessPhone:
+          type: string
+        Email:
+          type: string
+        PreferConfirmMethod:
+          $ref: '#/components/schemas/ContactMethod'
+        PreferContactMethod:
+          $ref: '#/components/schemas/ContactMethod'
+        PreferRecallMethod:
+          $ref: '#/components/schemas/ContactMethod'
+        AskToArriveEarly:
+          type: integer
+          description: Minutes before the appointment's time the patient is asked to come; 0 for none.
+        IsSchedulingRestricted:
+          type: boolean
+          description: 'The patient has a restriction of type `ApptSchedule`: their appointments are neither made nor changed.'
+        Language:
+          type: string
+        Ward:
+          type: string
+        BillingType:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: A definition in `BillingTypes`.
+        CreditType:
+          type: string
+        ImageFolder:
+          type: string
+        ApptModNote:
+          type: string
+        MedUrgNote:
+          type: string
+        Premed:
+          type: boolean
+        HasMedicalAlert:
+          type: boolean
+          description: 'There is an urgent medical note, premedication, a problem or an allergy, whatever their status: a
+            resolved one counts too. The entries that say "none" (preferences `ProblemsIndicateNone` and `AllergiesIndicateNone`)
+            do not count.'
+        FamFinUrgNote:
+          type: string
+          description: The family's urgent financial note, from its guarantor.
+        HasFamilyBalance:
+          type: boolean
+          description: The guarantor's `BalTotal` is above 0.
+        HasInsurance:
+          type: boolean
+          description: The patient has a primary plan.
+        HasUnsentInsurance:
+          type:
+          - boolean
+          - 'null'
+          description: 'The patient is insured, and somebody in the family has a procedure completed within a year, with insurance
+            expected, that is on no claim. `null` while the preference `ApptExclamationShowForUnsentIns` is off: not looked
+            for.'
+        DiscountPlanNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+        DiscountPlan:
+          type: string
+          description: Its description; empty without one.
+        Guardians:
+          type: array
+          description: Those marked as the patient's guardian, by relationship.
+          items:
+            type: object
+            required:
+            - PatNumGuardian
+            - FName
+            - Preferred
+            - Relationship
+            properties:
+              PatNumGuardian:
+                type: integer
+                format: int64
+              FName:
+                type: string
+              Preferred:
+                type: string
+              Relationship:
+                $ref: '#/components/schemas/GuardianRelationship'
+        Referrals:
+          type: array
+          description: Who referred the patient, and to whom they were referred.
+          items:
+            type: object
+            required:
+            - ReferralNum
+            - RefType
+            properties:
+              ReferralNum:
+                type: integer
+                format: int64
+              RefType:
+                $ref: '#/components/schemas/ReferralType'
+        PatFields:
+          type: array
+          description: The patient's custom fields.
+          items:
+            $ref: '#/components/schemas/AppointmentPeriodField'
+      x-core: true
     AppointmentPlaced:
       type: object
       required:
@@ -173852,30 +175287,168 @@ components:
     FamilyModule:
       type: object
       x-table: patient
-      description: What the family screen shows for one patient.
+      description: What the family screen shows for one patient. A part that was not asked for is left out; one that was asked
+        for and has nothing is empty or `null`.
       required:
       - PatNum
       - Family
-      - PatientNote
-      - Insurance
-      - Recalls
-      - PatFields
-      - RefAttaches
-      - Guardians
-      - PatRestrictions
+      - MemberFacts
+      - OtherPatients
+      - ETags
+      - Covers
       properties:
         PatNum:
           type: integer
           format: int64
         Family:
-          $ref: '#/components/schemas/PatientFamily'
+          allOf:
+          - $ref: '#/components/schemas/PatientFamily'
+          description: The patient and their family, deleted members too. With `Parts`, `SuperFamilyGuarantors` is left out
+            (`SuperFamilyMembers`).
+        MemberFacts:
+          type: array
+          description: One for each member of `Family`, in the same order.
+          items:
+            type: object
+            required:
+            - PatNum
+            - AgeYears
+            - AgeMonths
+            - IsMerged
+            properties:
+              PatNum:
+                type: integer
+                format: int64
+              AgeYears:
+                type:
+                - integer
+                - 'null'
+                description: Full years, counted to today or to the day the patient died; `null` without a birth date, and
+                  for one before 1880 or after that day.
+              AgeMonths:
+                type:
+                - integer
+                - 'null'
+                description: The full months beyond those years.
+              IsMerged:
+                type: boolean
+                description: The patient was merged into another chart, and nobody was merged into them later. The program
+                  does not list them.
+        OtherPatients:
+          type: array
+          description: The names of the patients outside the family that the answer names by number, as a subscriber (also
+            of insurance not taken over yet), a guardian, the responsible party or the head of the super family. One who is
+            gone is left out.
+          items:
+            type: object
+            required:
+            - PatNum
+            - LName
+            - FName
+            - MiddleI
+            - Preferred
+            properties:
+              PatNum:
+                type: integer
+                format: int64
+              LName:
+                type: string
+              FName:
+                type: string
+              MiddleI:
+                type: string
+              Preferred:
+                type: string
         PatientNote:
           $ref: '#/components/schemas/PatientNote'
         Insurance:
           type: array
-          description: Each family member's coverage.
+          description: The coverage of the patient, or of each family member. One without coverage has an empty `Items`.
           items:
             $ref: '#/components/schemas/FamilyModuleInsurance'
+        HasInvalidPatPlans:
+          type: boolean
+          description: 'With `Insurance`: a coverage was left out because its subscription or its plan is gone.'
+        InvalidPatPlans:
+          type: array
+          description: 'With `Insurance`: the coverages that were left out.'
+          items:
+            type: object
+            required:
+            - PatPlanNum
+            - PatNum
+            - InsSubNum
+            - IsSubscriptionGone
+            properties:
+              PatPlanNum:
+                type: integer
+                format: int64
+              PatNum:
+                type: integer
+                format: int64
+              InsSubNum:
+                type: integer
+                format: int64
+              IsSubscriptionGone:
+                type: boolean
+                description: '`false`: its plan is gone, and `repairInsSubPlan` with `InsSubNum` repairs it. `true`: the subscription
+                  itself is gone, so there is nothing to repair; the coverage goes with `deletePatPlan`.'
+        Benefits:
+          type: array
+          description: The benefits of the plans of the patient's coverage and of the coverage itself. A client puts them
+            in the order it shows.
+          items:
+            $ref: '#/components/schemas/Benefit'
+        InsHistory:
+          type: array
+          description: 'The insurance history of the patient''s coverage: for each coverage and each row of history (a code
+            group with `ShowInHistory`, or one of its quadrants) that has a date. The others have none.'
+          items:
+            type: object
+            required:
+            - PatPlanNum
+            - CodeGroupNum
+            - Quadrant
+            - Dates
+            properties:
+              PatPlanNum:
+                type: integer
+                format: int64
+              CodeGroupNum:
+                type: integer
+                format: int64
+              Quadrant:
+                type: string
+                enum:
+                - ''
+                - UL
+                - UR
+                - LL
+                - LR
+                description: Blank for a group that is not kept by quadrants.
+              Dates:
+                type: array
+                minItems: 1
+                maxItems: 2
+                items:
+                  type: string
+                  format: date
+                description: The last date and the one before it.
+        InsPendings:
+          type: array
+          description: Insurance the patient entered that nobody has taken over yet, by `Ordinal`.
+          items:
+            $ref: '#/components/schemas/InsPending'
+        DiscountPlanSub:
+          oneOf:
+          - $ref: '#/components/schemas/DiscountPlanSub'
+          - type: 'null'
+          description: Of several, the one made first.
+        DiscountPlan:
+          oneOf:
+          - $ref: '#/components/schemas/DiscountPlan'
+          - type: 'null'
+          description: The plan of `DiscountPlanSub`; `null` as well when it is gone.
         Recalls:
           type: array
           items:
@@ -173886,16 +175459,161 @@ components:
             $ref: '#/components/schemas/PatField'
         RefAttaches:
           type: array
+          description: By `ItemOrder`, without those whose referral is gone.
           items:
             $ref: '#/components/schemas/RefAttach'
         Guardians:
           type: array
+          description: By relationship.
           items:
             $ref: '#/components/schemas/Guardian'
         PatRestrictions:
           type: array
           items:
             $ref: '#/components/schemas/PatRestriction'
+        PayorType:
+          oneOf:
+          - $ref: '#/components/schemas/PayorType'
+          - type: 'null'
+          description: The one that started last; of several on one day, the one made last.
+        DischargeDate:
+          type:
+          - string
+          - 'null'
+          format: date
+        Picture:
+          oneOf:
+          - $ref: '#/components/schemas/Document'
+          - type: 'null'
+          description: 'The patient''s picture: the newest document of the image category for patient pictures, the first
+            one in the categories'' order that is marked so and not hidden. The image itself is a file of its own.'
+        SuperFamilyMembers:
+          type: array
+          description: Every patient of the super family who is not deleted, the head first and then by `PatNum`; empty without
+            a super family. The heads of its families are those whose `Guarantor` is their own number.
+          items:
+            type: object
+            required:
+            - PatNum
+            - Guarantor
+            - LName
+            - FName
+            - MiddleI
+            - Preferred
+            - PatStatus
+            - HasSuperBilling
+            - IsMerged
+            properties:
+              PatNum:
+                type: integer
+                format: int64
+              Guarantor:
+                type: integer
+                format: int64
+              LName:
+                type: string
+              FName:
+                type: string
+              MiddleI:
+                type: string
+              Preferred:
+                type: string
+              PatStatus:
+                $ref: '#/components/schemas/PatientStatus'
+              HasSuperBilling:
+                type: boolean
+              IsMerged:
+                type: boolean
+                description: As in `MemberFacts`.
+              PatFields:
+                type: array
+                description: 'On the head of a family: the custom fields that the display fields of the super family grid
+                  name.'
+                items:
+                  type: object
+                  required:
+                  - FieldName
+                  - FieldValue
+                  properties:
+                    FieldName:
+                      type: string
+                    FieldValue:
+                      type: string
+        Clones:
+          type: array
+          description: The patient's original and its clones, the original first, whichever of them the patient is; the patient
+            alone when there are none.
+          items:
+            type: object
+            required:
+            - PatNum
+            - LName
+            - FName
+            - MiddleI
+            - Preferred
+            - PatStatus
+            - ClinicNum
+            - Specialty
+            properties:
+              PatNum:
+                type: integer
+                format: int64
+              LName:
+                type: string
+              FName:
+                type: string
+              MiddleI:
+                type: string
+              Preferred:
+                type: string
+              PatStatus:
+                $ref: '#/components/schemas/PatientStatus'
+              ClinicNum:
+                type:
+                - integer
+                - 'null'
+                format: int64
+              Specialty:
+                type:
+                - integer
+                - 'null'
+                format: int64
+                description: The clinic specialty, a definition; with several, the first by name.
+        PopUps:
+          type: array
+          description: 'The popups to show when the patient is opened: the patient''s own, and those of others for the whole
+            family or super family; not archived and not at their end.'
+          items:
+            $ref: '#/components/schemas/Popup'
+        ETags:
+          type: array
+          description: 'The `ETag` that the row''s own GET answers with, for what the screen changes without a window that
+            reads it again: the patient, and the custom fields in `PatFields`. So a client can send `If-Match` without reading
+            them.'
+          items:
+            type: object
+            required:
+            - Resource
+            - Key
+            - ETag
+            properties:
+              Resource:
+                type: string
+                enum:
+                - patients
+                - patfields
+              Key:
+                type: integer
+                format: int64
+              ETag:
+                type: string
+        Covers:
+          type: array
+          description: 'Every patient whose records this answer shows, for `x-changed-by`: the family, those of `OtherPatients`,
+            and with their parts the super family and the clones, for `PopUps` the super family too.'
+          items:
+            type: integer
+            format: int64
       x-core: true
     FamilyModuleInsurance:
       type: object
@@ -173932,6 +175650,63 @@ components:
                 oneOf:
                 - $ref: '#/components/schemas/Employer'
                 - type: 'null'
+      x-core: true
+    FamilyModulePart:
+      type: string
+      description: 'A part of `getFamilyModule`:
+
+
+        - `PatientNote`: `PatientNote`.
+
+        - `Insurance`: `Insurance`, the patient''s own coverage.
+
+        - `FamilyInsurance`: `Insurance`, the coverage of every member.
+
+        - `Benefits`: `Benefits` of the patient''s coverage.
+
+        - `InsHistory`: `InsHistory`.
+
+        - `InsPendings`: `InsPendings`.
+
+        - `DiscountPlan`: `DiscountPlanSub` and `DiscountPlan`.
+
+        - `Recalls`: `Recalls` of every member of the family.
+
+        - `PatFields`, `Referrals` (`RefAttaches`), `Guardians`, `PatRestrictions`: the patient''s.
+
+        - `PayorType`: `PayorType`.
+
+        - `ResponsParty`: the responsible party''s name, in `OtherPatients`.
+
+        - `Discharge`: `DischargeDate`.
+
+        - `Picture`: `Picture`.
+
+        - `SuperFamily`: `SuperFamilyMembers`.
+
+        - `Clones`: `Clones`.
+
+        - `PopUps`: `PopUps`.'
+      enum:
+      - PatientNote
+      - Insurance
+      - FamilyInsurance
+      - Benefits
+      - InsHistory
+      - InsPendings
+      - DiscountPlan
+      - Recalls
+      - PatFields
+      - Referrals
+      - Guardians
+      - PatRestrictions
+      - PayorType
+      - ResponsParty
+      - Discharge
+      - Picture
+      - SuperFamily
+      - Clones
+      - PopUps
       x-core: true
     FamilyRelationship:
       type: string
@@ -194890,8 +196665,11 @@ components:
         and `Birthdate` only to callers with `PatientDOBView` (others get no `Birthdate` field, and may not filter on it);
         writing either needs the same permission (a masked `SSN` sent back unchanged is ignored), and `HasSuperBilling` needs
         `PatientBillingEdit`. A client masks both on screen when the practice''s `PatientSSNMasked` or `PatientDOBMasked`
-        is on, until the user asks to see them. `Guarantor` and `SuperFamily` must name the head of a family (a patient who
-        is their own guarantor; 422 `not_a_guarantor`). Deleting a patient is a soft delete (`PatStatus` becomes `Deleted`
+        is on, until the user asks to see them (`logPatientFieldView`). The answers made for a screen, as `searchPatients`,
+        are masked by the server in that case too, and `showPatientField` answers the value. A mask never replaces what is
+        stored: the masked `SSN` of a patient, sent back by anybody in any save of the patient, is no change, and a `Birthdate`
+        that was left out is left out of the save too. `Guarantor` and `SuperFamily` must name the head of a family (a patient
+        who is their own guarantor; 422 `not_a_guarantor`). Deleting a patient is a soft delete (`PatStatus` becomes `Deleted`
         and the patient their own guarantor), refused with 409 while the patient has procedures, appointments, claims, payments
         or adjustments, or is the guarantor of others.'
       x-table: patient
@@ -196003,6 +197781,59 @@ components:
           items:
             $ref: '#/components/schemas/PatientSimple'
       x-core: true
+    PatientFieldShown:
+      type: object
+      x-table: patient
+      description: The one value that `showPatientField` was asked for; the other member is left out.
+      properties:
+        SSN:
+          type: string
+          readOnly: true
+          description: As stored.
+        Birthdate:
+          type: string
+          format: date
+          readOnly: true
+      x-core: true
+    PatientForProgramLink:
+      type: object
+      required:
+      - PatNum
+      - LeftOut
+      - Properties
+      properties:
+        PatNum:
+          type: integer
+          format: int64
+          description: 'The patient to send. It is another than the one asked for where that one is a clone and the practice
+            uses clones (`ShowFeaturePatientClone`): then the original, whose other fields the client sends.'
+        SSN:
+          type: string
+          description: The Social Security number as it is stored, blank where there is none. Only when the link sends it.
+        Birthdate:
+          type:
+          - string
+          - 'null'
+          format: date
+          description: Null where none is stored. Only when the link sends it.
+        LeftOut:
+          type: array
+          items:
+            type: string
+            enum:
+            - SSN
+          description: What the link sends and the caller is not given (`PatientSSNView`). The client says so and does not
+            send a blank in its place.
+        Properties:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProgramProperty'
+          description: 'The settings of this link by their number: all it has, for each clinic and each computer; the client
+            takes the one of its clinic and its computer, as from the list. The value of one marked `IsHighSecurity` is here
+            for whoever starts a link that the program has a bridge for; of any other link it is absent for a caller without
+            `Setup`, as in the list. The `PropertyValue` of a credential is null, as in every answer. Headquarters'' `Location
+            ID` of `XDR` is left out for a user restricted to clinics. Empty for a link that starts a plug-in.'
+      x-core: true
     PatientFormImport:
       type: object
       description: The values of a filled form to take over.
@@ -196323,9 +198154,11 @@ components:
       x-core: true
     PatientLink:
       type: object
-      description: Records that one patient (`PatNumFrom`) was merged into or cloned as another (`PatNumTo`), with when. Written
-        by patient merges and clones. A link of type `PaySimple` names the patient's customer number at that card processor
-        in `PatNumTo`.
+      description: 'Records that one patient (`PatNumFrom`) was merged into or cloned as another (`PatNumTo`), with when.
+        Written by patient merges and clones. A link of type `PaySimple` names the patient''s customer number at that card
+        processor in `PatNumTo`. The event of a link that was made, changed or ended has the patient in `PatNumFrom` as its
+        `PatNum`: a clone''s original, whom every screen of the group shows, or the patient that was merged. A merge emits
+        `patient.updated` for both patients too.'
       x-table: patientlink
       properties:
         PatientLinkNum:
@@ -199114,6 +200947,312 @@ components:
             description: Only when a signed-in member of staff turned `TxtMsgOk` from `Yes` to `No`.
             allOf:
             - $ref: '#/components/schemas/OptOutText'
+      x-core: true
+    PatientSearch:
+      type: object
+      x-table: patient
+      description: What to search patients by. Without any of it, all patients that are shown by default.
+      properties:
+        LName:
+          type: string
+          maxLength: 100
+          description: Last name, or its beginning.
+        LNameAnywhere:
+          type: boolean
+          default: false
+          description: '`LName` may stand anywhere in the last name, as after Get All in the window.'
+        FName:
+          type: string
+          maxLength: 100
+          description: First name, or its beginning. While the preference `PatientSelectUseFNameForPreferred` is on, the preferred
+            name's too.
+        Phone:
+          type: string
+          maxLength: 30
+          description: Digits of a phone number; punctuation is ignored, and without any digit it is as one left out. They
+            may stand anywhere in `HmPhone`, `WkPhone` or `WirelessPhone`, a 1 before the number or not. While the preference
+            `PatientPhoneUsePhonenumberTable` is on, a number has to begin with them, all 0s and 1s at their beginning taken
+            off, and the patient's further numbers are searched too; when nothing remains of them, the search is as without
+            the preference. With `EnterpriseExactMatchPhone` as well, as many digits as `EnterpriseExactMatchPhoneNumDigits`
+            are the whole number; when that finds nobody at all, for the whole search and not for one page, a number has to
+            begin with them.
+        Address:
+          type: string
+          maxLength: 100
+          description: A part of the first address line. Blanks and punctuation match any text, so `4145 S Court St` finds
+            `4145 S. Court St.`.
+        City:
+          type: string
+          maxLength: 100
+          description: City, or its beginning.
+        State:
+          type: string
+          maxLength: 100
+          description: State, or its beginning.
+        Country:
+          type: string
+          maxLength: 255
+          description: A part of the country.
+        Birthdate:
+          type:
+          - string
+          - 'null'
+          format: date
+          description: The whole birth date.
+        SSN:
+          type: string
+          maxLength: 100
+          description: Social Security number as stored, or its beginning.
+        PatNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          minimum: 1
+          description: The patient's number, or its first digits.
+        ChartNumber:
+          type: string
+          maxLength: 100
+          description: Chart number, or its beginning.
+        Email:
+          type: string
+          maxLength: 100
+          description: A part of the email address.
+        SubscriberID:
+          type: string
+          maxLength: 255
+          description: The member ID of a plan the patient is on, or its beginning.
+        InvoiceNumber:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          minimum: 1
+          description: The number of an invoice to the patient (a statement's `StatementNum`), or its first digits.
+        ClaimNumber:
+          type: string
+          maxLength: 255
+          description: The number the payer gave one of the patient's claims (`OrigRefNum`), or the claim's own identifier
+            (`ClaimIdentifier`), whole.
+        BillingType:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          minimum: 1
+          description: Only patients with this billing type.
+        SiteNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          minimum: 1
+          description: Only patients of this site.
+        ClinicNums:
+          type: array
+          maxItems: 1000
+          items:
+            type: integer
+            format: int64
+            minimum: 1
+          description: Only patients of these clinics, those of no clinic, and those with an appointment in one of them. Without
+            it, a caller who is limited to clinics gets those of all their clinics while the preference `PatientSelectFilterRestrictedClinics`
+            is on, unless `AllClinics` is sent.
+        AllClinics:
+          type: boolean
+          default: false
+          description: Patients of every clinic, whoever asks and whatever the preference `PatientSelectFilterRestrictedClinics`
+            says. For a search that acts on the only patient found. Not together with `ClinicNums` (422 `invalid`).
+        PatNums:
+          type: array
+          maxItems: 200
+          items:
+            type: integer
+            format: int64
+            minimum: 1
+          description: Exactly these patients. What else is searched for is then left out of account.
+        IncludeInactive:
+          type: boolean
+          default: false
+          description: Also return inactive patients.
+        IncludeArchived:
+          type: boolean
+          default: false
+          description: Also return archived and deceased patients.
+        IncludeMerged:
+          type: boolean
+          default: true
+          description: '`false` leaves out patients who were merged into another chart. One into whom somebody was merged
+            later still is not left out.'
+        GuarantorsOnly:
+          type: boolean
+          default: false
+          description: Return only heads of household.
+        InitialPatNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          minimum: 1
+          description: A patient to put first, if they match, for example the one who was open before.
+        Sort:
+          type:
+          - string
+          - 'null'
+          enum:
+          - PatNum
+          - LName
+          - FName
+          - Age
+          - PatStatus
+          - HmPhone
+          - WkPhone
+          - WirelessPhone
+          - null
+          description: The column to sort all matches by. Ties are broken by last name, first name and `PatNum`. `Age` is
+            youngest first, `PatStatus` by the status's name; who has no birth date or no number is last in both directions.
+        SortDescending:
+          type: boolean
+          default: false
+          description: With `Sort`, the other way round.
+        Parts:
+          type: array
+          maxItems: 4
+          items:
+            type: string
+            enum:
+            - Visits
+            - Specialty
+            - Discharge
+            - Admission
+          description: 'What else to read for each row, for a client that shows it: `Visits` (`NextVisit`, `LastVisit`), `Specialty`,
+            `Discharge` (`DischargeDate`), `Admission` (`DischargeDate`, `AdmissionExamDone`, `RecallTypeNumDue`). Without
+            it none of these fields is in the answer.'
+        Offset:
+          type: integer
+          minimum: 0
+          default: 0
+          description: Number of rows to skip.
+        Limit:
+          type: integer
+          minimum: 1
+          maximum: 1000
+          default: 40
+          description: The most rows to answer. The window's page has 40.
+      x-core: true
+    PatientSearchResult:
+      type: object
+      x-table: patient
+      required:
+      - Items
+      - HasMore
+      - ServerDateTime
+      properties:
+        Items:
+          type: array
+          items:
+            $ref: '#/components/schemas/PatientSearchRow'
+        HasMore:
+          type: boolean
+          description: More patients match after these.
+        ServerDateTime:
+          $ref: '#/components/schemas/ServerDateTime'
+      x-core: true
+    PatientSearchRow:
+      x-table: patient
+      description: One patient found by `searchPatients`.
+      allOf:
+      - $ref: '#/components/schemas/PatientSimple'
+      - type: object
+        properties:
+          IsExactMatch:
+            type: boolean
+            description: Every text and number searched for is the whole value, not its beginning or a part. `FName` is compared
+              with the first name only, not with the preferred one, and `Phone` as text with each of the three numbers as
+              stored. Only the order depends on it. For `SSN` it tells no more than the row's masked number does by its length.
+          MayOpen:
+            type: boolean
+            description: Whether the caller may open this patient, as far as clinics decide it. Always while the practice
+              does not use clinics, and with `UnrestrictedSearch`. Otherwise when the patient's clinic is one of the caller's,
+              or an appointment of theirs is in one, whatever its status. A caller's clinics are those that are not hidden,
+              so a patient of a hidden clinic needs such an appointment even for a caller who is not limited. No clinic counts
+              as one of theirs for a caller who is not limited, and not for one who is, with the patient as with the appointment.
+          Age:
+            type:
+            - integer
+            - 'null'
+            minimum: 0
+            description: 'In years, today. Null without a birth date. Also when `Birthdate` is left out: with an age and without
+              a `Birthdate`, the birth date is masked.'
+          SSN:
+            type: string
+            description: 'Masked without `PatientSSNView` or while `PatientSSNMasked` is on: all but the last four characters
+              as `x`, also when it was searched for.'
+          Address2:
+            type: string
+          Country:
+            type: string
+          BillingType:
+            type: integer
+            format: int64
+          SecProv:
+            type:
+            - integer
+            - 'null'
+            format: int64
+          SiteNum:
+            type:
+            - integer
+            - 'null'
+            format: int64
+          Ward:
+            type: string
+          AdmitDate:
+            type:
+            - string
+            - 'null'
+            format: date
+          StatementNum:
+            type:
+            - integer
+            - 'null'
+            format: int64
+            description: 'With `InvoiceNumber`: an invoice that matched.'
+          NextVisit:
+            type:
+            - string
+            - 'null'
+            format: date
+            description: 'Part `Visits`: the day of the next scheduled appointment.'
+          LastVisit:
+            type:
+            - string
+            - 'null'
+            format: date
+            description: 'Part `Visits`: the day of the last completed appointment.'
+          Specialty:
+            type:
+            - integer
+            - 'null'
+            format: int64
+            description: 'Part `Specialty`: the patient''s clinic specialty, a definition; with several, the first by name.'
+          DischargeDate:
+            type:
+            - string
+            - 'null'
+            format: date
+            description: Parts `Discharge` and `Admission`.
+          AdmissionExamDone:
+            type: boolean
+            description: 'Part `Admission`: the admission examination was completed since the patient was admitted, and they
+              have not been discharged since. Without an `AdmitDate`, one completed at any time counts.'
+          RecallTypeNumDue:
+            type:
+            - integer
+            - 'null'
+            format: int64
+            description: 'Part `Admission`: the type of a recall that is overdue or due within 14 days, the first by type,
+              of those the window colors.'
       x-core: true
     PatientSimple:
       type: object
@@ -214925,6 +217064,7 @@ components:
       - PayPeriods
       - Pharmacies
       - Prefs
+      - PrefsOfJobs
       - Printers
       - ProcApptColors
       - ProcButtonItems
@@ -229860,6 +232000,7 @@ components:
           - payments
           - analytics
           - system
+          - reference
         Enabled:
           type: boolean
           description: False when the part is implemented but turned off at this practice.
@@ -237276,6 +239417,57 @@ components:
           type: integer
           format: int32
           description: Recorded pulse of the patient. Stored in beats per minute
+    WaitingPatient:
+      type: object
+      description: A patient who has arrived and waits.
+      required:
+      - AptNum
+      - PatNum
+      - LName
+      - FName
+      - Preferred
+      - Op
+      - AptDateTime
+      - DateTimeArrived
+      properties:
+        AptNum:
+          type: integer
+          format: int64
+        PatNum:
+          type: integer
+          format: int64
+        LName:
+          type: string
+        FName:
+          type: string
+        Preferred:
+          type: string
+        Op:
+          type:
+          - integer
+          - 'null'
+          format: int64
+        AptDateTime:
+          type: string
+          format: date-time
+        DateTimeArrived:
+          type: string
+          format: date-time
+      x-core: true
+    WaitingRoom:
+      type: object
+      description: Who is waiting now.
+      required:
+      - Items
+      - Covers
+      properties:
+        Items:
+          type: array
+          items:
+            $ref: '#/components/schemas/WaitingPatient'
+        Covers:
+          $ref: '#/components/schemas/Covers'
+      x-core: true
     WhenEmailTaken:
       type: string
       enum:
@@ -242328,8 +244520,9 @@ components:
         needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.
 
 
-        `$Saved` stands for the key of the record that the save makes, the one its `Location` names, also among other values
-        of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word.
+        `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`,
+        the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses
+        the word, and so does a parameter that takes the key of another kind of record.
 
 
         The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save''s list,
@@ -242363,11 +244556,16 @@ components:
         has `x-as-of: none`, or the header is left out, the answer says nothing about its age.
 
 
-        On a **read''s** answer: every change made through the API up to the event with this `EventNum` is in it; newer ones
-        may be. It does not say that all parts of the answer are of one moment. On a **save''s** answer it is a demand, not
-        a statement: a read''s answer with a lower number may be older than this save. It does not say that the client knows
-        every event up to that number. A save''s answer without the header means that what it changed has to be read again,
-        by a request sent after that answer.
+        **Always there** on 200 and 304 of a GET with `x-changed-by` and of `getReferenceData`, and as `AsOf` of a `Screen`
+        that is `There`. A server that can''t tell the number answers these with 503 and `Retry-After`, never without the
+        header.
+
+
+        On a **read''s** answer (a GET, or a POST with `x-reads-only`): every change made through the API up to the event
+        with this `EventNum` is in it; newer ones may be. It does not say that all parts of the answer are of one moment.
+        On a **save''s** answer it is a demand, not a statement: a read''s answer with a lower number may be older than this
+        save. It does not say that the client knows every event up to that number. A save''s answer without the header means
+        that what it changed has to be read again, by a request sent after that answer.
 
 
         The number is an `EventNum`. The series is a short text without a meaning. It changes when the server can''t go on
@@ -242413,7 +244611,8 @@ components:
         may), `wait` (for a connection to the database), `db` (in the database, `desc` the number of statements), `screen`
         (the screen a save answers with) and `total`. For example `caller;dur=0.1, wait;dur=0.0, db;dur=8.4;desc="9", total;dur=12.3`.
         Statements that ran side by side are added up, so `db` can be above `total`. For measuring only: a part may be missing,
-        others may come. Not listed at the operations; those under `/auth` never have it.'
+        others may come. Only signed-in staff and the practice''s own clients get it, never a patient''s token or an answer
+        without a sign-in, nor an operation under `/auth`. Not listed at the operations.'
       schema:
         type: string
     SignalNums:
@@ -242473,6 +244672,17 @@ components:
         application/problem+json:
           schema:
             $ref: '#/components/schemas/Problem'
+    ScreenAlone:
+      description: Done, as with `204`, when `Openpms-Screen` asked for a screen. The answer is that screen alone.
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+            - Screen
+            properties:
+              Screen:
+                $ref: '#/components/schemas/ScreenResult'
     ServiceUnavailable:
       description: A dependency is down (the database, the file store, an outside party).
       headers:
@@ -242577,6 +244787,15 @@ x-events:
   Description: Something may have changed that no other event tells. `Types` names the families it may concern; without it,
     everything. The client reads again what it shows of them. Only on a stream opened with `Position`, and there whatever
     its `Types` are.
+  Permission: []
+- Type: system.screens_changed
+  Resource: /events
+  Description: 'Something changed that a screen shows which the caller may read, and its own event needs a permission that
+    the caller does not have. It says no more than that: `PatNum` is the patient''s only where every such screen compares
+    the hidden event by `PatNum` (`By` in its `x-changed-by`). If one of them compares it by `Day`, `ClinicNum` or `All`,
+    or the event is of no patient, `PatNum` is null, and it concerns every screen that names this type. At most one for each
+    patient of a save, with the number of the last event that it stands for. Only on a stream opened with `Position`, and
+    there whatever its `Types` are; never for a patient''s token.'
   Permission: []
 - Type: settings.updated
   Resource: /settings/values
@@ -246099,6 +248318,28 @@ x-events:
 - Type: patient.deleted
   Resource: /patients
   Description: A patient was deleted.
+  Permission:
+  - FamilyModule
+  - AppointmentsModule
+  - ChartModule
+  - AccountModule
+  - TPModule
+- Type: patient.balances_updated
+  Resource: /patients
+  Description: A family's stored balances or aging changed. `PatNum` is the guarantor. A run over all families, such as the
+    nightly aging, sends one event without a `PatNum`.
+  Permission:
+  - FamilyModule
+  - AppointmentsModule
+  - ChartModule
+  - AccountModule
+  - TPModule
+- Type: patient.family_changed
+  Resource: /patients
+  Description: 'A patient left or joined a family, or it has another guarantor. `PatNum` is a guarantor: one event for the
+    family that was left, one for the family joined. When a family joins or leaves a super family, or it is disbanded, there
+    is one for the super family too, with its head as `PatNum`. A new patient joins a family too (`savePatientEdit`, `addFamily`,
+    a clone): the event names the guarantor, as nobody who shows the family knows the new number.'
   Permission:
   - FamilyModule
   - AppointmentsModule

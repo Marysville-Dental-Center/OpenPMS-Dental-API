@@ -616,6 +616,7 @@ domains:
         permissions: {read: [FamilyModule, ClaimView]}
 
       - path: inspendings
+        screens: {update: [getFamilyModule], delete: [getFamilyModule]}
         table: InsPending
         label: pending insurance
         label_one: pending insurance entry
@@ -634,6 +635,7 @@ domains:
             member ID are needed, and `Relationship` is `Self` exactly when the patient is the subscriber.
         actions:
           - name: Convert
+            screens: [getFamilyModule]
             summary: Turn pending insurance into a plan, a subscriber and the patient's coverage.
             description: >-
               Uses the carrier and plan given, or creates them (a `CarrierNum` of 0 creates a carrier from the
