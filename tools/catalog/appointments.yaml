@@ -199,10 +199,10 @@ domains:
                 - {Types: [appointment.*, schedule.*, scheduleop.*], By: Day}
                 - Types: [appointment.*, patient.*, procedure.*, claimproc.*, adjustment.*, apptfield.*, patfield.*, patplan.*, inssub.*, discountplansub.*, guardian.*, recall.*, refattache.*, disease.*, allergy.*, insverify.*, patrestriction.*, claim.created, claim.updated, claim.received, claim.deleted]
                   By: PatNum
-                - {Types: [labcase.*, laboratory.*, insplan.*, carrier.*, discountplan.*, procedurecode.*, provider.*, operatory.*, apptview.*, apptfielddef.*, patfielddef.*, referencedata.forksettings.changed], By: All}
+                - {Types: [labcase.*, laboratory.*, insplan.*, carrier.*, discountplan.*, procedurecode.*, provider.*, operatory.*, apptview.*, apptfielddef.*, patfielddef.*, clinic.*, employee.*, providercliniclink.*, userod.*, userclinic.*, referencedata.forksettings.changed], By: All}
                 - {Types: [system.screens_changed], By: PatNum}
               Also: [Date, Rights, Preferences]
-              Preferences: [AllergiesIndicateNone, ApptExclamationShowForUnsentIns, ApptModuleAdjustmentsInProd, ApptModuleProductionUsesOps, InsVerifyBenefitEligibilityDays, InsVerifyBenefitEligibilityDaysMedicaid, InsVerifyExcludePatVerify, InsVerifyMedicaidFilingCodes, InsVerifyPatientEnrollmentDays, InsVerifyPatientEnrollmentDaysMedicaid, LanguageAndRegion, ProblemsIndicateNone, RecallTypeSpecialPerio, RecallTypeSpecialProphy]
+              Preferences: [AllergiesIndicateNone, ApptExclamationShowForUnsentIns, ApptModuleAdjustmentsInProd, ApptModuleProductionUsesOps, EasyNoClinics, InsVerifyBenefitEligibilityDays, InsVerifyBenefitEligibilityDaysMedicaid, InsVerifyExcludePatVerify, InsVerifyMedicaidFilingCodes, InsVerifyPatientEnrollmentDays, InsVerifyPatientEnrollmentDaysMedicaid, LanguageAndRegion, ProblemsIndicateNone, RecallTypeSpecialPerio, RecallTypeSpecialProphy]
             response: AppointmentPeriod
             response_description: The days.
           - name: WaitingRoom
@@ -219,10 +219,11 @@ domains:
             permission: [AppointmentsModule]
             changed_by:
               Events:
-                - {Types: [appointment.*], By: All}
+                - {Types: [appointment.*, operatory.*, clinic.*], By: All}
                 - {Types: [patient.*], By: PatNum}
                 - {Types: [system.screens_changed], By: PatNum}
-              Also: [Date, Rights]
+              Also: [Date, Rights, Preferences]
+              Preferences: [EasyNoClinics]
             response: WaitingRoom
             response_description: Who is waiting.
           - name: Planned
