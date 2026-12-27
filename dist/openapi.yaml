@@ -6747,14 +6747,15 @@ paths:
       x-since: '1.0'
       x-permission:
       - PatAllergyListEdit
-      description: 'As the program''s reconciliation with a received summary of care: every active row of the patient that
-        is not on the list is set inactive, and the new ones are added. A row with the same definition as one on the list,
-        or whose definition is of the same medication, stays too. A new allergy takes the definition of its `MedicationNum`,
-        else the one of its name (any case), also when that one is not linked to the medication; one that is not hidden first,
-        then a hidden one. It is made from `Description` only when there is none, because the prescription alerts are the
-        definition''s. `StopAll` must be true when the list is empty (422 `empty_list` otherwise). Each row added or stopped
-        enters the security log. Everything is checked before the first write; a request that stops part-way can be sent again,
-        with what is still new.'
+      description: 'Every active row of the patient that stays must be named in `Keep`; one that is not named is stopped,
+        whatever else is named. As the program''s reconciliation with a received summary of care: every active row that is
+        not on the list is set inactive, and the new ones are added. Only a new one that is sent with its `AllergyDefNum`
+        keeps a row that is not named: one of that definition, or of another definition of its medication. A new allergy takes
+        the definition of its `MedicationNum`, else the one of its name (any case), also when that one is not linked to the
+        medication; one that is not hidden first, then a hidden one. It is made from `Description` only when there is none,
+        because the prescription alerts are the definition''s. `StopAll` must be true when the list is empty (422 `empty_list`
+        otherwise). Each row added or stopped enters the security log. Everything is checked before the first write; a request
+        that stops part-way can be sent again, with what is still new.'
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
@@ -6779,7 +6780,9 @@ paths:
                     type: integer
                     format: int64
                     minimum: 1
-                  description: The patient's active rows that stay, by key.
+                  description: Every active row of the patient that stays, by key. One that is not named is stopped, also
+                    when another row of the same definition, medication or code is named, and also a second one made as "Other".
+                    A client that leaves one out by mistake stops it.
                 Known:
                   type:
                   - array
@@ -14476,20 +14479,22 @@ paths:
         Then it adds a row, unless the patient has an active one of it (`AlreadyThere`), so that two items of one definition
         count as one. For a sheet or an eForm the patient''s active one is known by its name, without the blanks around it
         and in any case, whichever definition of that name it is of, also a hidden one; and a name that no definition has
-        is the patient''s active entry made as "Other" with these words, if there is one, whatever `Unlisted` says. A row
-        that is not active stays as history beside the new one; only with `Sheet` is it set active instead, the one with the
-        lowest number when there are several, as `Reactivate` does (`Reactivated`), and a problem''s `Text` goes on a new
-        line below the note it has, unless the note has it already. A medication that was stopped is a new row. In each of
-        the three lists the items with `Stop` are done first, so that one sent with `Stop` and with `Add` or `Reactivate`
-        ends as active, in whatever order they come (a problem then keeps the stop date it had). `Stop` sets the row inactive
-        (a problem with a stop date of yesterday unless `KeepDateStop`, a medication with a stop date of yesterday), `Reactivate`
-        makes it active again, and `SetNote` replaces its note. The dates of a problem linked to a vital sign as a pregnancy
-        are not checked, as in the program. Emits the events of the rows it writes. Everything is checked before the first
-        write. While the feature `ClinicalArea` is listed on `/chartmodules`, the program saves the clinical records through
-        the API: allergies, problems, medications, prescriptions, vital signs, periodontal and orthodontic charts and what
-        belongs to them. Needs no permission of its own, as in the program: who may fill or import the form is asked there.
-        What changed is one line of the security log for a sheet or an eForm imported by staff, and one for each list with
-        `EFormAuto`; vital signs added are a line of their own. `Hl7` and `Bridge` enter none, as in the program.'
+        is the patient''s active entry made as "Other" with these words, if there is one, whatever `Unlisted` says. For `Hl7`
+        an allergy that is sent with its `RxCui` is there also when the patient''s active one is of another definition of
+        that medication, and a new one takes a definition that is not hidden first, then the lowest number. A row that is
+        not active stays as history beside the new one; only with `Sheet` is it set active instead, the one with the lowest
+        number when there are several, as `Reactivate` does (`Reactivated`), and a problem''s `Text` goes on a new line below
+        the note it has, unless the note has it already. A medication that was stopped is a new row. In each of the three
+        lists the items with `Stop` are done first, so that one sent with `Stop` and with `Add` or `Reactivate` ends as active,
+        in whatever order they come (a problem then keeps the stop date it had). `Stop` sets the row inactive (a problem with
+        a stop date of yesterday unless `KeepDateStop`, a medication with a stop date of yesterday), `Reactivate` makes it
+        active again, and `SetNote` replaces its note. The dates of a problem linked to a vital sign as a pregnancy are not
+        checked, as in the program. Emits the events of the rows it writes. Everything is checked before the first write.
+        While the feature `ClinicalArea` is listed on `/chartmodules`, the program saves the clinical records through the
+        API: allergies, problems, medications, prescriptions, vital signs, periodontal and orthodontic charts and what belongs
+        to them. Needs no permission of its own, as in the program: who may fill or import the form is asked there. What changed
+        is one line of the security log for a sheet or an eForm imported by staff, and one for each list with `EFormAuto`;
+        vital signs added are a line of their own. `Hl7` and `Bridge` enter none, as in the program.'
       parameters:
       - name: PatNum
         in: path
@@ -28105,14 +28110,15 @@ paths:
       x-since: '1.0'
       x-permission:
       - PatProblemListEdit
-      description: 'As the program''s reconciliation with a received summary of care: every active row of the patient that
-        is not on the list is set inactive, its dates unchanged, and the new ones are added. A row with the same definition
-        as one on the list, or whose definition has the same SNOMED CT code, stays too. A new problem takes the first definition
-        with its `SnomedCode` (as SNOMED CT, ICD-9 or ICD-10 code), else the one of its name (any case), one that is not hidden
-        first. It is made from `DiseaseName` only when there is none, because the prescription alerts are the definition''s.
-        `StopAll` must be true when the list is empty (422 `empty_list` otherwise). Each row added or stopped enters the security
-        log. Everything is checked before the first write; a request that stops part-way can be sent again, with what is still
-        new.'
+      description: 'Every active row of the patient that stays must be named in `Keep`; one that is not named is stopped,
+        whatever else is named. As the program''s reconciliation with a received summary of care: every active row that is
+        not on the list is set inactive, its dates unchanged, and the new ones are added. Only a new one that is sent with
+        its `DiseaseDefNum` keeps a row that is not named: one of that definition, or of another definition with its SNOMED
+        CT code. A new problem takes the first definition with its `SnomedCode` (as SNOMED CT, ICD-9 or ICD-10 code), else
+        the one of its name (any case), one that is not hidden first. It is made from `DiseaseName` only when there is none,
+        because the prescription alerts are the definition''s. `StopAll` must be true when the list is empty (422 `empty_list`
+        otherwise). Each row added or stopped enters the security log. Everything is checked before the first write; a request
+        that stops part-way can be sent again, with what is still new.'
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
@@ -28137,7 +28143,9 @@ paths:
                     type: integer
                     format: int64
                     minimum: 1
-                  description: The patient's active rows that stay, by key.
+                  description: Every active row of the patient that stays, by key. One that is not named is stopped, also
+                    when another row of the same definition, medication or code is named, and also a second one made as "Other".
+                    A client that leaves one out by mistake stops it.
                 Known:
                   type:
                   - array
@@ -57625,15 +57633,15 @@ paths:
       x-since: '1.0'
       x-permission:
       - PatMedicationListEdit
-      description: 'As the program''s reconciliation with a received summary of care: every active row of the patient that
-        is not on the list is stopped with yesterday''s date, and the new ones are added. Of two rows with the same RxNorm
-        code the one that is not in `Keep` is stopped. A row that is not in `Keep` stays only when it has no `MedicationNum`
-        and a new one comes with its RxNorm code. A new medication is the first one in the practice''s list with its `RxCui`,
-        or without a code the one of its name (any case); when there is none it is made from `MedDescript`, its own generic;
-        its provider is none, so it does not count as an order. The reconciliation is recorded as a measure event. `StopAll`
-        must be true when the list is empty (422 `empty_list` otherwise). Each row added or stopped enters the security log.
-        Everything is checked before the first write; a request that stops part-way can be sent again, with what is still
-        new.'
+      description: 'Every active row of the patient that stays must be named in `Keep`; one that is not named is stopped,
+        whatever else is named. As the program''s reconciliation with a received summary of care: every active row that is
+        not on the list is stopped with yesterday''s date, and the new ones are added. Only a new one keeps a row that is
+        not named: one with its RxNorm code that has no `MedicationNum`. A new medication is the first one in the practice''s
+        list with its `RxCui`, or without a code the one of its name (any case); when there is none it is made from `MedDescript`,
+        its own generic; its provider is none, so it does not count as an order. The reconciliation is recorded as a measure
+        event. `StopAll` must be true when the list is empty (422 `empty_list` otherwise). Each row added or stopped enters
+        the security log. Everything is checked before the first write; a request that stops part-way can be sent again, with
+        what is still new.'
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
@@ -57658,7 +57666,9 @@ paths:
                     type: integer
                     format: int64
                     minimum: 1
-                  description: The patient's active rows that stay, by key.
+                  description: Every active row of the patient that stays, by key. One that is not named is stopped, also
+                    when another row of the same definition, medication or code is named, and also a second one made as "Other".
+                    A client that leaves one out by mistake stops it.
                 Known:
                   type:
                   - array
@@ -172552,9 +172562,9 @@ components:
       default: Other
       description: 'What to do with a name that no definition has, in any case and hidden ones included; a name that one has
         is always that definition. `Other`: a row of the definition named Other (made when there is none), with the name as
-        its text, unless the patient has one with it (in any case with the `Source` `EForm`, else exactly as it is). `Definition`:
-        the name becomes a definition, as for a box checked on a sheet or an eForm; a problem''s takes the last place of the
-        list. `LeaveOut`: nothing; the answer names it in `NotImported`.'
+        its text, unless the patient has one with it (for a sheet or an eForm in any case and without the blanks around it,
+        else exactly as it is). `Definition`: the name becomes a definition, as for a box checked on a sheet or an eForm;
+        a problem''s takes the last place of the list. `LeaveOut`: nothing; the answer names it in `NotImported`.'
       x-core: true
     HealthImportVitals:
       type: object
