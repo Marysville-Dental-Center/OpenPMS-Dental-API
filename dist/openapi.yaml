@@ -194886,7 +194886,9 @@ components:
         FSplitNum:
           type: integer
           format: int64
-          description: No longer used
+          x-references: paysplit.SplitNum
+          description: 'FK to paysplit.SplitNum. 0, but in the transfers of PrepaymentsGivenBack: the split that this one
+            takes back. Older versions filled it in for every transfer'
         AdjNum:
           type:
           - integer
@@ -194970,7 +194972,9 @@ components:
         FSplitNum:
           type: integer
           format: int64
-          description: No longer used
+          x-references: paysplit.SplitNum
+          description: 'FK to paysplit.SplitNum. 0, but in the transfers of PrepaymentsGivenBack: the split that this one
+            takes back. Older versions filled it in for every transfer'
         AdjNum:
           type:
           - integer
@@ -195067,7 +195071,9 @@ components:
         FSplitNum:
           type: integer
           format: int64
-          description: No longer used
+          x-references: paysplit.SplitNum
+          description: 'FK to paysplit.SplitNum. 0, but in the transfers of PrepaymentsGivenBack: the split that this one
+            takes back. Older versions filled it in for every transfer'
         AdjNum:
           type:
           - integer

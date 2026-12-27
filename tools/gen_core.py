@@ -25,6 +25,8 @@ MONEY = re.compile(r"(Fee|Amt|Amount|Price|Charge|Bal|Balance|Pay(?!Plan|Type|Nu
                    r"Cost|Discount|Est$|Total|Paid|Owed|Due|^MarketValue$|^Principal$|^AnnualMax$)", re.I)
 # An amount of something else: a dose.
 NOT_MONEY = {("VaccinePat", "AdministeredAmt")}
+# Keys that v1 published before their class called them one: they stay a plain number, 0 for none. No type becomes nullable.
+NEVER_NULL = {("PaySplit", "FSplitNum")}
 CODE_TABLE = re.compile(r"^(HL70\d{3}|USPSAlphaStateCode)$")
 INT32 = {"int": (None, None), "short": (-32768, 32767), "byte": (0, 255), "sbyte": (-128, 127)}
 
@@ -201,7 +203,7 @@ def field_schema(f, enums, used_enums, warnings, cls, table):
     if base in ("long",):
         sch = {"type": "integer", "format": "int64"}
         if re.search(r"\bFK\b", summ):
-            nullable = True
+            nullable = (cls, name) not in NEVER_NULL
             ref = re.search(r"FK to (?:the )?(\w+)\.(\w+)", summ)
             if ref:
                 sch["x-references"] = f"{ref.group(1)}.{ref.group(2)}"
