@@ -1029,8 +1029,11 @@ paths:
           30, 60 and 90 day balances count only what is dated on or before today, credits paid against the oldest
           charges first; `BalTotal`, `InsEst` and `PayPlanDue` count everything), in batches of guarantors, each batch
           read and written in one transaction. Stored on each guarantor's patient row (`Bal_0_30`, `Bal_31_60`,
-          `Bal_61_90`, `BalOver90`, `BalTotal`, `InsEst`, `PayPlanDue`), 0 on the other members and on families with
-          nothing; then the preference `DateLastAging` becomes today. The security log gets `AgingRan` "Starting Aging -
+          `Bal_61_90`, `BalOver90`, `BalTotal`, `InsEst`, `PayPlanDue`), 0 on families with nothing and on everybody
+          whom nobody names as guarantor. A guarantor who has another guarantor themselves (old
+          records) carries the balance of those who name them; the `NeedsPerson` alert `guarantor_chains` names such
+          accounts, says that the runs leave them out (`LeftOut`), and closes by itself when none is left. Then the
+          preference `DateLastAging` becomes today. The security log gets `AgingRan` "Starting Aging -
           OpenPMS API" and "Aging complete - OpenPMS API", as the program wrote them. One aging of all families at a
           time is the API's (the lane), so the program's lock preference `AgingBeginDateTime` is not used; the API
           leaves it blank. `updateAccountAging` may store one family meanwhile. A run that fails stores what its
@@ -1052,7 +1055,8 @@ paths:
              `BillingExcludeLessThan`, inactive patients (`BillingExcludeInactive`), in-person billing types
              (`BillingIgnoreInPerson`), pending insurance (`BillingExcludeInsPending`, `BillingDaysExcludeInsPending`) and
              unsent procedures (`BillingExcludeIfUnsentProcs`), and taking in accounts changed since their last statement
-             (`BillingIncludeChanged`). Super family statements are not made here, as in Open Dental.
+             (`BillingIncludeChanged`). The account of a guarantor who has another guarantor is left out and is in
+             `WorkflowStatementRun.LeftOut`: the statement would show the other one's family. Super family statements are not made here, as in Open Dental.
           4. *The statements,* one per account (the program's `BillingL.CreateStatementHelper`): `DateRangeFrom` today
              less `BillingDefaultsLastDays` days (blank: the whole history), or the day the balance was last zero when
              `BillingShowTransSinceBalZero` (kept on the statement); `DateRangeTo` today; `Intermingled`
@@ -1393,7 +1397,7 @@ paths:
 
         *Finance and billing charges* (`FinanceCharges`; the program's Billing/Finance Charges window):
         - Staff start every run; nothing starts one by itself, and a run that was due while the API was down does not exist. It waits in the billing lane, after the runs that are due and before `Aging`. Aging runs first, unless it was done today, and again after a run that changed an account.
-        - *Who:* the families of the aging list that the window's filters leave, with an overdue balance above 0.01: the part older than 90 days, and with `Over60` or `Over30` the younger parts too.
+        - *Who:* the families of the aging list that the window's filters leave, with an overdue balance above 0.01: the part older than 90 days, and with `Over60` or `Over30` the younger parts too. Not the account of a guarantor who has another guarantor, whose account the charge would be on: it is in `LeftOut`.
         - *Finance:* the rate, a twelfth of `APR` or of the family's installment plan's, times the overdue balance, rounded to the cent as the program rounds. Without `IsCompound` the guarantor's finance charges from before the overdue limit are taken off the balance first. No charge when it is 0 or below `OnlyIfOver`; at least `AtLeast`.
           *Billing:* the fixed amount.
         - *Per family, under its lock:* the adjustment on the guarantor, dated `ChargeDate`, of the type set in Setup; the collection agency's record when that type is excluded. A stop leaves at most one adjustment without its record; the run that continues finds it and never charges the family twice.
@@ -1402,7 +1406,7 @@ paths:
 
         *Late charges* (`LateCharges`; the program's Late Charges window):
         - *Which statements:* sent on those days, not in person, no invoice or receipt, of the chosen billing types, with a balance of at least `ExcludeLessThan` (a super family's together), whose document is still there. For each the items on it that still owe something and have no late charge yet; an item on two statements counts on the
-          oldest one that counted it. On a super family's statement the items of all its families count. A statement counts only what its families owe now: one of a patient who is in another family since is left to that family's own statement.
+          oldest one that counted it. On a super family's statement the items of all its families count. A statement counts only what its families owe now: one of a patient who is in another family since is left to that family's own statement. A statement of the account of a guarantor who has another guarantor is charged nothing: that account is in `LeftOut`.
         - *Amount:* `Percent` of what those items still owe, between `MinCharge` and `MaxCharge`, rounded to the cent; `MinCharge` when `Percent` is 0. None when nothing is owed.
         - *Per statement, under the family's lock:* the adjustment on the guarantor with the note "Late charge for statement sent on <date>."; its number on the statements' items; the collection agency's record; the security log (`AdjustmentCreate`). Before the adjustment the run notes for itself which statement it is on: the program finds a late charge only by the statements' items, so one that a stop left without them is found by that note, by the run that continues and by the undo.
         - *A run's end* sets `LateChargeLastRunDate`, only when it got to its end. *Undo* notes each late charge for itself, then writes the security log (`AdjustmentEdit`), deletes the adjustment and frees the items; at the end the aging. An undo of the same date sent after a stop first frees what the stopped one left.
@@ -3933,7 +3937,7 @@ components:
           type: string
           description: >-
             Who enters: `UnscheduledTreatment` (treatment planned, nothing booked), `Recall` (due, not booked),
-            `MissedAppointment`, `LateCancellation`, `Balance` (an overdue balance after insurance), `RemainingBenefits`
+            `MissedAppointment`, `LateCancellation`, `Balance` (an overdue balance after insurance; a guarantor who has another guarantor is `Skipped` `NotEligible`, once a day), `RemainingBenefits`
             (planned treatment and benefits that reset at the plan year's end: treatment planned and not booked, for a
             patient whose primary plan's year ends within `BeforePlanYearEnd`; a patient enters once per plan year, and
             the entry closes when the treatment is booked or the plan year ends), `UnconfirmedAppointment`,
@@ -4935,6 +4939,10 @@ components:
         SkippedPatNums: {type: array, items: {type: integer, format: int64}, description: 'For an undo: the patients whose charge stays because of a payment or a payment plan.'}
         PaidSince: {type: integer, minimum: 0, description: 'For a run that went on with another: the charges that were not made because nothing was owed any more, with those of the runs it continued.'}
         PaidSincePatNums: {type: array, items: {type: integer, format: int64}, description: 'The patients of `PaidSince`, each once.'}
+        LeftOut:
+          type: array
+          description: 'For `FinanceCharges` and `LateCharges`: the accounts that were not charged because their records have to be corrected first, each once, with those of the runs it continued. Absent from a server that leaves none out.'
+          items: {$ref: '#/components/schemas/WorkflowLeftOutAccount'}
         CanContinue: {type: boolean, description: 'For a run of charges that did not get to its end, and was neither continued nor undone. False for an undo, and while an undo of the date did not get to its end: undo the date again.'}
         Failures:
           type: array
@@ -4954,6 +4962,18 @@ components:
           items: {type: string, maxLength: 2000}
         References: {type: array, maxItems: 1000, items: {$ref: 'common.yaml#/components/schemas/RecordReference'}, description: 'The records that the lines of `Output` name, but for the line that opens each family''s.'}
         Message: {type: [string, 'null'], description: 'Once it ended: the counts and problems in words, as the program''s message, without patient data.'}
+    WorkflowLeftOutAccount:
+      type: object
+      description: An account that a run left out, and why.
+      required: [PatNum, Code, Reason, References]
+      properties:
+        PatNum: {type: integer, format: int64, description: 'The guarantor whose account it is.'}
+        Code: {type: string, description: '`guarantor_has_guarantor`: other patients name them as guarantor, and they have another guarantor themselves. What is made for this account would be on the other one''s. `runPatientsMaintenanceCheck` with `PatientBadGuarantorWithAnotherGuarantor` corrects it. A client shows the reason of a code that it does not know.'}
+        Reason: {type: string, maxLength: 500, description: 'The same in words, with the records by number, never a name.'}
+        References:
+          type: array
+          description: The records that `Reason` names.
+          items: {$ref: 'common.yaml#/components/schemas/RecordReference'}
     WorkflowFinanceChargeRequest:
       type: object
       description: The Billing/Finance Charges window's settings. `Kind`, `ChargeDate`, `AgeOfAccount` and `BillingTypes` are required, unless `ContinueRunNum` is sent.
@@ -5113,6 +5133,10 @@ components:
               PatNum: {type: integer, format: int64}
               Reason: {$ref: '#/components/schemas/WorkflowItemReason'}
               Detail: {type: [string, 'null'], maxLength: 500, description: 'More about it, never a name or an address.'}
+        LeftOut:
+          type: array
+          description: 'The accounts for which no statement was made because their records have to be corrected first, each once. Absent from a server that leaves none out.'
+          items: {$ref: '#/components/schemas/WorkflowLeftOutAccount'}
         MailingNum: {type: [integer, 'null'], format: int64, description: The run's print batch.}
         Files:
           type: array

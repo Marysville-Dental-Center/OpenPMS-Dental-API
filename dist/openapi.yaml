@@ -15920,6 +15920,13 @@ paths:
         amount must equal its payments with this one''s, `422`).
 
 
+        A card number typed into `Note`, and the security code beside it, is masked before it is stored, by the rule of `recordCardTransactionResult`,
+        "What is kept"; the payment is never refused for it. `CheckNum` stays as it is sent, and so does its number in the
+        note: an electronic payment''s trace number may be as long as a card''s. In this first note a processor''s number
+        stays too, behind one of the labels that the program writes before it: a card run at the desk before the payment is
+        saved could not be voided without it. `createClaimPaymentBatch` takes its note in the same way.
+
+
         **With `AutoDeposit`** (feature `AutoDeposit` on `/claimpayments`, decision 2026-12-24) one call makes the automatic
         deposit and the payment, so a payment that is refused leaves no deposit behind. Both are checked before the first
         write: the deposit''s date is valid ("Please enter a valid Auto Deposit Date."), and `DepositSlips` reaches it. The
@@ -16241,6 +16248,11 @@ paths:
         window''s close with OK, needs `InsPayCreate` or `InsPayEdit` whatever its `CheckDate`, as the window asks nothing
         when it finishes the payment (2026-12-24; a field sent with its stored value is no change); every other update, finished
         back to partial too, needs `InsPayEdit`, as published.
+
+
+        A changed `Note` is masked as in `createClaimPayment`. What stays in it whole is the payment''s own: its `CheckNum`,
+        the trace number of the 835 that has its claims, and a number that stood behind the same label in the stored note.
+        A note that is sent as it is stored is no change.
 
 
         **With `AutoDeposit`** (feature `AutoDeposit` on `/claimpayments`, decision 2026-12-24) the automatic deposit is saved
@@ -49203,7 +49215,7 @@ paths:
         default:
           $ref: '#/components/responses/Problem'
       description: As `create`, by the image or mount it is on, which does not change (422). A finding of an analysis service
-        is not changed here (409 `analysis_finding`).
+        takes other colors, other points and another place of its text; its kind, the words and their size stay (409 `analysis_finding`).
     delete:
       operationId: deleteImageDraw
       summary: Delete a image drawing.
@@ -118805,52 +118817,56 @@ paths:
         \ the\n  30, 60 and 90 day balances count only what is dated on or before today, credits paid against the oldest\n\
         \  charges first; `BalTotal`, `InsEst` and `PayPlanDue` count everything), in batches of guarantors, each batch\n\
         \  read and written in one transaction. Stored on each guarantor's patient row (`Bal_0_30`, `Bal_31_60`,\n  `Bal_61_90`,\
-        \ `BalOver90`, `BalTotal`, `InsEst`, `PayPlanDue`), 0 on the other members and on families with\n  nothing; then the\
-        \ preference `DateLastAging` becomes today. The security log gets `AgingRan` \"Starting Aging -\n  OpenPMS API\" and\
-        \ \"Aging complete - OpenPMS API\", as the program wrote them. One aging of all families at a\n  time is the API's\
-        \ (the lane), so the program's lock preference `AgingBeginDateTime` is not used; the API\n  leaves it blank. `updateAccountAging`\
-        \ may store one family meanwhile. A run that fails stores what its\n  finished batches stored, leaves `DateLastAging`\
-        \ as it was, and is `Failed` with the job's `JobFailed` alert.\n  The run ends with an item (step `Summary`, `Done`):\
-        \ families, and how many changed.\n- *A scheduled statement run* (the program's `BillingL.RunFromODService`, step\
-        \ by step):\n  1. *Last run's leftovers:* every statement not sent whose `Mode_` is `Email` or `Electronic` is deleted,\
-        \ as\n     `deleteStatements` with `Documents` `Never`, entered in the security log (`Billing`, \"Automated Statement\n\
-        \     Generator: Unsent statements were deleted.\"). Mail statements are kept: they are in a print batch for staff.\n\
-        \  2. *Aging,* as above, unless the practice was already aged today (`DateLastAging` is today): then the run does\n\
-        \     not age again and goes on to the statements (the program's `BillingL.RunAgingEnterprise`).\n  3. *Whom to bill,*\
-        \ for each clinic and the unassigned clinic 0 (one group, 0, without clinics), with that\n     clinic's billing options:\
-        \ the practice's Billing Defaults preferences, each replaced by the clinic's own\n     (`clinicpref`) where it has\
-        \ one (the program's `ClinicBillingOptions`). The accounts are those the program's\n     `Patients.GetAgingList` gives:\
-        \ guarantors (each patient, with `BillingDefaultsSinglePatient`) of the\n     clinic's billing types (`BillingSelectBillingTypes`,\
-        \ empty: all), older than `BillingAgeOfAccount` (any, 30,\n     60 or 90 days), without a statement in the month before\
-        \ today, leaving out bad addresses\n     (`BillingExcludeBadAddresses`), credit balances (`BillingExcludeNegative`),\
-        \ balances under\n     `BillingExcludeLessThan`, inactive patients (`BillingExcludeInactive`), in-person billing types\n\
-        \     (`BillingIgnoreInPerson`), pending insurance (`BillingExcludeInsPending`, `BillingDaysExcludeInsPending`) and\n\
-        \     unsent procedures (`BillingExcludeIfUnsentProcs`), and taking in accounts changed since their last statement\n\
-        \     (`BillingIncludeChanged`). Super family statements are not made here, as in Open Dental.\n  4. *The statements,*\
-        \ one per account (the program's `BillingL.CreateStatementHelper`): `DateRangeFrom` today\n     less `BillingDefaultsLastDays`\
-        \ days (blank: the whole history), or the day the balance was last zero when\n     `BillingShowTransSinceBalZero`\
-        \ (kept on the statement); `DateRangeTo` today; `Intermingled`\n     `BillingDefaultsIntermingle` (always with electronic\
-        \ billing on); `SinglePatient`\n     `BillingDefaultsSinglePatient`; `Mode_` `Email` for a billing type whose usage\
-        \ is `E`, else `Electronic`\n     with electronic billing on (`BillingUseElectronic`), else `Mail`; `Note` the clinic's\
-        \ `BillingDefaultsNote`\n     with `[InstallmentPlanTerms]` replaced by the family's installment plan; the last matching\
-        \ dunning message\n     (`dunnings`: its billing type or any, the clinic, an account age at least its `AgeAccount`\
-        \ less\n     `DaysInAdvance`, insurance pending as it says) added to the note after an empty line, with its bold message,\n\
-        \     e-mail subject and body; `BalTotal` and `InsEst` from the aging; `IsBalValid` true; not sent, `DateSent`\n \
-        \    today. Each statement is an item (step `Create`, `Done`).\n  5. *Sending,* as `sendStatements` sends them (below),\
-        \ for the statements made in step 4: e-mail and electronic\n     statements are sent, and mail statements go into\
-        \ one print batch.\n- *Sending a statement* (the program's `BillingL.SendStatements`), in batches by clinic (at most\n\
-        \  `BillingElectBatchMax` statements in an electronic batch), e-mail before electronic:\n  - A statement deleted or\
-        \ marked sent since the run began is skipped (`NotEligible`).\n  - *Its document:* drawn and filed as `createStatementDocument`\
-        \ does (a document it had is replaced), except an\n    electronic statement to DentalXChange or ClaimX while `BillingElectCreatePDF`\
-        \ is off, whose former document\n    is detached and which gets none. A PDF that cannot be drawn skips it (`RenderFailed`).\n\
-        \  - *E-mail* (`Email`): while the server does not list the feature `EmailArea` on `/emailmessages` (the e-mail\n\
-        \    area not available), the statement is an item `Skipped` `ChannelUnavailable`: not sent, and nothing is\n    recorded\
-        \ as sent (decision 2026-12-12). Otherwise to the patient's e-mail address (none: skipped `NoAddress`), sent as the\
-        \ e-mail area\n    sends (`sendEmailMessage`, feature `EmailArea` on `/emailmessages`) from the address of the patient's\
-        \ clinic\n    (its sender address for clinical mail where set; none set, or the address not ready: skipped\n    `ChannelUnavailable`),\
-        \ with the statement's document attached (by its `DocNum`, under the name the program\n    gives it, `Statements.GetEmailPdfDisplayName`),\
-        \ `MsgType` `Statement`, the subject and body the statement's\n    own (`EmailSubject`, `EmailBody`) or else the clinic's\
-        \ `BillingEmailSubject` and `BillingEmailBodyText`, their\n    fields replaced as the program's `MessageTagReplacer.ReplaceTagsForStatement`\
+        \ `BalOver90`, `BalTotal`, `InsEst`, `PayPlanDue`), 0 on families with nothing and on everybody\n  whom nobody names\
+        \ as guarantor. A guarantor who has another guarantor themselves (old\n  records) carries the balance of those who\
+        \ name them; the `NeedsPerson` alert `guarantor_chains` names such\n  accounts, says that the runs leave them out\
+        \ (`LeftOut`), and closes by itself when none is left. Then the\n  preference `DateLastAging` becomes today. The security\
+        \ log gets `AgingRan` \"Starting Aging -\n  OpenPMS API\" and \"Aging complete - OpenPMS API\", as the program wrote\
+        \ them. One aging of all families at a\n  time is the API's (the lane), so the program's lock preference `AgingBeginDateTime`\
+        \ is not used; the API\n  leaves it blank. `updateAccountAging` may store one family meanwhile. A run that fails stores\
+        \ what its\n  finished batches stored, leaves `DateLastAging` as it was, and is `Failed` with the job's `JobFailed`\
+        \ alert.\n  The run ends with an item (step `Summary`, `Done`): families, and how many changed.\n- *A scheduled statement\
+        \ run* (the program's `BillingL.RunFromODService`, step by step):\n  1. *Last run's leftovers:* every statement not\
+        \ sent whose `Mode_` is `Email` or `Electronic` is deleted, as\n     `deleteStatements` with `Documents` `Never`,\
+        \ entered in the security log (`Billing`, \"Automated Statement\n     Generator: Unsent statements were deleted.\"\
+        ). Mail statements are kept: they are in a print batch for staff.\n  2. *Aging,* as above, unless the practice was\
+        \ already aged today (`DateLastAging` is today): then the run does\n     not age again and goes on to the statements\
+        \ (the program's `BillingL.RunAgingEnterprise`).\n  3. *Whom to bill,* for each clinic and the unassigned clinic 0\
+        \ (one group, 0, without clinics), with that\n     clinic's billing options: the practice's Billing Defaults preferences,\
+        \ each replaced by the clinic's own\n     (`clinicpref`) where it has one (the program's `ClinicBillingOptions`).\
+        \ The accounts are those the program's\n     `Patients.GetAgingList` gives: guarantors (each patient, with `BillingDefaultsSinglePatient`)\
+        \ of the\n     clinic's billing types (`BillingSelectBillingTypes`, empty: all), older than `BillingAgeOfAccount`\
+        \ (any, 30,\n     60 or 90 days), without a statement in the month before today, leaving out bad addresses\n     (`BillingExcludeBadAddresses`),\
+        \ credit balances (`BillingExcludeNegative`), balances under\n     `BillingExcludeLessThan`, inactive patients (`BillingExcludeInactive`),\
+        \ in-person billing types\n     (`BillingIgnoreInPerson`), pending insurance (`BillingExcludeInsPending`, `BillingDaysExcludeInsPending`)\
+        \ and\n     unsent procedures (`BillingExcludeIfUnsentProcs`), and taking in accounts changed since their last statement\n\
+        \     (`BillingIncludeChanged`). The account of a guarantor who has another guarantor is left out and is in\n    \
+        \ `WorkflowStatementRun.LeftOut`: the statement would show the other one's family. Super family statements are not\
+        \ made here, as in Open Dental.\n  4. *The statements,* one per account (the program's `BillingL.CreateStatementHelper`):\
+        \ `DateRangeFrom` today\n     less `BillingDefaultsLastDays` days (blank: the whole history), or the day the balance\
+        \ was last zero when\n     `BillingShowTransSinceBalZero` (kept on the statement); `DateRangeTo` today; `Intermingled`\n\
+        \     `BillingDefaultsIntermingle` (always with electronic billing on); `SinglePatient`\n     `BillingDefaultsSinglePatient`;\
+        \ `Mode_` `Email` for a billing type whose usage is `E`, else `Electronic`\n     with electronic billing on (`BillingUseElectronic`),\
+        \ else `Mail`; `Note` the clinic's `BillingDefaultsNote`\n     with `[InstallmentPlanTerms]` replaced by the family's\
+        \ installment plan; the last matching dunning message\n     (`dunnings`: its billing type or any, the clinic, an account\
+        \ age at least its `AgeAccount` less\n     `DaysInAdvance`, insurance pending as it says) added to the note after\
+        \ an empty line, with its bold message,\n     e-mail subject and body; `BalTotal` and `InsEst` from the aging; `IsBalValid`\
+        \ true; not sent, `DateSent`\n     today. Each statement is an item (step `Create`, `Done`).\n  5. *Sending,* as `sendStatements`\
+        \ sends them (below), for the statements made in step 4: e-mail and electronic\n     statements are sent, and mail\
+        \ statements go into one print batch.\n- *Sending a statement* (the program's `BillingL.SendStatements`), in batches\
+        \ by clinic (at most\n  `BillingElectBatchMax` statements in an electronic batch), e-mail before electronic:\n  -\
+        \ A statement deleted or marked sent since the run began is skipped (`NotEligible`).\n  - *Its document:* drawn and\
+        \ filed as `createStatementDocument` does (a document it had is replaced), except an\n    electronic statement to\
+        \ DentalXChange or ClaimX while `BillingElectCreatePDF` is off, whose former document\n    is detached and which gets\
+        \ none. A PDF that cannot be drawn skips it (`RenderFailed`).\n  - *E-mail* (`Email`): while the server does not list\
+        \ the feature `EmailArea` on `/emailmessages` (the e-mail\n    area not available), the statement is an item `Skipped`\
+        \ `ChannelUnavailable`: not sent, and nothing is\n    recorded as sent (decision 2026-12-12). Otherwise to the patient's\
+        \ e-mail address (none: skipped `NoAddress`), sent as the e-mail area\n    sends (`sendEmailMessage`, feature `EmailArea`\
+        \ on `/emailmessages`) from the address of the patient's clinic\n    (its sender address for clinical mail where set;\
+        \ none set, or the address not ready: skipped\n    `ChannelUnavailable`), with the statement's document attached (by\
+        \ its `DocNum`, under the name the program\n    gives it, `Statements.GetEmailPdfDisplayName`), `MsgType` `Statement`,\
+        \ the subject and body the statement's\n    own (`EmailSubject`, `EmailBody`) or else the clinic's `BillingEmailSubject`\
+        \ and `BillingEmailBodyText`, their\n    fields replaced as the program's `MessageTagReplacer.ReplaceTagsForStatement`\
         \ does (a statement link field is\n    blank: the hosted statement page is not offered), as HTML when `BillingEmailType`\
         \ or the dunning message's\n    type says so, with the clinic's autograph when `BillingEmailIncludeAutograph`. The\
         \ e-mail area records it in\n    the patient's e-mail as it records every message. Marked sent (`IsSent`, `DateSent`\
@@ -119127,7 +119143,8 @@ paths:
         \ run; nothing starts one by itself, and a run that was due while the API was down does not exist. It waits in the\
         \ billing lane, after the runs that are due and before `Aging`. Aging runs first, unless it was done today, and again\
         \ after a run that changed an account.\n- *Who:* the families of the aging list that the window's filters leave, with\
-        \ an overdue balance above 0.01: the part older than 90 days, and with `Over60` or `Over30` the younger parts too.\n\
+        \ an overdue balance above 0.01: the part older than 90 days, and with `Over60` or `Over30` the younger parts too.\
+        \ Not the account of a guarantor who has another guarantor, whose account the charge would be on: it is in `LeftOut`.\n\
         - *Finance:* the rate, a twelfth of `APR` or of the family's installment plan's, times the overdue balance, rounded\
         \ to the cent as the program rounds. Without `IsCompound` the guarantor's finance charges from before the overdue\
         \ limit are taken off the balance first. No charge when it is 0 or below `OnlyIfOver`; at least `AtLeast`.\n  *Billing:*\
@@ -119143,7 +119160,8 @@ paths:
         \ of at least `ExcludeLessThan` (a super family's together), whose document is still there. For each the items on\
         \ it that still owe something and have no late charge yet; an item on two statements counts on the\n  oldest one that\
         \ counted it. On a super family's statement the items of all its families count. A statement counts only what its\
-        \ families owe now: one of a patient who is in another family since is left to that family's own statement.\n- *Amount:*\
+        \ families owe now: one of a patient who is in another family since is left to that family's own statement. A statement\
+        \ of the account of a guarantor who has another guarantor is charged nothing: that account is in `LeftOut`.\n- *Amount:*\
         \ `Percent` of what those items still owe, between `MinCharge` and `MaxCharge`, rounded to the cent; `MinCharge` when\
         \ `Percent` is 0. None when nothing is owed.\n- *Per statement, under the family's lock:* the adjustment on the guarantor\
         \ with the note \"Late charge for statement sent on <date>.\"; its number on the statements' items; the collection\
@@ -232057,6 +232075,12 @@ components:
             type: integer
             format: int64
           description: The patients of `PaidSince`, each once.
+        LeftOut:
+          type: array
+          description: 'For `FinanceCharges` and `LateCharges`: the accounts that were not charged because their records have
+            to be corrected first, each once, with those of the runs it continued. Absent from a server that leaves none out.'
+          items:
+            $ref: '#/components/schemas/WorkflowLeftOutAccount'
         CanContinue:
           type: boolean
           description: 'For a run of charges that did not get to its end, and was neither continued nor undone. False for
@@ -233100,6 +233124,33 @@ components:
           format: int64
           minimum: 1
           description: 'Sent alone: the stopped run to go on with.'
+    WorkflowLeftOutAccount:
+      type: object
+      description: An account that a run left out, and why.
+      required:
+      - PatNum
+      - Code
+      - Reason
+      - References
+      properties:
+        PatNum:
+          type: integer
+          format: int64
+          description: The guarantor whose account it is.
+        Code:
+          type: string
+          description: '`guarantor_has_guarantor`: other patients name them as guarantor, and they have another guarantor
+            themselves. What is made for this account would be on the other one''s. `runPatientsMaintenanceCheck` with `PatientBadGuarantorWithAnotherGuarantor`
+            corrects it. A client shows the reason of a code that it does not know.'
+        Reason:
+          type: string
+          maxLength: 500
+          description: The same in words, with the records by number, never a name.
+        References:
+          type: array
+          description: The records that `Reason` names.
+          items:
+            $ref: '#/components/schemas/RecordReference'
     WorkflowPredetermination:
       type: object
       required:
@@ -234090,19 +234141,20 @@ components:
         Audience:
           type: string
           description: 'Who enters: `UnscheduledTreatment` (treatment planned, nothing booked), `Recall` (due, not booked),
-            `MissedAppointment`, `LateCancellation`, `Balance` (an overdue balance after insurance), `RemainingBenefits` (planned
-            treatment and benefits that reset at the plan year''s end: treatment planned and not booked, for a patient whose
-            primary plan''s year ends within `BeforePlanYearEnd`; a patient enters once per plan year, and the entry closes
-            when the treatment is booked or the plan year ends), `UnconfirmedAppointment`, `UnpaidClaim` (staff tasks only:
-            a claim sent and not paid within `LookBack`, 14 days by default, one task per claim, closed when the payment is
-            posted; an implementation that follows claims with payers says in the task how and when the claim went out and
-            the payer''s latest status in plain words (in process, processed, paid) with the day it was read, each left out
-            when unknown, and offers them as the variables `ClaimSentBy`, `ClaimDelivered`, `PayerStatus` and `PayerStatusRead`;
-            its task is about the claim, so neither the patient''s contact preference nor an open request for a time holds
-            it back, and its built-in task text, used when the step''s `Descript` is null, asks staff to follow the claim
-            up with the payer, and to post the payment when the payer reports it paid), `NewPatientLead` (a `comm` prospect),
-            `GoodFaithEstimate` (a patient without insurance, or choosing not to use it, with treatment planned or booked
-            who has not been given a good-faith estimate of its cost).'
+            `MissedAppointment`, `LateCancellation`, `Balance` (an overdue balance after insurance; a guarantor who has another
+            guarantor is `Skipped` `NotEligible`, once a day), `RemainingBenefits` (planned treatment and benefits that reset
+            at the plan year''s end: treatment planned and not booked, for a patient whose primary plan''s year ends within
+            `BeforePlanYearEnd`; a patient enters once per plan year, and the entry closes when the treatment is booked or
+            the plan year ends), `UnconfirmedAppointment`, `UnpaidClaim` (staff tasks only: a claim sent and not paid within
+            `LookBack`, 14 days by default, one task per claim, closed when the payment is posted; an implementation that
+            follows claims with payers says in the task how and when the claim went out and the payer''s latest status in
+            plain words (in process, processed, paid) with the day it was read, each left out when unknown, and offers them
+            as the variables `ClaimSentBy`, `ClaimDelivered`, `PayerStatus` and `PayerStatusRead`; its task is about the claim,
+            so neither the patient''s contact preference nor an open request for a time holds it back, and its built-in task
+            text, used when the step''s `Descript` is null, asks staff to follow the claim up with the payer, and to post
+            the payment when the payer reports it paid), `NewPatientLead` (a `comm` prospect), `GoodFaithEstimate` (a patient
+            without insurance, or choosing not to use it, with treatment planned or booked who has not been given a good-faith
+            estimate of its cost).'
           enum:
           - UnscheduledTreatment
           - Recall
@@ -234632,6 +234684,12 @@ components:
                 - 'null'
                 maxLength: 500
                 description: More about it, never a name or an address.
+        LeftOut:
+          type: array
+          description: The accounts for which no statement was made because their records have to be corrected first, each
+            once. Absent from a server that leaves none out.
+          items:
+            $ref: '#/components/schemas/WorkflowLeftOutAccount'
         MailingNum:
           type:
           - integer

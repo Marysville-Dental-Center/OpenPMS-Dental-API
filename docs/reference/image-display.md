@@ -340,7 +340,7 @@ Operation: `getImageDraw` · since 1.0 · permission: `ImagingModule`
 
 **Update a image drawing: only the fields sent change.**
 
-As `create`, by the image or mount it is on, which does not change (422). A finding of an analysis service is not changed here (409 `analysis_finding`).
+As `create`, by the image or mount it is on, which does not change (422). A finding of an analysis service takes other colors, other points and another place of its text; its kind, the words and their size stay (409 `analysis_finding`).
 
 Operation: `updateImageDraw` · since 1.0 · permission: `ImageEdit`
 

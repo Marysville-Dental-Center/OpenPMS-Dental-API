@@ -15535,6 +15535,13 @@ paths:
         amount must equal its payments with this one''s, `422`).
 
 
+        A card number typed into `Note`, and the security code beside it, is masked before it is stored, by the rule of `recordCardTransactionResult`,
+        "What is kept"; the payment is never refused for it. `CheckNum` stays as it is sent, and so does its number in the
+        note: an electronic payment''s trace number may be as long as a card''s. In this first note a processor''s number
+        stays too, behind one of the labels that the program writes before it: a card run at the desk before the payment is
+        saved could not be voided without it. `createClaimPaymentBatch` takes its note in the same way.
+
+
         **With `AutoDeposit`** (feature `AutoDeposit` on `/claimpayments`, decision 2026-12-24) one call makes the automatic
         deposit and the payment, so a payment that is refused leaves no deposit behind. Both are checked before the first
         write: the deposit''s date is valid ("Please enter a valid Auto Deposit Date."), and `DepositSlips` reaches it. The
@@ -15854,6 +15861,11 @@ paths:
         window''s close with OK, needs `InsPayCreate` or `InsPayEdit` whatever its `CheckDate`, as the window asks nothing
         when it finishes the payment (2026-12-24; a field sent with its stored value is no change); every other update, finished
         back to partial too, needs `InsPayEdit`, as published.
+
+
+        A changed `Note` is masked as in `createClaimPayment`. What stays in it whole is the payment''s own: its `CheckNum`,
+        the trace number of the 835 that has its claims, and a number that stood behind the same label in the stored note.
+        A note that is sent as it is stored is no change.
 
 
         **With `AutoDeposit`** (feature `AutoDeposit` on `/claimpayments`, decision 2026-12-24) the automatic deposit is saved
@@ -48659,7 +48671,7 @@ paths:
         default:
           $ref: common.yaml#/components/responses/Problem
       description: As `create`, by the image or mount it is on, which does not change (422). A finding of an analysis service
-        is not changed here (409 `analysis_finding`).
+        takes other colors, other points and another place of its text; its kind, the words and their size stay (409 `analysis_finding`).
     delete:
       operationId: deleteImageDraw
       summary: Delete a image drawing.

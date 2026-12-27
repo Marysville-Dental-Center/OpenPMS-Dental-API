@@ -343,6 +343,30 @@ A run of the practice's `Statements` job, as the Open PMS program's billing wind
 | `Emailed` | integer | **required** |
 | `SentElectronically` | integer | **required** |
 | `Skipped` | array of object | **required** · The statements not sent, with why (the program's skipped patients). |
+| `LeftOut` | array of [WorkflowLeftOutAccount](#workflowleftoutaccount) | The accounts for which no statement was made because their records have to be corrected first, each once. Absent from a server that leaves none out. |
 | `MailingNum` | integer (int64), or null | The run's print batch. |
 | `Files` | array of object | Electronic statement files kept for a client to save (`getStatementRunFile`). |
 | `Message` | string, or null | Once it ended: the counts and problems in words, as the program's results message, without patient data. |
+
+### WorkflowLeftOutAccount
+
+An account that a run left out, and why.
+
+| Field | Type | Notes |
+|---|---|---|
+| `PatNum` | integer (int64) | **required** · The guarantor whose account it is. |
+| `Code` | string | **required** · `guarantor_has_guarantor`: other patients name them as guarantor, and they have another guarantor themselves. What is made for this account would be on the other one's. `runPatientsMaintenanceCheck` with `PatientBadGuarantorWithAnotherGuarantor` corrects it. A client shows the reason of a code that it does not know. |
+| `Reason` | string, at most 500 characters | **required** · The same in words, with the records by number, never a name. |
+| `References` | array of [RecordReference](#recordreference) | **required** · The records that `Reason` names. |
+
+### RecordReference
+
+A record a text names by number, with the exact words that name it (added 2026-12-19). A client shows the record the way staff know it in place of every whole occurrence of `Text`, and keeps the number for support; the text itself keeps numbers only and no patient data. An implementation adds a reference wherever it puts a record's number into a text that carries references.
+
+| Field | Type | Notes |
+|---|---|---|
+| `Kind` | [RecordKind](enums.md#recordkind) | **required** |
+| `Num` | integer (int64) | **required** |
+| `Text` | string, at most 200 characters | **required** · The exact words, such as `claim 1234` or `delivery 12`. |
+| `Name` | string, at most 400 characters | The record named the way staff know it, which a client shows in place of `Text` (added 2026-12-19 within `v1`): a claim by its patient, date of service, carrier and which insurance, amount and status ("the claim of Sampleton, Alex, 06/10/2026, Example Dental Benefits (primary), $412.00, Sent 06/12/2026"), a patient as Open Dental's lists name one ("Sampleton, 'Al' Alex J"), and the other kinds as the program names them. Put together when the text is read, from the record as it is then, never stored with the text; dates and amounts in the practice's formats. Present on an alert's and a run item's references; absent where the caller may not see the record under the permission its window checks. A problem's references carry it too (`name`, in the problem's lowercase style), beside the message: the problem's own texts keep numbers only. A record that is gone is named by its kind ("a deleted claim"). |
+| `Withheld` | boolean | True when the implementation leaves `Name` out for this caller on purpose: the caller may not see the record under the permission its window checks, the record is in a clinic the caller is restricted from, or the caller is a patient's token or a shared device (added 2026-12-19 within `v1`). A client then shows the record by its kind alone and reads no name of its own. A reference with neither `Name` nor `Withheld` comes from an implementation that does not name records; a client may name it by its own rules. |

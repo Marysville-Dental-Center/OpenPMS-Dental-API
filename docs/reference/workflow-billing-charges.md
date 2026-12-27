@@ -320,6 +320,7 @@ A run of a billing charge job (`RepeatingCharges`, `PayPlanCharges`, `RecurringC
 | `SkippedPatNums` | array of integer (int64) | For an undo: the patients whose charge stays because of a payment or a payment plan. |
 | `PaidSince` | integer | For a run that went on with another: the charges that were not made because nothing was owed any more, with those of the runs it continued. |
 | `PaidSincePatNums` | array of integer (int64) | The patients of `PaidSince`, each once. |
+| `LeftOut` | array of [WorkflowLeftOutAccount](#workflowleftoutaccount) | For `FinanceCharges` and `LateCharges`: the accounts that were not charged because their records have to be corrected first, each once, with those of the runs it continued. Absent from a server that leaves none out. |
 | `CanContinue` | boolean | For a run of charges that did not get to its end, and was neither continued nor undone. False for an undo, and while an undo of the date did not get to its end: undo the date again. |
 | `Failures` | array of object | For `FinanceCharges` and `LateCharges`: the patients whose charge could not be made or deleted in this run, and why. A run that goes on tries them again; one whose own save a person closed (`settleLedgerSave`) counts as dealt with. In the order of `PatNum`, at most 1000; `Failed` counts them all. |
 | `PaymentsMade` | integer | Payments made: prepayment allocations, transfers, the Family Balancer's payments. |
@@ -398,6 +399,17 @@ The Late Charges window's settings. All but `Percent`, `ProvNum` and the two exc
 | `ExcludeExistingLateCharges` | boolean | No late charge on a late charge. |
 | `ProvNum` | integer (int64), or null | The provider of every charge; null: each guarantor's primary provider. |
 | `ContinueRunNum` | integer (int64) | Sent alone: the stopped run to go on with. |
+
+### WorkflowLeftOutAccount
+
+An account that a run left out, and why.
+
+| Field | Type | Notes |
+|---|---|---|
+| `PatNum` | integer (int64) | **required** · The guarantor whose account it is. |
+| `Code` | string | **required** · `guarantor_has_guarantor`: other patients name them as guarantor, and they have another guarantor themselves. What is made for this account would be on the other one's. `runPatientsMaintenanceCheck` with `PatientBadGuarantorWithAnotherGuarantor` corrects it. A client shows the reason of a code that it does not know. |
+| `Reason` | string, at most 500 characters | **required** · The same in words, with the records by number, never a name. |
+| `References` | array of [RecordReference](#recordreference) | **required** · The records that `Reason` names. |
 
 ### WorkflowRecurringChargeAttempt
 
