@@ -4596,8 +4596,11 @@ paths:
       - AccountModule
       description: 'The account''s transactions with a running balance: completed procedures and their charges, payment splits
         (a negative split is a charge), adjustments, insurance payments and write-offs on received claims, payment plan charges
-        and credits, and statements. Newest first. `IsFamily` gives the whole family''s account. A patient-facing application
-        uses it for the account and the printable statement.'
+        and credits, and statements. Newest first. `IsFamily` gives the whole family''s account. What counts is what `getAccountModule`
+        and a statement count, so the newest `Balance` is the balance there; here each payment split and each claim procedure
+        is an entry of its own, and what comes to 0 is left out. A payment plan''s charge is always listed; the balance has
+        it where the practice''s version of payment plans (`PayPlansVersion`) says so and its day has come. A patient-facing
+        application uses it for the account and the printable statement.'
       parameters:
       - name: PatNum
         in: path
@@ -116320,7 +116323,8 @@ components:
           allOf:
           - $ref: common.yaml#/components/schemas/Covers
           description: The family; who paid for a member and whom a member paid for; the patients and guarantors of the payment
-            plans; whom a statement of the super family names; with `SuperFamily` or `PopUps` every member of the super family.
+            plans; whom a statement of the super family names; with `SuperFamily` or `PopUps` every member of the super family;
+            with `Insurance` also those whose claims count toward a family limit, as in `getTreatPlanModule`.
       x-core: true
     AccountModuleAging:
       type: object
@@ -116519,7 +116523,8 @@ components:
           type: integer
           format: int64
           description: The key of the row in its own resource (ProcNum, SplitNum, AdjNum, ClaimProcNum, PayPlanChargeNum,
-            StatementNum).
+            StatementNum). A `PayPlanCredit` is the credit of a payment plan (PayPlanChargeNum), the work put on a dynamic
+            one (PayPlanLinkNum) or, where the whole plan is taken off the account at once, the plan (PayPlanNum).
         PatNum:
           type: integer
           format: int64
@@ -116575,6 +116580,12 @@ components:
           - integer
           - 'null'
           format: int64
+        PayPlanNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: 'The payment plan it belongs to: of a charge or credit, and of a split or insurance payment on a plan.'
       x-core: true
     AccountModulePart:
       type: string
