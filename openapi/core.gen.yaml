@@ -70668,9 +70668,10 @@ paths:
       x-permission:
       - AccountModule
       description: 'For a client that shows the signature, or lets a signature pad sign. The key text is the program''s: the
-        MD5 of the plan''s rate, number of payments, payment amount, frequency, and the names of the patient and the guarantor.
-        So a signature is no longer valid when one of them changes, a name included; it stays stored. `Valid` is null without
-        a signature, and for a signature pad''s, which only the client can open.'
+        MD5 of the plan''s rate, number of payments, payment amount, frequency, and the names of the patient and the guarantor,
+        16 characters. The program''s signature box digests those characters once more and encrypts under the 16 bytes of
+        that MD5. So a signature is no longer valid when one of them changes, a name included; it stays stored. `Valid` is
+        null without a signature, and for a signature pad''s, which only the client can open.'
       parameters:
       - name: PayPlanNum
         in: path
@@ -74593,6 +74594,7 @@ paths:
       - TPModule
       - AppointmentsModule
       - AccountModule
+      - ClaimView
       description: 'One call for one entry of the chart: each procedure with its code, tooth and area, in order. Every entry
         is checked before any is written. An entry''s defaults are those of `createProcedure`; a completed one also gets its
         discount, sales tax and group note, and is linked to the patient''s active ortho case; a planned one goes on `TreatPlanNums`,
@@ -74612,27 +74614,32 @@ paths:
         planned or completed as a school screening does, with its line and no first visit. `RepeatingCharge`: the manual charge
         of a repeating charge''s window, completed, with the charge''s code, fee and note unless others are sent, and no log.
         `Hl7`: a procedure of an inbound message (PR1), its completion logged with the source HL7 and the first visit dated
-        on its own day; one with an `ExternalId` taken already is `409` `external_id_taken`. `Appointment`: the quick add
-        of the appointment window, planned only; the first visit is dated on `AptDate`, not today, and not at all without
-        it. It is put on the appointment when the window is saved, not here. `Screening`, `RepeatingCharge` and `Hl7` do not
-        look at the setting to complete from the chart; they, `Dictation` and `Appointment` suggest no code. A completed entry
-        needs `ProcComplCreate`, within its date limit; a message''s (`Hl7`) without the limit. `Openpms-Signer` is taken
-        with `Edited` or `EditedEntries` only. When the user was changed in some of the windows of a quick charge, or to different
-        persons, the header has each of them, and an entry says whose it is with `SignerUserNum`: whoever signs, it is one
-        request and one line. Nobody''s signature is guessed: as soon as the header has more than one person, or any entry
-        names its signer, every entry with a `Signature` or `DeviceSignature` names its own (400 `signer_required` at the
-        entry''s field), one without either is the signed-in user''s, and a person of the header whom no entry names is refused
-        (400 `signer_not_named`). Nothing is stored then. A signature that a device or the practice''s digital signature made
-        goes with its entry too (`DeviceSignature` in place of `Signature`), so that a window signed so waits for the others
-        like any other: it is stored on the note''s row, and locks with it (`IsLocked`). It is made before the note is stored.
-        What it is bound to is known then: the entry''s `Note` with every line end a line feed, and after it the `UserNum`
-        of who signs. The client encrypts with the 16 characters of that text, as for `getProcedureNoteSignatureKey`''s `KeyText`,
-        and sends them in `ExpectedKeyText`. When the note would be stored with another text, or the signature does not open
-        with them, it is 409 `signature_stale`, and nothing of the request is stored (what a signature pad encrypted cannot
-        be opened here: for it the 16 characters decide). An entry with a `DeviceSignature` has its `Note`, the whole text
-        that was signed: without it 400 `required` at the entry''s `Note`. The server adds nothing to that note: no default
-        note of the code or the provider, no prompt filled in, nothing of another rule (the default notes of a completed procedure
-        go to the visit''s group note, as always).'
+        on its own day; one with an `ExternalId` taken already is `409` `external_id_taken`. `OrthoAuto`: the procedure of
+        an automatic ortho claim, one entry, completed, with nothing but its code, `ProcDate` (the day the claim was due),
+        `ProvNum` and `ClinicNum`; its fee is 0. It gets no estimate, no first visit and no line in the log: `createClaimsFromProcedures`
+        with `OrthoAuto` makes the claim and its estimate next. `Appointment`: the quick add of the appointment window, planned
+        only; the first visit is dated on `AptDate`, not today, and not at all without it. It is put on the appointment when
+        the window is saved, not here. `Screening`, `RepeatingCharge`, `Hl7` and `OrthoAuto` do not look at the setting to
+        complete from the chart; they, `Dictation` and `Appointment` suggest no code. A completed entry needs `ProcComplCreate`,
+        within its date limit; a message''s (`Hl7`) without the limit; `OrthoAuto`''s needs `ClaimView` alone, as the claim
+        that follows. Every other source needs one of the module permissions. `Openpms-Signer` is taken with `Edited` or `EditedEntries`
+        only. When the user was changed in some of the windows of a quick charge, or to different persons, the header has
+        each of them, and an entry says whose it is with `SignerUserNum`: whoever signs, it is one request and one line. Nobody''s
+        signature is guessed: as soon as the header has more than one person, or any entry names its signer, every entry with
+        a `Signature` or `DeviceSignature` names its own (400 `signer_required` at the entry''s field), one without either
+        is the signed-in user''s, and a person of the header whom no entry names is refused (400 `signer_not_named`). Nothing
+        is stored then. A signature that a device or the practice''s digital signature made goes with its entry too (`DeviceSignature`
+        in place of `Signature`), so that a window signed so waits for the others like any other: it is stored on the note''s
+        row, and locks with it (`IsLocked`). It is made before the note is stored. What it is bound to is known then: the
+        entry''s `Note` with every line end a line feed, and after it the `UserNum` of who signs. The client encrypts under
+        the 16 bytes of the MD5 of that text in UTF-8, as the program''s signature box does. The same digest with every byte
+        from 0x80 up as `?` are the 16 characters, as in `getProcedureNoteSignatureKey`''s `KeyText`: they say which text
+        was signed, and the client sends them in `ExpectedKeyText`. When the note would be stored with another text, or the
+        signature does not open with them, it is 409 `signature_stale`, and nothing of the request is stored (what a signature
+        pad encrypted cannot be opened here: for it the 16 characters decide). An entry with a `DeviceSignature` has its `Note`,
+        the whole text that was signed: without it 400 `required` at the entry''s `Note`. The server adds nothing to that
+        note: no default note of the code or the provider, no prompt filled in, nothing of another rule (the default notes
+        of a completed procedure go to the visit''s group note, as always).'
       x-billing-write: true
       x-signer: many
       parameters:
@@ -74670,6 +74677,7 @@ paths:
                   - Screening
                   - RepeatingCharge
                   - Hl7
+                  - OrthoAuto
                   - Appointment
                   default: Chart
                   description: 'TreatmentPlan: each procedure is entered in the security log as added from that module. Appointment:
@@ -75661,7 +75669,8 @@ paths:
         before anything is signed: `409` `locking_off`, or `not_complete` with the `ProcNum` (a group note is not locked here);
         it needs `ProcCompleteEditMisc` within its date limit. `IsSameSave` puts a device''s signatures on the note rows named,
         instead of new ones: the second half of a save whose note is signed on a device, whose key text needs what was stored.
-        Only within 5 minutes, and only on a row written by the caller or the signer; another is skipped.'
+        Only within 5 minutes, and only on a row written by the caller or the signer; another is skipped. With `Box` 2 also
+        on the row by which the caller has just taken the second signature away, when nothing else of the note changed.'
       x-signer: 1
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
@@ -76241,6 +76250,7 @@ paths:
       - TPModule
       - AppointmentsModule
       - AccountModule
+      - ClaimView
       description: 'For a procedure entered with `IsDraft` (`createProcedures`), whose window is not saved yet: it is kept
         with status `D`, as `deleteProcedure` leaves it, and its estimates and the adjustments the same user made on it are
         deleted. An adjustment that was there before the procedure and was put on it stays, on no procedure, with the `ProcDate`
@@ -76250,7 +76260,9 @@ paths:
         that anything has changed since (its fields, its note, an appointment). What else `deleteProcedure` refuses is refused
         here with the same codes (a claim, a payment, a payment plan, a preauthorization, an ortho case), and `adjusted` for
         an adjustment made since that another user made or that a payment is on. A refused procedure stays as it is, and is
-        still a draft.'
+        still a draft. The procedure of an automatic ortho claim (`Source` `OrthoAuto`) is taken back the same way when its
+        claim was refused, by the same user and on the same day, with `ClaimView` alone; once `createClaimsFromProcedures`
+        has made the claim it is no draft any more. A draft of the chart needs one of the module permissions.'
       x-billing-write: true
       parameters:
       - name: ProcNum
@@ -76819,7 +76831,9 @@ paths:
       - ProcedureNoteFull
       - ProcedureNoteUser
       description: 'For a signature device that encrypts by itself: the text the signature of the procedure''s newest note
-        is bound to, for the signed-in user or the `Openpms-Signer`. A signature drawn in a client needs no key (`signProcedureNotes`).'
+        is bound to, for the signed-in user or the `Openpms-Signer`. A signature drawn in a client needs no key (`signProcedureNotes`).
+        `KeyText` is the MD5 of that text with every byte from 0x80 up as `?`: it says which text it is. The program''s signature
+        box encrypts under the MD5''s own bytes.'
       x-signer: 1
       parameters:
       - name: ProcNum

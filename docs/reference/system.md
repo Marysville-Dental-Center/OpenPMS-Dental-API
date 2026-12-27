@@ -199,10 +199,10 @@ Operation: `deleteSubscription` · since 1.0 · permission: `ApiSubscription`
 | `Version` | string | **required** · The implementation's own version. |
 | `ApiVersion` | string | **required** · The specification version it implements, for example `1.0`. |
 | `TimeZone` | string | **required** · The practice's IANA time zone, for example `America/Los_Angeles`. Every practice date and time is in it. |
-| `SchemaVersion` | string, or null | The practice management database schema version it runs on; null when the database names none or does not answer. |
+| `SchemaVersion` | string, or null | The practice management database schema version it runs on; null or left out when the database names none or does not answer. |
 | `Parts` | array of [SystemPart](#systempart) | **required** |
 | `Limits` | object | **required** |
-| `Clinics` | boolean | Whether the practice uses clinics. |
+| `Clinics` | boolean | Whether the practice uses clinics; left out while the database does not answer. |
 
 ### SystemHealth
 

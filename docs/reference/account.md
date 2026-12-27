@@ -2268,7 +2268,7 @@ Request body (`application/json`): [PayPlanSignature](#payplansignature)
 
 **Whether a payment plan's signature is valid, and the key text it is bound to.**
 
-For a client that shows the signature, or lets a signature pad sign. The key text is the program's: the MD5 of the plan's rate, number of payments, payment amount, frequency, and the names of the patient and the guarantor. So a signature is no longer valid when one of them changes, a name included; it stays stored. `Valid` is null without a signature, and for a signature pad's, which only the client can open.
+For a client that shows the signature, or lets a signature pad sign. The key text is the program's: the MD5 of the plan's rate, number of payments, payment amount, frequency, and the names of the patient and the guarantor, 16 characters. The program's signature box digests those characters once more and encrypts under the 16 bytes of that MD5. So a signature is no longer valid when one of them changes, a name included; it stays stored. `Valid` is null without a signature, and for a signature pad's, which only the client can open.
 
 Operation: `getPayPlanSignature` · since 1.0 · permission: `AccountModule`
 
