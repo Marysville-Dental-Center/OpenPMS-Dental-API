@@ -1,4 +1,4 @@
-# Front desk: shared devices and their short sessions, check-in, the day's schedule, the time clock.
+# Front desk: shared devices and their short sessions, kiosks, check-in, the day's schedule, the time clock.
 # See docs/style.md and proposal 4.4.
 x-tags:
   - name: FrontdeskDevices
@@ -35,6 +35,11 @@ x-tags:
       PINs and employee PINs are kept by the API (as a slow hash, Argon2id; a PIN an earlier system stored
       with a fast hash is re-hashed the first time it is used, so nobody has to set a new one), separate from passwords.
       Staff PINs are assigned by the API, never chosen (`assignFrontdeskPinMe`, `assignFrontdeskPin`).
+  - name: FrontdeskKiosks
+    description: |
+      A **kiosk** is a workstation on which the Open PMS program shows a patient the forms queued for them (`sheets` with `ShowInTerminal`), while the staff member who
+      started it stays signed in. It is no shared device: it has no certificate of its own and opens no patient session. A kiosk says that it runs, and
+      staff choose from their own computer whose forms it shows. Any signed-in user may do all of it. The kiosk fills the forms with `saveSheet` (`InKiosk`).
   - name: FrontdeskCheckins
     description: >-
       Finding today's appointment from what the patient enters, marking arrival, and handing the device to
@@ -51,6 +56,7 @@ x-events:
   - {Type: frontdesk.device.revoked, Resource: /frontdesk/devices, Description: A shared device was revoked (by an administrator or for being unused)., Permission: [SecurityAdmin]}
   - {Type: frontdesk.device.locked, Resource: /frontdesk/devices, Description: A shared device was locked after repeated failures., Permission: [SecurityAdmin]}
   - {Type: frontdesk.device.unlocked, Resource: /frontdesk/devices, Description: A locked device was unlocked., Permission: [SecurityAdmin]}
+  - {Type: frontdesk.kiosk.updated, Resource: /frontdesk/kiosks, Description: 'A kiosk was opened or removed, a patient was put on it or taken off, or the forms queued for its patient changed: one was added, saved or handed in. `PatNum` is null; the kiosk says who is on it.', Permission: []}
   - {Type: frontdesk.checkin.arrived, Resource: /frontdesk/checkins, Description: A patient checked in and was marked arrived (also emits appointment.updated)., Permission: [AppointmentsModule]}
   - {Type: frontdesk.session.handedoff, Resource: /frontdesk/sessions, Description: Staff handed a shared device to a patient., Permission: [AppointmentsModule]}
   - {Type: frontdesk.timeclock.punched, Resource: /frontdesk/timeclock, Description: 'Deprecated, never emitted: the time clock is not offered (2026-11-29). An employee clocked in or out or took a break.', Permission: [TimecardsEditAll]}
@@ -668,6 +674,201 @@ paths:
         "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
         "404": {$ref: 'common.yaml#/components/responses/NotFound'}
         default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /frontdesk/kiosks:
+    get:
+      operationId: listFrontdeskKiosks
+      summary: List the kiosks with the patient and the forms on each.
+      description: >-
+        By computer, then by name. One whose session is over (`IsSessionOpen` false) hangs, or its computer was switched off: `closeFrontdeskKiosk` removes it.
+      tags: [FrontdeskKiosks]
+      x-since: "1.0"
+      x-permission: []
+      responses:
+        "200":
+          description: Every kiosk.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/FrontdeskKioskList'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+    post:
+      operationId: openFrontdeskKiosk
+      summary: Say that this workstation is now a kiosk.
+      description: >-
+        Called by the program with the session of the staff member who starts the kiosk. The same program (`ComputerName` and `ProcessId`) again gets its kiosk anew, without a patient.
+        409 `name_in_use` where another kiosk of that computer has the name. Emits `frontdesk.kiosk.updated`.
+      tags: [FrontdeskKiosks]
+      x-since: "1.0"
+      x-permission: []
+      parameters:
+        - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [ComputerName, KioskName, ProcessId]
+              properties:
+                ComputerName: {type: string, minLength: 1, maxLength: 100, description: The computer the program runs on.}
+                KioskName: {type: string, minLength: 1, maxLength: 100, description: 'What staff call it: on a remote desktop the name of the computer in front of the patient.'}
+                ProcessId: {type: integer, format: int64, minimum: 0, description: 'The running program, by its number on that computer.'}
+      responses:
+        "201":
+          description: The kiosk.
+          headers:
+            Location: {$ref: 'common.yaml#/components/headers/Location'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/FrontdeskKiosk'}
+        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "409": {$ref: 'common.yaml#/components/responses/Conflict'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /frontdesk/kiosks/CheckPassword:
+    post:
+      operationId: checkFrontdeskKioskPassword
+      summary: Say whether a password is the one that closes a kiosk.
+      description: >-
+        The password is the preference `TerminalClosePassword`, which no answer has. Without one any is right. Neither the password nor whether it was right is
+        kept or logged. After 5 wrong ones within a minute the session waits (429 with `Retry-After`).
+      tags: [FrontdeskKiosks]
+      x-since: "1.0"
+      x-permission: []
+      x-no-idempotency: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [Password]
+              properties:
+                Password: {type: string, maxLength: 255, writeOnly: true}
+      responses:
+        "200":
+          description: Whether it is right.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [IsRight]
+                properties:
+                  IsRight: {type: boolean}
+        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "429": {$ref: 'common.yaml#/components/responses/TooManyRequests'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /frontdesk/kiosks/{KioskNum}:
+    parameters:
+      - {$ref: '#/components/parameters/FrontdeskKioskNum'}
+    get:
+      operationId: getFrontdeskKiosk
+      summary: Get one kiosk with its patient and their forms.
+      description: What a kiosk asks for when it starts and after each `frontdesk.kiosk.updated` with its number. 404 says that it was removed, and the kiosk closes.
+      tags: [FrontdeskKiosks]
+      x-since: "1.0"
+      x-permission: []
+      responses:
+        "200":
+          description: The kiosk as it is now.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/FrontdeskKiosk'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+    delete:
+      operationId: closeFrontdeskKiosk
+      summary: Remove a kiosk, as it closes or because it hangs.
+      description: >-
+        The forms still queued for its patient are taken off the queue, as `clearKioskSheets` does. A kiosk that still runs closes, and what was typed there and not saved is lost.
+        Emits `frontdesk.kiosk.updated`.
+      tags: [FrontdeskKiosks]
+      x-since: "1.0"
+      x-permission: []
+      x-no-if-match: true
+      responses:
+        "204": {description: Removed.}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /frontdesk/kiosks/{KioskNum}/Load:
+    parameters:
+      - {$ref: '#/components/parameters/FrontdeskKioskNum'}
+    post:
+      operationId: loadFrontdeskKiosk
+      summary: Put a patient on a kiosk.
+      description: >-
+        The kiosk then shows the forms queued for the patient (`ToKiosk` of `saveSheet` and `createSheets`), in their order. 422 `no_forms` where there is none. 409 `occupied`, with the kiosk's
+        patient unchanged, where another patient is on it: clear it first. Emits `frontdesk.kiosk.updated`.
+      tags: [FrontdeskKiosks]
+      x-since: "1.0"
+      x-permission: []
+      parameters:
+        - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [PatNum]
+              properties:
+                PatNum: {type: integer, format: int64, minimum: 1}
+      responses:
+        "200":
+          description: The kiosk as it is now.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/FrontdeskKiosk'}
+        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        "409": {$ref: 'common.yaml#/components/responses/Conflict'}
+        "422": {$ref: 'common.yaml#/components/responses/UnprocessableEntity'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /frontdesk/kiosks/{KioskNum}/Clear:
+    parameters:
+      - {$ref: '#/components/parameters/FrontdeskKioskNum'}
+    post:
+      operationId: clearFrontdeskKiosk
+      summary: Take the patient off a kiosk.
+      description: >-
+        By staff, who then lose what the patient typed and did not save; or by the kiosk when the patient is done, with `IsDone`: the forms are then also taken off the queue, in the same step. With `PatNum`
+        only while that patient is on it, so that a kiosk that comes late never clears the next patient; otherwise nothing changes. Emits `frontdesk.kiosk.updated`.
+      tags: [FrontdeskKiosks]
+      x-since: "1.0"
+      x-permission: []
+      parameters:
+        - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              description: An empty object clears it in any case.
+              properties:
+                PatNum: {type: [integer, 'null'], format: int64, minimum: 1}
+                IsDone: {type: boolean, default: false}
+      responses:
+        "200":
+          description: The kiosk as it is now.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/FrontdeskKiosk'}
+        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
   /frontdesk/checkins:
     post:
       operationId: checkInFrontdesk
@@ -940,6 +1141,11 @@ components:
       in: path
       required: true
       schema: {type: integer, format: int64, minimum: 1}
+    FrontdeskKioskNum:
+      name: KioskNum
+      in: path
+      required: true
+      schema: {type: integer, format: int64, minimum: 1}
     FrontdeskSessionNum:
       name: SessionNum
       in: path
@@ -975,6 +1181,45 @@ components:
           description: On `GET /frontdesk/devices/Me` only, the settings that apply to the device's sessions.
           allOf:
             - {$ref: '#/components/schemas/FrontdeskSettings'}
+    FrontdeskKiosk:
+      type: object
+      required: [KioskNum, ComputerName, KioskName, ProcessId, SessionNum, IsSessionOpen, UserNum, DateTimeOpened, Patient, Forms]
+      properties:
+        KioskNum: {type: integer, format: int64, readOnly: true}
+        ComputerName: {type: string}
+        KioskName: {type: string}
+        ProcessId: {type: integer, format: int64}
+        SessionNum: {type: integer, format: int64, description: The session that opened it.}
+        IsSessionOpen: {type: boolean, description: Whether that session is still open.}
+        UserNum: {type: integer, format: int64, description: The staff member who opened it.}
+        DateTimeOpened: {type: string, format: date-time}
+        Patient:
+          description: Who is on it; null for nobody.
+          type: [object, 'null']
+          required: [PatNum, LName, FName, MiddleI, Preferred]
+          properties:
+            PatNum: {type: integer, format: int64}
+            LName: {type: string}
+            FName: {type: string}
+            MiddleI: {type: string}
+            Preferred: {type: string}
+        Forms:
+          type: array
+          description: The forms queued for the patient, in the order the kiosk shows them.
+          items:
+            type: object
+            required: [SheetNum, Description, ShowInTerminal]
+            properties:
+              SheetNum: {type: integer, format: int64}
+              Description: {type: string}
+              ShowInTerminal: {type: integer}
+    FrontdeskKioskList:
+      type: object
+      required: [Items, HasClosePassword, ServerDateTime]
+      properties:
+        Items: {type: array, items: {$ref: '#/components/schemas/FrontdeskKiosk'}}
+        HasClosePassword: {type: boolean, description: Whether the practice has a password that closes a kiosk (`checkFrontdeskKioskPassword`).}
+        ServerDateTime: {$ref: 'common.yaml#/components/schemas/ServerDateTime'}
     FrontdeskDeviceList:
       type: object
       required: [Items, Next, ServerDateTime]

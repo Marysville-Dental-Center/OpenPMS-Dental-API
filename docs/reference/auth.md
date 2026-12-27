@@ -26,7 +26,7 @@ Operation: `listAuthMethods` · since 1.0 · client certificate only, no token
 
 **List sessions (the caller's own; anyone's with SecurityAdmin).**
 
-Without `SecurityAdmin` only the caller's own sessions are listed and `UserNum` must be the caller's or absent. A session never shows its tokens.
+Without `SecurityAdmin` only the caller's own sessions are listed and `UserNum` must be the caller's or absent. Whoever has `Setup` may also list the open sessions of all staff, with `Kind=Staff` and `State` `Active` or left out: who works on which computer (`SessionName`) and when last (`DateTimeLastUsed`), before the programs are closed (`closeWorkstationSessions`). A session never shows its tokens.
 
 Operation: `listAuthSessions` · since 1.0 · permission: any signed-in user
 
@@ -456,7 +456,7 @@ Request body (`application/json`): [AuthDirectoryAccount](#authdirectoryaccount)
 | `ClientNum` | integer (int64) | **required** · The client the session's tokens are bound to. |
 | `DeviceNum` | integer (int64), or null | The shared device, for device sessions. |
 | `ClinicNum` | integer (int64), or null | The clinic the session works in. |
-| `SessionName` | string, or null |  |
+| `SessionName` | string, or null | What the client called it. The Open PMS program gives the name of its computer. |
 | `DateTimeStart` | string (date-time) | **required** |
 | `DateTimeLastUsed` | string (date-time), or null |  |
 | `ExpiresAt` | string (date-time) | **required** · When the session ends at the latest (the refresh token's expiry). |

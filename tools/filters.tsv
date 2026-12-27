@@ -257,6 +257,7 @@ Sheet	DateTo	To	DateTimeSheet
 Sheet	SheetNums	In	SheetNum
 SheetField	SheetNums	In	SheetNum
 SigMessage	Acknowledged	IsSet	AckDateTime
+SigMessage	OpenOrSince	Special
 SigMessage	SentSince	From	MessageDateTime
 SigMessage	SigMessageNums	In	SigMessageNum
 Snomed	Search	Special

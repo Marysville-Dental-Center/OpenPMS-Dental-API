@@ -65,9 +65,9 @@ Every event type the server emits, on `GET /events` and to webhook subscriptions
 | `deposit.created` | `/deposits` | A deposit was created. | `DepositSlips` |
 | `deposit.updated` | `/deposits` | A deposit was updated. | `DepositSlips` |
 | `deposit.deleted` | `/deposits` | A deposit was deleted. | `DepositSlips` |
-| `statement.created` | `/statements` | A statement was created. | `AccountModule` |
-| `statement.updated` | `/statements` | A statement was updated. | `AccountModule` |
-| `statement.deleted` | `/statements` | A statement was deleted. | `AccountModule` |
+| `statement.created` | `/statements` | A statement was created. | `AccountModule`, `Billing` |
+| `statement.updated` | `/statements` | A statement was updated. | `AccountModule`, `Billing` |
+| `statement.deleted` | `/statements` | A statement was deleted. | `AccountModule`, `Billing` |
 | `fee.created` | `/fees` | A fee was created. | any signed-in user |
 | `fee.updated` | `/fees` | A fee was updated. | any signed-in user |
 | `fee.deleted` | `/fees` | A fee was deleted. | any signed-in user |
@@ -762,7 +762,7 @@ Every event type the server emits, on `GET /events` and to webhook subscriptions
 | `patient.created` | `/patients` | A patient was created. | `FamilyModule`, `AppointmentsModule`, `ChartModule`, `AccountModule`, `TPModule` |
 | `patient.updated` | `/patients` | A patient was updated. | `FamilyModule`, `AppointmentsModule`, `ChartModule`, `AccountModule`, `TPModule` |
 | `patient.deleted` | `/patients` | A patient was deleted. | `FamilyModule`, `AppointmentsModule`, `ChartModule`, `AccountModule`, `TPModule` |
-| `patient.balances_updated` | `/patients` | A family's stored balances or aging changed. `PatNum` is the guarantor. A run over all families, such as the nightly aging, sends one event without a `PatNum`. | `FamilyModule`, `AppointmentsModule`, `ChartModule`, `AccountModule`, `TPModule` |
+| `patient.balances_updated` | `/patients` | A family's stored balances or aging changed. `PatNum` is the guarantor. A run over all families, such as the nightly aging, sends one event without a `PatNum`. | `FamilyModule`, `AppointmentsModule`, `ChartModule`, `AccountModule`, `TPModule`, `Billing` |
 | `patient.family_changed` | `/patients` | A patient left or joined a family, or it has another guarantor. `PatNum` is a guarantor: one event for the family that was left, one for the family joined. When a family joins or leaves a super family, or it is disbanded, there is one for the super family too, with its head as `PatNum`. A new patient joins a family too (`savePatientEdit`, `addFamily`, a clone): the event names the guarantor, as nobody who shows the family knows the new number. | `FamilyModule`, `AppointmentsModule`, `ChartModule`, `AccountModule`, `TPModule` |
 | `patientnote.updated` | `/patientnotes` | A patient note was updated. | `FamilyModule`, `ChartModule`, `AppointmentsModule`, `AccountModule` |
 | `patfield.created` | `/patfields` | A patient field value was created. | `FamilyModule`, `AppointmentsModule`, `ChartModule` |
@@ -816,6 +816,7 @@ Every event type the server emits, on `GET /events` and to webhook subscriptions
 | `clinicpref.deleted` | `/clinicprefs` | A clinic preference was deleted. | any signed-in user |
 | `computer.updated` | `/computers` | A workstation was updated. | any signed-in user |
 | `computer.deleted` | `/computers` | A workstation was deleted. | any signed-in user |
+| `workstation.shutdown` | `/computers` | Programs must close: without a `Key` those of every workstation but the one it was asked from, with one the program of that session. `UserNum` is who asked. Sent only to the sessions concerned, and never when older than a minute. | any signed-in user |
 | `computerpref.created` | `/computerprefs` | A workstation settings was created. | any signed-in user |
 | `computerpref.updated` | `/computerprefs` | A workstation settings was updated. | any signed-in user |
 | `sshhostkey.created` | `/sshhostkeys` | A SSH host key was created. | any signed-in user |
@@ -906,6 +907,7 @@ Every event type the server emits, on `GET /events` and to webhook subscriptions
 | `frontdesk.device.revoked` | `/frontdesk/devices` | A shared device was revoked (by an administrator or for being unused). | `SecurityAdmin` |
 | `frontdesk.device.locked` | `/frontdesk/devices` | A shared device was locked after repeated failures. | `SecurityAdmin` |
 | `frontdesk.device.unlocked` | `/frontdesk/devices` | A locked device was unlocked. | `SecurityAdmin` |
+| `frontdesk.kiosk.updated` | `/frontdesk/kiosks` | A kiosk was opened or removed, a patient was put on it or taken off, or the forms queued for its patient changed: one was added, saved or handed in. `PatNum` is null; the kiosk says who is on it. | any signed-in user |
 | `frontdesk.checkin.arrived` | `/frontdesk/checkins` | A patient checked in and was marked arrived (also emits appointment.updated). | `AppointmentsModule` |
 | `frontdesk.session.handedoff` | `/frontdesk/sessions` | Staff handed a shared device to a patient. | `AppointmentsModule` |
 | `frontdesk.timeclock.punched` | `/frontdesk/timeclock` | Deprecated, never emitted: the time clock is not offered (2026-11-29). An employee clocked in or out or took a break. | `TimecardsEditAll` |

@@ -592,6 +592,7 @@ domains:
           - ButtonIndex
           - {name: Acknowledged, description: 'false: only messages not yet acknowledged (the buttons that are lit).', schema: {type: boolean}}
           - {name: SentSince, description: 'Only messages sent at or after this time.', schema: {type: string, format: date-time}}
+          - {name: OpenOrSince, description: 'Only messages that are not yet acknowledged, or that were sent or acknowledged at or after this time.', schema: {type: string, format: date-time}}
           - SigMessageNums
         read_only: [MessageDateTime, AckDateTime]
         permissions: {read: [], create: []}

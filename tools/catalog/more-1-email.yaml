@@ -312,6 +312,9 @@ domains:
               from the certificates the server holds: `Trusted` when a valid public certificate of the address (or
               its domain) chains to a trust anchor or was trusted by hand, and the count of certificates found that
               are not. Reads only what the server holds; nothing is looked up. Feature `EmailArea`.
+
+
+              A client uses `checkEmailTrust` instead: here the addresses stand in the URL, which is kept in logs.
             permission: [EmailSend]
             query:
               - name: Addresses
@@ -320,6 +323,27 @@ domains:
                 explode: false
                 required: true
                 schema: {type: array, maxItems: 100, items: {type: string, maxLength: 255}}
+            response: EmailTrustList
+          - name: CheckTrust
+            scope: collection
+            method: POST
+            reads_only: true
+            operationId: checkEmailTrust
+            summary: Say whether addresses are trusted as Direct and encrypted-email correspondents, asked in the body.
+            description: >-
+              The answer of `getEmailTrust`, with the addresses in the body, as a URL is kept in logs. Reads only what the server
+              holds; nothing is looked up. Feature `EmailArea`.
+            permission: [EmailSend]
+            request:
+              type: object
+              required: [Addresses]
+              properties:
+                Addresses:
+                  description: The addresses.
+                  type: array
+                  minItems: 1
+                  maxItems: 100
+                  items: {type: string, maxLength: 255}
             response: EmailTrustList
           - name: Trust
             scope: collection
@@ -455,7 +479,9 @@ domains:
             description: Only messages on or before this date.
             schema: {type: string, format: date}
           - name: Search
-            description: Only messages whose subject, body or addresses contain this text.
+            description: >-
+              Only messages whose subject, body or addresses contain this text. A client uses `searchEmailMessages` instead: here
+              the text stands in the URL, which is kept in logs.
             schema: {type: string, minLength: 2, maxLength: 255}
           - PatNumSubj
         create_required: [SentOrReceived]
@@ -486,6 +512,36 @@ domains:
             A message filed under a patient is normally hidden from the Inbox instead (`HideIn`), as the program
             does. Emits `emailmessage.deleted`.
         actions:
+          - name: Search
+            scope: collection
+            method: POST
+            reads_only: true
+            operationId: searchEmailMessages
+            summary: Search a mailbox by text, address, patient, day or attachment, for the Email Inbox.
+            description: >-
+              The lists and the search of the program's Email Inbox, as short rows. What is searched for stands in the body, as a URL
+              is kept in logs. All that is sent must match, and case is ignored; an empty text, null, and `HasAttachments` false are
+              as left out. A search that matches nothing is no error.
+
+
+              *The mailbox* is that of `EmailAddressNum`, one of the mailboxes the inbox shows the caller; any other is refused, `403`
+              `another_mailbox`. In it are the messages received for the address (`RecipientAddress` is its `EmailUsername`; not web
+              mail) and those sent from it, with those whose sending failed (`FromAddress` is its `EmailUsername` or its
+              `SenderAddress`). Addresses are compared whole, without the name before them and without regard to case. Drafts and
+              acknowledgements are in no mailbox. With nothing searched for, the answer is the mailbox itself; `SentOrReceived` says to
+              which list a row belongs.
+
+
+              Texts are compared as they are sent: blanks at the ends count, a `%` stands for any text and a `_` for any one
+              character, as in the window; `\%` and `\_` are the characters themselves.
+
+
+              The newest come first (`MsgDateTime`, then `EmailMessageNum`). The next page is the same request with `Offset` moved on by
+              the rows received; `HasMore` says whether there is one.
+            permission: []
+            request: EmailMessageSearch
+            response: EmailMessageSearchResult
+            response_description: One page of the matching messages.
           - name: Send
             scope: collection
             method: POST
@@ -807,6 +863,55 @@ domains:
               DisplayedFileName: {type: string, maxLength: 255}
               ActualFileName: {type: [string, 'null'], maxLength: 255}
               DocNum: {type: [integer, 'null'], format: int64, minimum: 1}
+          EmailMessageSearch:
+            type: object
+            required: [EmailAddressNum]
+            properties:
+              EmailAddressNum: {type: integer, format: int64, minimum: 1, description: 'The address whose mailbox is searched.'}
+              Text: {type: [string, 'null'], maxLength: 1000, description: 'In the subject or in the body as it is stored.'}
+              Address: {type: [string, 'null'], maxLength: 255, description: 'In `FromAddress`, `ToAddress`, `RecipientAddress`, `CcAddress` or `BccAddress`.'}
+              PatNum: {type: [integer, 'null'], format: int64, minimum: 1, description: 'The patient the message is filed under.'}
+              DateStart: {type: [string, 'null'], format: date, description: 'On or after this day (`MsgDateTime`, on the practice''s clock).'}
+              DateEnd: {type: [string, 'null'], format: date, description: 'On or before this day.'}
+              HasAttachments: {type: [boolean, 'null'], description: 'True: only messages with an attachment.'}
+              Offset: {type: [integer, 'null'], minimum: 0, default: 0}
+              Limit: {type: [integer, 'null'], minimum: 1, maximum: 1000, default: 100}
+          EmailMessageSearchRow:
+            type: object
+            x-table: emailmessage
+            description: What the Email Inbox shows of a message in its lists. `getEmailMessage` has the rest.
+            required: [EmailMessageNum, PatNum, PatNumSubj, FromAddress, ToAddress, RecipientAddress, Subject, BodyStart, MsgDateTime, SentOrReceived, HideIn, MsgType, FailReason, Attachments]
+            properties:
+              EmailMessageNum: {type: integer, format: int64}
+              PatNum: {type: [integer, 'null'], format: int64}
+              PatNumSubj: {type: [integer, 'null'], format: int64, description: 'The patient a web mail message is about.'}
+              FromAddress: {type: string}
+              ToAddress: {type: string}
+              RecipientAddress: {type: string}
+              Subject: {type: string}
+              BodyStart: {type: string, description: 'The first 50 characters of the body as it is stored.'}
+              MsgDateTime: {type: [string, 'null'], format: date-time}
+              SentOrReceived: {$ref: '#/components/schemas/EmailSentOrReceived'}
+              HideIn: {type: array, items: {$ref: '#/components/schemas/HideInFlags'}}
+              MsgType: {$ref: '#/components/schemas/EmailMessageSource'}
+              FailReason: {type: string}
+              Attachments:
+                type: array
+                description: Those of the message, by `EmailAttachNum`.
+                items:
+                  type: object
+                  required: [EmailAttachNum, DisplayedFileName]
+                  properties:
+                    EmailAttachNum: {type: integer, format: int64}
+                    DisplayedFileName: {type: string}
+          EmailMessageSearchResult:
+            type: object
+            x-table: emailmessage
+            required: [Items, HasMore, ServerDateTime]
+            properties:
+              Items: {type: array, items: {$ref: '#/components/schemas/EmailMessageSearchRow'}}
+              HasMore: {type: boolean, description: 'More messages match after these.'}
+              ServerDateTime: {$ref: 'common.yaml#/components/schemas/ServerDateTime'}
           EmailMessageWithAttachments:
             description: A message to record, with its attachments.
             allOf:

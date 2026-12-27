@@ -993,6 +993,7 @@ Operation: `listTimeAdjusts` · since 1.0 · permission: any signed-in user
 | `PtoDefNum` | query | integer (int64) | Only items whose PtoDefNum is this value. |
 | `DateStart` | query | string (date) | Only adjustments on or after this date (by `TimeEntry`). No index: use it beside another filter. |
 | `DateEnd` | query | string (date) | Only adjustments on or before this date. No index: use it beside another filter. |
+| `EmployeeNums` | query | array of integer (int64) | Only items whose EmployeeNum is one of these (at most 1000). |
 
 | Response | Meaning |
 |---|---|

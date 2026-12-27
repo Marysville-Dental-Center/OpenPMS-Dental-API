@@ -20,6 +20,7 @@ Operation: `listTaskAttachments` · since 1.0 · permission: any signed-in user
 | `Limit` | query | integer | Maximum number of items to return. |
 | `TaskNum` | query | integer (int64) | Only items whose TaskNum is this value. |
 | `DocNum` | query | integer (int64) | Only items whose DocNum is this value. |
+| `TaskNums` | query | array of integer (int64) | Only items whose TaskNum is one of these (at most 1000). |
 
 | Response | Meaning |
 |---|---|

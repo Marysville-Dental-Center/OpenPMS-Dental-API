@@ -880,6 +880,10 @@ Operation: `listProcedures` · since 1.0 · permission: `ChartModule` or `TPModu
 | `DateCompleteTo` | query | string (date) | Only procedures set complete on or before this date. |
 | `Scheduled` | query | boolean | true: only procedures on a scheduled appointment; false: only those on none (unscheduled treatment). |
 | `HasNote` | query | boolean | false: only procedures whose current note is blank (completed work missing its note). |
+| `ProcNums` | query | array of integer (int64) | Only items whose ProcNum is one of these (at most 1000). |
+| `ProcNumLabs` | query | array of integer (int64) | Only items whose ProcNumLab is one of these (at most 1000). |
+| `ClinicNums` | query | array of integer (int64) | Only items whose ClinicNum is one of these (at most 1000; 0: without a clinic). |
+| `AptNums` | query | array of integer (int64) | Only procedures attached to one of these appointments, planned or not (`AptNum` or `PlannedAptNum`; at most 1000). |
 
 | Response | Meaning |
 |---|---|
@@ -1824,6 +1828,7 @@ Operation: `listProcNotes` · since 1.0 · permission: `ChartModule`
 | `UserNum` | query | integer (int64) | Only items whose UserNum is this value. |
 | `CurrentOnly` | query | boolean | true: only the newest note of each procedure. |
 | `DateFrom` | query | string (date) | Only notes written on or after this date. No index: use it beside another filter. |
+| `ProcNums` | query | array of integer (int64) | Only items whose ProcNum is one of these (at most 1000). |
 
 | Response | Meaning |
 |---|---|
@@ -1867,6 +1872,8 @@ Operation: `listProcTPs` · since 1.0 · permission: `TPModule`
 | `PatNum` | query | integer (int64) | Only items of this patient. |
 | `TreatPlanNum` | query | integer (int64) | Only items whose TreatPlanNum is this value. |
 | `ProcNumOrig` | query | integer (int64) | Only items whose ProcNumOrig is this value. |
+| `ProcNumOrigs` | query | array of integer (int64) | Only items whose ProcNumOrig is one of these (at most 1000). |
+| `TreatPlanNums` | query | array of integer (int64) | Only items whose TreatPlanNum is one of these (at most 1000). |
 
 | Response | Meaning |
 |---|---|
@@ -2151,6 +2158,7 @@ Operation: `listTreatPlanAttaches` · since 1.0 · permission: `TPModule`
 | `Limit` | query | integer | Maximum number of items to return. |
 | `TreatPlanNum` | query | integer (int64) | Only items whose TreatPlanNum is this value. |
 | `ProcNum` | query | integer (int64) | Only items whose ProcNum is this value. |
+| `TreatPlanNums` | query | array of integer (int64) | Only items whose TreatPlanNum is one of these (at most 1000). |
 
 | Response | Meaning |
 |---|---|
@@ -2319,6 +2327,8 @@ Operation: `listTreatPlans` · since 1.0 · permission: `TPModule` or `ChartModu
 | `TPType` | query | [TreatPlanType](enums.md#treatplantype) | Only items whose TPType is this value. No index: use it beside another filter. |
 | `SecDateTEdit` | query | string (date-time) | Only plans changed at or after this time. No index: use it beside another filter. |
 | `SignedFrom` | query | string (date-time) | Only plans signed on or after this time. No index: use it beside another filter. |
+| `DocNum` | query | integer (int64) | Only items whose DocNum is this value. |
+| `TreatPlanNums` | query | array of integer (int64) | Only items whose TreatPlanNum is one of these (at most 1000). |
 
 | Response | Meaning |
 |---|---|

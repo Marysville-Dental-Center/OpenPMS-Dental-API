@@ -24,6 +24,7 @@ Operation: `listOrthoCases` · since 1.0 · permission: `AccountModule` or `Char
 | `IsActive` | query | boolean | Only items whose IsActive is this value. No index: use it beside another filter. |
 | `IsTransfer` | query | boolean | Only items whose IsTransfer is this value. No index: use it beside another filter. |
 | `OrthoType` | query | integer (int64) | Only items whose OrthoType is this value. |
+| `PatNums` | query | array of integer (int64) | Only items whose PatNum is one of these (at most 1000). |
 
 | Response | Meaning |
 |---|---|
@@ -300,6 +301,7 @@ Operation: `listOrthoCharts` · since 1.0 · permission: `ChartModule`
 | `FieldName` | query | string | Only items whose FieldName is this value. No index: use it beside another filter. |
 | `DateFrom` | query | string (date) | Only cells whose DateService is on or after this date. No index: use it beside another filter. |
 | `DateTo` | query | string (date) | Only cells whose DateService is on or before this date. No index: use it beside another filter. |
+| `OrthoChartRowNums` | query | array of integer (int64) | Only items whose OrthoChartRowNum is one of these (at most 1000). |
 
 | Response | Meaning |
 |---|---|
@@ -1054,6 +1056,7 @@ Operation: `listOrthoPlanLinks` · since 1.0 · permission: `AccountModule`
 | `LinkType` | query | [OrthoPlanLinkType](enums.md#orthoplanlinktype) | Only items whose LinkType is this value. No index: use it beside another filter. |
 | `FKey` | query | integer (int64) | Only items whose FKey is this value. |
 | `IsActive` | query | boolean | Only items whose IsActive is this value. No index: use it beside another filter. |
+| `OrthoCaseNums` | query | array of integer (int64) | Only items whose OrthoCaseNum is one of these (at most 1000). |
 
 | Response | Meaning |
 |---|---|
@@ -1163,6 +1166,7 @@ Operation: `listOrthoProcLinks` · since 1.0 · permission: `AccountModule` or `
 | `OrthoCaseNum` | query | integer (int64) | Only items whose OrthoCaseNum is this value. |
 | `ProcNum` | query | integer (int64) | Only items whose ProcNum is this value. |
 | `ProcLinkType` | query | [OrthoProcType](enums.md#orthoproctype) | Only items whose ProcLinkType is this value. No index: use it beside another filter. |
+| `OrthoCaseNums` | query | array of integer (int64) | Only items whose OrthoCaseNum is one of these (at most 1000). |
 
 | Response | Meaning |
 |---|---|
@@ -1378,6 +1382,7 @@ Operation: `listOrthoSchedules` · since 1.0 · permission: `AccountModule` or `
 | `Offset` | query | integer | Number of items to skip. |
 | `Limit` | query | integer | Maximum number of items to return. |
 | `IsActive` | query | boolean | Only items whose IsActive is this value. No index: use it beside another filter. |
+| `OrthoScheduleNums` | query | array of integer (int64) | Only items whose OrthoScheduleNum is one of these (at most 1000). |
 
 | Response | Meaning |
 |---|---|
