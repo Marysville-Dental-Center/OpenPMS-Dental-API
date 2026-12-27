@@ -114165,15 +114165,17 @@ paths:
         `PlannedSurfacesFields`), then the patient''s last signed answers (never signatures or signing dates), then the chart
         as the program fills an eForm, by each field''s `DbLink` (names, birth date, address, phones, email, emergency contact,
         gender, SSN, contact methods); a field with no `DbLink` whose label names one of the patient''s identity fields plainly
-        ("First Name", "Date of Birth", "Cell Phone") is filled from it too. An SSN field is prefilled (from the chart or
-        an earlier form) only for staff with `PatientSSNView`, never under a patient token or a patient''s session on a shared
-        device. A signing-date field is prefilled with today. The signer''s printed name (a text field whose reportable name
-        is `SignerName` or ends in `signer_name`, or whose label starts "Signed by") is prefilled with the patient''s first
-        and last name when the patient is not a minor; a minor''s comes from their last signed form, if any. Fields are recognised
-        by their English labels, whatever language the form is shown in. A minor''s form without staff present is refused
-        (403 `guardian_required`). An open fill of the same form for the patient is returned instead of a new one, its answers
-        kept; when `Language` is given it continues in that language (a fill opened before the patient chose theirs is not
-        held to the first one). Emits `forms.form.started`.'
+        ("First Name", "Date of Birth", "Cell Phone") is filled from it too. The fields for allergies and problems hold what
+        the chart has now, never an earlier form''s answers; the medication list has no value while the form is open, and
+        what the patient writes there is added to the chart''s list in the signed copy. An SSN field is prefilled (from the
+        chart or an earlier form) only for staff with `PatientSSNView`, never under a patient token or a patient''s session
+        on a shared device. A signing-date field is prefilled with today. The signer''s printed name (a text field whose reportable
+        name is `SignerName` or ends in `signer_name`, or whose label starts "Signed by") is prefilled with the patient''s
+        first and last name when the patient is not a minor; a minor''s comes from their last signed form, if any. Fields
+        are recognised by their English labels, whatever language the form is shown in. A minor''s form without staff present
+        is refused (403 `guardian_required`). An open fill of the same form for the patient is returned instead of a new one,
+        its answers kept; when `Language` is given it continues in that language (a fill opened before the patient chose theirs
+        is not held to the first one). Emits `forms.form.started`.'
       tags:
       - Forms
       x-since: '1.0'
@@ -114390,7 +114392,12 @@ paths:
 
         Then, together: the `eforms` record (status filled, shown and edited times now, the language''s title)
 
-        and one field record per definition field. If any of them cannot be written, what was written is
+        and one field record per definition field. A field for allergies, problems or medications that the patient was
+
+        not shown (hidden by a condition), or that the request leaves out, keeps what the chart has, and its label says
+
+        so, so that importing the form ends nothing the patient did not see. If any of them cannot be written, what was written
+        is
 
         removed and the fill stays open with its draft, so no partial copy counts as a signed form. After it, the PDF of the
         signed form is
