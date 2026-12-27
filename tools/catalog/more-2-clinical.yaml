@@ -257,6 +257,7 @@ domains:
           - name: Group
             scope: collection
             operationId: groupProcMultiVisits
+            screens: [getChartModule]
             summary: Group procedures as one multiple-visit procedure.
             description: >-
               Puts the patient's listed procedures (at least two, of one patient, no group note, none already in a
@@ -269,6 +270,7 @@ domains:
           - name: Ungroup
             scope: collection
             operationId: ungroupProcMultiVisits
+            screens: [getChartModule]
             summary: Take procedures out of their multiple-visit group.
             description: >-
               The listed procedures, all of one group, leave it; when only one would be left, the group ends. The

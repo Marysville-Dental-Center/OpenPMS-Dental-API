@@ -6944,6 +6944,7 @@ paths:
       - PatAllergyListEdit
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -6975,6 +6976,8 @@ paths:
         default:
           $ref: '#/components/responses/Problem'
       description: '`StatusIsActive` defaults to true. To record "no known allergies" use the practice''s definition for it.'
+      x-screens:
+      - getChartModule
   /allergies/Reconcile:
     post:
       operationId: reconcilePatientAllergies
@@ -7145,6 +7148,7 @@ paths:
       - PatAllergyListEdit
       parameters:
       - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -7177,6 +7181,8 @@ paths:
           $ref: '#/components/responses/Problem'
       description: Mark an allergy no longer active (`StatusIsActive` false) rather than deleting it, so the history stays.
         `AllergyDefNum` may be changed; the security log names the new definition.
+      x-screens:
+      - getChartModule
     delete:
       operationId: deleteAllergy
       summary: Delete a allergy.
@@ -7187,7 +7193,10 @@ paths:
       - PatAllergyListEdit
       parameters:
       - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/Screen'
       responses:
+        '200':
+          $ref: '#/components/responses/ScreenAlone'
         '204':
           description: Deleted.
         '401':
@@ -7200,8 +7209,12 @@ paths:
           $ref: '#/components/responses/Conflict'
         '412':
           $ref: '#/components/responses/PreconditionFailed'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - getChartModule
     parameters:
     - name: AllergyNum
       in: path
@@ -8726,6 +8739,7 @@ paths:
         `appointment.created`.
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -8802,6 +8816,9 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - getChartModule
+      - getTreatPlanModule
   /appointments/Planned/Done:
     post:
       operationId: setPlannedAppointmentsDone
@@ -8816,6 +8833,7 @@ paths:
         that.
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -8862,6 +8880,8 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - getChartModule
   /appointments/Planned/Reorder:
     post:
       operationId: reorderPlannedAppointments
@@ -8875,6 +8895,7 @@ paths:
         are others now. `ItemOrderPlanned` becomes 1, 2, 3 and so on.'
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -8898,6 +8919,8 @@ paths:
                     format: int64
                     minimum: 1
       responses:
+        '200':
+          $ref: '#/components/responses/ScreenAlone'
         '204':
           description: Done.
         '400':
@@ -8914,6 +8937,8 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - getChartModule
   /appointments/Recall:
     post:
       operationId: createRecallAppointment
@@ -9140,6 +9165,7 @@ paths:
           $ref: '#/components/responses/Problem'
       x-screens:
       - getAppointmentPeriod
+      - getChartModule
   /appointments/SaveEdit:
     post:
       operationId: saveAppointmentEdit
@@ -9297,6 +9323,8 @@ paths:
       x-screens:
       - getAppointmentPeriod
       - getAppointmentEdit
+      - getChartModule
+      - getTreatPlanModule
   /appointments/SetPriority:
     post:
       operationId: setAppointmentsPriority
@@ -9592,6 +9620,7 @@ paths:
         fields; records a `Deleted` history row. A completed appointment also needs `AppointmentCompleteDelete`. Emits `appointment.deleted`.
       x-screens:
       - getAppointmentPeriod
+      - getChartModule
     parameters:
     - name: AptNum
       in: path
@@ -9739,6 +9768,7 @@ paths:
           $ref: '#/components/responses/Problem'
       x-screens:
       - getAppointmentPeriod
+      - getChartModule
   /appointments/{AptNum}/CancelNew:
     post:
       operationId: cancelNewAppointment
@@ -9784,6 +9814,8 @@ paths:
           $ref: '#/components/responses/Problem'
       x-screens:
       - getAppointmentPeriod
+      - getChartModule
+      - getTreatPlanModule
   /appointments/{AptNum}/ChangeProvider:
     post:
       operationId: changeAppointmentProvider
@@ -9929,6 +9961,7 @@ paths:
           $ref: '#/components/responses/Problem'
       x-screens:
       - getAppointmentPeriod
+      - getChartModule
   /appointments/{AptNum}/Confirm:
     post:
       operationId: confirmAppointment
@@ -10510,6 +10543,7 @@ paths:
           $ref: '#/components/responses/Problem'
       x-screens:
       - getAppointmentPeriod
+      - getChartModule
   /appointments/{AptNum}/Seat:
     post:
       operationId: seatAppointment
@@ -10768,6 +10802,7 @@ paths:
           $ref: '#/components/responses/Problem'
       x-screens:
       - getAppointmentPeriod
+      - getChartModule
   /appointmenttypes:
     get:
       operationId: listAppointmentTypes
@@ -15553,6 +15588,181 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+  /chartmodules/{PatNum}:
+    get:
+      operationId: getChartModule
+      summary: Get everything the chart shows for a patient.
+      tags:
+      - Procedures
+      x-since: '1.0'
+      x-permission:
+      - ChartModule
+      description: 'What the program''s Chart module shows for a patient, in one answer. `Parts` says which of it; a client
+        asks for what its screen shows, as its display fields and preferences say, and the rest is not read. Facts, not words:
+        a name that stands in a list of `getReferenceData` (providers, clinics, users, procedure codes, definitions, medications,
+        problems, referrals, pharmacies) is its number here.
+
+
+        **Without `Parts`** the answer has `ProgressNotes`, `ToothChart`, `PlannedAppts`, `Appointments` and `Ortho`.
+
+
+        **The progress notes** come with every kind of row, whatever a chart view shows: the client hides. All the patient''s
+        procedures are there, always; of the other rows and of the procedures'' notes the newest 1,000, counted back by whole
+        days. What is older comes with `NotesBefore`, which takes `NotesNext` of the answer before; that answer has only the
+        older rows and notes and nothing of the other parts. A procedure whose notes are still to come has `IsNoteLeftOut`.
+        The two answers belong together when both have the same `Openpms-As-Of`, or when no event between the two concerns
+        this screen (`x-changed-by`); else a client asks from the start.
+
+
+        **Rights:** the chart shows its rows to everybody who may open it, the e-mails, tasks, commlogs and prescriptions
+        too, and those of any clinic. No part needs another permission. **Masks** are those of `getFamilyModule`: `SSN`, and
+        `Birthdate` of every patient in the answer; `showPatientField` answers the one that somebody asks to see, and the
+        ages are always there (`MemberFacts`).
+
+
+        **Reading is an opening** of the patient''s record: it is entered in the security log as a view of the chart, before
+        anything is answered, and when that can''t be done the answer is 503 and has nothing of the patient. `Openpms-Background`
+        says when there is no second entry; an answer beside a save (`Openpms-Screen`) of somebody in the same family makes
+        none. It changes nothing else: the places of the planned appointments are answered without a gap and stay as they
+        are stored, and the treatment plans are not brought in step.
+
+
+        404 for a number that is no patient. An archived patient is refused to a caller without `ArchivedPatientSelect` (403
+        `patient_archived`), and the opening is entered all the same. A deleted or merged patient is answered, as is one of
+        another clinic.'
+      parameters:
+      - name: PatNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - name: Parts
+        in: query
+        description: What the answer has beside the family itself. Left out, it is as said above.
+        schema:
+          type: array
+          maxItems: 24
+          items:
+            $ref: '#/components/schemas/ChartModulePart'
+        style: form
+        explode: false
+      - name: Audit
+        in: query
+        description: 'For `ProgressNotes`: deleted procedures, sheets and chart letters and the letters'' old versions too,
+          and every version of each note, the newest first.'
+        schema:
+          type: boolean
+          default: false
+      - name: SuperFamilyCommlogs
+        in: query
+        description: 'For `ProgressNotes`: the commlogs of the whole super family too. Those of the family are always there.'
+        schema:
+          type: boolean
+          default: false
+      - name: NotesBefore
+        in: query
+        description: 'The older rows of the progress notes: those of the days before this one. `NotesNext` of the answer before.'
+        schema:
+          type: string
+          format: date
+      responses:
+        '200':
+          description: The chart's data.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChartModule'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        default:
+          $ref: '#/components/responses/Problem'
+      x-changed-by:
+        Events:
+        - Types:
+          - patient.*
+          - patientnote.*
+          - procedure.*
+          - procnote.*
+          - procgroupitem.*
+          - procmultivisit.*
+          - toothinitial.*
+          - appointment.*
+          - commlog.*
+          - task.*
+          - tasknote.*
+          - taskattachment.*
+          - emailmessage.*
+          - labcase.*
+          - rxpat.*
+          - sheet.*
+          - eform.*
+          - formpat.*
+          - document.*
+          - mount.*
+          - treatplan.*
+          - treatplanattach.*
+          - orthochart.*
+          - orthochartrow.*
+          - orthohardware.*
+          - orthocase.*
+          - orthoproclink.*
+          - allergy.*
+          - disease.*
+          - medicationpat.*
+          - patfield.*
+          - patrestriction.*
+          - payortype.*
+          - refattache.*
+          - patplan.*
+          - inssub.*
+          - ehrpatient.*
+          - ehrmeasureevent.*
+          - popup.*
+          - patientlink.*
+          - adjustment.*
+          - claim.created
+          - claim.updated
+          - claim.received
+          - claim.deleted
+          - claimproc.*
+          - paysplit.*
+          By: PatNum
+        - Types:
+          - definition.*
+          - displayfield.*
+          - procedurecode.*
+          - tasklist.*
+          - laboratory.*
+          - allergydef.*
+          - referral.*
+          - patfielddef.*
+          - insplan.*
+          - carrier.*
+          - employer.*
+          - benefit.*
+          - deflink.*
+          By: All
+        - Types:
+          - system.screens_changed
+          By: PatNum
+        Also:
+        - Date
+        - Rights
+        - Preferences
+        Preferences:
+        - BrokenAppointmentAdjustmentType
+        - PatientDOBMasked
+        - PatientSSNMasked
+        - ShowFeaturePatientClone
+        - ShowFeatureSuperfamilies
   /chartmodules/{PatNum}/HealthHistory:
     get:
       operationId: getChartHealthHistory
@@ -19814,6 +20024,7 @@ paths:
       x-billing-write: true
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -19947,6 +20158,8 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - getTreatPlanModule
   /claims/LegacySends:
     post:
       operationId: beginLegacyClaimSend
@@ -21198,7 +21411,10 @@ paths:
       - ClaimDelete
       parameters:
       - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/Screen'
       responses:
+        '200':
+          $ref: '#/components/responses/ScreenAlone'
         '204':
           description: Deleted.
         '401':
@@ -21211,12 +21427,16 @@ paths:
           $ref: '#/components/responses/Conflict'
         '412':
           $ref: '#/components/responses/PreconditionFailed'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
       description: Refused with 409 while insurance payments or a check are attached or the claim is received. Its procedures
         go back to estimates, and electronic transaction records that referred to it are detached. `409` `claim_being_sent`
         for a claim the program is sending (`LegacySend`).
       x-billing-write: true
+      x-screens:
+      - getTreatPlanModule
     parameters:
     - name: ClaimNum
       in: path
@@ -21752,6 +21972,7 @@ paths:
           - NextInsuranceRecalc
       - $ref: '#/components/parameters/IdempotencyKey'
       - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -21778,12 +21999,14 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
-        '422':
-          $ref: '#/components/responses/UnprocessableEntity'
         '412':
           $ref: '#/components/responses/PreconditionFailed'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - getTreatPlanModule
   /claims/{ClaimNum}/Sent:
     post:
       operationId: markClaimSent
@@ -24852,6 +25075,7 @@ paths:
       x-screens:
       - getAppointmentEdit
       - getNewAppointmentEdit
+      - getChartModule
   /commlogs/Batch:
     post:
       operationId: createCommlogs
@@ -25040,6 +25264,7 @@ paths:
       x-screens:
       - getAppointmentEdit
       - getNewAppointmentEdit
+      - getChartModule
     delete:
       operationId: deleteCommlog
       summary: Delete a commlog entry.
@@ -25086,6 +25311,7 @@ paths:
       x-screens:
       - getAppointmentEdit
       - getNewAppointmentEdit
+      - getChartModule
     parameters:
     - name: CommlogNum
       in: path
@@ -29135,6 +29361,43 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+  /discountplans/{DiscountPlanNum}/Patients:
+    get:
+      operationId: listDiscountPlanPatients
+      summary: List the patients on a discount plan.
+      tags:
+      - Insurance
+      x-since: '1.0'
+      x-permission:
+      - FamilyModule
+      - TPModule
+      description: Those that `PatCount` counts, each once, by last name, first name and number. At most 10,000, the first
+        of them.
+      parameters:
+      - name: DiscountPlanNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      responses:
+        '200':
+          description: The patients' names.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DiscountPlanPatients'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        default:
+          $ref: '#/components/responses/Problem'
   /discountplansubs:
     get:
       operationId: listDiscountPlanSubs
@@ -29229,6 +29492,7 @@ paths:
         out again after every write. 409: `has_insurance`, or `exists` when the patient has a discount plan.'
       x-screens:
       - getFamilyModule
+      - getTreatPlanModule
   /discountplansubs/Save:
     post:
       operationId: saveDiscountPlanSub
@@ -29306,6 +29570,7 @@ paths:
           $ref: '#/components/responses/Problem'
       x-screens:
       - getFamilyModule
+      - getTreatPlanModule
   /discountplansubs/{DiscountSubNum}:
     get:
       operationId: getDiscountPlanSub
@@ -29377,6 +29642,7 @@ paths:
       description: The client saves with `saveDiscountPlanSub`, which finds the patient's row.
       x-screens:
       - getFamilyModule
+      - getTreatPlanModule
     delete:
       operationId: deleteDiscountPlanSub
       summary: Delete a discount plan subscription.
@@ -29409,6 +29675,7 @@ paths:
       description: As `dropDiscountPlanSub`, with the subscriber note not kept.
       x-screens:
       - getFamilyModule
+      - getTreatPlanModule
     parameters:
     - name: DiscountSubNum
       in: path
@@ -29483,6 +29750,7 @@ paths:
           $ref: '#/components/responses/Problem'
       x-screens:
       - getFamilyModule
+      - getTreatPlanModule
   /diseasedefs:
     get:
       operationId: listDiseaseDefs
@@ -29950,6 +30218,7 @@ paths:
       - PatProblemListEdit
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -29981,6 +30250,8 @@ paths:
         default:
           $ref: '#/components/responses/Problem'
       description: '`ProbStatus` defaults to active; `DateStart` and `DateStop` are optional (`null`).'
+      x-screens:
+      - getChartModule
   /diseases/Reconcile:
     post:
       operationId: reconcilePatientProblems
@@ -30140,6 +30411,7 @@ paths:
       - PatProblemListEdit
       parameters:
       - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -30173,6 +30445,8 @@ paths:
       description: Mark a problem resolved or inactive (with `DateStop`) rather than deleting it. Refused with 409 `pregnancy_exams`
         if its new dates no longer cover a vital-sign record linked to it as a pregnancy; `Problem.PregnancyExams` counts
         those records and lists their dates.
+      x-screens:
+      - getChartModule
     delete:
       operationId: deleteDisease
       summary: Delete a problem.
@@ -30183,7 +30457,10 @@ paths:
       - PatProblemListEdit
       parameters:
       - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/Screen'
       responses:
+        '200':
+          $ref: '#/components/responses/ScreenAlone'
         '204':
           description: Deleted.
         '401':
@@ -30196,10 +30473,14 @@ paths:
           $ref: '#/components/responses/Conflict'
         '412':
           $ref: '#/components/responses/PreconditionFailed'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
       description: Refused with 409 `pregnancy_exams` while a vital-sign record links it; `Problem.PregnancyExams` counts
         them and lists their dates.
+      x-screens:
+      - getChartModule
     parameters:
     - name: DiseaseNum
       in: path
@@ -32373,6 +32654,7 @@ paths:
         '
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -32415,10 +32697,12 @@ paths:
           $ref: '#/components/responses/Conflict'
         '422':
           $ref: '#/components/responses/UnprocessableEntity'
-        default:
-          $ref: '#/components/responses/Problem'
         '503':
           $ref: '#/components/responses/ServiceUnavailable'
+        default:
+          $ref: '#/components/responses/Problem'
+      x-screens:
+      - getChartModule
   /documents/ChartLetters/Recover:
     post:
       operationId: recoverChartLetterEdit
@@ -33259,6 +33543,7 @@ paths:
           format: int64
           minimum: 1
       - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -33285,14 +33570,16 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
-        '422':
-          $ref: '#/components/responses/UnprocessableEntity'
         '412':
           $ref: '#/components/responses/PreconditionFailed'
-        default:
-          $ref: '#/components/responses/Problem'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
         '503':
           $ref: '#/components/responses/ServiceUnavailable'
+        default:
+          $ref: '#/components/responses/Problem'
+      x-screens:
+      - getChartModule
     delete:
       operationId: deleteChartLetter
       summary: Delete a chart letter.
@@ -33313,7 +33600,10 @@ paths:
           format: int64
           minimum: 1
       - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/Screen'
       responses:
+        '200':
+          $ref: '#/components/responses/ScreenAlone'
         '204':
           description: Done.
         '400':
@@ -33326,8 +33616,12 @@ paths:
           $ref: '#/components/responses/NotFound'
         '412':
           $ref: '#/components/responses/PreconditionFailed'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - getChartModule
   /documents/{DocNum}/ChartLetter/LogMismatch:
     post:
       operationId: logChartLetterMismatch
@@ -33415,6 +33709,7 @@ paths:
           format: int64
           minimum: 1
       - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -33457,10 +33752,12 @@ paths:
           $ref: '#/components/responses/Conflict'
         '422':
           $ref: '#/components/responses/UnprocessableEntity'
-        default:
-          $ref: '#/components/responses/Problem'
         '503':
           $ref: '#/components/responses/ServiceUnavailable'
+        default:
+          $ref: '#/components/responses/Problem'
+      x-screens:
+      - getChartModule
   /documents/{DocNum}/ConvertNote:
     post:
       operationId: convertDocumentNote
@@ -36111,6 +36408,7 @@ paths:
       - EFormEdit
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -36145,6 +36443,8 @@ paths:
         one for a patient (`forms/...`). It stays in `v1` because `v1` changes only by addition.'
       deprecated: true
       x-not-served: true
+      x-screens:
+      - getChartModule
   /eforms/Save:
     post:
       operationId: saveEForm
@@ -36228,6 +36528,7 @@ paths:
           type: string
         description: The `ETag` the record was read with; required unless the request makes a new one. Refused with 412 if
           it has changed since.
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -36254,12 +36555,14 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
-        '422':
-          $ref: '#/components/responses/UnprocessableEntity'
         '412':
           $ref: '#/components/responses/PreconditionFailed'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - getChartModule
   /eforms/{EFormNum}:
     get:
       operationId: getEForm
@@ -36298,6 +36601,7 @@ paths:
       - EFormEdit
       parameters:
       - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -36332,6 +36636,8 @@ paths:
         its signatures. It stays in `v1` because `v1` changes only by addition.'
       deprecated: true
       x-not-served: true
+      x-screens:
+      - getChartModule
     delete:
       operationId: deleteEForm
       summary: Delete a eForm.
@@ -36341,7 +36647,10 @@ paths:
       x-permission: []
       parameters:
       - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/Screen'
       responses:
+        '200':
+          $ref: '#/components/responses/ScreenAlone'
         '204':
           description: Deleted.
         '401':
@@ -36354,11 +36663,15 @@ paths:
           $ref: '#/components/responses/Conflict'
         '412':
           $ref: '#/components/responses/PreconditionFailed'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
       description: Deletes the form and its fields for good, signed or not. Documents made of it stay. Needs `EFormDelete`
         with its date limit against `DateTimeShown`; a form without a patient needs no permission. Entered in the security
         log, with the form's date and when it was submitted; one without a patient is not.
+      x-screens:
+      - getChartModule
     parameters:
     - name: EFormNum
       in: path
@@ -55705,6 +56018,7 @@ paths:
       - getFamilyModule
       - getAppointmentEdit
       - getNewAppointmentEdit
+      - getTreatPlanModule
   /installmentplans:
     get:
       operationId: listInstallmentPlans
@@ -57484,6 +57798,7 @@ paths:
           $ref: '#/components/responses/Problem'
       x-screens:
       - getAppointmentEdit
+      - getChartModule
   /labcases/{LabCaseNum}:
     get:
       operationId: getLabCase
@@ -57596,6 +57911,7 @@ paths:
         laboratory electronically. Its rows go with it. `If-Match` is the `ETag` of `getLabCaseWhole` or of the lab case alone.
       x-screens:
       - getAppointmentEdit
+      - getChartModule
     parameters:
     - name: LabCaseNum
       in: path
@@ -61301,6 +61617,7 @@ paths:
       - PatMedicationListEdit
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -61333,6 +61650,8 @@ paths:
           $ref: '#/components/responses/Problem'
       description: Either `MedicationNum` (a medication in the list) or `MedDescript` (free text, as a patient reports it).
         A medication is current while `DateStop` is empty or not past.
+      x-screens:
+      - getChartModule
   /medicationpats/Reconcile:
     post:
       operationId: reconcilePatientMedications
@@ -61483,6 +61802,7 @@ paths:
       - PatMedicationListEdit
       parameters:
       - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -61514,6 +61834,8 @@ paths:
         default:
           $ref: '#/components/responses/Problem'
       description: Stop a medication by setting `DateStop` (yesterday for "no longer taking"); clear it to resume.
+      x-screens:
+      - getChartModule
     delete:
       operationId: deleteMedicationPat
       summary: Delete a patient medication.
@@ -61524,7 +61846,10 @@ paths:
       - PatMedicationListEdit
       parameters:
       - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/Screen'
       responses:
+        '200':
+          $ref: '#/components/responses/ScreenAlone'
         '204':
           description: Deleted.
         '401':
@@ -61537,8 +61862,12 @@ paths:
           $ref: '#/components/responses/Conflict'
         '412':
           $ref: '#/components/responses/PreconditionFailed'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - getChartModule
     parameters:
     - name: MedicationPatNum
       in: path
@@ -65979,6 +66308,7 @@ paths:
         description: 'As the shared header of that name, for one person or more: `Bearer <access token>` of each, at most
           10, separated by commas. Rows that name nobody are the first one''s, unless the operation says otherwise; the signed-in
           user needs no place here.'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -66035,6 +66365,8 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - getChartModule
   /orthocharts/StartDay:
     post:
       operationId: startOrthoChartDay
@@ -66921,6 +67253,7 @@ paths:
         patient again, with today''s date.'
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -66982,6 +67315,8 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - getChartModule
   /orthohardwares/Delete:
     post:
       operationId: deleteOrthoHardwares
@@ -66994,6 +67329,7 @@ paths:
       description: Each item enters the security log. One that is gone already is passed over.
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -67013,6 +67349,8 @@ paths:
                     minimum: 1
                   description: Of one patient.
       responses:
+        '200':
+          $ref: '#/components/responses/ScreenAlone'
         '204':
           description: Done.
         '400':
@@ -67029,6 +67367,8 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - getChartModule
   /orthohardwares/SetHidden:
     post:
       operationId: setOrthoHardwaresHidden
@@ -67040,6 +67380,7 @@ paths:
       - ChartModule
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -67082,6 +67423,8 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - getChartModule
   /orthohardwares/{OrthoHardwareNum}:
     get:
       operationId: getOrthoHardware
@@ -67119,6 +67462,7 @@ paths:
       - ChartModule
       parameters:
       - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -67149,6 +67493,8 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - getChartModule
     delete:
       operationId: deleteOrthoHardware
       summary: Delete a ortho hardware item.
@@ -67159,7 +67505,10 @@ paths:
       - ChartModule
       parameters:
       - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/Screen'
       responses:
+        '200':
+          $ref: '#/components/responses/ScreenAlone'
         '204':
           description: Deleted.
         '401':
@@ -67172,9 +67521,13 @@ paths:
           $ref: '#/components/responses/Conflict'
         '412':
           $ref: '#/components/responses/PreconditionFailed'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
       description: Enters the security log.
+      x-screens:
+      - getChartModule
     parameters:
     - name: OrthoHardwareNum
       in: path
@@ -69027,6 +69380,7 @@ paths:
         others `PatientEdit`. A text that differs only in its line ends is no change. Emits `patientnote.updated`.'
       x-screens:
       - getFamilyModule
+      - getChartModule
     parameters:
     - name: PatNum
       in: path
@@ -80149,6 +80503,7 @@ paths:
       - ProcComplCreate
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -80193,6 +80548,9 @@ paths:
         code is suggested here (`createProcedures`); where the practice requires the suggested one, `409` `auto_code_required`.'
       x-billing-write: true
       x-billing-write-when: when ProcStatus is C (completed)
+      x-screens:
+      - getChartModule
+      - getTreatPlanModule
   /procedurelogs/Amounts:
     get:
       operationId: getProcedureAmounts
@@ -80458,6 +80816,8 @@ paths:
       x-screens:
       - getAppointmentEdit
       - getNewAppointmentEdit
+      - getChartModule
+      - getTreatPlanModule
   /procedurelogs/ChangeStatus:
     post:
       operationId: changeProcedureStatuses
@@ -80477,6 +80837,7 @@ paths:
       x-billing-write: true
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -80544,6 +80905,9 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - getChartModule
+      - getTreatPlanModule
   /procedurelogs/Cpoe:
     post:
       operationId: setProceduresCpoe
@@ -80561,6 +80925,7 @@ paths:
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
       - $ref: '#/components/parameters/Signer'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -80607,6 +80972,8 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - getChartModule
   /procedurelogs/Discount:
     post:
       operationId: discountProcedures
@@ -80623,6 +80990,7 @@ paths:
       x-billing-write: true
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -80668,6 +81036,9 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - getChartModule
+      - getTreatPlanModule
   /procedurelogs/EditAll:
     post:
       operationId: updateProcedures
@@ -80689,6 +81060,7 @@ paths:
       x-billing-write: true
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -80762,6 +81134,9 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - getChartModule
+      - getTreatPlanModule
   /procedurelogs/GroupNote:
     post:
       operationId: createProcedureGroupNote
@@ -80786,6 +81161,7 @@ paths:
       - $ref: '#/components/parameters/IdempotencyKey'
       - $ref: '#/components/parameters/Signer'
       - $ref: '#/components/parameters/Signer2'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -80813,6 +81189,8 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - getChartModule
   /procedurelogs/GroupNotes:
     get:
       operationId: listProcedureGroupNotes
@@ -81110,6 +81488,7 @@ paths:
         needs `SecurityAdmin` too. Entered in the security log.'
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -81147,6 +81526,8 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - getChartModule
   /procedurelogs/MaintenanceCheck:
     post:
       operationId: runProceduresMaintenanceCheck
@@ -81353,6 +81734,8 @@ paths:
       x-screens:
       - getAppointmentEdit
       - getNewAppointmentEdit
+      - getChartModule
+      - getTreatPlanModule
   /procedurelogs/SignNotes:
     post:
       operationId: signProcedureNotes
@@ -81377,6 +81760,7 @@ paths:
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
       - $ref: '#/components/parameters/Signer'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -81455,6 +81839,8 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - getChartModule
   /procedurelogs/UpdateFees:
     post:
       operationId: updateTreatPlanFees
@@ -81470,6 +81856,7 @@ paths:
       x-billing-write: true
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -81510,6 +81897,8 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - getTreatPlanModule
   /procedurelogs/{ProcNum}:
     get:
       operationId: getProcedure
@@ -81554,6 +81943,7 @@ paths:
       - TreatPlanEdit
       parameters:
       - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -81594,6 +81984,9 @@ paths:
         when the procedure's patient does not exist any more, as an old database may have it; nothing is written.
       x-billing-write: true
       x-billing-write-when: when the procedure is completed, or the change completes it or reopens it
+      x-screens:
+      - getChartModule
+      - getTreatPlanModule
     delete:
       operationId: deleteProcedure
       summary: Delete a procedure.
@@ -81638,6 +82031,8 @@ paths:
       x-screens:
       - getAppointmentEdit
       - getNewAppointmentEdit
+      - getChartModule
+      - getTreatPlanModule
     parameters:
     - name: ProcNum
       in: path
@@ -81740,6 +82135,7 @@ paths:
           format: int64
           minimum: 1
       - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -81779,6 +82175,8 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - getChartModule
   /procedurelogs/{ProcNum}/Attachments:
     get:
       operationId: getProcedureAttachments
@@ -81990,8 +82388,11 @@ paths:
           format: int64
           minimum: 1
       - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/Screen'
       x-no-body: true
       responses:
+        '200':
+          $ref: '#/components/responses/ScreenAlone'
         '204':
           description: Done.
         '400':
@@ -82008,6 +82409,9 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - getChartModule
+      - getTreatPlanModule
   /procedurelogs/{ProcNum}/Complete:
     post:
       operationId: completeProcedure
@@ -82068,6 +82472,8 @@ paths:
       x-screens:
       - getAppointmentEdit
       - getNewAppointmentEdit
+      - getChartModule
+      - getTreatPlanModule
   /procedurelogs/{ProcNum}/DetachLab:
     post:
       operationId: detachProcedureLab
@@ -82090,6 +82496,7 @@ paths:
           format: int64
           minimum: 1
       - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/Screen'
       x-no-body: true
       responses:
         '200':
@@ -82112,6 +82519,8 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - getChartModule
   /procedurelogs/{ProcNum}/EditData:
     get:
       operationId: getProcedureEditData
@@ -82184,6 +82593,7 @@ paths:
       - $ref: '#/components/parameters/IdempotencyKey'
       - $ref: '#/components/parameters/Signer'
       - $ref: '#/components/parameters/Signer2'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -82211,6 +82621,8 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - getChartModule
     delete:
       operationId: deleteProcedureGroupNote
       summary: Delete a group note, or invalidate a locked one.
@@ -82238,7 +82650,10 @@ paths:
           type: boolean
           default: false
       - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/Screen'
       responses:
+        '200':
+          $ref: '#/components/responses/ScreenAlone'
         '204':
           description: Done.
         '400':
@@ -82251,8 +82666,12 @@ paths:
           $ref: '#/components/responses/NotFound'
         '412':
           $ref: '#/components/responses/PreconditionFailed'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - getChartModule
   /procedurelogs/{ProcNum}/Invalidate:
     post:
       operationId: invalidateProcedure
@@ -82276,8 +82695,11 @@ paths:
           minimum: 1
       - $ref: '#/components/parameters/IdempotencyKey'
       - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/Screen'
       x-no-body: true
       responses:
+        '200':
+          $ref: '#/components/responses/ScreenAlone'
         '204':
           description: Done.
         '400':
@@ -82290,12 +82712,14 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
-        '422':
-          $ref: '#/components/responses/UnprocessableEntity'
         '412':
           $ref: '#/components/responses/PreconditionFailed'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - getChartModule
   /procedurelogs/{ProcNum}/Note:
     post:
       operationId: saveProcedureNote
@@ -82328,6 +82752,7 @@ paths:
           minimum: 1
       - $ref: '#/components/parameters/IdempotencyKey'
       - $ref: '#/components/parameters/Signer'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -82393,6 +82818,8 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - getChartModule
   /procedurelogs/{ProcNum}/Save:
     post:
       operationId: saveProcedure
@@ -82545,6 +82972,8 @@ paths:
       x-screens:
       - getAppointmentEdit
       - getNewAppointmentEdit
+      - getChartModule
+      - getTreatPlanModule
   /procedurelogs/{ProcNum}/SignatureKey:
     get:
       operationId: getProcedureNoteSignatureKey
@@ -82835,6 +83264,7 @@ paths:
         own for it beyond the chart.'
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -82862,6 +83292,8 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - getChartModule
   /procmultivisits/Ungroup:
     post:
       operationId: ungroupProcMultiVisits
@@ -82875,6 +83307,7 @@ paths:
         in-process state and its procedures' claims are brought up to date.
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -82902,6 +83335,8 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - getChartModule
   /procmultivisits/{ProcMultiVisitNum}:
     get:
       operationId: getProcMultiVisit
@@ -83155,6 +83590,7 @@ paths:
       - TreatPlanEdit
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -83186,6 +83622,8 @@ paths:
         default:
           $ref: '#/components/responses/Problem'
       description: Adds a row to a saved plan that is not signed; `treatplans/{TreatPlanNum}/Save` makes them all at once.
+      x-screens:
+      - getTreatPlanModule
   /proctps/{ProcTPNum}:
     get:
       operationId: getProcTP
@@ -83223,6 +83661,7 @@ paths:
       - TreatPlanEdit
       parameters:
       - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -83256,6 +83695,8 @@ paths:
       description: Changes only the fields sent, within the date limit of `TreatPlanEdit` at the plan's `DateTP`, and only
         while neither the patient nor the practice has signed the plan (409 `plan_signed`). A new `FeeAmt` needs `ProcTPEditFee`
         too. No other amount follows one that changes. `FeeAllowed` -1 is none. Entered in the security log.
+      x-screens:
+      - getTreatPlanModule
     delete:
       operationId: deleteProcTP
       summary: Delete a saved treatment plan row.
@@ -83266,7 +83707,10 @@ paths:
       - TreatPlanEdit
       parameters:
       - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/Screen'
       responses:
+        '200':
+          $ref: '#/components/responses/ScreenAlone'
         '204':
           description: Deleted.
         '401':
@@ -83279,10 +83723,14 @@ paths:
           $ref: '#/components/responses/Conflict'
         '412':
           $ref: '#/components/responses/PreconditionFailed'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
       description: Within the date limit of `TreatPlanEdit` at the plan's `DateTP`, and only while the plan is not signed
         (409 `plan_signed`). Entered in the security log.
+      x-screens:
+      - getTreatPlanModule
     parameters:
     - name: ProcTPNum
       in: path
@@ -91733,6 +92181,7 @@ paths:
       - RxCreate
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -91770,6 +92219,8 @@ paths:
         the prescription was not saved and can be sent again. 422 `provider_term` when the provider''s term date is past.
         Its pharmacy is linked to the clinic when it was not. When the medication can''t be written, neither is the prescription,
         and the same request can be sent again. Enters the security log.'
+      x-screens:
+      - getChartModule
   /rxpats/ErxGuids:
     post:
       operationId: setErxGuids
@@ -91955,6 +92406,7 @@ paths:
         in the patient''s instructions (`Sig`); the other texts are shortened.'
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -92000,6 +92452,8 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - getChartModule
   /rxpats/PdmpAccess:
     post:
       operationId: recordPdmpAccess
@@ -92067,6 +92521,7 @@ paths:
         one prescription the line of its changed status comes first and then `Printed as`; for several, the other way round.'
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -92119,6 +92574,8 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - getChartModule
   /rxpats/{RxNum}:
     get:
       operationId: getRxPat
@@ -92157,6 +92614,7 @@ paths:
       - RxCreate
       parameters:
       - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -92193,6 +92651,8 @@ paths:
         log; a changed `SendStatus` has a line of its own. While the prescription is the user's own of today and was not sent
         (its `ErxGuid` is `Unsent` with a number), a changed drug, directions, date or provider is carried into the medication
         entry made with it.
+      x-screens:
+      - getChartModule
     delete:
       operationId: deleteRxPat
       summary: Delete a prescription.
@@ -92203,7 +92663,10 @@ paths:
       - RxEdit
       parameters:
       - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/Screen'
       responses:
+        '200':
+          $ref: '#/components/responses/ScreenAlone'
         '204':
           description: Deleted.
         '401':
@@ -92216,10 +92679,14 @@ paths:
           $ref: '#/components/responses/Conflict'
         '412':
           $ref: '#/components/responses/PreconditionFailed'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
       description: Enters the security log. The patient's medication entry stays. A procedure the prescription was written
         for does not hold it back. 409 `access_record` for the record of a monitoring report.
+      x-screens:
+      - getChartModule
     parameters:
     - name: RxNum
       in: path
@@ -96267,6 +96734,7 @@ paths:
       - SheetEdit
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -96301,6 +96769,8 @@ paths:
         stays in `v1` because `v1` changes only by addition.'
       deprecated: true
       x-not-served: true
+      x-screens:
+      - getChartModule
   /sheets/ClearKiosk:
     post:
       operationId: clearKioskSheets
@@ -96540,6 +97010,7 @@ paths:
           type: string
         description: The `ETag` the record was read with; required unless the request makes a new one. Refused with 412 if
           it has changed since.
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -96566,12 +97037,14 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
-        '422':
-          $ref: '#/components/responses/UnprocessableEntity'
         '412':
           $ref: '#/components/responses/PreconditionFailed'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - getChartModule
   /sheets/SaveNew:
     post:
       operationId: createSheets
@@ -96684,6 +97157,7 @@ paths:
       - SheetEdit
       parameters:
       - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -96718,6 +97192,8 @@ paths:
         its signatures. It stays in `v1` because `v1` changes only by addition.'
       deprecated: true
       x-not-served: true
+      x-screens:
+      - getChartModule
     delete:
       operationId: deleteSheet
       summary: Delete a sheet.
@@ -96727,7 +97203,10 @@ paths:
       x-permission: []
       parameters:
       - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/Screen'
       responses:
+        '200':
+          $ref: '#/components/responses/ScreenAlone'
         '204':
           description: Deleted.
         '401':
@@ -96740,6 +97219,8 @@ paths:
           $ref: '#/components/responses/Conflict'
         '412':
           $ref: '#/components/responses/PreconditionFailed'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
       description: 'Marks the sheet deleted (`IsDeleted`), signed or not; the row and its fields are kept, and `saveSheet`
@@ -96751,6 +97232,8 @@ paths:
         the security log too. When it cannot be deleted, because another sheet shows it or its file is in use, the letter
         is deleted all the same and the PDF stays: a client reads the document afterwards, and tells the user. Entered in
         the security log of the patient it is stored under.'
+      x-screens:
+      - getChartModule
     parameters:
     - name: SheetNum
       in: path
@@ -103964,6 +104447,7 @@ paths:
       x-permission: []
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -104005,6 +104489,8 @@ paths:
         the user added before saving. `CopyToTaskListNums` files a copy in each list, with the notes and attachments; a copy
         in the user's own inbox is named in `OwnInboxTaskNum`, to be opened, and marks and pops up nothing. Emits `task.created`
         for each, and `task.popup`, which a client uses to pop up the task for its readers.
+      x-screens:
+      - getChartModule
   /tasks/MaintenanceCheck:
     post:
       operationId: runTasksMaintenanceCheck
@@ -104336,6 +104822,7 @@ paths:
       x-permission: []
       parameters:
       - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/Screen'
       - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
         required: true
@@ -104379,6 +104866,8 @@ paths:
         a reminder; and whatever is sent with `Notify`. The task as it was is kept in the task history, and the security log
         has a line for a changed status, description, author, patient or appointment, and list. `FromNum` only takes `null`.
         A changed author is the user the client signed in for it. Emits `task.updated`.'
+      x-screens:
+      - getChartModule
     delete:
       operationId: deleteTask
       summary: Delete a task.
@@ -104389,6 +104878,7 @@ paths:
       - TaskDelete
       parameters:
       - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/Screen'
       - name: NotesChanged
         in: query
         description: Its notes were changed with `KeepDone` while the window was open; the history's last entry says so.
@@ -104396,6 +104886,8 @@ paths:
           type: boolean
           default: false
       responses:
+        '200':
+          $ref: '#/components/responses/ScreenAlone'
         '204':
           description: Deleted.
           headers:
@@ -104411,10 +104903,14 @@ paths:
           $ref: '#/components/responses/Conflict'
         '412':
           $ref: '#/components/responses/PreconditionFailed'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
       description: Deletes the task with its notes, ancestors, attachments and unread marks; its history stays, with a last
         entry of who deleted it. A linked document stays. A read-only task is not deleted (403). Entered in the security log.
+      x-screens:
+      - getChartModule
     parameters:
     - name: TaskNum
       in: path
@@ -105766,6 +106262,7 @@ paths:
       - ChartModule
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -105799,6 +106296,8 @@ paths:
       description: '`ToothNum` is one tooth (1 to 32, or A to T). Setting a type already set for the tooth replaces it. Movements
         need `Movement` (millimetres or degrees). A drawing or a text belongs to no tooth: there may be any number. Tooth
         marks enter no security log.'
+      x-screens:
+      - getChartModule
   /toothinitials/ClearMovements:
     post:
       operationId: clearToothMovements
@@ -105810,6 +106309,7 @@ paths:
       - ChartModule
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -105835,6 +106335,8 @@ paths:
               - required:
                 - ClearAll
       responses:
+        '200':
+          $ref: '#/components/responses/ScreenAlone'
         '204':
           description: Done.
         '400':
@@ -105851,6 +106353,8 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - getChartModule
   /toothinitials/SetMarks:
     post:
       operationId: setToothMarks
@@ -105866,6 +106370,7 @@ paths:
         texts have their own operations. Everything is checked before the first write.
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -105934,6 +106439,8 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - getChartModule
   /toothinitials/{ToothInitialNum}:
     get:
       operationId: getToothInitial
@@ -105971,6 +106478,7 @@ paths:
       - ChartModule
       parameters:
       - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -106001,6 +106509,8 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - getChartModule
     delete:
       operationId: deleteToothInitial
       summary: Delete a tooth chart mark.
@@ -106011,7 +106521,10 @@ paths:
       - ChartModule
       parameters:
       - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/Screen'
       responses:
+        '200':
+          $ref: '#/components/responses/ScreenAlone'
         '204':
           description: Deleted.
         '401':
@@ -106024,8 +106537,12 @@ paths:
           $ref: '#/components/responses/Conflict'
         '412':
           $ref: '#/components/responses/PreconditionFailed'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - getChartModule
     parameters:
     - name: ToothInitialNum
       in: path
@@ -106733,6 +107250,7 @@ paths:
       - TreatPlanEdit
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -106766,6 +107284,8 @@ paths:
       description: Puts a planned procedure on an active or inactive plan, with its priority (a treatment-priority definition).
         A procedure on only inactive plans becomes inactive-planned (`TPi`). The program saves a plan's procedures together
         (`saveTreatPlanEdit`).
+      x-screens:
+      - getTreatPlanModule
   /treatplanattaches/{TreatPlanAttachNum}:
     get:
       operationId: getTreatPlanAttach
@@ -106803,6 +107323,7 @@ paths:
       - TreatPlanEdit
       parameters:
       - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -106834,6 +107355,8 @@ paths:
         default:
           $ref: '#/components/responses/Problem'
       description: Changes the priority only (several at once with `setTreatPlanPriorities`).
+      x-screens:
+      - getTreatPlanModule
     delete:
       operationId: deleteTreatPlanAttach
       summary: Delete a treatment plan procedure.
@@ -106844,7 +107367,10 @@ paths:
       - TreatPlanEdit
       parameters:
       - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/Screen'
       responses:
+        '200':
+          $ref: '#/components/responses/ScreenAlone'
         '204':
           description: Deleted.
         '401':
@@ -106857,8 +107383,12 @@ paths:
           $ref: '#/components/responses/Conflict'
         '412':
           $ref: '#/components/responses/PreconditionFailed'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - getTreatPlanModule
     parameters:
     - name: TreatPlanAttachNum
       in: path
@@ -106867,6 +107397,174 @@ paths:
         type: integer
         format: int64
         minimum: 1
+  /treatplanmodules/{PatNum}:
+    get:
+      operationId: getTreatPlanModule
+      summary: Get everything the treatment plan screen shows for a patient.
+      tags:
+      - Procedures
+      x-since: '1.0'
+      x-permission:
+      - TPModule
+      description: 'What the program''s Treatment Plan module shows for a patient, in one answer: all plans, the rows of the
+        current ones with their amounts, those of the saved ones, what is left of the coverage or the discount plan, and the
+        pre-authorizations. Facts, not words: a name that stands in a list of `getReferenceData` (providers, clinics, codes,
+        definitions, carriers) is its number here.
+
+
+        **Without `Parts`** the answer has `Summary`, `PreAuths` and `SavedRows`.
+
+
+        **The amounts** are worked out while reading, by the rule of `recomputeClaimEstimates` and in the order of the rows,
+        since each procedure counts what the ones before it use up. A procedure on a scheduled appointment counts as of that
+        day (today, for one that is past), every other as of `AsOf`. Each row has the insurance''s amount with the maximum
+        and deductible and without, and the patient''s part for both, so a click on a plan or on a box of the screen asks
+        nothing. Subtotals and totals are sums of the rows.
+
+
+        **Reading stores nothing.** `IsInStep` false says that the plans, or the stored estimates of the active one, are not
+        what this answer shows: a client then calls `synchronizeTreatPlans` with `StoreEstimates`, once. At another patient
+        it calls that first, with this screen as `Openpms-Screen`; then all is worked out only once.
+
+
+        **Which rows are there:** those of every active and inactive plan; with more than five of these plans, or more than
+        200 rows on them, those of the first plan alone. Of the saved plans, those of the newest ten. A plan whose rows are
+        not there has `IsRowsLeftOut`; `TreatPlanNum` asks for them.
+
+
+        **Rights:** no part needs another permission than the screen''s. `Birthdate` and `SSN` are masked as in `getFamilyModule`.
+
+
+        **Reading is an opening** of the patient''s record: it is entered in the security log as a view of the treatment plan
+        module, before anything is answered, and when that can''t be done the answer is 503 and has nothing of the patient.
+        `Openpms-Background` says when there is no second entry; an answer beside a save (`Openpms-Screen`) of somebody in
+        the same family makes none.
+
+
+        404 for a number that is no patient. An archived patient is refused to a caller without `ArchivedPatientSelect` (403
+        `patient_archived`), and the opening is entered all the same. A deleted or merged patient is answered, as is one of
+        another clinic.'
+      parameters:
+      - name: PatNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - name: AsOf
+        in: query
+        description: The day as of which everything is shown. It counts only while the preference `InsChecksFrequency` is
+          on, as the program has its box for the day only then. Today when left out.
+        schema:
+          type: string
+          format: date
+      - name: SortByTooth
+        in: query
+        description: Within a priority, the rows by tooth. It is part of the amounts, as the order is. Left out, the preference
+          `TreatPlanSortByTooth`.
+        schema:
+          type: boolean
+      - name: TreatPlanNum
+        in: query
+        description: The rows of this plan alone, whatever its status; the others are listed with `IsRowsLeftOut`. 404 when
+          it is no plan of the patient.
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - name: Parts
+        in: query
+        description: What the answer has beside the plans and the rows of the active and inactive ones. Left out, it is as
+          said above.
+        schema:
+          type: array
+          maxItems: 5
+          items:
+            $ref: '#/components/schemas/TreatPlanModulePart'
+        style: form
+        explode: false
+      responses:
+        '200':
+          description: The treatment plan screen's data.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TreatPlanModule'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        default:
+          $ref: '#/components/responses/Problem'
+      x-changed-by:
+        Events:
+        - Types:
+          - patient.*
+          - treatplan.*
+          - treatplanattach.*
+          - proctp.*
+          - procedure.*
+          - claimproc.*
+          - claim.*
+          - patplan.*
+          - inssub.*
+          - discountplansub.*
+          - adjustment.*
+          - appointment.*
+          - orthocase.*
+          - orthoproclink.*
+          - document.*
+          - toothinitial.*
+          - orthohardware.*
+          By: PatNum
+        - Types:
+          - insplan.*
+          - benefit.*
+          - carrier.*
+          - substitutionlink.*
+          - insplanpreference.*
+          - insbluebookrule.*
+          - covcat.*
+          - covspan.*
+          - discountplan.*
+          - fee.*
+          - feesched.*
+          - procedurecode.*
+          - codegroup.*
+          - definition.*
+          - provider.*
+          - clinic.*
+          - referencedata.forksettings.changed
+          By: All
+        - Types:
+          - system.screens_changed
+          By: PatNum
+        Also:
+        - Date
+        - Rights
+        - Preferences
+        Preferences:
+        - InsChecksFrequency
+        - TreatPlanSortByTooth
+        - PracticeDefaultProv
+        - AllowedFeeSchedsAutomate
+        - InsPpoAlwaysUseUcrFee
+        - InsPPOsecWriteoffs
+        - InsPlanUseUcrFeeForExclusions
+        - InsPlanExclusionsMarkDoNotBillIns
+        - InsPlansZeroWriteOffsOnAnnualMax
+        - InsPlansZeroWriteOffsOnFreqOrAging
+        - FixedBenefitBlankLikeZero
+        - InsOutOfNetworkBlankLikeZero
+        - SalesTaxPercentage
+        - LanguageAndRegion
+        - PatientDOBMasked
+        - PatientSSNMasked
   /treatplans:
     get:
       operationId: listTreatPlans
@@ -106957,6 +107655,7 @@ paths:
       - ChartModule
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -106992,6 +107691,9 @@ paths:
         plan note and `TPType` to discount when the patient has a discount plan, insurance otherwise. The other fields are
         a saved plan's and are refused here; `Save` makes a saved plan. The rules are those of `saveTreatPlanEdit`. Entered
         in the security log.
+      x-screens:
+      - getChartModule
+      - getTreatPlanModule
   /treatplans/MaintenanceCheck:
     post:
       operationId: runTreatPlansMaintenanceCheck
@@ -107090,6 +107792,7 @@ paths:
         first write. The procedures follow the active plan.
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -107154,6 +107857,9 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - getChartModule
+      - getTreatPlanModule
   /treatplans/ReplaceNotes:
     post:
       operationId: replaceTreatPlanNotes
@@ -107228,9 +107934,17 @@ paths:
         or a planned appointment; the plan of unassigned procedures made and removed as needed; completed and deleted procedures
         taken off the plans; each procedure''s priority from the active plan, and its discount plan amount in the plan''s
         order. When all is in step it only reads (`Changed` false). It sends no refresh signal, and is not entered in the
-        security log. The other operations here that change a plan or its procedures end with the same.'
+        security log. The other operations here that change a plan or its procedures end with the same.
+
+
+        With `StoreEstimates` the estimates of the active plan are then worked out as of today, in the plan''s order as `getTreatPlanModule`
+        shows it, and those that differ are stored, as the program does when it shows that plan. `Changed` counts them, and
+        the events are those of `recomputeClaimEstimates`. With that screen as `Openpms-Screen` they are worked out once,
+        for the store and for the answer. Where they can''t be stored the plans are in step all the same, and `EstimatesProblem`
+        says why.'
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -107244,6 +107958,15 @@ paths:
                   type: integer
                   format: int64
                   minimum: 1
+                StoreEstimates:
+                  type: boolean
+                  default: false
+                  description: Also store the active plan's estimates.
+                SortByTooth:
+                  type:
+                  - boolean
+                  - 'null'
+                  description: 'With `StoreEstimates`: the order, as in `getTreatPlanModule`. Left out, the preference `TreatPlanSortByTooth`.'
       responses:
         '200':
           description: The result.
@@ -107265,6 +107988,9 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - getChartModule
+      - getTreatPlanModule
   /treatplans/{TreatPlanNum}:
     get:
       operationId: getTreatPlan
@@ -107306,6 +108032,7 @@ paths:
       - TreatPlanSign
       parameters:
       - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -107346,6 +108073,9 @@ paths:
         that the patient or the practice signed does not change (409 `plan_signed`); `ClearSignatures` empties both signatures,
         typed names and dates first, in the same save. The plan as read is compared (`If-Match`), so a signature stored meanwhile
         refuses the save. Entered in the security log.'
+      x-screens:
+      - getChartModule
+      - getTreatPlanModule
     delete:
       operationId: deleteTreatPlan
       summary: Delete a treatment plan.
@@ -107358,7 +108088,10 @@ paths:
       - TreatPlanEdit
       parameters:
       - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/Screen'
       responses:
+        '200':
+          $ref: '#/components/responses/ScreenAlone'
         '204':
           description: Deleted.
         '401':
@@ -107371,6 +108104,8 @@ paths:
           $ref: '#/components/responses/Conflict'
         '412':
           $ref: '#/components/responses/PreconditionFailed'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
       description: 'A saved plan goes with its rows, needs `TreatPlanEdit` within its date limit at the plan''s `DateTP`,
@@ -107378,6 +108113,9 @@ paths:
         inactive plan goes with its links to procedures, which stay planned; one left on no plan goes to the plan of unassigned
         procedures. Refused for the active plan (409 `active_plan`) and the plan of unassigned procedures (409 `unassigned_plan`).
         Entered in the security log.'
+      x-screens:
+      - getChartModule
+      - getTreatPlanModule
     parameters:
     - name: TreatPlanNum
       in: path
@@ -107415,6 +108153,7 @@ paths:
           minimum: 1
       - $ref: '#/components/parameters/IdempotencyKey'
       - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -107462,12 +108201,15 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
-        '422':
-          $ref: '#/components/responses/UnprocessableEntity'
         '412':
           $ref: '#/components/responses/PreconditionFailed'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - getChartModule
+      - getTreatPlanModule
   /treatplans/{TreatPlanNum}/Save:
     post:
       operationId: saveTreatPlan
@@ -107495,6 +108237,7 @@ paths:
           format: int64
           minimum: 1
       - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -107560,6 +108303,9 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - getChartModule
+      - getTreatPlanModule
   /treatplans/{TreatPlanNum}/Sign:
     post:
       operationId: signTreatPlan
@@ -107612,6 +108358,7 @@ paths:
           type: string
         description: The `ETag` the record was read with; required unless the request makes a new one. Refused with 412 if
           it has changed since.
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -107635,12 +108382,15 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
-        '422':
-          $ref: '#/components/responses/UnprocessableEntity'
         '412':
           $ref: '#/components/responses/PreconditionFailed'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - getChartModule
+      - getTreatPlanModule
   /ucums:
     get:
       operationId: listUcums
@@ -144526,6 +145276,355 @@ components:
           type: string
           pattern: ^[0-9a-f]{64}$
       x-core: true
+    ChartModule:
+      type: object
+      x-table: patient
+      description: What the chart shows for one patient. A part that was not asked for is left out; one that was asked for
+        and has nothing is empty or `null`.
+      required:
+      - PatNum
+      - Family
+      - MemberFacts
+      - OtherPatients
+      - ETags
+      - Covers
+      properties:
+        PatNum:
+          type: integer
+          format: int64
+        Family:
+          allOf:
+          - $ref: '#/components/schemas/PatientFamily'
+          description: The patient and their family, deleted members too, as in `getFamilyModule` with `Parts`.
+        MemberFacts:
+          type: array
+          description: One for each member of `Family`, in the same order.
+          items:
+            $ref: '#/components/schemas/PatientMemberFacts'
+        OtherPatients:
+          type: array
+          description: 'The names of the patients outside the family that the answer names by number: whose commlog, sheet
+            or form a row is, a subscriber, or the head of the super family. One who is gone is left out.'
+          items:
+            $ref: '#/components/schemas/PatientNames'
+        ProgressNotes:
+          type: array
+          description: 'By day, the oldest first, and what has no date before all others. Within a day: the appointments;
+            the procedures by status, priority (the definitions'' order), tooth and code; the commlogs and tasks together
+            by time; e-mails; lab cases; prescriptions; the sheets, eForms and questionnaires together; chart letters, each
+            by time. The number decides last. A lab fee of a procedure (`ProcNumLab`) comes after it, and a group note after
+            the last procedure that is attached to it.'
+          items:
+            $ref: '#/components/schemas/ChartModuleRow'
+        NotesNext:
+          type:
+          - string
+          - 'null'
+          format: date
+          description: 'With `ProgressNotes`: the day from which on all rows and notes are there, for `NotesBefore`; `null`
+            when nothing older is left.'
+        ProcNotes:
+          type: array
+          description: 'With `NotesBefore`: the notes of procedures that were left out before.'
+          items:
+            type: object
+            required:
+            - ProcNum
+            - Notes
+            properties:
+              ProcNum:
+                type: integer
+                format: int64
+              Notes:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ChartModuleProcNote'
+        ToothInitials:
+          type: array
+          description: By number.
+          items:
+            $ref: '#/components/schemas/ToothInitial'
+        PlannedAppts:
+          type: array
+          description: The planned appointments in their order.
+          items:
+            $ref: '#/components/schemas/ChartModulePlanned'
+        Appointments:
+          type: array
+          description: All of the patient, by time.
+          items:
+            $ref: '#/components/schemas/Appointment'
+        OrthoHardwares:
+          type: array
+          description: Of every exam, by date, kind and teeth.
+          items:
+            $ref: '#/components/schemas/OrthoHardware'
+        OrthoChartRows:
+          type: array
+          description: The rows of the ortho chart by time, each with its cells and its signature.
+          items:
+            allOf:
+            - $ref: '#/components/schemas/OrthoChartRow'
+            - type: object
+              required:
+              - Cells
+              properties:
+                Cells:
+                  type: array
+                  items:
+                    $ref: '#/components/schemas/OrthoChart'
+        PatientNote:
+          $ref: '#/components/schemas/PatientNote'
+        Insurance:
+          type: array
+          maxItems: 1
+          description: As in `getFamilyModule`.
+          items:
+            $ref: '#/components/schemas/FamilyModuleInsurance'
+        HasInvalidPatPlans:
+          type: boolean
+          description: As in `getFamilyModule`.
+        InvalidPatPlans:
+          type: array
+          description: As in `getFamilyModule`.
+          items:
+            $ref: '#/components/schemas/PatPlanInvalid'
+        Benefits:
+          type: array
+          description: As in `getFamilyModule`.
+          items:
+            $ref: '#/components/schemas/Benefit'
+        PatFields:
+          type: array
+          description: By number.
+          items:
+            $ref: '#/components/schemas/PatField'
+        PatRestrictions:
+          type: array
+          description: By number.
+          items:
+            $ref: '#/components/schemas/PatRestriction'
+        RefAttaches:
+          type: array
+          description: By `ItemOrder`, without those whose referral is gone.
+          items:
+            $ref: '#/components/schemas/RefAttach'
+        PayorType:
+          oneOf:
+          - $ref: '#/components/schemas/PayorType'
+          - type: 'null'
+          description: The one that started last; of several on one day, the one made last.
+        DischargeDate:
+          type:
+          - string
+          - 'null'
+          format: date
+        PopUps:
+          type: array
+          description: As in `getFamilyModule`.
+          items:
+            $ref: '#/components/schemas/Popup'
+        Specialty:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: The clinic specialty, a definition; with several, the first by name.
+        TobaccoUses:
+          type: array
+          maxItems: 3
+          description: The last three assessments of tobacco use, the newest first.
+          items:
+            type: object
+            required:
+            - EhrMeasureEventNum
+            - DateTEvent
+            - Description
+            - MoreInfo
+            properties:
+              EhrMeasureEventNum:
+                type: integer
+                format: int64
+              DateTEvent:
+                type:
+                - string
+                - 'null'
+                format: date-time
+              Description:
+                type: string
+                description: Of the code that was found; blank when the practice doesn't have it.
+              MoreInfo:
+                type: string
+        BrokenAppts:
+          type: integer
+          minimum: 0
+          description: 'How many appointments the patient broke: the procedures D9986 that are not deleted, whatever `Audit`
+            says, so a locked one that was made invalid does not count; where the practice has no such code, the adjustments
+            of the type in `BrokenAppointmentAdjustmentType`.'
+        Allergies:
+          type: array
+          description: The active ones, by number.
+          items:
+            type: object
+            required:
+            - AllergyNum
+            - AllergyDefNum
+            - Description
+            - Reaction
+            properties:
+              AllergyNum:
+                type: integer
+                format: int64
+              AllergyDefNum:
+                type:
+                - integer
+                - 'null'
+                format: int64
+              Description:
+                type:
+                - string
+                - 'null'
+                description: The allergy's name; `null` when its definition is gone.
+              Reaction:
+                type: string
+        Problems:
+          type: array
+          description: The active ones, by number.
+          items:
+            type: object
+            required:
+            - DiseaseNum
+            - DiseaseDefNum
+            - PatNote
+            properties:
+              DiseaseNum:
+                type: integer
+                format: int64
+              DiseaseDefNum:
+                type:
+                - integer
+                - 'null'
+                format: int64
+              PatNote:
+                type: string
+        Medications:
+          type: array
+          description: Those without an end, and those that end today or later, by number.
+          items:
+            type: object
+            required:
+            - MedicationPatNum
+            - MedicationNum
+            - PatNote
+            - MedDescript
+            - DateStop
+            properties:
+              MedicationPatNum:
+                type: integer
+                format: int64
+              MedicationNum:
+                type:
+                - integer
+                - 'null'
+                format: int64
+                description: '`null` for an order from electronic prescribing, which has `MedDescript` instead.'
+              PatNote:
+                type: string
+              MedDescript:
+                type: string
+              DateStop:
+                type:
+                - string
+                - 'null'
+                format: date
+        TreatPlans:
+          type: array
+          description: The active and the inactive plans, the active one first, then by number; the rows of each by `ProcNum`.
+          items:
+            allOf:
+            - $ref: '#/components/schemas/TreatPlanBrief'
+            - type: object
+              required:
+              - Rows
+              properties:
+                Rows:
+                  type: array
+                  items:
+                    $ref: '#/components/schemas/TreatPlanRowBrief'
+        Images:
+          type: array
+          description: The documents and mounts of the patient, by date, without their pictures. A picture that is part of
+            a mount has its place in it.
+          items:
+            type: object
+            required:
+            - DocCategory
+            - Description
+            - DateCreated
+            properties:
+              DocNum:
+                type: integer
+                format: int64
+                description: Of a document; left out for a mount.
+              MountNum:
+                type: integer
+                format: int64
+                description: Of a mount, or of the mount that the document is part of.
+              MountItemNum:
+                type: integer
+                format: int64
+                description: Where the document is in that mount.
+              DocCategory:
+                type:
+                - integer
+                - 'null'
+                format: int64
+              Description:
+                type: string
+              DateCreated:
+                type:
+                - string
+                - 'null'
+                format: date-time
+              ImgType:
+                $ref: '#/components/schemas/ImageType'
+              FileName:
+                type: string
+              IsFlipped:
+                type: boolean
+              DegreesRotated:
+                type: number
+        ProcButtonQuicks:
+          type: array
+          description: By line and place.
+          items:
+            $ref: '#/components/schemas/ProcButtonQuick'
+        ETags:
+          type: array
+          description: 'The `ETag` that the row''s own GET answers with, for what the screen changes without a window that
+            reads it again: the patient, their notes (with `PatientNote`), and the custom fields in `PatFields`. So a client
+            can send `If-Match` without reading them.'
+          items:
+            type: object
+            required:
+            - Resource
+            - Key
+            - ETag
+            properties:
+              Resource:
+                type: string
+                enum:
+                - patients
+                - patientnotes
+                - patfields
+              Key:
+                type: integer
+                format: int64
+              ETag:
+                type: string
+        Covers:
+          $ref: '#/components/schemas/Covers'
+      x-core: true
     ChartModuleHealthHistory:
       type: object
       required:
@@ -144595,6 +145694,57 @@ components:
           format: date-time
           description: When the health history was last reviewed or updated.
       x-core: true
+    ChartModulePart:
+      type: string
+      description: 'A part of `getChartModule`:
+
+
+        - `ProgressNotes`: `ProgressNotes` and `NotesNext`.
+
+        - `ToothChart`: `ToothInitials`. The procedures drawn are those of `ProgressNotes`.
+
+        - `PlannedAppts`: `PlannedAppts`.
+
+        - `Appointments`: `Appointments`.
+
+        - `Ortho`: `OrthoHardwares`. `OrthoChart`: `OrthoChartRows`.
+
+        - `PatientNote`, `Insurance` (the patient''s own), `Benefits`, `PatFields`, `PatRestrictions`, `Referrals` (`RefAttaches`),
+        `PayorType`, `Discharge` (`DischargeDate`), `PopUps`: as in `getFamilyModule`.
+
+        - `Specialty`, `Tobacco` (`TobaccoUses`), `BrokenAppts`, `Allergies`, `Problems`, `Medications`: the patient''s.
+
+        - `TreatPlans`: `TreatPlans`.
+
+        - `Images`: `Images`.
+
+        - `Buttons`: `ProcButtonQuicks`, the same for every patient, so once is enough.'
+      enum:
+      - ProgressNotes
+      - ToothChart
+      - PlannedAppts
+      - Appointments
+      - Ortho
+      - OrthoChart
+      - PatientNote
+      - Insurance
+      - Benefits
+      - PatFields
+      - PatRestrictions
+      - Referrals
+      - PayorType
+      - Discharge
+      - PopUps
+      - Specialty
+      - Tobacco
+      - BrokenAppts
+      - Allergies
+      - Problems
+      - Medications
+      - TreatPlans
+      - Images
+      - Buttons
+      x-core: true
     ChartModulePatientInfo:
       type: object
       required:
@@ -144612,6 +145762,110 @@ components:
                 type: string
               Content:
                 type: string
+      x-core: true
+    ChartModulePlanned:
+      type: object
+      required:
+      - AptNum
+      - ItemOrder
+      - Pattern
+      - Note
+      - ProcDescript
+      - Procs
+      properties:
+        AptNum:
+          type: integer
+          format: int64
+        ItemOrder:
+          type: integer
+          description: Its place, counted without a gap; what is stored stays.
+        Pattern:
+          type: string
+        Note:
+          type: string
+        ProcDescript:
+          type: string
+        Procs:
+          type: array
+          items:
+            type: object
+            required:
+            - ProcNum
+            - ProcStatus
+            properties:
+              ProcNum:
+                type: integer
+                format: int64
+              ProcStatus:
+                $ref: '#/components/schemas/ProcStat'
+        Scheduled:
+          type: object
+          description: The appointment made from it; of several the one with the lowest `AptStatus`.
+          required:
+          - AptNum
+          - AptStatus
+          - AptDateTime
+          properties:
+            AptNum:
+              type: integer
+              format: int64
+            AptStatus:
+              $ref: '#/components/schemas/ApptStatus'
+            AptDateTime:
+              type:
+              - string
+              - 'null'
+              format: date-time
+        Release:
+          type: object
+          description: Its release for scheduling, the newest that is open, else the newest that is booked or expired. Left
+            out where there is none.
+          required:
+          - ReleaseNum
+          - State
+          - Mode
+          - WaitingFor
+          - DateLatest
+          properties:
+            ReleaseNum:
+              type: integer
+              format: int64
+            State:
+              type: string
+              enum:
+              - Waiting
+              - Open
+              - Exhausted
+              - Booked
+              - Expired
+              description: As `SchedulingReleaseState`.
+            Mode:
+              type: string
+              enum:
+              - SelfSchedule
+              - StaffSchedule
+              description: As `SchedulingReleaseMode`.
+            WaitingFor:
+              type: array
+              items:
+                type: string
+              description: As `SchedulingReleaseWaitingFor`.
+            Urgency:
+              type: string
+              enum:
+              - Routine
+              - Soon
+              - Asap
+              - ByDate
+              description: Of its preferences.
+            DateLatest:
+              type: string
+              format: date
+            BookedAptDateTime:
+              type: string
+              format: date-time
+            RuleName:
+              type: string
       x-core: true
     ChartModulePlannedAppts:
       type: object
@@ -144657,6 +145911,142 @@ components:
                 type:
                 - string
                 - 'null'
+      x-core: true
+    ChartModuleProcNote:
+      type: object
+      required:
+      - ProcNoteNum
+      - EntryDateTime
+      properties:
+        ProcNoteNum:
+          type: integer
+          format: int64
+        EntryDateTime:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        UserNum:
+          type: integer
+          format: int64
+        Note:
+          type: string
+        IsSigned:
+          type: boolean
+        UserNum2:
+          type: integer
+          format: int64
+          description: The user of the second signature.
+        IsSigned2:
+          type: boolean
+      x-core: true
+    ChartModuleProcedure:
+      type: object
+      description: A procedure as the chart needs it. As in the row, what has nothing to say is left out. The last five only
+        say what a menu offers; the save checks for itself.
+      required:
+      - CodeNum
+      - ProcStatus
+      properties:
+        CodeNum:
+          type: integer
+          format: int64
+        ProcStatus:
+          $ref: '#/components/schemas/ProcStat'
+        ProcTimeEnd:
+          type: string
+          format: duration-hms
+        DateTP:
+          type: string
+          format: date
+        DateEntryC:
+          type: string
+          format: date
+        ToothNum:
+          type: string
+        ToothRange:
+          type: string
+        Surf:
+          type: string
+        IsLingualClassV:
+          type: boolean
+          description: As the procedure's.
+        Dx:
+          type: integer
+          format: int64
+        Priority:
+          type: integer
+          format: int64
+        Prognosis:
+          type: integer
+          format: int64
+        ProcFee:
+          type: number
+          x-money: true
+        UnitQty:
+          type: integer
+        BaseUnits:
+          type: integer
+        ProcNumLab:
+          type: integer
+          format: int64
+        IsLocked:
+          type: boolean
+          description: With `ProcStatus` `D` the program shows it as invalid.
+        HideGraphics:
+          type: boolean
+        IsHL7Sent:
+          type: boolean
+        AptNum:
+          type: integer
+          format: int64
+        AptDateTime:
+          type: string
+          format: date-time
+          description: Of the appointment `AptNum`, when it is scheduled, broken or complete.
+        PlannedAptNum:
+          type: integer
+          format: int64
+        Notes:
+          type: array
+          description: The newest note alone; with `Audit` every one, the newest first.
+          items:
+            $ref: '#/components/schemas/ChartModuleProcNote'
+        IsNoteLeftOut:
+          type: boolean
+          description: It has notes that come with `NotesBefore`.
+        GroupProcNums:
+          type: array
+          description: 'Of a group note: the procedures attached to it.'
+          items:
+            type: integer
+            format: int64
+        MultiVisit:
+          type: object
+          description: One of the visits of a treatment that takes several.
+          required:
+          - GroupProcMultiVisitNum
+          - IsInProcess
+          properties:
+            GroupProcMultiVisitNum:
+              type: integer
+              format: int64
+            IsInProcess:
+              type: boolean
+        HasAdjustments:
+          type: boolean
+        HasPaySplits:
+          type: boolean
+        IsOnClaim:
+          type: boolean
+          description: On a claim that is no preauthorization.
+        PreauthClaimNums:
+          type: array
+          items:
+            type: integer
+            format: int64
+        IsOnOrthoCase:
+          type: boolean
       x-core: true
     ChartModuleProgNote:
       type: object
@@ -144761,6 +146151,230 @@ components:
           $ref: '#/components/schemas/NextLink'
         ServerDateTime:
           $ref: '#/components/schemas/ServerDateTime'
+      x-core: true
+    ChartModuleRow:
+      type: object
+      description: 'A row of the progress notes. The member with the name of its kind has what only that kind has. A member
+        that has nothing to say is left out: no number, a blank text, `false`, 0.'
+      required:
+      - ObjectType
+      - ObjectNum
+      - Date
+      properties:
+        ObjectType:
+          $ref: '#/components/schemas/ChartModuleRowType'
+        ObjectNum:
+          type: integer
+          format: int64
+          description: The row's own number in its resource.
+        PatNum:
+          type: integer
+          format: int64
+          description: 'Whose row it is, when it is not the patient''s: the family''s commlogs and tasks, the clones'' sheets
+            and eForms.'
+        Date:
+          type:
+          - string
+          - 'null'
+          format: date
+          description: 'The day it stands under, on the practice''s clock: of a task its due date, else the day of its entry.'
+        Time:
+          type: string
+          format: duration-hms
+          description: The time of that day; left out for midnight, which is no time.
+        ProvNum:
+          type: integer
+          format: int64
+        ClinicNum:
+          type: integer
+          format: int64
+        UserNum:
+          type: integer
+          format: int64
+        Note:
+          type: string
+          description: 'The text: the note of an appointment, commlog or prescription, a task''s description, a lab case''s
+            instructions, an e-mail''s text. A procedure''s is in `Procedure.Notes`.'
+        IsNoteCut:
+          type: boolean
+          description: The text of the e-mail goes on beyond its first 30,000 characters, which are here.
+        Signed:
+          type: string
+          enum:
+          - Partly
+          - 'Yes'
+          description: 'Left out for one without a signature. `Partly`: some of the signature boxes of a sheet or eForm.'
+        Procedure:
+          $ref: '#/components/schemas/ChartModuleProcedure'
+        Appointment:
+          type: object
+          required:
+          - AptStatus
+          properties:
+            AptStatus:
+              $ref: '#/components/schemas/ApptStatus'
+            ProcDescript:
+              type: string
+            Pattern:
+              type: string
+              description: 'As the appointment''s: its length is five minutes for each character.'
+            NextAptNum:
+              type: integer
+              format: int64
+        Commlog:
+          type: object
+          properties:
+            CommType:
+              type: integer
+              format: int64
+            CommSource:
+              $ref: '#/components/schemas/CommItemSource'
+            DateTimeEnd:
+              type: string
+              format: date-time
+        Task:
+          type: object
+          required:
+          - TaskStatus
+          properties:
+            TaskStatus:
+              $ref: '#/components/schemas/TaskStatusEnum'
+            TaskListNum:
+              type: integer
+              format: int64
+            TaskListPath:
+              type: string
+              description: The task list with those above it, as the program shows it.
+            AttachmentCount:
+              type: integer
+            Notes:
+              type: array
+              description: By time.
+              items:
+                type: object
+                required:
+                - TaskNoteNum
+                - DateTimeNote
+                - Note
+                properties:
+                  TaskNoteNum:
+                    type: integer
+                    format: int64
+                  UserNum:
+                    type: integer
+                    format: int64
+                  DateTimeNote:
+                    type:
+                    - string
+                    - 'null'
+                    format: date-time
+                  Note:
+                    type: string
+        Email:
+          type: object
+          required:
+          - SentOrReceived
+          properties:
+            Subject:
+              type: string
+            SentOrReceived:
+              $ref: '#/components/schemas/EmailSentOrReceived'
+            HideIn:
+              type: array
+              items:
+                $ref: '#/components/schemas/HideInFlags'
+            HtmlType:
+              $ref: '#/components/schemas/EmailType'
+        LabCase:
+          type: object
+          required:
+          - LaboratoryNum
+          - LaboratoryName
+          properties:
+            LaboratoryNum:
+              type: integer
+              format: int64
+            LaboratoryName:
+              type: string
+            LaboratoryPhone:
+              type: string
+            DateTimeDue:
+              type: string
+              format: date-time
+            DateTimeSent:
+              type: string
+              format: date-time
+            DateTimeRecd:
+              type: string
+              format: date-time
+            DateTimeChecked:
+              type: string
+              format: date-time
+        Rx:
+          type: object
+          required:
+          - RxType
+          properties:
+            RxType:
+              $ref: '#/components/schemas/RxTypes'
+            Drug:
+              type: string
+            Disp:
+              type: string
+            PharmacyNum:
+              type: integer
+              format: int64
+            DateTStamp:
+              type: string
+              format: date-time
+              description: 'When a monitoring program was asked: only for a `RxType` other than `Rx`.'
+        Sheet:
+          type: object
+          required:
+          - SheetType
+          properties:
+            SheetType:
+              $ref: '#/components/schemas/SheetTypeEnum'
+            Description:
+              type: string
+            DocNum:
+              type: integer
+              format: int64
+            IsDeleted:
+              type: boolean
+        EForm:
+          type: object
+          required:
+          - Status
+          properties:
+            Status:
+              $ref: '#/components/schemas/EnumEFormStatus'
+            Description:
+              type: string
+        ChartLetter:
+          type: object
+          required:
+          - ChartLetterStatus
+          properties:
+            ChartLetterStatus:
+              $ref: '#/components/schemas/ChartLetterStatus'
+            Description:
+              type: string
+      x-core: true
+    ChartModuleRowType:
+      type: string
+      enum:
+      - Appointment
+      - EForm
+      - Questionnaire
+      - Procedure
+      - Commlog
+      - Task
+      - Email
+      - LabCase
+      - Rx
+      - Sheet
+      - ChartLetter
       x-core: true
     ChartView:
       type: object
@@ -160250,6 +161864,12 @@ components:
           type: number
           x-money: true
           description: The most the plan discounts in a year; -1 for no maximum.
+        PatCount:
+          type: integer
+          description: Only in the answers of `listDiscountPlans` and `getDiscountPlan`. How many patients have the plan,
+            whatever the dates of their subscription, without those who are deleted or died.
+          readOnly: true
+          x-computed: true
       x-key: DiscountPlanNum
     DiscountPlanCreate:
       type: object
@@ -160331,6 +161951,17 @@ components:
           $ref: '#/components/schemas/NextLink'
         ServerDateTime:
           $ref: '#/components/schemas/ServerDateTime'
+    DiscountPlanPatients:
+      type: object
+      required:
+      - Items
+      properties:
+        Items:
+          type: array
+          maxItems: 10000
+          items:
+            $ref: '#/components/schemas/PatientNames'
+      x-core: true
     DiscountPlanSub:
       type: object
       description: Table used to determine discount plan subscribers, as well as the effective date range of a discount plan.
@@ -160372,6 +162003,20 @@ components:
           type: string
           x-max-bytes: 65535
           description: Note for this sub
+        DiscountPlan:
+          oneOf:
+          - $ref: '#/components/schemas/DiscountPlan'
+          - type: 'null'
+          description: Only in `getDiscountPlanSub`'s answer. The plan of `DiscountPlanNum`; null when it is gone.
+          readOnly: true
+          x-computed: true
+        PatientName:
+          oneOf:
+          - $ref: '#/components/schemas/PatientNames'
+          - type: 'null'
+          description: Only in `getDiscountPlanSub`'s answer. The names of the patient; null when they are gone.
+          readOnly: true
+          x-computed: true
       x-key: DiscountSubNum
     DiscountPlanSubCreate:
       type: object
@@ -176712,56 +178357,14 @@ components:
           type: array
           description: One for each member of `Family`, in the same order.
           items:
-            type: object
-            required:
-            - PatNum
-            - AgeYears
-            - AgeMonths
-            - IsMerged
-            properties:
-              PatNum:
-                type: integer
-                format: int64
-              AgeYears:
-                type:
-                - integer
-                - 'null'
-                description: Full years, counted to today or to the day the patient died; `null` without a birth date, and
-                  for one before 1880 or after that day.
-              AgeMonths:
-                type:
-                - integer
-                - 'null'
-                description: The full months beyond those years.
-              IsMerged:
-                type: boolean
-                description: The patient was merged into another chart, and nobody was merged into them later. The program
-                  does not list them.
+            $ref: '#/components/schemas/PatientMemberFacts'
         OtherPatients:
           type: array
           description: The names of the patients outside the family that the answer names by number, as a subscriber (also
             of insurance not taken over yet), a guardian, the responsible party or the head of the super family. One who is
             gone is left out.
           items:
-            type: object
-            required:
-            - PatNum
-            - LName
-            - FName
-            - MiddleI
-            - Preferred
-            properties:
-              PatNum:
-                type: integer
-                format: int64
-              LName:
-                type: string
-              FName:
-                type: string
-              MiddleI:
-                type: string
-              Preferred:
-                type: string
+            $ref: '#/components/schemas/PatientNames'
         PatientNote:
           $ref: '#/components/schemas/PatientNote'
         Insurance:
@@ -176776,26 +178379,7 @@ components:
           type: array
           description: 'With `Insurance`: the coverages that were left out.'
           items:
-            type: object
-            required:
-            - PatPlanNum
-            - PatNum
-            - InsSubNum
-            - IsSubscriptionGone
-            properties:
-              PatPlanNum:
-                type: integer
-                format: int64
-              PatNum:
-                type: integer
-                format: int64
-              InsSubNum:
-                type: integer
-                format: int64
-              IsSubscriptionGone:
-                type: boolean
-                description: '`false`: its plan is gone, and `repairInsSubPlan` with `InsSubNum` repairs it. `true`: the subscription
-                  itself is gone, so there is nothing to repair; the coverage goes with `deletePatPlan`.'
+            $ref: '#/components/schemas/PatPlanInvalid'
         Benefits:
           type: array
           description: The benefits of the plans of the patient's coverage and of the coverage itself. A client puts them
@@ -197733,6 +199317,66 @@ components:
           readOnly: true
           x-computed: true
       x-key: PatPlanNum
+    PatPlanBenefitsLeft:
+      type: object
+      description: 'What a coverage has and what is left of it on a day, as the program''s two insurance boxes show it: by
+        its benefits, and by the claims that count toward them, which are the family''s where a limit is the family''s.'
+      required:
+      - PatPlanNum
+      - FamilyAnnualMax
+      - FamilyDeductible
+      - AnnualMax
+      - Deductible
+      - DeductibleRemaining
+      - Remaining
+      - PendingInsEst
+      - InsUsed
+      properties:
+        PatPlanNum:
+          type: integer
+          format: int64
+        FamilyAnnualMax:
+          type:
+          - number
+          - 'null'
+          x-money: true
+          description: '`null` where the plan has none, as in the next five.'
+        FamilyDeductible:
+          type:
+          - number
+          - 'null'
+          x-money: true
+        AnnualMax:
+          type:
+          - number
+          - 'null'
+          x-money: true
+        Deductible:
+          type:
+          - number
+          - 'null'
+          x-money: true
+        DeductibleRemaining:
+          type:
+          - number
+          - 'null'
+          x-money: true
+          description: With `Deductible`.
+        Remaining:
+          type:
+          - number
+          - 'null'
+          x-money: true
+          description: 'With `AnnualMax`: what is left of it after `InsUsed` and `PendingInsEst`, never below 0.'
+        PendingInsEst:
+          type: number
+          x-money: true
+          description: Estimated on claims sent and not received.
+        InsUsed:
+          type: number
+          x-money: true
+          description: Paid on received claims and recorded adjustments.
+      x-core: true
     PatPlanCreate:
       type: object
       description: Fields for a new PatPlan.
@@ -197786,6 +199430,28 @@ components:
       required:
       - PatNum
       - InsSubNum
+    PatPlanInvalid:
+      type: object
+      required:
+      - PatPlanNum
+      - PatNum
+      - InsSubNum
+      - IsSubscriptionGone
+      properties:
+        PatPlanNum:
+          type: integer
+          format: int64
+        PatNum:
+          type: integer
+          format: int64
+        InsSubNum:
+          type: integer
+          format: int64
+        IsSubscriptionGone:
+          type: boolean
+          description: '`false`: its plan is gone, and `repairInsSubPlan` with `InsSubNum` repairs it. `true`: the subscription
+            itself is gone, so there is nothing to repair; the coverage goes with `deletePatPlan`.'
+      x-core: true
     PatPlanList:
       type: object
       required:
@@ -201927,6 +203593,54 @@ components:
           - null
         FeedbackGiven:
           type: boolean
+    PatientMemberFacts:
+      type: object
+      required:
+      - PatNum
+      - AgeYears
+      - AgeMonths
+      - IsMerged
+      properties:
+        PatNum:
+          type: integer
+          format: int64
+        AgeYears:
+          type:
+          - integer
+          - 'null'
+          description: Full years, counted to today or to the day the patient died; `null` without a birth date, and for one
+            before 1880 or after that day.
+        AgeMonths:
+          type:
+          - integer
+          - 'null'
+          description: The full months beyond those years.
+        IsMerged:
+          type: boolean
+          description: The patient was merged into another chart, and nobody was merged into them later. The program does
+            not list them.
+      x-core: true
+    PatientNames:
+      type: object
+      required:
+      - PatNum
+      - LName
+      - FName
+      - MiddleI
+      - Preferred
+      properties:
+        PatNum:
+          type: integer
+          format: int64
+        LName:
+          type: string
+        FName:
+          type: string
+        MiddleI:
+          type: string
+        Preferred:
+          type: string
+      x-core: true
     PatientNew:
       allOf:
       - $ref: '#/components/schemas/PatientCreate'
@@ -237769,6 +239483,36 @@ components:
           description: The plan the patient signed instead of this declined one. That plan may be deleted since.
           readOnly: true
           x-computed: true
+        ResponsPartyName:
+          oneOf:
+          - $ref: '#/components/schemas/PatientNames'
+          - type: 'null'
+          description: Only in `getTreatPlan`'s answer. The names of `ResponsParty`; null without one, and when they are gone.
+          readOnly: true
+          x-computed: true
+        Document:
+          type:
+          - object
+          - 'null'
+          description: Only in `getTreatPlan`'s answer. The stored copy, `DocNum`; null without one, and when its document
+            is gone.
+          required:
+          - DocNum
+          - Description
+          - IsFileThere
+          properties:
+            DocNum:
+              type: integer
+              format: int64
+            Description:
+              type: string
+            IsFileThere:
+              type:
+              - boolean
+              - 'null'
+              description: Whether the document's file is there; null while it can't be told.
+          readOnly: true
+          x-computed: true
       x-key: TreatPlanNum
     TreatPlanAttach:
       type: object
@@ -237865,6 +239609,25 @@ components:
           x-references: definition.DefNum
           description: FK to definition.DefNum, which contains the text of the priority. Identical to Procedure.Priority but
             used to allow different priorities for the same procedure depending on which TP it is a part of
+    TreatPlanBrief:
+      type: object
+      description: What every screen that lists a patient's treatment plans has of one.
+      required:
+      - TreatPlanNum
+      - TPStatus
+      - Heading
+      - Note
+      properties:
+        TreatPlanNum:
+          type: integer
+          format: int64
+        TPStatus:
+          $ref: '#/components/schemas/TreatPlanStatus'
+        Heading:
+          type: string
+        Note:
+          type: string
+      x-core: true
     TreatPlanChange:
       allOf:
       - $ref: '#/components/schemas/TreatPlanUpdate'
@@ -237947,6 +239710,663 @@ components:
           $ref: '#/components/schemas/NextLink'
         ServerDateTime:
           $ref: '#/components/schemas/ServerDateTime'
+    TreatPlanModule:
+      type: object
+      x-table: patient
+      description: What the treatment plan screen shows for one patient. A part that was not asked for is left out; one that
+        was asked for and has nothing is empty or `null`.
+      required:
+      - PatNum
+      - Patient
+      - AsOf
+      - IsSortedByTooth
+      - IsInStep
+      - PatPlans
+      - HasInvalidPatPlans
+      - InvalidPatPlans
+      - DiscountPlanSub
+      - DiscountPlan
+      - TreatPlans
+      - ETags
+      - Covers
+      properties:
+        PatNum:
+          type: integer
+          format: int64
+        Patient:
+          $ref: '#/components/schemas/Patient'
+        AsOf:
+          type: string
+          format: date
+          description: The day as of which this is.
+        IsSortedByTooth:
+          type: boolean
+        IsInStep:
+          type: boolean
+          description: The plans are in step with the procedures and, with `AsOf` today, the active plan's stored estimates
+            are those shown here.
+        PatPlans:
+          type: array
+          description: The patient's coverage by `Ordinal`, without those of `InvalidPatPlans`.
+          items:
+            type: object
+            required:
+            - PatPlanNum
+            - Ordinal
+            - InsSubNum
+            - PlanNum
+            - CarrierNum
+            - PlanType
+            properties:
+              PatPlanNum:
+                type: integer
+                format: int64
+              Ordinal:
+                type: integer
+              InsSubNum:
+                type: integer
+                format: int64
+              PlanNum:
+                type: integer
+                format: int64
+              CarrierNum:
+                type:
+                - integer
+                - 'null'
+                format: int64
+              PlanType:
+                type: string
+                description: 'As the plan''s: empty for category percentage, `p` PPO, `f` flat copay, `c` capitation.'
+        HasInvalidPatPlans:
+          type: boolean
+          description: As in `getFamilyModule`.
+        InvalidPatPlans:
+          type: array
+          description: As in `getFamilyModule`.
+          items:
+            $ref: '#/components/schemas/PatPlanInvalid'
+        DiscountPlanSub:
+          oneOf:
+          - $ref: '#/components/schemas/DiscountPlanSub'
+          - type: 'null'
+          description: Of several, the one made first.
+        DiscountPlan:
+          oneOf:
+          - $ref: '#/components/schemas/DiscountPlan'
+          - type: 'null'
+          description: The plan of `DiscountPlanSub`; `null` as well when it is gone.
+        TreatPlans:
+          type: array
+          description: All plans of the patient, the active first, then the inactive, then the saved ones; within these by
+            `DateTP`, then by number.
+          items:
+            $ref: '#/components/schemas/TreatPlanModulePlan'
+        Summary:
+          type: object
+          description: The boxes of the coverage, or of the discount plan. All of it is as of `AsOf`.
+          required:
+          - Coverages
+          - DiscountPlanUsed
+          properties:
+            Coverages:
+              type: array
+              maxItems: 2
+              description: Of the first two of `PatPlans`.
+              items:
+                $ref: '#/components/schemas/PatPlanBenefitsLeft'
+            DiscountPlanUsed:
+              type:
+              - number
+              - 'null'
+              x-money: true
+              description: The adjustments of the discount plan's type in the subscription's year around `AsOf`. `null` without
+                a discount plan and on a day outside the subscription, whose last day counts.
+        PreAuths:
+          type: array
+          description: The patient's pre-authorizations, by `DateSent`, then by number.
+          items:
+            type: object
+            required:
+            - ClaimNum
+            - DateSent
+            - ClaimStatus
+            - PlanNum
+            - CarrierNum
+            - ProcNums
+            properties:
+              ClaimNum:
+                type: integer
+                format: int64
+              DateSent:
+                type:
+                - string
+                - 'null'
+                format: date
+              ClaimStatus:
+                type: string
+                description: As the claim's.
+              PlanNum:
+                type:
+                - integer
+                - 'null'
+                format: int64
+              CarrierNum:
+                type:
+                - integer
+                - 'null'
+                format: int64
+                description: The plan's, also of a plan that covers nobody in the family any more; `null` when the plan is
+                  gone.
+              ProcNums:
+                type: array
+                items:
+                  type: integer
+                  format: int64
+                description: The procedures on it.
+        ToothChart:
+          type: object
+          required:
+          - Procedures
+          - ToothInitials
+          - OrthoHardwares
+          properties:
+            Procedures:
+              type: array
+              description: Every procedure of the patient that is not deleted, by date, then by number.
+              items:
+                type: object
+                required:
+                - ProcNum
+                - ProcDate
+                - CodeNum
+                - ProcStatus
+                - ToothNum
+                - ToothRange
+                - Surf
+                - IsLingualClassV
+                - ProvNum
+                - HideGraphics
+                properties:
+                  ProcNum:
+                    type: integer
+                    format: int64
+                  ProcDate:
+                    type:
+                    - string
+                    - 'null'
+                    format: date
+                  CodeNum:
+                    type: integer
+                    format: int64
+                  ProcStatus:
+                    $ref: '#/components/schemas/ProcStat'
+                  ToothNum:
+                    type: string
+                  ToothRange:
+                    type: string
+                  Surf:
+                    type: string
+                  IsLingualClassV:
+                    type: boolean
+                    description: As the procedure's.
+                  ProvNum:
+                    type:
+                    - integer
+                    - 'null'
+                    format: int64
+                  HideGraphics:
+                    type: boolean
+            ToothInitials:
+              type: array
+              description: By number.
+              items:
+                $ref: '#/components/schemas/ToothInitial'
+            OrthoHardwares:
+              type: array
+              description: Of every exam, by date, kind and teeth.
+              items:
+                $ref: '#/components/schemas/OrthoHardware'
+        ETags:
+          type: array
+          description: 'The `ETag` that the row''s own GET answers with, for what the screen changes without a window that
+            reads it again: each plan and each of the `SavedRows`. So a client can send `If-Match` without reading them.'
+          items:
+            type: object
+            required:
+            - Resource
+            - Key
+            - ETag
+            properties:
+              Resource:
+                type: string
+                enum:
+                - treatplans
+                - proctps
+              Key:
+                type: integer
+                format: int64
+              ETag:
+                type: string
+        Covers:
+          allOf:
+          - $ref: '#/components/schemas/Covers'
+          description: The patient; where a plan of theirs has a limit for the family, everybody whose claims count toward
+            it.
+      x-core: true
+    TreatPlanModuleCoverage:
+      type: object
+      required:
+      - PlanNum
+      - InsSubNum
+      - HasEstimate
+      - NoBillIns
+      - InsEst
+      - BaseEst
+      - DeductibleApplied
+      - IsZeroForFrequency
+      - FrequencyNote
+      properties:
+        PlanNum:
+          type: integer
+          format: int64
+        InsSubNum:
+          type: integer
+          format: int64
+        HasEstimate:
+          type: boolean
+          description: There is an estimate; without one the amounts are 0.
+        NoBillIns:
+          type: boolean
+          description: The procedure is not billed to this plan.
+        InsEst:
+          type: number
+          x-money: true
+          description: What it pays with the maximum and deductible, or what somebody entered as the estimate.
+        BaseEst:
+          type: number
+          x-money: true
+          description: What it would pay without them; 0 for a frequency limit, as in `InsEst`.
+        DeductibleApplied:
+          type: number
+          x-money: true
+          description: 0 for none.
+        IsZeroForFrequency:
+          type: boolean
+          description: A frequency limit of the plan makes it 0.
+        FrequencyNote:
+          type: string
+          description: 'With `IsZeroForFrequency`: the whole sentence that says why, in English; else empty.'
+      x-core: true
+    TreatPlanModulePart:
+      type: string
+      description: 'A part of `getTreatPlanModule`:
+
+
+        - `Summary`: `Summary`.
+
+        - `PreAuths`: `PreAuths`.
+
+        - `SavedRows`: `SavedRows` of the saved plans.
+
+        - `ToothChart`: `ToothChart`, for printing, e-mailing and signing a plan.
+
+        - `Signatures`: `Signatures` of the plan `TreatPlanNum`, for the window in which it is signed. Refused without `TreatPlanNum`
+        (400).'
+      enum:
+      - Summary
+      - PreAuths
+      - SavedRows
+      - ToothChart
+      - Signatures
+      x-core: true
+    TreatPlanModulePlan:
+      description: A plan in the list. What a saved plan's own window shows is in `getTreatPlan`.
+      allOf:
+      - $ref: '#/components/schemas/TreatPlanBrief'
+      - type: object
+        required:
+        - TPType
+        - DateTP
+        - ResponsParty
+        - ResponsPartyName
+        - DateTDeclined
+        - TreatPlanNumChosen
+        - UserNumPresenter
+        - DocNum
+        - IsFileThere
+        - IsSignedByPatient
+        - IsSignedByPractice
+        - IsUnassigned
+        - IsRowsLeftOut
+        properties:
+          TPType:
+            $ref: '#/components/schemas/TreatPlanType'
+          DateTP:
+            type:
+            - string
+            - 'null'
+            format: date
+          ResponsParty:
+            type:
+            - integer
+            - 'null'
+            format: int64
+          ResponsPartyName:
+            oneOf:
+            - $ref: '#/components/schemas/PatientNames'
+            - type: 'null'
+            description: '`null` without one, and when they are gone.'
+          DateTDeclined:
+            type:
+            - string
+            - 'null'
+            format: date-time
+            description: As in `getTreatPlan`, as is the next.
+          TreatPlanNumChosen:
+            type:
+            - integer
+            - 'null'
+            format: int64
+          UserNumPresenter:
+            type:
+            - integer
+            - 'null'
+            format: int64
+          DocNum:
+            type:
+            - integer
+            - 'null'
+            format: int64
+          IsFileThere:
+            type:
+            - boolean
+            - 'null'
+            description: Whether the file of the stored copy (`DocNum`) is there; `null` without one, and while it can't be
+              told.
+          IsSignedByPatient:
+            type: boolean
+          IsSignedByPractice:
+            type: boolean
+          IsUnassigned:
+            type: boolean
+            description: The plan of planned procedures on no other plan.
+          IsRowsLeftOut:
+            type: boolean
+            description: 'Its rows are not in this answer though they were asked for: neither `Rows` nor `SavedRows` is there.'
+          Rows:
+            type: array
+            description: 'Of an active or inactive plan: its procedures that are still planned, in the order of the amounts:
+              by the priorities'' order, none last; with `IsSortedByTooth` by tooth; then by date and number. A Canadian lab
+              procedure comes after its own.'
+            items:
+              $ref: '#/components/schemas/TreatPlanModuleRow'
+          SavedRows:
+            type: array
+            description: 'Of a saved plan, with the part `SavedRows` or `TreatPlanNum`: its rows by `ItemOrder`, then by number,
+              with every text and amount exactly as stored.'
+            items:
+              $ref: '#/components/schemas/TreatPlanModuleSavedRow'
+          Signatures:
+            type: object
+            description: With the part `Signatures`, of the plan `TreatPlanNum`. A signature is bound to the plan's `Note`,
+              day and typed names and to the words and patient amount of its `SavedRows`, in their order; all of these are
+              here as they are stored, the line ends too, so a client can tell whether it is still valid.
+            required:
+            - Signature
+            - SigIsTopaz
+            - SignatureText
+            - DateTSigned
+            - SignaturePractice
+            - SignaturePracticeText
+            - DateTPracticeSigned
+            properties:
+              Signature:
+                type: string
+              SigIsTopaz:
+                type: boolean
+              SignatureText:
+                type: string
+              DateTSigned:
+                type:
+                - string
+                - 'null'
+                format: date-time
+              SignaturePractice:
+                type: string
+              SignaturePracticeText:
+                type: string
+              DateTPracticeSigned:
+                type:
+                - string
+                - 'null'
+                format: date-time
+      x-core: true
+    TreatPlanModuleRow:
+      description: A procedure on an active or inactive plan with its amounts. The column of the first insurance shows the
+        first of `Coverages`, or `DiscountPlanAmt` for a patient with a discount plan and no insurance; the column Discount
+        shows `WriteOff` and `ProcDiscount` and, for category percentage where both fees are shown, what `CatPercUCR` is above
+        `FeeAmt`.
+      allOf:
+      - $ref: '#/components/schemas/TreatPlanRowBrief'
+      - type: object
+        required:
+        - CodeNum
+        - MedicalCode
+        - ProcNumLab
+        - ProcStatus
+        - ToothNum
+        - ToothRange
+        - Surf
+        - IsLingualClassV
+        - Dx
+        - Prognosis
+        - ProvNum
+        - ClinicNum
+        - DateTP
+        - NoBillIns
+        - AptNum
+        - AptStatus
+        - PlannedAptNum
+        - FeeAmt
+        - CatPercUCR
+        - TaxAmt
+        - ProcDiscount
+        - DiscountPlanAmt
+        - IsOverFrequency
+        - IsOverAnnualMax
+        - WriteOff
+        - FeeAllowed
+        - Coverages
+        - PatAmt
+        - PatAmtWithoutMax
+        - EstimateDate
+        - IsByAppointment
+        - EstimateNotes
+        - HasSubstCode
+        - PreAuthNeed
+        properties:
+          CodeNum:
+            type: integer
+            format: int64
+          MedicalCode:
+            type: string
+          ProcNumLab:
+            type:
+            - integer
+            - 'null'
+            format: int64
+            description: 'Of a Canadian lab procedure: its own procedure.'
+          ProcStatus:
+            $ref: '#/components/schemas/ProcStat'
+          ToothNum:
+            type: string
+            description: As stored, as the next two are.
+          ToothRange:
+            type: string
+          Surf:
+            type: string
+          IsLingualClassV:
+            type: boolean
+            description: As the procedure's.
+          Dx:
+            type:
+            - integer
+            - 'null'
+            format: int64
+          Prognosis:
+            type:
+            - integer
+            - 'null'
+            format: int64
+          ProvNum:
+            type:
+            - integer
+            - 'null'
+            format: int64
+          ClinicNum:
+            type:
+            - integer
+            - 'null'
+            format: int64
+          DateTP:
+            type:
+            - string
+            - 'null'
+            format: date
+          NoBillIns:
+            type: boolean
+          AptNum:
+            type:
+            - integer
+            - 'null'
+            format: int64
+          AptStatus:
+            oneOf:
+            - $ref: '#/components/schemas/ApptStatus'
+            - type: 'null'
+            description: Of `AptNum`; `null` without one, and when it is gone.
+          PlannedAptNum:
+            type:
+            - integer
+            - 'null'
+            format: int64
+          FeeAmt:
+            type: number
+            x-money: true
+            description: The fee times the units.
+          CatPercUCR:
+            type: number
+            x-money: true
+            description: The fee that the patient would have without any insurance.
+          TaxAmt:
+            type: number
+            x-money: true
+            description: The sales tax as estimated.
+          ProcDiscount:
+            type: number
+            x-money: true
+            description: The procedure's own discount.
+          DiscountPlanAmt:
+            type:
+            - number
+            - 'null'
+            x-money: true
+            description: What the discount plan takes off, in the plan's order; `null` without a discount plan.
+          IsOverFrequency:
+            type: boolean
+            description: The discount plan takes less off, or nothing, for one of its frequency limits.
+          IsOverAnnualMax:
+            type: boolean
+            description: The same for its annual maximum.
+          WriteOff:
+            type: number
+            x-money: true
+            description: The write-off as estimated, of every coverage.
+          FeeAllowed:
+            type:
+            - number
+            - 'null'
+            x-money: true
+            description: What the first coverage allows, 0 when it says nothing; `null` when the procedure is not billed to
+              it, and then it is in no sum.
+          Coverages:
+            type: array
+            maxItems: 2
+            description: What the first and the second of `PatPlans` pay.
+            items:
+              $ref: '#/components/schemas/TreatPlanModuleCoverage'
+          PatAmt:
+            type: number
+            x-money: true
+            description: 'The patient''s part with the maximum and deductible: `FeeAmt` less the insurances (or `DiscountPlanAmt`),
+              `WriteOff` and `ProcDiscount`, with `TaxAmt`; never below 0.'
+          PatAmtWithoutMax:
+            type: number
+            x-money: true
+            description: The same with `BaseEst` of each coverage in place of `InsEst`.
+          EstimateDate:
+            type: string
+            format: date
+            description: The day as of which it is estimated.
+          IsByAppointment:
+            type: boolean
+            description: That is the day of its scheduled appointment (today for one that is past).
+          EstimateNotes:
+            type: string
+            description: What the estimate says of itself, in English, of every coverage.
+          HasSubstCode:
+            type: boolean
+            description: A plan of the patient that allows substitutions pays another code for this one, on this tooth.
+          PreAuthNeed:
+            type:
+            - string
+            - 'null'
+            enum:
+            - Carrier
+            - Practice
+            - null
+            description: 'Who wants a pre-authorization that isn''t there yet: a carrier of the patient, by its list of codes,
+              or only the practice, by its own list for the first coverage. What the provider decided (`listWorkflowPredeterminations`)
+              is not counted here.'
+      x-core: true
+    TreatPlanModuleSavedRow:
+      description: A row of a saved plan, with where its procedure is now. The last six are `null` or `false` when the procedure
+        is gone.
+      allOf:
+      - $ref: '#/components/schemas/ProcTP'
+      - type: object
+        required:
+        - IsDone
+        - AptNum
+        - AptStatus
+        - PlannedAptNum
+        - IsLingualClassV
+        - HasSubstCode
+        properties:
+          IsDone:
+            type: boolean
+            description: The procedure is complete.
+          AptNum:
+            type:
+            - integer
+            - 'null'
+            format: int64
+          AptStatus:
+            oneOf:
+            - $ref: '#/components/schemas/ApptStatus'
+            - type: 'null'
+          PlannedAptNum:
+            type:
+            - integer
+            - 'null'
+            format: int64
+          IsLingualClassV:
+            type: boolean
+            description: As the procedure's.
+          HasSubstCode:
+            type: boolean
+            description: As of a current plan's row, by the code in this one.
+      x-core: true
     TreatPlanNew:
       allOf:
       - $ref: '#/components/schemas/TreatPlanCreate'
@@ -237964,6 +240384,23 @@ components:
           MakeActive:
             type: boolean
             default: false
+      x-core: true
+    TreatPlanRowBrief:
+      type: object
+      description: A procedure on an active or inactive treatment plan.
+      required:
+      - ProcNum
+      - Priority
+      properties:
+        ProcNum:
+          type: integer
+          format: int64
+        Priority:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: On this plan, a definition; not the procedure's own.
       x-core: true
     TreatPlanRowShown:
       type: object
@@ -238295,6 +240732,11 @@ components:
         Changed:
           type: boolean
           description: Whether anything was written.
+        EstimatesProblem:
+          type:
+          - string
+          - 'null'
+          description: 'With `StoreEstimates`: why the estimates were not stored, for staff; null when they are.'
         ActiveTreatPlanNum:
           type:
           - integer

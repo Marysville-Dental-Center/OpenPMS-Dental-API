@@ -433,6 +433,7 @@ domains:
             scope: collection
             method: POST
             operationId: createChartLetter
+            screens: [getChartModule]
             summary: Save a new chart letter.
             description: |
               `multipart/form-data` with a `Letter` JSON part and a `File` part: the letter as the client merged it from its template. The API writes the file, reads it back and compares it, and only then makes the document, so there is no letter without its file.
@@ -484,6 +485,7 @@ domains:
             scope: item
             method: PUT
             operationId: updateChartLetter
+            screens: [getChartModule]
             summary: Change a chart letter's date, description or provider, sign it, or clear its signature.
             description: |
               In place, in the current version (409 `not_current`). Its content changes only with `saveChartLetterVersion`; who last changed the content, the file and its hash stay. A field that is left out stays. 422 `in_future` for a later date than now.
@@ -503,6 +505,7 @@ domains:
             scope: item
             method: DELETE
             operationId: deleteChartLetter
+            screens: [getChartModule]
             summary: Delete a chart letter.
             description: >-
               Marks the current version as deleted (409 `not_current` for a replaced one); the document and its file are kept for the audit trail. One that is deleted already is left as it is, without an error. `ProcCompleteNote` with its date limit against the letter's date. Entered in
@@ -515,6 +518,7 @@ domains:
             scope: item
             method: POST
             operationId: saveChartLetterVersion
+            screens: [getChartModule]
             summary: Save the edited text of a chart letter as its next version.
             description: |
               `multipart/form-data` with a `Version` JSON part and a `File` part. A client calls it for each save in the word processor, with the `DocNum` of the version that was edited. The new version is a document with the letter's date, description, provider and note as they are now, the new file, and no signature; the one before it becomes `Superseded`.
@@ -1804,6 +1808,7 @@ domains:
 
       # ------------------------------------------------------------------ sheets
       - path: sheets
+        screens: {create: [getChartModule], update: [getChartModule], delete: [getChartModule]}
         table: Sheet
         key: SheetNum
         noun: Sheet
@@ -1846,6 +1851,7 @@ domains:
             scope: collection
             method: POST
             operationId: saveSheet
+            screens: [getChartModule]
             summary: Save a filled sheet with its fields and signatures, in one save.
             description: |
               `SheetNum` left out makes a new sheet, which any signed-in user may. An existing one needs `SheetEdit`, with its date limit against the date that is stored, unless the layout passes the limit
@@ -2175,6 +2181,7 @@ domains:
 
       # ------------------------------------------------------------------ eForms, as data
       - path: eforms
+        screens: {create: [getChartModule], update: [getChartModule], delete: [getChartModule]}
         table: EForm
         key: EFormNum
         noun: EForm
@@ -2214,6 +2221,7 @@ domains:
             scope: collection
             method: POST
             operationId: saveEForm
+            screens: [getChartModule]
             summary: Save a filled eForm with its answers and signatures, in one save.
             description: |
               `EFormNum` left out makes a new form, which any signed-in user may. An existing one needs `EFormEdit`, with its date limit against the `DateTimeShown` that is stored, and `If-Match`: the `ETag` of `getEFormWhole` or of the last save.

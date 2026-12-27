@@ -416,11 +416,12 @@ Operation: `getAppointmentPeriod` · since 1.0 · permission: `AppointmentsModul
 
 A planned appointment records the next visit the patient needs, before it is scheduled. Send `ProcNums` (treatment-planned procedures of the patient on no other planned appointment, which are attached), or an `AppointmentTypeNum` (whose procedures are added as treatment-planned procedures, priced from the fee schedule), or both. `Pattern` defaults to the procedures' times. The plan's order among the patient's planned appointments (`ItemOrderPlanned`) is set to last. Without a hygienist, one whose procedures are all hygiene gets the patient's secondary provider. The patient's `PlannedIsDone` is cleared. Refused with `409` `patient_restricted` and `patient_status` (archived or deceased). Emits `appointment.created`.
 
-Operation: `createPlannedAppointment` · since 1.0 · permission: `AppointmentCreate`
+Operation: `createPlannedAppointment` · since 1.0 · permission: `AppointmentCreate` · can answer with `getChartModule` or `getTreatPlanModule` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): object
 
@@ -441,11 +442,12 @@ Request body (`application/json`): object
 
 With `IsDone`, deletes every planned appointment of the patient as `deleteAppointments` does from the `Chart` (it needs `AppointmentDelete` when there is one), then sets the patient's `PlannedIsDone`; without it, only clears that.
 
-Operation: `setPlannedAppointmentsDone` · since 1.0 · permission: `ChartModule`
+Operation: `setPlannedAppointmentsDone` · since 1.0 · permission: `ChartModule` · can answer with `getChartModule` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): object
 
@@ -466,16 +468,18 @@ Request body (`application/json`): object
 
 `AptNums` names every planned appointment of the patient, first to last; `409` `list_changed` when there are others now. `ItemOrderPlanned` becomes 1, 2, 3 and so on.
 
-Operation: `reorderPlannedAppointments` · since 1.0 · permission: `ChartModule`
+Operation: `reorderPlannedAppointments` · since 1.0 · permission: `ChartModule` · can answer with `getChartModule` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): object
 
 | Response | Meaning |
 |---|---|
+| `200` | Done, as with `204`, when `Openpms-Screen` asked for a screen. The answer is that screen alone. (application/json: object) |
 | `204` | Done. |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
@@ -542,7 +546,7 @@ Request body (`application/json`): object
 
 Each as `deleteAppointment` does, with the entry of its place. The procedures and lab cases are detached, never deleted, and a planned procedure without a date gets today's. From the `UnscheduledList` it needs `AppointmentEdit`; from the pinboard no permission; elsewhere `AppointmentDelete`, or `AppointmentCompleteDelete` for a complete one (`409` `completed_procedures` when the practice protects those). `Chart` takes only planned ones. Everything is checked for all of them first; one already gone is passed over. The pinboard's own are deleted only while they have no date, and the others passed over: `PinboardClear`, its Clear button (a planned one stays), enters nothing in the security log; `Pinboard`, those left on it when the program closes (of the unscheduled list only), does.
 
-Operation: `deleteAppointments` · since 1.0 · permission: `AppointmentDelete` or `AppointmentCompleteDelete` or `AppointmentEdit` or `AppointmentsModule` · can answer with `getAppointmentPeriod` (`Openpms-Screen`) · billing write (see the proposal, section 8)
+Operation: `deleteAppointments` · since 1.0 · permission: `AppointmentDelete` or `AppointmentCompleteDelete` or `AppointmentEdit` or `AppointmentsModule` · can answer with `getAppointmentPeriod` or `getChartModule` (`Openpms-Screen`) · billing write (see the proposal, section 8)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -568,7 +572,7 @@ Request body (`application/json`): object
 
 Saves a new appointment, or an existing one (`AptNum`, with `If-Match`), with everything that goes with it, in one call: the procedures attached and detached, their provider, clinic and date, the links to planned appointments, the amounts per visit, what completing, breaking or unscheduling it brings, the recalls, the history and the security log. Every check and every question comes before the first write. An existing one keeps its patient, time and operatory (`moveAppointment` changes those), a planned one stays planned and a patient note a note; `NextAptNum` follows from the procedures. Permissions follow what changes: `AppointmentCreate` for a new one, also for the later saves of the user's own draft of today (`IsDraft`) up to the one that closes its window; `AppointmentEdit` for any other, or `AppointmentCompleteEdit` for one that is complete, `AppointmentMove` to the unscheduled list, `AppointmentResize` for another length, `ApptConfirmStatusEdit` for the confirmation status, and `ProcComplCreate` on its date for one set complete. Refused with `409`: `required_procedures` (the appointment type's), `no_procedures`, `procedures_completed` (taken from a complete appointment), `patient_restricted`, `specialty_conflict`, `future_appointment`, `future_date`, `hidden_code`, `completed_procedures`, `provider_term`, `broken_required`; with `422` `two_days`. Questions, one at a time, answered in `Answers`: `appointments_deleted` (another appointment is left without procedures; needs `AppointmentDelete`), `procedures_moved`, `specialty`, `recall_unscheduled`, `insurance_plans`, `frequency`, and, which only choose, `prospective` and `not_prospective` (a new one's operatory), `provider_fee` and `completed_provider`. A No to any of the others saves nothing (`409` `cancelled`). A patient who was deleted meanwhile and gets a new appointment becomes `Archived`, with a warning in the answer and a line in the security log under `PatientEdit`.
 
-Operation: `saveAppointmentEdit` · since 1.0 · permission: `AppointmentCreate` or `AppointmentEdit` or `AppointmentCompleteEdit` · can answer with `getAppointmentPeriod` or `getAppointmentEdit` (`Openpms-Screen`) · billing write (see the proposal, section 8)
+Operation: `saveAppointmentEdit` · since 1.0 · permission: `AppointmentCreate` or `AppointmentEdit` or `AppointmentCompleteEdit` · can answer with `getAppointmentPeriod` or `getAppointmentEdit` or `getChartModule` or `getTreatPlanModule` (`Openpms-Screen`) · billing write (see the proposal, section 8)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -717,7 +721,7 @@ Request body (`application/json`): [AppointmentUpdate](#appointmentupdate)
 
 Deletes the appointment, detaching its procedures (which stay treatment-planned) and deleting its custom fields; records a `Deleted` history row. A completed appointment also needs `AppointmentCompleteDelete`. Emits `appointment.deleted`.
 
-Operation: `deleteAppointment` · since 1.0 · permission: `AppointmentDelete` · can answer with `getAppointmentPeriod` (`Openpms-Screen`)
+Operation: `deleteAppointment` · since 1.0 · permission: `AppointmentDelete` · can answer with `getAppointmentPeriod` or `getChartModule` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -769,7 +773,7 @@ Request body (`application/json`): object
 
 Sets the appointment `Broken`, whatever its status but a patient note's (`409` `patient_note`), and records a `Missed` or `Cancelled` history row when a broken procedure is charted. A complete one needs `AppointmentCompleteEdit` too, and is refused with `409` `completed_procedures` when the practice protects completed appointments. The broken procedure is completed today with what `Broken` says, else at the fee the program works out; the prepayments on the visit's procedures pay it when the practice says so, and what is left of each goes back to unearned income. The adjustment and the commlog entry of a broken appointment are their own operations. `409` `broken_type_required` when the practice charts both kinds and `BreakType` is not sent, `not_set_up` when it makes adjustments for broken appointments and has chosen no adjustment type, `patient_missing` when a broken procedure is charted for a patient who does not exist any more.
 
-Operation: `breakAppointment` · since 1.0 · permission: `AppointmentEdit` · can answer with `getAppointmentPeriod` (`Openpms-Screen`) · billing write (see the proposal, section 8)
+Operation: `breakAppointment` · since 1.0 · permission: `AppointmentEdit` · can answer with `getAppointmentPeriod` or `getChartModule` (`Openpms-Screen`) · billing write (see the proposal, section 8)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -798,7 +802,7 @@ Request body (`application/json`): object
 
 Deletes an appointment made with `IsDraft` or by `schedulePlannedAppointment` with `ProcNumsElsewhere`, or left on the pinboard without ever having a date, as `deleteAppointments` does, and enters the cancellation. Any other is refused with `409` `not_new`.
 
-Operation: `cancelNewAppointment` · since 1.0 · permission: `AppointmentCreate` or `AppointmentEdit` · can answer with `getAppointmentPeriod` (`Openpms-Screen`)
+Operation: `cancelNewAppointment` · since 1.0 · permission: `AppointmentCreate` or `AppointmentEdit` · can answer with `getAppointmentPeriod` or `getChartModule` or `getTreatPlanModule` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -853,7 +857,7 @@ Request body (`application/json`): object
 
 The one Set Complete, of the Appointments module and of the chart. The appointment becomes `Complete`, with the patient's primary and secondary dental plans now in `InsPlan1` and `InsPlan2`; the procedures of the primary plan's amounts per visit are planned on it (`PerVisitPatAmountProcCode`, `PerVisitInsAmountProcCode`); then each procedure not deleted is completed on the appointment's date, with its clinic and providers, its estimates, discounts, payment plan charges and orthodontic case, and the labs of each (Canada) with it. After them: the default notes in the visit's group note, the sales tax, the recalls, and, wherever it is done, the family's aging and the billing list are brought up to date. A patient note only becomes `PtNoteCompleted`. A complete appointment is completed again when procedures were added to it. Everything is checked before the first write: `AppointmentEdit`; the patient (409 `patient_missing` when it has procedures and the patient does not exist any more); the status (409 `appointment_status` for `Planned` and `UnschedList`); a date after today (`future_appointment`, `future_date`, by the practice's settings); codes in a hidden category (`hidden_code`); no procedures (`no_procedures`); `ProcComplCreate` on the appointment's date; providers past their term (`provider_term`). Procedures already complete under another provider are left alone, with the reason in `Warnings`, or, when they may change, asked about: `409` `question` `completed_provider`, answered by `ChangeCompletedProviders`. If a completion broke off, the same request finishes it: `If-Match` is not looked at while a complete appointment has unfinished procedures.
 
-Operation: `completeAppointment` · since 1.0 · permission: `AppointmentEdit` · can answer with `getAppointmentPeriod` (`Openpms-Screen`) · billing write (see the proposal, section 8)
+Operation: `completeAppointment` · since 1.0 · permission: `AppointmentEdit` · can answer with `getAppointmentPeriod` or `getChartModule` (`Openpms-Screen`) · billing write (see the proposal, section 8)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -1060,7 +1064,7 @@ Request body (`application/json`): object
 
 Copies the planned appointment into a new scheduled one (its `NextAptNum` pointing at the planned one), with its custom fields; the planned one stays as the record of the plan. Its lab cases, and its procedures that are not on another appointment, are attached to the new one; the procedures left out are in `ProcNumsElsewhere`: with any, the appointment is not entered as made until its window is saved (`saveAppointmentEdit`), and `cancelNewAppointment` takes it back. The amounts per visit are planned on it as when an appointment is completed. The checks, the questions and the answers are `moveAppointment`'s (`409` `patient_missing` too), but for the confirmation status, which is copied unless `Confirmed` is sent.
 
-Operation: `schedulePlannedAppointment` · since 1.0 · permission: `AppointmentCreate` · can answer with `getAppointmentPeriod` (`Openpms-Screen`)
+Operation: `schedulePlannedAppointment` · since 1.0 · permission: `AppointmentCreate` · can answer with `getAppointmentPeriod` or `getChartModule` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -1168,7 +1172,7 @@ Request body (`application/json`): object
 
 Sets `AptStatus` to `UnschedList` and clears `Op`; the procedures stay attached. A complete one needs `AppointmentCompleteEdit` too. Refused for a patient note (`409` `patient_note`) and a restricted patient (`patient_restricted`). A recall appointment, when the practice keeps those off the list, is `409` `question` `recall_unscheduled`: Yes deletes it instead, and needs what a delete needs. `409` `broken_required` as in `moveAppointment`.
 
-Operation: `unscheduleAppointment` · since 1.0 · permission: `AppointmentMove` · can answer with `getAppointmentPeriod` (`Openpms-Screen`) · billing write (see the proposal, section 8)
+Operation: `unscheduleAppointment` · since 1.0 · permission: `AppointmentMove` · can answer with `getAppointmentPeriod` or `getChartModule` (`Openpms-Screen`) · billing write (see the proposal, section 8)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|

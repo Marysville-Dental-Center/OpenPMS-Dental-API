@@ -217,6 +217,7 @@ domains:
             scope: collection
             method: POST
             operationId: saveOrthoChart
+            screens: [getChartModule]
             summary: Save the changes of a patient's orthodontic chart.
             description: >-
               By the user who holds the chart (`setOrthoChartLock`; 409 `not_locked_by_you`), or, with `TakenOver`, by the one it was just taken from.
@@ -449,6 +450,7 @@ domains:
         permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}
 
       - path: orthohardwares
+        screens: {update: [getChartModule], delete: [getChartModule]}
         table: OrthoHardware
         key: OrthoHardwareNum
         noun: OrthoHardware
@@ -478,6 +480,7 @@ domains:
             scope: collection
             method: POST
             operationId: addOrthoHardwares
+            screens: [getChartModule]
             summary: Chart orthodontic hardware for today.
             description: >-
               Exactly one of three. `Teeth` with `OrthoHardwareSpecNums`: each kind on those teeth, a bracket on each, a wire for the upper and one for
@@ -500,6 +503,7 @@ domains:
             scope: collection
             method: POST
             operationId: setOrthoHardwaresHidden
+            screens: [getChartModule]
             summary: Hide or show charted orthodontic hardware.
             permission: [ChartModule]
             event: orthohardware.updated
@@ -515,6 +519,7 @@ domains:
             scope: collection
             method: POST
             operationId: deleteOrthoHardwares
+            screens: [getChartModule]
             summary: Delete charted orthodontic hardware.
             description: Each item enters the security log. One that is gone already is passed over.
             permission: [ChartModule]
