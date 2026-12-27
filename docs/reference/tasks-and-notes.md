@@ -2640,7 +2640,7 @@ All of: [TaskUpdate](#taskupdate), the fields below.
 | `Task` | [Task](#task) | **required** |
 | `TaskETag` | string | **required** · The `ETag` of `Task`, for `If-Match`. |
 | `TaskList` | [TaskList](#tasklist) or null | **required** |
-| `InboxUserNum` | integer (int64), or null | **required** · The user whose inbox its list is. |
+| `InboxUserNum` | integer (int64), or null | **required** · The user whose inbox its list is; where several have the same one, the lowest `UserNum`. |
 | `PatNum` | integer (int64), or null | **required** · Its patient, or its appointment's. |
 | `Notes` | array of [TaskNote](#tasknote) | **required** |
 | `Attachments` | array of [TaskAttachment](#taskattachment) | **required** |

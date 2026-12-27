@@ -41,7 +41,7 @@ excluded:
   SmsPhone: "removed: phone numbers of the removed hosted texting service; texting is the comm part."
   SmsToMobile: "removed: outgoing texts of the removed hosted texting service; texting is the comm part."
   TaskTaken: "hq: headquarters' triage task claims."
-  TerminalActive: "superseded: workstations acting as patient kiosks are the front desk part's shared devices and sessions."
+  TerminalActive: "superseded: workstations acting as patient kiosks are the front desk part's kiosks (`/frontdesk/kiosks`)."
   ToothGridCell: "removed: a sheet field type that was never built in the program; nothing reads or writes it."
   ToothGridCol: "removed: a sheet field type that was never built in the program; nothing reads or writes it."
   ToothGridDef: "removed: a sheet field type that was never built in the program; nothing reads or writes it."

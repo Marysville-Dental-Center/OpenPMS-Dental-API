@@ -279,6 +279,8 @@ Operation: `listSigMessages` · since 1.0 · permission: any signed-in user
 | `ButtonIndex` | query | integer (int32) | Only items whose ButtonIndex is this value. No index: use it beside another filter. |
 | `Acknowledged` | query | boolean | false: only messages not yet acknowledged (the buttons that are lit). No index: use it beside another filter. |
 | `SentSince` | query | string (date-time) | Only messages sent at or after this time. No index: use it beside another filter. |
+| `OpenOrSince` | query | string (date-time) | Only messages that are not yet acknowledged, or that were sent or acknowledged at or after this time. |
+| `SigMessageNums` | query | array of integer (int64) | Only these messages (at most 1000), as after events that name them. |
 
 | Response | Meaning |
 |---|---|
