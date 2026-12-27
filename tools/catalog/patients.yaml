@@ -139,6 +139,26 @@ domains:
             appointments, claims, payments, insurance, images, eForms and the rest), all of it in `Kinds` (each with `Kind` and
             `Count`; a mount is one image), and with 409 `guarantor_has_family` for a guarantor with other members. Entered in the security log.
         actions:
+          - name: PerioChart
+            scope: item
+            method: GET
+            operationId: getPerioChart
+            summary: Get everything the perio chart shows for a patient.
+            description: >-
+              What the program's perio window shows, in one answer: all exams of the patient with their readings and skipped teeth, the teeth that are missing, and those with an implant or
+              a crown. All readings come at once and there are no pages: where a later exam has no value for a mobility, furcation, margin or mucogingival junction, the chart shows
+              that of the newest exam before it which has one. A value of -1 (not measured) is left out.
+
+
+              404 for a number that is no patient. It changes nothing, and is no opening of the patient's record.
+            permission: [ChartModule]
+            changed_by:
+              Events:
+                - {Types: [perioexam.*, periomeasure.*, toothinitial.*, procedure.*], By: PatNum}
+                - {Types: [procedurecode.*], By: All}
+              Also: [Rights]
+            response: PerioChart
+            response_description: The patient's perio chart.
           - name: Start
             scope: collection
             operationId: startPatient

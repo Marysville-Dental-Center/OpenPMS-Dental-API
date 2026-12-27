@@ -1548,7 +1548,7 @@ domains:
             response_description: The referral source that was kept.
 
       - path: refattaches
-        screens: {create: [getFamilyModule], update: [getFamilyModule], delete: [getFamilyModule]}
+        screens: {create: [getFamilyModule, getProcedureEditData], update: [getFamilyModule, getProcedureEditData], delete: [getFamilyModule, getProcedureEditData]}
         table: RefAttach
         label: patient referrals
         label_one: patient referral
