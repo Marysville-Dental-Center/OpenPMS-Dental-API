@@ -1667,7 +1667,9 @@ domains:
               first ten, with until when each is looked for), before anything is written. The choices are `No` and `Yes`:
               `Yes` sends them again, and each claim's `ClaimSend` security log entry names the delivery; `No` is `409`
               `may_be_with_payer`, and nothing of the request is sent, the other claims neither. Show the choices' labels.
-              Not asked for a claim found at its payer meanwhile, one the payer refused, or one with a later delivery. Software
+              Not asked for a claim found at its payer meanwhile, one the payer refused, or one with a later delivery. Asked too,
+              without a delivery number, about a preauthorization reported as `MayHaveBeenSent`
+              (`reportWorkflowPredeterminationNotSent`) while that stands (decision 2026-12-27). Software
               never answers it: the `ClaimSubmission` job leaves such a claim, and so does the answer `Send` to
               `next_insurance_claims` and `primary_claims`, which leaves it `W`. **A send cut short** (decision 2026-12-23) after the clearinghouse took the batch is finished by the
               server itself, with the day it was handed over, before anything else is sent: until then, and for a send asked

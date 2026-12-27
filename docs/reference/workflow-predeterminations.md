@@ -57,7 +57,8 @@ preauthorization once, as it does when the quiet time after a decision ends, on 
 - it is still planned: its `ProcStatus` is `TP` or `TPi`, and it is no lab procedure (`ProcNumLab` 0). A procedure
   completed, deleted or otherwise no longer planned, or a lab procedure, is not listed, though its state stays `Waiting`;
 - it was not reported as `MayHaveBeenSent` since the provider's `Yes` (`reportWorkflowPredeterminationNotSent`), whatever
-  was reported after that: only a person sends that one again; and
+  was reported after that: only a person sends that one again (`MayHaveBeenSent` of `listWorkflowPredeterminations`, which
+  also says when a report is over); and
 - every decision recorded for its patient (`Yes` or `No`, on any procedure) is earlier than `DecidedBefore`: no one
   has changed the patient's decisions since then. Only recorded decisions count; a procedure in a preauthorization
   with no decision (one entered by hand) does not.
@@ -349,6 +350,7 @@ A procedure whose deferred predetermination is due (`listDueWorkflowPredetermina
 | `PatientPays` | number, money, or null | **required** |
 | `DateLapses` | string (date), or null | **required** · The date the payer's estimate lapses, when the payer gave one. |
 | `PayerNotes` | string, at most 4,000 characters, or null | **required** · The payer's notes on the estimate. |
+| `MayHaveBeenSent` | boolean | It was reported as `MayHaveBeenSent` (`reportWorkflowPredeterminationNotSent`), and that still stands: software does not send it again, and `sendClaims` asks a person first. True only while `State` is `Waiting` or `DeclinedOption`. The report is over with a new decision (the same `Yes` once more does not end it while its alert is open), and once the preauthorization it named, or a newer one of the same plan that holds the procedure, was sent, printed or mailed after it, unless that one may be with the payer too. Absent from a server that does not know it. |
 
 ### WorkflowPredeterminationNotSent
 
