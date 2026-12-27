@@ -107,6 +107,16 @@ def schema_table(doc, name, s, enums, page_schemas):
         lines += ["Never returned: " + ", ".join(f"`{f}`" for f in s["x-excluded-fields"]) + ".", ""]
     return lines
 
+def answer_fields(doc, op):
+    """The names of the members of an operation's answer."""
+    s = op.get("responses", {}).get("200", {}).get("content", {}).get("application/json", {}).get("schema", {})
+    parts, names = [s], set()
+    while parts:
+        s = deref(doc, parts.pop())
+        names |= set(s.get("properties", {}))
+        parts += s.get("allOf", [])
+    return names
+
 def op_section(doc, m, path, op, enums, page_schemas):
     lines = [f"### `{m.upper()} {path}`", "", f"**{cell(op.get('summary'))}**", ""]
     if op.get("description"):
@@ -145,6 +155,15 @@ def op_section(doc, m, path, op, enums, page_schemas):
             row = type_of(doc, {"$ref": f"#/components/schemas/{l['Row']}"}, enums, page_schemas)
             lines.append(f"| `{l['Name']}` | {row} | {code(l.get('Order', []))} | {' '.join(what)} | {code(l['Events'])} |")
         lines.append("")
+    if op.get("x-changed-by"):
+        c, code = op["x-changed-by"], lambda names: ", ".join(f"`{n}`" for n in names)
+        by = {"PatNum": "of a patient in `Covers`" if "Covers" in answer_fields(doc, op) else "of this patient", "Day": "of a day asked for",
+              "ClinicNum": "of a clinic asked for", "All": "any"}
+        lines += ["| May have changed after | Which |", "|---|---|"]
+        lines += [f"| {code(e['Types'])} | {by[e['By']]} |" for e in c["Events"]]
+        also = {"Date": "another day has begun", "Clock": "it changes with time by itself", "Rights": "the caller's permissions or clinics changed",
+                "Preferences": f"a preference changed: {code(c.get('Preferences', []))}"}
+        lines += [f"| without an event of its own | {also[a]} |" for a in c.get("Also", [])] + [""]
     body = op.get("requestBody")
     if body:
         body = deref(doc, body)

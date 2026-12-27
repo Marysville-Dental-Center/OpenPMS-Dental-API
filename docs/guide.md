@@ -139,6 +139,11 @@ Lists return an envelope:
   `?DateTStamp=<that ServerDateTime>` to get only what changed since, on every resource whose table has a
   change stamp. Deletions arrive as events (section 7), not by polling.
 - Single objects carry an `ETag`. Keep it: you need it to change the object.
+- **Has it changed?** Any JSON answer to a `GET` may carry an `ETag`. Ask again with `If-None-Match: <ETag>`, and you get `304` without a body
+  when it is still the same. Leave it out when a person asked for a refresh.
+- **Compression:** send `Accept-Encoding: gzip`. JSON above about 1 KB then comes compressed; files, the event stream and every answer that holds a token or
+  another secret do not. An answer without `Content-Encoding` is plain.
+- **What takes the time?** `Server-Timing` on an answer says how long the server worked and how much of it in the database.
 - Composite views (a patient's account, a chart's progress notes, a day's front-desk schedule) are their
   own `GET` endpoints, so a screen needs one call, not twenty.
 
@@ -219,6 +224,11 @@ data: {"EventNum":81234,"Type":"appointment.updated","Resource":"/appointments/4
   | numbers of two series | nothing | which is newer |
 
   A change that another program made in the database itself has no number and no event.
+- **Which events concern this screen?** A `GET` that shows a whole screen says so in `x-changed-by`. `Events` names types, each with what to
+  compare: `PatNum` with the numbers in the answer's `Covers`, `Day` with the days you asked for, `ClinicNum` with the clinic you asked for, `All` with nothing.
+  **An event without the member to compare concerns you.** `Also` names what changes the answer without an event for each case: `Date` (another day has begun),
+  `Clock` (it changes with time by itself), `Rights` (the caller's permissions or clinics) and `Preferences` (those it lists). An event that arrives while a read
+  is under way is judged again with the new answer's `Covers`.
 - Every type is listed in the [events reference](reference/events.md) and at `GET /events/types`.
 
 **Webhooks** are for integrations that cannot hold a stream open: `POST /subscriptions` with an endpoint on

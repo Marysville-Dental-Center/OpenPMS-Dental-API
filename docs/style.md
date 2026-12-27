@@ -131,6 +131,13 @@ serves the same list.
 - **How new an answer is** (2026-12-27): `Openpms-As-Of` holds for every operation and is not listed at each (`common.yaml`, header `AsOf`). A GET whose
   answer does not come from the practice's records at that moment (a live call list, a sound file from the phone system, figures worked out earlier) has
   `x-as-of: none`.
+- **Has it changed** (2026-12-27): `If-None-Match`, 304, `ETag` on every GET that answers JSON, `Server-Timing` and compression hold everywhere and are not listed at
+  each operation (`common.yaml`: `IfNoneMatch`, `NotModified`, `ServerTiming`). A file's operation says it in its own words.
+- **What makes a screen out of date** (2026-12-27): `x-changed-by` on a GET that is a screen: `Events`, a list of `{Types, By}`, and optionally `Also` and
+  `Preferences`. `Types` are event types or families (`patient.*`). `By` is `PatNum` (the answer then has a required member `Covers`, or the operation is about
+  the one patient in its parameter `PatNum`), `Day` (the operation takes a date), `ClinicNum` (it takes a clinic) or `All`. `Also` has `Date`, `Clock`, `Rights`, `Preferences`;
+  `Preferences` then names them. A type too many costs a request, one too few leaves an old screen: in doubt it goes in. Such a GET always answers with
+  `Openpms-As-Of`, so it has no `x-as-of: none`. A row, or a list of one table's rows, has none: its events are those of its resource. The lists in memory have theirs in `x-lists`.
 - **A save that answers with its screen** (2026-12-27): `x-screens` on a save lists the GETs it can answer with (`operationId`s). The save then takes the
   parameter `Openpms-Screen` (`common.yaml`, `Screen`), answers an object or 204, and lists `422`. Its answer may have a member `Screen`
   (`ScreenResult`), sent only when a screen was asked for; where it answers 204 it also lists `200` for that. `tools/check.py` checks it, and that such a save has no `x-as-of: none`.
