@@ -8596,7 +8596,6 @@ paths:
         Preferences:
         - LanguageAndRegion
         - PatientDOBMasked
-        - PatientSSNMasked
   /appointments/Period:
     get:
       operationId: getAppointmentPeriod
@@ -10464,6 +10463,7 @@ paths:
           - emailmessage.*
           - labcase.*
           - reqstudent.*
+          - hl7msg.*
           By: PatNum
         - Types:
           - insplan.*
@@ -10484,7 +10484,6 @@ paths:
         Preferences:
         - LanguageAndRegion
         - PatientDOBMasked
-        - PatientSSNMasked
   /appointments/{AptNum}/Move:
     post:
       operationId: moveAppointment
@@ -119138,6 +119137,10 @@ components:
           $ref: '#/components/schemas/PatientPosition'
         Gender:
           $ref: '#/components/schemas/PatientGender'
+        IsNewPatient:
+          type: boolean
+          description: Only for a new appointment. The patient has no first visit date and no completed procedure (`D9986`
+            and `D9987` don't count), so the program marks the appointment as a new patient's.
       x-core: true
     AppointmentEditPlan:
       type: object
@@ -119254,6 +119257,11 @@ components:
                 type: boolean
                 description: '`false`: its plan is gone, and `repairInsSubPlan` with `InsSubNum` repairs it. `true`: the subscription
                   itself is gone, so there is nothing to repair; the coverage goes with `deletePatPlan`.'
+        IsHL7MessageSent:
+          type: boolean
+          description: Only for a stored appointment. Whether an HL7 message of it was sent or waits to be sent (`hl7msgs`
+            with its `AptNum` and the status `OutSent` or `OutPending`). A client that sends such messages itself tells the
+            other system of a deletion only then.
         Patient:
           $ref: '#/components/schemas/AppointmentEditPatient'
         Balances:
