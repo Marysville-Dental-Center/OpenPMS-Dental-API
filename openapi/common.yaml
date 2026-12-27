@@ -89,8 +89,8 @@ components:
         otherwise answers 204 answers 200 with `Screen` alone.
 
 
-        `$Saved` stands for the key of the record that the save makes, the one its `Location` names, also among other values of a list
-        (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word.
+        `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer
+        shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word.
 
 
         The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422
@@ -533,6 +533,15 @@ components:
       description: >-
         The version named in `If-None-Match` is still the current one. No body; `ETag` and `Openpms-As-Of` as on a full answer: what the client holds is right as of
         that event. An opening of a patient's record is written in the audit trail all the same.
+    ScreenAlone:
+      description: Done, as with `204`, when `Openpms-Screen` asked for a screen. The answer is that screen alone.
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [Screen]
+            properties:
+              Screen: {$ref: '#/components/schemas/ScreenResult'}
     Problem:
       description: An error.
       content:

@@ -761,6 +761,8 @@ Every event type the server emits, on `GET /events` and to webhook subscriptions
 | `patient.created` | `/patients` | A patient was created. | `FamilyModule`, `AppointmentsModule`, `ChartModule`, `AccountModule`, `TPModule` |
 | `patient.updated` | `/patients` | A patient was updated. | `FamilyModule`, `AppointmentsModule`, `ChartModule`, `AccountModule`, `TPModule` |
 | `patient.deleted` | `/patients` | A patient was deleted. | `FamilyModule`, `AppointmentsModule`, `ChartModule`, `AccountModule`, `TPModule` |
+| `patient.balances_updated` | `/patients` | A family's stored balances or aging changed. `PatNum` is the guarantor. A run over all families, such as the nightly aging, sends one event without a `PatNum`. | `FamilyModule`, `AppointmentsModule`, `ChartModule`, `AccountModule`, `TPModule` |
+| `patient.family_changed` | `/patients` | A patient left or joined a family, or it has another guarantor. `PatNum` is a guarantor: one event for the family that was left, one for the family joined. | `FamilyModule`, `AppointmentsModule`, `ChartModule`, `AccountModule`, `TPModule` |
 | `patientnote.updated` | `/patientnotes` | A patient note was updated. | `FamilyModule`, `ChartModule`, `AppointmentsModule`, `AccountModule` |
 | `patfield.created` | `/patfields` | A patient field value was created. | `FamilyModule`, `AppointmentsModule`, `ChartModule` |
 | `patfield.updated` | `/patfields` | A patient field value was updated. | `FamilyModule`, `AppointmentsModule`, `ChartModule` |

@@ -1822,11 +1822,12 @@ Request body (`application/json`): [ScheduleCreate](#schedulecreate)
 
 As the program's Add Blockout, or its Paste (`Source`). Question `BlockoutReplace`: it would delete the blockouts in the way, which needs the delete permission of each one's type. Entered in the security log, as is each one replaced. Emits `schedule.created`, and `schedule.deleted` for each one replaced.
 
-Operation: `createBlockout` · since 1.0 · permission: `BlockoutAdd` or `BlockoutsFlagged`
+Operation: `createBlockout` · since 1.0 · permission: `BlockoutAdd` or `BlockoutsFlagged` · can answer with `getAppointmentPeriod` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): object
 
@@ -1897,11 +1898,12 @@ Request body (`application/json`): object
 
 Takes the blockouts of the day off the operatory, or off the clinic's operatories, and deletes those left on none; with neither named, deletes the whole day's. Only the kinds of blockout the user may delete; the others stay and are counted in `CountSkipped`. Entered in the security log, once for each kind. Emits one `schedule.changed`.
 
-Operation: `clearBlockouts` · since 1.0 · permission: `BlockoutDelete` or `BlockoutsFlagged`
+Operation: `clearBlockouts` · since 1.0 · permission: `BlockoutDelete` or `BlockoutsFlagged` · can answer with `getAppointmentPeriod` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): object
 
@@ -1947,11 +1949,12 @@ Request body (`application/json`): object
 
 As Paste and Repeat in the program's Blockout Cut-Copy-Paste window: the blockouts in the operatories of an appointment view, without the types marked `DC` and the kinds the user may not make. `DateStart` to `DateEnd` is one day, or a week from its Monday to its Friday or Sunday; `DateTo` is any day of the week it is copied to. A single day repeated skips weekends unless `IncludeWeekends`. Not onto its own dates once (`409` `same_dates`), and onto a weekend only with `IncludeWeekends` (`409` `weekend`). `ReplaceExisting` clears the target days first, and needs the delete permission. Otherwise a blockout in the way refuses the whole copy (`409` `blockout_overlap`): nothing is copied. Entered in the security log, once for each kind. Emits one `schedule.changed`.
 
-Operation: `copyBlockouts` · since 1.0 · permission: `BlockoutAdd` or `BlockoutsFlagged`
+Operation: `copyBlockouts` · since 1.0 · permission: `BlockoutAdd` or `BlockoutsFlagged` · can answer with `getAppointmentPeriod` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): object
 
@@ -2021,12 +2024,13 @@ Request body (`application/json`): object
 
 The blocks of the day as they are to be, as the program's Edit Day window saves them: one with its key is that block, one without is new, and one left out is deleted, among those `getScheduleDay` gives for the same people and clinic. Everything is checked before the first write, and an error names its block by place (`Items[3].Note`). A practice has one holiday a day for itself or for each clinic (`409` `holiday_exists`). Question `ScheduleOverlap`: a provider's block that is new or changed overlaps another provider block (the same provider's where neither names an operatory; any provider's in a shared operatory); `provNums` names them. Whose hours were added, changed and removed, and notes and holidays, is entered in the security log. Emits `schedule.created`, `schedule.updated` or `schedule.deleted` for each block.
 
-Operation: `saveScheduleDay` · since 1.0 · permission: `Schedules`
+Operation: `saveScheduleDay` · since 1.0 · permission: `Schedules` · can answer with `getAppointmentPeriod` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): object
 
@@ -2038,8 +2042,8 @@ Request body (`application/json`): object
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
 ### `GET /schedules/{ScheduleNum}`
@@ -2132,13 +2136,14 @@ Operation: `getScheduleBlock` · since 1.0 · permission: `AppointmentsModule` o
 
 As the program's Edit Blockout; only the fields sent change. A change of type needs the permission of both types. Question `BlockoutReplace` as on create. Entered in the security log, as is each one replaced. Emits `schedule.updated`, and `schedule.deleted` for each one replaced.
 
-Operation: `updateBlockout` · since 1.0 · permission: `Blockouts` or `BlockoutsFlagged`
+Operation: `updateBlockout` · since 1.0 · permission: `Blockouts` or `BlockoutsFlagged` · can answer with `getAppointmentPeriod` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `ScheduleNum` | path | integer (int64) | **required** ·  |
 | `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): object
 
@@ -2150,8 +2155,8 @@ Request body (`application/json`): object
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
 ### `POST /schedules/{ScheduleNum}/DeleteBlockout`
@@ -2160,26 +2165,28 @@ Request body (`application/json`): object
 
 With its operatory links. A type marked `DC` cannot be cut (`409` `blockout_not_copied`). Entered in the security log. A block of the type `WebSchedASAP`, which nothing makes any more, is deleted here too, with `BlockoutDelete`; it cannot be cut (`409` `blockout_not_copied`), and no other operation of the blockouts takes it. Emits `schedule.deleted`.
 
-Operation: `deleteBlockout` · since 1.0 · permission: `BlockoutDelete` or `BlockoutsFlagged`
+Operation: `deleteBlockout` · since 1.0 · permission: `BlockoutDelete` or `BlockoutsFlagged` · can answer with `getAppointmentPeriod` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `ScheduleNum` | path | integer (int64) | **required** ·  |
 | `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): object
 
 | Response | Meaning |
 |---|---|
+| `200` | Done, as with `204`, when `Openpms-Screen` asked for a screen. The answer is that screen alone. (application/json: object) |
 | `204` | Deleted. |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
 ### `POST /schedules/{ScheduleNum}/LogBlockoutCopied`
@@ -2212,13 +2219,14 @@ Operation: `logBlockoutCopied` · since 1.0 · permission: `BlockoutAdd` or `Blo
 
 A move keeps its length and sends `SchedDate`, `StartTime`, and for another operatory `OperatoryNumFrom` (the one it was grabbed in) and `OperatoryNumTo`; a resize sends `StopTime`. A place it has already changes nothing. Refused past midnight, onto an operatory it covers already and onto another clinic's (`409` `blockout_place`). Questions `BlockoutReplace`, as on create, and `BlockoutAppointments`: it blocks scheduling and would cover appointments it did not, or would leave out appointments whose type belongs in it. Entered in the security log. Emits `schedule.updated`, and `schedule.deleted` for each one replaced.
 
-Operation: `moveBlockout` · since 1.0 · permission: `Blockouts` or `BlockoutsFlagged`
+Operation: `moveBlockout` · since 1.0 · permission: `Blockouts` or `BlockoutsFlagged` · can answer with `getAppointmentPeriod` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `ScheduleNum` | path | integer (int64) | **required** ·  |
 | `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): object
 
@@ -2230,8 +2238,8 @@ Request body (`application/json`): object
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
 ### `POST /schedules/{ScheduleNum}/SetOperatories`

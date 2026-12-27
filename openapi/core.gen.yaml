@@ -3374,6 +3374,16 @@ x-events:
   Resource: /patients
   Description: A patient was deleted.
   Permission: *id240
+- Type: patient.balances_updated
+  Resource: /patients
+  Description: A family's stored balances or aging changed. `PatNum` is the guarantor. A run over all families, such as the
+    nightly aging, sends one event without a `PatNum`.
+  Permission: *id240
+- Type: patient.family_changed
+  Resource: /patients
+  Description: 'A patient left or joined a family, or it has another guarantor. `PatNum` is a guarantor: one event for the
+    family that was left, one for the family joined.'
+  Permission: *id240
 - Type: patientnote.updated
   Resource: /patientnotes
   Description: A patient note was updated.
@@ -7556,6 +7566,7 @@ paths:
       - AppointmentCreate
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
+      - $ref: common.yaml#/components/parameters/Screen
       requestBody:
         required: true
         content:
@@ -7593,6 +7604,8 @@ paths:
         What is not sent is the program''s own for a new appointment: the patient''s providers and clinic, or those the operatory
         and the schedule give at that time. Also refused with `409`: `blockout`, `provider_term`, `patient_status` (archived
         or deceased); with `422` `two_days`. Records a `Created` history row; emits `appointment.created`.'
+      x-screens:
+      - getAppointmentPeriod
   /appointments/ASAP:
     get:
       operationId: listAsapAppointments
@@ -7928,6 +7941,171 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+  /appointments/Period:
+    get:
+      operationId: getAppointmentPeriod
+      summary: Get a day or a week of the schedule, with all its picture shows.
+      tags:
+      - Appointments
+      x-since: '1.0'
+      x-permission:
+      - AppointmentsModule
+      description: 'What the program''s Appointments module shows for the days, in one answer: the appointments with their
+        patients'' facts, the schedule''s blocks, the staff''s hours, the lab cases still out and the production goal. `Parts`
+        says which; a part not asked for is left out. Facts, not words: figures, dates and numbers of rows. A name that stands
+        in a list of `getReferenceData` (providers, employees, carriers, definitions, operatories, referrals) is its number
+        here.
+
+
+        **Which appointments:** those of the days that are scheduled, complete, broken or a patient note, in one of `OperatoryNums`
+        or with one of `ProvNums` as provider or hygienist. Without `OperatoryNums` there are none, as an appointment view
+        without operatories shows none. Those of `PinnedAptNums` are there in any case, whatever their day and status; one
+        that is gone is left out without an error. So one appointment alone is a request with it in `PinnedAptNums` and no
+        operatories. A planned one has the procedures and lab cases planned on it.
+
+
+        The patients waiting have their own operation (`getWaitingRoom`): they are today''s, whatever days are shown. Nothing
+        here is an opening of a patient''s record.'
+      parameters:
+      - name: DateFrom
+        in: query
+        description: The first day.
+        schema:
+          type: string
+          format: date
+        required: true
+      - name: DateTo
+        in: query
+        description: The last day, at most six days after the first.
+        schema:
+          type: string
+          format: date
+        required: true
+      - name: OperatoryNums
+        in: query
+        description: The operatories of the view shown.
+        schema:
+          type: array
+          items:
+            type: integer
+            format: int64
+            minimum: 1
+          maxItems: 500
+        style: form
+        explode: false
+      - name: ProvNums
+        in: query
+        description: The providers of the view shown.
+        schema:
+          type: array
+          items:
+            type: integer
+            format: int64
+            minimum: 1
+          maxItems: 500
+        style: form
+        explode: false
+      - name: PinnedAptNums
+        in: query
+        description: The appointments on the pinboard.
+        schema:
+          type: array
+          items:
+            type: integer
+            format: int64
+            minimum: 1
+          maxItems: 100
+        style: form
+        explode: false
+      - name: Parts
+        in: query
+        description: 'What the answer has. Left out: `Appointments` and `Schedules`. `VerifyInsurance` adds a mark to the
+          appointments and is refused without them.'
+        schema:
+          type: array
+          items:
+            type: string
+            enum:
+            - Appointments
+            - Schedules
+            - Employees
+            - Providers
+            - LabCases
+            - ProductionGoal
+            - VerifyInsurance
+        style: form
+        explode: false
+      responses:
+        '200':
+          description: The days.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AppointmentPeriod'
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        default:
+          $ref: common.yaml#/components/responses/Problem
+      x-changed-by:
+        Events:
+        - Types:
+          - appointment.*
+          - schedule.*
+          - scheduleop.*
+          By: Day
+        - Types:
+          - appointment.*
+          - patient.*
+          - procedure.*
+          - claimproc.*
+          - adjustment.*
+          - apptfield.*
+          - patfield.*
+          - patplan.*
+          - inssub.*
+          - discountplansub.*
+          - guardian.*
+          - recall.*
+          - refattache.*
+          - disease.*
+          - allergy.*
+          - insverify.*
+          By: PatNum
+        - Types:
+          - labcase.*
+          - laboratory.*
+          - insplan.*
+          - carrier.*
+          - discountplan.*
+          - procedurecode.*
+          - provider.*
+          - apptview.*
+          - referencedata.forksettings.changed
+          By: All
+        Also:
+        - Date
+        - Rights
+        - Preferences
+        Preferences:
+        - AllergiesIndicateNone
+        - ApptExclamationShowForUnsentIns
+        - ApptModuleAdjustmentsInProd
+        - ApptModuleProductionUsesOps
+        - InsVerifyBenefitEligibilityDays
+        - InsVerifyBenefitEligibilityDaysMedicaid
+        - InsVerifyExcludePatVerify
+        - InsVerifyMedicaidFilingCodes
+        - InsVerifyPatientEnrollmentDays
+        - InsVerifyPatientEnrollmentDaysMedicaid
+        - ProblemsIndicateNone
+        - RecallTypeSpecialPerio
+        - RecallTypeSpecialProphy
   /appointments/Planned:
     post:
       operationId: createPlannedAppointment
@@ -8150,6 +8328,7 @@ paths:
         fitted as in `moveAppointment`.'
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
+      - $ref: common.yaml#/components/parameters/Screen
       requestBody:
         required: true
         content:
@@ -8205,6 +8384,8 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+      x-screens:
+      - getAppointmentPeriod
   /appointments/RefreshDescriptions:
     post:
       operationId: refreshAppointmentDescriptions
@@ -8282,6 +8463,7 @@ paths:
       x-billing-write-when: when they are broken first and a procedure is charted for it
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
+      - $ref: common.yaml#/components/parameters/Screen
       requestBody:
         required: true
         content:
@@ -8354,6 +8536,8 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+      x-screens:
+      - getAppointmentPeriod
   /appointments/SaveEdit:
     post:
       operationId: saveAppointmentEdit
@@ -8393,6 +8577,7 @@ paths:
           type: string
         description: The `ETag` the record was read with; required unless the request makes a new one. Refused with 412 if
           it has changed since.
+      - $ref: common.yaml#/components/parameters/Screen
       requestBody:
         required: true
         content:
@@ -8501,12 +8686,14 @@ paths:
           $ref: common.yaml#/components/responses/NotFound
         '409':
           $ref: common.yaml#/components/responses/Conflict
-        '422':
-          $ref: common.yaml#/components/responses/UnprocessableEntity
         '412':
           $ref: common.yaml#/components/responses/PreconditionFailed
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+      x-screens:
+      - getAppointmentPeriod
   /appointments/SetPriority:
     post:
       operationId: setAppointmentsPriority
@@ -8523,6 +8710,7 @@ paths:
         appointment today and was the last to change it. When that is not so, the permission is asked as without it.'
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
+      - $ref: common.yaml#/components/parameters/Screen
       requestBody:
         required: true
         content:
@@ -8587,6 +8775,8 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+      x-screens:
+      - getAppointmentPeriod
   /appointments/SyncInsPlans:
     post:
       operationId: syncAppointmentInsPlans
@@ -8640,6 +8830,48 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+  /appointments/WaitingRoom:
+    get:
+      operationId: getWaitingRoom
+      summary: Get who is in the waiting room now.
+      tags:
+      - Appointments
+      x-since: '1.0'
+      x-permission:
+      - AppointmentsModule
+      description: 'Today''s appointments, scheduled or complete, whose patient has arrived today and is neither seated nor
+        dismissed, of the whole practice, by the appointment''s time. An arrival that is entered for later today is not there
+        yet. Which of them a view or a clinic shows is the client''s to choose by `Op`. The answer has when each patient arrived,
+        and not how long they have waited, so that it stays the same while nobody comes or goes: count from `DateTimeArrived`,
+        with the answer''s `Date` header as the server''s clock.'
+      responses:
+        '200':
+          description: Who is waiting.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WaitingRoom'
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        default:
+          $ref: common.yaml#/components/responses/Problem
+      x-changed-by:
+        Events:
+        - Types:
+          - appointment.*
+          By: All
+        - Types:
+          - patient.*
+          By: PatNum
+        Also:
+        - Date
+        - Clock
   /appointments/{AptNum}:
     get:
       operationId: getAppointment
@@ -8723,7 +8955,10 @@ paths:
       - AppointmentDelete
       parameters:
       - $ref: common.yaml#/components/parameters/IfMatch
+      - $ref: common.yaml#/components/parameters/Screen
       responses:
+        '200':
+          $ref: common.yaml#/components/responses/ScreenAlone
         '204':
           description: Deleted.
         '401':
@@ -8736,10 +8971,14 @@ paths:
           $ref: common.yaml#/components/responses/Conflict
         '412':
           $ref: common.yaml#/components/responses/PreconditionFailed
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
       description: Deletes the appointment, detaching its procedures (which stay treatment-planned) and deleting its custom
         fields; records a `Deleted` history row. A completed appointment also needs `AppointmentCompleteDelete`. Emits `appointment.deleted`.
+      x-screens:
+      - getAppointmentPeriod
     parameters:
     - name: AptNum
       in: path
@@ -8833,6 +9072,7 @@ paths:
           minimum: 1
       - $ref: common.yaml#/components/parameters/IdempotencyKey
       - $ref: common.yaml#/components/parameters/IfMatch
+      - $ref: common.yaml#/components/parameters/Screen
       requestBody:
         required: true
         content:
@@ -8877,12 +9117,14 @@ paths:
           $ref: common.yaml#/components/responses/NotFound
         '409':
           $ref: common.yaml#/components/responses/Conflict
-        '422':
-          $ref: common.yaml#/components/responses/UnprocessableEntity
         '412':
           $ref: common.yaml#/components/responses/PreconditionFailed
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+      x-screens:
+      - getAppointmentPeriod
   /appointments/{AptNum}/CancelNew:
     post:
       operationId: cancelNewAppointment
@@ -8905,8 +9147,11 @@ paths:
           format: int64
           minimum: 1
       - $ref: common.yaml#/components/parameters/IdempotencyKey
+      - $ref: common.yaml#/components/parameters/Screen
       x-no-body: true
       responses:
+        '200':
+          $ref: common.yaml#/components/responses/ScreenAlone
         '204':
           description: Done.
         '400':
@@ -8923,6 +9168,8 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+      x-screens:
+      - getAppointmentPeriod
   /appointments/{AptNum}/ChangeProvider:
     post:
       operationId: changeAppointmentProvider
@@ -8948,6 +9195,7 @@ paths:
           minimum: 1
       - $ref: common.yaml#/components/parameters/IdempotencyKey
       - $ref: common.yaml#/components/parameters/IfMatch
+      - $ref: common.yaml#/components/parameters/Screen
       requestBody:
         required: true
         content:
@@ -8985,12 +9233,14 @@ paths:
           $ref: common.yaml#/components/responses/NotFound
         '409':
           $ref: common.yaml#/components/responses/Conflict
-        '422':
-          $ref: common.yaml#/components/responses/UnprocessableEntity
         '412':
           $ref: common.yaml#/components/responses/PreconditionFailed
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+      x-screens:
+      - getAppointmentPeriod
   /appointments/{AptNum}/Complete:
     post:
       operationId: completeAppointment
@@ -9025,6 +9275,7 @@ paths:
           minimum: 1
       - $ref: common.yaml#/components/parameters/IdempotencyKey
       - $ref: common.yaml#/components/parameters/IfMatch
+      - $ref: common.yaml#/components/parameters/Screen
       requestBody:
         required: true
         content:
@@ -9055,12 +9306,14 @@ paths:
           $ref: common.yaml#/components/responses/NotFound
         '409':
           $ref: common.yaml#/components/responses/Conflict
-        '422':
-          $ref: common.yaml#/components/responses/UnprocessableEntity
         '412':
           $ref: common.yaml#/components/responses/PreconditionFailed
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+      x-screens:
+      - getAppointmentPeriod
   /appointments/{AptNum}/Confirm:
     post:
       operationId: confirmAppointment
@@ -9083,6 +9336,7 @@ paths:
           format: int64
           minimum: 1
       - $ref: common.yaml#/components/parameters/IdempotencyKey
+      - $ref: common.yaml#/components/parameters/Screen
       requestBody:
         required: true
         content:
@@ -9120,6 +9374,8 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+      x-screens:
+      - getAppointmentPeriod
   /appointments/{AptNum}/Dismiss:
     post:
       operationId: dismissAppointment
@@ -9213,6 +9469,7 @@ paths:
           minimum: 1
       - $ref: common.yaml#/components/parameters/IdempotencyKey
       - $ref: common.yaml#/components/parameters/IfMatch
+      - $ref: common.yaml#/components/parameters/Screen
       requestBody:
         required: true
         content:
@@ -9286,12 +9543,14 @@ paths:
           $ref: common.yaml#/components/responses/NotFound
         '409':
           $ref: common.yaml#/components/responses/Conflict
-        '422':
-          $ref: common.yaml#/components/responses/UnprocessableEntity
         '412':
           $ref: common.yaml#/components/responses/PreconditionFailed
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+      x-screens:
+      - getAppointmentPeriod
   /appointments/{AptNum}/Note:
     post:
       operationId: appendAppointmentNote
@@ -9370,6 +9629,7 @@ paths:
           minimum: 1
       - $ref: common.yaml#/components/parameters/IdempotencyKey
       - $ref: common.yaml#/components/parameters/IfMatch
+      - $ref: common.yaml#/components/parameters/Screen
       requestBody:
         required: true
         content:
@@ -9401,12 +9661,14 @@ paths:
           $ref: common.yaml#/components/responses/NotFound
         '409':
           $ref: common.yaml#/components/responses/Conflict
-        '422':
-          $ref: common.yaml#/components/responses/UnprocessableEntity
         '412':
           $ref: common.yaml#/components/responses/PreconditionFailed
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+      x-screens:
+      - getAppointmentPeriod
   /appointments/{AptNum}/SchedulePlanned:
     post:
       operationId: schedulePlannedAppointment
@@ -9431,6 +9693,7 @@ paths:
           format: int64
           minimum: 1
       - $ref: common.yaml#/components/parameters/IdempotencyKey
+      - $ref: common.yaml#/components/parameters/Screen
       requestBody:
         required: true
         content:
@@ -9503,6 +9766,8 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+      x-screens:
+      - getAppointmentPeriod
   /appointments/{AptNum}/Seat:
     post:
       operationId: seatAppointment
@@ -9579,6 +9844,7 @@ paths:
           format: int64
           minimum: 1
       - $ref: common.yaml#/components/parameters/IdempotencyKey
+      - $ref: common.yaml#/components/parameters/Screen
       requestBody:
         required: true
         content:
@@ -9597,6 +9863,8 @@ paths:
                   type: string
                   maxLength: 65535
       responses:
+        '200':
+          $ref: common.yaml#/components/responses/ScreenAlone
         '204':
           description: Done.
         '400':
@@ -9613,6 +9881,8 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+      x-screens:
+      - getAppointmentPeriod
   /appointments/{AptNum}/SetType:
     post:
       operationId: setAppointmentType
@@ -9638,6 +9908,7 @@ paths:
           format: int64
           minimum: 1
       - $ref: common.yaml#/components/parameters/IdempotencyKey
+      - $ref: common.yaml#/components/parameters/Screen
       requestBody:
         required: true
         content:
@@ -9679,6 +9950,8 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+      x-screens:
+      - getAppointmentPeriod
   /appointments/{AptNum}/Unschedule:
     post:
       operationId: unscheduleAppointment
@@ -9710,6 +9983,7 @@ paths:
           type: string
         description: The `ETag` the record was read with; required unless the request makes a new one. Refused with 412 if
           it has changed since.
+      - $ref: common.yaml#/components/parameters/Screen
       requestBody:
         required: true
         content:
@@ -9744,12 +10018,14 @@ paths:
           $ref: common.yaml#/components/responses/NotFound
         '409':
           $ref: common.yaml#/components/responses/Conflict
-        '422':
-          $ref: common.yaml#/components/responses/UnprocessableEntity
         '412':
           $ref: common.yaml#/components/responses/PreconditionFailed
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+      x-screens:
+      - getAppointmentPeriod
   /appointmenttypes:
     get:
       operationId: listAppointmentTypes
@@ -68471,19 +68747,30 @@ paths:
         nobody is no error.
 
 
+        Texts are compared as they are sent: blanks at the ends count (`ClaimNumber`''s do not). In `LName`, `FName`, `Address`,
+        `City`, `State`, `Country`, `SSN`, `ChartNumber`, `Email` and `SubscriberID` a `%` stands for any text and a `_` for
+        any one character, as in the window; `\%` and `\_` are the characters themselves.
+
+
+        *Clinics:* a caller who is limited to clinics may get only a part of the matches without being told (`ClinicNums`).
+        A client that does something with the only patient found, as opening them, sends `AllClinics`: with a limit, two patients
+        of one name look like one. Whether the patient may be opened says `MayOpen`.
+
+
         *Order:* exact matches first (`IsExactMatch`), then by last name, first name and `PatNum`, unless `Sort` names a column.
         `InitialPatNum` comes before all others while no column is named. So a page never repeats or skips a patient, unless
         one was changed meanwhile.
 
 
         The next page is the same request with `Offset` moved on by the rows received; `HasMore` says whether there is one.
-        The number of all matches is not told, as the window shows none either: it shows one page, and more while one scrolls
-        or after Get All.
+        The number of all matches is not told, as the window shows none either: it has Previous 40, Next 40 and Get All, which
+        asks for page after page of 1,000.
 
 
-        `SSN` and `Birthdate` in a row are as on the patient: `SSN` is masked for a caller without `PatientSSNView`, and `Birthdate`
-        is left out for one without `PatientDOBView`. Everybody may search by them, as in the window, and the search needs
-        no permission of its own. `MayOpen` says beforehand whether the caller''s clinics allow opening the patient.
+        *Masks:* `SSN` is masked for a caller without `PatientSSNView`, and for everybody while the preference `PatientSSNMasked`
+        is on; `Birthdate` is left out for a caller without `PatientDOBView`, and for everybody while `PatientDOBMasked` is
+        on. `showPatientField` answers the one that somebody asks to see. Everybody may search by them, as in the window,
+        and the search needs no permission of its own.
 
 
         A client asks with each letter typed. When it gives up a request because a later letter made it useless, the server
@@ -69883,6 +70170,74 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Patient'
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        '409':
+          $ref: common.yaml#/components/responses/Conflict
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
+        default:
+          $ref: common.yaml#/components/responses/Problem
+  /patients/{PatNum}/ShowField:
+    post:
+      operationId: showPatientField
+      summary: Show a patient's masked Social Security number or birth date.
+      tags:
+      - Patients
+      x-since: '1.0'
+      x-permission: []
+      description: 'The View of a screen that masks them, for one field of one patient at a time. Needs `PatientSSNView` for
+        the one and `PatientDOBView` for the other. Each look is an entry in the security log, the same as `logPatientFieldView`
+        writes, and it is written before the value is answered: when it cannot be written, there is no value in the answer.
+        Refused with 409 `nothing_stored` when the patient has none, without an entry. The answer has `Cache-Control: no-store`
+        and is not kept for its `Idempotency-Key` either: the same request sent again is another look, with its own entry.
+        No log line, event or error has the value. A client shows it and does not keep it. `logPatientFieldView` stays for
+        a client that has the value already.'
+      parameters:
+      - name: PatNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - $ref: common.yaml#/components/parameters/IdempotencyKey
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - Field
+              - Place
+              properties:
+                Field:
+                  type: string
+                  enum:
+                  - SSN
+                  - Birthdate
+                Place:
+                  type: string
+                  enum:
+                  - PatientEdit
+                  - FamilyModule
+                  - ChartModule
+                  - PatientSelect
+                  description: The screen it is shown on.
+      responses:
+        '200':
+          description: The value asked for.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PatientFieldShown'
         '400':
           $ref: common.yaml#/components/responses/BadRequest
         '401':
@@ -90463,6 +90818,7 @@ paths:
         one replaced. Emits `schedule.created`, and `schedule.deleted` for each one replaced.'
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
+      - $ref: common.yaml#/components/parameters/Screen
       requestBody:
         required: true
         content:
@@ -90536,6 +90892,8 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+      x-screens:
+      - getAppointmentPeriod
   /schedules/Blocks:
     get:
       operationId: listScheduleBlocks
@@ -90693,6 +91051,7 @@ paths:
         and are counted in `CountSkipped`. Entered in the security log, once for each kind. Emits one `schedule.changed`.
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
+      - $ref: common.yaml#/components/parameters/Screen
       requestBody:
         required: true
         content:
@@ -90739,6 +91098,8 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+      x-screens:
+      - getAppointmentPeriod
   /schedules/Copy:
     post:
       operationId: copySchedules
@@ -90863,6 +91224,7 @@ paths:
         is copied. Entered in the security log, once for each kind. Emits one `schedule.changed`.'
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
+      - $ref: common.yaml#/components/parameters/Screen
       requestBody:
         required: true
         content:
@@ -90927,6 +91289,8 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+      x-screens:
+      - getAppointmentPeriod
   /schedules/Day:
     get:
       operationId: getScheduleDay
@@ -91063,6 +91427,7 @@ paths:
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
       - $ref: common.yaml#/components/parameters/IfMatch
+      - $ref: common.yaml#/components/parameters/Screen
       requestBody:
         required: true
         content:
@@ -91125,12 +91490,14 @@ paths:
           $ref: common.yaml#/components/responses/NotFound
         '409':
           $ref: common.yaml#/components/responses/Conflict
-        '422':
-          $ref: common.yaml#/components/responses/UnprocessableEntity
         '412':
           $ref: common.yaml#/components/responses/PreconditionFailed
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+      x-screens:
+      - getAppointmentPeriod
   /schedules/{ScheduleNum}:
     get:
       operationId: getSchedule
@@ -91295,6 +91662,7 @@ paths:
           minimum: 1
       - $ref: common.yaml#/components/parameters/IdempotencyKey
       - $ref: common.yaml#/components/parameters/IfMatch
+      - $ref: common.yaml#/components/parameters/Screen
       requestBody:
         required: true
         content:
@@ -91351,12 +91719,14 @@ paths:
           $ref: common.yaml#/components/responses/NotFound
         '409':
           $ref: common.yaml#/components/responses/Conflict
-        '422':
-          $ref: common.yaml#/components/responses/UnprocessableEntity
         '412':
           $ref: common.yaml#/components/responses/PreconditionFailed
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+      x-screens:
+      - getAppointmentPeriod
   /schedules/{ScheduleNum}/DeleteBlockout:
     post:
       operationId: deleteBlockout
@@ -91380,6 +91750,7 @@ paths:
           minimum: 1
       - $ref: common.yaml#/components/parameters/IdempotencyKey
       - $ref: common.yaml#/components/parameters/IfMatch
+      - $ref: common.yaml#/components/parameters/Screen
       requestBody:
         required: true
         content:
@@ -91394,6 +91765,8 @@ paths:
                   - Cut
                   default: Delete
       responses:
+        '200':
+          $ref: common.yaml#/components/responses/ScreenAlone
         '204':
           description: Deleted.
         '400':
@@ -91406,12 +91779,14 @@ paths:
           $ref: common.yaml#/components/responses/NotFound
         '409':
           $ref: common.yaml#/components/responses/Conflict
-        '422':
-          $ref: common.yaml#/components/responses/UnprocessableEntity
         '412':
           $ref: common.yaml#/components/responses/PreconditionFailed
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+      x-screens:
+      - getAppointmentPeriod
   /schedules/{ScheduleNum}/LogBlockoutCopied:
     post:
       operationId: logBlockoutCopied
@@ -91477,6 +91852,7 @@ paths:
           minimum: 1
       - $ref: common.yaml#/components/parameters/IdempotencyKey
       - $ref: common.yaml#/components/parameters/IfMatch
+      - $ref: common.yaml#/components/parameters/Screen
       requestBody:
         required: true
         content:
@@ -91534,12 +91910,14 @@ paths:
           $ref: common.yaml#/components/responses/NotFound
         '409':
           $ref: common.yaml#/components/responses/Conflict
-        '422':
-          $ref: common.yaml#/components/responses/UnprocessableEntity
         '412':
           $ref: common.yaml#/components/responses/PreconditionFailed
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+      x-screens:
+      - getAppointmentPeriod
   /schedules/{ScheduleNum}/SetOperatories:
     post:
       operationId: setScheduleOperatories
@@ -111639,6 +112017,153 @@ components:
             format: int64
           description: The procedures made for the plan's amounts per visit.
       x-core: true
+    AppointmentInPeriod:
+      description: An appointment as the schedule shows it.
+      allOf:
+      - $ref: '#/components/schemas/Appointment'
+      - type: object
+        required:
+        - ETag
+        - CarrierNum1
+        - CarrierNum2
+        - Production
+        - NetProduction
+        - PatientPortion
+        - LabCases
+        - ApptFields
+        - IsProphyOrPerioPastDue
+        - IsRecallPastDue
+        - PreAuths
+        properties:
+          ETag:
+            type: string
+            description: The `ETag` that `getAppointment` answers with, so a client can send `If-Match` without reading it
+              again.
+          CarrierNum1:
+            type:
+            - integer
+            - 'null'
+            format: int64
+            description: The carrier of `InsPlan1`; `null` without a plan.
+          CarrierNum2:
+            type:
+            - integer
+            - 'null'
+            format: int64
+            description: The carrier of `InsPlan2`; `null` without a plan.
+          Production:
+            type: number
+            x-money: true
+            description: The fees of its treatment-planned and completed procedures, times their units, less capitation write-offs.
+              In Canada the lab fees of each count with it, here and in the next two.
+          NetProduction:
+            type: number
+            x-money: true
+            description: '`Production` less the insurance write-offs, real or estimated; with the preference `ApptModuleAdjustmentsInProd`
+              also with the adjustments of the procedures and less the discounts and the discount plan''s amounts of those
+              not completed.'
+          PatientPortion:
+            type: number
+            x-money: true
+            description: 'What the patient is expected to pay for it: production less write-offs, insurance paid or estimated,
+              discounts and the discount plan, with the adjustments; never below 0.'
+          LabCases:
+            type: array
+            description: Its lab cases, by number.
+            items:
+              type: object
+              required:
+              - LabCaseNum
+              - LaboratoryNum
+              - Laboratory
+              - DateTimeDue
+              - DateTimeSent
+              - DateTimeRecd
+              - DateTimeChecked
+              properties:
+                LabCaseNum:
+                  type: integer
+                  format: int64
+                LaboratoryNum:
+                  type:
+                  - integer
+                  - 'null'
+                  format: int64
+                Laboratory:
+                  type: string
+                  description: The laboratory's name; empty when it is gone.
+                DateTimeDue:
+                  type:
+                  - string
+                  - 'null'
+                  format: date-time
+                DateTimeSent:
+                  type:
+                  - string
+                  - 'null'
+                  format: date-time
+                DateTimeRecd:
+                  type:
+                  - string
+                  - 'null'
+                  format: date-time
+                DateTimeChecked:
+                  type:
+                  - string
+                  - 'null'
+                  format: date-time
+                  description: When its quality was checked.
+          ApptFields:
+            type: array
+            description: Its custom fields.
+            items:
+              $ref: '#/components/schemas/AppointmentPeriodField'
+          IsProphyOrPerioPastDue:
+            type: boolean
+            description: A cleaning or periodontal recall of the patient was due before today and is not scheduled up to this
+              appointment's day.
+          IsRecallPastDue:
+            type: boolean
+            description: The same for a recall of another type.
+          IsInsuranceToVerify:
+            type: boolean
+            description: With `VerifyInsurance` only. The benefits of one of its plans, or the patient's enrollment in a plan,
+              were last verified longer ago than the practice's preferences allow (`InsVerifyBenefitEligibilityDays`, `InsVerifyPatientEnrollmentDays`,
+              those for Medicaid's filing codes); a plan marked not to be verified does not count.
+          PreAuths:
+            type: array
+            description: 'Its treatment-planned procedures that may need a preauthorization and have none yet, sent or not:
+              one line for each plan of the patient whose carrier lists the code, and for the primary plan also when the practice''s
+              own list has it, by the plan''s place. An estimate marked not to be billed to the plan makes no line. What a
+              provider decided about them is `listWorkflowPredeterminations`''s.'
+            items:
+              type: object
+              required:
+              - ProcNum
+              - ProcCode
+              - PlanNum
+              - CarrierNum
+              - Ordinal
+              - IsPracticeListOnly
+              properties:
+                ProcNum:
+                  type: integer
+                  format: int64
+                ProcCode:
+                  type: string
+                PlanNum:
+                  type: integer
+                  format: int64
+                CarrierNum:
+                  type: integer
+                  format: int64
+                Ordinal:
+                  type: integer
+                  description: 'The plan''s place for the patient: 1 primary, 2 secondary.'
+                IsPracticeListOnly:
+                  type: boolean
+                  description: Only the practice's list names the code, not the carrier's.
+      x-core: true
     AppointmentList:
       type: object
       required:
@@ -111654,6 +112179,328 @@ components:
           $ref: common.yaml#/components/schemas/NextLink
         ServerDateTime:
           $ref: common.yaml#/components/schemas/ServerDateTime
+    AppointmentPeriod:
+      type: object
+      description: A day or a week of the schedule. A part that was not asked for is left out.
+      required:
+      - DateFrom
+      - DateTo
+      - Covers
+      properties:
+        DateFrom:
+          type: string
+          format: date
+        DateTo:
+          type: string
+          format: date
+        Appointments:
+          type: array
+          items:
+            $ref: '#/components/schemas/AppointmentInPeriod'
+          description: By number, so that they are always drawn in the same order.
+        Patients:
+          type: array
+          items:
+            $ref: '#/components/schemas/AppointmentPeriodPatient'
+          description: 'With `Appointments`: each patient of theirs once, by number.'
+        Schedules:
+          type: array
+          description: The blocks of the days, of every kind (hours, blockouts, notes and holidays), that are linked to one
+            of `OperatoryNums` or to no operatory, by start time. None without `OperatoryNums`. `OperatoryNums` of a block
+            has all of its operatories, also those not asked for.
+          items:
+            allOf:
+            - $ref: '#/components/schemas/ScheduleBlock'
+            - type: object
+              required:
+              - ETag
+              properties:
+                ETag:
+                  type: string
+                  description: The `ETag` that `getScheduleBlock` answers with, so a client can send `If-Match` without reading
+                    it again.
+        Employees:
+          type: array
+          items:
+            $ref: '#/components/schemas/AppointmentPeriodHours'
+          description: The hours of all employees on the days, by day and start time. A note of an employee without hours
+            is not among them.
+        Providers:
+          type: array
+          items:
+            $ref: '#/components/schemas/AppointmentPeriodHours'
+          description: The hours and notes of all providers on the days, by day and start time.
+        LabCases:
+          type: array
+          description: 'The lab cases not back yet, neither received nor checked, of the scheduled and complete appointments
+            of the days in the whole practice, counted by operatory. An operatory without one is left out: an empty list says
+            that all are back.'
+          items:
+            type: object
+            required:
+            - OperatoryNum
+            - NotReceived
+            properties:
+              OperatoryNum:
+                type:
+                - integer
+                - 'null'
+                format: int64
+                description: '`null` for appointments without an operatory.'
+              NotReceived:
+                type: integer
+                minimum: 1
+        ProductionGoal:
+          type: number
+          x-money: true
+          description: 'What the providers are to produce on the days: the hours each is scheduled, those that overlap counted
+            once, times the goal for an hour. The providers are those of `ProvNums`, or, with the preference `ApptModuleProductionUsesOps`,
+            those scheduled in `OperatoryNums`. When that list is empty, all providers.'
+        Covers:
+          $ref: common.yaml#/components/schemas/Covers
+      x-core: true
+    AppointmentPeriodField:
+      type: object
+      description: A custom field and its value.
+      required:
+      - FieldName
+      - FieldValue
+      properties:
+        FieldName:
+          type: string
+        FieldValue:
+          type: string
+      x-core: true
+    AppointmentPeriodHours:
+      type: object
+      description: One block of a person's hours.
+      required:
+      - ScheduleNum
+      - SchedDate
+      - ProvNum
+      - EmployeeNum
+      - StartTime
+      - StopTime
+      - Note
+      properties:
+        ScheduleNum:
+          type: integer
+          format: int64
+        SchedDate:
+          type: string
+          format: date
+        ProvNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+        EmployeeNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+        StartTime:
+          type: string
+          format: duration-hms
+          pattern: ^-?\d{1,3}:\d{2}:\d{2}$
+        StopTime:
+          type: string
+          format: duration-hms
+          pattern: ^-?\d{1,3}:\d{2}:\d{2}$
+        Note:
+          type: string
+      x-core: true
+    AppointmentPeriodPatient:
+      type: object
+      description: The facts of a patient that the schedule shows with their appointments.
+      required:
+      - PatNum
+      - Guarantor
+      - LName
+      - FName
+      - MiddleI
+      - Preferred
+      - AgeYears
+      - AgeMonths
+      - Address
+      - Address2
+      - City
+      - State
+      - Zip
+      - AddrNote
+      - HmPhone
+      - WkPhone
+      - WirelessPhone
+      - Email
+      - PreferConfirmMethod
+      - PreferContactMethod
+      - PreferRecallMethod
+      - Language
+      - Ward
+      - BillingType
+      - CreditType
+      - ImageFolder
+      - ApptModNote
+      - MedUrgNote
+      - Premed
+      - HasMedicalAlert
+      - FamFinUrgNote
+      - HasFamilyBalance
+      - HasInsurance
+      - HasUnsentInsurance
+      - DiscountPlanNum
+      - DiscountPlan
+      - Guardians
+      - Referrals
+      - PatFields
+      properties:
+        PatNum:
+          type: integer
+          format: int64
+        Guarantor:
+          type:
+          - integer
+          - 'null'
+          format: int64
+        LName:
+          type: string
+        FName:
+          type: string
+        MiddleI:
+          type: string
+        Preferred:
+          type: string
+        Birthdate:
+          type:
+          - string
+          - 'null'
+          format: date
+          description: 'Only when one of the practice''s appointment views has the element `Birthdate`: then the schedule
+            shows it to everybody, as in the program. Otherwise it is left out for every caller, as nothing shows it.'
+        AgeYears:
+          type:
+          - integer
+          - 'null'
+          description: Full years, counted to today or to the day the patient died; `null` without a birth date.
+        AgeMonths:
+          type:
+          - integer
+          - 'null'
+          description: The full months beyond those years.
+        Address:
+          type: string
+        Address2:
+          type: string
+        City:
+          type: string
+        State:
+          type: string
+        Zip:
+          type: string
+        AddrNote:
+          type: string
+        HmPhone:
+          type: string
+        WkPhone:
+          type: string
+        WirelessPhone:
+          type: string
+        Email:
+          type: string
+        PreferConfirmMethod:
+          $ref: '#/components/schemas/ContactMethod'
+        PreferContactMethod:
+          $ref: '#/components/schemas/ContactMethod'
+        PreferRecallMethod:
+          $ref: '#/components/schemas/ContactMethod'
+        Language:
+          type: string
+        Ward:
+          type: string
+        BillingType:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: A definition in `BillingTypes`.
+        CreditType:
+          type: string
+        ImageFolder:
+          type: string
+        ApptModNote:
+          type: string
+        MedUrgNote:
+          type: string
+        Premed:
+          type: boolean
+        HasMedicalAlert:
+          type: boolean
+          description: There is an urgent medical note, premedication, a problem or an allergy. The entries that say "none"
+            (preferences `ProblemsIndicateNone` and `AllergiesIndicateNone`) do not count.
+        FamFinUrgNote:
+          type: string
+          description: The family's urgent financial note, from its guarantor.
+        HasFamilyBalance:
+          type: boolean
+          description: The guarantor's `BalTotal` is above 0.
+        HasInsurance:
+          type: boolean
+          description: The patient has a primary plan.
+        HasUnsentInsurance:
+          type:
+          - boolean
+          - 'null'
+          description: 'The patient is insured, and somebody in the family has a procedure completed within a year, with insurance
+            expected, that is on no claim. `null` while the preference `ApptExclamationShowForUnsentIns` is off: not looked
+            for.'
+        DiscountPlanNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+        DiscountPlan:
+          type: string
+          description: Its description; empty without one.
+        Guardians:
+          type: array
+          description: Those marked as the patient's guardian, by relationship.
+          items:
+            type: object
+            required:
+            - PatNumGuardian
+            - FName
+            - Preferred
+            - Relationship
+            properties:
+              PatNumGuardian:
+                type: integer
+                format: int64
+              FName:
+                type: string
+              Preferred:
+                type: string
+              Relationship:
+                $ref: '#/components/schemas/GuardianRelationship'
+        Referrals:
+          type: array
+          description: Who referred the patient, and to whom they were referred.
+          items:
+            type: object
+            required:
+            - ReferralNum
+            - RefType
+            properties:
+              ReferralNum:
+                type: integer
+                format: int64
+              RefType:
+                $ref: '#/components/schemas/ReferralType'
+        PatFields:
+          type: array
+          description: The patient's custom fields.
+          items:
+            $ref: '#/components/schemas/AppointmentPeriodField'
+      x-core: true
     AppointmentPlaced:
       type: object
       required:
@@ -147533,8 +148380,11 @@ components:
         and `Birthdate` only to callers with `PatientDOBView` (others get no `Birthdate` field, and may not filter on it);
         writing either needs the same permission (a masked `SSN` sent back unchanged is ignored), and `HasSuperBilling` needs
         `PatientBillingEdit`. A client masks both on screen when the practice''s `PatientSSNMasked` or `PatientDOBMasked`
-        is on, until the user asks to see them. `Guarantor` and `SuperFamily` must name the head of a family (a patient who
-        is their own guarantor; 422 `not_a_guarantor`). Deleting a patient is a soft delete (`PatStatus` becomes `Deleted`
+        is on, until the user asks to see them (`logPatientFieldView`). The answers made for a screen, as `searchPatients`,
+        are masked by the server in that case too, and `showPatientField` answers the value. A mask never replaces what is
+        stored: the masked `SSN` of a patient, sent back by anybody in any save of the patient, is no change, and a `Birthdate`
+        that was left out is left out of the save too. `Guarantor` and `SuperFamily` must name the head of a family (a patient
+        who is their own guarantor; 422 `not_a_guarantor`). Deleting a patient is a soft delete (`PatStatus` becomes `Deleted`
         and the patient their own guarantor), refused with 409 while the patient has procedures, appointments, claims, payments
         or adjustments, or is the guarantor of others.'
       x-table: patient
@@ -148402,6 +149252,20 @@ components:
           items:
             $ref: '#/components/schemas/PatientSimple'
       x-core: true
+    PatientFieldShown:
+      type: object
+      x-table: patient
+      description: The one value that `showPatientField` was asked for; the other member is left out.
+      properties:
+        SSN:
+          type: string
+          readOnly: true
+          description: As stored.
+        Birthdate:
+          type: string
+          format: date
+          readOnly: true
+      x-core: true
     PatientFormImport:
       type: object
       description: The values of a filled form to take over.
@@ -149162,11 +150026,13 @@ components:
         Phone:
           type: string
           maxLength: 30
-          description: Digits of a phone number; punctuation is ignored. They may stand anywhere in `HmPhone`, `WkPhone` or
-            `WirelessPhone`, a 1 before the number or not. While the preference `PatientPhoneUsePhonenumberTable` is on, a
-            number has to begin with them (without a leading 0 or 1), and the patient's further numbers are searched too;
-            with `EnterpriseExactMatchPhone` as well, as many digits as `EnterpriseExactMatchPhoneNumDigits` are the whole
-            number if there is one.
+          description: Digits of a phone number; punctuation is ignored, and without any digit it is as one left out. They
+            may stand anywhere in `HmPhone`, `WkPhone` or `WirelessPhone`, a 1 before the number or not. While the preference
+            `PatientPhoneUsePhonenumberTable` is on, a number has to begin with them, all 0s and 1s at their beginning taken
+            off, and the patient's further numbers are searched too; when nothing remains of them, the search is as without
+            the preference. With `EnterpriseExactMatchPhone` as well, as many digits as `EnterpriseExactMatchPhoneNumDigits`
+            are the whole number; when that finds nobody at all, for the whole search and not for one page, a number has to
+            begin with them.
         Address:
           type: string
           maxLength: 100
@@ -149248,7 +150114,12 @@ components:
             minimum: 1
           description: Only patients of these clinics, those of no clinic, and those with an appointment in one of them. Without
             it, a caller who is limited to clinics gets those of all their clinics while the preference `PatientSelectFilterRestrictedClinics`
-            is on.
+            is on, unless `AllClinics` is sent.
+        AllClinics:
+          type: boolean
+          default: false
+          description: Patients of every clinic, whoever asks and whatever the preference `PatientSelectFilterRestrictedClinics`
+            says. For a search that acts on the only patient found. Not together with `ClinicNums` (422 `invalid`).
         PatNums:
           type: array
           maxItems: 200
@@ -149268,7 +150139,8 @@ components:
         IncludeMerged:
           type: boolean
           default: true
-          description: '`false` leaves out patients who were merged into another chart.'
+          description: '`false` leaves out patients who were merged into another chart. One into whom somebody was merged
+            later still is not left out.'
         GuarantorsOnly:
           type: boolean
           default: false
@@ -149352,22 +150224,27 @@ components:
         properties:
           IsExactMatch:
             type: boolean
-            description: Every text and number searched for is the whole value, not its beginning or a part. For `SSN` that
-              is no more than the row's masked number tells by its length.
+            description: Every text and number searched for is the whole value, not its beginning or a part. `FName` is compared
+              with the first name only, not with the preferred one, and `Phone` as text with each of the three numbers as
+              stored. Only the order depends on it. For `SSN` it tells no more than the row's masked number does by its length.
           MayOpen:
             type: boolean
-            description: 'Whether the caller may open this patient, as far as clinics decide it: the patient''s clinic is
-              one of the caller''s, or they have an appointment in one of them, or the caller has `UnrestrictedSearch`.'
+            description: Whether the caller may open this patient, as far as clinics decide it. Always while the practice
+              does not use clinics, and with `UnrestrictedSearch`. Otherwise when the patient's clinic is one of the caller's,
+              or an appointment of theirs is in one, whatever its status. A caller's clinics are those that are not hidden,
+              so a patient of a hidden clinic needs such an appointment even for a caller who is not limited. No clinic counts
+              as one of theirs for a caller who is not limited, and not for one who is, with the patient as with the appointment.
           Age:
             type:
             - integer
             - 'null'
             minimum: 0
-            description: In years, today. Null without a birth date. Also for a caller who does not get `Birthdate`.
+            description: 'In years, today. Null without a birth date. Also when `Birthdate` is left out: with an age and without
+              a `Birthdate`, the birth date is masked.'
           SSN:
             type: string
-            description: 'Masked for a caller without `PatientSSNView`: all but the last four characters as `x`, also when
-              it was searched for.'
+            description: 'Masked without `PatientSSNView` or while `PatientSSNMasked` is on: all but the last four characters
+              as `x`, also when it was searched for.'
           Address2:
             type: string
           Country:
@@ -149415,7 +150292,7 @@ components:
             - integer
             - 'null'
             format: int64
-            description: 'Part `Specialty`: the patient''s clinic specialty, a definition.'
+            description: 'Part `Specialty`: the patient''s clinic specialty, a definition; with several, the first by name.'
           DischargeDate:
             type:
             - string
@@ -149425,7 +150302,7 @@ components:
           AdmissionExamDone:
             type: boolean
             description: 'Part `Admission`: the admission examination was completed since the patient was admitted, and they
-              have not been discharged since.'
+              have not been discharged since. Without an `AdmitDate`, one completed at any time counts.'
           RecallTypeNumDue:
             type:
             - integer
@@ -172605,6 +173482,53 @@ components:
         EhrNotPerformedNum: *id3398
         PregDiseaseNum: *id3399
         Pulse: *id3400
+    WaitingRoom:
+      type: object
+      description: Who is waiting now.
+      required:
+      - Items
+      - Covers
+      properties:
+        Items:
+          type: array
+          items:
+            type: object
+            required:
+            - AptNum
+            - PatNum
+            - LName
+            - FName
+            - Preferred
+            - Op
+            - AptDateTime
+            - DateTimeArrived
+            properties:
+              AptNum:
+                type: integer
+                format: int64
+              PatNum:
+                type: integer
+                format: int64
+              LName:
+                type: string
+              FName:
+                type: string
+              Preferred:
+                type: string
+              Op:
+                type:
+                - integer
+                - 'null'
+                format: int64
+              AptDateTime:
+                type: string
+                format: date-time
+              DateTimeArrived:
+                type: string
+                format: date-time
+        Covers:
+          $ref: common.yaml#/components/schemas/Covers
+      x-core: true
     WhenEmailTaken:
       type: string
       enum:

@@ -1287,11 +1287,15 @@ Request body (`application/json`): object
 
 The search of the program's Select Patient window, as short rows. What is searched for stands in the body, as a URL is kept in logs. All that is sent must match, and case is ignored; an empty text is as one left out. Deleted patients are never returned; inactive ones, archived and deceased ones only when asked. A search that matches nobody is no error.
 
+Texts are compared as they are sent: blanks at the ends count (`ClaimNumber`'s do not). In `LName`, `FName`, `Address`, `City`, `State`, `Country`, `SSN`, `ChartNumber`, `Email` and `SubscriberID` a `%` stands for any text and a `_` for any one character, as in the window; `\%` and `\_` are the characters themselves.
+
+*Clinics:* a caller who is limited to clinics may get only a part of the matches without being told (`ClinicNums`). A client that does something with the only patient found, as opening them, sends `AllClinics`: with a limit, two patients of one name look like one. Whether the patient may be opened says `MayOpen`.
+
 *Order:* exact matches first (`IsExactMatch`), then by last name, first name and `PatNum`, unless `Sort` names a column. `InitialPatNum` comes before all others while no column is named. So a page never repeats or skips a patient, unless one was changed meanwhile.
 
-The next page is the same request with `Offset` moved on by the rows received; `HasMore` says whether there is one. The number of all matches is not told, as the window shows none either: it shows one page, and more while one scrolls or after Get All.
+The next page is the same request with `Offset` moved on by the rows received; `HasMore` says whether there is one. The number of all matches is not told, as the window shows none either: it has Previous 40, Next 40 and Get All, which asks for page after page of 1,000.
 
-`SSN` and `Birthdate` in a row are as on the patient: `SSN` is masked for a caller without `PatientSSNView`, and `Birthdate` is left out for one without `PatientDOBView`. Everybody may search by them, as in the window, and the search needs no permission of its own. `MayOpen` says beforehand whether the caller's clinics allow opening the patient.
+*Masks:* `SSN` is masked for a caller without `PatientSSNView`, and for everybody while the preference `PatientSSNMasked` is on; `Birthdate` is left out for a caller without `PatientDOBView`, and for everybody while `PatientDOBMasked` is on. `showPatientField` answers the one that somebody asks to see. Everybody may search by them, as in the window, and the search needs no permission of its own.
 
 A client asks with each letter typed. When it gives up a request because a later letter made it useless, the server ends the search.
 
@@ -1929,6 +1933,32 @@ Request body (`application/json`): object
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
+### `POST /patients/{PatNum}/ShowField`
+
+**Show a patient's masked Social Security number or birth date.**
+
+The View of a screen that masks them, for one field of one patient at a time. Needs `PatientSSNView` for the one and `PatientDOBView` for the other. Each look is an entry in the security log, the same as `logPatientFieldView` writes, and it is written before the value is answered: when it cannot be written, there is no value in the answer. Refused with 409 `nothing_stored` when the patient has none, without an entry. The answer has `Cache-Control: no-store` and is not kept for its `Idempotency-Key` either: the same request sent again is another look, with its own entry. No log line, event or error has the value. A client shows it and does not keep it. `logPatientFieldView` stays for a client that has the value already.
+
+Operation: `showPatientField` · since 1.0 · permission: any signed-in user
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `PatNum` | path | integer (int64) | **required** ·  |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The value asked for. (application/json: [PatientFieldShown](#patientfieldshown)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
 ### `POST /patients/{PatNum}/SyncClones`
 
 **Copy the patient's demographics and insurance to the clones.**
@@ -2389,7 +2419,7 @@ Fields for a new PatRestriction.
 
 ### Patient
 
-One patient, including prospective, inactive, archived and deceased ones. A patient whose `PatStatus` is `Deleted` is hidden from lists unless `PatStatus=Deleted` is asked for, and cannot be changed. The family is every patient with the same `Guarantor`; a new patient sent without `Guarantor` becomes their own guarantor (a family of one), and one sent with a `Guarantor` joins that family. `PriProv` defaults to the clinic's, then the practice's default provider, and `BillingType` to the practice's default billing type. The family's aging (`Bal_0_30` to `BalOver90`, `BalTotal`, `InsEst`, `PayPlanDue`) is stored on the guarantor only and is computed by the ledger, as are `EstBalance` and `HasIns`: they are read-only. Changing `Guarantor` with `PUT` moves only this patient; use `Move` and `SetGuarantor` for family changes. Every write is entered in the security log. A new patient with the same first name, last name and birth date as an existing one is refused with 409 `duplicate_patient`; search with `Simple` first. As in the program, `SSN` is sent only to callers with `PatientSSNView` (others get it masked, all but the last four characters as `x`) and `Birthdate` only to callers with `PatientDOBView` (others get no `Birthdate` field, and may not filter on it); writing either needs the same permission (a masked `SSN` sent back unchanged is ignored), and `HasSuperBilling` needs `PatientBillingEdit`. A client masks both on screen when the practice's `PatientSSNMasked` or `PatientDOBMasked` is on, until the user asks to see them. `Guarantor` and `SuperFamily` must name the head of a family (a patient who is their own guarantor; 422 `not_a_guarantor`). Deleting a patient is a soft delete (`PatStatus` becomes `Deleted` and the patient their own guarantor), refused with 409 while the patient has procedures, appointments, claims, payments or adjustments, or is the guarantor of others.
+One patient, including prospective, inactive, archived and deceased ones. A patient whose `PatStatus` is `Deleted` is hidden from lists unless `PatStatus=Deleted` is asked for, and cannot be changed. The family is every patient with the same `Guarantor`; a new patient sent without `Guarantor` becomes their own guarantor (a family of one), and one sent with a `Guarantor` joins that family. `PriProv` defaults to the clinic's, then the practice's default provider, and `BillingType` to the practice's default billing type. The family's aging (`Bal_0_30` to `BalOver90`, `BalTotal`, `InsEst`, `PayPlanDue`) is stored on the guarantor only and is computed by the ledger, as are `EstBalance` and `HasIns`: they are read-only. Changing `Guarantor` with `PUT` moves only this patient; use `Move` and `SetGuarantor` for family changes. Every write is entered in the security log. A new patient with the same first name, last name and birth date as an existing one is refused with 409 `duplicate_patient`; search with `Simple` first. As in the program, `SSN` is sent only to callers with `PatientSSNView` (others get it masked, all but the last four characters as `x`) and `Birthdate` only to callers with `PatientDOBView` (others get no `Birthdate` field, and may not filter on it); writing either needs the same permission (a masked `SSN` sent back unchanged is ignored), and `HasSuperBilling` needs `PatientBillingEdit`. A client masks both on screen when the practice's `PatientSSNMasked` or `PatientDOBMasked` is on, until the user asks to see them (`logPatientFieldView`). The answers made for a screen, as `searchPatients`, are masked by the server in that case too, and `showPatientField` answers the value. A mask never replaces what is stored: the masked `SSN` of a patient, sent back by anybody in any save of the patient, is no change, and a `Birthdate` that was left out is left out of the save too. `Guarantor` and `SuperFamily` must name the head of a family (a patient who is their own guarantor; 422 `not_a_guarantor`). Deleting a patient is a soft delete (`PatStatus` becomes `Deleted` and the patient their own guarantor), refused with 409 while the patient has procedures, appointments, claims, payments or adjustments, or is the guarantor of others.
 
 | Field | Type | Notes |
 |---|---|---|
@@ -2627,6 +2657,15 @@ A family (every patient sharing a guarantor), and its super family.
 | `SuperFamily` | integer (int64), or null | The super family head, or null. |
 | `Members` | array of [Patient](#patient) | **required** · The family's members, guarantor first. |
 | `SuperFamilyGuarantors` | array of [PatientSimple](#patientsimple) | The guarantors of every family in the super family, when there is one. |
+
+### PatientFieldShown
+
+The one value that `showPatientField` was asked for; the other member is left out.
+
+| Field | Type | Notes |
+|---|---|---|
+| `SSN` | string | read-only · As stored. |
+| `Birthdate` | string (date) | read-only |
 
 ### PatientFormImport
 
@@ -2906,7 +2945,7 @@ What to search patients by. Without any of it, all patients that are shown by de
 | `LName` | string, at most 100 characters | Last name, or its beginning. |
 | `LNameAnywhere` | boolean | `LName` may stand anywhere in the last name, as after Get All in the window. |
 | `FName` | string, at most 100 characters | First name, or its beginning. While the preference `PatientSelectUseFNameForPreferred` is on, the preferred name's too. |
-| `Phone` | string, at most 30 characters | Digits of a phone number; punctuation is ignored. They may stand anywhere in `HmPhone`, `WkPhone` or `WirelessPhone`, a 1 before the number or not. While the preference `PatientPhoneUsePhonenumberTable` is on, a number has to begin with them (without a leading 0 or 1), and the patient's further numbers are searched too; with `EnterpriseExactMatchPhone` as well, as many digits as `EnterpriseExactMatchPhoneNumDigits` are the whole number if there is one. |
+| `Phone` | string, at most 30 characters | Digits of a phone number; punctuation is ignored, and without any digit it is as one left out. They may stand anywhere in `HmPhone`, `WkPhone` or `WirelessPhone`, a 1 before the number or not. While the preference `PatientPhoneUsePhonenumberTable` is on, a number has to begin with them, all 0s and 1s at their beginning taken off, and the patient's further numbers are searched too; when nothing remains of them, the search is as without the preference. With `EnterpriseExactMatchPhone` as well, as many digits as `EnterpriseExactMatchPhoneNumDigits` are the whole number; when that finds nobody at all, for the whole search and not for one page, a number has to begin with them. |
 | `Address` | string, at most 100 characters | A part of the first address line. Blanks and punctuation match any text, so `4145 S Court St` finds `4145 S. Court St.`. |
 | `City` | string, at most 100 characters | City, or its beginning. |
 | `State` | string, at most 100 characters | State, or its beginning. |
@@ -2921,11 +2960,12 @@ What to search patients by. Without any of it, all patients that are shown by de
 | `ClaimNumber` | string, at most 255 characters | The number the payer gave one of the patient's claims (`OrigRefNum`), or the claim's own identifier (`ClaimIdentifier`), whole. |
 | `BillingType` | integer (int64), or null | Only patients with this billing type. |
 | `SiteNum` | integer (int64), or null | Only patients of this site. |
-| `ClinicNums` | array of integer (int64) | Only patients of these clinics, those of no clinic, and those with an appointment in one of them. Without it, a caller who is limited to clinics gets those of all their clinics while the preference `PatientSelectFilterRestrictedClinics` is on. |
+| `ClinicNums` | array of integer (int64) | Only patients of these clinics, those of no clinic, and those with an appointment in one of them. Without it, a caller who is limited to clinics gets those of all their clinics while the preference `PatientSelectFilterRestrictedClinics` is on, unless `AllClinics` is sent. |
+| `AllClinics` | boolean | Patients of every clinic, whoever asks and whatever the preference `PatientSelectFilterRestrictedClinics` says. For a search that acts on the only patient found. Not together with `ClinicNums` (422 `invalid`). |
 | `PatNums` | array of integer (int64) | Exactly these patients. What else is searched for is then left out of account. |
 | `IncludeInactive` | boolean | Also return inactive patients. |
 | `IncludeArchived` | boolean | Also return archived and deceased patients. |
-| `IncludeMerged` | boolean | `false` leaves out patients who were merged into another chart. |
+| `IncludeMerged` | boolean | `false` leaves out patients who were merged into another chart. One into whom somebody was merged later still is not left out. |
 | `GuarantorsOnly` | boolean | Return only heads of household. |
 | `InitialPatNum` | integer (int64), or null | A patient to put first, if they match, for example the one who was open before. |
 | `Sort` | one of `PatNum`, `LName`, `FName`, `Age`, `PatStatus`, `HmPhone`, `WkPhone`, `WirelessPhone`, `None`, or null | The column to sort all matches by. Ties are broken by last name, first name and `PatNum`. `Age` is youngest first, `PatStatus` by the status's name; who has no birth date or no number is last in both directions. |
@@ -2950,10 +2990,10 @@ All of: [PatientSimple](#patientsimple), the fields below.
 
 | Field | Type | Notes |
 |---|---|---|
-| `IsExactMatch` | boolean | Every text and number searched for is the whole value, not its beginning or a part. For `SSN` that is no more than the row's masked number tells by its length. |
-| `MayOpen` | boolean | Whether the caller may open this patient, as far as clinics decide it: the patient's clinic is one of the caller's, or they have an appointment in one of them, or the caller has `UnrestrictedSearch`. |
-| `Age` | integer, or null | In years, today. Null without a birth date. Also for a caller who does not get `Birthdate`. |
-| `SSN` | string | Masked for a caller without `PatientSSNView`: all but the last four characters as `x`, also when it was searched for. |
+| `IsExactMatch` | boolean | Every text and number searched for is the whole value, not its beginning or a part. `FName` is compared with the first name only, not with the preferred one, and `Phone` as text with each of the three numbers as stored. Only the order depends on it. For `SSN` it tells no more than the row's masked number does by its length. |
+| `MayOpen` | boolean | Whether the caller may open this patient, as far as clinics decide it. Always while the practice does not use clinics, and with `UnrestrictedSearch`. Otherwise when the patient's clinic is one of the caller's, or an appointment of theirs is in one, whatever its status. A caller's clinics are those that are not hidden, so a patient of a hidden clinic needs such an appointment even for a caller who is not limited. No clinic counts as one of theirs for a caller who is not limited, and not for one who is, with the patient as with the appointment. |
+| `Age` | integer, or null | In years, today. Null without a birth date. Also when `Birthdate` is left out: with an age and without a `Birthdate`, the birth date is masked. |
+| `SSN` | string | Masked without `PatientSSNView` or while `PatientSSNMasked` is on: all but the last four characters as `x`, also when it was searched for. |
 | `Address2` | string |  |
 | `Country` | string |  |
 | `BillingType` | integer (int64) |  |
@@ -2964,9 +3004,9 @@ All of: [PatientSimple](#patientsimple), the fields below.
 | `StatementNum` | integer (int64), or null | With `InvoiceNumber`: an invoice that matched. |
 | `NextVisit` | string (date), or null | Part `Visits`: the day of the next scheduled appointment. |
 | `LastVisit` | string (date), or null | Part `Visits`: the day of the last completed appointment. |
-| `Specialty` | integer (int64), or null | Part `Specialty`: the patient's clinic specialty, a definition. |
+| `Specialty` | integer (int64), or null | Part `Specialty`: the patient's clinic specialty, a definition; with several, the first by name. |
 | `DischargeDate` | string (date), or null | Parts `Discharge` and `Admission`. |
-| `AdmissionExamDone` | boolean | Part `Admission`: the admission examination was completed since the patient was admitted, and they have not been discharged since. |
+| `AdmissionExamDone` | boolean | Part `Admission`: the admission examination was completed since the patient was admitted, and they have not been discharged since. Without an `AdmitDate`, one completed at any time counts. |
 | `RecallTypeNumDue` | integer (int64), or null | Part `Admission`: the type of a recall that is overdue or due within 14 days, the first by type, of those the window colors. |
 
 ### PatientSimple
