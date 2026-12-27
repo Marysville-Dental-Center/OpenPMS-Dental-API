@@ -755,6 +755,7 @@ x-events:
   - ChartModule
   - AccountModule
   - AppointmentsModule
+  - TPModule
 - Type: commlog.updated
   Resource: /commlogs
   Description: A commlog entry was updated.
@@ -7952,8 +7953,12 @@ paths:
       x-since: '1.0'
       x-permission:
       - AppointmentsModule
-      - ChartModule
+      - FamilyModule
+      - AccountModule
       - TPModule
+      - ChartModule
+      - ImagingModule
+      - ManageModule
       description: 'As `getAppointmentEdit`, for an appointment of the patient that is not stored yet, by the same rules.
         What hangs on a stored appointment is left out: `Appointment`, `ApptInsPlan1`, `ApptInsPlan2`, `PatientPortion` (each
         procedure has its own), `LabCases`, `Requirements` and e-mails; `ApptFields` has the fields without a value. The new
@@ -9593,8 +9598,12 @@ paths:
       x-since: '1.0'
       x-permission:
       - AppointmentsModule
-      - ChartModule
+      - FamilyModule
+      - AccountModule
       - TPModule
+      - ChartModule
+      - ImagingModule
+      - ManageModule
       description: 'What the program''s Edit Appointment window shows, in one answer: the appointment, the procedures that
         may be on it, the patient, the appointments that other procedures are on, custom fields, communications, lab cases,
         balances and what the patient is expected to pay. `Parts` says which of what a window may hide is read. Facts, not
