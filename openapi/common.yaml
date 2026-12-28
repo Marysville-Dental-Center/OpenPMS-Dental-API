@@ -210,7 +210,10 @@ components:
       type: object
       required: [Name, Resources]
       properties:
-        Name: {type: string, enum: [core, scheduling, forms, patient, frontdesk, comm, clearinghouse, workflow, speech, auth, audit, payments, analytics, system, reference]}
+        Name:
+          type: string
+          enum: [core, scheduling, forms, patient, frontdesk, comm, clearinghouse, workflow, speech, auth, audit, payments, analytics, system, reference, reports]
+          description: A part may be added within `v1`; a client passes over one whose name it does not know.
         Enabled: {type: boolean, description: False when the part is implemented but turned off at this practice.}
         Resources:
           type: array
@@ -237,7 +240,8 @@ components:
                   `/insplans`, `TreatmentPlansArea` on `/treatplans`, `ClinicalArea` on `/chartmodules`, `TasksCommlogArea` on
                   `/tasks`, `ImagesArea` on `/documents`, `TimeClockArea` on `/clockevents`, `SuppliesArea` on `/supplies`,
                   `AccountingArea` on `/transactions`, `PreferencesArea` on `/preferences`, `LedgerArea` on `/payments`,
-                  `ClaimsArea` on `/claims`, `RecallsArea` on `/recalls` and `StatementsArea` on `/statements`. An operation that
+                  `ClaimsArea` on `/claims`, `RecallsArea` on `/recalls`,
+                  `StatementsArea` on `/statements` and `EmailArea` on `/emailmessages`. An operation that
                   is served before its area is listed may be called by itself. `ImagesArea` depends on the practice too: it is listed
                   only where the practice's settings keep its files in a store that the API serves and give the API its files (`Kind` and `AcceptsFiles` of `getDocumentStore`). A store that is away for a moment
                   stays listed. A client that reads the capabilities once in a session sees a change of those settings in its next one.
