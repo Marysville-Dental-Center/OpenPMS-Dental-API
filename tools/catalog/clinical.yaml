@@ -3180,6 +3180,8 @@ domains:
                     FileName: {type: string}
                     IsFlipped: {type: boolean}
                     DegreesRotated: {type: number}
+                    HasSmallPicture: {type: boolean, description: As in `ImagesModuleRow`.}
+                    SmallPictureVersion: {type: string, description: As in `ImagesModuleRow`.}
               ProcButtonQuicks: {type: array, description: By line and place., items: {$ref: '#/components/schemas/ProcButtonQuick'}}
               ETags:
                 type: array
