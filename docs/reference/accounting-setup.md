@@ -239,6 +239,39 @@ Request body (`application/json`): [AccountCreate](#accountcreate)
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
+### `GET /accounts/Choices`
+
+**List the chart of accounts with each account's balance.**
+
+What the program's Chart of Accounts shows, and its window to pick an account. By type (as in `AccountType`), then description.
+
+**With `DateAsOf`** (the Chart of Accounts; needs `Accounting`): an asset, a liability or an equity account has the balance of all its entries up to and including that day; income and expenses only those of that day's year, from January 1. The retained earnings account also has the income less the expenses of all years before, also of inactive accounts.
+
+**Without it** (picking an account): only asset accounts have a balance, of all their entries, also later ones; that of the others is `null`.
+
+A balance is debits less credits for an asset or an expense, and credits less debits for the rest.
+
+Operation: `listAccountChoices` · since 1.0 · permission: `Accounting` or `AccountingEdit`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `DateAsOf` | query | string (date) | The day whose balances are shown. |
+| `IncludeInactive` | query | boolean | true: inactive accounts too. |
+
+| May have changed after | Which |
+|---|---|
+| `account.*`, `journalentry.*`, `transaction.*`, `system.screens_changed` | any |
+| without an event of its own | the caller's permissions or clinics changed |
+
+| Response | Meaning |
+|---|---|
+| `200` | The accounts. (application/json: [AccountChoices](#accountchoices)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+
 ### `POST /accounts/MaintenanceCheck`
 
 **Run one of the program's database maintenance checks of the accounting.**
@@ -331,6 +364,42 @@ Operation: `deleteAccount` · since 1.0 · permission: `AccountingEdit`
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `default` | An error. |
 
+### `GET /accounts/{AccountNum}/Register`
+
+**Get one account's journal, with its running balance.**
+
+What the program's window for one account shows: its entries from `DateFrom` to `DateTo`, by day, those of one day by number, each with the balance after it.
+
+**`Starting`** comes first, dated the day before `DateFrom`, and is left out when it is 0: what the entries before `DateFrom` come to. For income and expenses these are only the ones since January 1 of that year; for the retained earnings account the income less the expenses of all years before that January 1 are in it too.
+
+**`Auto`** stands for the end of a year, on December 31 behind the entries of that day, for each year from that of `DateFrom` to the one before that of `DateTo`: an income or expense account goes back to 0, and the retained earnings account takes over the income less the expenses. There is one for each such year with an entry of these accounts. Neither kind of row is stored; the client words them in the user's language.
+
+`Balance` is of all the rows before it, also of earlier pages: a client that searches or filters by amount does it in the rows it has and keeps their balances.
+
+Operation: `getAccountRegister` · since 1.0 · permission: `Accounting`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `AccountNum` | path | integer (int64) | **required** ·  |
+| `DateFrom` | query | string (date) | The first day; left out, from the first entry, without a `Starting` row. |
+| `DateTo` | query | string (date) | The last day, not before `DateFrom`; left out, to the last entry, and every year with entries has its `Auto` row. |
+| `Offset` | query | integer | Number of rows to skip. |
+| `Limit` | query | integer | Maximum number of rows to return; 0 for the count alone. |
+
+| May have changed after | Which |
+|---|---|
+| `account.*`, `journalentry.*`, `transaction.*`, `reconcile.*` | any |
+| without an event of its own | the caller's permissions or clinics changed |
+
+| Response | Meaning |
+|---|---|
+| `200` | The account's journal. (application/json: [AccountRegister](#accountregister)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+
 ## Schemas
 
 ### Account
@@ -346,6 +415,20 @@ One account in the practice's chart of accounts (asset, liability, equity, incom
 | `Inactive` | boolean | Set to true to not normally view this account in the list |
 | `AccountColor` | integer (int32) |  |
 | `IsRetainedEarnings` | boolean | Whether it is the retained earnings account. Never changes. |
+
+### AccountChoices
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [AccountChoice](#accountchoice) | **required** |
+
+### AccountChoice
+
+All of: [Account](#account), the fields below.
+
+| Field | Type | Notes |
+|---|---|---|
+| `Balance` | number, money, or null | **required** · As the operation says; `null` where it answers none. |
 
 ### AccountCreate
 
@@ -367,6 +450,26 @@ Fields for a new Account.
 | `Items` | array of [Account](#account) | **required** |
 | `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
+
+### AccountRegister
+
+| Field | Type | Notes |
+|---|---|---|
+| `Account` | [Account](#account) | **required** |
+| `Items` | array of [AccountRegisterRow](#accountregisterrow) | **required** |
+| `Count` | integer | **required** · How many rows all pages have. |
+| `Next` | [NextLink](#nextlink) | **required** |
+
+### AccountRegisterRow
+
+| Field | Type | Notes |
+|---|---|---|
+| `Kind` | one of `Starting`, `Entry`, `Auto` | **required** · What it is; only an `Entry` is stored. |
+| `DateDisplayed` | string (date), or null | **required** |
+| `DebitAmt` | number, money | **required** |
+| `CreditAmt` | number, money | **required** |
+| `Balance` | number, money | **required** · The account's balance after this row: debits less credits for an asset or an expense, credits less debits for the rest. |
+| `Entry` | [JournalEntry](#journalentry) or null | **required** · The stored entry; `null` for the other kinds. |
 
 ### AccountUpdate
 
@@ -434,6 +537,30 @@ The AccountingAutoPay fields to change; fields left out keep their value.
 | `IncomeAccountNum` | integer (int64), or null | **required** · The income account of deposits. Preference `AccountingIncomeAccount`. |
 | `PayTypes` | array of object | **required** |
 | `CashIncomeAccountNum` | integer (int64), or null | **required** · The income account of payments. Preference `AccountingCashIncomeAccount`. |
+
+### JournalEntry
+
+One debit or credit of one accounting transaction to one account. Debits and credits are never negative, and a transaction's entries sum to zero. So an entry is never saved alone: `saveTransaction` saves them all, and `saveReconcile` clears them.
+
+| Field | Type | Notes |
+|---|---|---|
+| `JournalEntryNum` | integer (int64) | read-only · Primary key |
+| `TransactionNum` | integer (int64), or null | set on create only · refers to `transaction.TransactionNum` · FK to transaction.TransactionNum |
+| `AccountNum` | integer (int64), or null | refers to `account.AccountNum` · FK to account.AccountNum |
+| `DateDisplayed` | string (date), or null | Always the same for all journal entries within one transaction |
+| `DebitAmt` | number, money | Negative numbers never allowed |
+| `CreditAmt` | number, money | Negative numbers never allowed |
+| `Memo` | string, at most 65,535 bytes |  |
+| `Splits` | string, at most 65,535 bytes | The other entries of the transaction as text, one line for each, for display; the server keeps it up to date. A line is the account's description and, with three entries or more, two blanks and the amount (`Supplies  1,250.00`). |
+| `CheckNumber` | string, at most 255 characters | Any user-defined string. Usually a check number, but can also be D for deposit, Adj, etc |
+| `ReconcileNum` | integer (int64), or null | refers to `reconcile.ReconcileNum` · FK to reconcile.ReconcileNum. 0 if not attached to a reconcile. Not allowed to alter amounts if attached |
+| `SecUserNumEntry` | integer (int64), or null | read-only · set on create only · refers to `userod.UserNum` · FK to userod.UserNum. The user who created this journal entry |
+| `SecDateTEntry` | string (date-time), or null | read-only · The date and time that this journal entry was created |
+| `SecUserNumEdit` | integer (int64), or null | read-only · refers to `userod.UserNum` · FK to userod.UserNum. The user who last edited this journal entry |
+| `SecDateTEdit` | string (date-time), or null | read-only · The last time this journal entry was edited |
+| `Payee` | string, at most 255 characters | Who the money went to, up to 255 characters. |
+| `Notes` | string, at most 65,535 bytes | Long free-text notes, separate from `Memo`. |
+| `NeedsReview` | boolean | Flags the entry for review; its only effect is to highlight it. |
 
 ### NextLink
 
