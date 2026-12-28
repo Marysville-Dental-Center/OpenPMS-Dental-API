@@ -163,6 +163,7 @@ domains:
               this very save has written. Until then the settings count as not checked.
             permission: [Setup]
             if_match: true
+            keyed: true
             request:
               type: object
               required: [Items, LogText]
@@ -193,7 +194,7 @@ domains:
               unchanged and under the device. A computer says this only of itself (403 `other_computer`).
 
 
-              Checked before the first write: every device is there (404), and every item is complete (422). Sent again with the same `Idempotency-Key`, a call that was cut off is brought to its end, each entry once. What isn't kept counts as not
+              Checked before the first write: every device is there (404), and every item is complete (400). Sent again with the same `Idempotency-Key`, a call that was cut off is brought to its end, each entry once. What isn't kept counts as not
               checked, and nothing is captured with it.
             permission: [Setup]
             request:
@@ -212,7 +213,7 @@ domains:
                       ImagingDeviceNum: {type: integer, format: int64, minimum: 1}
                       SettingsSaved: {$ref: '#/components/schemas/CaptureSettingsSaved'}
                       Test: {$ref: '#/components/schemas/CaptureTest'}
-                      LogText: {type: string, maxLength: 60000, description: 'The record for the log: `Capture settings saved (` or `Capture verification record (`, with `Device=` this device (422).'}
+                      LogText: {type: string, maxLength: 60000, description: 'The record for the log: `Capture settings saved (` or `Capture verification record (`, with `Device=` this device (400).'}
             response: CaptureChecksSaved
         schemas:
           CaptureChecks:
