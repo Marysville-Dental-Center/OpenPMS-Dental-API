@@ -615,6 +615,7 @@ Every event type the server emits, on `GET /events` and to webhook subscriptions
 | `supplysetting.created` | `/supplysettings` | A supply tracking settings was created. | any signed-in user |
 | `supplysetting.updated` | `/supplysettings` | A supply tracking settings was updated. | any signed-in user |
 | `supplysetting.deleted` | `/supplysettings` | A supply tracking settings was deleted. | any signed-in user |
+| `supplyledger.updated` | `/supplyledgers` | A stock movement was updated. | any signed-in user |
 | `supplylot.updated` | `/supplylots` | A supply lot was updated. | any signed-in user |
 | `supplycount.created` | `/supplycounts` | A stock count was created. | any signed-in user |
 | `supplycount.updated` | `/supplycounts` | A stock count was updated. | any signed-in user |
