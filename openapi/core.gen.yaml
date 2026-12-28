@@ -46513,6 +46513,9 @@ paths:
         as in the window; `\%` and `\_` are the characters themselves.
 
 
+        The database ends a search after ten seconds (`503` `took_too_long`).
+
+
         The newest come first (`MsgDateTime`, then `EmailMessageNum`). The next page is the same request with `Offset` moved
         on by the rows received; `HasMore` says whether there is one.
 
@@ -75636,7 +75639,8 @@ paths:
       description: 'What the program''s window for exporting patients shows: the patients of the status `Patient` with a primary
         provider, by last name, first name and `PatNum`. What is searched for stands in the body, as a URL is kept in logs.
         All that is sent must match, and case is ignored; an empty text is as one left out. In the names a `%` stands for
-        any text and a `_` for any one character, as in the window; `\%` and `\_` are the characters themselves.
+        any text and a `_` for any one character, as in the window; `\%` and `\_` are the characters themselves. The database
+        ends a search after ten seconds (`503` `took_too_long`).
 
 
         **Clinics:** without `ClinicNum`, all that the caller may see: a user who is limited to clinics gets the patients
@@ -101818,6 +101822,7 @@ paths:
         log. Emits one `schedule.changed`.'
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
+      - $ref: common.yaml#/components/parameters/Screen
       requestBody:
         required: true
         content:
@@ -101884,6 +101889,8 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+      x-screens:
+      - getScheduleMonth
   /schedules/ClearBlockouts:
     post:
       operationId: clearBlockouts
@@ -101967,6 +101974,7 @@ paths:
         as `saveScheduleDay`. Entered in the security log. Emits one `schedule.changed`.'
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
+      - $ref: common.yaml#/components/parameters/Screen
       requestBody:
         required: true
         content:
@@ -102053,6 +102061,8 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+      x-screens:
+      - getScheduleMonth
   /schedules/CopyBlockouts:
     post:
       operationId: copyBlockouts
@@ -102339,6 +102349,7 @@ paths:
         its operatories. Appointments are not touched. The security log says nothing of it, as the program''s. Emits one `schedule.changed`.'
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
+      - $ref: common.yaml#/components/parameters/Screen
       requestBody:
         required: true
         content:
@@ -102377,6 +102388,8 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+      x-screens:
+      - getScheduleMonth
   /schedules/SaveDay:
     post:
       operationId: saveScheduleDay
@@ -102468,6 +102481,7 @@ paths:
           $ref: common.yaml#/components/responses/Problem
       x-screens:
       - getAppointmentPeriod
+      - getScheduleMonth
   /schedules/{ScheduleNum}:
     get:
       operationId: getSchedule

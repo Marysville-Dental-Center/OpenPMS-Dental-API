@@ -114,7 +114,7 @@ domains:
           - name: SaveDay
             scope: collection
             operationId: saveScheduleDay
-            screens: [getAppointmentPeriod]
+            screens: [getAppointmentPeriod, getScheduleMonth]
             summary: Save the hours, notes and holidays of one day.
             description: >-
               The blocks of the day as they are to be, as the program's Edit Day window saves them: one with its key is that block, one
@@ -152,6 +152,7 @@ domains:
           - name: Clear
             scope: collection
             operationId: clearSchedules
+            screens: [getScheduleMonth]
             summary: Delete the hours and notes of a week or a longer range.
             description: >-
               As Clear Week in the program's Schedule window, for any range: the blocks of the providers and employees named, and the notes asked
@@ -177,6 +178,7 @@ domains:
           - name: RemoveProviders
             scope: collection
             operationId: removeProvidersFromSchedule
+            screens: [getScheduleMonth]
             summary: Take providers off the schedule from tomorrow on.
             description: >-
               As the program does before it hides a provider: every block of the providers after today is deleted, with its
@@ -192,6 +194,7 @@ domains:
           - name: Copy
             scope: collection
             operationId: copySchedules
+            screens: [getScheduleMonth]
             summary: Copy the hours, notes and holidays of a day or a week, repeated if asked.
             description: >-
               As Paste and Repeat in the program's Schedule window. `DateStart` to `DateEnd` is one day, or the week `View` shows

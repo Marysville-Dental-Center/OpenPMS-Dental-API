@@ -998,6 +998,8 @@ The lists and the search of the program's Email Inbox, as short rows. What is se
 
 Texts are compared as they are sent: blanks at the ends count, a `%` stands for any text and a `_` for any one character, as in the window; `\%` and `\_` are the characters themselves.
 
+The database ends a search after ten seconds (`503` `took_too_long`).
+
 The newest come first (`MsgDateTime`, then `EmailMessageNum`). The next page is the same request with `Offset` moved on by the rows received; `HasMore` says whether there is one.
 
 A row has the `ETag` of `getEmailMessage`, so a client marks, files or hides a message without reading it first. `Signature` says whether the message is signed and whether its sender is trusted, by the rule of `checkEmailTrust`.
