@@ -4493,7 +4493,8 @@ domains:
               Events:
                 - {Types: [labcase.*, laboratory.*, appointment.*, operatory.*], By: All}
                 - {Types: [patient.updated, patient.deleted, system.screens_changed], By: PatNum}
-              Also: [Rights]
+              Also: [Rights, Preferences]
+              Preferences: [EasyNoClinics]
             response: LabCasesShown
             response_description: The lab cases.
         schemas:
