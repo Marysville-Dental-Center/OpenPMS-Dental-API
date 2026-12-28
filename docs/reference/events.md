@@ -1006,7 +1006,7 @@ Every event type the server emits, on `GET /events` and to webhook subscriptions
 | `referencedata.carriers.changed` | `/referencedata` | The carriers changed. The event names no row: ask for the list `Carriers` again. | any signed-in user |
 | `referencedata.ebills.changed` | `/referencedata` | The accounts for sending statements changed. The event names no row: ask for the list `Ebills` again. | any signed-in user |
 | `referencedata.grouppermissions.changed` | `/referencedata` | What a group may do changed. The event names no row: ask for the list `GroupPermissions` again. | any signed-in user |
-| `referencedata.mountdefs.changed` | `/referencedata` | The mount layouts changed. The event names no row: ask for the list `MountDefs` again. | any signed-in user |
+| `referencedata.mountdefs.changed` | `/referencedata` | The mount layouts changed, or their slots or the guides of those. The event names no row: ask for the lists `MountDefs`, `MountItemDefs` and `MountItemDefGuides` again. | any signed-in user |
 | `referencedata.procmultivisits.changed` | `/referencedata` | A treatment of several visits began or ended, or its procedures changed. The event names no row: ask for the list `ProcMultiVisits` again. | any signed-in user |
 | `referencedata.programproperties.changed` | `/referencedata` | The settings of a program link changed. The event names no row: ask for the list `ProgramProperties` again. | any signed-in user |
 | `referencedata.providererxs.changed` | `/referencedata` | The providers' states for electronic prescriptions changed. The event names no row: ask for the list `ProviderErxs` again. | any signed-in user |

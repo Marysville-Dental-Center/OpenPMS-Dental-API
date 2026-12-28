@@ -118,6 +118,8 @@ Operation: `getReferenceData` · since 1.0 · permission: any signed-in user
 | `Letters` | [Letter](#letter) | `Description` |  | `letter.*` |
 | `Medications` | [Medication](#medication) | `MedName` |  | `medication.*` |
 | `MountDefs` | [MountDef](#mountdef) | `ItemOrder` |  | `referencedata.mountdefs.changed` |
+| `MountItemDefGuides` | [MountItemDefGuide](#mountitemdefguide) | `MountItemDefNum` |  | `referencedata.mountdefs.changed` |
+| `MountItemDefs` | [MountItemDef](#mountitemdef) | `MountDefNum`, `ItemOrder` |  | `referencedata.mountdefs.changed` |
 | `Operatories` | [Operatory](#operatory) | `ItemOrder` |  | `operatory.*` |
 | `OrthoChartTabLinks` | [OrthoChartTabLink](#orthocharttablink) | `ItemOrder` |  | `orthocharttablink.*` |
 | `OrthoChartTabs` | [OrthoChartTab](#orthocharttab) | `ItemOrder` |  | `orthocharttab.*` |
@@ -1181,6 +1183,36 @@ Template for each new mount. But there is no linking of the mount back to this m
 | `DefaultCat` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum. If set, a new mount will go into this category, regardless of which category is currently selected |
 | `FlipOnAcquire` | boolean | If true, each image will be flipped as it's acquired. Because ScanX images are backwards |
 | `AdjModeAfterSeries` | boolean | If true, then it will switch to Adj mode instead of the usual Pan mode |
+
+### MountItemDef
+
+One slot of a mount layout (`mountdefs`): position, size, order, rotation on capture, teeth and the text shown. Written with its layout (`saveMountDef`).
+
+| Field | Type | Notes |
+|---|---|---|
+| `MountItemDefNum` | integer (int64) | read-only · Primary key |
+| `MountDefNum` | integer (int64), or null | refers to `mountdef.MountDefNum` · FK to mountdef.MountDefNum |
+| `Xpos` | integer (int32) | The x position, in pixels, of the item on the mount |
+| `Ypos` | integer (int32) | The y position, in pixels, of the item on the mount |
+| `Width` | integer (int32) | Width, in pixels, of the item rectangle on the mount. Any cropping, rotating, etc, will all be defined in the original image itself |
+| `Height` | integer (int32) | Height, in pixels, of the item rectangle on the mount. Any cropping, rotating, etc, will all be defined in the original image itself |
+| `ItemOrder` | integer (int32) | The ordinal position of the item on the mount. 1-indexed because users see it. 0 if TestShowing has a value |
+| `RotateOnAcquire` | integer (int32) | 0,90,180,or 270 |
+| `ToothNumbers` | string, at most 255 characters | The teeth the slot shows, as American numbers separated by commas; a save also takes ranges such as `6-11`. |
+| `TextShowing` | string, at most 65,535 bytes | Instead of an image, a mount item can show text. In this case, ItemOrder=0. Text color and background will be the mount default |
+| `FontSize` | number | This could vary significantly based on the size of the mount. It's always relative to mount pixels |
+
+### MountItemDefGuide
+
+The photo guide of one slot of a mount layout: what to shoot, whether it is a mirror shot and whether it is intraoral or extraoral. At most one per slot; copied to each new mount made from the layout. Written with the layout (`saveMountDef`).
+
+| Field | Type | Notes |
+|---|---|---|
+| `MountItemDefGuideNum` | integer (int64) | read-only · Primary key |
+| `MountItemDefNum` | integer (int64), or null | refers to `mountitemdef.MountItemDefNum` · FK to mountitemdef.MountItemDefNum. Unique: one row per slot |
+| `GuideLabel` | string, at most 255 characters | What the camera should shoot in the slot, for example "Upper occlusal" |
+| `IsMirror` | boolean | True when the slot takes a mirror shot |
+| `SlotKind` | [MountSlotKind](enums.md#mountslotkind) | Whether the slot takes a radiograph, an intraoral photo or an extraoral photo |
 
 ### Operatory
 

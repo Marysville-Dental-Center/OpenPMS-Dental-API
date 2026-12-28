@@ -2892,7 +2892,7 @@ Operation: `getStatementEdit` · since 1.0 · permission: `AccountModule` or `Bi
 
 **Get the e-mail that a statement would go out with.**
 
-The message that `sendStatements` would send for this statement now, for somebody who wants to look at it first: from the statement's own subject and text or the Billing Defaults of the patient's clinic, the names and amounts filled in, with the autograph where the practice has it added. It is made by the same rule and in the same place as the one that goes out. The amounts are those of now: a statement that is not sent yet is drawn anew when it goes.
+The message that `sendStatements` would send for this statement now, for somebody who wants to look at it first: from the statement's own subject and text or the Billing Defaults of the patient's clinic, the names and amounts filled in, with the autograph where the practice has it added. It is made by the same rule and in the same place as the one that goes out. For an invoice, a limited statement, one of a single patient and a receipt the amounts are worked out as of today, as when it goes; for any other they are the statement's own (`BalTotal`, `InsEst`).
 
 It only reads: nothing is sent, drawn, filed or noted. `sendStatements` sends it; somebody who changes the text sends their own with `sendEmailMessage`, and gives no autograph with it, as it is in the text already.
 
