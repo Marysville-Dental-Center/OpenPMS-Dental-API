@@ -147322,6 +147322,902 @@ paths:
         Totals: []
         Notes: []
         Cut: Family
+      - Report: Appointments
+        Description: The appointments of a period by clinic, with the patients' phone numbers, by the day of the visit or
+          by the day on which they were made.
+        Permissions:
+        - Reports
+        Entries:
+        - InternalName: ODAppointments
+          Only: null
+        IsLogged: true
+        AllProviders: null
+        Fields:
+        - Name: DateFrom
+          Default: Today+1
+          Description: The first day of `DateBy`.
+        - Name: DateTo
+          Default: Today+1
+          Description: The last day of `DateBy`.
+        - Name: ClinicNums
+          Default: null
+          Description: The appointment's clinic.
+        - Name: ProvNums
+          Default: null
+          Description: The appointment's provider or hygienist.
+        Options:
+        - Name: DateBy
+          Kind: Choice
+          Values:
+          - AptDateTime
+          - SecDateTEntry
+          Category: null
+          Default: AptDateTime
+          DefaultPreference: null
+          MayBeEmpty: false
+          Description: 'Which day `DateFrom` and `DateTo` compare: that of the visit, or that on which the appointment was
+            made.'
+        - Name: IncludeNotes
+          Kind: YesNo
+          Values: null
+          Category: null
+          Default: false
+          DefaultPreference: null
+          MayBeEmpty: false
+          Description: Whether the notes for patients that stand on the schedule (`PtNote`, `PtNoteCompleted`) are in the
+            list too.
+        - Name: OnlineRecall
+          Kind: YesNo
+          Values: null
+          Category: null
+          Default: false
+          DefaultPreference: null
+          MayBeEmpty: false
+          Description: Appointments that patients made online for a recall. With this or any of the next three, only appointments
+            of the kinds that are true are in the list.
+        - Name: OnlineNewPatient
+          Kind: YesNo
+          Values: null
+          Category: null
+          Default: false
+          DefaultPreference: null
+          MayBeEmpty: false
+          Description: Those that new patients made online.
+        - Name: OnlineExistingPatient
+          Kind: YesNo
+          Values: null
+          Category: null
+          Default: false
+          DefaultPreference: null
+          MayBeEmpty: false
+          Description: Those that patients of the practice made online.
+        - Name: OnlineAsap
+          Kind: YesNo
+          Values: null
+          Category: null
+          Default: false
+          DefaultPreference: null
+          MayBeEmpty: false
+          Description: Those that patients on the ASAP list moved to an earlier time online.
+        Tables:
+        - Key: Appointments
+          When: With `DateBy` `AptDateTime`.
+          Description: A row for each appointment that is on the schedule. Planned and unscheduled ones are never in it, broken
+            ones are. In a practice without clinics it is not cut into groups.
+          Columns:
+          - Key: AptNum
+            Kind: Appointment
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The appointment.
+          - Key: ClinicNum
+            Kind: Clinic
+            IsList: false
+            IsSum: false
+            When: The practice has clinics.
+            Description: The appointment's clinic, or null for none.
+          - Key: AptDateTime
+            Kind: DateTime
+            IsList: false
+            IsSum: false
+            When: null
+            Description: When it is.
+          - Key: PatNum
+            Kind: Patient
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The patient.
+          - Key: Patient
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: Their name (last name, the name they prefer in brackets, first name, middle initial).
+          - Key: Age
+            Kind: Age
+            IsList: false
+            IsSum: false
+            When: null
+            Description: Their age today, or null without a birth date.
+          - Key: Minutes
+            Kind: Count
+            IsList: false
+            IsSum: false
+            When: null
+            Description: How long the appointment is.
+          - Key: ProcDescript
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: What is planned for it.
+          - Key: HmPhone
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The home phone number.
+          - Key: WkPhone
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The work phone number.
+          - Key: WirelessPhone
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The mobile phone number.
+          GroupBy: ClinicNum
+          Order:
+          - ClinicNum
+          - AptDateTime
+          - LastName
+          - FirstName
+          - AptNum
+        - Key: AppointmentsByEntry
+          When: With `DateBy` `SecDateTEntry`.
+          Description: The same rows by the time at which the appointment was made.
+          Columns:
+          - Key: AptNum
+            Kind: Appointment
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The appointment.
+          - Key: ClinicNum
+            Kind: Clinic
+            IsList: false
+            IsSum: false
+            When: The practice has clinics.
+            Description: The appointment's clinic, or null for none.
+          - Key: SecDateTEntry
+            Kind: DateTime
+            IsList: false
+            IsSum: false
+            When: null
+            Description: When it was made.
+          - Key: AptDateTime
+            Kind: DateTime
+            IsList: false
+            IsSum: false
+            When: null
+            Description: When it is.
+          - Key: PatNum
+            Kind: Patient
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The patient.
+          - Key: Patient
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: Their name (last name, the name they prefer in brackets, first name, middle initial).
+          - Key: Age
+            Kind: Age
+            IsList: false
+            IsSum: false
+            When: null
+            Description: Their age today, or null without a birth date.
+          - Key: Minutes
+            Kind: Count
+            IsList: false
+            IsSum: false
+            When: null
+            Description: How long the appointment is.
+          - Key: ProcDescript
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: What is planned for it.
+          - Key: HmPhone
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The home phone number.
+          - Key: WkPhone
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The work phone number.
+          - Key: WirelessPhone
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The mobile phone number.
+          GroupBy: ClinicNum
+          Order:
+          - ClinicNum
+          - SecDateTEntry
+          - LastName
+          - FirstName
+          - AptNum
+        Totals: []
+        Notes: []
+        Cut: Day
+      - Report: BrokenAppointments
+        Description: The missed and cancelled appointments of a period by clinic. A practice records them as a procedure,
+          as an adjustment or by the appointment's status alone, and the report counts one of the three.
+        Permissions:
+        - Reports
+        Entries:
+        - InternalName: ODBrokenAppointments
+          Only: null
+        IsLogged: true
+        AllProviders: null
+        Fields:
+        - Name: DateFrom
+          Default: Today
+          Description: 'The first day: of the procedure, the adjustment or the appointment, as `CountedBy` says.'
+        - Name: DateTo
+          Default: Today
+          Description: The last day.
+        - Name: ClinicNums
+          Default: null
+          Description: The clinic of the procedure, the adjustment or the appointment.
+        - Name: ProvNums
+          Default: null
+          Description: The provider of the procedure or the adjustment; of an appointment its provider or hygienist. 0 is
+            an adjustment without a provider.
+        Options:
+        - Name: CountedBy
+          Kind: Choice
+          Values:
+          - Practice
+          - Procedures
+          - Adjustments
+          - AptStatus
+          Category: null
+          Default: Practice
+          DefaultPreference: null
+          MayBeEmpty: false
+          Description: 'What is counted: finished procedures with the codes for it, adjustments, or appointments with the
+            status `Broken`. `Practice` is the way in which the practice records them: `Procedures` when its preference `BrokenApptProcedure`
+            names a code, else `Adjustments` when `BrokenApptAdjustment` is on, else `AptStatus`. `Used` has the one that
+            was taken.'
+        - Name: Codes
+          Kind: Choice
+          Values:
+          - Practice
+          - Missed
+          - Cancelled
+          - Both
+          Category: null
+          Default: Practice
+          DefaultPreference: null
+          MayBeEmpty: false
+          Description: 'For `Procedures`: `Missed` is D9986, `Cancelled` D9987. `Practice` is what `BrokenApptProcedure` says,
+            and `Missed` when it says none. `Used` has the one that was taken.'
+        - Name: AdjTypes
+          Kind: Definitions
+          Values: null
+          Category: AdjTypes
+          Default: null
+          DefaultPreference: BrokenAppointmentAdjustmentType
+          MayBeEmpty: false
+          Description: 'For `Adjustments`: their types. `400` when it is left out and the preference is not set.'
+        Tables:
+        - Key: Procedures
+          When: With `CountedBy` `Procedures`.
+          Description: A row for each finished procedure with one of `Codes`. In a practice without clinics it is not cut
+            into groups, and neither are the next two.
+          Columns:
+          - Key: ProcNum
+            Kind: Procedure
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The procedure.
+          - Key: ClinicNum
+            Kind: Clinic
+            IsList: false
+            IsSum: false
+            When: The practice has clinics.
+            Description: Its clinic, or null for none.
+          - Key: Date
+            Kind: Date
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The day of the procedure.
+          - Key: ProvNum
+            Kind: Provider
+            IsList: false
+            IsSum: false
+            When: null
+            Description: Its provider.
+          - Key: ProcCode
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The code.
+          - Key: PatNum
+            Kind: Patient
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The patient.
+          - Key: Patient
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: Their name (last name, first name, middle initial).
+          - Key: Fee
+            Kind: Money
+            IsList: false
+            IsSum: true
+            When: null
+            Description: The procedure's fee for one unit (`ProcFee`).
+          GroupBy: ClinicNum
+          Order:
+          - ClinicNum
+          - Date
+          - LastName
+          - FirstName
+          - ProcNum
+        - Key: Adjustments
+          When: With `CountedBy` `Adjustments`.
+          Description: A row for each adjustment of one of `AdjTypes`.
+          Columns:
+          - Key: AdjNum
+            Kind: Number
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The adjustment (`AdjNum`).
+          - Key: ClinicNum
+            Kind: Clinic
+            IsList: false
+            IsSum: false
+            When: The practice has clinics.
+            Description: Its clinic, or null for none.
+          - Key: Date
+            Kind: Date
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The adjustment's date.
+          - Key: ProvNum
+            Kind: Provider
+            IsList: false
+            IsSum: false
+            When: null
+            Description: Its provider, or null for none.
+          - Key: PatNum
+            Kind: Patient
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The patient.
+          - Key: Patient
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: Their name (last name, first name, middle initial).
+          - Key: Amount
+            Kind: Money
+            IsList: false
+            IsSum: true
+            When: null
+            Description: The amount.
+          - Key: Note
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The adjustment's note.
+          GroupBy: ClinicNum
+          Order:
+          - ClinicNum
+          - Date
+          - LastName
+          - FirstName
+          - AdjNum
+        - Key: Appointments
+          When: With `CountedBy` `AptStatus`.
+          Description: A row for each broken appointment.
+          Columns:
+          - Key: AptNum
+            Kind: Appointment
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The appointment.
+          - Key: ClinicNum
+            Kind: Clinic
+            IsList: false
+            IsSum: false
+            When: The practice has clinics.
+            Description: Its clinic, or null for none.
+          - Key: AptDateTime
+            Kind: DateTime
+            IsList: false
+            IsSum: false
+            When: null
+            Description: When it was.
+          - Key: PatNum
+            Kind: Patient
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The patient.
+          - Key: Patient
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: Their name (last name, first name, middle initial).
+          - Key: ProvNum
+            Kind: Provider
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The appointment's provider, or null for none.
+          - Key: ProvHyg
+            Kind: Provider
+            IsList: false
+            IsSum: false
+            When: null
+            Description: Its hygienist, or null for none.
+          - Key: IsHygiene
+            Kind: YesNo
+            IsList: false
+            IsSum: false
+            When: null
+            Description: Whether it was a hygiene appointment.
+          GroupBy: ClinicNum
+          Order:
+          - ClinicNum
+          - AptDateTime
+          - LastName
+          - FirstName
+          - AptNum
+        Totals: []
+        Notes: []
+        Cut: Day
+      - Report: DentalSealantMeasure
+        Description: 'The dental sealant measure of public health centers for one year: how many children of 6 to 9 years
+          with a moderate or high risk of caries got a sealant on a first permanent molar.'
+        Permissions:
+        - Reports
+        Entries:
+        - InternalName: ODDentalSealantMeasure
+          Only: null
+        IsLogged: true
+        AllProviders: null
+        Fields: []
+        Options:
+        - Name: Year
+          Kind: Number
+          Values: null
+          Category: null
+          Default: null
+          DefaultPreference: null
+          MayBeEmpty: false
+          Description: The calendar year, with four digits. Left out, this year.
+        Tables:
+        - Key: Providers
+          When: null
+          Description: A row for each provider who examined such a child in the year. A child counts who was born from January
+            1 nine years before the year to December 31 six years before it, had an oral evaluation (D0120, D0145, D0150,
+            D0180 or D0191), and was found to have a moderate or high risk of caries (D0602, D0603, or the SNOMED codes for
+            it). One whose four first permanent molars all had a sealant, a restoration or decay before, or are missing, is
+            left out.
+          Columns:
+          - Key: ProvNum
+            Kind: Provider
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The provider of the evaluation.
+          - Key: Numerator
+            Kind: Count
+            IsList: false
+            IsSum: true
+            When: null
+            Description: How many of these children got a sealant on a first permanent molar in the year, from any provider.
+          - Key: Denominator
+            Kind: Count
+            IsList: false
+            IsSum: true
+            When: null
+            Description: How many children count. One whom two providers examined counts for both, also in the sum.
+          - Key: PercentMet
+            Kind: Percent
+            IsList: false
+            IsSum: false
+            When: null
+            Description: '`Numerator` of `Denominator`, with two decimals.'
+          GroupBy: null
+          Order:
+          - ProvNum
+        - Key: Total
+          When: null
+          Description: One row for all providers together.
+          Columns:
+          - Key: Numerator
+            Kind: Count
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The sum of `Numerator`.
+          - Key: Denominator
+            Kind: Count
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The sum of `Denominator`.
+          - Key: PercentMet
+            Kind: Percent
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The one of the other, with two decimals; 0 when no child counts.
+          GroupBy: null
+          Order:
+          - Denominator
+        Totals: []
+        Notes: []
+        Cut: None
+      - Report: EligibilityFile
+        Description: What a state's primary care program asks about the eligibility of its patients. A client checks the values
+          and writes the file with its fixed lengths. The program's patients are those with a plan of the carrier named `NOAH`,
+          and their payments have the payment type of that name.
+        Permissions:
+        - Reports
+        Entries:
+        - InternalName: ODEligibilityFile
+          Only: null
+        IsLogged: true
+        AllProviders: null
+        Fields:
+        - Name: DateFrom
+          Default: Today-1M
+          Description: The first day of the patient's last completed appointment.
+        - Name: DateTo
+          Default: Today
+          Description: The last day.
+        Options: []
+        Tables:
+        - Key: Patients
+          When: null
+          Description: A row for each patient of the program whose last completed appointment is in the period.
+          Columns:
+          - Key: PatNum
+            Kind: Patient
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The patient.
+          - Key: ProgramId
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: Their number in the program, the patient field `SPID#`; empty without one.
+          - Key: ClinicNum
+            Kind: Clinic
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The clinic of that appointment, or null for none.
+          - Key: SiteId
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The five digits at the end of the clinic's description, after `_`; null when it has none.
+          - Key: PatientBirthdate
+            Kind: Date
+            IsList: false
+            IsSum: false
+            When: null
+            Description: Their birth date, masked for who may not see it.
+          - Key: Position
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The patient's `Position` (whether they are married).
+          - Key: Race
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: 'Their race and ethnicity as one: `Asian`, `HispanicLatino`, `HawaiiOrPacIsland`, `AfricanAmerican`,
+              `AmericanIndian`, `White` or `Other`.'
+          - Key: Address
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The address.
+          - Key: Address2
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: Its second line.
+          - Key: City
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The city.
+          - Key: State
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The state.
+          - Key: Zip
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The zip code.
+          - Key: HouseholdIncome
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The patient field `Household Gross Income`, as it is written.
+          - Key: PercentOfPoverty
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The patient field `Household % of Poverty`, as it is written.
+          - Key: Copay
+            Kind: Money
+            IsList: false
+            IsSum: false
+            When: null
+            Description: Their newest payment of the type `NOAH`, or null for none.
+          - Key: DateEffective
+            Kind: Date
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The day from which the program's plan is in effect, or null.
+          - Key: EligibilityStatus
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The patient field `Eligibility Status`, as it is written.
+          GroupBy: null
+          Order:
+          - PatNum
+        Totals: []
+        Notes:
+        - Code: SetupMissing
+          Description: There is not exactly one payment type `NOAH` that is in use. Nothing was read.
+        Cut: None
+      - Report: EncounterFile
+        Description: The visits that a state's primary care program pays for. A client checks the values and writes the file
+          with its fixed lengths. The program's patients are those with a plan of the carrier named `NOAH`, and their payments
+          have the payment type of that name.
+        Permissions:
+        - Reports
+        Entries:
+        - InternalName: ODEncounterFile
+          Only: null
+        IsLogged: true
+        AllProviders: null
+        Fields:
+        - Name: DateFrom
+          Default: Today
+          Description: The first day of the appointments.
+        - Name: DateTo
+          Default: Today
+          Description: The last day.
+        Options: []
+        Tables:
+        - Key: Visits
+          When: null
+          Description: A row for each completed appointment of these patients with at least one finished procedure that the
+            program pays for. The codes that it pays for are a setting of the server.
+          Columns:
+          - Key: AptNum
+            Kind: Appointment
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The appointment.
+          - Key: Date
+            Kind: Date
+            IsList: false
+            IsSum: false
+            When: null
+            Description: Its day.
+          - Key: PatNum
+            Kind: Patient
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The patient.
+          - Key: ProgramId
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: Their number in the program, the patient field `SPID#`; empty without one.
+          - Key: PatientBirthdate
+            Kind: Date
+            IsList: false
+            IsSum: false
+            When: null
+            Description: Their birth date, masked for who may not see it.
+          - Key: Gender
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The patient's `Gender`.
+          - Key: Address
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The address.
+          - Key: Address2
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: Its second line.
+          - Key: City
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The city.
+          - Key: State
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The state.
+          - Key: Zip
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The zip code.
+          - Key: IsSubscriber
+            Kind: YesNo
+            IsList: false
+            IsSum: false
+            When: null
+            Description: Whether the program's plan is their own.
+          - Key: Position
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The patient's `Position` (whether they are married).
+          - Key: Employment
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: '`Employed` with an employer, else `UnderAge` below 18 years today, else `NotEmployed`.'
+          - Key: StudentStatus
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: 'The patient''s `StudentStatus`: `f` full time, `p` part time, or something else for neither.'
+          - Key: ProcCode
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The code of the appointment's first procedure that the program pays for. The file has one for each
+              visit.
+          - Key: Fee
+            Kind: Money
+            IsList: false
+            IsSum: false
+            When: null
+            Description: That procedure's fee for one unit (`ProcFee`).
+          - Key: TotalFee
+            Kind: Money
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The fees of all procedures of the appointment.
+          - Key: AmountPaid
+            Kind: Money
+            IsList: false
+            IsSum: false
+            When: null
+            Description: What the patient has paid in all with the type `NOAH`.
+          - Key: ClinicNum
+            Kind: Clinic
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The appointment's clinic, or null for none.
+          - Key: SiteId
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The five digits at the end of the clinic's description, after `_`; null when it has none.
+          - Key: ProvNum
+            Kind: Provider
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The appointment's provider.
+          - Key: StateLicense
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The provider's state licence at that clinic, else their general one.
+          - Key: ProvFName
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The provider's first name.
+          - Key: ProvMI
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: Their middle initial.
+          - Key: ProvLName
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: Their last name.
+          GroupBy: null
+          Order:
+          - PatNum
+          - Date
+          - AptNum
+        Totals: []
+        Notes:
+        - Code: SetupMissing
+          Description: There is not exactly one payment type `NOAH` that is in use. Nothing was read.
+        Cut: None
       - Report: IncompleteProcNotes
         Description: 'Completed procedures, and group notes, whose note is not finished: the last one still has an empty pair
           of quotes or an unanswered prompt. With its options also those without a note or without a signature.'
@@ -149431,6 +150327,376 @@ paths:
         Totals: []
         Notes: []
         Cut: Day
+      - Report: RawPopulationData
+        Description: The patients who were treated or broke an appointment in a period, each with the facts that public health
+          programs count by. Staff export it.
+        Permissions:
+        - Reports
+        - UserQuery
+        Entries:
+        - InternalName: ODRawPopulationData
+          Only: null
+        IsLogged: true
+        AllProviders: null
+        Fields:
+        - Name: DateFrom
+          Default: LastMonthFirst
+          Description: The first day.
+        - Name: DateTo
+          Default: LastMonthLast
+          Description: The last day.
+        Options:
+        - Name: BrokenAdjTypes
+          Kind: Definitions
+          Values: null
+          Category: AdjTypes
+          Default: null
+          DefaultPreference: null
+          MayBeEmpty: false
+          Description: The types of the adjustments that stand for a broken appointment. `400` without it.
+        Tables:
+        - Key: Patients
+          When: null
+          Description: A row for each patient with a finished procedure or an adjustment of `BrokenAdjTypes` in the period.
+          Columns:
+          - Key: PatNum
+            Kind: Patient
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The patient.
+          - Key: Date
+            Kind: Date
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The day of their first finished procedure in the period, or null for none.
+          - Key: ProvNum
+            Kind: Provider
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The provider of that procedure, or null.
+          - Key: County
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The patient's county.
+          - Key: CountyCode
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The county's code.
+          - Key: School
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The patient's site (grade school).
+          - Key: SchoolCode
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The site's note, where its code stands.
+          - Key: GradeLevel
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The patient's `GradeLevel`.
+          - Key: PatientBirthdate
+            Kind: Date
+            IsList: false
+            IsSum: false
+            When: null
+            Description: Their birth date, masked for who may not see it.
+          - Key: RaceCodes
+            Kind: Text
+            IsList: true
+            IsSum: false
+            When: null
+            Description: The codes of their races and ethnicities.
+          - Key: Gender
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The patient's `Gender`.
+          - Key: Urgency
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The patient's `Urgency`.
+          - Key: BillingType
+            Kind: Definition
+            IsList: false
+            IsSum: false
+            When: null
+            Description: Their billing type (`BillingTypes`).
+          - Key: PlannedIsDone
+            Kind: YesNo
+            IsList: false
+            IsSum: false
+            When: null
+            Description: Whether the planned treatment is marked as done.
+          - Key: BrokenCount
+            Kind: Count
+            IsList: false
+            IsSum: false
+            When: null
+            Description: How many adjustments of `BrokenAdjTypes` they have in the period.
+          GroupBy: null
+          Order:
+          - Date
+          - PatNum
+        Totals: []
+        Notes: []
+        Cut: None
+      - Report: RawScreeningData
+        Description: The children who were screened in a period, for example in schools, each with what was found. Staff export
+          it.
+        Permissions:
+        - Reports
+        - UserQuery
+        Entries:
+        - InternalName: ODRawScreeningData
+          Only: null
+        IsLogged: true
+        AllProviders: null
+        Fields:
+        - Name: DateFrom
+          Default: LastMonthFirst
+          Description: The first day of the screening.
+        - Name: DateTo
+          Default: LastMonthLast
+          Description: The last day.
+        Options: []
+        Tables:
+        - Key: Screenings
+          When: null
+          Description: A row for each person screened.
+          Columns:
+          - Key: ScreenNum
+            Kind: Number
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The screening (`ScreenNum`).
+          - Key: ScreenGroupNum
+            Kind: Number
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The group it belongs to.
+          - Key: ScreenGroupOrder
+            Kind: Number
+            IsList: false
+            IsSum: false
+            When: null
+            Description: Its place in the group.
+          - Key: Date
+            Kind: Date
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The day of the screening.
+          - Key: ProvName
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: Who screened, as it was written down.
+          - Key: County
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The county.
+          - Key: CountyCode
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The county's code.
+          - Key: School
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The site (grade school).
+          - Key: SchoolCode
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The site's note, where its code stands.
+          - Key: PlaceService
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The site's place of service.
+          - Key: GradeLevel
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The person's grade.
+          - Key: Age
+            Kind: Age
+            IsList: false
+            IsSum: false
+            When: null
+            Description: Their age as it was written down, or null.
+          - Key: PatientBirthdate
+            Kind: Date
+            IsList: false
+            IsSum: false
+            When: null
+            Description: Their birth date, masked for who may not see it.
+          - Key: RaceOld
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The race as it was written down (`RaceOld`).
+          - Key: Gender
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: Their `Gender`.
+          - Key: Urgency
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: How soon they need care (`Urgency`).
+          - Key: HasCaries
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: 'Whether they have caries: `Yes`, `No` or `Unknown`, and so the next five.'
+          - Key: EarlyChildCaries
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: Early childhood caries.
+          - Key: CariesExperience
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: Treated or untreated caries at any time.
+          - Key: ExistingSealants
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: Sealants.
+          - Key: NeedsSealants
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: A need for sealants.
+          - Key: MissingAllTeeth
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: No teeth at all.
+          - Key: Comments
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The comments.
+          GroupBy: null
+          Order:
+          - Date
+          - ScreenGroupNum
+          - ScreenGroupOrder
+          - ScreenNum
+        Totals: []
+        Notes: []
+        Cut: None
+      - Report: RoutingSlips
+        Description: The appointments of one day for which routing slips are printed. A client makes a slip for each row;
+          what stands on it is a read of its own.
+        Permissions:
+        - Reports
+        Entries:
+        - InternalName: ODRoutingSlips
+          Only: null
+        IsLogged: true
+        AllProviders: null
+        Fields:
+        - Name: AsOf
+          Default: Today
+          Description: The day.
+        - Name: ClinicNums
+          Default: null
+          Description: The appointment's clinic.
+        - Name: ProvNums
+          Default: null
+          Description: The appointment's provider or hygienist.
+        Options: []
+        Tables:
+        - Key: Appointments
+          When: null
+          Description: A row for each appointment of the day. Planned and unscheduled ones and notes for patients are left
+            out.
+          Columns:
+          - Key: AptNum
+            Kind: Appointment
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The appointment.
+          - Key: AptDateTime
+            Kind: DateTime
+            IsList: false
+            IsSum: false
+            When: null
+            Description: When it is.
+          - Key: PatNum
+            Kind: Patient
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The patient.
+          - Key: ClinicNum
+            Kind: Clinic
+            IsList: false
+            IsSum: false
+            When: The practice has clinics.
+            Description: The appointment's clinic, or null for none.
+          - Key: ProvNum
+            Kind: Provider
+            IsList: false
+            IsSum: false
+            When: null
+            Description: Its provider, or null for none.
+          - Key: ProvHyg
+            Kind: Provider
+            IsList: false
+            IsSum: false
+            When: null
+            Description: Its hygienist, or null for none.
+          GroupBy: null
+          Order:
+          - AptDateTime
+          - AptNum
+        Totals: []
+        Notes: []
+        Cut: None
       - Report: TreatmentFinder
         Description: The patients with treatment that was planned in a period and is not done, with what their insurance still
           has for them this benefit year. Staff write letters and labels from its rows.
@@ -149836,6 +151102,212 @@ paths:
         Totals: []
         Notes: []
         Cut: None
+      - Report: UdsPlus
+        Description: The visits and patients of a period on each dental service line of the Uniform Data System (UDS+), which
+          federally qualified health centers report. The practice sets up which procedure codes count on which line (`UdsPlusDentalLineCodes`).
+          Each run has its line in the audit trail, with the period, and one with `IncludeVisits` says so.
+        Permissions:
+        - Reports
+        Entries:
+        - InternalName: ODUdsPlus
+          Only: null
+        IsLogged: true
+        AllProviders: null
+        Fields:
+        - Name: DateFrom
+          Default: LastYearFirst
+          Description: The first day of the procedures.
+        - Name: DateTo
+          Default: LastYearLast
+          Description: The last day.
+        - Name: ClinicNums
+          Default: null
+          Description: The procedure's clinic.
+        - Name: ProvNums
+          Default: null
+          Description: The procedure's provider.
+        Options:
+        - Name: IncludeVisits
+          Kind: YesNo
+          Values: null
+          Category: null
+          Default: false
+          DefaultPreference: null
+          MayBeEmpty: false
+          Description: Whether the table `Visits` is in the answer, from which a client writes the file with a line for each
+            patient, visit and service.
+        Tables:
+        - Key: Lines
+          When: null
+          Description: A row for each service line of the setup, also one without visits. Only finished procedures count,
+            and none of deleted patients. A visit is one patient on one day; a service counts once in a visit, however often
+            it was done.
+          Columns:
+          - Key: LineOrder
+            Kind: Number
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The line's place in the setup, from 1.
+          - Key: Line
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The number of the line as it is set up.
+          - Key: Service
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The name of the service as it is set up.
+          - Key: Visits
+            Kind: Count
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The visits with a service of the line.
+          - Key: Patients
+            Kind: Count
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The patients with one.
+          GroupBy: null
+          Order:
+          - LineOrder
+        - Key: Total
+          When: null
+          Description: One row for all lines together. A visit or a patient with services on several lines counts once, so
+            this is not the sum of the lines.
+          Columns:
+          - Key: Visits
+            Kind: Count
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The visits.
+          - Key: Patients
+            Kind: Count
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The patients.
+          GroupBy: null
+          Order:
+          - Visits
+        - Key: Visits
+          When: With `IncludeVisits`.
+          Description: A row for each patient, day and service line.
+          Columns:
+          - Key: PatNum
+            Kind: Patient
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The patient.
+          - Key: PatientBirthdate
+            Kind: Date
+            IsList: false
+            IsSum: false
+            When: null
+            Description: Their birth date, masked for who may not see it.
+          - Key: Gender
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The patient's `Gender`.
+          - Key: Zip
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The zip code.
+          - Key: Races
+            Kind: Text
+            IsList: true
+            IsSum: false
+            When: null
+            Description: Their races in words.
+          - Key: RaceCodes
+            Kind: Text
+            IsList: true
+            IsSum: false
+            When: null
+            Description: The codes of these, in the same order.
+          - Key: Ethnicities
+            Kind: Text
+            IsList: true
+            IsSum: false
+            When: null
+            Description: Their ethnicities in words.
+          - Key: EthnicityCodes
+            Kind: Text
+            IsList: true
+            IsSum: false
+            When: null
+            Description: The codes of these, in the same order.
+          - Key: Language
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The language they prefer.
+          - Key: InsuranceType
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: 'What insurance they had on that day: `None`, `Medicaid`, `Medicare`, `MedicareAndMedicaid`, `OtherPublic`
+              or `Private`. The filing code of the first plan that was in effect then decides; Medicare together with Medicaid
+              is a type of its own.'
+          - Key: InsuranceFilingCode
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: That plan's filing code for electronic claims.
+          - Key: Date
+            Kind: Date
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The day of the visit.
+          - Key: ProcCodes
+            Kind: Text
+            IsList: true
+            IsSum: false
+            When: null
+            Description: The codes done that day that count on the line, each once, sorted.
+          - Key: LineOrder
+            Kind: Number
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The line's place in the setup.
+          - Key: Line
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: Its number.
+          - Key: Service
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: Its name.
+          GroupBy: null
+          Order:
+          - PatNum
+          - Date
+          - LineOrder
+        Totals: []
+        Notes:
+        - Code: SetupMissing
+          Description: No line is set up, or the setting can't be read. Nothing was counted.
+        Cut: Day
       responses:
         '200':
           description: The reports, by name.
@@ -248168,7 +249640,8 @@ components:
           - string
           - 'null'
           description: 'When it is left out: `Today`; a day before it, `Today-30` (30 days), `Today-1M` (a month) or `Today-1Y`
-            (a year); `LastMonthFirst` or `LastMonthLast`, the first and the last day of last month; or null for no limit.'
+            (a year), or after it, `Today+1` (tomorrow); `LastMonthFirst` or `LastMonthLast`, the first and the last day of
+            last month; `LastYearFirst` or `LastYearLast`, those of last year; or null for no limit.'
         Description:
           type: string
     ReportGroup:
@@ -248645,8 +250118,8 @@ components:
           type: boolean
           description: Whether the report was read from a copy of the database, which can be some seconds behind.
     ReportValue:
-      description: 'A value of a row: a text, a number, true or false, a list of numbers (`IsList`), or null for one that
-        is empty. The column''s `Kind` says which. It has no type of its own here.'
+      description: 'A value of a row: a text, a number, true or false, a list of these (`IsList`), or null for one that is
+        empty. The column''s `Kind` says which. It has no type of its own here.'
     ReqNeeded:
       type: object
       description: A requirement students of a class must complete in a course, for example "Class II amalgam".
