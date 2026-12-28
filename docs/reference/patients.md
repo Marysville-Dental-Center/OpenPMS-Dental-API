@@ -1973,6 +1973,50 @@ Operation: `ensurePatientImageFolder` · since 1.0 · permission: any signed-in 
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
+### `GET /patients/{PatNum}/ImagesToChoose`
+
+**Get the images of a patient that somebody can choose from for a sheet, an e-mail or a task.**
+
+For a window in which somebody picks one of the patient's images, without the images screen: one row for each document that is not in a mount and for each mount. All rows, without pages. Left out are chart letters, what is in an image category that is hidden, and a mount whose category is no image category any more; a document of such a category is there.
+
+**`For` says what the image is chosen for, and that decides who may choose.** Exactly this:
+- `Sheet` with `SheetNum`: a `PatImage` field of a stored sheet. Whoever may save this sheet now: `SheetEdit` with its date limit, or the user who made the sheet within the hour, as in `saveSheet`. 404 when the sheet is of another patient or is gone.
+- `Sheet` without `SheetNum`: a new sheet that is not saved yet. The permission of any module, as for `fillSheet`.
+- `Email`: an attachment of an e-mail. `EmailSend`.
+- `Task`: an attachment of a task. The permission of any module. With `TaskNum`, a stored task: 404 when it is not about this patient.
+
+Without it the answer is 403, and nothing says then which numbers are patients, sheets or tasks.
+
+**The images themselves** open with the same words: `For` and `PatNum`, with `SheetNum` or `TaskNum` where the list was asked with it, in `getDocumentThumbnail`, `getMountThumbnail`, `getDocumentView`, `getMountView` and `getDocumentFile`. They open what this list has at that moment and what lies in its mounts, and nothing else. Listing, changing and exporting images elsewhere ask for their own permission as before.
+
+Reading is no entry in the security log. 404 for a number that is no patient. An archived patient is refused to a caller without `ArchivedPatientSelect` (403 `patient_archived`). A deleted or merged patient is answered, as is one of another clinic, as in `getImagesModule`.
+
+Operation: `getImagesToChoose` · since 1.0 · permission: `AppointmentsModule` or `FamilyModule` or `AccountModule` or `TPModule` or `ChartModule` or `ImagingModule` or `ManageModule` or `SheetEdit` or `EmailSend`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `PatNum` | path | integer (int64) | **required** ·  |
+| `For` | query | [ImageChosenFor](enums.md#imagechosenfor) | **required** · What the image is chosen for. |
+| `SheetNum` | query | integer (int64) | With `Sheet`: the stored sheet. Not with another (400). |
+| `TaskNum` | query | integer (int64) | With `Task`: the stored task. Not with another (400). |
+
+| May have changed after | Which |
+|---|---|
+| `document.*`, `mount.*`, `sheet.*`, `task.*` | of a patient in `Covers.PatNums` |
+| `definition.*` | any |
+| `system.screens_changed` | of a patient in `Covers.PatNums` |
+| without an event of its own | another day has begun |
+| without an event of its own | the caller's permissions or clinics changed |
+
+| Response | Meaning |
+|---|---|
+| `200` | The patient's images. (application/json: [ImagesToChoose](#imagestochoose)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+
 ### `POST /patients/{PatNum}/ImportForm`
 
 **Save what a filled sheet or eForm says of the patient.**
@@ -2712,6 +2756,39 @@ The Guardian fields to change; fields left out keep their value.
 | `Relationship` | [GuardianRelationship](enums.md#guardianrelationship) |  |
 | `IsGuardian` | boolean | True if this specifies a guardian relationship, or false if any other relationship. When this flag is true, the relationship will show in the "Guardians" appointment view field and in the family module "Guardians" display field for the patient. This also grants PHI access in the patient portal to the specific patient designated via PatNumChild |
 
+### ImagesToChoose
+
+| Field | Type | Notes |
+|---|---|---|
+| `PatNum` | integer (int64) | **required** |
+| `Images` | array of [ImagesModuleRow](#imagesmodulerow) | **required** · By `DateCreated`, the oldest first; at the same time documents before mounts, then by number. `IsSigned` is always left out. |
+| `Covers` | [Covers](#covers) | **required** |
+
+### Covers
+
+Whose data the answer shows or depends on, as the member `Covers` of a GET whose `x-changed-by` compares patients: only the server knows it. An event with one of these numbers as its `PatNum` may have changed the answer. Only `getFamilyModule` has a list of the numbers as its `Covers` instead of this object; every other operation has the object.
+
+| Field | Type | Notes |
+|---|---|---|
+| `PatNums` | array of integer (int64) | **required** · Each patient once, in the order of their numbers. |
+
+### ImagesModuleRow
+
+A document or a mount. `IsSigned` is left out when it is `false`.
+
+| Field | Type | Notes |
+|---|---|---|
+| `DocNum` | integer (int64) | Of a document; left out for a mount. |
+| `MountNum` | integer (int64) | Of a mount; left out for a document. |
+| `DocCategory` | integer (int64), or null | **required** · As stored: also one that is hidden, that is no image category any more, or below 0. Those the program shows in the first category. |
+| `Description` | string | **required** |
+| `DateCreated` | string (date-time), or null | **required** |
+| `ImgType` | [ImageType](enums.md#imagetype) | Of a document. |
+| `FileName` | string | Of a document: its ending says what a click opens. |
+| `IsSigned` | boolean | The document has a signature. Whether it is valid is asked when somebody opens it (`getDocumentSignature`). |
+| `HasSmallPicture` | boolean | There is a small picture that shows the item as it looks now. Left out when the file store did not say so in time: then a client asks for the picture itself, and 404 `no_thumbnail` says that there is none. |
+| `SmallPictureVersion` | string | With `HasSmallPicture`: changes with the picture. It is the `ETag` with which that is answered. |
+
 ### InsPending
 
 Insurance a patient entered on a form (carrier, phone, group name and number, employer, subscriber and member ID, and the order), held until staff review it and turn it into a plan, subscriber and coverage with `Convert`. The client shows it on the family module next to real coverage.
@@ -3214,14 +3291,6 @@ What a form changed.
 | `PatNum` | integer (int64) | **required** |
 | `Forms` | array of [PatientFormRow](#patientformrow) | **required** · By `DateTime`, the oldest first; at the same time sheets before eForms before documents, then by number. |
 | `Covers` | [Covers](#covers) | **required** |
-
-### Covers
-
-Whose data the answer shows or depends on, as the member `Covers` of a GET whose `x-changed-by` compares patients: only the server knows it. An event with one of these numbers as its `PatNum` may have changed the answer. Only `getFamilyModule` has a list of the numbers as its `Covers` instead of this object; every other operation has the object.
-
-| Field | Type | Notes |
-|---|---|---|
-| `PatNums` | array of integer (int64) | **required** · Each patient once, in the order of their numbers. |
 
 ### PatientFormRow
 

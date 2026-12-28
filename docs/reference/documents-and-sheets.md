@@ -1100,6 +1100,8 @@ Without `ImagingModule`: the patient's picture (`Picture` of `getFamilyModule`),
 
 **With `SheetDefNum` and `PatNum`**, for a new sheet that is not saved yet: the pictures that `fillSheet` would put on it now, for whoever may fill it: of each `PatImage` of this layout the newest picture of its category that this patient has, and the images in it when that is a mount. Any other is 404, a picture that was the newest when the sheet was filled and is not any more too: the client fills the sheet anew. Both are needed (400), and not together with `SheetNum`.
 
+**With `For` and `PatNum`**, to choose an image: a document in the list of `getImagesToChoose` or in a mount there, for whoever may choose for that, and with `SheetNum` or `TaskNum` as the list was asked. Without the permission to choose it is 403, and any other image is 404, to a caller who may not open it without `For` either. Not together with `SheetDefNum`.
+
 **The images the chart shows**, as the program's Chart does: a document whose category is an image category marked for the chart (`X` in the `ItemValue` of the definition) and not hidden, and a document in a mount of such a category. The kind of file does not matter. None while the practice keeps its images in the database (`Kind` of `getDocumentStore`), where the program's chart shows none.
 
 Operation: `getDocumentFile` · since 1.0 · permission: `ImagingModule` or `ChartModule` or `FamilyModule` or `AppointmentsModule` or `AccountModule` or `TPModule` or `ManageModule`
@@ -1110,7 +1112,9 @@ Operation: `getDocumentFile` · since 1.0 · permission: `ImagingModule` or `Cha
 | `Attachment` | query | boolean | true: answered as a file to be saved, under its own name. |
 | `SheetNum` | query | integer (int64) | The sheet that the picture is on, for a caller who opens it with the sheet. |
 | `SheetDefNum` | query | integer (int64) | With `PatNum`, in place of `SheetNum`: the layout of a new sheet that is not saved yet. |
-| `PatNum` | query | integer (int64) | With `SheetDefNum`: the patient that the new sheet is of. |
+| `PatNum` | query | integer (int64) | With `SheetDefNum`: the patient that the new sheet is of. With `For`: the patient that the image is of. |
+| `For` | query | [ImageChosenFor](enums.md#imagechosenfor) | To choose the image from the list of `getImagesToChoose`, with `PatNum`. |
+| `TaskNum` | query | integer (int64) | With `For` = `Task`: the stored task. |
 | `Range` | header | string | A part of the file, for a video. |
 
 | Response | Meaning |
@@ -1259,11 +1263,17 @@ Operation: `getDocumentSignature` · since 1.0 · permission: `ImagingModule`
 
 Without `ImagingModule`: with `ChartModule` that of an image the chart shows (`getDocumentFile` says which), and with the permission of any module that of the patient's picture (`Picture` of `getFamilyModule`). Another is 403.
 
+With `For` and `PatNum` also that of an image that somebody chooses, as in `getDocumentFile`.
+
 Operation: `getDocumentThumbnail` · since 1.0 · permission: `ImagingModule` or `ChartModule` or `FamilyModule` or `AppointmentsModule` or `AccountModule` or `TPModule` or `ManageModule`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `DocNum` | path | integer (int64) | **required** ·  |
+| `For` | query | [ImageChosenFor](enums.md#imagechosenfor) | To choose the image from the list of `getImagesToChoose`, with `PatNum`. |
+| `PatNum` | query | integer (int64) | With `For`: the patient that the image is of. An image of another is 404. |
+| `SheetNum` | query | integer (int64) | With `For` = `Sheet`: the stored sheet. |
+| `TaskNum` | query | integer (int64) | With `For` = `Task`: the stored task. |
 | `Range` | header | string | A part of the file, for a video. |
 
 | Response | Meaning |
@@ -1315,7 +1325,7 @@ The document, what is drawn on it, its display filters, the other image of its p
 
 Not in it: whether a signature is valid, because that needs the whole file (`getDocumentSignature`); the tasks it is attached to (`listTaskAttachments`); and what stands against a delete, which `deleteDocument` says.
 
-Reading changes nothing and is no entry in the security log: the opening of the patient's images is that of `getImagesModule`. With `ChartModule` alone only an image the chart shows (`getDocumentFile` says which; 403 for another). With `SheetNum`, or `SheetDefNum` and `PatNum`, also a picture on that sheet, with the right to the sheet, as in `getDocumentFile`; without `ImagingModule` and `ChartModule` only that. A caller who may open it only with the sheet gets what decides how it looks and nothing that somebody wrote about it but its description: `Note`, `Signature` and `SigIsTopaz` of the `Document` are left out, `Pair`, `Analysis` and `Place` are `null`, and a `Finding` has no `Details`. 404 for a document that is gone.
+Reading changes nothing and is no entry in the security log: the opening of the patient's images is that of `getImagesModule`. With `ChartModule` alone only an image the chart shows (`getDocumentFile` says which; 403 for another). With `SheetNum`, or `SheetDefNum` and `PatNum`, also a picture on that sheet, with the right to the sheet, as in `getDocumentFile`; with `For` and `PatNum` also an image that somebody chooses, as there; without `ImagingModule` and `ChartModule` only these. A caller who may open it only in one of these ways gets what decides how it looks and nothing that somebody wrote about it but its description: `Note`, `Signature` and `SigIsTopaz` of the `Document` are left out, `Pair`, `Analysis` and `Place` are `null`, and a `Finding` has no `Details`. 404 for a document that is gone.
 
 Operation: `getDocumentView` · since 1.0 · permission: `AppointmentsModule` or `FamilyModule` or `AccountModule` or `TPModule` or `ChartModule` or `ImagingModule` or `ManageModule`
 
@@ -1324,7 +1334,9 @@ Operation: `getDocumentView` · since 1.0 · permission: `AppointmentsModule` or
 | `DocNum` | path | integer (int64) | **required** ·  |
 | `SheetNum` | query | integer (int64) | The sheet that the picture is on. |
 | `SheetDefNum` | query | integer (int64) | With `PatNum`, in place of `SheetNum`: the layout of a new sheet that is not saved yet. |
-| `PatNum` | query | integer (int64) | With `SheetDefNum`: the patient that the new sheet is of. |
+| `PatNum` | query | integer (int64) | With `SheetDefNum`: the patient that the new sheet is of. With `For`: the patient that the image is of. |
+| `For` | query | [ImageChosenFor](enums.md#imagechosenfor) | To choose the image from the list of `getImagesToChoose`, with `PatNum`. |
+| `TaskNum` | query | integer (int64) | With `For` = `Task`: the stored task. |
 
 | May have changed after | Which |
 |---|---|
@@ -2674,13 +2686,17 @@ Request body (`application/json`): object
 
 **Get the small picture of a mount.**
 
-As `getDocumentThumbnail`. Any change of the mount, its images or its drawings takes it away. With `ChartModule` alone that of a mount the chart shows, by its category as in `getDocumentFile` (403 for another).
+As `getDocumentThumbnail`. Any change of the mount, its images or its drawings takes it away. With `ChartModule` alone that of a mount the chart shows, by its category as in `getDocumentFile` (403 for another). With `For` and `PatNum` also that of a mount in the list of `getImagesToChoose`, for whoever may choose for that.
 
 Operation: `getMountThumbnail` · since 1.0 · permission: `ImagingModule` or `ChartModule`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `MountNum` | path | integer (int64) | **required** ·  |
+| `For` | query | [ImageChosenFor](enums.md#imagechosenfor) | To choose the image from the list of `getImagesToChoose`, with `PatNum`. |
+| `PatNum` | query | integer (int64) | With `For`: the patient that the image is of. An image of another is 404. |
+| `SheetNum` | query | integer (int64) | With `For` = `Sheet`: the stored sheet. |
+| `TaskNum` | query | integer (int64) | With `For` = `Task`: the stored task. |
 | `Range` | header | string | A part of the file, for a video. |
 
 | Response | Meaning |
@@ -2728,7 +2744,7 @@ Request body (`application/json`): object
 
 The mount, its slots with their camera guides, the images in them with their filters, and the drawings on the mount, in one answer. It is the `Mount` of `Chosen` in `getImagesModule`. The images' files are asked for one by one (`getDocumentFile`). `getMountWhole` has the mount and its slots alone, for the window that changes the layout.
 
-Reading changes nothing and is no entry in the security log, as with `getDocumentView`. With `ChartModule` alone only a mount of a category the chart shows (`getDocumentFile` says which; 403 for another). With `SheetNum`, or `SheetDefNum` and `PatNum`, also a mount that a `PatImage` field of that sheet names, with the right to the sheet, as in `getDocumentFile`; without `ImagingModule` and `ChartModule` only that. For a caller who may open it only with the sheet, the `Note` of the `Mount` is left out, and of its images what `getDocumentView` leaves out. 404 for a mount that is gone.
+Reading changes nothing and is no entry in the security log, as with `getDocumentView`. With `ChartModule` alone only a mount of a category the chart shows (`getDocumentFile` says which; 403 for another). With `SheetNum`, or `SheetDefNum` and `PatNum`, also a mount that a `PatImage` field of that sheet names, with the right to the sheet, as in `getDocumentFile`; with `For` and `PatNum` also a mount in the list of `getImagesToChoose`, for whoever may choose for that; without `ImagingModule` and `ChartModule` only these. For a caller who may open it only in one of these ways, the `Note` of the `Mount` is left out, and of its images what `getDocumentView` leaves out. 404 for a mount that is gone.
 
 Operation: `getMountView` · since 1.0 · permission: `AppointmentsModule` or `FamilyModule` or `AccountModule` or `TPModule` or `ChartModule` or `ImagingModule` or `ManageModule`
 
@@ -2737,7 +2753,9 @@ Operation: `getMountView` · since 1.0 · permission: `AppointmentsModule` or `F
 | `MountNum` | path | integer (int64) | **required** ·  |
 | `SheetNum` | query | integer (int64) | The sheet that the mount is on. |
 | `SheetDefNum` | query | integer (int64) | With `PatNum`, in place of `SheetNum`: the layout of a new sheet that is not saved yet. |
-| `PatNum` | query | integer (int64) | With `SheetDefNum`: the patient that the new sheet is of. |
+| `PatNum` | query | integer (int64) | With `SheetDefNum`: the patient that the new sheet is of. With `For`: the patient that the image is of. |
+| `For` | query | [ImageChosenFor](enums.md#imagechosenfor) | To choose the image from the list of `getImagesToChoose`, with `PatNum`. |
+| `TaskNum` | query | integer (int64) | With `For` = `Task`: the stored task. |
 
 | May have changed after | Which |
 |---|---|

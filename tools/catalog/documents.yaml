@@ -168,6 +168,9 @@ domains:
               the images in it when that is a mount. Any other is 404, a picture that was the newest when the sheet was filled and is not any more too: the client fills the sheet anew. Both are needed (400), and not together with `SheetNum`.
 
 
+              **With `For` and `PatNum`**, to choose an image: a document in the list of `getImagesToChoose` or in a mount there, for whoever may choose for that, and with `SheetNum` or `TaskNum` as the list was asked. Without the permission to choose it is 403, and any other image is 404, to a caller who may not open it without `For` either. Not together with `SheetDefNum`.
+
+
               **The images the chart shows**, as the program's Chart does: a document whose category is an image category marked for the chart (`X` in the `ItemValue` of the definition) and not hidden, and a document
               in a mount of such a category. The kind of file does not matter. None while the practice keeps its images in the database (`Kind` of `getDocumentStore`), where the program's chart shows none.
             permission: [ImagingModule, ChartModule, FamilyModule, AppointmentsModule, AccountModule, TPModule, ManageModule]
@@ -177,7 +180,9 @@ domains:
               - {name: Attachment, description: 'true: answered as a file to be saved, under its own name.', schema: {type: boolean, default: false}}
               - {name: SheetNum, description: 'The sheet that the picture is on, for a caller who opens it with the sheet.', schema: {type: integer, format: int64, minimum: 1}}
               - {name: SheetDefNum, description: 'With `PatNum`, in place of `SheetNum`: the layout of a new sheet that is not saved yet.', schema: {type: integer, format: int64, minimum: 1}}
-              - {name: PatNum, description: 'With `SheetDefNum`: the patient that the new sheet is of.', schema: {type: integer, format: int64, minimum: 1}}
+              - {name: PatNum, description: 'With `SheetDefNum`: the patient that the new sheet is of. With `For`: the patient that the image is of.', schema: {type: integer, format: int64, minimum: 1}}
+              - {name: For, description: 'To choose the image from the list of `getImagesToChoose`, with `PatNum`.', schema: {$ref: '#/components/schemas/ImageChosenFor'}}
+              - {name: TaskNum, description: 'With `For` = `Task`: the stored task.', schema: {type: integer, format: int64, minimum: 1}}
             response: none
             response_description: The file.
           - name: View
@@ -193,12 +198,14 @@ domains:
               Not in it: whether a signature is valid, because that needs the whole file (`getDocumentSignature`); the tasks it is attached to (`listTaskAttachments`); and what stands against a delete, which `deleteDocument` says.
 
 
-              Reading changes nothing and is no entry in the security log: the opening of the patient's images is that of `getImagesModule`. With `ChartModule` alone only an image the chart shows (`getDocumentFile` says which; 403 for another). With `SheetNum`, or `SheetDefNum` and `PatNum`, also a picture on that sheet, with the right to the sheet, as in `getDocumentFile`; without `ImagingModule` and `ChartModule` only that. A caller who may open it only with the sheet gets what decides how it looks and nothing that somebody wrote about it but its description: `Note`, `Signature` and `SigIsTopaz` of the `Document` are left out, `Pair`, `Analysis` and `Place` are `null`, and a `Finding` has no `Details`. 404 for a document that is gone.
+              Reading changes nothing and is no entry in the security log: the opening of the patient's images is that of `getImagesModule`. With `ChartModule` alone only an image the chart shows (`getDocumentFile` says which; 403 for another). With `SheetNum`, or `SheetDefNum` and `PatNum`, also a picture on that sheet, with the right to the sheet, as in `getDocumentFile`; with `For` and `PatNum` also an image that somebody chooses, as there; without `ImagingModule` and `ChartModule` only these. A caller who may open it only in one of these ways gets what decides how it looks and nothing that somebody wrote about it but its description: `Note`, `Signature` and `SigIsTopaz` of the `Document` are left out, `Pair`, `Analysis` and `Place` are `null`, and a `Finding` has no `Details`. 404 for a document that is gone.
             permission: [AppointmentsModule, FamilyModule, AccountModule, TPModule, ChartModule, ImagingModule, ManageModule]
             query:
               - {name: SheetNum, description: 'The sheet that the picture is on.', schema: {type: integer, format: int64, minimum: 1}}
               - {name: SheetDefNum, description: 'With `PatNum`, in place of `SheetNum`: the layout of a new sheet that is not saved yet.', schema: {type: integer, format: int64, minimum: 1}}
-              - {name: PatNum, description: 'With `SheetDefNum`: the patient that the new sheet is of.', schema: {type: integer, format: int64, minimum: 1}}
+              - {name: PatNum, description: 'With `SheetDefNum`: the patient that the new sheet is of. With `For`: the patient that the image is of.', schema: {type: integer, format: int64, minimum: 1}}
+              - {name: For, description: 'To choose the image from the list of `getImagesToChoose`, with `PatNum`.', schema: {$ref: '#/components/schemas/ImageChosenFor'}}
+              - {name: TaskNum, description: 'With `For` = `Task`: the stored task.', schema: {type: integer, format: int64, minimum: 1}}
             changed_by:
               Events:
                 - {Types: [document.*, imagedraw.*, documentadjust.*, mount.*, mountitem.*], By: PatNum}
@@ -218,7 +225,15 @@ domains:
 
 
               Without `ImagingModule`: with `ChartModule` that of an image the chart shows (`getDocumentFile` says which), and with the permission of any module that of the patient's picture (`Picture` of `getFamilyModule`). Another is 403.
+
+
+              With `For` and `PatNum` also that of an image that somebody chooses, as in `getDocumentFile`.
             permission: [ImagingModule, ChartModule, FamilyModule, AppointmentsModule, AccountModule, TPModule, ManageModule]
+            query:
+              - {name: For, description: 'To choose the image from the list of `getImagesToChoose`, with `PatNum`.', schema: {$ref: '#/components/schemas/ImageChosenFor'}}
+              - {name: PatNum, description: 'With `For`: the patient that the image is of. An image of another is 404.', schema: {type: integer, format: int64, minimum: 1}}
+              - {name: SheetNum, description: 'With `For` = `Sheet`: the stored sheet.', schema: {type: integer, format: int64, minimum: 1}}
+              - {name: TaskNum, description: 'With `For` = `Task`: the stored task.', schema: {type: integer, format: int64, minimum: 1}}
             file: true
             store: true
             response: none
@@ -2027,12 +2042,14 @@ domains:
               asked for one by one (`getDocumentFile`). `getMountWhole` has the mount and its slots alone, for the window that changes the layout.
 
 
-              Reading changes nothing and is no entry in the security log, as with `getDocumentView`. With `ChartModule` alone only a mount of a category the chart shows (`getDocumentFile` says which; 403 for another). With `SheetNum`, or `SheetDefNum` and `PatNum`, also a mount that a `PatImage` field of that sheet names, with the right to the sheet, as in `getDocumentFile`; without `ImagingModule` and `ChartModule` only that. For a caller who may open it only with the sheet, the `Note` of the `Mount` is left out, and of its images what `getDocumentView` leaves out. 404 for a mount that is gone.
+              Reading changes nothing and is no entry in the security log, as with `getDocumentView`. With `ChartModule` alone only a mount of a category the chart shows (`getDocumentFile` says which; 403 for another). With `SheetNum`, or `SheetDefNum` and `PatNum`, also a mount that a `PatImage` field of that sheet names, with the right to the sheet, as in `getDocumentFile`; with `For` and `PatNum` also a mount in the list of `getImagesToChoose`, for whoever may choose for that; without `ImagingModule` and `ChartModule` only these. For a caller who may open it only in one of these ways, the `Note` of the `Mount` is left out, and of its images what `getDocumentView` leaves out. 404 for a mount that is gone.
             permission: [AppointmentsModule, FamilyModule, AccountModule, TPModule, ChartModule, ImagingModule, ManageModule]
             query:
               - {name: SheetNum, description: 'The sheet that the mount is on.', schema: {type: integer, format: int64, minimum: 1}}
               - {name: SheetDefNum, description: 'With `PatNum`, in place of `SheetNum`: the layout of a new sheet that is not saved yet.', schema: {type: integer, format: int64, minimum: 1}}
-              - {name: PatNum, description: 'With `SheetDefNum`: the patient that the new sheet is of.', schema: {type: integer, format: int64, minimum: 1}}
+              - {name: PatNum, description: 'With `SheetDefNum`: the patient that the new sheet is of. With `For`: the patient that the image is of.', schema: {type: integer, format: int64, minimum: 1}}
+              - {name: For, description: 'To choose the image from the list of `getImagesToChoose`, with `PatNum`.', schema: {$ref: '#/components/schemas/ImageChosenFor'}}
+              - {name: TaskNum, description: 'With `For` = `Task`: the stored task.', schema: {type: integer, format: int64, minimum: 1}}
             changed_by:
               Events:
                 - {Types: [mount.*, mountitem.*, document.*, imagedraw.*, documentadjust.*], By: PatNum}
@@ -2045,8 +2062,13 @@ domains:
             method: GET
             operationId: getMountThumbnail
             summary: Get the small picture of a mount.
-            description: As `getDocumentThumbnail`. Any change of the mount, its images or its drawings takes it away. With `ChartModule` alone that of a mount the chart shows, by its category as in `getDocumentFile` (403 for another).
+            description: As `getDocumentThumbnail`. Any change of the mount, its images or its drawings takes it away. With `ChartModule` alone that of a mount the chart shows, by its category as in `getDocumentFile` (403 for another). With `For` and `PatNum` also that of a mount in the list of `getImagesToChoose`, for whoever may choose for that.
             permission: [ImagingModule, ChartModule]
+            query:
+              - {name: For, description: 'To choose the image from the list of `getImagesToChoose`, with `PatNum`.', schema: {$ref: '#/components/schemas/ImageChosenFor'}}
+              - {name: PatNum, description: 'With `For`: the patient that the image is of. An image of another is 404.', schema: {type: integer, format: int64, minimum: 1}}
+              - {name: SheetNum, description: 'With `For` = `Sheet`: the stored sheet.', schema: {type: integer, format: int64, minimum: 1}}
+              - {name: TaskNum, description: 'With `For` = `Task`: the stored task.', schema: {type: integer, format: int64, minimum: 1}}
             file: true
             store: true
             response: none
