@@ -1,0 +1,55 @@
+Report: TreatmentFinder
+Description: >-
+  The patients with treatment that was planned in a period and is not done, with what their insurance still has for them this benefit year. Staff write letters and labels from its rows.
+Permissions: [Reports]
+Entries: [{InternalName: ODTreatmentFinder}]
+IsLogged: true
+Fields:
+  - {Name: DateFrom, Default: Today-1Y, Description: The first day on which the treatment was planned.}
+  - {Name: DateTo, Default: Today, Description: The last day on which it was planned.}
+  - {Name: ClinicNums, Description: The patient's clinic.}
+  - {Name: ProvNums, Description: 'The patient''s primary provider; with `ByTreatingProvider` that of the planned procedure.'}
+  - {Name: PatNums, Description: 'The patients, to read their rows again.'}
+Options:
+  - {Name: ByTreatingProvider, Kind: YesNo, Default: false, Description: 'Whether `ProvNums` is the provider of the planned procedure. Only that provider''s procedures count then.'}
+  - {Name: BenefitMonth, Kind: Number, Default: 0, Description: 'The month in which the benefit year begins, 1 to 12, or 0 for the calendar year. Only patients whose primary plan begins its year then are in the list, unless `IncludeAllCoverages`. What was used and what is pending is counted in this year.'}
+  - {Name: IncludeAllCoverages, Kind: YesNo, Default: false, Description: 'Whether patients without insurance are in the list too, and each of a patient''s plans has a row, whatever month it begins in.'}
+  - {Name: IncludeWithAppointment, Kind: YesNo, Default: false, Description: Whether patients with a scheduled appointment today or later are in the list too.}
+  - {Name: RemainingOver, Kind: Number, Default: 0, Description: 'Only where the annual maximum less what is used is more than this amount (it may have cents), that of the patient and that of the family. A plan without a maximum is always in the list. 0 is no limit.'}
+  - {Name: BillingTypes, Kind: Definitions, Category: BillingTypes, Description: The patient's billing type.}
+  - {Name: ProcCodeFrom, Kind: Text, Description: 'Only planned procedures from this code on. Left out, all.'}
+  - {Name: ProcCodeTo, Kind: Text, Description: 'Only planned procedures up to this code. Left out, that of `ProcCodeFrom`. `400` without `ProcCodeFrom`.'}
+  - {Name: AllProceduresGeneral, Kind: YesNo, DefaultPreference: TreatFinderProcsAllGeneral, Description: 'Whether every procedure counts toward the annual maximum. Otherwise one is left out for which the plan has an annual limit of its own.'}
+Tables:
+  - Key: Patients
+    Description: 'A row for each patient, with their primary plan; with `IncludeAllCoverages` for each of their plans.'
+    Order: [LastName, FirstName, PatNum, PatPlanNum]
+    Columns:
+      - {Key: PatNum, Kind: Patient, Description: The patient.}
+      - {Key: Patient, Kind: Text, Description: 'Their name (last name, first name, middle initial).'}
+      - {Key: LName, Kind: Text, Description: 'Their last name, for a label.'}
+      - {Key: FName, Kind: Text, Description: 'Their first name, for a label.'}
+      - {Key: PreferRecallMethod, Kind: Text, Description: 'How they want to be reached (the patient''s `PreferRecallMethod`); `DoNotCall` is not at all.'}
+      - {Key: HmPhone, Kind: Text, Description: The home phone number.}
+      - {Key: WkPhone, Kind: Text, Description: The work phone number.}
+      - {Key: WirelessPhone, Kind: Text, Description: The mobile phone number.}
+      - {Key: Email, Kind: Text, Description: The e-mail address.}
+      - {Key: Address, Kind: Text, Description: The address.}
+      - {Key: Address2, Kind: Text, Description: Its second line.}
+      - {Key: City, Kind: Text, Description: The city.}
+      - {Key: State, Kind: Text, Description: The state.}
+      - {Key: Zip, Kind: Text, Description: The zip code.}
+      - {Key: AnnualMax, Kind: Money, Description: 'The plan''s annual maximum for the patient, or null for none.'}
+      - {Key: AnnualMaxFamily, Kind: Money, Description: 'Its annual maximum for the family, or null for none.'}
+      - {Key: AmountUsed, Kind: Money, Description: What the plan paid for the patient in the benefit year.}
+      - {Key: AmountUsedFamily, Kind: Money, Description: What it paid for all patients under the same subscriber.}
+      - {Key: AmountPending, Kind: Money, Description: What it is expected to pay on claims that are not received.}
+      - {Key: AmountPendingFamily, Kind: Money, Description: The same for all patients under the same subscriber.}
+      - {Key: AmountRemaining, Kind: Money, Description: '`AnnualMax` less `AmountUsed` and `AmountPending`, at least 0; null without a maximum.'}
+      - {Key: AmountRemainingFamily, Kind: Money, Description: The same for the family.}
+      - {Key: TreatmentPlanned, Kind: Money, Description: The fees of the planned treatment that the choices take. It is in each row of the patient.}
+      - {Key: CarrierNum, Kind: Carrier, Description: 'The carrier, or null without insurance.'}
+      - {Key: Carrier, Kind: Text, Description: The carrier's name.}
+      - {Key: ClinicNum, Kind: Clinic, When: The practice has clinics., Description: 'The patient''s clinic, or null for none.'}
+      - {Key: PatPlanNum, Kind: Number, Description: 'The patient''s plan (`PatPlanNum`), or null without insurance.'}
+Cut: None

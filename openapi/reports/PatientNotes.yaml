@@ -1,0 +1,34 @@
+Report: PatientNotes
+Description: 'The patients in whose notes a text is found: the address note, the family''s urgent financial note, the medical urgent note, the appointment note or the employment note.'
+Permissions: [Reports, UserQuery]
+Entries: [{InternalName: ODPatientNotes}]
+IsLogged: true
+Fields:
+  - {Name: Text, Description: 'Part of one of the notes. `400` without it.'}
+Tables:
+  - Key: Patients
+    Description: A row for each patient.
+    Order: [LastName, FirstName, PatNum]
+    Columns:
+      - {Key: PatNum, Kind: Patient, Description: The patient.}
+      - {Key: Patient, Kind: Text, Description: 'Their name (last name, first name, middle initial).'}
+      - {Key: Preferred, Kind: Text, Description: The name they prefer.}
+      - {Key: PatStatus, Kind: Text, Description: 'The patient''s `PatStatus`.'}
+      - {Key: Gender, Kind: Text, Description: 'The patient''s `Gender`.'}
+      - {Key: PatientBirthdate, Kind: Date, Description: 'Their birth date, masked for who may not see it.'}
+      - {Key: Address, Kind: Text, Description: The address.}
+      - {Key: Address2, Kind: Text, Description: Its second line.}
+      - {Key: City, Kind: Text, Description: The city.}
+      - {Key: State, Kind: Text, Description: The state.}
+      - {Key: Zip, Kind: Text, Description: The zip code.}
+      - {Key: HmPhone, Kind: Text, Description: The home phone number.}
+      - {Key: WkPhone, Kind: Text, Description: The work phone number.}
+      - {Key: WirelessPhone, Kind: Text, Description: The mobile phone number.}
+      - {Key: Guarantor, Kind: Patient, Description: The guarantor.}
+      - {Key: PriProv, Kind: Provider, Description: The primary provider.}
+      - {Key: AddrNote, Kind: Text, Description: The address note.}
+      - {Key: FamFinUrgNote, Kind: Text, Description: 'The family''s urgent financial note, which the guarantor has.'}
+      - {Key: MedUrgNote, Kind: Text, Description: The medical urgent note.}
+      - {Key: ApptModNote, Kind: Text, Description: The appointment note.}
+      - {Key: DateFirstVisit, Kind: Date, Description: 'The day of the first visit, or null for none.'}
+Cut: None

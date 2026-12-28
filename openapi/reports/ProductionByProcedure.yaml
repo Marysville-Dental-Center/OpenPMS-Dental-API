@@ -1,0 +1,25 @@
+Report: ProductionByProcedure
+Description: The completed procedures of a period by their code, with how many there were and what they came to.
+Permissions: [Reports]
+Entries: [{InternalName: ODProductionByProcedure}]
+IsLogged: true
+AllProviders: ReportDailyAllProviders
+Fields:
+  - {Name: DateFrom, Default: Today, Description: The first day.}
+  - {Name: DateTo, Default: Today, Description: The last day.}
+  - {Name: ClinicNums, Description: The procedure's clinic.}
+  - {Name: ProvNums, Description: The procedure's provider.}
+  - {Name: Text, Description: Part of the procedure code.}
+Tables:
+  - Key: Codes
+    Description: A row for each procedure code that was used.
+    Order: [CategoryOrder, CategoryDefNum, ProcCode]
+    Columns:
+      - {Key: CategoryDefNum, Kind: Definition, Description: 'The category of the code (`ProcCodeCats`).'}
+      - {Key: CodeNum, Kind: Code, Description: The procedure code.}
+      - {Key: ProcCode, Kind: Text, Description: The code itself.}
+      - {Key: Descript, Kind: Text, Description: The code's description.}
+      - {Key: ProcCount, Kind: Count, IsSum: true, Description: How many procedures.}
+      - {Key: AverageFee, Kind: Money, Description: '`Fee` divided by `ProcCount`.'}
+      - {Key: Fee, Kind: Money, IsSum: true, Description: 'Their fees for all units, less the write-offs of finished capitation procedures.'}
+Cut: Day
