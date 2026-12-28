@@ -5810,6 +5810,8 @@ A list of `getReferenceData`. What it holds is in that operation's table of list
 | `Letters` |  |
 | `Medications` |  |
 | `MountDefs` |  |
+| `MountItemDefGuides` |  |
+| `MountItemDefs` |  |
 | `Operatories` |  |
 | `OrthoChartTabLinks` |  |
 | `OrthoChartTabs` |  |
