@@ -4294,8 +4294,7 @@ domains:
 
               **The address is a sign-in.** Each answer is recorded first, as `recordErxOpened` does (the address without its codes, and "eRx DoseSpot entry made for provider
               ..." in the security log); when that can't be written, the answer is 503 and has no address. `Cache-Control: no-store`; it is not kept for its
-              `Idempotency-Key`: the same request sent again makes a new one. A client opens it at once, once, and keeps or logs it nowhere. The codes are made for one use, from a
-              random phrase; **whether DoseSpot refuses a second use, and after what time, it has never confirmed.**
+              `Idempotency-Key`: the same request sent again makes a new one. A client opens it at once, once, and keeps or logs it nowhere.
 
 
               Refused with 409: `erx_off`, `not_by_server` as `refreshErx`; `not_configured` (the practice's key, or the clinic's ID and key), `no_erx_user` (the user is neither
