@@ -3274,7 +3274,7 @@ For a window that shows a new sheet and may be left without a trace, and for lab
 **What is filled:** the fields that the layout's kind knows, the words in brackets in static texts (`[nameFL]`; a word that is not known stays as it is written), and of each `PatImage` the newest picture of its category, as its `DocNum` or `MountNum:` and the number. A label, a routing slip and a screening are in the practice's language, every other sheet in the patient's where the layout has it.
 Social Security numbers and birth dates are whole, as they are printed.
 
-**Which records a kind needs** (422 `required` with the member that is missing, 422 `unknown` for a record that does not exist, 422 `other_patient` for one of another patient than `PatNum`):
+**Which records a kind needs** (400 with the member and its code: `required` when it is missing, `unknown` for a record that does not exist, `other_patient` for one of another patient than `PatNum`):
 
 | Kind | |
 |---|---|
@@ -5485,7 +5485,7 @@ Which layout, and which records it is filled from.
 | `ProcNums` | array of integer (int64) | The procedures chosen for the grids `ProcsWithFee` and `ProcsNoFee`. |
 | `ReferralNum` | integer (int64) |  |
 | `ProvNum` | integer (int64) | Of a referral slip the provider of the referral, in place of the patient's; of a screening who does it. |
-| `RxNums` | array of integer (int64) | In the order of the places. More than the layout has: 422 `too_many`. |
+| `RxNums` | array of integer (int64) | In the order of the places. More than the layout has: 400 `too_many`. |
 | `LabCaseNum` | integer (int64) |  |
 | `CarrierNum` | integer (int64) |  |
 | `ScreenGroupNum` | integer (int64) |  |

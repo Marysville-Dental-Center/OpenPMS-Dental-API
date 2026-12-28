@@ -100469,8 +100469,8 @@ paths:
         Social Security numbers and birth dates are whole, as they are printed.
 
 
-        **Which records a kind needs** (422 `required` with the member that is missing, 422 `unknown` for a record that does
-        not exist, 422 `other_patient` for one of another patient than `PatNum`):
+        **Which records a kind needs** (400 with the member and its code: `required` when it is missing, `unknown` for a record
+        that does not exist, `other_patient` for one of another patient than `PatNum`):
 
 
         | Kind | |
@@ -179497,7 +179497,7 @@ components:
             type: integer
             format: int64
             minimum: 1
-          description: 'In the order of the places. More than the layout has: 422 `too_many`.'
+          description: 'In the order of the places. More than the layout has: 400 `too_many`.'
         LabCaseNum:
           type: integer
           format: int64

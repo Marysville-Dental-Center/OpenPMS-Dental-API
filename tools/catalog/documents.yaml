@@ -2239,7 +2239,7 @@ domains:
               **What is filled:** the fields that the layout's kind knows, the words in brackets in static texts (`[nameFL]`; a word that is not known stays as it is written), and of each `PatImage` the newest picture of its category, as its `DocNum` or `MountNum:` and the number. A label, a routing slip and a screening are in the practice's language, every other sheet in the patient's where the layout has it.
               Social Security numbers and birth dates are whole, as they are printed.
 
-              **Which records a kind needs** (422 `required` with the member that is missing, 422 `unknown` for a record that does not exist, 422 `other_patient` for one of another patient than `PatNum`):
+              **Which records a kind needs** (400 with the member and its code: `required` when it is missing, `unknown` for a record that does not exist, `other_patient` for one of another patient than `PatNum`):
 
               | Kind | |
               |---|---|
@@ -2471,7 +2471,7 @@ domains:
               ProcNums: {type: array, maxItems: 500, items: {type: integer, format: int64, minimum: 1}, description: 'The procedures chosen for the grids `ProcsWithFee` and `ProcsNoFee`.'}
               ReferralNum: {type: integer, format: int64, minimum: 1}
               ProvNum: {type: integer, format: int64, minimum: 1, description: 'Of a referral slip the provider of the referral, in place of the patient''s; of a screening who does it.'}
-              RxNums: {type: array, minItems: 1, maxItems: 6, items: {type: integer, format: int64, minimum: 1}, description: 'In the order of the places. More than the layout has: 422 `too_many`.'}
+              RxNums: {type: array, minItems: 1, maxItems: 6, items: {type: integer, format: int64, minimum: 1}, description: 'In the order of the places. More than the layout has: 400 `too_many`.'}
               LabCaseNum: {type: integer, format: int64, minimum: 1}
               CarrierNum: {type: integer, format: int64, minimum: 1}
               ScreenGroupNum: {type: integer, format: int64, minimum: 1}
