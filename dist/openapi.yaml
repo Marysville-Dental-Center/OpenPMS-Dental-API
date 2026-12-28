@@ -153480,7 +153480,7 @@ paths:
             IsList: false
             IsSum: false
             When: null
-            Description: Their birth date, masked for who may not see it.
+            Description: Their birth date, whole for whoever may run the report.
           - Key: Address
             Kind: Text
             IsList: false

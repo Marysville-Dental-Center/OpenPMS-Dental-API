@@ -1513,7 +1513,7 @@ In the order of `LastName`, `FirstName`, `PatNum`.
 | `Preferred` | Text |  | The name they prefer. |
 | `PatStatus` | Text |  | The patient's `PatStatus`. |
 | `Gender` | Text |  | The patient's `Gender`. |
-| `PatientBirthdate` | Date |  | Their birth date, masked for who may not see it. |
+| `PatientBirthdate` | Date |  | Their birth date, whole for whoever may run the report. |
 | `Address` | Text |  | The address. |
 | `Address2` | Text |  | Its second line. |
 | `City` | Text |  | The city. |
