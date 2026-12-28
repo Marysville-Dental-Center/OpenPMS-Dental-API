@@ -708,7 +708,7 @@ domains:
               All of a person or a carrier is of one record. What there is no record for is `null`.
 
 
-              **In full:** a letter is paper, so a Social Security number and a birth date come unmasked, as in `fillSheet`. Reading is no entry in the security log.
+              **In full:** a letter is paper, so a Social Security number and a birth date come unmasked, as in `fillSheet`. So the answer has `Cache-Control: no-store`, as that one has. Reading is no entry in the security log.
 
 
               404 for a layout or a patient that does not exist, and 422 `unknown_field`, with the name, for a field that no letter can have.
