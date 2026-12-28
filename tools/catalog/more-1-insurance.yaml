@@ -172,7 +172,7 @@ domains:
                 style: form
                 explode: false
                 schema: {type: array, minItems: 1, maxItems: 1000, items: {type: integer, format: int64, minimum: 0}}
-              - {name: AutomatableOnly, description: 'true: only ERAs of carriers whose payments the practice lets be posted automatically.', schema: {type: boolean, default: false}}
+              - {name: AutomatableOnly, description: 'true: only ERAs of carriers whose payments the practice lets be posted automatically, whether by itself or when somebody presses Auto Process. The carriers are those of the matched claims; without one, those with the payer''s exact name; without any, the preference `EraAutomationBehavior` decides.', schema: {type: boolean, default: false}}
               - {name: ItemsBefore, description: 'The older ERAs: those received before this day. `ItemsNext` of the answer before.', schema: {type: string, format: date}}
               - {name: Opened, description: 'true: the window is opened with this read; it is entered in the security log.', schema: {type: boolean, default: false}}
             changed_by:
@@ -189,6 +189,10 @@ domains:
             summary: List the ERAs that were posted automatically, with what was estimated and what was paid, as the program's report does.
             description: >-
               The ERAs by date and number, each as in `getEraList` with the sums of its matched claims. What was paid is `InsPaid`. The claims of one, with the same sums, are `getEraEdit` with `Parts=Sums`.
+
+
+              **When it is out of date:** the ERAs, their status and their notes have events. The sums are of what is stored at the time of the answer: an edit of a claim procedure that leaves the ERA's status as it is sends no event of
+              the ERA, so they are new when the report is refreshed.
 
 
               **How many:** the newest 1,000 of the days asked, counted back by whole days. `ItemsNext` says that there are older ones; they come with `ItemsBefore`. Without `ClinicNums`, all ERAs.
@@ -210,7 +214,7 @@ domains:
                 style: form
                 explode: false
                 schema: {type: array, minItems: 1, maxItems: 1000, items: {type: integer, format: int64, minimum: 0}}
-              - {name: AutomatableOnly, description: 'true: only ERAs of carriers whose payments the practice lets be posted automatically.', schema: {type: boolean, default: false}}
+              - {name: AutomatableOnly, description: 'true: only ERAs of carriers whose payments the practice lets be posted automatically, whether by itself or when somebody presses Auto Process. The carriers are those of the matched claims; without one, those with the payer''s exact name; without any, the preference `EraAutomationBehavior` decides.', schema: {type: boolean, default: false}}
               - name: AutoProcessed
                 description: 'Only ERAs of these; left out, all that were posted automatically, whether wholly or in part.'
                 style: form

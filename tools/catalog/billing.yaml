@@ -1547,8 +1547,9 @@ domains:
               **All its payments** are answered, whatever their clinic and also those whose type is not for deposit slips any more: they are in its amount. The window, the printed slip and the one sent by e-mail need nothing beside this.
 
 
-              From the version that serves `getDepositList`, each payment has what the window shows of it, and `People`, `AccountingDate`, `AccountingAmt` and `Covers` are there.
-            permission: [DepositSlips]
+              From the version that serves `getDepositList`, each payment has what the window shows of it, and `People`, `AccountingDate`, `AccountingAmt` and `Covers` are there, and it is read with the right to enter or edit insurance payments too,
+              as Edit Insurance Payment opens the deposit. A limit of days on a right is for changes: an older deposit is read all the same.
+            permission: [DepositSlips, InsPayCreate, InsPayEdit]
             etag: true
             changed_by:
               Events:
@@ -1606,12 +1607,17 @@ domains:
               **All of them** are answered, without a page: the window marks them all and adds them up.
 
 
+              **After Print,** the payments chosen are on the draft that `saveDeposit` made, and so on a deposit. With `DepositNum` they are answered among the others, whatever the other parameters say, so that the window can show them
+              and change the choice. It is 404 for a deposit that is not a draft of the caller.
+
+
               **When it is out of date:** the window has marks that somebody set, so a client does not fill it again by itself. It says that something changed, and keeps the marks of the payments that are still there when it is refreshed.
               `saveDeposit` checks again that each payment is there, unchanged and on no other deposit.
             permission: [DepositSlips]
             query:
               - {name: DateFrom, required: true, description: 'Payments dated on or after this day; the window proposes the preference `DateDepositsStarted`.', schema: {type: string, format: date}}
               - {name: ClinicNum, description: 'Only payments of this clinic; 403 `clinic_not_allowed` for one that the caller may not use.', schema: {type: integer, format: int64, minimum: 1}}
+              - {name: DepositNum, description: 'The caller''s draft: its payments are in the answer too.', schema: {type: integer, format: int64, minimum: 1}}
               - name: PayTypes
                 description: Only patient payments of these types (definitions). Left out, of every type.
                 style: form
@@ -1752,10 +1758,11 @@ domains:
                   allOf:
                     - {$ref: '#/components/schemas/Deposit'}
                     - type: object
-                      required: [ClinicNums, TransactionNum]
+                      required: [ClinicNums, TransactionNum, IsDraft]
                       properties:
                         ClinicNums: {type: array, items: {type: integer, format: int64, minimum: 0}, description: 'The clinics of its payments, each once, by number; 0 where one has none. Empty for a deposit without payments.'}
                         TransactionNum: {type: [integer, "null"], format: int64, description: 'Its accounting transaction.'}
+                        IsDraft: {type: boolean, description: 'A slip that was printed or sent by e-mail and is not saved yet; see `saveDeposit`.'}
               ItemsNext: {type: [string, "null"], format: date, description: 'The day from which on all deposits are there, for `ItemsBefore`; `null` when nothing older is left.'}
           NewDepositEdit:
             type: object
@@ -1790,7 +1797,7 @@ domains:
                   - required: [ClaimPaymentNums]
 
       - path: statements
-        screens: {create: [getAccountModule, getBillingList], update: [getAccountModule, getBillingList], delete: [getAccountModule, getBillingList]}
+        screens: {create: [getAccountModule, getBillingList], update: [getAccountModule, getBillingList, getStatementEdit], delete: [getAccountModule, getBillingList]}
         table: Statement
         key: StatementNum
         noun: Statement
@@ -2034,6 +2041,33 @@ domains:
                 UnsentOnly: {type: boolean, default: false, description: 'Only those that are still unsent, as when the Billing List is closed.'}
             response: StatementDeleteResult
             response_description: What was deleted.
+          - name: UpdateMany
+            scope: collection
+            operationId: updateStatements
+            screens: [getAccountModule, getBillingList]
+            summary: Change the same things in many statements.
+            description: >-
+              What the program's Statement window does when it is opened for many statements of the Billing List: each statement in `StatementNums` gets the fields in `Changes`, by the rules of
+              `updateStatement`, and keeps the others. A field that differs between the statements is left out, and stays as it is in each.
+
+
+              **`IsSinceBalZero`** is worked out for each statement by itself, for its own family or super family, by the rule of `updateStatement`: the client
+              needs no aging and no day of any family.
+
+
+              No `If-Match`: only what somebody chose is written, over whatever is there, as in the window. **Not all or nothing:** the fields are checked before anything is
+              written, then each statement is changed by itself. One that is gone is named in `NotUpdated`, and the others are changed. A call whose answer did not come can
+              be sent again: with its `Idempotency-Key`, or without, as the same fields then change nothing. Documents stay as they are.
+              Emits `statement.updated` for each that changed.
+            permission: [AccountModule, Billing]
+            request:
+              type: object
+              required: [StatementNums, Changes]
+              properties:
+                StatementNums: {type: array, minItems: 1, maxItems: 1000, uniqueItems: true, items: {type: integer, format: int64, minimum: 1}}
+                Changes: {$ref: '#/components/schemas/StatementsChange'}
+            response: StatementsUpdated
+            response_description: What was changed.
           - name: DetachDocument
             scope: collection
             operationId: detachStatementDocument
@@ -2054,7 +2088,7 @@ domains:
           - name: Document
             scope: item
             operationId: createStatementDocument
-            screens: [getAccountModule]
+            screens: [getAccountModule, getStatementEdit]
             summary: Draw a statement's PDF and file it in the patient's images.
             description: >-
               Draws the statement from the practice's sheet layout for its kind, with the account as it is now
@@ -2078,7 +2112,7 @@ domains:
           - name: DeleteDocument
             scope: item
             operationId: deleteStatementDocument
-            screens: [getAccountModule]
+            screens: [getAccountModule, getStatementEdit]
             summary: Delete a statement's document.
             description: >-
               As the Open PMS program's Statement window does when a sent statement is marked not sent to be changed: the
@@ -2156,6 +2190,50 @@ domains:
               Covers: {$ref: 'common.yaml#/components/schemas/Covers'}
               ServerDateTime: {$ref: 'common.yaml#/components/schemas/ServerDateTime'}
 
+          StatementsChange:
+            type: object
+            description: The fields to change, as in `updateStatement`; one left out keeps its value in each statement.
+            minProperties: 1
+            properties:
+              DateSent: {type: string, format: date}
+              IsSent: {type: boolean}
+              Mode_: {$ref: '#/components/schemas/StatementMode'}
+              HidePayment: {type: boolean}
+              SinglePatient: {type: boolean}
+              Intermingled: {type: boolean}
+              IsReceipt: {type: boolean}
+              DateRangeFrom: {type: [string, 'null'], format: date}
+              DateRangeTo: {type: [string, 'null'], format: date}
+              Note: {type: string, x-max-bytes: 65535}
+              NoteBold: {type: string, x-max-bytes: 65535}
+              ShowTransSinceBalZero: {type: boolean, description: What the statement remembers of the choice. It moves no day; `IsSinceBalZero` does.}
+              IsServiceDateView: {type: boolean}
+              IsSinceBalZero:
+                type: boolean
+                default: false
+                description: '`DateRangeFrom` of each becomes the day since when its account owes something, as in `updateStatement`. Not with `DateRangeFrom` (400).'
+          StatementsUpdated:
+            type: object
+            required: [Updated, NotUpdated]
+            properties:
+              Updated:
+                type: array
+                description: The statements as they were asked for, those that were so already among them, in the order sent.
+                items:
+                  type: object
+                  required: [StatementNum, ETag, DateRangeFrom]
+                  properties:
+                    StatementNum: {type: integer, format: int64}
+                    ETag: {type: string, description: 'The `ETag` of `getStatement` now.'}
+                    DateRangeFrom: {type: [string, 'null'], format: date}
+              NotUpdated:
+                type: array
+                items:
+                  type: object
+                  required: [StatementNum, Reason]
+                  properties:
+                    StatementNum: {type: integer, format: int64}
+                    Reason: {type: string, description: '`not_found`: the statement is gone. Else the `code` with which `updateStatement` would refuse it.'}
           StatementEditWindow:
             type: object
             description: What the window for a statement shows.

@@ -251,7 +251,7 @@ Operation: `moveSupplies` · since 1.0 · permission: any signed-in user · can 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
-| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): object
 
@@ -290,7 +290,7 @@ Operation: `receiveSupplies` · since 1.0 · permission: any signed-in user · c
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
-| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): object
 
@@ -352,7 +352,7 @@ Operation: `saveSupply` · since 1.0 · permission: any signed-in user · can an
 |---|---|---|---|
 | `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 | `If-Match` | header | string | The `ETag` the record was read with; required unless the request makes a new one. Refused with 412 if it has changed since. |
-| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): [SupplySave](#supplysave)
 
@@ -372,7 +372,7 @@ Request body (`application/json`): [SupplySave](#supplysave)
 
 **List supplies as the program's windows show them.**
 
-What the Supplies window shows, the picker of an order's supplies, and the lists for ordering: by the place of the category among the definitions, then the supply's place in it, then number. A supply whose category is gone is not there; one of a hidden category is. Each has the `ETag` that `saveSupply` and `updateSupply` take, and `Settings`, so that the window that edits it opens without another call.
+What the Supplies window shows, the picker of an order's supplies, and the lists for ordering: by the place of the category among the definitions, then the category, then the supply's place in it, then number. A supply whose category is gone is not there; one of a hidden category is. Each has the `ETag` that `saveSupply` and `updateSupply` take, and `Settings`, so that the window that edits it opens without another call.
 
 A scanned code is looked up with `Scan` of `listSupplies`, among all supplies, hidden ones too: a bar code wins over a catalog number, whichever supply has it, and no row means that nobody has this code.
 
@@ -432,7 +432,7 @@ Operation: `updateSupply` · since 1.0 · permission: any signed-in user · can 
 |---|---|---|---|
 | `SupplyNum` | path | integer (int64) | **required** ·  |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
-| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): [SupplyUpdate](#supplyupdate)
 
@@ -459,7 +459,7 @@ Operation: `deleteSupply` · since 1.0 · permission: any signed-in user · can 
 |---|---|---|---|
 | `SupplyNum` | path | integer (int64) | **required** ·  |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
-| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 | Response | Meaning |
 |---|---|
@@ -479,13 +479,13 @@ Operation: `deleteSupply` · since 1.0 · permission: any signed-in user · can 
 
 Adds an adjustment ledger row of `Quantity` (signed) for the supply, or for one lot of it, at the supply's price, with the reason, and updates the quantity on hand. Works with inventory tracking on or off. A supply tracked by lot may be adjusted without `SupplyLotNum`: that is its stock without a lot. A lot of another supply is 422, and a blank reason too. Entered in the security log with the reason (`InventoryAdjust`). Emits `supply.updated` and `supplyledger.created`.
 
-Operation: `adjustSupplyStock` · since 1.0 · permission: `InventoryAdjust` · can answer with `listSuppliesShown` (`Openpms-Screen`)
+Operation: `adjustSupplyStock` · since 1.0 · permission: `InventoryAdjust` · can answer with `getSupplyStock` or `listSuppliesShown` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `SupplyNum` | path | integer (int64) | **required** ·  |
 | `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
-| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): object
 
@@ -506,13 +506,13 @@ Request body (`application/json`): object
 
 On Hand typed in a supply window. Only while inventory tracking is off (409 `tracking_on`). Adds an adjustment row ("On hand edited", without a lot) of what is missing to the ledger's sum as it is now, and an entry in the security log (`InventoryAdjust`); nothing when the quantity is the same.
 
-Operation: `setSupplyOnHand` · since 1.0 · permission: any signed-in user · can answer with `listSuppliesShown` (`Openpms-Screen`)
+Operation: `setSupplyOnHand` · since 1.0 · permission: any signed-in user · can answer with `getSupplyStock` or `listSuppliesShown` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `SupplyNum` | path | integer (int64) | **required** ·  |
 | `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
-| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): object
 
@@ -525,6 +525,38 @@ Request body (`application/json`): object
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `GET /supplies/{SupplyNum}/Stock`
+
+**Get one supply with its lots and its movements.**
+
+What the program's Stock window shows of one supply, and the window that adjusts it: the supply, what it has without a lot, all its lots, also those with nothing left, and its movements by their time, those of one time by number.
+
+**The newest rows first:** with `Last`, the last page of the movements comes without asking for the count before. The rows before it are the answer's `Offset`; a client fetches them with `Offset` and `Limit`.
+
+Operation: `getSupplyStock` · since 1.0 · permission: any signed-in user
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `SupplyNum` | path | integer (int64) | **required** ·  |
+| `Last` | query | boolean | true: the last page, so the newest movements, as the program's window opens with them; without `Offset`. `Offset` of the answer says how many rows come before. |
+| `Offset` | query | integer | Number of rows to skip. |
+| `Limit` | query | integer | Maximum number of rows to return; 0 for the count alone. |
+
+| May have changed after | Which |
+|---|---|
+| `supply.*` | of this record |
+| `supplysetting.*`, `supplylot.*`, `supplyledger.*`, `supplyorder.*`, `supplyorderitem.*`, `userod.*` | any |
+| `patient.updated`, `patient.deleted`, `system.screens_changed` | of a patient in `Covers` |
+
+| Response | Meaning |
+|---|---|
+| `200` | The supply's stock. (application/json: [SupplyStock](#supplystock)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
 ### `GET /supplycountlines`
@@ -589,11 +621,12 @@ moment. One line for each supply and lot; counting it again replaces it.
 
 The line is one statement: it is saved or it is not. The same request with the same `Idempotency-Key` never adds a scan twice.
 
-Operation: `saveSupplyCountLine` · since 1.0 · permission: any signed-in user
+Operation: `saveSupplyCountLine` · since 1.0 · permission: any signed-in user · can answer with `getSupplyCountOpen` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): object
 
@@ -658,21 +691,24 @@ Request body (`application/json`): [SupplyCountLineUpdate](#supplycountlineupdat
 
 Takes a line out of an open count (409 `count_not_open` for another). A line that is gone already is 404, which a client takes as done.
 
-Operation: `deleteSupplyCountLine` · since 1.0 · permission: any signed-in user
+Operation: `deleteSupplyCountLine` · since 1.0 · permission: any signed-in user · can answer with `getSupplyCountOpen` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `SupplyCountLineNum` | path | integer (int64) | **required** ·  |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 | Response | Meaning |
 |---|---|
+| `200` | Done, as with `204`, when `Openpms-Screen` asked for a screen. The answer is that screen alone. (application/json: object) |
 | `204` | Deleted. |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
 ### `GET /supplycounts`
@@ -721,6 +757,36 @@ Request body (`application/json`): [SupplyCountCreate](#supplycountcreate)
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
+### `GET /supplycounts/Open`
+
+**Get the open stock count, or that there is none.**
+
+What Supply Inventory says of the count that is open or being posted: who started it, when, and how many lines it has. Without one, `Count` is `null`.
+
+With `Parts=Lines` all that the program's Stock Count window shows: the lines, and for each supply that has one the rows it is counted in. A supply that was just scanned has no line yet: its number in `SupplyNums` brings its rows too, also while no count is open.
+
+Operation: `getSupplyCountOpen` · since 1.0 · permission: any signed-in user
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Parts` | query | array of one of `Lines` | `Lines`: the lines and the supplies, for the window that counts. Left out, without. |
+| `SupplyNums` | query | array of integer (int64) | With `Parts=Lines`: these supplies too. |
+
+| May have changed after | Which |
+|---|---|
+| `supplycount.*`, `supplycountline.*`, `userod.*` | any |
+| `supply.*`, `supplysetting.*`, `supplylot.*`, `supplyledger.*` | any, only with `Parts` |
+| without an event of its own | it changes with time by itself |
+
+| Response | Meaning |
+|---|---|
+| `200` | The open count. (application/json: [SupplyCountOpen](#supplycountopen)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+
 ### `GET /supplycounts/{SupplyCountNum}`
 
 **Get one stock count.**
@@ -745,12 +811,13 @@ Operation: `getSupplyCount` · since 1.0 · permission: any signed-in user
 
 Closes an open count as Discarded; stock does not change, and the lines stay with it. Refused with 409 `count_not_open` unless it is open. Entered in the security log (`InventoryAdjust`): who started it, when, how many lines, and the reason, if one is sent.
 
-Operation: `discardSupplyCount` · since 1.0 · permission: `InventoryAdjust`
+Operation: `discardSupplyCount` · since 1.0 · permission: `InventoryAdjust` · can answer with `getSupplyCountOpen` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `SupplyCountNum` | path | integer (int64) | **required** ·  |
 | `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): object
 
@@ -781,12 +848,13 @@ only the rest. When that was not possible either, the count stays `Posting`, and
 
 Emits `supplycount.updated` and `supplyledger.created`.
 
-Operation: `postSupplyCount` · since 1.0 · permission: `InventoryAdjust`
+Operation: `postSupplyCount` · since 1.0 · permission: `InventoryAdjust` · can answer with `getSupplyCountOpen` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `SupplyCountNum` | path | integer (int64) | **required** ·  |
 | `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): object
 
@@ -807,12 +875,13 @@ Request body (`application/json`): object
 
 An open count is answered as it is. One that has been `Posting` for more than 5 minutes is opened again as after a failed post (see `postSupplyCount`), with an entry in the security log (`InventoryAdjust`); before that it is 409 `count_posting`, because another computer may still be posting it. A closed one is 409 `count_not_open`. Running it again changes nothing.
 
-Operation: `resumeSupplyCount` · since 1.0 · permission: any signed-in user
+Operation: `resumeSupplyCount` · since 1.0 · permission: any signed-in user · can answer with `getSupplyCountOpen` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `SupplyCountNum` | path | integer (int64) | **required** ·  |
 | `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 | Response | Meaning |
 |---|---|
@@ -853,6 +922,31 @@ Operation: `listSupplyLedgers` · since 1.0 · permission: any signed-in user
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `default` | An error. |
+
+### `GET /supplyledgers/UsageReport`
+
+**Get what was used of each supply, and what it cost.**
+
+The program's Supply Usage report over the movements from `DateFrom` to `DateTo`: what was used of a supply less what was put back, at the cost of each movement. By supply, what was dispensed counts too, in the order of the description; by procedure code, only the materials of procedures, in the order of the code, then of the supply's description. A supply whose use comes to nothing is left out, and so is one that was deleted.
+
+Operation: `getSupplyUsageReport` · since 1.0 · permission: any signed-in user
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `DateFrom` | query | string (date) | **required** · The first day. |
+| `DateTo` | query | string (date) | **required** · The last day, not before `DateFrom`. |
+| `GroupBy` | query | one of `Supply`, `ProcCode` | One row for each supply, or for each procedure code and supply. |
+| `Offset` | query | integer | Number of rows to skip. |
+| `Limit` | query | integer | Maximum number of rows to return; 0 for the count alone. |
+
+| Response | Meaning |
+|---|---|
+| `200` | The report. (application/json: [SupplyUsageReport](#supplyusagereport)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
 ### `GET /supplyledgers/{SupplyLedgerNum}`
@@ -922,12 +1016,13 @@ Operation: `getSupplyLot` · since 1.0 · permission: any signed-in user
 
 Corrects the lot number or the expiry date; the quantity changes only through stock movements. A lot number is required (422), and one that another lot of the supply has is 409 `lot_exists` ("This supply already has a lot with this number."), capitals and blanks around it aside. Entered in the security log (`InventoryAdjust`) with the old and the new values.
 
-Operation: `updateSupplyLot` · since 1.0 · permission: `InventoryAdjust`
+Operation: `updateSupplyLot` · since 1.0 · permission: `InventoryAdjust` · can answer with `getSupplyStock` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `SupplyLotNum` | path | integer (int64) | **required** ·  |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): [SupplyLotUpdate](#supplylotupdate)
 
@@ -967,11 +1062,12 @@ Operation: `listSupplyNeededs` · since 1.0 · permission: any signed-in user
 
 `DateAdded` left out is today; `null` is no date.
 
-Operation: `createSupplyNeeded` · since 1.0 · permission: any signed-in user
+Operation: `createSupplyNeeded` · since 1.0 · permission: any signed-in user · can answer with `listSupplyNeededsShown` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): [SupplyNeededCreate](#supplyneededcreate)
 
@@ -983,6 +1079,32 @@ Request body (`application/json`): [SupplyNeededCreate](#supplyneededcreate)
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `GET /supplyneededs/Shown`
+
+**List the needed supplies as Supply Inventory shows them.**
+
+By the date they were added, those without one first, then by number. Each has the `ETag` that `updateSupplyNeeded` and `deleteSupplyNeeded` take.
+
+Operation: `listSupplyNeededsShown` · since 1.0 · permission: any signed-in user
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Offset` | query | integer | Number of rows to skip. |
+| `Limit` | query | integer | Maximum number of rows to return; 0 for the count alone. |
+
+| May have changed after | Which |
+|---|---|
+| `supplyneeded.*` | any |
+
+| Response | Meaning |
+|---|---|
+| `200` | The needed supplies. (application/json: [SupplyNeededsShown](#supplyneededsshown)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
 ### `GET /supplyneededs/{SupplyNeededNum}`
@@ -1007,12 +1129,13 @@ Operation: `getSupplyNeeded` · since 1.0 · permission: any signed-in user
 
 **Update a needed supply: only the fields sent change.**
 
-Operation: `updateSupplyNeeded` · since 1.0 · permission: any signed-in user
+Operation: `updateSupplyNeeded` · since 1.0 · permission: any signed-in user · can answer with `listSupplyNeededsShown` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `SupplyNeededNum` | path | integer (int64) | **required** ·  |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): [SupplyNeededUpdate](#supplyneededupdate)
 
@@ -1031,21 +1154,24 @@ Request body (`application/json`): [SupplyNeededUpdate](#supplyneededupdate)
 
 **Delete a needed supply.**
 
-Operation: `deleteSupplyNeeded` · since 1.0 · permission: any signed-in user
+Operation: `deleteSupplyNeeded` · since 1.0 · permission: any signed-in user · can answer with `listSupplyNeededsShown` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `SupplyNeededNum` | path | integer (int64) | **required** ·  |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 | Response | Meaning |
 |---|---|
+| `200` | Done, as with `204`, when `Openpms-Screen` asked for a screen. The answer is that screen alone. (application/json: object) |
 | `204` | Deleted. |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
 ### `GET /supplyorderitems`
@@ -1123,7 +1249,7 @@ Operation: `updateSupplyOrderItem` · since 1.0 · permission: any signed-in use
 |---|---|---|---|
 | `SupplyOrderItemNum` | path | integer (int64) | **required** ·  |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
-| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): [SupplyOrderItemUpdate](#supplyorderitemupdate)
 
@@ -1150,7 +1276,7 @@ Operation: `deleteSupplyOrderItem` · since 1.0 · permission: any signed-in use
 |---|---|---|---|
 | `SupplyOrderItemNum` | path | integer (int64) | **required** ·  |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
-| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 | Response | Meaning |
 |---|---|
@@ -1270,7 +1396,7 @@ Operation: `updateSupplyOrder` · since 1.0 · permission: any signed-in user ·
 |---|---|---|---|
 | `SupplyOrderNum` | path | integer (int64) | **required** ·  |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
-| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): [SupplyOrderChange](#supplyorderchange)
 
@@ -1321,7 +1447,7 @@ Operation: `addSupplyOrderItems` · since 1.0 · permission: any signed-in user 
 |---|---|---|---|
 | `SupplyOrderNum` | path | integer (int64) | **required** ·  |
 | `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
-| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): object
 
@@ -1553,7 +1679,7 @@ Operation: `confirmSupplyMaterials` · since 1.0 · permission: any signed-in us
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
-| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): object
 
@@ -1566,6 +1692,34 @@ Request body (`application/json`): object
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `GET /supplyprocpendings/Materials`
+
+**Get what procedures used of the supplies, and what their codes expect.**
+
+What the program's Materials Used window opens with: the procedures, what each holds of the supplies (`Held`), what the code of one that awaits its materials expects (`Defaults`), and the supplies of both with all their lots, also those with nothing left. A supply that somebody adds comes from `listSuppliesShown`, its lots from `listSupplyLots`.
+
+`Defaults` are lines as `confirmSupplyMaterials` takes them. An implant is given the lots that expire first and have stock, each quantity to one procedure only, and the rest without a lot (`Lot` `None`); anything else is one line for each material of the code, whose lots the server chooses (`Auto`). They do not look at `Held`: of a supply that a procedure holds already, the program takes the larger of the two.
+
+Operation: `getSupplyMaterials` · since 1.0 · permission: any signed-in user
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `ProcNums` | query | array of integer (int64) | **required** · The procedures, which are answered in this order. One that is gone is not there. |
+
+| May have changed after | Which |
+|---|---|
+| `supply.*`, `supplysetting.*`, `supplylot.*`, `supplyledger.*`, `supplyproccode.*`, `supplyprocpending.*`, `procedurecode.*` | any |
+| `procedure.*`, `system.screens_changed` | of a patient in `Covers` |
+
+| Response | Meaning |
+|---|---|
+| `200` | The materials. (application/json: [SupplyMaterials](#supplymaterials)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
 ### `GET /supplyprocpendings/Shown`
@@ -1936,6 +2090,17 @@ The SupplyCountLine fields to change; fields left out keep their value.
 | `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
 
+### SupplyCountOpen
+
+| Field | Type | Notes |
+|---|---|---|
+| `Count` | [SupplyCount](#supplycount) or null | **required** · `null` while no count is open. |
+| `UserName` | string, or null | **required** · Who started it; `null` without a count, and when the user is gone. |
+| `CountLines` | integer | **required** |
+| `IsPostStopped` | boolean | **required** · It has been `Posting` for more than 5 minutes: its post did not finish, and `resumeSupplyCount` opens it again. While it is `Posting` and this is false, it is being posted now. |
+| `Lines` | array of [SupplyCountLine](#supplycountline), or null | **required** · All of them, by number. `null` when not asked for. |
+| `Supplies` | array of [SupplyCountSupply](#supplycountsupply), or null | **required** · The supplies of the lines and of `SupplyNums`, by number; one that was deleted is not there. `null` when not asked for. |
+
 ### SupplyCountPosted
 
 All of: [SupplyCount](#supplycount), the fields below.
@@ -1943,6 +2108,22 @@ All of: [SupplyCount](#supplycount), the fields below.
 | Field | Type | Notes |
 |---|---|---|
 | `LinesAdjusted` | integer | **required** · The lines whose difference went into stock: all of the count, also those written before a stop that was gone on with, or before a post that failed and was sent again. |
+
+### SupplyCountSupply
+
+| Field | Type | Notes |
+|---|---|---|
+| `Supply` | [Supply](#supply) | **required** |
+| `Rows` | array of [SupplyCountRow](#supplycountrow) | **required** · What it is counted in: each lot whose movements do not come to nothing, in the order lots are used, then the stock without a lot, if there is some, if the supply is not tracked by lot, or if there is no other row. |
+
+### SupplyCountRow
+
+| Field | Type | Notes |
+|---|---|---|
+| `SupplyLotNum` | integer (int64), or null | **required** · `null` for the stock without a lot. |
+| `LotNumber` | string | **required** |
+| `DateExpiry` | string (date), or null | **required** |
+| `QtyProgram` | number | **required** · What its movements come to now. A line that is counted keeps the quantity of when it was counted. |
 
 ### SupplyCreate
 
@@ -2032,6 +2213,23 @@ The SupplyLot fields to change; fields left out keep their value.
 | `LotNumber` | string, at most 255 characters | The manufacturer's lot (batch) number, as printed on the package |
 | `DateExpiry` | string (date), or null | The expiry date printed on the package. 0001-01-01 when the lot has none |
 
+### SupplyMaterials
+
+| Field | Type | Notes |
+|---|---|---|
+| `Procs` | array of [SupplyMaterialsProc](#supplymaterialsproc) | **required** |
+| `Supplies` | array of [SupplyShown](#supplyshown) | **required** · The supplies of `Held` and `Defaults`, by number. One that was deleted is not there. |
+| `Lots` | array of [SupplyLot](#supplylot) | **required** · All their lots, by supply, then in the order they are used. |
+| `Covers` | [Covers](#covers) | **required** |
+
+### Covers
+
+Whose data the answer shows or depends on, as the member `Covers` of a GET whose `x-changed-by` compares patients: only the server knows it. An event with one of these numbers as its `PatNum` may have changed the answer.
+
+| Field | Type | Notes |
+|---|---|---|
+| `PatNums` | array of integer (int64) | **required** · Each patient once, in the order of their numbers. |
+
 ### SupplyMaterialsConfirmed
 
 All of: [SupplyLedgerList](#supplyledgerlist), the fields below.
@@ -2039,6 +2237,22 @@ All of: [SupplyLedgerList](#supplyledgerlist), the fields below.
 | Field | Type | Notes |
 |---|---|---|
 | `ProcNumsSkipped` | array of integer (int64) | **required** · Procedures that were not complete: nothing was taken for them. |
+
+### SupplyMaterialsProc
+
+| Field | Type | Notes |
+|---|---|---|
+| `ProcNum` | integer (int64) | **required** |
+| `PatNum` | integer (int64) | **required** |
+| `ProcDate` | string (date), or null | **required** |
+| `ProcStatus` | [ProcStat](enums.md#procstat) | **required** |
+| `ToothNum` | string | **required** · As stored, in the universal numbers. |
+| `CodeNum` | integer (int64) | **required** |
+| `ProcCode` | string | **required** · Empty when the code is gone. |
+| `AbbrDesc` | string | **required** |
+| `IsAwaiting` | boolean | **required** · It is on the list of those awaiting materials. |
+| `Held` | array of object | **required** · What it was given and did not give back, for each supply and lot, without what comes to nothing. |
+| `Defaults` | array of object | **required** · Empty for one that is not awaiting materials. |
 
 ### SupplyNeeded
 
@@ -2075,6 +2289,22 @@ The SupplyNeeded fields to change; fields left out keep their value.
 |---|---|---|
 | `Description` | string, at most 65,535 bytes |  |
 | `DateAdded` | string (date), or null |  |
+
+### SupplyNeededsShown
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [SupplyNeededShown](#supplyneededshown) | **required** |
+| `Count` | integer | **required** · How many rows all pages have. |
+| `Next` | [NextLink](#nextlink) | **required** |
+
+### SupplyNeededShown
+
+All of: [SupplyNeeded](#supplyneeded), the fields below.
+
+| Field | Type | Notes |
+|---|---|---|
+| `ETag` | string | **required** · The `ETag` that `getSupplyNeeded` answers with, so a client can send `If-Match` without reading it again. |
 
 ### SupplyOrder
 
@@ -2267,14 +2497,6 @@ A procedure completed while inventory tracking was on, whose code has default ma
 | `Next` | [NextLink](#nextlink) | **required** |
 | `Covers` | [Covers](#covers) | **required** |
 
-### Covers
-
-Whose data the answer shows or depends on, as the member `Covers` of a GET whose `x-changed-by` compares patients: only the server knows it. An event with one of these numbers as its `PatNum` may have changed the answer.
-
-| Field | Type | Notes |
-|---|---|---|
-| `PatNums` | array of integer (int64) | **required** · Each patient once, in the order of their numbers. |
-
 ### SupplyProcPendingShown
 
 All of: [SupplyProcPending](#supplyprocpending), the fields below.
@@ -2368,6 +2590,37 @@ All of: [Supply](#supply), the fields below.
 | `ETag` | string | **required** · The `ETag` that `getSupply` answers with, so a client can send `If-Match` without reading it again. |
 | `Settings` | [SupplySetting](#supplysetting) or null | **required** · Its reorder level, and whether it is tracked by lot and an implant; `null` while all have their defaults. |
 
+### SupplyStock
+
+| Field | Type | Notes |
+|---|---|---|
+| `Supply` | [SupplyShown](#supplyshown) | **required** |
+| `QtyWithoutLot` | number | **required** · What the movements without a lot come to. |
+| `Lots` | array of [SupplyLotShown](#supplylotshown) | **required** · In the order they are used: by their expiry date, then those without one, each by number. |
+| `Items` | array of [SupplyLedgerShown](#supplyledgershown) | **required** |
+| `Count` | integer | **required** · How many movements all pages have. |
+| `Offset` | integer | **required** · How many movements come before the first of `Items`. |
+| `Next` | [NextLink](#nextlink) | **required** |
+| `Covers` | [Covers](#covers) | **required** |
+
+### SupplyLedgerShown
+
+All of: [SupplyLedger](#supplyledger), the fields below.
+
+| Field | Type | Notes |
+|---|---|---|
+| `UserName` | string, or null | **required** · `null` without a user, and when the user is gone. |
+| `Patient` | object, or null | **required** · The patient of `PatNum`; `null` without one, and when the patient is gone. |
+| `Order` | object, or null | **required** · The order of `SupplyOrderItemNum`; `null` without one, and when the order or its item is gone. |
+
+### SupplyLotShown
+
+All of: [SupplyLot](#supplylot), the fields below.
+
+| Field | Type | Notes |
+|---|---|---|
+| `ETag` | string | **required** · The `ETag` that `getSupplyLot` answers with, so a client can send `If-Match` without reading it again. |
+
 ### SupplyStockRepaired
 
 | Field | Type | Notes |
@@ -2396,3 +2649,26 @@ The Supply fields to change; fields left out keep their value.
 | `DispUnitsCount` | integer (int32) | Only used in dental schools. For example, 20 capsules composite per container |
 | `DispUnitDesc` | string, at most 255 characters | Only used in dental schools. Description of the units when dispensing for use. For example: Capsule, cartridge, carpule, glove, or needle |
 | `OrderQty` | integer (int32) | The quantity to order on the next order, set by the client's ordering list. |
+
+### SupplyUsageReport
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [SupplyUsageReportRow](#supplyusagereportrow) | **required** |
+| `Count` | integer | **required** · How many rows all pages have. |
+| `Next` | [NextLink](#nextlink) | **required** |
+| `CostTotal` | number, money | **required** · Of all pages. The costs are added up before they are rounded. |
+
+### SupplyUsageReportRow
+
+| Field | Type | Notes |
+|---|---|---|
+| `SupplyNum` | integer (int64) | **required** |
+| `Descript` | string | **required** |
+| `CatalogNumber` | string | **required** |
+| `QtyUsed` | number | **required** · Below 0 when more was put back in this time than used. |
+| `Cost` | number, money | **required** |
+| `CodeNum` | integer (int64), or null | **required** · This and the next three only by procedure code, else `null`. |
+| `ProcCode` | string, or null | **required** |
+| `CodeDescript` | string, or null | **required** · The code's description. |
+| `CountProcs` | integer, or null | **required** · How many procedures of the code it was used for. |

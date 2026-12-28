@@ -2770,6 +2770,10 @@ x-events:
   Resource: /supplysettings
   Description: A supply tracking settings was deleted.
   Permission: *id190
+- Type: supplyledger.updated
+  Resource: /supplyledgers
+  Description: A stock movement was updated.
+  Permission: &id381 []
 - Type: supplylot.updated
   Resource: /supplylots
   Description: A supply lot was updated.
@@ -6326,6 +6330,7 @@ paths:
         for each.
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
+      - $ref: common.yaml#/components/parameters/Screen
       requestBody:
         required: true
         content:
@@ -6333,6 +6338,8 @@ paths:
             schema:
               $ref: '#/components/schemas/AlertItemNumList'
       responses:
+        '200':
+          $ref: common.yaml#/components/responses/ScreenAlone
         '204':
           description: Done.
         '400':
@@ -6349,6 +6356,8 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+      x-screens:
+      - getMyAlertItems
   /alertitems/MarkRead:
     post:
       operationId: markAlertItemsRead
@@ -6361,6 +6370,7 @@ paths:
         for each mark made.
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
+      - $ref: common.yaml#/components/parameters/Screen
       requestBody:
         required: true
         content:
@@ -6368,6 +6378,8 @@ paths:
             schema:
               $ref: '#/components/schemas/AlertItemNumList'
       responses:
+        '200':
+          $ref: common.yaml#/components/responses/ScreenAlone
         '204':
           description: Done.
         '400':
@@ -6384,6 +6396,8 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+      x-screens:
+      - getMyAlertItems
   /alertitems/Mine:
     get:
       operationId: getMyAlertItems
@@ -6421,6 +6435,19 @@ paths:
           $ref: common.yaml#/components/responses/NotFound
         default:
           $ref: common.yaml#/components/responses/Problem
+      x-changed-by:
+        Events:
+        - Types:
+          - alertitem.*
+          - alertcategory.*
+          - alertcategorylink.*
+          By: All
+        - Types:
+          - alertread.*
+          - alertsub.*
+          By: UserNum
+        Also:
+        - Rights
   /alertitems/{AlertItemNum}:
     get:
       operationId: getAlertItem
@@ -6495,7 +6522,10 @@ paths:
       x-permission: []
       parameters:
       - $ref: common.yaml#/components/parameters/IfMatch
+      - $ref: common.yaml#/components/parameters/Screen
       responses:
+        '200':
+          $ref: common.yaml#/components/responses/ScreenAlone
         '204':
           description: Deleted.
         '401':
@@ -6508,9 +6538,13 @@ paths:
           $ref: common.yaml#/components/responses/Conflict
         '412':
           $ref: common.yaml#/components/responses/PreconditionFailed
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
       description: Dismisses the alert for everyone, with its read marks. Emits `alertitem.deleted`.
+      x-screens:
+      - getMyAlertItems
     parameters:
     - name: AlertItemNum
       in: path
@@ -9283,6 +9317,65 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/AppointmentPlaced'
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        '409':
+          $ref: common.yaml#/components/responses/Conflict
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
+        default:
+          $ref: common.yaml#/components/responses/Problem
+      x-screens:
+      - getAppointmentPeriod
+      - listRecallList
+  /appointments/RecallFamily:
+    post:
+      operationId: createFamilyRecallAppointments
+      summary: Make the recall appointments of a whole family.
+      tags:
+      - Appointments
+      x-since: '1.0'
+      x-permission:
+      - AppointmentCreate
+      description: 'The Recall List''s button for a family. For each member the appointment that `createRecallAppointment`
+        makes without a `RecallNum`: for the prophy or perio recall, on the unscheduled list. A member who can have none is
+        passed over and named in `Skipped` with the reason, and the others get theirs. When nobody is due, `Items` is empty
+        and nothing was made.
+
+
+        **Not all or nothing:** one member after the other. A call whose answer did not come is sent again with its `Idempotency-Key`;
+        without it the family would get second appointments. As it makes several, `$Saved` stands for none of them in `Openpms-Screen`.
+        Emits `appointment.created` for each.'
+      parameters:
+      - $ref: common.yaml#/components/parameters/IdempotencyKey
+      - $ref: common.yaml#/components/parameters/Screen
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - PatNum
+              properties:
+                PatNum:
+                  type: integer
+                  format: int64
+                  minimum: 1
+                  description: Any member of the family.
+      responses:
+        '200':
+          description: What was made, and for whom not.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FamilyRecallAppointments'
         '400':
           $ref: common.yaml#/components/responses/BadRequest
         '401':
@@ -18241,6 +18334,56 @@ paths:
         - Preferences
         Preferences:
         - EasyNoClinics
+  /claimpayments/UnfinalizedCount:
+    get:
+      operationId: countUnfinalizedInsPayments
+      summary: Count what the report Unfinalized Insurance Payments lists.
+      tags:
+      - Insurance
+      x-since: '1.0'
+      x-permission:
+      - Reports
+      description: 'For the number beside the report''s name in the menu, asked when the menu is opened. Counted are the payments
+        still marked partial (`IsPartial`), and the claims with an amount received (rows `Received`, `Supplemental` or `CapClaim`,
+        no transfers) that is on no payment yet, each claim once. Only for a caller who may open that report: it is among
+        those granted to them, and not hidden; `403` otherwise.'
+      parameters:
+      - name: ClinicNums
+        in: query
+        description: Only payments and claims of these clinics (0 for none). Left out, all that the caller may see, and those
+          without a clinic.
+        schema:
+          type: array
+          items:
+            type: integer
+            format: int64
+            minimum: 0
+          maxItems: 1000
+        style: form
+        explode: false
+      responses:
+        '200':
+          description: How many there are.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - Count
+                properties:
+                  Count:
+                    type: integer
+                    minimum: 0
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        default:
+          $ref: common.yaml#/components/responses/Problem
   /claimpayments/{ClaimPaymentNum}:
     get:
       operationId: getClaimPayment
@@ -19502,6 +19645,122 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+  /claimprocs/NewEditData:
+    get:
+      operationId: getNewClaimProcEditData
+      summary: Get all that the edit window of a claim procedure shows, for a row that is not stored yet.
+      tags:
+      - Insurance
+      x-since: '1.0'
+      x-permission:
+      - ClaimView
+      - InsPayCreate
+      - ProcEdit
+      - ProcComplEdit
+      - ChartModule
+      - TPModule
+      - AccountModule
+      description: '`getClaimProcEditData` for a row that a window has made and not saved: a total or supplemental row of
+        an insurance payment, one of `previewEraClaim`, an estimate in Edit Procedure. The client has the row; it says what
+        the row is for, and gets the same facts, as they would be if it were stored.
+
+
+        `ProcNum` left out is a row by total, `ClaimNum` left out an estimate that is on no claim. A claim, procedure or plan
+        that is not the patient''s is 404. What is typed on the row is estimated by `previewClaimEstimates`. It changes nothing.'
+      parameters:
+      - name: PatNum
+        in: query
+        description: The patient of the row.
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+        required: true
+      - name: InsSubNum
+        in: query
+        description: The subscription that the row is of.
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+        required: true
+      - name: PlanNum
+        in: query
+        description: The plan that the row is of.
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+        required: true
+      - name: ProcNum
+        in: query
+        description: Its procedure. Left out for a row by total.
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - name: ClaimNum
+        in: query
+        description: The claim that it is on. Left out for an estimate.
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      responses:
+        '200':
+          description: What the window shows beside the row.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NewClaimProcEditData'
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        default:
+          $ref: common.yaml#/components/responses/Problem
+      x-changed-by:
+        Events:
+        - Types:
+          - claimproc.*
+          - claim.*
+          - claimpayment.*
+          - procedure.*
+          - patplan.*
+          - inssub.*
+          - payplan.*
+          - appointment.*
+          - orthoproclink.*
+          - patient.*
+          By: PatNum
+        - Types:
+          - insplan.*
+          - benefit.*
+          - substitutionlink.*
+          - carrier.*
+          - provider.*
+          - procedurecode.*
+          - fee.*
+          - feesched.*
+          - insbluebookrule.*
+          By: All
+        - Types:
+          - system.screens_changed
+          By: PatNum
+        Also:
+        - Rights
+        - Date
+        - Preferences
+        Preferences:
+        - AllowedFeeSchedsAutomate
+        - InsBlueBookAllowedFeeMethod
+        - InsBlueBookUcrFeePercent
+        - InsBlueBookUsePlanNumOverride
+        - PracticeDefaultProv
   /claimprocs/Preview:
     post:
       operationId: previewClaimEstimates
@@ -20326,6 +20585,7 @@ paths:
       x-since: '1.0'
       x-permission:
       - ClaimView
+      - InsPayCreate
       - ProcEdit
       - ProcComplEdit
       - ChartModule
@@ -20341,8 +20601,8 @@ paths:
         claim has a null `Claim`.
 
 
-        All of it is of what is stored. For what is typed and not saved a client asks `previewClaimEstimates`. It changes
-        nothing.'
+        All of it is of what is stored. For what is typed and not saved a client asks `previewClaimEstimates`; a row that
+        is not stored yet has `getNewClaimProcEditData`. It changes nothing.'
       parameters:
       - name: ClaimProcNum
         in: path
@@ -30643,6 +30903,11 @@ paths:
         **All of them** are answered, without a page: the window marks them all and adds them up.
 
 
+        **After Print,** the payments chosen are on the draft that `saveDeposit` made, and so on a deposit. With `DepositNum`
+        they are answered among the others, whatever the other parameters say, so that the window can show them and change
+        the choice. It is 404 for a deposit that is not a draft of the caller.
+
+
         **When it is out of date:** the window has marks that somebody set, so a client does not fill it again by itself.
         It says that something changed, and keeps the marks of the payments that are still there when it is refreshed. `saveDeposit`
         checks again that each payment is there, unchanged and on no other deposit.'
@@ -30657,6 +30922,13 @@ paths:
       - name: ClinicNum
         in: query
         description: Only payments of this clinic; 403 `clinic_not_allowed` for one that the caller may not use.
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - name: DepositNum
+        in: query
+        description: 'The caller''s draft: its payments are in the answer too.'
         schema:
           type: integer
           format: int64
@@ -30951,6 +31223,8 @@ paths:
       x-since: '1.0'
       x-permission:
       - DepositSlips
+      - InsPayCreate
+      - InsPayEdit
       description: 'The deposit, what is on it, and its accounting transaction; its `ETag` covers them all and is what `saveDeposit`
         and `deleteDeposit` take.
 
@@ -30960,7 +31234,9 @@ paths:
 
 
         From the version that serves `getDepositList`, each payment has what the window shows of it, and `People`, `AccountingDate`,
-        `AccountingAmt` and `Covers` are there.'
+        `AccountingAmt` and `Covers` are there, and it is read with the right to enter or edit insurance payments too, as
+        Edit Insurance Payment opens the deposit. A limit of days on a right is for changes: an older deposit is read all
+        the same.'
       parameters:
       - name: DepositNum
         in: path
@@ -45392,6 +45668,7 @@ paths:
         \ for an address that is not\ndownloaded.\n"
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
+      - $ref: common.yaml#/components/parameters/Screen
       requestBody:
         required: true
         content:
@@ -45431,6 +45708,8 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+      x-screens:
+      - searchEmailMessages
   /emailmessages/Search:
     post:
       operationId: searchEmailMessages
@@ -45445,11 +45724,14 @@ paths:
 
 
         *The mailbox* is that of `EmailAddressNum`, one of the mailboxes the inbox shows the caller; any other is refused,
-        `403` `another_mailbox`. In it are the messages received for the address (`RecipientAddress` is its `EmailUsername`;
-        not web mail) and those sent from it, with those whose sending failed (`FromAddress` is its `EmailUsername` or its
-        `SenderAddress`). Addresses are compared whole, without the name before them and without regard to case. Drafts and
-        acknowledgements are in no mailbox. With nothing searched for, the answer is the mailbox itself. `Box` asks for one
-        of its two lists, what was received or what was sent; without it `SentOrReceived` says to which of them a row belongs.
+        `403` `another_mailbox`. Left out or null, it is the first of them, so a client opens the inbox with one call. The
+        answer says which one it is (`EmailAddressNum`) and names them all (`EmailAddressNums`); without any, both are empty
+        and so is the page. In it are the messages received for the address (`RecipientAddress` is its `EmailUsername`; not
+        web mail) and those sent from it, with those whose sending failed (`FromAddress` is its `EmailUsername` or its `SenderAddress`).
+        Addresses are compared whole, without the name before them and without regard to case. Drafts and acknowledgements
+        are in no mailbox. With nothing searched for, the answer is the mailbox itself. `Box` asks for one of its two lists,
+        what was received or what was sent; without it `SentOrReceived` says to which of them a row belongs. `WithoutHidden`,
+        `WithoutFailed` and `MsgTypes` leave out what the window leaves out by its boxes; left out, they leave out nothing.
 
 
         Texts are compared as they are sent: blanks at the ends count, a `%` stands for any text and a `_` for any one character,
@@ -45461,7 +45743,11 @@ paths:
 
 
         A row has the `ETag` of `getEmailMessage`, so a client marks, files or hides a message without reading it first. `Signature`
-        says whether the message is signed and whether its sender is trusted, by the rule of `checkEmailTrust`.'
+        says whether the message is signed and whether its sender is trusted, by the rule of `checkEmailTrust`.
+
+
+        A save that changes a message can answer with this list (`Openpms-Screen`), but not with one searched by `Text` or
+        `Address`.'
       x-reads-only: true
       requestBody:
         required: true
@@ -45585,6 +45871,7 @@ paths:
         \ message and `emailmessage.created` or `emailmessage.updated` for the\nrecord.\n"
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
+      - $ref: common.yaml#/components/parameters/Screen
       requestBody:
         required: true
         content:
@@ -45610,10 +45897,12 @@ paths:
           $ref: common.yaml#/components/responses/Conflict
         '422':
           $ref: common.yaml#/components/responses/UnprocessableEntity
-        default:
-          $ref: common.yaml#/components/responses/Problem
         '503':
           $ref: common.yaml#/components/responses/ServiceUnavailable
+        default:
+          $ref: common.yaml#/components/responses/Problem
+      x-screens:
+      - searchEmailMessages
   /emailmessages/{EmailMessageNum}:
     get:
       operationId: getEmailMessage
@@ -45640,6 +45929,15 @@ paths:
           $ref: common.yaml#/components/responses/NotFound
         default:
           $ref: common.yaml#/components/responses/Problem
+      parameters:
+      - name: WithRaw
+        in: query
+        description: 'false: `RawEmailIn`, the message as it came, is empty in the answer. It can be many megabytes and is
+          needed only for the pictures inside a message and to show it as it came. The `ETag` is the same with and without
+          it, so an answer kept from one is no answer to the other.'
+        schema:
+          type: boolean
+          default: true
     put:
       operationId: updateEmailMessage
       summary: 'Update a email message: only the fields sent change.'
@@ -45650,6 +45948,7 @@ paths:
       - EmailSend
       parameters:
       - $ref: common.yaml#/components/parameters/IfMatch
+      - $ref: common.yaml#/components/parameters/Screen
       requestBody:
         required: true
         content:
@@ -45683,6 +45982,8 @@ paths:
       description: Only the fields sent change (a draft's text and addresses, `HideIn`, `PatNum`); attachments are changed
         with `setEmailMessageAttachments`. With `EmailArea`, a sent or received message's addresses, subject, body and `SentOrReceived`
         are read only (422 `message_not_editable`; reading it is `setEmailMessageRead`). Emits `emailmessage.updated`.
+      x-screens:
+      - searchEmailMessages
     delete:
       operationId: deleteEmailMessage
       summary: Delete a email message.
@@ -45693,7 +45994,10 @@ paths:
       - EmailSend
       parameters:
       - $ref: common.yaml#/components/parameters/IfMatch
+      - $ref: common.yaml#/components/parameters/Screen
       responses:
+        '200':
+          $ref: common.yaml#/components/responses/ScreenAlone
         '204':
           description: Deleted.
         '401':
@@ -45706,6 +46010,8 @@ paths:
           $ref: common.yaml#/components/responses/Conflict
         '412':
           $ref: common.yaml#/components/responses/PreconditionFailed
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
       description: 'Deletes the message; its attachment records (`emailattach`) and the attached files stay, as in the program.
@@ -45714,6 +46020,8 @@ paths:
         That is so from the version that serves the reading screens; before it the line has the addresses, the subject and
         the start of the text. A message filed under a patient is normally hidden from the Inbox instead (`HideIn`), as the
         program does. Emits `emailmessage.deleted`.'
+      x-screens:
+      - searchEmailMessages
     parameters:
     - name: EmailMessageNum
       in: path
@@ -45803,6 +46111,7 @@ paths:
           format: int64
           minimum: 1
       - $ref: common.yaml#/components/parameters/IdempotencyKey
+      - $ref: common.yaml#/components/parameters/Screen
       requestBody:
         required: true
         content:
@@ -45834,6 +46143,8 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+      x-screens:
+      - searchEmailMessages
   /emailmessages/{EmailMessageNum}/Patient:
     post:
       operationId: setEmailMessagePatient
@@ -45855,6 +46166,7 @@ paths:
           format: int64
           minimum: 1
       - $ref: common.yaml#/components/parameters/IdempotencyKey
+      - $ref: common.yaml#/components/parameters/Screen
       requestBody:
         required: true
         content:
@@ -45889,6 +46201,8 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+      x-screens:
+      - searchEmailMessages
   /emailmessages/{EmailMessageNum}/Read:
     post:
       operationId: setEmailMessageRead
@@ -45912,6 +46226,7 @@ paths:
           format: int64
           minimum: 1
       - $ref: common.yaml#/components/parameters/IdempotencyKey
+      - $ref: common.yaml#/components/parameters/Screen
       requestBody:
         required: true
         content:
@@ -45944,6 +46259,8 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+      x-screens:
+      - searchEmailMessages
   /emailmessages/{EmailMessageNum}/Reprocess:
     post:
       operationId: reprocessEmailMessage
@@ -45965,6 +46282,7 @@ paths:
           format: int64
           minimum: 1
       - $ref: common.yaml#/components/parameters/IdempotencyKey
+      - $ref: common.yaml#/components/parameters/Screen
       x-no-body: true
       responses:
         '200':
@@ -45987,6 +46305,8 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+      x-screens:
+      - searchEmailMessages
   /emailtemplates:
     get:
       operationId: listEmailTemplates
@@ -47721,6 +48041,11 @@ paths:
         is `InsPaid`. The claims of one, with the same sums, are `getEraEdit` with `Parts=Sums`.
 
 
+        **When it is out of date:** the ERAs, their status and their notes have events. The sums are of what is stored at
+        the time of the answer: an edit of a claim procedure that leaves the ERA''s status as it is sends no event of the
+        ERA, so they are new when the report is refreshed.
+
+
         **How many:** the newest 1,000 of the days asked, counted back by whole days. `ItemsNext` says that there are older
         ones; they come with `ItemsBefore`. Without `ClinicNums`, all ERAs.'
       parameters:
@@ -47790,7 +48115,9 @@ paths:
         explode: false
       - name: AutomatableOnly
         in: query
-        description: 'true: only ERAs of carriers whose payments the practice lets be posted automatically.'
+        description: 'true: only ERAs of carriers whose payments the practice lets be posted automatically, whether by itself
+          or when somebody presses Auto Process. The carriers are those of the matched claims; without one, those with the
+          payer''s exact name; without any, the preference `EraAutomationBehavior` decides.'
         schema:
           type: boolean
           default: false
@@ -47960,7 +48287,9 @@ paths:
         explode: false
       - name: AutomatableOnly
         in: query
-        description: 'true: only ERAs of carriers whose payments the practice lets be posted automatically.'
+        description: 'true: only ERAs of carriers whose payments the practice lets be posted automatically, whether by itself
+          or when somebody presses Auto Process. The carriers are those of the matched claims; without one, those with the
+          payer''s exact name; without any, the preference `EraAutomationBehavior` decides.'
         schema:
           type: boolean
           default: false
@@ -49422,6 +49751,9 @@ paths:
       x-since: '1.0'
       x-permission:
       - ClaimView
+      - InsPayCreate
+      - ClaimSend
+      - Reports
       description: 'What is in the payer''s message (X12 835) of one transaction, the claim that each of its claims is matched
         with, and how far it is entered. The server reads the message; a client has nothing to take apart, neither for the
         window nor for the printed explanation of benefits. The raw text, for whoever wants to see it, is `getEtransMessageText`.
@@ -49442,13 +49774,20 @@ paths:
         (`attachEraClaim`), so it may be another one the next time.
 
 
+        **Find Claim Match** for claims whose match somebody undid: they are asked for in `FindFor`, and those that a claim
+        is found for are `Found` in this answer. `attachEraClaim` stores each that is wanted.
+
+
         **Not read.** A segment that has no place in a message is stepped over, and the reading goes on behind it. `NotRead`
-        names it, and each element that was not understood. One in the part of a claim leaves this claim to a person in `autoProcessEra`,
-        while the others are posted; one ahead of the first claim leaves the whole payment to a person.
+        names it, and each element that was not understood. With `HoldsBack`, one in the part of a claim leaves this claim
+        to a person in `autoProcessEra`, while the others are posted; one that is in no claim''s part and has a claim behind
+        it leaves the whole payment to a person.
 
 
         **A Social Security number** that the message names as one is masked as the patient''s own in `getFamilyModule`: in
-        the names of its persons, in `Summary` and in `NotRead`. `getEtransMessageText` is the message itself.
+        the names of its persons, in `Summary` and in `NotRead`. `getEtransMessageText` is the message itself. What is printed
+        has the numbers in full: with `Parts=Print` they are whole. A client asks for it when it prints, for nothing but the
+        paper, and does not keep it; that answer has `Cache-Control: no-store`.
 
 
         **With `Opened`,** the security log gets the entry that the ERA''s window was opened (`InsPayCreate`), before anything
@@ -49480,10 +49819,24 @@ paths:
         schema:
           type: boolean
           default: false
+      - name: FindFor
+        in: query
+        description: 'Claims of the ERA (`ClpSegmentIndex`) that are `Detached` and that a claim is looked for all the same.
+          Nothing is stored: without this they are `Detached` again. One that is not detached is answered as always.'
+        schema:
+          type: array
+          minItems: 1
+          maxItems: 1000
+          items:
+            type: integer
+            minimum: 0
+        style: form
+        explode: false
       - name: Parts
         in: query
         description: 'What the answer has beside the window itself. Left out, none of them. `Sums`: `Sums` and `UnsentClaims`
-          of each claim, for the report of what was posted automatically.'
+          of each claim, for the report of what was posted automatically. `Print`: the numbers of the persons are whole, only
+          for making the paper.'
         schema:
           type: array
           maxItems: 5
@@ -49491,6 +49844,7 @@ paths:
             type: string
             enum:
             - Sums
+            - Print
         style: form
         explode: false
       responses:
@@ -49840,7 +50194,14 @@ paths:
 
         Nothing is written, so it may be asked again whenever no answer came. From the version that serves `getEraEdit`, the
         answer has all that the window shows, also the members that are not said to be always there: a client asks for no
-        procedures, plans or coverages beside it. What the payer wrote is `getEraEdit`''s.'
+        procedures, plans or coverages beside it. What the payer wrote is `getEraEdit`''s.
+
+
+        **Which row a procedure of the ERA is on,** from that version: the one whose number it has, whatever stands before
+        it; one without a number, or with one that is on no row, goes on a procedure of its code and fee that no other names;
+        several with one number are on its row together. One that names a procedure that is received already, or that was
+        split off to another claim, goes on no other row, nor does one that is or may be for a procedure split off. `WithoutRow`
+        names them, and `WithoutRowPaid` is what they pay.'
       parameters:
       - name: EtransNum
         in: path
@@ -74474,6 +74835,7 @@ paths:
       x-billing-write: true
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
+      - $ref: common.yaml#/components/parameters/Screen
       requestBody:
         required: true
         content:
@@ -74530,10 +74892,12 @@ paths:
           $ref: common.yaml#/components/responses/Conflict
         '422':
           $ref: common.yaml#/components/responses/UnprocessableEntity
-        default:
-          $ref: common.yaml#/components/responses/Problem
         '503':
           $ref: common.yaml#/components/responses/ServiceUnavailable
+        default:
+          $ref: common.yaml#/components/responses/Problem
+      x-screens:
+      - getFamilyModule
   /patients/MoveToClinic:
     post:
       operationId: movePatientsToClinic
@@ -76223,6 +76587,50 @@ paths:
           $ref: common.yaml#/components/responses/Conflict
         '422':
           $ref: common.yaml#/components/responses/UnprocessableEntity
+        default:
+          $ref: common.yaml#/components/responses/Problem
+  /patients/{PatNum}/MergedInto:
+    get:
+      operationId: getPatientMergedInto
+      summary: Say whether the patient was merged into another, and into whom.
+      tags:
+      - Patients
+      x-since: '1.0'
+      x-permission:
+      - FamilyModule
+      - AppointmentsModule
+      - ChartModule
+      - AccountModule
+      - TPModule
+      description: 'What the program asks before it makes an appointment: whoever chose a chart that was merged is offered
+        the one that was kept. `IsMerged` is that of `MemberFacts` in `getFamilyModule`: the patient was merged into another
+        chart, and nobody was merged into them later.
+
+
+        It is no opening of the patient''s record.'
+      parameters:
+      - name: PatNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      responses:
+        '200':
+          description: Whether, and into whom.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PatientMergedInto'
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
         default:
           $ref: common.yaml#/components/responses/Problem
   /patients/{PatNum}/Move:
@@ -94270,6 +94678,83 @@ paths:
         `v1` because `v1` changes only by addition.'
       deprecated: true
       x-not-served: true
+  /reconciles/Edit:
+    get:
+      operationId: getReconcileEdit
+      summary: Get a bank reconciliation, or a new one, with the entries it can clear.
+      tags:
+      - Accounting
+      x-since: '1.0'
+      x-permission:
+      - Accounting
+      description: 'What the program''s Edit Reconcile window shows: the reconciliation, and by date, then by number, the
+        entries it clears and those of the account that are still free (`ReconcileNum` `null`). While it is locked, only its
+        own; `Unlocked` brings the free ones too, when the user takes the lock off before anything is saved. With `AccountNum`
+        instead of `ReconcileNum` it is a new one: `Reconcile` is `null`, and all free entries of the account come. `WholeETag`
+        is what `saveReconcile` takes, so a client sends it as `If-Match` without reading again.'
+      parameters:
+      - name: ReconcileNum
+        in: query
+        description: A stored reconciliation. One of this and `AccountNum` (400).
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - name: AccountNum
+        in: query
+        description: The account of a new one.
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - name: Unlocked
+        in: query
+        description: 'true: the free entries also of one that is locked.'
+        schema:
+          type: boolean
+          default: false
+      - name: Offset
+        in: query
+        description: Number of rows to skip.
+        schema:
+          type: integer
+          minimum: 0
+          default: 0
+      - name: Limit
+        in: query
+        description: Maximum number of rows to return; 0 for the count alone.
+        schema:
+          type: integer
+          minimum: 0
+          maximum: 1000
+          default: 1000
+      responses:
+        '200':
+          description: The reconciliation's window.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReconcileEditWindow'
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        default:
+          $ref: common.yaml#/components/responses/Problem
+      x-changed-by:
+        Events:
+        - Types:
+          - reconcile.*
+          - journalentry.*
+          - transaction.*
+          - account.*
+          By: All
+        Also:
+        - Rights
   /reconciles/Save:
     post:
       operationId: saveReconcile
@@ -94359,8 +94844,74 @@ paths:
         default:
           $ref: common.yaml#/components/responses/Problem
       x-screens:
+      - listReconcilesShown
       - getAccountRegister
       - listAccountChoices
+  /reconciles/Shown:
+    get:
+      operationId: listReconcilesShown
+      summary: List an account's bank reconciliations by date.
+      tags:
+      - Accounting
+      x-since: '1.0'
+      x-permission:
+      - Accounting
+      description: What the program's Reconciles window shows of one account, by the date of the reconciliation, then by number.
+        With `Last` the last page, so the newest, comes without asking for the count before.
+      parameters:
+      - name: AccountNum
+        in: query
+        description: The account.
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+        required: true
+      - name: Last
+        in: query
+        description: 'true: the last page; without `Offset`. `Offset` of the answer says how many rows come before.'
+        schema:
+          type: boolean
+          default: false
+      - name: Offset
+        in: query
+        description: Number of rows to skip.
+        schema:
+          type: integer
+          minimum: 0
+          default: 0
+      - name: Limit
+        in: query
+        description: Maximum number of rows to return; 0 for the count alone.
+        schema:
+          type: integer
+          minimum: 0
+          maximum: 1000
+          default: 1000
+      responses:
+        '200':
+          description: The reconciliations.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReconcilesShown'
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        default:
+          $ref: common.yaml#/components/responses/Problem
+      x-changed-by:
+        Events:
+        - Types:
+          - reconcile.*
+          By: All
+        Also:
+        - Rights
   /reconciles/{ReconcileNum}:
     get:
       operationId: getReconcile
@@ -94465,6 +95016,7 @@ paths:
         Its journal entries are detached first, then it is deleted. A stop leaves it without entries; the same request with
         the same `If-Match`, the `ETag` of `getReconcile` or `getReconcileWhole`, finishes it.
       x-screens:
+      - listReconcilesShown
       - getAccountRegister
       - listAccountChoices
     parameters:
@@ -105742,6 +106294,78 @@ paths:
           $ref: common.yaml#/components/responses/Problem
       x-screens:
       - getAccountModule
+  /statements/UpdateMany:
+    post:
+      operationId: updateStatements
+      summary: Change the same things in many statements.
+      tags:
+      - Account
+      x-since: '1.0'
+      x-permission:
+      - AccountModule
+      - Billing
+      description: 'What the program''s Statement window does when it is opened for many statements of the Billing List: each
+        statement in `StatementNums` gets the fields in `Changes`, by the rules of `updateStatement`, and keeps the others.
+        A field that differs between the statements is left out, and stays as it is in each.
+
+
+        **`IsSinceBalZero`** is worked out for each statement by itself, for its own family or super family, by the rule of
+        `updateStatement`: the client needs no aging and no day of any family.
+
+
+        No `If-Match`: only what somebody chose is written, over whatever is there, as in the window. **Not all or nothing:**
+        the fields are checked before anything is written, then each statement is changed by itself. One that is gone is named
+        in `NotUpdated`, and the others are changed. A call whose answer did not come can be sent again: with its `Idempotency-Key`,
+        or without, as the same fields then change nothing. Documents stay as they are. Emits `statement.updated` for each
+        that changed.'
+      parameters:
+      - $ref: common.yaml#/components/parameters/IdempotencyKey
+      - $ref: common.yaml#/components/parameters/Screen
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - StatementNums
+              - Changes
+              properties:
+                StatementNums:
+                  type: array
+                  minItems: 1
+                  maxItems: 1000
+                  uniqueItems: true
+                  items:
+                    type: integer
+                    format: int64
+                    minimum: 1
+                Changes:
+                  $ref: '#/components/schemas/StatementsChange'
+      responses:
+        '200':
+          description: What was changed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StatementsUpdated'
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        '409':
+          $ref: common.yaml#/components/responses/Conflict
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
+        default:
+          $ref: common.yaml#/components/responses/Problem
+      x-screens:
+      - getAccountModule
+      - getBillingList
   /statements/{StatementNum}:
     get:
       operationId: getStatement
@@ -105821,6 +106445,7 @@ paths:
       x-screens:
       - getAccountModule
       - getBillingList
+      - getStatementEdit
     delete:
       operationId: deleteStatement
       summary: Delete a statement.
@@ -105912,6 +106537,7 @@ paths:
           $ref: common.yaml#/components/responses/Problem
       x-screens:
       - getAccountModule
+      - getStatementEdit
   /statements/{StatementNum}/Document:
     post:
       operationId: createStatementDocument
@@ -105977,6 +106603,7 @@ paths:
           $ref: common.yaml#/components/responses/Problem
       x-screens:
       - getAccountModule
+      - getStatementEdit
   /statements/{StatementNum}/Edit:
     get:
       operationId: getStatementEdit
@@ -107130,9 +107757,9 @@ paths:
       x-since: '1.0'
       x-permission: []
       description: 'What the Supplies window shows, the picker of an order''s supplies, and the lists for ordering: by the
-        place of the category among the definitions, then the supply''s place in it, then number. A supply whose category
-        is gone is not there; one of a hidden category is. Each has the `ETag` that `saveSupply` and `updateSupply` take,
-        and `Settings`, so that the window that edits it opens without another call.
+        place of the category among the definitions, then the category, then the supply''s place in it, then number. A supply
+        whose category is gone is not there; one of a hidden category is. Each has the `ETag` that `saveSupply` and `updateSupply`
+        take, and `Settings`, so that the window that edits it opens without another call.
 
 
         A scanned code is looked up with `Scan` of `listSupplies`, among all supplies, hidden ones too: a bar code wins over
@@ -107417,6 +108044,7 @@ paths:
         default:
           $ref: common.yaml#/components/responses/Problem
       x-screens:
+      - getSupplyStock
       - listSuppliesShown
   /supplies/{SupplyNum}/SetOnHand:
     post:
@@ -107472,7 +108100,88 @@ paths:
         default:
           $ref: common.yaml#/components/responses/Problem
       x-screens:
+      - getSupplyStock
       - listSuppliesShown
+  /supplies/{SupplyNum}/Stock:
+    get:
+      operationId: getSupplyStock
+      summary: Get one supply with its lots and its movements.
+      tags:
+      - Inventory
+      x-since: '1.0'
+      x-permission: []
+      description: 'What the program''s Stock window shows of one supply, and the window that adjusts it: the supply, what
+        it has without a lot, all its lots, also those with nothing left, and its movements by their time, those of one time
+        by number.
+
+
+        **The newest rows first:** with `Last`, the last page of the movements comes without asking for the count before.
+        The rows before it are the answer''s `Offset`; a client fetches them with `Offset` and `Limit`.'
+      parameters:
+      - name: SupplyNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - name: Last
+        in: query
+        description: 'true: the last page, so the newest movements, as the program''s window opens with them; without `Offset`.
+          `Offset` of the answer says how many rows come before.'
+        schema:
+          type: boolean
+          default: false
+      - name: Offset
+        in: query
+        description: Number of rows to skip.
+        schema:
+          type: integer
+          minimum: 0
+          default: 0
+      - name: Limit
+        in: query
+        description: Maximum number of rows to return; 0 for the count alone.
+        schema:
+          type: integer
+          minimum: 0
+          maximum: 1000
+          default: 1000
+      responses:
+        '200':
+          description: The supply's stock.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SupplyStock'
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        default:
+          $ref: common.yaml#/components/responses/Problem
+      x-changed-by:
+        Events:
+        - Types:
+          - supply.*
+          By: Key
+        - Types:
+          - supplysetting.*
+          - supplylot.*
+          - supplyledger.*
+          - supplyorder.*
+          - supplyorderitem.*
+          - userod.*
+          By: All
+        - Types:
+          - patient.updated
+          - patient.deleted
+          - system.screens_changed
+          By: PatNum
   /supplycountlines:
     get:
       operationId: listSupplyCountLines
@@ -107606,6 +108315,7 @@ paths:
         '
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
+      - $ref: common.yaml#/components/parameters/Screen
       requestBody:
         required: true
         content:
@@ -107668,6 +108378,8 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+      x-screens:
+      - getSupplyCountOpen
   /supplycountlines/{SupplyCountLineNum}:
     get:
       operationId: getSupplyCountLine
@@ -107746,7 +108458,10 @@ paths:
       x-permission: []
       parameters:
       - $ref: common.yaml#/components/parameters/IfMatch
+      - $ref: common.yaml#/components/parameters/Screen
       responses:
+        '200':
+          $ref: common.yaml#/components/responses/ScreenAlone
         '204':
           description: Deleted.
         '401':
@@ -107759,10 +108474,14 @@ paths:
           $ref: common.yaml#/components/responses/Conflict
         '412':
           $ref: common.yaml#/components/responses/PreconditionFailed
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
       description: Takes a line out of an open count (409 `count_not_open` for another). A line that is gone already is 404,
         which a client takes as done.
+      x-screens:
+      - getSupplyCountOpen
     parameters:
     - name: SupplyCountLineNum
       in: path
@@ -107873,6 +108592,82 @@ paths:
         is never an empty one. It stays in `v1` because `v1` changes only by addition.'
       deprecated: true
       x-not-served: true
+  /supplycounts/Open:
+    get:
+      operationId: getSupplyCountOpen
+      summary: Get the open stock count, or that there is none.
+      tags:
+      - Inventory
+      x-since: '1.0'
+      x-permission: []
+      description: 'What Supply Inventory says of the count that is open or being posted: who started it, when, and how many
+        lines it has. Without one, `Count` is `null`.
+
+
+        With `Parts=Lines` all that the program''s Stock Count window shows: the lines, and for each supply that has one the
+        rows it is counted in. A supply that was just scanned has no line yet: its number in `SupplyNums` brings its rows
+        too, also while no count is open.
+
+        '
+      parameters:
+      - name: Parts
+        in: query
+        description: '`Lines`: the lines and the supplies, for the window that counts. Left out, without.'
+        schema:
+          type: array
+          items:
+            type: string
+            enum:
+            - Lines
+        style: form
+        explode: false
+      - name: SupplyNums
+        in: query
+        description: 'With `Parts=Lines`: these supplies too.'
+        schema:
+          type: array
+          minItems: 1
+          maxItems: 1000
+          items:
+            type: integer
+            format: int64
+            minimum: 1
+        style: form
+        explode: false
+      responses:
+        '200':
+          description: The open count.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SupplyCountOpen'
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        default:
+          $ref: common.yaml#/components/responses/Problem
+      x-changed-by:
+        Events:
+        - Types:
+          - supplycount.*
+          - supplycountline.*
+          - userod.*
+          By: All
+        - Types:
+          - supply.*
+          - supplysetting.*
+          - supplylot.*
+          - supplyledger.*
+          By: All
+          When:
+          - Parts
+        Also:
+        - Clock
   /supplycounts/{SupplyCountNum}:
     get:
       operationId: getSupplyCount
@@ -107928,6 +108723,7 @@ paths:
           format: int64
           minimum: 1
       - $ref: common.yaml#/components/parameters/IdempotencyKey
+      - $ref: common.yaml#/components/parameters/Screen
       requestBody:
         required: true
         content:
@@ -107961,6 +108757,8 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+      x-screens:
+      - getSupplyCountOpen
   /supplycounts/{SupplyCountNum}/Post:
     post:
       operationId: postSupplyCount
@@ -108006,6 +108804,7 @@ paths:
           format: int64
           minimum: 1
       - $ref: common.yaml#/components/parameters/IdempotencyKey
+      - $ref: common.yaml#/components/parameters/Screen
       requestBody:
         required: true
         content:
@@ -108038,6 +108837,8 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+      x-screens:
+      - getSupplyCountOpen
   /supplycounts/{SupplyCountNum}/Resume:
     post:
       operationId: resumeSupplyCount
@@ -108059,6 +108860,7 @@ paths:
           format: int64
           minimum: 1
       - $ref: common.yaml#/components/parameters/IdempotencyKey
+      - $ref: common.yaml#/components/parameters/Screen
       x-no-body: true
       responses:
         '200':
@@ -108081,6 +108883,8 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+      x-screens:
+      - getSupplyCountOpen
   /supplyledgers:
     get:
       operationId: listSupplyLedgers
@@ -108088,7 +108892,7 @@ paths:
       tags:
       - Inventory
       x-since: '1.0'
-      x-permission: &id381 []
+      x-permission: *id381
       parameters:
       - $ref: common.yaml#/components/parameters/Offset
       - $ref: common.yaml#/components/parameters/Limit
@@ -108229,6 +109033,74 @@ paths:
           $ref: common.yaml#/components/responses/Forbidden
         '400':
           $ref: common.yaml#/components/responses/BadRequest
+        default:
+          $ref: common.yaml#/components/responses/Problem
+  /supplyledgers/UsageReport:
+    get:
+      operationId: getSupplyUsageReport
+      summary: Get what was used of each supply, and what it cost.
+      tags:
+      - Inventory
+      x-since: '1.0'
+      x-permission: []
+      description: 'The program''s Supply Usage report over the movements from `DateFrom` to `DateTo`: what was used of a
+        supply less what was put back, at the cost of each movement. By supply, what was dispensed counts too, in the order
+        of the description; by procedure code, only the materials of procedures, in the order of the code, then of the supply''s
+        description. A supply whose use comes to nothing is left out, and so is one that was deleted.'
+      parameters:
+      - name: DateFrom
+        in: query
+        description: The first day.
+        schema:
+          type: string
+          format: date
+        required: true
+      - name: DateTo
+        in: query
+        description: The last day, not before `DateFrom`.
+        schema:
+          type: string
+          format: date
+        required: true
+      - name: GroupBy
+        in: query
+        description: One row for each supply, or for each procedure code and supply.
+        schema:
+          type: string
+          enum:
+          - Supply
+          - ProcCode
+          default: Supply
+      - name: Offset
+        in: query
+        description: Number of rows to skip.
+        schema:
+          type: integer
+          minimum: 0
+          default: 0
+      - name: Limit
+        in: query
+        description: Maximum number of rows to return; 0 for the count alone.
+        schema:
+          type: integer
+          minimum: 0
+          maximum: 1000
+          default: 1000
+      responses:
+        '200':
+          description: The report.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SupplyUsageReport'
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
         default:
           $ref: common.yaml#/components/responses/Problem
   /supplyledgers/{SupplyLedgerNum}:
@@ -108394,6 +109266,7 @@ paths:
       - InventoryAdjust
       parameters:
       - $ref: common.yaml#/components/parameters/IfMatch
+      - $ref: common.yaml#/components/parameters/Screen
       requestBody:
         required: true
         content:
@@ -108428,6 +109301,8 @@ paths:
         is required (422), and one that another lot of the supply has is 409 `lot_exists` ("This supply already has a lot
         with this number."), capitals and blanks around it aside. Entered in the security log (`InventoryAdjust`) with the
         old and the new values.
+      x-screens:
+      - getSupplyStock
     parameters:
     - name: SupplyLotNum
       in: path
@@ -108471,6 +109346,7 @@ paths:
       x-permission: []
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
+      - $ref: common.yaml#/components/parameters/Screen
       requestBody:
         required: true
         content:
@@ -108502,6 +109378,56 @@ paths:
         default:
           $ref: common.yaml#/components/responses/Problem
       description: '`DateAdded` left out is today; `null` is no date.'
+      x-screens:
+      - listSupplyNeededsShown
+  /supplyneededs/Shown:
+    get:
+      operationId: listSupplyNeededsShown
+      summary: List the needed supplies as Supply Inventory shows them.
+      tags:
+      - Inventory
+      x-since: '1.0'
+      x-permission: []
+      description: By the date they were added, those without one first, then by number. Each has the `ETag` that `updateSupplyNeeded`
+        and `deleteSupplyNeeded` take.
+      parameters:
+      - name: Offset
+        in: query
+        description: Number of rows to skip.
+        schema:
+          type: integer
+          minimum: 0
+          default: 0
+      - name: Limit
+        in: query
+        description: Maximum number of rows to return; 0 for the count alone.
+        schema:
+          type: integer
+          minimum: 0
+          maximum: 1000
+          default: 1000
+      responses:
+        '200':
+          description: The needed supplies.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SupplyNeededsShown'
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        default:
+          $ref: common.yaml#/components/responses/Problem
+      x-changed-by:
+        Events:
+        - Types:
+          - supplyneeded.*
+          By: All
   /supplyneededs/{SupplyNeededNum}:
     get:
       operationId: getSupplyNeeded
@@ -108537,6 +109463,7 @@ paths:
       x-permission: []
       parameters:
       - $ref: common.yaml#/components/parameters/IfMatch
+      - $ref: common.yaml#/components/parameters/Screen
       requestBody:
         required: true
         content:
@@ -108567,6 +109494,8 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+      x-screens:
+      - listSupplyNeededsShown
     delete:
       operationId: deleteSupplyNeeded
       summary: Delete a needed supply.
@@ -108576,7 +109505,10 @@ paths:
       x-permission: []
       parameters:
       - $ref: common.yaml#/components/parameters/IfMatch
+      - $ref: common.yaml#/components/parameters/Screen
       responses:
+        '200':
+          $ref: common.yaml#/components/responses/ScreenAlone
         '204':
           description: Deleted.
         '401':
@@ -108589,8 +109521,12 @@ paths:
           $ref: common.yaml#/components/responses/Conflict
         '412':
           $ref: common.yaml#/components/responses/PreconditionFailed
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+      x-screens:
+      - listSupplyNeededsShown
     parameters:
     - name: SupplyNeededNum
       in: path
@@ -109690,6 +110626,72 @@ paths:
           $ref: common.yaml#/components/responses/Problem
       x-screens:
       - listSupplyProcPendingsShown
+  /supplyprocpendings/Materials:
+    get:
+      operationId: getSupplyMaterials
+      summary: Get what procedures used of the supplies, and what their codes expect.
+      tags:
+      - Inventory
+      x-since: '1.0'
+      x-permission: []
+      description: 'What the program''s Materials Used window opens with: the procedures, what each holds of the supplies
+        (`Held`), what the code of one that awaits its materials expects (`Defaults`), and the supplies of both with all their
+        lots, also those with nothing left. A supply that somebody adds comes from `listSuppliesShown`, its lots from `listSupplyLots`.
+
+
+        `Defaults` are lines as `confirmSupplyMaterials` takes them. An implant is given the lots that expire first and have
+        stock, each quantity to one procedure only, and the rest without a lot (`Lot` `None`); anything else is one line for
+        each material of the code, whose lots the server chooses (`Auto`). They do not look at `Held`: of a supply that a
+        procedure holds already, the program takes the larger of the two.
+
+        '
+      parameters:
+      - name: ProcNums
+        in: query
+        description: The procedures, which are answered in this order. One that is gone is not there.
+        schema:
+          type: array
+          minItems: 1
+          maxItems: 1000
+          items:
+            type: integer
+            format: int64
+            minimum: 1
+        required: true
+        style: form
+        explode: false
+      responses:
+        '200':
+          description: The materials.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SupplyMaterials'
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        default:
+          $ref: common.yaml#/components/responses/Problem
+      x-changed-by:
+        Events:
+        - Types:
+          - supply.*
+          - supplysetting.*
+          - supplylot.*
+          - supplyledger.*
+          - supplyproccode.*
+          - supplyprocpending.*
+          - procedurecode.*
+          By: All
+        - Types:
+          - procedure.*
+          - system.screens_changed
+          By: PatNum
   /supplyprocpendings/Shown:
     get:
       operationId: listSupplyProcPendingsShown
@@ -111563,7 +112565,14 @@ paths:
         and is not in the answer is done, deleted, or none the caller follows at this clinic. After `task.popup` a client
         pops up each task of the answer, unless it is open there already, `IsListBlocked`, a reminder due later, or, for a
         task that is no reminder, the caller wrote the last note (without notes: is its author). What a task is about (`About`)
-        and the names in `References` are as old as the answer.'
+        and the names in `References` are as old as the answer.
+
+
+        **When it is out of date.** Only the events of tasks in the caller''s lists matter, and `TaskListNums` says which
+        lists these are: an event names a task''s list with every list above it, and of a task that was moved the old one
+        and the new one. A new task in such a list is told in the same way. Whoever begins or ceases to follow a list asks
+        for everything again (`tasksubscription.*`), and has the new `TaskListNums` then. A reminder that is due later is
+        in the answer already and comes due by the clock, without an event.'
       parameters:
       - name: TaskNums
         in: query
@@ -111609,7 +112618,7 @@ paths:
           - task.deleted
           - task.unread.updated
           - task.popup
-          By: All
+          By: TaskListNum
           With: TaskNums
         - Types:
           - tasksubscription.*
@@ -114466,6 +115475,66 @@ paths:
         type: integer
         format: int64
         minimum: 1
+  /transactions/{TransactionNum}/Edit:
+    get:
+      operationId: getTransactionEdit
+      summary: Get an accounting transaction with all its edit window shows.
+      tags:
+      - Accounting
+      x-since: '1.0'
+      x-permission:
+      - Accounting
+      description: 'What the program''s Edit Transaction window shows of one transaction, in one answer: the transaction,
+        its entries with their accounts, who entered and last changed it, when its entries were reconciled, and the deposit,
+        the payment or the document it belongs to. `WholeETag` is what `saveTransaction` and `deleteTransaction` take, so
+        a client sends it as `If-Match` without reading again; the answer''s own `ETag` is the whole window''s. The document
+        itself is `getTransactionInvoice`''s.'
+      parameters:
+      - name: TransactionNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      responses:
+        '200':
+          description: The transaction's window.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TransactionEditWindow'
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        default:
+          $ref: common.yaml#/components/responses/Problem
+      x-changed-by:
+        Events:
+        - Types:
+          - transaction.*
+          By: Key
+        - Types:
+          - journalentry.*
+          - account.*
+          - reconcile.*
+          - transactioninvoice.*
+          - deposit.*
+          - userod.*
+          By: All
+        - Types:
+          - payment.*
+          - patient.updated
+          - patient.deleted
+          - system.screens_changed
+          By: PatNum
+        Also:
+        - Rights
   /transactions/{TransactionNum}/Entries:
     post:
       operationId: replaceTransactionEntries
@@ -138314,6 +139383,7 @@ components:
               required:
               - ClinicNums
               - TransactionNum
+              - IsDraft
               properties:
                 ClinicNums:
                   type: array
@@ -138329,6 +139399,9 @@ components:
                   - 'null'
                   format: int64
                   description: Its accounting transaction.
+                IsDraft:
+                  type: boolean
+                  description: A slip that was printed or sent by e-mail and is not saved yet; see `saveDeposit`.
         ItemsNext:
           type:
           - string
@@ -146261,14 +147334,14 @@ components:
           $ref: common.yaml#/components/schemas/ServerDateTime
     EmailMessageSearch:
       type: object
-      required:
-      - EmailAddressNum
       properties:
         EmailAddressNum:
-          type: integer
+          type:
+          - integer
+          - 'null'
           format: int64
           minimum: 1
-          description: The address whose mailbox is searched.
+          description: The address whose mailbox is searched. Left out or null, the first of the caller's mailboxes.
         Box:
           type:
           - string
@@ -146284,12 +147357,14 @@ components:
           - string
           - 'null'
           maxLength: 1000
+          x-personal: true
           description: In the subject or in the body as it is stored.
         Address:
           type:
           - string
           - 'null'
           maxLength: 255
+          x-personal: true
           description: In `FromAddress`, `ToAddress`, `RecipientAddress`, `CcAddress` or `BccAddress`.
         PatNum:
           type:
@@ -146315,6 +147390,26 @@ components:
           - boolean
           - 'null'
           description: 'True: only messages with an attachment.'
+        WithoutHidden:
+          type:
+          - boolean
+          - 'null'
+          description: 'True: without the messages hidden from the inbox (`HideIn` has `EmailInbox`), received or sent.'
+        WithoutFailed:
+          type:
+          - boolean
+          - 'null'
+          description: 'True: without those that could not be sent (`SentOrReceived` `SendFailed`).'
+        MsgTypes:
+          type:
+          - array
+          - 'null'
+          minItems: 1
+          maxItems: 100
+          items:
+            $ref: '#/components/schemas/EmailMessageSource'
+          description: Of what was sent only messages of these types. What was received is not compared, as in the window.
+            Left out or null, every type.
         Offset:
           type:
           - integer
@@ -146333,11 +147428,26 @@ components:
       type: object
       x-table: emailmessage
       required:
+      - EmailAddressNum
+      - EmailAddressNums
       - Items
       - HasMore
       - Covers
       - ServerDateTime
       properties:
+        EmailAddressNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: The address whose mailbox this is; null when the caller has none.
+        EmailAddressNums:
+          type: array
+          items:
+            type: integer
+            format: int64
+          description: The addresses whose mailboxes the inbox shows the caller, in the order in which the window offers them.
+            Their names are in the list `EmailAddresses` of `getReferenceData`.
         Items:
           type: array
           items:
@@ -148921,7 +150031,8 @@ components:
                         - integer
                         - 'null'
                         minimum: 0
-                        description: The procedure of the ERA that is this one; null for none.
+                        description: The procedure of the ERA that is this one, found as `previewEraClaim` does; null for
+                          none.
       x-core: true
     EraClaimPreview:
       type: object
@@ -148967,6 +150078,19 @@ components:
           type: boolean
           description: How that box begins (`EraIncludeWOPercCoPay`); true for any other plan. `IncludeWriteOffPercCoPay`
             of `receiveEraClaim` says what it was.
+        WithoutRow:
+          type: array
+          items:
+            $ref: '#/components/schemas/EraLineWithoutRow'
+          description: The procedures of the ERA that stand on none of the rows, for the window to show; empty when each has
+            its row, and for a preauthorization. There from the version that serves `getEraEdit`.
+        WithoutRowPaid:
+          type: number
+          x-money: true
+          description: 'What those with the reasons `Received`, `OnSplitOffClaim` and `Unclear` pay. It is not in the total
+            row, nor is their deductible, write-off or allowed amount: a person says where it belongs. 0 without one. There
+            from the version that serves `getEraEdit`; it is 0, and all their money in the total row, until the release of
+            the program that shows it.'
         Rows:
           type: array
           items:
@@ -149115,9 +150239,40 @@ components:
                 - number
                 - 'null'
                 x-money: true
-                description: The procedure's fee less what is credited to it beside this claim's rows (adjustments, patient
-                  payments, payments and write-offs of other insurance), for the question whether the credits are larger than
-                  the fee; null for the total row.
+                description: '`ProcFeeTotal` with the adjustments, less the patient''s payments and less what every other
+                  stored row of the procedure pays and writes off, those of this claim too. With this row''s `InsPayAmt` and
+                  `WriteOff` taken off as they are typed, it says whether the credits are larger than the fee. null for the
+                  total row.'
+              ProcFee:
+                type:
+                - number
+                - 'null'
+                x-money: true
+                description: The procedure's own fee, also where `FeeBilled` is 0 because the row is supplemental; the Write-Off
+                  button starts from it. null for the total row.
+              ProcFeeTotal:
+                type:
+                - number
+                - 'null'
+                x-money: true
+                description: The same times its units, which the questions about fees count with. null for the total row.
+              Adjustments:
+                type:
+                - number
+                - 'null'
+                x-money: true
+                description: The sum of the procedure's adjustments, with their sign. null for the total row.
+              OtherWriteOffs:
+                type:
+                - number
+                - 'null'
+                x-money: true
+                description: What every other stored row of the procedure writes off, as `FeeLessCredits` counts it. null
+                  for the total row.
+              MayEditWriteOff:
+                type: boolean
+                description: Whether the caller may edit this row's write-off now. The window opens the column when it is
+                  true for every row; `receiveEraClaim` checks it again.
       x-core: true
     EraCode:
       type: object
@@ -149238,6 +150393,46 @@ components:
           description: The patients of the matched claims, each once, by number.
         Covers:
           $ref: '#/components/schemas/Covers'
+      x-core: true
+    EraLineWithoutRow:
+      type: object
+      description: A procedure of the ERA whose payment stands on no procedure's row. `Reason` says whether the total row
+        has it.
+      required:
+      - ClpSegmentIndex
+      - SegmentIndex
+      - CodeBilled
+      - Fee
+      - Paid
+      - Reason
+      properties:
+        ClpSegmentIndex:
+          type: integer
+          minimum: 0
+          description: 'The claim of the ERA: this one, or another of the same split.'
+        SegmentIndex:
+          type: integer
+          minimum: 0
+          description: Its procedure, `SegmentIndex` in `getEraEdit`.
+        CodeBilled:
+          type: string
+        Fee:
+          type: number
+          x-money: true
+        Paid:
+          type: number
+          x-money: true
+        Reason:
+          type: string
+          enum:
+          - Received
+          - OnSplitOffClaim
+          - Unclear
+          - NoProcedure
+          description: '`Received`: it names a procedure of the claim that has its payment already. `OnSplitOffClaim`: it
+            is for one on a claim that was split off from this one, by its number, or by its code and fee, which no other
+            here has. `Unclear`: it names none, and may be for one here or for one on such a claim. `NoProcedure`: none that
+            waits for payment fits it; only what this one pays is in the total row (see `WithoutRowPaid`).'
       x-core: true
     EraListData:
       type: object
@@ -149524,6 +150719,7 @@ components:
       - SegmentIndex
       - Text
       - ClpSegmentIndex
+      - HoldsBack
       properties:
         Place:
           type: string
@@ -149543,6 +150739,11 @@ components:
           - 'null'
           minimum: 0
           description: The claim of the ERA in whose part it stands; null ahead of the first claim and behind the last.
+        HoldsBack:
+          type: boolean
+          description: 'true: it has no place in a message, or an amount was not understood, so what it belongs to is not
+            posted automatically. false: a segment or element that is known and says nothing about the payment that the window
+            shows.'
       x-core: true
     EraProcedure:
       type: object
@@ -149550,6 +150751,7 @@ components:
       required:
       - SegmentIndex
       - ProcNum
+      - Procedure
       - CodeAdjudicated
       - CodeBilled
       - Fee
@@ -149577,7 +150779,32 @@ components:
           - integer
           - 'null'
           format: int64
-          description: Our procedure, where the payer sent back our number and it fits.
+          description: The number of our procedure, where the payer sent it back in a form that is ours. It stays when the
+            procedure is gone.
+        Procedure:
+          type:
+          - object
+          - 'null'
+          description: 'Our procedure of that number, for its words. `null` with a `ProcNum`: it is gone. `null` without one:
+            the payer named none.'
+          required:
+          - CodeNum
+          - ToothNum
+          - Surf
+          - ProcDate
+          properties:
+            CodeNum:
+              type: integer
+              format: int64
+            ToothNum:
+              type: string
+            Surf:
+              type: string
+            ProcDate:
+              type:
+              - string
+              - 'null'
+              format: date
         CodeAdjudicated:
           type: string
           description: The code that the payer paid.
@@ -151412,6 +152639,55 @@ components:
       - SuperFamily
       - Clones
       - PopUps
+      x-core: true
+    FamilyRecallAppointments:
+      type: object
+      required:
+      - Items
+      - Skipped
+      properties:
+        Items:
+          type: array
+          description: By member, in the family's order.
+          items:
+            type: object
+            required:
+            - Appointment
+            - RecallNum
+            - DateDue
+            properties:
+              Appointment:
+                $ref: '#/components/schemas/Appointment'
+              RecallNum:
+                type: integer
+                format: int64
+                description: The recall it was made for.
+              DateDue:
+                type:
+                - string
+                - 'null'
+                format: date
+                description: 'When that recall is due: the day to which the schedule goes to place it.'
+        Skipped:
+          type: array
+          items:
+            type: object
+            required:
+            - PatNum
+            - Reason
+            properties:
+              PatNum:
+                type: integer
+                format: int64
+              Reason:
+                type: string
+                enum:
+                - no_recall_due
+                - recall_scheduled
+                - patient_restricted
+                - patient_status
+                description: As `createRecallAppointment` refuses it. `recall_scheduled` when either recall, prophy or perio,
+                  has its day already.
       x-core: true
     FamilyRelationship:
       type: string
@@ -163337,8 +164613,16 @@ components:
       required:
       - Items
       - BlockedMakesSound
+      - TaskListNums
       - ServerDateTime
       properties:
+        TaskListNums:
+          type: array
+          items:
+            type: integer
+            format: int64
+          description: 'What the `TaskListNums` of an event are compared with, in order: the lists the caller subscribes to,
+            and those that the tasks of this answer are in. With `TaskNums` too, so a client adds the latter to those it has.'
         Items:
           type: array
           items:
@@ -163350,6 +164634,159 @@ components:
           $ref: '#/components/schemas/TaskReferences'
         ServerDateTime:
           $ref: common.yaml#/components/schemas/ServerDateTime
+      x-core: true
+    NewClaimProcEditData:
+      type: object
+      description: What the window for a claim procedure shows beside the row, which the client has.
+      required:
+      - PatNum
+      - Claim
+      - Procedure
+      - OtherClaimProcsOfClaim
+      - People
+      - PatPlans
+      - InsSubs
+      - InsPlans
+      - Benefits
+      - SubstitutionLinks
+      - Fees
+      - OtherInsurance
+      - PayPlans
+      - BlueBookText
+      - IsOrthoLinked
+      - Covers
+      properties:
+        PatNum:
+          type: integer
+          format: int64
+        Claim:
+          description: The claim it is on; null for an estimate.
+          oneOf:
+          - $ref: '#/components/schemas/Claim'
+          - type: 'null'
+        Procedure:
+          description: Its procedure; null for a row by total.
+          oneOf:
+          - $ref: '#/components/schemas/Procedure'
+          - type: 'null'
+        OtherClaimProcsOfClaim:
+          type: array
+          items:
+            $ref: '#/components/schemas/ClaimProc'
+          description: The stored rows of the same claim, whatever their procedure, by number; empty for an estimate that
+            is on no claim. Those of lab procedures (Canada) are among them.
+        People:
+          type: array
+          items:
+            $ref: '#/components/schemas/ClaimWindowPerson'
+          description: The patient first, then the subscribers of the coverages in the answer, for the words that name a plan.
+        PatPlans:
+          type: array
+          items:
+            $ref: '#/components/schemas/PatPlan'
+          description: The patient's coverages, by `Ordinal`.
+        InsSubs:
+          type: array
+          items:
+            $ref: '#/components/schemas/InsSub'
+          description: The subscriptions of the row and of `PatPlans`, by number.
+        InsPlans:
+          type: array
+          items:
+            $ref: '#/components/schemas/InsPlan'
+          description: The plans of those subscriptions and of the row, by number.
+        Benefits:
+          type: array
+          items:
+            $ref: '#/components/schemas/Benefit'
+          description: The benefits of the row's plan and of the patient's coverage by it.
+        SubstitutionLinks:
+          type: array
+          items:
+            $ref: '#/components/schemas/SubstitutionLink'
+          description: The codes that the plans of `InsPlans` pay as another code.
+        Fees:
+          description: The fees that apply to its procedure; null for a row by total.
+          oneOf:
+          - type: object
+            required:
+            - FeeSched
+            - PpoFeeSched
+            - AllowedFeeSched
+            - SubstCodeNum
+            - CarrierAllowed
+            properties:
+              FeeSched:
+                type:
+                - integer
+                - 'null'
+                format: int64
+                description: 'The schedule that the procedure''s fee is from: the insurance''s; for a PPO plan whose fee is
+                  another one than the procedure''s, the standard schedule of the patient''s provider.'
+              PpoFeeSched:
+                type:
+                - integer
+                - 'null'
+                format: int64
+                description: A PPO plan's schedule; null for any other plan.
+              AllowedFeeSched:
+                type:
+                - integer
+                - 'null'
+                format: int64
+                description: The schedule of what the carrier allows; null for a PPO plan, and when there is none or the blue
+                  book estimates in its place.
+              SubstCodeNum:
+                type:
+                - integer
+                - 'null'
+                format: int64
+                description: The code that the plan pays in place of the procedure's; null when it pays the procedure's own.
+              CarrierAllowed:
+                type:
+                - number
+                - 'null'
+                x-money: true
+                description: What the carrier allows for it (`InsPlans.GetAllowedForProc`), an override not counted; null
+                  when it is not known.
+          - type: 'null'
+        OtherInsurance:
+          type: object
+          description: What the insurances before this one pay for the procedure, by the coverages in `PatPlans`. All 0 for
+            the first insurance.
+          required:
+          - Paid
+          - BaseEst
+          - WriteOff
+          properties:
+            Paid:
+              type: number
+              x-money: true
+              description: Paid, or estimated where nothing was received (`ClaimProcs.GetPaidOtherInsTotal`).
+            BaseEst:
+              type: number
+              x-money: true
+              description: The same of the base estimates (`GetPaidOtherInsBaseEst`).
+            WriteOff:
+              type: number
+              x-money: true
+              description: Written off, or estimated to be (`GetWriteOffOtherIns`).
+        PayPlans:
+          type: array
+          items:
+            $ref: '#/components/schemas/PayPlan'
+          description: The insurance payment plans that it may be paid on (`PayPlans.GetValidInsPayPlans`).
+        BlueBookText:
+          type:
+          - string
+          - 'null'
+          description: The words of the entry that the blue book would write for the row when it is saved; null when it does
+            not estimate it. The amount of that entry is the row's `InsEstTotal`.
+        IsOrthoLinked:
+          type: boolean
+          description: Its procedure belongs to an ortho case.
+        Covers:
+          $ref: '#/components/schemas/Covers'
       x-core: true
     NewDepositEdit:
       type: object
@@ -167039,6 +168476,25 @@ components:
           format: int64
           description: The clinic specialty, a definition; with several, the first by name. Left out while the preference
             `TitleBarShowSpecialty` is off.
+      x-core: true
+    PatientMergedInto:
+      type: object
+      required:
+      - PatNum
+      - IsMerged
+      - Into
+      properties:
+        PatNum:
+          type: integer
+          format: int64
+        IsMerged:
+          type: boolean
+        Into:
+          type: array
+          description: 'The patients to offer, by `PatNum`: those the patient was merged into whose status is `Patient` or
+            `Inactive`. Nearly always one; empty while `IsMerged` is false, or when none of them has such a status.'
+          items:
+            $ref: '#/components/schemas/PatientNames'
       x-core: true
     PatientNames:
       type: object
@@ -179457,6 +180913,39 @@ components:
       required:
       - AccountNum
       - DateReconcile
+    ReconcileEditWindow:
+      type: object
+      required:
+      - Reconcile
+      - WholeETag
+      - Account
+      - Items
+      - Count
+      - Next
+      properties:
+        Reconcile:
+          anyOf:
+          - $ref: '#/components/schemas/Reconcile'
+          - type: 'null'
+          description: '`null` for a new one.'
+        WholeETag:
+          type:
+          - string
+          - 'null'
+          description: The `ETag` of `getReconcileWhole`; `null` for a new one.
+        Account:
+          $ref: '#/components/schemas/Account'
+        Items:
+          type: array
+          items:
+            $ref: '#/components/schemas/JournalEntry'
+        Count:
+          type: integer
+          minimum: 0
+          description: How many rows all pages have.
+        Next:
+          $ref: common.yaml#/components/schemas/NextLink
+      x-core: true
     ReconcileList:
       type: object
       required:
@@ -179606,6 +181095,29 @@ components:
             type: integer
             format: int64
           description: The keys of the rows stopped.
+      x-core: true
+    ReconcilesShown:
+      type: object
+      required:
+      - Items
+      - Count
+      - Offset
+      - Next
+      properties:
+        Items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Reconcile'
+        Count:
+          type: integer
+          minimum: 0
+          description: How many rows all pages have.
+        Offset:
+          type: integer
+          minimum: 0
+          description: How many rows come before the first of `Items`.
+        Next:
+          $ref: common.yaml#/components/schemas/NextLink
       x-core: true
     RecordUseKind:
       type: string
@@ -185876,6 +187388,96 @@ components:
         LimitedCustomFamily: *id3120
         ShowTransSinceBalZero: *id3121
         IsServiceDateView: *id3122
+    StatementsChange:
+      type: object
+      description: The fields to change, as in `updateStatement`; one left out keeps its value in each statement.
+      minProperties: 1
+      properties:
+        DateSent:
+          type: string
+          format: date
+        IsSent:
+          type: boolean
+        Mode_:
+          $ref: '#/components/schemas/StatementMode'
+        HidePayment:
+          type: boolean
+        SinglePatient:
+          type: boolean
+        Intermingled:
+          type: boolean
+        IsReceipt:
+          type: boolean
+        DateRangeFrom:
+          type:
+          - string
+          - 'null'
+          format: date
+        DateRangeTo:
+          type:
+          - string
+          - 'null'
+          format: date
+        Note:
+          type: string
+          x-max-bytes: 65535
+        NoteBold:
+          type: string
+          x-max-bytes: 65535
+        ShowTransSinceBalZero:
+          type: boolean
+          description: What the statement remembers of the choice. It moves no day; `IsSinceBalZero` does.
+        IsServiceDateView:
+          type: boolean
+        IsSinceBalZero:
+          type: boolean
+          default: false
+          description: '`DateRangeFrom` of each becomes the day since when its account owes something, as in `updateStatement`.
+            Not with `DateRangeFrom` (400).'
+      x-core: true
+    StatementsUpdated:
+      type: object
+      required:
+      - Updated
+      - NotUpdated
+      properties:
+        Updated:
+          type: array
+          description: The statements as they were asked for, those that were so already among them, in the order sent.
+          items:
+            type: object
+            required:
+            - StatementNum
+            - ETag
+            - DateRangeFrom
+            properties:
+              StatementNum:
+                type: integer
+                format: int64
+              ETag:
+                type: string
+                description: The `ETag` of `getStatement` now.
+              DateRangeFrom:
+                type:
+                - string
+                - 'null'
+                format: date
+        NotUpdated:
+          type: array
+          items:
+            type: object
+            required:
+            - StatementNum
+            - Reason
+            properties:
+              StatementNum:
+                type: integer
+                format: int64
+              Reason:
+                type: string
+                description: '`not_found`: the statement is gone. Else the `code` with which `updateStatement` would refuse
+                  it.'
+      x-core: true
     StmtLink:
       type: object
       description: One procedure, adjustment, payment or other item a statement was made from, so the statement can be shown
@@ -186530,6 +188132,49 @@ components:
           $ref: common.yaml#/components/schemas/NextLink
         ServerDateTime:
           $ref: common.yaml#/components/schemas/ServerDateTime
+    SupplyCountOpen:
+      type: object
+      required:
+      - Count
+      - UserName
+      - CountLines
+      - IsPostStopped
+      - Lines
+      - Supplies
+      properties:
+        Count:
+          anyOf:
+          - $ref: '#/components/schemas/SupplyCount'
+          - type: 'null'
+          description: '`null` while no count is open.'
+        UserName:
+          type:
+          - string
+          - 'null'
+          description: Who started it; `null` without a count, and when the user is gone.
+        CountLines:
+          type: integer
+          minimum: 0
+        IsPostStopped:
+          type: boolean
+          description: 'It has been `Posting` for more than 5 minutes: its post did not finish, and `resumeSupplyCount` opens
+            it again. While it is `Posting` and this is false, it is being posted now.'
+        Lines:
+          type:
+          - array
+          - 'null'
+          items:
+            $ref: '#/components/schemas/SupplyCountLine'
+          description: All of them, by number. `null` when not asked for.
+        Supplies:
+          type:
+          - array
+          - 'null'
+          items:
+            $ref: '#/components/schemas/SupplyCountSupply'
+          description: The supplies of the lines and of `SupplyNums`, by number; one that was deleted is not there. `null`
+            when not asked for.
+      x-core: true
     SupplyCountPosted:
       allOf:
       - $ref: '#/components/schemas/SupplyCount'
@@ -186542,6 +188187,31 @@ components:
             minimum: 0
             description: 'The lines whose difference went into stock: all of the count, also those written before a stop that
               was gone on with, or before a post that failed and was sent again.'
+      x-core: true
+    SupplyCountRow:
+      type: object
+      required:
+      - SupplyLotNum
+      - LotNumber
+      - DateExpiry
+      - QtyProgram
+      properties:
+        SupplyLotNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: '`null` for the stock without a lot.'
+        LotNumber:
+          type: string
+        DateExpiry:
+          type:
+          - string
+          - 'null'
+          format: date
+        QtyProgram:
+          type: number
+          description: What its movements come to now. A line that is counted keeps the quantity of when it was counted.
       x-core: true
     SupplyCountStatus:
       type: string
@@ -186557,6 +188227,21 @@ components:
         Discarded: 3
       description: 'The state of a stock count (supplycount.CountStatus). A fork-only enum: Open Dental has no such column,
         so the values start at 0. Stored in the database; never renumber.'
+    SupplyCountSupply:
+      type: object
+      required:
+      - Supply
+      - Rows
+      properties:
+        Supply:
+          $ref: '#/components/schemas/Supply'
+        Rows:
+          type: array
+          items:
+            $ref: '#/components/schemas/SupplyCountRow'
+          description: 'What it is counted in: each lot whose movements do not come to nothing, in the order lots are used,
+            then the stock without a lot, if there is some, if the supply is not tracked by lot, or if there is no other row.'
+      x-core: true
     SupplyCountUpdate:
       type: object
       description: The SupplyCount fields to change; fields left out keep their value.
@@ -186712,6 +188397,58 @@ components:
           $ref: common.yaml#/components/schemas/NextLink
         ServerDateTime:
           $ref: common.yaml#/components/schemas/ServerDateTime
+    SupplyLedgerShown:
+      allOf:
+      - $ref: '#/components/schemas/SupplyLedger'
+      - type: object
+        required:
+        - UserName
+        - Patient
+        - Order
+        properties:
+          UserName:
+            type:
+            - string
+            - 'null'
+            description: '`null` without a user, and when the user is gone.'
+          Patient:
+            type:
+            - object
+            - 'null'
+            description: The patient of `PatNum`; `null` without one, and when the patient is gone.
+            required:
+            - LName
+            - FName
+            - Preferred
+            - MiddleI
+            properties:
+              LName:
+                type: string
+              FName:
+                type: string
+              Preferred:
+                type: string
+              MiddleI:
+                type: string
+          Order:
+            type:
+            - object
+            - 'null'
+            description: The order of `SupplyOrderItemNum`; `null` without one, and when the order or its item is gone.
+            required:
+            - SupplyOrderNum
+            - DatePlaced
+            properties:
+              SupplyOrderNum:
+                type: integer
+                format: int64
+              DatePlaced:
+                type:
+                - string
+                - 'null'
+                format: date
+                description: '`null` for an order that is not placed yet.'
+      x-core: true
     SupplyLedgerType:
       type: string
       enum:
@@ -186835,6 +188572,17 @@ components:
           $ref: common.yaml#/components/schemas/NextLink
         ServerDateTime:
           $ref: common.yaml#/components/schemas/ServerDateTime
+    SupplyLotShown:
+      allOf:
+      - $ref: '#/components/schemas/SupplyLot'
+      - type: object
+        required:
+        - ETag
+        properties:
+          ETag:
+            type: string
+            description: The `ETag` that `getSupplyLot` answers with, so a client can send `If-Match` without reading it again.
+      x-core: true
     SupplyLotUpdate:
       type: object
       description: The SupplyLot fields to change; fields left out keep their value.
@@ -186842,6 +188590,31 @@ components:
       properties:
         LotNumber: *id3175
         DateExpiry: *id3176
+    SupplyMaterials:
+      type: object
+      required:
+      - Procs
+      - Supplies
+      - Lots
+      - Covers
+      properties:
+        Procs:
+          type: array
+          items:
+            $ref: '#/components/schemas/SupplyMaterialsProc'
+        Supplies:
+          type: array
+          items:
+            $ref: '#/components/schemas/SupplyShown'
+          description: The supplies of `Held` and `Defaults`, by number. One that was deleted is not there.
+        Lots:
+          type: array
+          items:
+            $ref: '#/components/schemas/SupplyLot'
+          description: All their lots, by supply, then in the order they are used.
+        Covers:
+          $ref: common.yaml#/components/schemas/Covers
+      x-core: true
     SupplyMaterialsConfirmed:
       allOf:
       - $ref: '#/components/schemas/SupplyLedgerList'
@@ -186855,6 +188628,100 @@ components:
               type: integer
               format: int64
             description: 'Procedures that were not complete: nothing was taken for them.'
+      x-core: true
+    SupplyMaterialsProc:
+      type: object
+      required:
+      - ProcNum
+      - PatNum
+      - ProcDate
+      - ProcStatus
+      - ToothNum
+      - CodeNum
+      - ProcCode
+      - AbbrDesc
+      - IsAwaiting
+      - Held
+      - Defaults
+      properties:
+        ProcNum:
+          type: integer
+          format: int64
+        PatNum:
+          type: integer
+          format: int64
+        ProcDate:
+          type:
+          - string
+          - 'null'
+          format: date
+        ProcStatus:
+          $ref: '#/components/schemas/ProcStat'
+        ToothNum:
+          type: string
+          description: As stored, in the universal numbers.
+        CodeNum:
+          type: integer
+          format: int64
+        ProcCode:
+          type: string
+          description: Empty when the code is gone.
+        AbbrDesc:
+          type: string
+        IsAwaiting:
+          type: boolean
+          description: It is on the list of those awaiting materials.
+        Held:
+          type: array
+          description: What it was given and did not give back, for each supply and lot, without what comes to nothing.
+          items:
+            type: object
+            required:
+            - SupplyNum
+            - SupplyLotNum
+            - Quantity
+            properties:
+              SupplyNum:
+                type: integer
+                format: int64
+              SupplyLotNum:
+                type:
+                - integer
+                - 'null'
+                format: int64
+                description: '`null` for stock without a lot.'
+              Quantity:
+                type: number
+        Defaults:
+          type: array
+          description: Empty for one that is not awaiting materials.
+          items:
+            type: object
+            required:
+            - SupplyNum
+            - SupplyLotNum
+            - Lot
+            - Quantity
+            properties:
+              SupplyNum:
+                type: integer
+                format: int64
+              SupplyLotNum:
+                type:
+                - integer
+                - 'null'
+                format: int64
+              Lot:
+                type:
+                - string
+                - 'null'
+                enum:
+                - Auto
+                - None
+                - null
+                description: '`null` with a `SupplyLotNum`.'
+              Quantity:
+                type: number
       x-core: true
     SupplyNeeded:
       type: object
@@ -186898,6 +188765,18 @@ components:
           $ref: common.yaml#/components/schemas/NextLink
         ServerDateTime:
           $ref: common.yaml#/components/schemas/ServerDateTime
+    SupplyNeededShown:
+      allOf:
+      - $ref: '#/components/schemas/SupplyNeeded'
+      - type: object
+        required:
+        - ETag
+        properties:
+          ETag:
+            type: string
+            description: The `ETag` that `getSupplyNeeded` answers with, so a client can send `If-Match` without reading it
+              again.
+      x-core: true
     SupplyNeededUpdate:
       type: object
       description: The SupplyNeeded fields to change; fields left out keep their value.
@@ -186905,6 +188784,24 @@ components:
       properties:
         Description: *id3177
         DateAdded: *id3178
+    SupplyNeededsShown:
+      type: object
+      required:
+      - Items
+      - Count
+      - Next
+      properties:
+        Items:
+          type: array
+          items:
+            $ref: '#/components/schemas/SupplyNeededShown'
+        Count:
+          type: integer
+          minimum: 0
+          description: How many rows all pages have.
+        Next:
+          $ref: common.yaml#/components/schemas/NextLink
+      x-core: true
     SupplyOrder:
       type: object
       description: One order to one supplier, with its items in `supplyorderitems`. `AmountTotal` is set to the sum of the
@@ -187513,6 +189410,45 @@ components:
             - type: 'null'
             description: Its reorder level, and whether it is tracked by lot and an implant; `null` while all have their defaults.
       x-core: true
+    SupplyStock:
+      type: object
+      required:
+      - Supply
+      - QtyWithoutLot
+      - Lots
+      - Items
+      - Count
+      - Offset
+      - Next
+      - Covers
+      properties:
+        Supply:
+          $ref: '#/components/schemas/SupplyShown'
+        QtyWithoutLot:
+          type: number
+          description: What the movements without a lot come to.
+        Lots:
+          type: array
+          items:
+            $ref: '#/components/schemas/SupplyLotShown'
+          description: 'In the order they are used: by their expiry date, then those without one, each by number.'
+        Items:
+          type: array
+          items:
+            $ref: '#/components/schemas/SupplyLedgerShown'
+        Count:
+          type: integer
+          minimum: 0
+          description: How many movements all pages have.
+        Offset:
+          type: integer
+          minimum: 0
+          description: How many movements come before the first of `Items`.
+        Next:
+          $ref: common.yaml#/components/schemas/NextLink
+        Covers:
+          $ref: common.yaml#/components/schemas/Covers
+      x-core: true
     SupplyStockRepaired:
       type: object
       required:
@@ -187555,6 +189491,76 @@ components:
         DispUnitsCount: *id3159
         DispUnitDesc: *id3160
         OrderQty: *id3161
+    SupplyUsageReport:
+      type: object
+      required:
+      - Items
+      - Count
+      - Next
+      - CostTotal
+      properties:
+        Items:
+          type: array
+          items:
+            $ref: '#/components/schemas/SupplyUsageReportRow'
+        Count:
+          type: integer
+          minimum: 0
+          description: How many rows all pages have.
+        Next:
+          $ref: common.yaml#/components/schemas/NextLink
+        CostTotal:
+          type: number
+          x-money: true
+          description: Of all pages. The costs are added up before they are rounded.
+      x-core: true
+    SupplyUsageReportRow:
+      type: object
+      required:
+      - SupplyNum
+      - Descript
+      - CatalogNumber
+      - QtyUsed
+      - Cost
+      - CodeNum
+      - ProcCode
+      - CodeDescript
+      - CountProcs
+      properties:
+        SupplyNum:
+          type: integer
+          format: int64
+        Descript:
+          type: string
+        CatalogNumber:
+          type: string
+        QtyUsed:
+          type: number
+          description: Below 0 when more was put back in this time than used.
+        Cost:
+          type: number
+          x-money: true
+        CodeNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: This and the next three only by procedure code, else `null`.
+        ProcCode:
+          type:
+          - string
+          - 'null'
+        CodeDescript:
+          type:
+          - string
+          - 'null'
+          description: The code's description.
+        CountProcs:
+          type:
+          - integer
+          - 'null'
+          description: How many procedures of the code it was used for.
+      x-core: true
     Task:
       type: object
       description: A to-do item in a task list (`TaskListNum`), optionally about a patient or an appointment (`ObjectType`,
@@ -190275,6 +192281,131 @@ components:
         PayNum: *id3299
         TransactionInvoiceNum: *id3300
         NeedsReview: *id3301
+    TransactionEditWindow:
+      type: object
+      required:
+      - Transaction
+      - WholeETag
+      - Entries
+      - UserName
+      - UserNameEdit
+      - IsReconciled
+      - DateReconcile
+      - Deposit
+      - Payment
+      - InvoiceFileName
+      - Covers
+      properties:
+        Transaction:
+          $ref: '#/components/schemas/Transaction'
+        WholeETag:
+          type: string
+          description: The `ETag` of `getTransactionWhole`.
+        Entries:
+          type: array
+          description: In the order they were made.
+          items:
+            allOf:
+            - $ref: '#/components/schemas/JournalEntry'
+            - type: object
+              required:
+              - AccountDescription
+              - AcctType
+              properties:
+                AccountDescription:
+                  type: string
+                  description: Empty when the account is gone.
+                AcctType:
+                  anyOf:
+                  - $ref: '#/components/schemas/AccountType'
+                  - type: 'null'
+                  description: Of the account; `null` when it is gone.
+        UserName:
+          type:
+          - string
+          - 'null'
+          description: Who entered it; `null` when nobody is stored, and when the user is gone.
+        UserNameEdit:
+          type:
+          - string
+          - 'null'
+          description: Who last changed it.
+        IsReconciled:
+          type: boolean
+          description: One of its entries is on a reconciliation.
+        DateReconcile:
+          type:
+          - string
+          - 'null'
+          format: date
+          description: The date of the first of these reconciliations, in the order of the entries, that is still there.
+        Deposit:
+          type:
+          - object
+          - 'null'
+          description: The deposit of `DepositNum`; `null` without one, and when it is gone.
+          required:
+          - DepositNum
+          - DateDeposit
+          - Amount
+          properties:
+            DepositNum:
+              type: integer
+              format: int64
+            DateDeposit:
+              type:
+              - string
+              - 'null'
+              format: date
+            Amount:
+              type: number
+              x-money: true
+        Payment:
+          type:
+          - object
+          - 'null'
+          description: The payment of `PayNum`, with its patient's name; `null` without one, and when it is gone.
+          required:
+          - PayNum
+          - PatNum
+          - PayDate
+          - PayAmt
+          - LName
+          - FName
+          - Preferred
+          - MiddleI
+          properties:
+            PayNum:
+              type: integer
+              format: int64
+            PatNum:
+              type: integer
+              format: int64
+            PayDate:
+              type:
+              - string
+              - 'null'
+              format: date
+            PayAmt:
+              type: number
+              x-money: true
+            LName:
+              type: string
+              description: Empty when the patient is gone.
+            FName:
+              type: string
+            Preferred:
+              type: string
+            MiddleI:
+              type: string
+        InvoiceFileName:
+          type:
+          - string
+          - 'null'
+          description: The name of its document; `null` without one.
+        Covers:
+          $ref: common.yaml#/components/schemas/Covers
+      x-core: true
     TransactionInvoice:
       type: object
       description: A document (an invoice or a receipt) attached to an accounting transaction, either stored in the row (`InvoiceData`,

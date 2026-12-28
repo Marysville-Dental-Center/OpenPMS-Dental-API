@@ -90,6 +90,7 @@ domains:
               are addressed to everyone or to this user.
             schema: {type: integer, format: int64, minimum: 1}
         create_required: [Type, Description]
+        screens: {delete: [getMyAlertItems]}
         read_only: [SecDateTEntry]
         field_descriptions:
           ClinicNum: The clinic it is for; -1 for every clinic, `null` for the headquarters (or a practice without clinics).
@@ -114,11 +115,17 @@ domains:
               - name: ClinicNum
                 description: The clinic the client is on; left out, the headquarters or a practice without clinics.
                 schema: {type: integer, format: int64, minimum: 0}
+            changed_by:
+              Events:
+                - {Types: [alertitem.*, alertcategory.*, alertcategorylink.*], By: All}
+                - {Types: [alertread.*, alertsub.*], By: UserNum}
+              Also: [Rights]
             response: MyAlertItemList
             response_description: The alerts, in the order they were raised.
           - name: MarkRead
             scope: collection
             operationId: markAlertItemsRead
+            screens: [getMyAlertItems]
             summary: Mark alerts read for the caller.
             description: Marks each alert read that is not yet; one that was deleted meanwhile is passed over. Emits `alertread.created` for each mark made.
             permission: []
@@ -127,6 +134,7 @@ domains:
           - name: DeleteMany
             scope: collection
             operationId: deleteAlertItems
+            screens: [getMyAlertItems]
             summary: Delete alerts for everyone.
             description: >-
               Deletes the alerts with their read marks, for all users. 409 `not_deletable`, with nothing deleted, when one of them does not allow it (`Actions` without Delete);
