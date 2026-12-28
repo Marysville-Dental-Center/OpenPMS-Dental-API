@@ -288,7 +288,7 @@ Operation: `deleteEmailAddress` · since 1.0 · permission: `Setup`
 
 The certificates with private keys the server keeps for the address's `EmailUsername` (its Direct address, or its domain for a domain-bound certificate), with what each is for, never a key. Whether the address itself is trusted as a sender is `getEmailTrust`. Feature `EmailArea`.
 
-Operation: `listEmailAddressCertificates` · since 1.0 · permission: `Setup`
+Operation: `listEmailAddressCertificates` · since 1.0 · permission: `Setup` or `EmailSend`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -1036,7 +1036,7 @@ lists, `comm/emails`, and the server's own jobs (statements, the workflow's mess
 charges' failure email) all send this way, as the program's `EmailMessages.SendEmail` did.
 
 - *The message:* a saved draft (`EmailMessageNum`, its fields first changed by those sent), or a new
-  one from the fields sent. `EmailAddressNum` is the address it goes out through; `FromAddress` is what
+  one from the fields sent. A message whose sending failed is sent again in the same way. `EmailAddressNum` is the address it goes out through; `FromAddress` is what
   the recipients see (blank: the address's `SenderAddress`, else its `EmailUsername`). At least one of
   `ToAddress`, `CcAddress` and `BccAddress` (comma or semicolon separated); each must be a valid
   address (422 `invalid_address`, naming it). The subject's line breaks become spaces and every body
@@ -1112,7 +1112,12 @@ with `FailReason` ("Sent failed with error: ..."), `MsgDateTime` the time sent, 
 `address_not_ready` and records nothing. The response is the recorded message (`SentOrReceived`
 `SendFailed` when the mail service refused it: HTTP 200, the failure is the message's). While the server hands a message over it is
 stored as `SendFailed` with a `FailReason` that says that it may have gone, and it stays so when the end
-was never written (decision 2026-12-27). Emits
+was never written (decision 2026-12-27).
+
+*A message that may have gone* (`IsSendInDoubt`) is asked about first: 409 `confirm_required` with `Reason` `send_in_doubt`, and nothing is
+sent. The client asks the user, who looks whether it arrived, and on yes sends the request again with `send_in_doubt` in `Confirm`. It goes
+again as it was: with another text, subject, address or attachment it is 409 `email_send_in_doubt`, and something else is a new message.
+Refused then, it stays in doubt, since the first try may have arrived. No software sends such a message again by itself. Emits
 `emailmessage.sent` for a sent message and `emailmessage.created` or `emailmessage.updated` for the
 record.
 
@@ -1160,7 +1165,7 @@ Operation: `getEmailMessage` · since 1.0 · permission: `EmailSend` or `ChartMo
 
 **Update a email message: only the fields sent change.**
 
-Only the fields sent change (a draft's text and addresses, `HideIn`, `PatNum`); attachments are changed with `setEmailMessageAttachments`. With `EmailArea`, a sent or received message's addresses, subject, body and `SentOrReceived` are read only (422 `message_not_editable`; reading it is `setEmailMessageRead`). Emits `emailmessage.updated`.
+Only the fields sent change (a draft's text and addresses, `HideIn`, `PatNum`); attachments are changed with `setEmailMessageAttachments`. With `EmailArea`, a sent or received message's addresses, subject, body and `SentOrReceived` are read only (422 `message_not_editable`; reading it is `setEmailMessageRead`). One whose sending failed (`SendFailed`) is written on like a draft, so that it can be corrected and sent again; it stays `SendFailed` until it is sent, and `FailReason` stays as the server wrote it. While it is in doubt whether it went (`IsSendInDoubt`), another text, subject or address is 409 `email_send_in_doubt`; the same ones are no change, and `MsgDateTime` stays. Emits `emailmessage.updated`.
 
 Operation: `updateEmailMessage` · since 1.0 · permission: `EmailSend` · can answer with `searchEmailMessages` (`Openpms-Screen`)
 
@@ -1213,7 +1218,7 @@ Operation: `deleteEmailMessage` · since 1.0 · permission: `EmailSend` · can a
 
 **Set a draft's attachments.**
 
-Replaces the draft's attachment records with those sent (`EmailAttaches.Sync`): records not sent are deleted (their files stay), new ones recorded, as for `createEmailMessage`. Only for a message not yet sent or received (422 `message_not_editable`). Emits `emailmessage.updated`. Feature `EmailArea`.
+Replaces the draft's attachment records with those sent (`EmailAttaches.Sync`): records not sent are deleted (their files stay), new ones recorded, as for `createEmailMessage`. Only for a message not yet sent or received (422 `message_not_editable`), or whose sending failed; 409 `email_send_in_doubt` for one that may have gone (`IsSendInDoubt`). One that the message has already keeps its record; `/` and `\` in `ActualFileName` are the same. Emits `emailmessage.updated`. Feature `EmailArea`.
 
 Operation: `setEmailMessageAttachments` · since 1.0 · permission: `EmailSend`
 
@@ -1678,7 +1683,8 @@ One email sent, received or being written (`SentOrReceived`), with its addresses
 | `SecDateTEntry` | string (date-time), or null | read-only · Timestamp automatically generated and user not allowed to change. The actual date of entry |
 | `SecDateTEdit` | string (date-time), or null | read-only · Automatically updated by MySQL every time a row is added or changed. Could be changed due to user editing, custom queries or program updates. Not user editable with the UI |
 | `MsgType` | [EmailMessageSource](enums.md#emailmessagesource) | This is used to identify where in the program this message originated from. This is used for sent email messages |
-| `FailReason` | string, at most 65,535 bytes | Why the message could not be sent; empty when it was sent. |
+| `FailReason` | string, at most 65,535 bytes | Why the message could not be sent; empty when it was sent. Where the mail service refused it, with what the mail server said, which can name an address: a client shows it with the message and writes it into no log. `IsSendInDoubt` says whether it may have gone all the same; no client reads that out of this text. |
+| `IsSendInDoubt` | boolean | read-only · The message stands as `SendFailed`, and may have gone: the mail service did not confirm it, the server is handing it over now or was stopped while it did, or some of its addresses got it and others did not. A person looks before it is sent again. Its text, subject, addresses and attachments do not change (409 `email_send_in_doubt`), and `sendEmailMessage` asks first (409 `confirm_required`). False for every other message, also for one that surely did not go and for one that the program sent itself. Added 2026-12-28 within `v1`. |
 
 Never returned: `ProvNumWebMail`.
 
@@ -1747,6 +1753,7 @@ What the Email Inbox shows of a message in its lists. `getEmailMessage` has the 
 | `HideIn` | array of [HideInFlags](enums.md#hideinflags) | **required** |
 | `MsgType` | [EmailMessageSource](enums.md#emailmessagesource) | **required** |
 | `FailReason` | string | **required** |
+| `IsSendInDoubt` | boolean | It may have gone, although it stands as `SendFailed` (`IsSendInDoubt` of `getEmailMessage`). Added 2026-12-28 within `v1`. |
 | `Signature` | one of `None`, `NotTrusted`, `Trusted` | **required** · `None`: not signed (no attachment named `smime.p7s`). Else whether `FromAddress` is trusted now, as `checkEmailTrust` says. |
 | `ETag` | string | **required** · The `ETag` of `getEmailMessage`, for `If-Match` without reading the message. |
 | `Attachments` | array of object | **required** · Those of the message, by `EmailAttachNum`. |
@@ -1755,7 +1762,7 @@ What the Email Inbox shows of a message in its lists. `getEmailMessage` has the 
 
 | Field | Type | Notes |
 |---|---|---|
-| `EmailMessageNum` | integer (int64), or null | A saved draft to send; its fields are first changed by those sent. |
+| `EmailMessageNum` | integer (int64), or null | A saved draft, or a message whose sending failed, to send; its fields are first changed by those sent. |
 | `EmailAddressNum` | integer (int64) | **required** · The address the message goes out through. |
 | `FromAddress` | string, at most 255 characters, or null |  |
 | `ToAddress` | string, at most 65,535 bytes, or null |  |
@@ -1776,6 +1783,7 @@ What the Email Inbox shows of a message in its lists. `getEmailMessage` has the 
 | `Sign` | boolean |  |
 | `Direct` | boolean |  |
 | `Purpose` | [EmailPurpose](enums.md#emailpurpose) |  |
+| `Confirm` | array of one of `send_in_doubt` | The questions answered yes: the `Reason` of each `confirm_required` refusal. Added 2026-12-28 within `v1`. |
 
 ### EmailAttachSource
 
@@ -1809,7 +1817,7 @@ The EmailMessage fields to change; fields left out keep their value.
 | `UserNum` | integer (int64), or null | refers to `userod.UserNum` · FK to userod.UserNum. Optional. 0 if unknown (ex recieved emails) |
 | `HtmlType` | [EmailType](enums.md#emailtype) |  |
 | `MsgType` | [EmailMessageSource](enums.md#emailmessagesource) | This is used to identify where in the program this message originated from. This is used for sent email messages |
-| `FailReason` | string, at most 65,535 bytes | Why the message could not be sent; empty when it was sent. |
+| `FailReason` | string, at most 65,535 bytes | Why the message could not be sent; empty when it was sent. Where the mail service refused it, with what the mail server said, which can name an address: a client shows it with the message and writes it into no log. `IsSendInDoubt` says whether it may have gone all the same; no client reads that out of this text. |
 
 ### EmailMessageWithAttachments
 
@@ -1843,7 +1851,7 @@ Fields for a new EmailMessage.
 | `UserNum` | integer (int64), or null | refers to `userod.UserNum` · FK to userod.UserNum. Optional. 0 if unknown (ex recieved emails) |
 | `HtmlType` | [EmailType](enums.md#emailtype) |  |
 | `MsgType` | [EmailMessageSource](enums.md#emailmessagesource) | This is used to identify where in the program this message originated from. This is used for sent email messages |
-| `FailReason` | string, at most 65,535 bytes | Why the message could not be sent; empty when it was sent. |
+| `FailReason` | string, at most 65,535 bytes | Why the message could not be sent; empty when it was sent. Where the mail service refused it, with what the mail server said, which can name an address: a client shows it with the message and writes it into no log. `IsSendInDoubt` says whether it may have gone all the same; no client reads that out of this text. |
 
 ### EmailOAuthClientList
 

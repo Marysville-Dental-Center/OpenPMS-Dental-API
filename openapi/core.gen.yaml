@@ -45329,6 +45329,7 @@ paths:
       x-since: '1.0'
       x-permission:
       - Setup
+      - EmailSend
       description: The certificates with private keys the server keeps for the address's `EmailUsername` (its Direct address,
         or its domain for a domain-bound certificate), with what each is for, never a key. Whether the address itself is trusted
         as a sender is `getEmailTrust`. Feature `EmailArea`.
@@ -46835,72 +46836,77 @@ paths:
       description: "The one sending path for every email of the practice (feature `EmailArea`): the program's windows and\n\
         lists, `comm/emails`, and the server's own jobs (statements, the workflow's messages, the recurring\ncharges' failure\
         \ email) all send this way, as the program's `EmailMessages.SendEmail` did.\n\n- *The message:* a saved draft (`EmailMessageNum`,\
-        \ its fields first changed by those sent), or a new\n  one from the fields sent. `EmailAddressNum` is the address\
-        \ it goes out through; `FromAddress` is what\n  the recipients see (blank: the address's `SenderAddress`, else its\
-        \ `EmailUsername`). At least one of\n  `ToAddress`, `CcAddress` and `BccAddress` (comma or semicolon separated); each\
-        \ must be a valid\n  address (422 `invalid_address`, naming it). The subject's line breaks become spaces and every\
-        \ body\n  line ends with CRLF (`SubjectTidy`, `BodyTidy`).\n- *The body:* `HtmlType` `Regular` sends `BodyText` as\
-        \ plain text; `Html` sends `HtmlText` (the client\n  renders the markup, as the program's email window does; a server\
-        \ job renders its own); `RawHtml`\n  sends `BodyText` as it is. A message to a patient (`PatNum` set) goes out in\
-        \ the practice's layout\n  while the setting `Comm.Email.Layout` is on (decision 2026-12-14): `Regular` as multipart/alternative,\n\
-        \  the text first, then the practice's card; `Html` with its body inside the card. Never `RawHtml`,\n  Direct or other\
-        \ signed messages, or email to staff. The stored message keeps the body as written. In HTML, each `[[img:name]]` of\
-        \ an image in the practice's email images\n  folder (`EmailImages` in the file store) is attached inline (by content\
-        \ id), or, with\n  `AreImagesDownloaded`, embedded as the program does (`FindAndReplaceImageTagsWithAttachedImage`);\
-        \ a\n  missing image is 422 `image_missing`.\n- *An autograph* (`EmailAutographNum`): appended as the program's Send\
-        \ does (`InsertAutograph`): to a\n  plain message as text, unless the autograph is HTML, which makes the message HTML,\
-        \ the body and\n  autograph rendered together from the program's markup (`MarkupEdit.TranslateToXhtml` for email).\n\
-        \  A client that already put the autograph in the body sends none.\n- *Attachments* (`Attachments`): files given with\
-        \ `uploadEmailAttach`, files the client wrote at names\n  `allocateEmailAttach` gave, files\n  already in the email\
-        \ attachments folder (a draft's, a template's), or chart documents (`DocNum`),\n  which the server copies into the\
-        \ folder. PDFs go base64-encoded. A file missing from the store is 422\n  `attachment_missing`; 503 `store_unavailable`\
-        \ when the store does not answer, and nothing is sent.\n- *Signed* (`Sign`): signed (S/MIME, not encrypted) with the\
-        \ address's signing certificate the server\n  holds (`importEmailAddressCertificate`; none is 422 `no_signing_certificate`).\n\
-        - *Direct* (`Direct`): encrypted and signed for Direct messaging, as the program's Direct Message\n  button sends\
-        \ it: one recipient only (422 `direct_one_recipient`), `FromAddress` must be the\n  address's `EmailUsername`, the\
-        \ recipient's certificate is found or looked up as `trustEmailCorrespondent`\n  does (none trusted is 422 `recipient_not_trusted`,\
-        \ and nothing is recorded, as in the program), the\n  message carries `Disposition-Notification-To`, and its subject\
-        \ on the wire is \"Encrypted Message\".\n  A message with a summary of care (CCD) attachment must go `Direct` (422\
-        \ `ccd_needs_direct`).\n- *The purpose* (`Purpose`, decision 2026-12-12): one rule for every email sent to patients\
-        \ in bulk,\n  whoever sends it. `Individual` (the default: a person writing to one patient or address, a reply, a\n\
-        \  receipt, a form, a referral letter) is sent as asked. `Recall`, `Confirmation`, `Reminder` and\n  `General` (the\
-        \ program's Recall List and Confirmation List, `comm/emails` and the workflow's messages)\n  are bulk email to a patient:\
-        \ `PatNum` is required (422 `patient_required`), and the patient is\n  skipped, nothing sent or recorded, when any\
-        \ recipient address has unsubscribed (`comm/optouts`) or\n  the patient opted out of email in the chart (`commoptout`,\
-        \ mode `Email`, `All` or the purpose's own\n  type: `WebSchedRecall` for `Recall`, `eConfirm` for `Confirmation`,\
-        \ `eReminder` for `Reminder`,\n  `GeneralMessages` for `General`): 409 `opted_out`; or when the chart's contact preference\
-        \ for the\n  purpose (`PreferRecallMethod` for `Recall`, `PreferConfirmMethod` for `Confirmation` and `Reminder`,\n\
-        \  else `PreferContactMethod`, the general one when the specific one is `None`) is Do Not Call: 409\n  `do_not_contact`.\
-        \ The opt-out list unreadable is 503 `consent_unknown` (fail closed). A sent bulk\n  email carries its own unsubscribe\
-        \ link, `<page>?t=<token>`: the page is the practice's setting\n  `Comm.Email.UnsubscribePageUrl` (settings catalog,\
-        \ part `Comm`), served by a patient-facing\n  application, and the token is sealed by the implementation (the address,\
-        \ the purpose, this send and\n  when it was made) and redeemed there with `redeemEmailUnsubscribe`. The link goes\
-        \ at the end of the\n  text and HTML bodies and in the `List-Unsubscribe` header, with `List-Unsubscribe-Post:\n \
-        \ List-Unsubscribe=One-Click`. While the setting is empty no bulk email is sent: 409\n  `unsubscribe_page_not_set`\
-        \ (fail closed), and a `NeedsPerson` alert (code\n  `email_unsubscribe_not_ready`) says to set it; it resolves once\
-        \ a bulk email goes. The chart's\n  opt-outs are the ones `getPatientCommOptOuts` reads and `updatePatientCommOptOuts`\
-        \ and the\n  patient's own `updatePatientMePreferences` write (feature `CommOptOutArea` on `/patients`). A list window\n\
-        \  asks `checkEmailRecipients` first, so staff see who is skipped and why before anything is sent.\n  `Statement`\
-        \ (a patient's account statement) and `PaymentFailure` (the recurring charges' failure\n  email) are account email,\
-        \ not bulk: never skipped for an unsubscribe or the contact preference and\n  with no unsubscribe link: they always\
-        \ go to the patient's address. The chart's `Statements` email\n  opt-out (`commoptout`) is ignored for every purpose\
-        \ (decision 2026-12-12: a statement cannot be opted\n  out of, and the recurring charges' failure email always goes).\n\
-        - *Through the address's account:* SMTP (implicit TLS on port 465, STARTTLS otherwise as `UseSSL`\n  says) with the\
-        \ stored password; Google and Microsoft through their mail APIs with the stored\n  sign-in, its access token refreshed\
-        \ as needed. Limits the mail service states are kept: a Google\n  address that reached its sending limit sends nothing\
-        \ until the time the service gave (at most 24\n  hours; 503 `sending_limit` with `Retry-After`), and a Microsoft address\
-        \ sends at most 30 messages a\n  minute (a send over it waits). A request the service may have accepted (a server\
-        \ error or a timeout\n  after the message was handed over) is never sent again by the server.\n\nThe message is recorded\
-        \ in `emailmessage` and `emailattach` whether or not it went (except a Direct\nmessage that could not be encrypted),\
-        \ as the program records it: `Sent`, `SentDirect`, or `SendFailed`\nwith `FailReason` (\"Sent failed with error: ...\"\
-        ), `MsgDateTime` the time sent, `UserNum` the caller\n(else 0), `MsgType` as sent (`Manual` when left out). A sent\
-        \ message is entered in the security log\n(`EmailSend`, \"Email Sent\", for `PatNum`). An address that is not set\
-        \ up (`CredentialState` `None` or\n`NeedsSignIn`, or a Google or Microsoft address whose OAuth client is not set up)\
-        \ is 409\n`address_not_ready` and records nothing. The response is the recorded message (`SentOrReceived`\n`SendFailed`\
-        \ when the mail service refused it: HTTP 200, the failure is the message's). While the server hands a message over\
-        \ it is\nstored as `SendFailed` with a `FailReason` that says that it may have gone, and it stays so when the end\n\
-        was never written (decision 2026-12-27). Emits\n`emailmessage.sent` for a sent message and `emailmessage.created`\
-        \ or `emailmessage.updated` for the\nrecord.\n"
+        \ its fields first changed by those sent), or a new\n  one from the fields sent. A message whose sending failed is\
+        \ sent again in the same way. `EmailAddressNum` is the address it goes out through; `FromAddress` is what\n  the recipients\
+        \ see (blank: the address's `SenderAddress`, else its `EmailUsername`). At least one of\n  `ToAddress`, `CcAddress`\
+        \ and `BccAddress` (comma or semicolon separated); each must be a valid\n  address (422 `invalid_address`, naming\
+        \ it). The subject's line breaks become spaces and every body\n  line ends with CRLF (`SubjectTidy`, `BodyTidy`).\n\
+        - *The body:* `HtmlType` `Regular` sends `BodyText` as plain text; `Html` sends `HtmlText` (the client\n  renders\
+        \ the markup, as the program's email window does; a server job renders its own); `RawHtml`\n  sends `BodyText` as\
+        \ it is. A message to a patient (`PatNum` set) goes out in the practice's layout\n  while the setting `Comm.Email.Layout`\
+        \ is on (decision 2026-12-14): `Regular` as multipart/alternative,\n  the text first, then the practice's card; `Html`\
+        \ with its body inside the card. Never `RawHtml`,\n  Direct or other signed messages, or email to staff. The stored\
+        \ message keeps the body as written. In HTML, each `[[img:name]]` of an image in the practice's email images\n  folder\
+        \ (`EmailImages` in the file store) is attached inline (by content id), or, with\n  `AreImagesDownloaded`, embedded\
+        \ as the program does (`FindAndReplaceImageTagsWithAttachedImage`); a\n  missing image is 422 `image_missing`.\n-\
+        \ *An autograph* (`EmailAutographNum`): appended as the program's Send does (`InsertAutograph`): to a\n  plain message\
+        \ as text, unless the autograph is HTML, which makes the message HTML, the body and\n  autograph rendered together\
+        \ from the program's markup (`MarkupEdit.TranslateToXhtml` for email).\n  A client that already put the autograph\
+        \ in the body sends none.\n- *Attachments* (`Attachments`): files given with `uploadEmailAttach`, files the client\
+        \ wrote at names\n  `allocateEmailAttach` gave, files\n  already in the email attachments folder (a draft's, a template's),\
+        \ or chart documents (`DocNum`),\n  which the server copies into the folder. PDFs go base64-encoded. A file missing\
+        \ from the store is 422\n  `attachment_missing`; 503 `store_unavailable` when the store does not answer, and nothing\
+        \ is sent.\n- *Signed* (`Sign`): signed (S/MIME, not encrypted) with the address's signing certificate the server\n\
+        \  holds (`importEmailAddressCertificate`; none is 422 `no_signing_certificate`).\n- *Direct* (`Direct`): encrypted\
+        \ and signed for Direct messaging, as the program's Direct Message\n  button sends it: one recipient only (422 `direct_one_recipient`),\
+        \ `FromAddress` must be the\n  address's `EmailUsername`, the recipient's certificate is found or looked up as `trustEmailCorrespondent`\n\
+        \  does (none trusted is 422 `recipient_not_trusted`, and nothing is recorded, as in the program), the\n  message\
+        \ carries `Disposition-Notification-To`, and its subject on the wire is \"Encrypted Message\".\n  A message with a\
+        \ summary of care (CCD) attachment must go `Direct` (422 `ccd_needs_direct`).\n- *The purpose* (`Purpose`, decision\
+        \ 2026-12-12): one rule for every email sent to patients in bulk,\n  whoever sends it. `Individual` (the default:\
+        \ a person writing to one patient or address, a reply, a\n  receipt, a form, a referral letter) is sent as asked.\
+        \ `Recall`, `Confirmation`, `Reminder` and\n  `General` (the program's Recall List and Confirmation List, `comm/emails`\
+        \ and the workflow's messages)\n  are bulk email to a patient: `PatNum` is required (422 `patient_required`), and\
+        \ the patient is\n  skipped, nothing sent or recorded, when any recipient address has unsubscribed (`comm/optouts`)\
+        \ or\n  the patient opted out of email in the chart (`commoptout`, mode `Email`, `All` or the purpose's own\n  type:\
+        \ `WebSchedRecall` for `Recall`, `eConfirm` for `Confirmation`, `eReminder` for `Reminder`,\n  `GeneralMessages` for\
+        \ `General`): 409 `opted_out`; or when the chart's contact preference for the\n  purpose (`PreferRecallMethod` for\
+        \ `Recall`, `PreferConfirmMethod` for `Confirmation` and `Reminder`,\n  else `PreferContactMethod`, the general one\
+        \ when the specific one is `None`) is Do Not Call: 409\n  `do_not_contact`. The opt-out list unreadable is 503 `consent_unknown`\
+        \ (fail closed). A sent bulk\n  email carries its own unsubscribe link, `<page>?t=<token>`: the page is the practice's\
+        \ setting\n  `Comm.Email.UnsubscribePageUrl` (settings catalog, part `Comm`), served by a patient-facing\n  application,\
+        \ and the token is sealed by the implementation (the address, the purpose, this send and\n  when it was made) and\
+        \ redeemed there with `redeemEmailUnsubscribe`. The link goes at the end of the\n  text and HTML bodies and in the\
+        \ `List-Unsubscribe` header, with `List-Unsubscribe-Post:\n  List-Unsubscribe=One-Click`. While the setting is empty\
+        \ no bulk email is sent: 409\n  `unsubscribe_page_not_set` (fail closed), and a `NeedsPerson` alert (code\n  `email_unsubscribe_not_ready`)\
+        \ says to set it; it resolves once a bulk email goes. The chart's\n  opt-outs are the ones `getPatientCommOptOuts`\
+        \ reads and `updatePatientCommOptOuts` and the\n  patient's own `updatePatientMePreferences` write (feature `CommOptOutArea`\
+        \ on `/patients`). A list window\n  asks `checkEmailRecipients` first, so staff see who is skipped and why before\
+        \ anything is sent.\n  `Statement` (a patient's account statement) and `PaymentFailure` (the recurring charges' failure\n\
+        \  email) are account email, not bulk: never skipped for an unsubscribe or the contact preference and\n  with no unsubscribe\
+        \ link: they always go to the patient's address. The chart's `Statements` email\n  opt-out (`commoptout`) is ignored\
+        \ for every purpose (decision 2026-12-12: a statement cannot be opted\n  out of, and the recurring charges' failure\
+        \ email always goes).\n- *Through the address's account:* SMTP (implicit TLS on port 465, STARTTLS otherwise as `UseSSL`\n\
+        \  says) with the stored password; Google and Microsoft through their mail APIs with the stored\n  sign-in, its access\
+        \ token refreshed as needed. Limits the mail service states are kept: a Google\n  address that reached its sending\
+        \ limit sends nothing until the time the service gave (at most 24\n  hours; 503 `sending_limit` with `Retry-After`),\
+        \ and a Microsoft address sends at most 30 messages a\n  minute (a send over it waits). A request the service may\
+        \ have accepted (a server error or a timeout\n  after the message was handed over) is never sent again by the server.\n\
+        \nThe message is recorded in `emailmessage` and `emailattach` whether or not it went (except a Direct\nmessage that\
+        \ could not be encrypted), as the program records it: `Sent`, `SentDirect`, or `SendFailed`\nwith `FailReason` (\"\
+        Sent failed with error: ...\"), `MsgDateTime` the time sent, `UserNum` the caller\n(else 0), `MsgType` as sent (`Manual`\
+        \ when left out). A sent message is entered in the security log\n(`EmailSend`, \"Email Sent\", for `PatNum`). An address\
+        \ that is not set up (`CredentialState` `None` or\n`NeedsSignIn`, or a Google or Microsoft address whose OAuth client\
+        \ is not set up) is 409\n`address_not_ready` and records nothing. The response is the recorded message (`SentOrReceived`\n\
+        `SendFailed` when the mail service refused it: HTTP 200, the failure is the message's). While the server hands a message\
+        \ over it is\nstored as `SendFailed` with a `FailReason` that says that it may have gone, and it stays so when the\
+        \ end\nwas never written (decision 2026-12-27).\n\n*A message that may have gone* (`IsSendInDoubt`) is asked about\
+        \ first: 409 `confirm_required` with `Reason` `send_in_doubt`, and nothing is\nsent. The client asks the user, who\
+        \ looks whether it arrived, and on yes sends the request again with `send_in_doubt` in `Confirm`. It goes\nagain as\
+        \ it was: with another text, subject, address or attachment it is 409 `email_send_in_doubt`, and something else is\
+        \ a new message.\nRefused then, it stays in doubt, since the first try may have arrived. No software sends such a\
+        \ message again by itself. Emits\n`emailmessage.sent` for a sent message and `emailmessage.created` or `emailmessage.updated`\
+        \ for the\nrecord.\n"
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
       - $ref: common.yaml#/components/parameters/Screen
@@ -47013,7 +47019,10 @@ paths:
           $ref: common.yaml#/components/responses/Problem
       description: Only the fields sent change (a draft's text and addresses, `HideIn`, `PatNum`); attachments are changed
         with `setEmailMessageAttachments`. With `EmailArea`, a sent or received message's addresses, subject, body and `SentOrReceived`
-        are read only (422 `message_not_editable`; reading it is `setEmailMessageRead`). Emits `emailmessage.updated`.
+        are read only (422 `message_not_editable`; reading it is `setEmailMessageRead`). One whose sending failed (`SendFailed`)
+        is written on like a draft, so that it can be corrected and sent again; it stays `SendFailed` until it is sent, and
+        `FailReason` stays as the server wrote it. While it is in doubt whether it went (`IsSendInDoubt`), another text, subject
+        or address is 409 `email_send_in_doubt`; the same ones are no change, and `MsgDateTime` stays. Emits `emailmessage.updated`.
       x-screens:
       - searchEmailMessages
     delete:
@@ -47073,7 +47082,9 @@ paths:
       - EmailSend
       description: 'Replaces the draft''s attachment records with those sent (`EmailAttaches.Sync`): records not sent are
         deleted (their files stay), new ones recorded, as for `createEmailMessage`. Only for a message not yet sent or received
-        (422 `message_not_editable`). Emits `emailmessage.updated`. Feature `EmailArea`.'
+        (422 `message_not_editable`), or whose sending failed; 409 `email_send_in_doubt` for one that may have gone (`IsSendInDoubt`).
+        One that the message has already keeps its record; `/` and `\` in `ActualFileName` are the same. Emits `emailmessage.updated`.
+        Feature `EmailArea`.'
       parameters:
       - name: EmailMessageNum
         in: path
@@ -152215,7 +152226,18 @@ components:
         FailReason: &id1529
           type: string
           x-max-bytes: 65535
-          description: Why the message could not be sent; empty when it was sent.
+          description: 'Why the message could not be sent; empty when it was sent. Where the mail service refused it, with
+            what the mail server said, which can name an address: a client shows it with the message and writes it into no
+            log. `IsSendInDoubt` says whether it may have gone all the same; no client reads that out of this text.'
+        IsSendInDoubt:
+          type: boolean
+          description: 'The message stands as `SendFailed`, and may have gone: the mail service did not confirm it, the server
+            is handing it over now or was stopped while it did, or some of its addresses got it and others did not. A person
+            looks before it is sent again. Its text, subject, addresses and attachments do not change (409 `email_send_in_doubt`),
+            and `sendEmailMessage` asks first (409 `confirm_required`). False for every other message, also for one that surely
+            did not go and for one that the program sent itself. Added 2026-12-28 within `v1`.'
+          readOnly: true
+          x-computed: true
       x-key: EmailMessageNum
       x-excluded-fields:
       - ProvNumWebMail
@@ -152455,6 +152477,11 @@ components:
           $ref: '#/components/schemas/EmailMessageSource'
         FailReason:
           type: string
+        IsSendInDoubt:
+          type: boolean
+          x-computed: true
+          description: It may have gone, although it stands as `SendFailed` (`IsSendInDoubt` of `getEmailMessage`). Added
+            2026-12-28 within `v1`.
         Signature:
           type: string
           enum:
@@ -152492,7 +152519,7 @@ components:
           - 'null'
           format: int64
           minimum: 1
-          description: A saved draft to send; its fields are first changed by those sent.
+          description: A saved draft, or a message whose sending failed, to send; its fields are first changed by those sent.
         EmailAddressNum:
           type: integer
           format: int64
@@ -152576,6 +152603,14 @@ components:
           default: false
         Purpose:
           $ref: '#/components/schemas/EmailPurpose'
+        Confirm:
+          type: array
+          items:
+            type: string
+            enum:
+            - send_in_doubt
+          description: 'The questions answered yes: the `Reason` of each `confirm_required` refusal. Added 2026-12-28 within
+            `v1`.'
       x-core: true
     EmailMessageSource:
       type: string
