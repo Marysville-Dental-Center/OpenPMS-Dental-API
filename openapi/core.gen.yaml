@@ -8706,7 +8706,8 @@ paths:
       - name: Parts
         in: query
         description: 'What the answer has. Left out: `Appointments` and `Schedules`. `VerifyInsurance` adds a mark to the
-          appointments and is refused without them.'
+          appointments and is refused without them. `PatientPictures` adds `PictureDocNum` to the patients, for a practice
+          whose appointment bubble shows a picture, and is refused without `Appointments` too.'
         schema:
           type: array
           items:
@@ -8720,6 +8721,7 @@ paths:
             - ProductionGoal
             - VerifyInsurance
             - WaitingRoom
+            - PatientPictures
         style: form
         explode: false
       responses:
@@ -8783,6 +8785,16 @@ paths:
           - patfielddef.*
           - referencedata.forksettings.changed
           By: All
+        - Types:
+          - document.*
+          By: PatNum
+          When:
+          - Parts
+        - Types:
+          - definition.*
+          By: All
+          When:
+          - Parts
         - Types:
           - system.screens_changed
           By: PatNum
@@ -33793,6 +33805,86 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+  /documents/Captures/Find:
+    post:
+      operationId: findCaptures
+      summary: Which captures are filed already, and as what.
+      tags:
+      - Documents and Sheets
+      x-since: '1.0'
+      x-permission:
+      - ImagingModule
+      - ImageCreate
+      - ImageEdit
+      description: 'For a computer that kept images it could not file, or does not know whether it did: up to 500 at once.
+        `fileCapture` says it too, but only when it is asked to file. Nothing is filed or changed here.
+
+
+        A capture is found by its `CaptureKey`, which every image filed with `fileCapture` or `addCaptureOriginal` has. One
+        that an older version of the program filed has none. For an image that may be one of those, name its patient: with
+        `PatNum` it is also looked for among this patient''s documents, by `CaptureId` in the pairs of 16-bit images, and
+        by `DateCreated`, within a second. An image without a pair whose date was changed since is not found by either. So
+        nothing found is then `Unknown` and not `NotFiled`: **a person looks at the patient''s images before it is filed**,
+        and a client never files it by itself.'
+      x-reads-only: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - Items
+              properties:
+                Items:
+                  type: array
+                  minItems: 1
+                  maxItems: 500
+                  items:
+                    type: object
+                    required:
+                    - CaptureKey
+                    properties:
+                      CaptureKey:
+                        type: string
+                        format: uuid
+                        description: Of `fileCapture` or `addCaptureOriginal`.
+                      PatNum:
+                        type:
+                        - integer
+                        - 'null'
+                        format: int64
+                        minimum: 1
+                        description: The patient the image was taken for, when it may have been filed without a key.
+                      CaptureId:
+                        type:
+                        - string
+                        - 'null'
+                        maxLength: 255
+                        description: The number that the device's own software gave the image. Only with `PatNum`.
+                      DateCreated:
+                        type:
+                        - string
+                        - 'null'
+                        format: date-time
+                        description: When the image was taken, as `fileCapture` would send it. Only with `PatNum`.
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CapturesFound'
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
+        default:
+          $ref: common.yaml#/components/responses/Problem
   /documents/Captures/Log:
     post:
       operationId: logCaptureEvent
@@ -35251,7 +35343,14 @@ paths:
 
 
         Without `ImagingModule`: the patient''s picture (`Picture` of `getFamilyModule`), which every module shows, with the
-        permission of any module; and with `ChartModule` a chart letter''s file. Another is 403.'
+        permission of any module; and with `ChartModule` a chart letter''s file and that of an image the chart shows. Another
+        is 403.
+
+
+        **The images the chart shows**, as the program''s Chart does: a document whose category is an image category marked
+        for the chart (`X` in the `ItemValue` of the definition) and not hidden, and a document in a mount of such a category.
+        The kind of file does not matter. None while the practice keeps its images in the database (`Kind` of `getDocumentStore`),
+        where the program''s chart shows none.'
       parameters:
       - name: DocNum
         in: path
@@ -35632,8 +35731,8 @@ paths:
         Kept by the client alone (`Cache-Control: private, no-cache`).
 
 
-        With `ImagingModule` or `ChartModule`; with the permission of any other module only that of the patient''s picture
-        (`Picture` of `getFamilyModule`; 403 for another).'
+        Without `ImagingModule`: with `ChartModule` that of an image the chart shows (`getDocumentFile` says which), and with
+        the permission of any module that of the patient''s picture (`Picture` of `getFamilyModule`). Another is 403.'
       parameters:
       - name: DocNum
         in: path
@@ -35683,9 +35782,15 @@ paths:
       x-since: '1.0'
       x-permission:
       - ImagingModule
+      - ChartModule
       description: 'A picture made by a client for every client, no part of the record: neither logged nor an event. `If-Match`
         is the `ETag` of the document it was made of; when the document has changed since, it is refused with 412 and simply
-        made again. JPEG or PNG, at most 256 KiB (422).'
+        made again. JPEG or PNG, at most 256 KiB (422).
+
+
+        With `ChartModule` alone, as the program''s Chart does: only for an image the chart shows (`getDocumentFile`; 403
+        for another), and only where there is none that shows the image as it looks now. Where there is one, it stays and
+        the answer is 409 `thumbnail_kept`: the client takes that one.'
       parameters:
       - name: DocNum
         in: path
@@ -35738,6 +35843,7 @@ paths:
       x-since: '1.0'
       x-permission:
       - ImagingModule
+      - ChartModule
       description: 'The document, what is drawn on it, its display filters, the other image of its pair, how far an analysis
         is, and its place in a mount, in one answer. It is the `Document` of `Chosen` in `getImagesModule`. The image itself
         is a file of its own (`getDocumentFile`), which a client asks for at the same time.
@@ -35748,7 +35854,8 @@ paths:
 
 
         Reading changes nothing and is no entry in the security log: the opening of the patient''s images is that of `getImagesModule`.
-        404 for a document that is gone.'
+        With `ChartModule` alone only an image the chart shows (`getDocumentFile` says which; 403 for another). 404 for a
+        document that is gone.'
       parameters:
       - name: DocNum
         in: path
@@ -35782,6 +35889,9 @@ paths:
           - documentadjust.*
           - mount.*
           - mountitem.*
+          By: PatNum
+        - Types:
+          - system.screens_changed
           By: PatNum
         Also:
         - Rights
@@ -44662,10 +44772,10 @@ paths:
           $ref: common.yaml#/components/responses/PreconditionFailed
         default:
           $ref: common.yaml#/components/responses/Problem
-      description: Deletes the message and its attachment records; the attached files stay in the file store, as in the program.
-        With `EmailArea`, deleting a web mail message is entered in the security log (`WebMailDelete`, with the addresses,
-        subject, the start of the body and the date, as the program's Inbox writes it). A message filed under a patient is
-        normally hidden from the Inbox instead (`HideIn`), as the program does. Emits `emailmessage.deleted`.
+      description: 'Deletes the message and its attachment records; the attached files stay in the file store, as in the program.
+        With `EmailArea`, deleting a web mail message is entered in the security log (`WebMailDelete`, "Webmail deleted. Message
+        #N, <date>, patient #P.": the patient it is about, else the one it is filed under; never an address or a word of it).
+        A message filed under a patient is normally hidden from the Inbox instead (`HideIn`), as the program does. Emits `emailmessage.deleted`.'
     parameters:
     - name: EmailMessageNum
       in: path
@@ -65303,7 +65413,7 @@ paths:
         x-filter:
           Column: MountItemDefNum
           Compare: Equals
-          Key: MountItemDefNum
+          Key: small
       - name: SlotKind
         in: query
         description: Only items whose SlotKind is this value.
@@ -65312,7 +65422,7 @@ paths:
         x-filter:
           Column: SlotKind
           Compare: Equals
-          Key: none
+          Key: small
       responses:
         '200':
           description: A page of items.
@@ -65383,7 +65493,7 @@ paths:
         x-filter:
           Column: MountDefNum
           Compare: Equals
-          Key: none
+          Key: small
       responses:
         '200':
           description: A page of items.
@@ -66677,7 +66787,8 @@ paths:
       x-permission:
       - ImagingModule
       - ChartModule
-      description: As `getDocumentThumbnail`. Any change of the mount, its images or its drawings takes it away.
+      description: As `getDocumentThumbnail`. Any change of the mount, its images or its drawings takes it away. With `ChartModule`
+        alone that of a mount the chart shows, by its category as in `getDocumentFile` (403 for another).
       parameters:
       - name: MountNum
         in: path
@@ -66780,13 +66891,15 @@ paths:
       x-since: '1.0'
       x-permission:
       - ImagingModule
+      - ChartModule
       description: 'The mount, its slots with their camera guides, the images in them with their filters, and the drawings
         on the mount, in one answer. It is the `Mount` of `Chosen` in `getImagesModule`. The images'' files are asked for
         one by one (`getDocumentFile`). `getMountWhole` has the mount and its slots alone, for the window that changes the
         layout.
 
 
-        Reading changes nothing and is no entry in the security log, as with `getDocumentView`. 404 for a mount that is gone.'
+        Reading changes nothing and is no entry in the security log, as with `getDocumentView`. With `ChartModule` alone only
+        a mount of a category the chart shows (`getDocumentFile` says which; 403 for another). 404 for a mount that is gone.'
       parameters:
       - name: MountNum
         in: path
@@ -66820,6 +66933,9 @@ paths:
           - document.*
           - imagedraw.*
           - documentadjust.*
+          By: PatNum
+        - Types:
+          - system.screens_changed
           By: PatNum
         Also:
         - Rights
@@ -89823,6 +89939,7 @@ paths:
         - Types:
           - definition.*
           - clinic.*
+          - procedurecode.*
           By: All
         Also:
         - Date
@@ -103383,8 +103500,8 @@ paths:
       description: 'The message that `sendStatements` would send for this statement now, for somebody who wants to look at
         it first: from the statement''s own subject and text or the Billing Defaults of the patient''s clinic, the names and
         amounts filled in, with the autograph where the practice has it added. It is made by the same rule and in the same
-        place as the one that goes out. The amounts are those of now: a statement that is not sent yet is drawn anew when
-        it goes.
+        place as the one that goes out. For an invoice, a limited statement, one of a single patient and a receipt the amounts
+        are worked out as of today, as when it goes; for any other they are the statement''s own (`BalTotal`, `InsEst`).
 
 
         It only reads: nothing is sent, drawn, filed or noted. `sendStatements` sends it; somebody who changes the text sends
@@ -121237,6 +121354,13 @@ components:
         PatNum:
           type: integer
           format: int64
+        PictureDocNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: 'With the part `PatientPictures`, else left out: the document that is the patient''s picture, as `Picture`
+            of `getFamilyModule`; `null` when there is none. Its small picture is asked for when it is shown (`getDocumentThumbnail`).'
         Guarantor:
           type:
           - integer
@@ -124272,6 +124396,67 @@ components:
         IsRepeated:
           type: boolean
           description: It had been added before; both documents are as they are now.
+      x-core: true
+    CapturesFound:
+      type: object
+      required:
+      - Items
+      properties:
+        Items:
+          type: array
+          description: One for each that was asked for, in the same order.
+          items:
+            type: object
+            required:
+            - CaptureKey
+            - State
+            properties:
+              CaptureKey:
+                type: string
+                format: uuid
+              State:
+                type: string
+                enum:
+                - NotFiled
+                - Unknown
+                - Filed
+                - Deleted
+                description: '- `NotFiled`: the key is not known, or was not saved to its end. The same request may be sent
+                  again.
+
+                  - `Unknown`: asked for with `PatNum`, and found neither by its key nor among the patient''s documents. It
+                  may have been filed all the same; a person decides.
+
+                  - `Filed`: it has a document; `FoundBy` says how it was found.
+
+                  - `Deleted`: it was filed under this key, and its document has been deleted since; it is not filed again
+                  (409 `capture_deleted`).
+
+                  '
+              FoundBy:
+                type: string
+                enum:
+                - CaptureKey
+                - CaptureId
+                - DateCreated
+                description: With `Filed`. `CaptureId` and `DateCreated` say that this patient has a document with that number
+                  or of that second.
+              PatNum:
+                type: integer
+                format: int64
+                description: 'With `Filed`: whose it is now.'
+              DocNum:
+                type: integer
+                format: int64
+                description: 'With `Filed`: the document. Of a pair the display image.'
+              DocNumOriginal:
+                type: integer
+                format: int64
+                description: 'With `Filed`: the 16-bit original of a pair.'
+              MountItemNum:
+                type: integer
+                format: int64
+                description: 'With `Filed`: where the document is now, when it is in a mount.'
       x-core: true
     CardTransaction:
       type: object
