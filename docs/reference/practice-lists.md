@@ -108,7 +108,7 @@ Operation: `updateInsPlanPreference` · since 1.0 · permission: `ProcCodeEdit` 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `InsPlanPrefNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
 | `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): [InsPlanPreferenceUpdate](#insplanpreferenceupdate)
@@ -133,7 +133,7 @@ Operation: `deleteInsPlanPreference` · since 1.0 · permission: `ProcCodeEdit` 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `InsPlanPrefNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
 
 | Response | Meaning |
 |---|---|
@@ -216,7 +216,7 @@ Operation: `deletePharmClinic` · since 1.0 · permission: any signed-in user
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `PharmClinicNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
 
 | Response | Meaning |
 |---|---|
@@ -349,7 +349,7 @@ Operation: `updatePrinter` · since 1.0 · permission: `PrinterSetup`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `PrinterNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
 
 Request body (`application/json`): [PrinterUpdate](#printerupdate)
 
@@ -373,7 +373,7 @@ Operation: `deletePrinter` · since 1.0 · permission: `PrinterSetup`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `PrinterNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
 
 | Response | Meaning |
 |---|---|
@@ -459,7 +459,7 @@ Operation: `deleteProviderClinicLink` · since 1.0 · permission: `ProviderEdit`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `ProviderClinicLinkNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
 
 | Response | Meaning |
 |---|---|
@@ -546,7 +546,7 @@ Operation: `updateProviderIdent` · since 1.0 · permission: `ProviderEdit`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `ProviderIdentNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
 
 Request body (`application/json`): [ProviderIdentUpdate](#provideridentupdate)
 
@@ -572,7 +572,7 @@ Operation: `deleteProviderIdent` · since 1.0 · permission: `ProviderEdit`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `ProviderIdentNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
 
 | Response | Meaning |
 |---|---|
@@ -693,7 +693,7 @@ Operation: `updateRequiredFieldCondition` · since 1.0 · permission: `Setup`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `RequiredFieldConditionNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
 
 Request body (`application/json`): [RequiredFieldConditionUpdate](#requiredfieldconditionupdate)
 
@@ -717,7 +717,7 @@ Operation: `deleteRequiredFieldCondition` · since 1.0 · permission: `Setup`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `RequiredFieldConditionNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
 
 | Response | Meaning |
 |---|---|
@@ -851,7 +851,7 @@ Operation: `deleteRequiredField` · since 1.0 · permission: `Setup`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `RequiredFieldNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
 
 | Response | Meaning |
 |---|---|
@@ -896,7 +896,7 @@ Operation: `setRequiredFieldConditions` · since 1.0 · permission: `Setup`
 | `RequiredFieldNum` | path | integer (int64) | **required** ·  |
 | `ConditionType` | path | [RequiredFieldName](enums.md#requiredfieldname) | **required** ·  |
 | `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
 
 Request body (`application/json`): object
 
@@ -985,7 +985,7 @@ Operation: `updateScheduledProcess` · since 1.0 · permission: `Setup`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `ScheduledProcessNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
 | `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): [ScheduledProcessUpdate](#scheduledprocessupdate)
@@ -1010,7 +1010,7 @@ Operation: `deleteScheduledProcess` · since 1.0 · permission: `Setup`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `ScheduledProcessNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
 
 | Response | Meaning |
 |---|---|
@@ -1090,7 +1090,7 @@ Operation: `updateStateAbbr` · since 1.0 · permission: `Setup`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `StateAbbrNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
 | `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): [StateAbbrUpdate](#stateabbrupdate)
@@ -1115,7 +1115,7 @@ Operation: `deleteStateAbbr` · since 1.0 · permission: `Setup`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `StateAbbrNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
 
 | Response | Meaning |
 |---|---|
@@ -1225,7 +1225,7 @@ Operation: `updateUserodApptView` · since 1.0 · permission: any signed-in user
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `UserodApptViewNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
 
 Request body (`application/json`): [UserodApptViewUpdate](#userodapptviewupdate)
 
@@ -1249,7 +1249,7 @@ Operation: `deleteUserodApptView` · since 1.0 · permission: any signed-in user
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `UserodApptViewNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
 
 | Response | Meaning |
 |---|---|
@@ -1330,7 +1330,7 @@ Operation: `updateUserQuery` · since 1.0 · permission: `UserQueryAdmin`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `QueryNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
 | `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): [UserQueryUpdate](#userqueryupdate)
@@ -1355,7 +1355,7 @@ Operation: `deleteUserQuery` · since 1.0 · permission: `UserQueryAdmin`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `QueryNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
 
 | Response | Meaning |
 |---|---|

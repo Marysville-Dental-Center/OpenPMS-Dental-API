@@ -153,7 +153,7 @@ Operation: `updateApptView` · since 1.0 · permission: `Setup`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `ApptViewNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
 
 Request body (`application/json`): [ApptViewUpdate](#apptviewupdate)
 
@@ -179,7 +179,7 @@ Operation: `deleteApptView` · since 1.0 · permission: `Setup`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `ApptViewNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
 
 | Response | Meaning |
 |---|---|
@@ -384,7 +384,7 @@ Operation: `updateClinic` · since 1.0 · permission: `ClinicEdit`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `ClinicNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
 
 Request body (`application/json`): [ClinicUpdate](#clinicupdate)
 
@@ -410,7 +410,7 @@ Operation: `deleteClinic` · since 1.0 · permission: `ClinicEdit`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `ClinicNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
 
 | Response | Meaning |
 |---|---|
@@ -504,7 +504,7 @@ Operation: `replaceOperatorys` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
 | `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): [OperatoryWholeListUpdate](#operatorywholelistupdate)
@@ -589,7 +589,7 @@ Operation: `updateOperatory` · since 1.0 · permission: `Setup`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `OperatoryNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
 | `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): [OperatoryUpdate](#operatoryupdate)
@@ -707,7 +707,7 @@ Operation: `updateProviderClinic` · since 1.0 · permission: `ProviderEdit`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `ProviderClinicNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
 
 Request body (`application/json`): [ProviderClinicUpdate](#providerclinicupdate)
 
@@ -733,7 +733,7 @@ Operation: `deleteProviderClinic` · since 1.0 · permission: `ProviderEdit`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `ProviderClinicNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
 
 | Response | Meaning |
 |---|---|
@@ -995,7 +995,7 @@ Operation: `updateProvider` · since 1.0 · permission: `ProviderEdit`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `ProvNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
 
 Request body (`application/json`): [ProviderUpdate](#providerupdate)
 
@@ -1462,7 +1462,7 @@ Operation: `updateRecall` · since 1.0 · permission: `AppointmentsModule` or `F
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `RecallNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
 | `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): [RecallUpdate](#recallupdate)
@@ -1489,7 +1489,7 @@ Operation: `deleteRecall` · since 1.0 · permission: `AppointmentsModule` or `F
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `RecallNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
 | `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 | Response | Meaning |
@@ -1628,7 +1628,7 @@ Operation: `deleteRecallTrigger` · since 1.0 · permission: `Setup`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `RecallTriggerNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
 
 | Response | Meaning |
 |---|---|
@@ -1758,7 +1758,7 @@ Operation: `updateRecallType` · since 1.0 · permission: `Setup`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `RecallTypeNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
 
 Request body (`application/json`): [RecallTypeUpdate](#recalltypeupdate)
 
@@ -1920,7 +1920,7 @@ Operation: `deleteScheduleOp` · since 1.0 · permission: `Schedules` or `Blocko
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `ScheduleOpNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
 
 | Response | Meaning |
 |---|---|
@@ -2242,7 +2242,7 @@ Operation: `saveScheduleDay` · since 1.0 · permission: `Schedules` · can answ
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
 | `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): object
@@ -2286,7 +2286,7 @@ Operation: `updateSchedule` · since 1.0 · permission: `Schedules` or `Blockout
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `ScheduleNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
 
 Request body (`application/json`): [ScheduleUpdate](#scheduleupdate)
 
@@ -2310,7 +2310,7 @@ Operation: `deleteSchedule` · since 1.0 · permission: `Schedules` or `Blockout
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `ScheduleNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
 
 | Response | Meaning |
 |---|---|
@@ -2355,7 +2355,7 @@ Operation: `updateBlockout` · since 1.0 · permission: `Blockouts` or `Blockout
 |---|---|---|---|
 | `ScheduleNum` | path | integer (int64) | **required** ·  |
 | `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
 | `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): object
@@ -2384,7 +2384,7 @@ Operation: `deleteBlockout` · since 1.0 · permission: `BlockoutDelete` or `Blo
 |---|---|---|---|
 | `ScheduleNum` | path | integer (int64) | **required** ·  |
 | `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
 | `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): object
@@ -2438,7 +2438,7 @@ Operation: `moveBlockout` · since 1.0 · permission: `Blockouts` or `BlockoutsF
 |---|---|---|---|
 | `ScheduleNum` | path | integer (int64) | **required** ·  |
 | `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
 | `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): object

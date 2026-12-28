@@ -78,7 +78,7 @@ Operation: `updateLabCaseProduct` · since 1.0 · permission: `AppointmentsModul
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `LabCaseProductNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
 
 Request body (`application/json`): [LabCaseProductUpdate](#labcaseproductupdate)
 
@@ -102,7 +102,7 @@ Operation: `deleteLabCaseProduct` · since 1.0 · permission: `AppointmentsModul
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `LabCaseProductNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
 
 | Response | Meaning |
 |---|---|
@@ -164,7 +164,7 @@ Operation: `updatePlannedAppt` · since 1.0 · permission: `AppointmentEdit`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `PlannedApptNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
 
 Request body (`application/json`): [PlannedApptUpdate](#plannedapptupdate)
 
@@ -251,7 +251,7 @@ Operation: `deleteProcGroupItem` · since 1.0 · permission: `ProcEdit` or `Grou
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `ProcGroupItemNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
 
 | Response | Meaning |
 |---|---|
@@ -367,7 +367,7 @@ Operation: `deleteProcMultiVisit` · since 1.0 · permission: `ProcEdit`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `ProcMultiVisitNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
 
 | Response | Meaning |
 |---|---|
@@ -427,7 +427,7 @@ Operation: `updateQuestion` · since 1.0 · permission: `ChartModule` or `Accoun
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `QuestionNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
 
 Request body (`application/json`): [QuestionUpdate](#questionupdate)
 

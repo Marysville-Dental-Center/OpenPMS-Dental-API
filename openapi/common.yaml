@@ -51,7 +51,11 @@ components:
       name: If-Match
       in: header
       required: true
-      description: The `ETag` of the object as last read. The write is refused with 412 if it has changed since.
+      description: >-
+        The `ETag` of the object as last read. The write is refused with 412 if it has changed since.
+
+
+        From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`).
       schema: {type: string}
     Background:
       name: Openpms-Background
@@ -339,6 +343,12 @@ components:
             read just now. What only reads may be sent again after a minute. What saves may have saved part of it: send it
             again only with the same `Idempotency-Key` (`409` `save_in_doubt` then says so), and without one look at the
             record first.
+
+
+            `409` `record_busy`, from the next version of the server on of every operation that takes `If-Match` or an `ETag` in its body: of two saves of
+            one object at the same moment, the second waits until the first is over, and is then `412`, as the object has changed. When it has waited
+            15 seconds it is `409` `record_busy`: nothing was written. Send the same request again, with the same `Idempotency-Key`, after the seconds in
+            `Retry-After`. An operation that describes `record_busy` in its own text means what it says there.
         errors:
           type: array
           description: Field-level validation errors.
