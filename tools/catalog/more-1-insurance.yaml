@@ -164,8 +164,8 @@ domains:
                 schema: {type: array, minItems: 1, maxItems: 10, items: {$ref: '#/components/schemas/X835Status'}}
               - {name: CarrierName, description: 'Only ERAs with this in the payer''s name.', schema: {type: string, maxLength: 255}}
               - {name: TransRefNum, description: 'Only ERAs with this in the number of the check or transfer.', schema: {type: string, maxLength: 60}}
-              - {name: AmountFrom, description: 'Only ERAs that paid this much or more.', schema: {type: number, x-money: true}}
-              - {name: AmountTo, description: 'Only ERAs that paid this much or less.', schema: {type: number, x-money: true}}
+              - {name: AmountFrom, description: 'Only ERAs that paid this much or more. One whose amount can''t be read is listed whatever is asked for.', schema: {type: number, x-money: true}}
+              - {name: AmountTo, description: 'Only ERAs that paid this much or less, and those whose amount can''t be read.', schema: {type: number, x-money: true}}
               - {name: ControlId, description: 'Only ERAs with this in their control number.', schema: {type: string, maxLength: 60}}
               - name: ClinicNums
                 description: 'Only ERAs with a matched claim of these clinics; 0 is a claim without one. 403 `clinic_not_allowed` for a clinic that the caller may not use.'
@@ -207,8 +207,8 @@ domains:
                 schema: {type: array, minItems: 1, maxItems: 10, items: {$ref: '#/components/schemas/X835Status'}}
               - {name: CarrierName, description: 'Only ERAs with this in the payer''s name.', schema: {type: string, maxLength: 255}}
               - {name: TransRefNum, description: 'Only ERAs with this in the number of the check or transfer.', schema: {type: string, maxLength: 60}}
-              - {name: AmountFrom, description: 'Only ERAs that paid this much or more.', schema: {type: number, x-money: true}}
-              - {name: AmountTo, description: 'Only ERAs that paid this much or less.', schema: {type: number, x-money: true}}
+              - {name: AmountFrom, description: 'Only ERAs that paid this much or more. One whose amount can''t be read is listed whatever is asked for.', schema: {type: number, x-money: true}}
+              - {name: AmountTo, description: 'Only ERAs that paid this much or less, and those whose amount can''t be read.', schema: {type: number, x-money: true}}
               - name: ClinicNums
                 description: 'Only ERAs with a matched claim of these clinics; 0 is a claim without one. 403 `clinic_not_allowed` for a clinic that the caller may not use.'
                 style: form
@@ -222,7 +222,7 @@ domains:
                 schema: {type: array, minItems: 1, maxItems: 10, items: {$ref: '#/components/schemas/X835AutoProcessed'}}
               - {name: Acknowledged, description: 'true: also those that somebody marked as reviewed (`acknowledgeEras`).', schema: {type: boolean, default: false}}
               - {name: Preauths, description: 'false: without the ERAs that have only preauthorizations.', schema: {type: boolean, default: true}}
-              - {name: ZeroPayments, description: 'false: without the ERAs that paid nothing.', schema: {type: boolean, default: true}}
+              - {name: ZeroPayments, description: 'false: without the ERAs that paid nothing. One whose amount can''t be read is not one of them.', schema: {type: boolean, default: true}}
               - {name: ItemsBefore, description: 'The older ERAs: those received before this day. `ItemsNext` of the answer before.', schema: {type: string, format: date}}
             changed_by:
               Events:
