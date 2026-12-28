@@ -213,7 +213,7 @@ In the order of `Description`, `AccountNum`.
 | `Description` | Text |  | The account's description. |
 | `Amount` | Money | yes | The credits less the debits. |
 
-**Table `Equity`.** The equity accounts in the same way. The last row is the net income of the year up to the day, which belongs to no account yet.
+**Table `Equity`.** The equity accounts in the same way, but the account of the retained earnings has its row also without an entry, when there were earlier years. The last row is the net income of the year up to the day, which belongs to no account yet.
 
 In the order of `IsNetIncome`, `Description`, `AccountNum`.
 
@@ -239,7 +239,7 @@ Permission: `Reports` for `ODBirthdays` · read at once · a line in the audit t
 | `DateFrom` | | `NextMonthFirst` | The first day. |
 | `DateTo` | | `NextMonthLast` | The last day. The period may go over the turn of the year, and must be shorter than a year (`400`). |
 
-**Table `Patients`.** A row for each patient with the `PatStatus` `Patient` and a birth date after 1880-01-01 whose month and day are in the period, from its first day on.
+**Table `Patients`.** A row for each patient with the `PatStatus` `Patient` and a birth date after 1880-01-01 whose month and day are in the period, from its first day on. In a year without 29 February, whoever was born on that day counts on 28 February. For a user who may not see birth dates the rows come by name alone.
 
 In the order of `Birthday`, `LastName`, `FirstName`, `PatNum`.
 
@@ -1125,9 +1125,9 @@ A condition of `Options.Where` compares one of these:
 | `Age` | Number | Their age today. A patient without a birth date is never in it. |
 | `ApptModNote` | Text |  |
 | `BillingType` | Definition of `BillingTypes` |  |
-| `PatientBirthdate` | Date |  |
-| `Birthday` | Text | Month and day of their birth, `12-31`. `Contains` is `400` for it. |
-| `BirthMonth` | Number | The month of their birth, 1 to 12. |
+| `PatientBirthdate` | Date | Their birth date. It needs `PatientDOBView`, otherwise `403`. |
+| `Birthday` | Text | Month and day of their birth, `12-31`. `Contains` is `400` for it. It needs `PatientDOBView`, otherwise `403`. |
+| `BirthMonth` | Number | The month of their birth, 1 to 12. It needs `PatientDOBView`, otherwise `403`. |
 | `City` | Text |  |
 | `ChartNumber` | Text |  |
 | `CreditType` | Text |  |
@@ -1157,7 +1157,7 @@ A condition of `Options.Where` compares one of these:
 | `Salutation` | Text |  |
 | `SecProv` | Provider |  |
 | `SchoolName` | Text |  |
-| `SSN` | Text |  |
+| `SSN` | Text | The Social Security number, only its digits. It needs `PatientSSNView`, otherwise `403`. |
 | `State` | Text |  |
 | `StudentStatus` | Text |  |
 | `WirelessPhone` | Text |  |
@@ -1249,7 +1249,7 @@ In the order of `LastName`, `FirstName`, `PatNum`, `RefAttachNum`, `RecallNum`.
 | `ReferralPatNum` | Patient |  | The patient that the referral is, or null for none. (With it in `ReferralFields`.) |
 | `ReferralNum` | Referral |  | The referral. (With it in `ReferralFields`.) |
 | `ReferralSpecialty` | Definition |  | The specialty (`ProviderSpecialties`), or null for none. (With it in `ReferralFields`.) |
-| `ReferralSSN` | Text |  | The Social Security number or tax ID, masked for who may not see it. (With it in `ReferralFields`.) |
+| `ReferralSSN` | Text |  | The Social Security number or tax ID, masked without `ReferralEdit` and `PatientSSNView`. (With it in `ReferralFields`.) |
 | `ReferralUsingTIN` | YesNo |  | Whether that number is a tax ID. (With it in `ReferralFields`.) |
 | `ReferralNote` | Text |  | The note. (With it in `ReferralFields`.) |
 
@@ -1667,7 +1667,7 @@ Cut into groups by `ClinicNum`. In the order of `ClinicNum`, `Date`, `LastName`,
 | `PatNum` | Patient |  | The patient. |
 | `Patient` | Text |  | Their name (last name, first name, middle initial). |
 | `Type` | Text |  | `Procedure`, `Adjustment`, `WriteOff`, `WriteOffAdjustment`, `PatientPayment` or `InsurancePayment`. |
-| `Description` | Text |  | The procedure, the type of the adjustment or of the payment, or the carrier, for a write-off with the procedure before it. |
+| `Description` | Text |  | The procedure, the type of the adjustment or of the payment, or the carrier, for a write-off with the procedure before it; null for one that belongs to no procedure. |
 | `ProvNum` | Provider |  | The provider, or null for none. |
 | `ClinicNum` | Clinic |  | The clinic, or null for none. (With clinics, and with `ClinicInfo`.) |
 | `Production` | Money | yes | The fee for all units, less the write-off of a finished capitation procedure. |
@@ -2029,7 +2029,7 @@ A condition of `Options.Where` compares one of these:
 | `Phone2` | Text |  |
 | `ReferralNum` | Number | The referral's number. |
 | `Specialty` | Definition of `ProviderSpecialties` |  |
-| `SSN` | Text |  |
+| `SSN` | Text | The Social Security number or tax ID, only its digits. It needs `ReferralEdit` and `PatientSSNView`, otherwise `403`. |
 | `ST` | Text |  |
 | `Telephone` | Text |  |
 | `Title` | Text |  |
@@ -2055,7 +2055,7 @@ In the order of `LName`, `FName`, `ReferralNum`.
 | `NotPerson` | YesNo |  | Whether it is no person. (With it in `Fields`.) |
 | `Phone2` | Text |  | The second phone number. (With it in `Fields`.) |
 | `Specialty` | Definition |  | The specialty (`ProviderSpecialties`), or null for none. (With it in `Fields`.) |
-| `SSN` | Text |  | The Social Security number or tax ID, masked for who may not see it. (With it in `Fields`.) |
+| `SSN` | Text |  | The Social Security number or tax ID, masked without `ReferralEdit` and `PatientSSNView`. (With it in `Fields`.) |
 | `ST` | Text |  | The state. (With it in `Fields`.) |
 | `Telephone` | Text |  | The phone number. (With it in `Fields`.) |
 | `Title` | Text |  | The title. (With it in `Fields`.) |
@@ -2679,7 +2679,7 @@ The sum of each column with `IsSum`, by the column's `Key`. An amount has at mos
 | `Description` | string | **required** |
 | `Columns` | array of object | **required** |
 | `GroupBy` | string, or null | **required** |
-| `Order` | array of string | **required** · The columns by which the rows are sorted. The last ones make the order the same in every run. One with a `-` before it goes from the largest to the smallest. `LastName`, `FirstName`, `CategoryOrder`, `ProviderAbbr`, `ProviderOrder`, `ClinicName` and `ClinicOrder` are no columns: the parts of the patient's name, which the table has as one text, the place of the category, the provider or the clinic in its list, and the provider's abbreviation and the clinic's name, of which the table has the number. `AccountOrder` is none either: the account's place by its type (assets, liabilities, equity, income, expenses) and then its description; nor is `Birthday`: the month and day of the birth, from the first day of the period on. What is null, such as no clinic, is first. False comes before true. |
+| `Order` | array of string | **required** · The columns by which the rows are sorted. The last ones make the order the same in every run. One with a `-` before it goes from the largest to the smallest. `LastName`, `FirstName`, `CategoryOrder`, `ProviderAbbr`, `ProviderOrder`, `ClinicName` and `ClinicOrder` are no columns: the parts of the patient's name, which the table has as one text, the place of the category, the provider or the clinic in its list, and the provider's abbreviation and the clinic's name, of which the table has the number. `AccountOrder` is none either: the account's place by its type (assets, liabilities, equity, income, expenses) and then its description; nor is `Birthday`: the month and day of the birth, from the first day of the period on. What is null, such as no clinic, is first. False comes before true. Rows are never sorted by a column that is masked for the user. |
 
 ### ReportTotal
 

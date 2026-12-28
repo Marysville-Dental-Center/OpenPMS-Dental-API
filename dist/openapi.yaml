@@ -147926,8 +147926,9 @@ paths:
           - AccountNum
         - Key: Equity
           When: null
-          Description: The equity accounts in the same way. The last row is the net income of the year up to the day, which
-            belongs to no account yet.
+          Description: The equity accounts in the same way, but the account of the retained earnings has its row also without
+            an entry, when there were earlier years. The last row is the net income of the year up to the day, which belongs
+            to no account yet.
           Columns:
           - Key: AccountNum
             Kind: Account
@@ -147991,7 +147992,8 @@ paths:
         - Key: Patients
           When: null
           Description: A row for each patient with the `PatStatus` `Patient` and a birth date after 1880-01-01 whose month
-            and day are in the period, from its first day on.
+            and day are in the period, from its first day on. In a year without 29 February, whoever was born on that day
+            counts on 28 February. For a user who may not see birth dates the rows come by name alone.
           Columns:
           - Key: PatNum
             Kind: Patient
@@ -151516,17 +151518,18 @@ paths:
             Kind: Date
             Values: null
             Category: null
-            Description: null
+            Description: Their birth date. It needs `PatientDOBView`, otherwise `403`.
           - Field: Birthday
             Kind: Text
             Values: null
             Category: null
-            Description: Month and day of their birth, `12-31`. `Contains` is `400` for it.
+            Description: Month and day of their birth, `12-31`. `Contains` is `400` for it. It needs `PatientDOBView`, otherwise
+              `403`.
           - Field: BirthMonth
             Kind: Number
             Values: null
             Category: null
-            Description: The month of their birth, 1 to 12.
+            Description: The month of their birth, 1 to 12. It needs `PatientDOBView`, otherwise `403`.
           - Field: City
             Kind: Text
             Values: null
@@ -151692,7 +151695,7 @@ paths:
             Kind: Text
             Values: null
             Category: null
-            Description: null
+            Description: The Social Security number, only its digits. It needs `PatientSSNView`, otherwise `403`.
           - Field: State
             Kind: Text
             Values: null
@@ -152209,7 +152212,7 @@ paths:
             IsList: false
             IsSum: false
             When: With it in `ReferralFields`.
-            Description: The Social Security number or tax ID, masked for who may not see it.
+            Description: The Social Security number or tax ID, masked without `ReferralEdit` and `PatientSSNView`.
           - Key: ReferralUsingTIN
             Kind: YesNo
             IsList: false
@@ -153907,7 +153910,7 @@ paths:
             IsSum: false
             When: null
             Description: The procedure, the type of the adjustment or of the payment, or the carrier, for a write-off with
-              the procedure before it.
+              the procedure before it; null for one that belongs to no procedure.
           - Key: ProvNum
             Kind: Provider
             IsList: false
@@ -155474,7 +155477,8 @@ paths:
             Kind: Text
             Values: null
             Category: null
-            Description: null
+            Description: The Social Security number or tax ID, only its digits. It needs `ReferralEdit` and `PatientSSNView`,
+              otherwise `403`.
           - Field: ST
             Kind: Text
             Values: null
@@ -155593,7 +155597,7 @@ paths:
             IsList: false
             IsSum: false
             When: With it in `Fields`.
-            Description: The Social Security number or tax ID, masked for who may not see it.
+            Description: The Social Security number or tax ID, masked without `ReferralEdit` and `PatientSSNView`.
           - Key: ST
             Kind: Text
             IsList: false
@@ -236414,7 +236418,8 @@ components:
           - 'null'
           pattern: ^(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$
           description: 'For birthday labels: only patients whose birthday is on this day of the year (month and day, `12-15`)
-            or later, up to `BirthdayTo`. Both or neither; `400` with `ByFamily`.'
+            or later, up to `BirthdayTo`. Both or neither; `400` with `ByFamily`. While this year has no February 29, who
+            was born on that day counts on February 28.'
         BirthdayTo:
           type:
           - string
@@ -255830,7 +255835,7 @@ components:
             and the clinic''s name, of which the table has the number. `AccountOrder` is none either: the account''s place
             by its type (assets, liabilities, equity, income, expenses) and then its description; nor is `Birthday`: the month
             and day of the birth, from the first day of the period on. What is null, such as no clinic, is first. False comes
-            before true.'
+            before true. Rows are never sorted by a column that is masked for the user.'
     ReportTotal:
       type: object
       required:
