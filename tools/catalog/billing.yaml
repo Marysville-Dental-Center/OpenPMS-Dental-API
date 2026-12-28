@@ -825,8 +825,7 @@ domains:
                 - {Types: [adjustment.*, procedure.*, claimproc.*, paysplit.*, payplan.*, payplancharge.*, payplanlink.*, patient.*], By: PatNum}
                 - {Types: [definition.*], By: All}
                 - {Types: [system.screens_changed], By: PatNum}
-              Also: [Rights, Preferences]
-              Preferences: [BalancesDontSubtractIns]
+              Also: [Rights]
             response: AdjustmentEditWindow
             response_description: The adjustment's window.
           - name: NewEdit
@@ -952,7 +951,7 @@ domains:
               InsEst: {type: number, x-money: true, description: 'What insurance is expected to pay and has not paid.'}
               Adjusted: {type: number, x-money: true, description: 'The other adjustments on it, with their sign.'}
               PatientPaid: {type: number, x-money: true}
-              PatientPortion: {type: number, x-money: true, description: 'The fee less insurance payments, write-offs and patient payments, with the other adjustments; and less what insurance is still expected to pay and to write off, unless the preference `BalancesDontSubtractIns` is on.'}
+              PatientPortion: {type: number, x-money: true, description: 'The fee less insurance payments, write-offs and patient payments, with the other adjustments; and less what insurance is still expected to pay and to write off, whatever the preference `BalancesDontSubtractIns` says.'}
           AdjustmentToCreate:
             description: A new adjustment, with what the window knows beside it.
             allOf:
