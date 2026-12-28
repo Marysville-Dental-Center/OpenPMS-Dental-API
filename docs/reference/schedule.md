@@ -1099,7 +1099,7 @@ The recall list as staff work it: the patients (`PatStatus` Patient) whose recal
 
 **The order** is fixed, so that no row is lost or stands twice between two pages. `DueDate`: by due date, then last name. `Name`: by last name, first name. `BillingType`: by its name, then due date, then last name. With `GroupByFamily` the family's latest due date (`FamilyDateDue`) and the guarantor's name take the place of the row's own. Then by guarantor, due date and `RecallNum`. `Count` is the number of rows on all pages.
 
-**Clinics:** `ClinicNum` is the patient's. Left out, all; a user who is limited to clinics gets the patients of theirs, whatever is asked.
+**Clinics:** `ClinicNum` is the patient's. Left out, all that the caller may see: a user who is limited to clinics gets the patients of theirs and those without a clinic, and nothing of another clinic.
 
 A client that keeps the list open shows that something changed, instead of filling it anew under somebody's hands. Its events compare the patients of the rows (`Covers`): who newly belongs in it is there after the next Refresh. Opening it and Refresh always ask the service, never a kept answer alone.
 
@@ -1183,7 +1183,7 @@ What the program's Recall List shows on its page of reminders: who was reminded 
 
 **The order** is fixed, so that no row is lost or stands twice between two pages: by time, then last name, first name and number. `Count` is the number of rows on all pages.
 
-**Clinics:** `ClinicNums` compares the reminder's own clinic where it has one, and else the patient's. Left out, all; a user who is limited to clinics gets those of theirs, whatever is asked.
+**Clinics:** `ClinicNums` compares the reminder's own clinic where it has one, and else the patient's. Left out, all that the caller may see: a user who is limited to clinics gets the reminders of theirs and those without a clinic, and nothing of another clinic.
 
 A client that keeps the list open shows that something changed, instead of filling it anew under somebody's hands. Its events compare the patients of the rows (`Covers`): who newly belongs in it is there after the next Refresh. Opening it and Refresh always ask the service, never a kept answer alone.
 

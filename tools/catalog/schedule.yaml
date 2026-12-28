@@ -950,7 +950,7 @@ domains:
               guarantor, due date and `RecallNum`. `Count` is the number of rows on all pages.
 
 
-              **Clinics:** `ClinicNum` is the patient's. Left out, all; a user who is limited to clinics gets the patients of theirs, whatever is asked.
+              **Clinics:** `ClinicNum` is the patient's. Left out, all that the caller may see: a user who is limited to clinics gets the patients of theirs and those without a clinic, and nothing of another clinic.
 
 
               A client that keeps the list open shows that something changed, instead of filling it anew under somebody's hands. Its events compare the patients of the rows (`Covers`): who newly belongs in it is there after
@@ -1051,7 +1051,7 @@ domains:
               **The order** is fixed, so that no row is lost or stands twice between two pages: by time, then last name, first name and number. `Count` is the number of rows on all pages.
 
 
-              **Clinics:** `ClinicNums` compares the reminder's own clinic where it has one, and else the patient's. Left out, all; a user who is limited to clinics gets those of theirs, whatever is asked.
+              **Clinics:** `ClinicNums` compares the reminder's own clinic where it has one, and else the patient's. Left out, all that the caller may see: a user who is limited to clinics gets the reminders of theirs and those without a clinic, and nothing of another clinic.
 
 
               A client that keeps the list open shows that something changed, instead of filling it anew under somebody's hands. Its events compare the patients of the rows (`Covers`): who newly belongs in it is there after

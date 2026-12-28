@@ -103,7 +103,7 @@ domains:
         create_required: [Description, DeviceType]
         permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}
         descriptions:
-          delete: Its shared capture settings go with it.
+          delete: Its shared capture settings and what they are checked against go with it.
         actions:
           - name: Settings
             method: GET
@@ -113,7 +113,30 @@ domains:
               The settings every workstation captures with on this device, in the order they were added. The `ETag` is their
               signature: the SHA-256, in hexadecimal, of each row's number, key, value and edit time (`yyyy-MM-dd HH:mm:ss`, the practice's
               time), each followed by a line feed.
+
+
+              **With `Checks`** the answer also has what a client compares before it captures, so that nothing is captured with settings nobody checked. The API keeps it when it is saved, as facts, and answers it to everybody who is signed in,
+              because who takes X-rays seldom has the right to change settings. The client compares:
+
+
+              - `SettingsSaved`: the settings file of this computer has the hash that was saved for this device and this computer. Else, or with none, no session starts.
+
+              - `DeviceSettingsSaved`: the settings of this answer have the hash that was saved for this device. Else, or with none, the device isn't opened.
+
+              - `Test`: the test capture was made with this source, this version of its driver, these image settings and these device settings, and was found good for the depth that is asked for. Else, or with none, 8 bits.
+
+
+              **The hashes decide, never that something was saved.** In a copied or restored database there may be a record of settings that aren't there; then a hash differs, and they count as not checked. A test is compared by all that it names.
+
+
+              What an older version wrote into the security log alone counts here only where it was taken over with the installation; else it is saved or tested again.
+
+
+              With `Checks` the `ETag` stands for both: the signature, a `-`, and what stands for the checks. `saveImagingDeviceSettings` takes it too and compares the signature alone.
             permission: []
+            query:
+              - {name: Checks, schema: {type: boolean, default: false}, description: 'With what the settings are compared with before a capture.'}
+              - {name: ComputerName, schema: {type: string, maxLength: 100}, description: 'With `Checks`: `SettingsSaved` of this computer alone, whatever its case.'}
             response: ImagingDeviceSettings
             etag: true
           - name: Settings
@@ -122,8 +145,15 @@ domains:
             summary: Save an imaging device's shared capture settings as a whole.
             description: >-
               Replaces the device's settings under the lock older programs also take, and enters `LogText` in the security log, unchanged and
-              under the device, which capturing compares the settings with. A setting left out is deleted. `409`
-              `record_busy` while another workstation saves them.
+              under the device. A setting left out is deleted. `409` `record_busy` while another workstation saves them.
+
+
+              What `LogText` says was saved (the hash, the computer, the values, and which keys are each computer's own) is kept in the same save as `DeviceSettingsSaved` of `getImagingDeviceSettings`. When the text doesn't say it, there is
+              none afterwards, and the settings count as not checked.
+
+
+              **Sent again with the same `Idempotency-Key`**, a save that was cut off is brought to its end: the settings, what they are checked against, and the entry are then all there, the entry once, and `If-Match` is not compared with what
+              this very save has written. Until then the settings count as not checked.
             permission: [Setup]
             if_match: true
             request:
@@ -142,7 +172,146 @@ domains:
                 LogText: {type: string, description: 'The record of the save that capturing checks the settings against: `Capture device settings saved (`, with `Device=` this device.'}
             response: ImagingDeviceSettings
             etag: true
+          - name: Checks
+            scope: collection
+            method: POST
+            operationId: saveCaptureChecks
+            summary: Keep that capture settings were saved on a computer, or how a test capture came out.
+            description: >-
+              For the settings that each computer keeps in a file of its own, after the file was saved, and for the test capture. Each item has either `SettingsSaved` or `Test`. Settings that all devices of a computer share change what the others
+              are compared with too: all of them in one call.
+
+
+              It takes the place of what was there for the device, and for `SettingsSaved` for the device and the computer. A test takes the place of an earlier one also when it did not come out well. `LogText` is entered in the security log (`Setup`),
+              unchanged and under the device. A computer says this only of itself (403 `other_computer`).
+
+
+              Checked before the first write: every device is there (404), and every item is complete (422). Sent again with the same `Idempotency-Key`, a call that was cut off is brought to its end, each entry once. What isn't kept counts as not
+              checked, and nothing is captured with it.
+            permission: [Setup]
+            request:
+              type: object
+              required: [Items]
+              properties:
+                Items:
+                  type: array
+                  minItems: 1
+                  maxItems: 200
+                  items:
+                    type: object
+                    required: [ImagingDeviceNum, LogText]
+                    description: With exactly one of `SettingsSaved` and `Test`.
+                    properties:
+                      ImagingDeviceNum: {type: integer, format: int64, minimum: 1}
+                      SettingsSaved: {$ref: '#/components/schemas/CaptureSettingsSaved'}
+                      Test: {$ref: '#/components/schemas/CaptureTest'}
+                      LogText: {type: string, maxLength: 60000, description: 'The record for the log: `Capture settings saved (` or `Capture verification record (`, with `Device=` this device (422).'}
+            response: CaptureChecksSaved
         schemas:
+          CaptureChecks:
+            type: object
+            description: What capturing compares the settings of a device with.
+            required: [SettingsSaved, DeviceSettingsSaved, Test]
+            properties:
+              SettingsSaved:
+                type: array
+                description: One for each computer whose settings for this device were saved, by the computer's name.
+                items:
+                  allOf:
+                    - {$ref: '#/components/schemas/CaptureSettingsSaved'}
+                    - {$ref: '#/components/schemas/CaptureCheckEntry'}
+              DeviceSettingsSaved:
+                description: '`null`: never saved, or not known.'
+                oneOf:
+                  - allOf:
+                      - {$ref: '#/components/schemas/CaptureDeviceSettingsSaved'}
+                      - {$ref: '#/components/schemas/CaptureCheckEntry'}
+                  - {type: 'null'}
+              Test:
+                description: 'The last one, whatever computer made it. `null`: none, or not known.'
+                oneOf:
+                  - allOf:
+                      - {$ref: '#/components/schemas/CaptureTest'}
+                      - {$ref: '#/components/schemas/CaptureCheckEntry'}
+                  - {type: 'null'}
+          CaptureCheckEntry:
+            type: object
+            description: The entry of the security log that belongs to it.
+            required: [SecurityLogNum, LogDateTime, UserNum]
+            properties:
+              SecurityLogNum: {type: integer, format: int64}
+              LogDateTime: {type: string, format: date-time, description: When it was saved or tested.}
+              UserNum: {type: [integer, 'null'], format: int64}
+          CaptureSettingValue:
+            type: object
+            required: [SettingKey, SettingValue]
+            properties:
+              SettingKey: {type: string, minLength: 1, maxLength: 255}
+              SettingValue: {type: string, maxLength: 4000}
+          CaptureSettingsSaved:
+            type: object
+            description: The settings file of one computer, as it was saved for a device.
+            required: [ComputerName, SettingsHash, Values]
+            properties:
+              ComputerName: {type: string, minLength: 1, maxLength: 100}
+              SettingsHash: {type: string, pattern: '^[0-9a-f]{64}$', description: 'Of the settings that need a check, as the client reckons it.'}
+              Values:
+                type: array
+                maxItems: 200
+                description: 'Those settings as they were saved, by section and key (`Twain.AllowedSources`), so that a client can say which were changed since.'
+                items: {$ref: '#/components/schemas/CaptureSettingValue'}
+          CaptureDeviceSettingsSaved:
+            type: object
+            description: The settings that all computers share for a device, as they were saved.
+            required: [ComputerName, DeviceSettingsHash, Values, PerComputerKeys]
+            properties:
+              ComputerName: {type: string, maxLength: 100, description: Where they were saved. It is not compared.}
+              DeviceSettingsHash: {type: string, pattern: '^[0-9a-f]{64}$', description: As the client reckons it.}
+              Values:
+                type: array
+                maxItems: 200
+                items: {$ref: '#/components/schemas/CaptureSettingValue'}
+              PerComputerKeys:
+                type: array
+                maxItems: 200
+                description: The keys that each computer sets for itself.
+                items: {type: string, maxLength: 255}
+          CaptureTest:
+            type: object
+            description: >-
+              A test capture, what was measured and what staff confirmed. It covers every computer with the same source, version of the driver, image settings and device settings.
+            required:
+              [ComputerName, SourceName, DriverProductName, DriverVersion, DriverVersionInfo, ImageSettingsHash, DeviceSettingsHash, BitsRequested, BitDepthInEffect, BitsDelivered, TransferMechanism, ByteOrderCheck, IsByteOrderConfirmed,
+               Polarity, PixelFlavor, IsPolarityConfirmed, MaxValue]
+            properties:
+              ComputerName: {type: string, maxLength: 100, description: Where it was made. It is not compared.}
+              SourceName: {type: string, minLength: 1, maxLength: 255, description: '`TwainName` of the device when it was tested.'}
+              DriverProductName: {type: string, maxLength: 255}
+              DriverVersion: {type: string, maxLength: 50, description: '`2.5`'}
+              DriverVersionInfo: {type: string, maxLength: 255}
+              ImageSettingsHash: {type: string, pattern: '^[0-9a-f]{64}$'}
+              DeviceSettingsHash: {type: [string, 'null'], pattern: '^[0-9a-f]{64}$', description: 'Of the shared settings of the device; `null` when it had none, and then they are not compared.'}
+              BitsRequested: {type: integer, enum: [8, 14, 16]}
+              BitDepthInEffect: {type: [integer, 'null'], enum: [8, 14, 16, null]}
+              BitsDelivered: {type: integer, minimum: 0, maximum: 64}
+              TransferMechanism: {type: string, maxLength: 20, description: '`Memory` or `Native`.'}
+              ByteOrderCheck: {type: string, maxLength: 20, description: '`LooksRight`, `LooksSwapped`, `Inconclusive`, or `n/a` for an image of 8 bits.'}
+              IsByteOrderConfirmed: {type: boolean}
+              Polarity: {type: string, maxLength: 20, description: '`AsDelivered` or `Invert`.'}
+              PixelFlavor: {type: string, maxLength: 20, description: '`Chocolate` or `Vanilla`.'}
+              IsPolarityConfirmed: {type: boolean}
+              MaxValue: {type: [integer, 'null'], description: The largest sample that was measured.}
+          CaptureChecksSaved:
+            type: object
+            required: [Items]
+            properties:
+              Items:
+                type: array
+                description: One for each that was sent, in the same order.
+                items:
+                  allOf:
+                    - {type: object, required: [ImagingDeviceNum], properties: {ImagingDeviceNum: {type: integer, format: int64}}}
+                    - {$ref: '#/components/schemas/CaptureCheckEntry'}
           ImagingDeviceSettings:
             type: object
             description: The shared capture settings of an imaging device.
@@ -158,6 +327,7 @@ domains:
                     SettingKey: {type: string}
                     SettingValue: {type: string}
                     DateTEdit: {type: [string, 'null'], format: date-time, description: When it last changed.}
+              Checks: {$ref: '#/components/schemas/CaptureChecks', description: 'With `Checks`, else left out.'}
 
   - tag: HL7 Interface
     description: >-
