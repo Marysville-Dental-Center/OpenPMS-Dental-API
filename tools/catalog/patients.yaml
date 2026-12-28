@@ -1063,7 +1063,7 @@ domains:
               - `Sheet` without `SheetNum`: a new sheet that is not saved yet. The permission of any module, as for `fillSheet`.
               - `Email`: an attachment of an e-mail. `EmailSend`.
               - `Task`: an attachment of a task. The permission of any module. With `TaskNum`, a stored task: 404 when it is not about this patient.
-              - `Claim`: an attachment of a claim or a pre-authorization. The permission of any module, or `ClaimView`. With `ClaimNum`, a stored one: 404 when it is another patient's.
+              - `Claim`: an attachment of a claim or a pre-authorization. `ClaimView`. With `ClaimNum`, a stored one: 404 when it is another patient's.
               - `Medications`: a list of medications to compare with the chart's. `ChartModule`.
 
               Without it the answer is 403, and nothing says then which numbers are patients, sheets, tasks or claims.
