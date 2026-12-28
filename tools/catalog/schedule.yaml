@@ -403,7 +403,71 @@ domains:
                   type: array
                   items: {type: integer, format: int64, minimum: 1}
             response: ScheduleBlock
+          - name: Period
+            scope: collection
+            method: GET
+            operationId: getScheduleMonth
+            summary: Get the hours and notes of some days for a calendar, as the Schedule window shows them.
+            description: >-
+              What the program's Schedule window fills its calendar with: the hours and notes of the chosen providers and employees, and the notes and holidays of the practice and the clinics. Blockouts are not in it. Facts, not
+              words: a client writes the lines. Blocks that are alike in all that is answered stand once, as a provider's in two operatories. A block without times (`StartTime` and `StopTime` both midnight) is a note, or a holiday by its `Status`.
+
+
+              Nothing is chosen that is not asked for: without `ProvNums`, `EmployeeNums`, `WithPracticeNotes` and `WithClinicNotes`, the answer is empty.
+
+
+              **The order** is the calendar's: by day, the employee's first name (none first), the provider's place, `StartTime`, clinic and `Status`.
+
+
+              **`InClinicOnly`** leaves out what is in no operatory of `ClinicNum`: a block linked to operatories counts by these, a block linked to none by the operatories that its provider is the dentist or the hygienist of.
+
+
+              At most 1,100 days (400 `range_too_long`).
+            permission: []
+            query:
+              - {name: DateFrom, required: true, description: The first day., schema: {type: string, format: date}}
+              - {name: DateTo, required: true, description: 'The last day, included.', schema: {type: string, format: date}}
+              - name: ProvNums
+                description: The providers whose hours and notes are wanted.
+                style: form
+                explode: false
+                schema: {type: array, items: {type: integer, format: int64, minimum: 1}, maxItems: 1000}
+              - name: EmployeeNums
+                description: The employees whose hours and notes are wanted.
+                style: form
+                explode: false
+                schema: {type: array, items: {type: integer, format: int64, minimum: 1}, maxItems: 1000}
+              - {name: WithPracticeNotes, description: The notes and holidays of the whole practice., schema: {type: boolean, default: false}}
+              - {name: WithClinicNotes, description: 'The notes and holidays of `ClinicNum`, or, when that is 0, of every clinic.', schema: {type: boolean, default: false}}
+              - {name: ClinicNum, description: The clinic chosen in the window; 0 for none., schema: {type: integer, format: int64, minimum: 0, default: 0}}
+              - {name: InClinicOnly, description: 'Only what is in an operatory of `ClinicNum`. Without a clinic it changes nothing.', schema: {type: boolean, default: false}}
+            changed_by:
+              Events:
+                - {Types: [schedule.*, provider.*, employee.*, operatory.*, system.screens_changed], By: All}
+            response: ScheduleMonth
+            response_description: The hours and notes.
         schemas:
+          ScheduleMonth:
+            type: object
+            required: [Items, ServerDateTime]
+            properties:
+              Items: {type: array, items: {$ref: '#/components/schemas/ScheduleMonthRow'}}
+              ServerDateTime: {$ref: 'common.yaml#/components/schemas/ServerDateTime'}
+          ScheduleMonthRow:
+            type: object
+            x-table: schedule
+            description: Hours or a note of one day.
+            required: [SchedDate, SchedType, Status, ProvNum, EmployeeNum, ClinicNum, StartTime, StopTime, Note]
+            properties:
+              SchedDate: {type: string, format: date}
+              SchedType: {$ref: '#/components/schemas/ScheduleType'}
+              Status: {$ref: '#/components/schemas/SchedStatus'}
+              ProvNum: {type: [integer, 'null'], format: int64}
+              EmployeeNum: {type: [integer, 'null'], format: int64}
+              ClinicNum: {type: [integer, 'null'], format: int64}
+              StartTime: {type: string, format: time}
+              StopTime: {type: string, format: time}
+              Note: {type: string}
           ScheduleBlock:
             x-table: schedule
             description: A schedule block with the operatories it is linked to.

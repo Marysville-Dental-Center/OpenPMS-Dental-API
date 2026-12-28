@@ -2060,7 +2060,7 @@ domains:
 
 
               **`IsSinceBalZero`** is worked out for each statement by itself, for its own family or super family, by the rule of `updateStatement`: the client
-              needs no aging and no day of any family.
+              needs no aging and no day of any family. Where an account has no transaction at all, the day becomes today.
 
 
               No `If-Match`: only what somebody chose is written, over whatever is there, as in the window. **Not all or nothing:** the fields are checked before anything is
@@ -2228,7 +2228,7 @@ domains:
               IsSinceBalZero:
                 type: boolean
                 default: false
-                description: '`DateRangeFrom` of each becomes the day since when its account owes something, as in `updateStatement`. Not with `DateRangeFrom` (400).'
+                description: '`DateRangeFrom` of each becomes the day since when its account owes something, as in `updateStatement`; without any transaction, today. Not with `DateRangeFrom` (400).'
           StatementsUpdated:
             type: object
             required: [Updated, NotUpdated]
@@ -2751,6 +2751,35 @@ domains:
             summary: Get each family member's balance.
             permission: [AccountModule]
             response: AccountModulePatientBalances
+          - name: Receivables
+            scope: collection
+            method: GET
+            operationId: listReceivableAccounts
+            summary: Get the accounts with what they owe and where they stand with the collection agency.
+            description: >-
+              What the program's A/R Manager works with, in one answer: every family's account by its guarantor, with the stored aging, the last payment and procedure, since when it owes, and the messages exchanged with the
+              collection agency (`sendTransworldPlacements`, `updateTransworldAccountStatus`). An archived guarantor is there only with a balance, or with the billing type of the accounts at the agency. The client sorts
+              and filters: which accounts are unsent, sent and excluded say `BillingType` and `LastStatusType`.
+
+
+              The balances are those of the last aging; the window has the aging run first (`runAging`). By last name, first name and `PatNum`. `Count` is the number of rows on all pages.
+
+
+              **Clinics:** `ClinicNums` compares the guarantor's. Left out, all that the caller may see: a user who is limited to clinics gets the accounts of theirs and those without a clinic.
+
+
+              Nothing here is an opening of a patient's record.
+            permission: [Billing]
+            query:
+              - name: ClinicNums
+                description: Only accounts of these clinics (0 for none).
+                style: form
+                explode: false
+                schema: {type: array, items: {type: integer, format: int64, minimum: 0}, maxItems: 1000}
+              - {name: Offset, description: Number of rows to skip., schema: {type: integer, minimum: 0, default: 0}}
+              - {name: Limit, description: 'Maximum number of rows to return; 0 for the count alone.', schema: {type: integer, minimum: 0, maximum: 1000, default: 1000}}
+            response: ReceivableAccounts
+            response_description: The accounts.
           - name: Ledger
             scope: item
             method: GET
@@ -2858,6 +2887,48 @@ domains:
             response: AccountModuleAgingRun
             response_description: The latest run.
         schemas:
+          ReceivableAccounts:
+            type: object
+            required: [Items, Count, Next, ServerDateTime]
+            properties:
+              Next: {$ref: 'common.yaml#/components/schemas/NextLink'}
+              Count: {type: integer, minimum: 0, description: How many rows all pages have.}
+              ServerDateTime: {$ref: 'common.yaml#/components/schemas/ServerDateTime'}
+              Items: {type: array, items: {$ref: '#/components/schemas/ReceivableAccount'}}
+          ReceivableAccount:
+            type: object
+            x-table: patient
+            description: A family's account.
+            required: [PatNum, LName, FName, MiddleI, Preferred, ClinicNum, PriProv, BillingType, Bal_0_30, Bal_31_60, Bal_61_90, BalOver90, BalTotal, InsEst, PayPlanDue, DateLastPay, DateLastProc, DateBalBegan, HasInsPending, HasUnsentProcs, HasAddress, IsAdult, LastTransType, LastTransDateTime, LastStatusType, LastStatusDateTime, DateTimeSuspended, ServiceType]
+            properties:
+              PatNum: {type: integer, format: int64, description: The guarantor.}
+              LName: {type: string}
+              FName: {type: string}
+              MiddleI: {type: string}
+              Preferred: {type: string}
+              ClinicNum: {type: [integer, 'null'], format: int64}
+              PriProv: {type: [integer, 'null'], format: int64}
+              BillingType: {type: [integer, 'null'], format: int64}
+              Bal_0_30: {type: number, x-money: true, x-computed: true}
+              Bal_31_60: {type: number, x-money: true, x-computed: true}
+              Bal_61_90: {type: number, x-money: true, x-computed: true}
+              BalOver90: {type: number, x-money: true, x-computed: true}
+              BalTotal: {type: number, x-money: true, x-computed: true}
+              InsEst: {type: number, x-money: true, x-computed: true}
+              PayPlanDue: {type: number, x-money: true, x-computed: true}
+              DateLastPay: {type: [string, 'null'], format: date, x-computed: true, description: The last payment by the family that is no income transfer.}
+              DateLastProc: {type: [string, 'null'], format: date, x-computed: true, description: The last completed procedure with a fee.}
+              DateBalBegan: {type: [string, 'null'], format: date, x-computed: true, description: Since when the account owes something that no payment has covered.}
+              HasInsPending: {type: boolean, x-computed: true, description: 'A primary, secondary or other claim is not received yet.'}
+              HasUnsentProcs: {type: boolean, x-computed: true, description: 'A completed procedure of the last six months was not billed to insurance, though it is not marked so.'}
+              HasAddress: {type: boolean, x-computed: true, description: 'Address, city, state and zip are all filled in, as the agency needs them.'}
+              IsAdult: {type: boolean, x-computed: true, description: 'The birth date is known and the guarantor is 18 or older, as the agency needs it.'}
+              LastTransType: {type: [string, 'null'], x-computed: true, description: 'The kind of the last message about the account (`PL`, `SS`, `CN` ...).'}
+              LastTransDateTime: {type: [string, 'null'], format: date-time, x-computed: true}
+              LastStatusType: {type: [string, 'null'], x-computed: true, description: 'The last message that changed where the account stands: `CN`, `PF`, `PL`, `PT`, `RI` or `SS`.'}
+              LastStatusDateTime: {type: [string, 'null'], format: date-time, x-computed: true}
+              DateTimeSuspended: {type: [string, 'null'], format: date-time, x-computed: true, description: 'The last suspension, whatever came after it.'}
+              ServiceType: {type: [string, 'null'], x-computed: true, description: 'The service of the last placement: `Accelerator`, `ProfitRecovery` or `ProfessionalCollections`.'}
           AccountModulePart:
             type: string
             description: >-

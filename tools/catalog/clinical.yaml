@@ -4411,7 +4411,7 @@ domains:
           - {name: DueTo, description: 'Only cases due on or before this time.', schema: {type: string, format: date-time}}
           - {name: Open, description: 'true: only cases not yet checked in; false: only finished ones.', schema: {type: boolean}}
         create_required: [PatNum, LaboratoryNum, ProvNum]
-        screens: {create: [getAppointmentEdit], update: [getAppointmentEdit], delete: [getAppointmentEdit, getChartModule], save: [getAppointmentEdit, getChartModule]}
+        screens: {create: [getAppointmentEdit, listLabCasesShown], update: [getAppointmentEdit, listLabCasesShown], delete: [getAppointmentEdit, getChartModule, listLabCasesShown], save: [getAppointmentEdit, getChartModule, listLabCasesShown]}
         read_only: [PatNum]
         permissions: {read: [AppointmentsModule, ChartModule, TPModule], create: [AppointmentsModule, ChartModule, TPModule], update: [AppointmentsModule, ChartModule, TPModule], delete: [AppointmentsModule, ChartModule, TPModule]}
         descriptions:
@@ -4457,6 +4457,81 @@ domains:
                 PlannedAptNum: {type: [integer, 'null'], format: int64, description: 'The planned appointment, in its place.'}
             response: none
             response_description: Attached.
+          - name: ByAppointment
+            scope: collection
+            method: GET
+            operationId: listLabCasesShown
+            summary: Get the lab cases by the day of their appointments.
+            description: >-
+              What the program's Lab Cases window shows, in one answer: the lab cases of the appointments of some days, each with its appointment, patient and laboratory. A case's appointment is the one it is attached
+              to, or, without one, its planned appointment; one whose appointment is gone is not here. Facts, not words: how far a case has come say `DateTimeSent`, `DateTimeRecd` and `DateTimeChecked`, the last of them
+              that is set.
+
+
+              **The order** is fixed, so that no row is lost or stands twice between two pages: by the time of the appointment, then by number; the cases of no appointment come first. `Count` is the number of rows on all pages.
+
+
+              **Clinics:** `ClinicNums` compares the clinic of the appointment's operatory, a hidden operatory counting as none; of a planned appointment, its own clinic does as well. The cases of no appointment are everybody's.
+              Left out, all that the caller may see: for a user who is limited to clinics, as if all of theirs were sent.
+
+
+              Nothing here is an opening of a patient's record.
+            permission: []
+            query:
+              - {name: DateFrom, description: 'Only cases of appointments on or after this day. Left out, from the first on, planned ones without a day too.', schema: {type: string, format: date}}
+              - {name: DateTo, description: 'Only cases of appointments on or before this day.', schema: {type: string, format: date}}
+              - {name: WithCompleted, description: 'Also the cases of appointments that are complete, or of any other status. Left out, those of scheduled, planned, broken and unscheduled ones alone.', schema: {type: boolean, default: false}}
+              - {name: WithUnattached, description: 'Also the cases of no appointment, whatever the days.', schema: {type: boolean, default: false}}
+              - name: ClinicNums
+                description: Only cases of these clinics (0 for none).
+                style: form
+                explode: false
+                schema: {type: array, items: {type: integer, format: int64, minimum: 0}, maxItems: 1000}
+              - {name: Offset, description: Number of rows to skip., schema: {type: integer, minimum: 0, default: 0}}
+              - {name: Limit, description: 'Maximum number of rows to return; 0 for the count alone.', schema: {type: integer, minimum: 0, maximum: 1000, default: 1000}}
+            changed_by:
+              Events:
+                - {Types: [labcase.*, laboratory.*, appointment.*, operatory.*], By: All}
+                - {Types: [patient.updated, patient.deleted, system.screens_changed], By: PatNum}
+              Also: [Rights]
+            response: LabCasesShown
+            response_description: The lab cases.
+        schemas:
+          LabCaseShown:
+            type: object
+            x-table: labcase
+            description: A row of the lab cases.
+            required: [LabCaseNum, ETag, PatNum, LName, FName, MiddleI, Preferred, AptNum, AptStatus, AptDateTime, AptClinicNum, Op, ProcDescript, LaboratoryNum, LaboratoryName, LaboratoryPhone, DateTimeSent, DateTimeRecd, DateTimeChecked, Instructions]
+            properties:
+              LabCaseNum: {type: integer, format: int64}
+              ETag: {type: string, description: 'The `ETag` of `getLabCase`, for `If-Match` without reading it again.'}
+              PatNum: {type: [integer, 'null'], format: int64}
+              LName: {type: string}
+              FName: {type: string}
+              MiddleI: {type: string}
+              Preferred: {type: string}
+              AptNum: {type: [integer, 'null'], format: int64, description: 'The appointment, or the planned one; null for a case of no appointment.'}
+              AptStatus: {oneOf: [{$ref: '#/components/schemas/ApptStatus'}, {type: 'null'}]}
+              AptDateTime: {type: [string, 'null'], format: date-time, description: 'Of a planned appointment, only its day means anything.'}
+              AptClinicNum: {type: [integer, 'null'], format: int64, description: The appointment's.}
+              Op: {type: [integer, 'null'], format: int64, description: The appointment's operatory.}
+              ProcDescript: {type: string, description: The appointment's.}
+              LaboratoryNum: {type: [integer, 'null'], format: int64}
+              LaboratoryName: {type: string}
+              LaboratoryPhone: {type: string}
+              DateTimeSent: {type: [string, 'null'], format: date-time}
+              DateTimeRecd: {type: [string, 'null'], format: date-time}
+              DateTimeChecked: {type: [string, 'null'], format: date-time}
+              Instructions: {type: string}
+          LabCasesShown:
+            type: object
+            required: [Items, Count, Next, Covers, ServerDateTime]
+            properties:
+              Items: {type: array, items: {$ref: '#/components/schemas/LabCaseShown'}}
+              Next: {$ref: 'common.yaml#/components/schemas/NextLink'}
+              Count: {type: integer, minimum: 0, description: How many rows all pages have.}
+              Covers: {$ref: 'common.yaml#/components/schemas/Covers'}
+              ServerDateTime: {$ref: 'common.yaml#/components/schemas/ServerDateTime'}
 
       - path: laboratories
         table: Laboratory

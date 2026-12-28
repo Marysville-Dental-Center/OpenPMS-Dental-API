@@ -236,6 +236,57 @@ domains:
             A popup is changed by the user who wrote it, or with `PopupEdit`. A change of `Description` first saves the old text as
             an archived copy, and the popup is then the caller's; `DateTimeEntry` stays. `IsArchived` `true` retires the popup, and an
             archived one is not changed (`409` `popup_archived`). Emits `popup.updated`.
+        screens: {create: [listFamilyPopups], update: [listFamilyPopups]}
+        actions:
+          - name: ByFamily
+            scope: collection
+            method: GET
+            operationId: listFamilyPopups
+            summary: Get every popup of a patient's family and super family.
+            description: >-
+              What the program's Popups window lists, in one answer: the popups of all patients of the family and the super family, also those that do not come up for this patient (`IsForPatient`), each with the name of
+              the patient it was written for. Popups that an automation shows are the client's own to add: nothing of them is stored.
+
+
+              **The order** is the window's: the popups that come up for the patient, then those of the others, each by level from the super family down, the patient's own first, then by patient and number; after all of these the disabled ones,
+              in the same order.
+
+
+              It is no opening of the patient's record.
+            permission: []
+            query:
+              - {name: PatNum, required: true, description: The patient., schema: {type: integer, format: int64, minimum: 1}}
+              - {name: WithArchived, description: 'Also the popups that were retired, each as it was last. Former texts of a popup are in `listPopups` with `PopupNumArchive`.', schema: {type: boolean, default: false}}
+            changed_by:
+              Events:
+                - {Types: [popup.*, patient.updated, patient.deleted, patient.family_changed, system.screens_changed], By: PatNum}
+              Also: [Clock]
+            response: FamilyPopups
+            response_description: The popups.
+        schemas:
+          FamilyPopups:
+            type: object
+            x-table: popup
+            required: [PatNum, Items, Covers, ServerDateTime]
+            properties:
+              PatNum: {type: integer, format: int64}
+              Items:
+                type: array
+                items:
+                  allOf:
+                    - {$ref: '#/components/schemas/Popup'}
+                    - type: object
+                      required: [ETag, LName, FName, MiddleI, Preferred, IsOver, IsForPatient]
+                      properties:
+                        ETag: {type: string, description: 'The `ETag` of `getPopup`, for `If-Match` without reading it again.'}
+                        LName: {type: string, description: 'The name of the patient of `PatNum`.'}
+                        FName: {type: string}
+                        MiddleI: {type: string}
+                        Preferred: {type: string}
+                        IsOver: {type: boolean, x-computed: true, description: 'Its `DateTimeDisabled` is past.'}
+                        IsForPatient: {type: boolean, x-computed: true, description: 'It is the patient''s own, one for the super family, or one for the family by a member of theirs.'}
+              Covers: {$ref: 'common.yaml#/components/schemas/Covers'}
+              ServerDateTime: {$ref: 'common.yaml#/components/schemas/ServerDateTime'}
 
       - path: tasks
         screens: {create: [getChartModule, getTaskView, getTaskEdit], update: [getChartModule, getTaskView, getTaskEdit], delete: [getChartModule, getTaskView]}
