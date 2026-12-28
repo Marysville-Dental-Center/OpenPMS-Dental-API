@@ -1072,7 +1072,7 @@ Request body (`application/json`): object
 
 **Give planned procedures of a patient a percent discount.**
 
-As the Treatment Plan module's Discount: `Percent` of each fee as the plan shows it, for all units; 0 clears it. Needs `AdjustmentCreate` today, and the practice's treatment plan discount type open to the user. Procedures of an ortho case are skipped, with their number in `Warnings`. `409` `question` `discount_exists` when one has a discount already.
+As the Treatment Plan module's Discount: `Percent` of each fee as the plan shows it, for all units, from the version on that serves `getTreatPlanModule`; before it, of one unit's fee. 0 clears it. Needs `AdjustmentCreate` today, and the practice's treatment plan discount type open to the user. Procedures of an ortho case are skipped, with their number in `Warnings`. `409` `question` `discount_exists` when one has a discount already.
 
 Operation: `discountProcedures` · since 1.0 · permission: `TPModule` · can answer with `getChartModule` or `getTreatPlanModule` or `getAccountModule` (`Openpms-Screen`) · billing write (see the proposal, section 8)
 
