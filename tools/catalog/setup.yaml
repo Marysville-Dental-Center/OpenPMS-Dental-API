@@ -450,7 +450,7 @@ domains:
             description: >-
               Tells the clients to close, as Shutdown Workstations does, and clears the heartbeat of every workstation but
               `ExceptCompName`. Entered in the security log. Emits `workstation.shutdown` without a `Key` to every staff session but those on that computer; a program in which
-              nobody is signed in has no stream and learns it from its next heartbeat (`DateTimeShutdown`). A program gives its user some seconds to save.
+              nobody is signed in, or that closed its stream while its user is away, learns it from its next heartbeat (`DateTimeShutdown`). A program gives its user some seconds to save.
             permission: [Setup]
             request:
               type: object
@@ -465,7 +465,7 @@ domains:
             description: >-
               Emits `workstation.shutdown` with the session as `Key`, to that session alone. The program gives its user some seconds to save and closes; the
               session stays open until then, and is not revoked (`revokeAuthSession` does that at once). The caller's own session, one that has ended and one that is no staff
-              session are passed over. Entered in the security log with their number.
+              session are passed over. Entered in the security log with their number. A program whose stream is closed learns it from its next heartbeat (`SessionsToldToClose`).
             permission: [Setup]
             event: workstation.shutdown
             event_description: >-
@@ -491,6 +491,14 @@ domains:
               than 7 minutes old and that sent no version in that time counts as running an older program, and the claims area
               is refused (`409` `older_program_running`). So a program that knows the divided area sends it at its start, before its
               first claims operation, and with each heartbeat.
+
+
+              **How often:** each program every three minutes, and no more often than `SecondsBetween` of the answer says, at present 60. One that comes sooner is
+              answered all the same. A computer that is silent for longer than three minutes soon counts as switched off. Whatever the interval, `LastHeartBeat` is written once in three minutes.
+
+
+              **Told to close:** `workstation.shutdown` is never sent when older than a minute, so a program whose stream is closed, as nobody is signed in or whoever is signed in is away, learns it here:
+              from `DateTimeShutdown` when all were told, from `SessionsToldToClose` when chosen sessions were. It closes when that was after its own start.
             permission: []
             certificate_alone: true
             request:
@@ -519,6 +527,18 @@ domains:
                     description: >-
                       When the programs of this workstation were last told to close (`clearComputerHeartbeats`), if that was within the last 10 minutes. A program that was running
                       then closes. For one in which nobody is signed in, as it hears no `workstation.shutdown`.
+                  SessionsToldToClose:
+                    type: array
+                    description: >-
+                      The sessions of this workstation whose programs were told to close (`closeWorkstationSessions`) within the last 10 minutes, the last first, each once; also those that have ended
+                      since. The sessions are those opened with this workstation's name as `SessionName`. On a remote desktop several programs run under one name: each looks for its own session.
+                    items:
+                      type: object
+                      required: [SessionNum, DateTimeTold]
+                      properties:
+                        SessionNum: {type: integer, format: int64}
+                        DateTimeTold: {type: string, format: date-time}
+                  SecondsBetween: {type: integer, minimum: 1, description: 'The shortest time between two heartbeats of one program, in seconds.'}
 
       - path: computerprefs
         table: ComputerPref
