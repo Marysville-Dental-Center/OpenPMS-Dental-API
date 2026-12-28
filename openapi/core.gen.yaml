@@ -125626,7 +125626,7 @@ components:
           - PatientPaid
           properties:
             ProcStatus:
-              $ref: '#/components/schemas/ProcStat'
+              $ref: '#/components/schemas/ProcStatOfRow'
             CodeNum:
               type: integer
               format: int64
@@ -126611,7 +126611,7 @@ components:
               ToothNum:
                 type: string
               ProcStatus:
-                $ref: '#/components/schemas/ProcStat'
+                $ref: '#/components/schemas/ProcStatOfRow'
         PayPlans:
           type: array
           description: The payment plans that have a member of the family as patient or guarantor, by number, then the installment
@@ -126830,7 +126830,7 @@ components:
                             - 'null'
                             format: date
                           ProcStatus:
-                            $ref: '#/components/schemas/ProcStat'
+                            $ref: '#/components/schemas/ProcStatOfRow'
                           AptNum:
                             type:
                             - integer
@@ -127780,7 +127780,7 @@ components:
           - 'null'
           format: date
         ProcStatus:
-          $ref: '#/components/schemas/ProcStat'
+          $ref: '#/components/schemas/ProcStatOfRow'
         ProvNum:
           type:
           - integer
@@ -135381,7 +135381,7 @@ components:
                 type: integer
                 format: int64
               ProcStatus:
-                $ref: '#/components/schemas/ProcStat'
+                $ref: '#/components/schemas/ProcStatOfRow'
         Scheduled:
           type: object
           description: The appointment made from it; of several the one with the lowest `AptStatus`.
@@ -135536,7 +135536,7 @@ components:
           type: integer
           format: int64
         ProcStatus:
-          $ref: '#/components/schemas/ProcStat'
+          $ref: '#/components/schemas/ProcStatOfRow'
         ProcTimeEnd:
           type: string
           format: duration-hms
@@ -183389,6 +183389,31 @@ components:
         Cn: 7
         TPi: 8
       description: Procedure Status. These statuses are transalted via class type "enumProcStat" (ex Lan.g("enumProcStat","..."))
+    ProcStatOfRow:
+      type: string
+      enum:
+      - None
+      - TP
+      - C
+      - EC
+      - EO
+      - R
+      - D
+      - Cn
+      - TPi
+      x-enum-values:
+        None: 0
+        TP: 1
+        C: 2
+        EC: 3
+        EO: 4
+        R: 5
+        D: 6
+        Cn: 7
+        TPi: 8
+      description: 'A procedure''s status in the answers of the windows: the values of `ProcStat`, and `None` for an old row
+        that holds no status. Only answers have it; what is written takes `ProcStat`, so a client does not send `None`.'
+      x-core: true
     ProcTP:
       type: object
       description: These are copies of procedures that are attached to saved treatment plans. The ProcNumOrig points to the
@@ -184928,7 +184953,7 @@ components:
                 type: number
                 x-money: true
               ProcStatus:
-                $ref: '#/components/schemas/ProcStat'
+                $ref: '#/components/schemas/ProcStatOfRow'
         PrimaryTeeth:
           type: array
           items:
@@ -185310,7 +185335,7 @@ components:
             description: 'The `ETag` that `getProcedure` answers with for the group note: for `ETags` of `updateProcedureGroupNote`,
               and for `If-Match` of `deleteProcedureGroupNote`.'
           ProcStatus:
-            $ref: '#/components/schemas/ProcStat'
+            $ref: '#/components/schemas/ProcStatOfRow'
           DateEntryC:
             type:
             - string
@@ -185358,7 +185383,7 @@ components:
                   type: integer
                   format: int64
                 ProcStatus:
-                  $ref: '#/components/schemas/ProcStat'
+                  $ref: '#/components/schemas/ProcStatOfRow'
                 ToothNum:
                   type: string
                 ToothRange:
@@ -196720,7 +196745,7 @@ components:
           - 'null'
           format: date
         ProcStatus:
-          $ref: '#/components/schemas/ProcStat'
+          $ref: '#/components/schemas/ProcStatOfRow'
         ToothNum:
           type: string
           description: As stored, in the universal numbers.
@@ -201181,7 +201206,7 @@ components:
                     type: integer
                     format: int64
                   ProcStatus:
-                    $ref: '#/components/schemas/ProcStat'
+                    $ref: '#/components/schemas/ProcStatOfRow'
                   ToothNum:
                     type: string
                   ToothRange:
@@ -201476,7 +201501,7 @@ components:
             format: int64
             description: 'Of a Canadian lab procedure: its own procedure.'
           ProcStatus:
-            $ref: '#/components/schemas/ProcStat'
+            $ref: '#/components/schemas/ProcStatOfRow'
           ToothNum:
             type: string
             description: As stored, as the next two are.

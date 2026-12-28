@@ -2248,7 +2248,7 @@ All of: [SupplyLedgerList](#supplyledgerlist), the fields below.
 | `ProcNum` | integer (int64) | **required** |
 | `PatNum` | integer (int64) | **required** |
 | `ProcDate` | string (date), or null | **required** |
-| `ProcStatus` | [ProcStat](enums.md#procstat) | **required** |
+| `ProcStatus` | [ProcStatOfRow](enums.md#procstatofrow) | **required** |
 | `ToothNum` | string | **required** · As stored, in the universal numbers. |
 | `CodeNum` | integer (int64) | **required** |
 | `ProcCode` | string | **required** · Empty when the code is gone. |

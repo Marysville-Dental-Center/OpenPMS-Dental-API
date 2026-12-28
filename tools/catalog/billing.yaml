@@ -942,7 +942,7 @@ domains:
             properties:
               ProcNum: {type: integer, format: int64}
               ProcDate: {type: [string, 'null'], format: date}
-              ProcStatus: {$ref: '#/components/schemas/ProcStat'}
+              ProcStatus: {$ref: '#/components/schemas/ProcStatOfRow'}
               ProvNum: {type: [integer, 'null'], format: int64}
               ClinicNum: {type: [integer, 'null'], format: int64}
               CodeNum: {type: integer, format: int64}
@@ -3512,7 +3512,7 @@ domains:
                     ProcDate: {type: [string, 'null'], format: date}
                     CodeNum: {type: integer, format: int64}
                     ToothNum: {type: string}
-                    ProcStatus: {$ref: '#/components/schemas/ProcStat'}
+                    ProcStatus: {$ref: '#/components/schemas/ProcStatOfRow'}
               PayPlans:
                 type: array
                 description: >-
@@ -3590,7 +3590,7 @@ domains:
                                   ProcNum: {type: integer, format: int64}
                                   ProcLinkType: {$ref: '#/components/schemas/OrthoProcType'}
                                   ProcDate: {type: [string, 'null'], format: date}
-                                  ProcStatus: {$ref: '#/components/schemas/ProcStat'}
+                                  ProcStatus: {$ref: '#/components/schemas/ProcStatOfRow'}
                                   AptNum: {type: [integer, 'null'], format: int64}
               SuperFamilyMembers:
                 type: array
@@ -3883,7 +3883,7 @@ domains:
                 description: Of a procedure.
                 required: [ProcStatus, CodeNum, ToothNum, Surf, Descript, Fee, Tax, WriteOff, WriteOffEst, InsPaid, InsEst, Adjusted, PatientPaid]
                 properties:
-                  ProcStatus: {$ref: '#/components/schemas/ProcStat'}
+                  ProcStatus: {$ref: '#/components/schemas/ProcStatOfRow'}
                   CodeNum: {type: integer, format: int64}
                   ToothNum: {type: string}
                   Surf: {type: string}

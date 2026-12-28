@@ -5595,6 +5595,22 @@ Procedure Status. These statuses are transalted via class type "enumProcStat" (e
 | `Cn` | 7 |
 | `TPi` | 8 |
 
+## ProcStatOfRow
+
+A procedure's status in the answers of the windows: the values of `ProcStat`, and `None` for an old row that holds no status. Only answers have it; what is written takes `ProcStat`, so a client does not send `None`.
+
+| Value | Stored as |
+|---|---|
+| `None` | 0 |
+| `TP` | 1 |
+| `C` | 2 |
+| `EC` | 3 |
+| `EO` | 4 |
+| `R` | 5 |
+| `D` | 6 |
+| `Cn` | 7 |
+| `TPi` | 8 |
+
 ## ProcUnitQtyType
 
 

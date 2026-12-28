@@ -1177,7 +1177,7 @@ domains:
                     ProcNum: {type: integer, format: int64}
                     CodeNum: {type: integer, format: int64}
                     ProcFee: {type: number, x-money: true}
-                    ProcStatus: {$ref: '#/components/schemas/ProcStat'}
+                    ProcStatus: {$ref: '#/components/schemas/ProcStatOfRow'}
               PrimaryTeeth: {type: array, items: {type: string}, description: 'The places (`1` to `32`) that the tooth chart of this patient marks as having a primary tooth.'}
               BodySite: {type: [string, 'null'], description: 'The words of `SnomedBodySite`; null without a code, and for one that is not in the list.'}
               Materials:
@@ -1260,6 +1260,13 @@ domains:
               InsPaid: {type: number, x-money: true}
               WriteOff: {type: number, x-money: true}
               PatPortion: {type: number, x-money: true}
+          ProcStatOfRow:
+            type: string
+            enum: [None, TP, C, EC, EO, R, D, Cn, TPi]
+            x-enum-values: {None: 0, TP: 1, C: 2, EC: 3, EO: 4, R: 5, D: 6, Cn: 7, TPi: 8}
+            description: >-
+              A procedure's status in the answers of the windows: the values of `ProcStat`, and `None` for an old row that holds no status. Only answers have
+              it; what is written takes `ProcStat`, so a client does not send `None`.
           ProcedureAmountsItem:
             type: object
             required: [ProcNum, ProcStatus, CodeNum, ProcCode, Descript, Fee, Discount, InsEst, InsPaid, WriteOff, PatPortion]
@@ -1435,7 +1442,7 @@ domains:
                 required: [ETag, ProcStatus, DateEntryC, AptNum, Procedures, Signed, Signed2, Covers]
                 properties:
                   ETag: {type: string, description: 'The `ETag` that `getProcedure` answers with for the group note: for `ETags` of `updateProcedureGroupNote`, and for `If-Match` of `deleteProcedureGroupNote`.'}
-                  ProcStatus: {$ref: '#/components/schemas/ProcStat'}
+                  ProcStatus: {$ref: '#/components/schemas/ProcStatOfRow'}
                   DateEntryC: {type: [string, 'null'], format: date}
                   AptNum: {type: [integer, 'null'], format: int64}
                   Procedures:
@@ -1449,7 +1456,7 @@ domains:
                         ETag: {type: string, description: 'As of `getProcedure`.'}
                         ProcDate: {type: [string, 'null'], format: date}
                         CodeNum: {type: integer, format: int64}
-                        ProcStatus: {$ref: '#/components/schemas/ProcStat'}
+                        ProcStatus: {$ref: '#/components/schemas/ProcStatOfRow'}
                         ToothNum: {type: string}
                         ToothRange: {type: string}
                         Surf: {type: string}
@@ -2343,7 +2350,7 @@ domains:
                         ProcNum: {type: integer, format: int64}
                         ProcDate: {type: [string, 'null'], format: date}
                         CodeNum: {type: integer, format: int64}
-                        ProcStatus: {$ref: '#/components/schemas/ProcStat'}
+                        ProcStatus: {$ref: '#/components/schemas/ProcStatOfRow'}
                         ToothNum: {type: string}
                         ToothRange: {type: string}
                         Surf: {type: string}
@@ -2421,7 +2428,7 @@ domains:
                   CodeNum: {type: integer, format: int64}
                   MedicalCode: {type: string}
                   ProcNumLab: {type: [integer, 'null'], format: int64, description: 'Of a Canadian lab procedure: its own procedure.'}
-                  ProcStatus: {$ref: '#/components/schemas/ProcStat'}
+                  ProcStatus: {$ref: '#/components/schemas/ProcStatOfRow'}
                   ToothNum: {type: string, description: 'As stored, as the next two are.'}
                   ToothRange: {type: string}
                   Surf: {type: string}
@@ -3428,7 +3435,7 @@ domains:
             required: [CodeNum, ProcStatus]
             properties:
               CodeNum: {type: integer, format: int64}
-              ProcStatus: {$ref: '#/components/schemas/ProcStat'}
+              ProcStatus: {$ref: '#/components/schemas/ProcStatOfRow'}
               ProcTimeEnd: {type: string, format: duration-hms}
               DateTP: {type: string, format: date}
               DateEntryC: {type: string, format: date}
@@ -3490,7 +3497,7 @@ domains:
                   required: [ProcNum, ProcStatus]
                   properties:
                     ProcNum: {type: integer, format: int64}
-                    ProcStatus: {$ref: '#/components/schemas/ProcStat'}
+                    ProcStatus: {$ref: '#/components/schemas/ProcStatOfRow'}
               Scheduled:
                 type: object
                 description: The appointment made from it; of several the one with the lowest `AptStatus`.

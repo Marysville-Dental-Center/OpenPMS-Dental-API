@@ -2954,7 +2954,7 @@ A procedure as the chart needs it. As in the row, what has nothing to say is lef
 | Field | Type | Notes |
 |---|---|---|
 | `CodeNum` | integer (int64) | **required** |
-| `ProcStatus` | [ProcStat](enums.md#procstat) | **required** |
+| `ProcStatus` | [ProcStatOfRow](enums.md#procstatofrow) | **required** |
 | `ProcTimeEnd` | string (duration-hms) |  |
 | `DateTP` | string (date) |  |
 | `DateEntryC` | string (date) |  |
@@ -4550,7 +4550,7 @@ All of: [ProcedureGroupNote](#proceduregroupnote), the fields below.
 | Field | Type | Notes |
 |---|---|---|
 | `ETag` | string | **required** · The `ETag` that `getProcedure` answers with for the group note: for `ETags` of `updateProcedureGroupNote`, and for `If-Match` of `deleteProcedureGroupNote`. |
-| `ProcStatus` | [ProcStat](enums.md#procstat) | **required** |
+| `ProcStatus` | [ProcStatOfRow](enums.md#procstatofrow) | **required** |
 | `DateEntryC` | string (date), or null | **required** |
 | `AptNum` | integer (int64), or null | **required** |
 | `Procedures` | array of object | **required** · Those of `ProcNums`, by number, whatever their status. |
@@ -5089,7 +5089,7 @@ All of: [TreatPlanRowBrief](#treatplanrowbrief), the fields below.
 | `CodeNum` | integer (int64) | **required** |
 | `MedicalCode` | string | **required** |
 | `ProcNumLab` | integer (int64), or null | **required** · Of a Canadian lab procedure: its own procedure. |
-| `ProcStatus` | [ProcStat](enums.md#procstat) | **required** |
+| `ProcStatus` | [ProcStatOfRow](enums.md#procstatofrow) | **required** |
 | `ToothNum` | string | **required** · As stored, as the next two are. |
 | `ToothRange` | string | **required** |
 | `Surf` | string | **required** |

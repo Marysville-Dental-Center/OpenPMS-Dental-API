@@ -3755,7 +3755,7 @@ A procedure with its figures but for the one adjustment. What is left of it for 
 |---|---|---|
 | `ProcNum` | integer (int64) | **required** |
 | `ProcDate` | string (date), or null | **required** |
-| `ProcStatus` | [ProcStat](enums.md#procstat) | **required** |
+| `ProcStatus` | [ProcStatOfRow](enums.md#procstatofrow) | **required** |
 | `ProvNum` | integer (int64), or null | **required** |
 | `ClinicNum` | integer (int64), or null | **required** |
 | `CodeNum` | integer (int64) | **required** |
