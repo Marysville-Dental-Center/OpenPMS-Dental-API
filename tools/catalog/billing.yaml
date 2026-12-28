@@ -140,6 +140,32 @@ domains:
             changed_by: *paymentEditChanges
             response: PaymentEditWindow
             response_description: The new payment's window.
+          - name: Online
+            scope: collection
+            method: GET
+            operationId: listOnlinePayments
+            summary: List the payments that patients made online, with their names.
+            description: >-
+              What the program's Online Payments window shows: the payments of a range of days that came from a patient portal or a payment page, so that staff look at each and mark it as processed. By clinic (those without one first, then by abbreviation), date, name and number; a page at a time.
+
+
+              "All clinics" are those that the caller may see, and a payment without a clinic is everybody's. An open list compares its rows alone: whoever opens or refreshes it asks the server.
+            permission: [AccountModule]
+            query:
+              - {name: DateFrom, required: true, description: 'Dated on or after this day. The window proposes 30 days.', schema: {type: string, format: date}}
+              - {name: DateTo, description: 'Dated on or before this day. Left out, without an end.', schema: {type: string, format: date}}
+              - {name: ProcessStatuses, description: 'Only those in these states; left out, in any.', style: form, explode: false, schema: {type: array, maxItems: 10, items: {$ref: '#/components/schemas/ProcessStat'}}}
+              - {name: Sources, description: 'Only those of these ways. Left out, all by which patients pay online.', style: form, explode: false, schema: {type: array, maxItems: 50, items: {$ref: '#/components/schemas/CreditCardSource'}}}
+              - {name: ClinicNums, description: 'Only those of these clinics, 0 for none.', style: form, explode: false, schema: {type: array, maxItems: 500, items: {type: integer, format: int64, minimum: 0}}}
+              - {name: Offset, description: 'Number of rows to skip.', schema: {type: integer, minimum: 0, default: 0}}
+              - {name: Limit, description: 'At most this many rows; 0 for the count alone.', schema: {type: integer, minimum: 0, maximum: 1000, default: 1000}}
+            changed_by:
+              Events:
+                - {Types: [payment.*, patient.updated, patient.deleted], By: PatNum}
+                - {Types: [clinic.*], By: All}
+              Also: [NewRows, Rights]
+            response: OnlinePaymentList
+            response_description: The payments.
           - name: Save
             scope: collection
             operationId: savePayment
@@ -203,7 +229,7 @@ domains:
           - name: IncomeTransfer
             scope: collection
             operationId: createIncomeTransfer
-            screens: [getAccountModule]
+            screens: [getAccountModule, getAccountCharges]
             summary: Work out a family's income transfer, and make it.
             description: >-
               The program's Income Transfer Manager: money that is with the wrong provider, patient or clinic, or not on a charge, is moved to what is owed, on one payment of 0. `Rigorous` goes by what is
@@ -240,6 +266,7 @@ domains:
                 Logic: {type: string, enum: [Rigorous, Fifo, ClaimReceived]}
                 ClaimNum: {type: integer, format: int64, minimum: 1, description: 'With `ClaimReceived`, and only then: the claim, one of `PatNum`''s.'}
                 PreviewOnly: {type: boolean, default: false}
+                ExceptPayNum: {type: [integer, 'null'], format: int64, minimum: 1, description: 'Only with `PreviewOnly` (422 without): the account as it is without the splits of this payment, for a stored one that is to become a transfer again. From the version that serves `getPaymentEdit`.'}
                 Basis: {type: string, maxLength: 100}
             response: IncomeTransferMade
           - name: Refund
@@ -540,10 +567,34 @@ domains:
                 type: array
                 items: {$ref: '#/components/schemas/AccountPayPlan'}
                 description: >-
-                  The plans a split may be put on, by date: open, not of an insurance, and with the patient as guarantor; when there are none, the open ones of the family's patients. Figures as in `getAccountModule`.
+                  The plans a split may be put on, by date: open, not of an insurance, and with the patient as guarantor; when there are none, the open ones of the family's patients. And always every plan that a split of the payment is on, closed ones and those of others too. Figures as in `getAccountModule`.
               CreditCards: {type: array, items: {$ref: '#/components/schemas/SavedCard'}, description: 'The patient''s saved cards, as `listCreditCards` has them.'}
               AccountCharges: {$ref: '#/components/schemas/AccountCharges'}
               Covers: {$ref: 'common.yaml#/components/schemas/Covers'}
+          OnlinePaymentList:
+            type: object
+            x-table: payment
+            required: [Items, Count, Offset, Next, Covers]
+            properties:
+              Items: {type: array, items: {$ref: '#/components/schemas/OnlinePayment'}}
+              Count: {type: integer, description: 'All rows that fit, whatever the page.'}
+              Offset: {type: integer}
+              Next: {$ref: 'common.yaml#/components/schemas/NextLink'}
+              Covers: {$ref: 'common.yaml#/components/schemas/Covers'}
+          OnlinePayment:
+            type: object
+            required: [PayNum, PatNum, PatientName, ClinicNum, PayDate, PayAmt, PayType, PayNote, PaymentSource, ProcessStatus]
+            properties:
+              PayNum: {type: integer, format: int64}
+              PatNum: {type: integer, format: int64}
+              PatientName: {oneOf: [{$ref: '#/components/schemas/PatientNames'}, {type: 'null'}], description: '`null` when they are gone.'}
+              ClinicNum: {type: [integer, 'null'], format: int64}
+              PayDate: {type: [string, 'null'], format: date}
+              PayAmt: {type: number, x-money: true}
+              PayType: {type: [integer, 'null'], format: int64}
+              PayNote: {type: string}
+              PaymentSource: {$ref: '#/components/schemas/CreditCardSource'}
+              ProcessStatus: {$ref: '#/components/schemas/ProcessStat'}
           PaymentOnlineTransaction:
             type: object
             description: The newest transaction of a payment on a processor's page. The rest of the processor's answer is not in it.
@@ -648,7 +699,7 @@ domains:
             the practice allows prepayments to have providers.
 
       - path: adjustments
-        screens: {create: [getAccountModule], update: [getAccountModule], delete: [getAccountModule]}
+        screens: {create: [getAccountModule, getProcedureEditData], update: [getAccountModule, getProcedureEditData], delete: [getAccountModule, getProcedureEditData]}
         table: Adjustment
         key: AdjNum
         noun: Adjustment
@@ -656,7 +707,6 @@ domains:
         label_one: adjustment
         event: adjustment
         ops: [list, get, create, update, delete]
-        screens: {create: [getProcedureEditData], update: [getProcedureEditData], delete: [getProcedureEditData]}
         filters:
           - AdjType
           - ProcNum
@@ -771,7 +821,8 @@ domains:
                 - {Types: [adjustment.*, procedure.*, claimproc.*, paysplit.*, payplan.*, payplancharge.*, payplanlink.*, patient.*], By: PatNum}
                 - {Types: [definition.*], By: All}
                 - {Types: [system.screens_changed], By: PatNum}
-              Also: [Rights]
+              Also: [Rights, Preferences]
+              Preferences: [BalancesDontSubtractIns]
             response: AdjustmentEditWindow
             response_description: The adjustment's window.
           - name: NewEdit
@@ -892,12 +943,12 @@ domains:
               ToothNum: {type: string}
               Surf: {type: string}
               Fee: {type: number, x-money: true, description: 'Its fee times its units.'}
-              WriteOff: {type: number, x-money: true}
+              WriteOff: {type: number, x-money: true, description: 'Of the claims that were sent, received or not.'}
               InsPaid: {type: number, x-money: true}
               InsEst: {type: number, x-money: true, description: 'What insurance is expected to pay and has not paid.'}
               Adjusted: {type: number, x-money: true, description: 'The other adjustments on it, with their sign.'}
               PatientPaid: {type: number, x-money: true}
-              PatientPortion: {type: number, x-money: true, description: 'The fee less write-offs, insurance and patient payments, with the other adjustments.'}
+              PatientPortion: {type: number, x-money: true, description: 'The fee less insurance payments, write-offs and patient payments, with the other adjustments; and less what insurance is still expected to pay and to write off, unless the preference `BalancesDontSubtractIns` is on.'}
           AdjustmentToCreate:
             description: A new adjustment, with what the window knows beside it.
             allOf:
@@ -1036,9 +1087,10 @@ domains:
             required: [Items]
             properties:
               Items: {type: array, items: {$ref: '#/components/schemas/LedgerSave'}}
+              Patients: {type: array, items: {$ref: '#/components/schemas/PatientNames'}, description: 'Whose saves they are; from the version that serves `listOnlinePayments`.'}
 
       - path: payplans
-        screens: {create: [getAccountModule], update: [getAccountModule], delete: [getAccountModule]}
+        screens: {create: [getAccountModule, getPayPlanEdit], update: [getAccountModule, getPayPlanEdit], delete: [getAccountModule]}
         table: PayPlan
         key: PayPlanNum
         noun: PayPlan
@@ -1160,7 +1212,7 @@ domains:
           - name: SaveStatic
             scope: collection
             operationId: saveStaticPayPlan
-            screens: [getAccountModule]
+            screens: [getAccountModule, getPayPlanEdit]
             summary: Save a patient or insurance payment plan with its charges.
             description: |
               The Save of the program's window for older patient plans and insurance payment plans. A new one is always an insurance plan (422 without `PlanNum`): new patient plans are dynamic, `saveDynamicPayPlan`. There is no plan before
@@ -1198,7 +1250,7 @@ domains:
           - name: SaveDynamic
             scope: collection
             operationId: saveDynamicPayPlan
-            screens: [getAccountModule]
+            screens: [getAccountModule, getPayPlanEdit]
             summary: Save a dynamic payment plan with its production.
             description: |
               The Save of the program's Dynamic Payment Plan window, for a new plan and a stored one. There is no plan before it is saved, and the charges are the server's own work: the client sends none.
@@ -1234,7 +1286,7 @@ domains:
             scope: item
             method: POST
             operationId: removePayPlanProduction
-            screens: [getAccountModule]
+            screens: [getAccountModule, getPayPlanEdit]
             summary: Take production off a dynamic payment plan, with its charges.
             description: >-
               The program's Remove in the plan's production, on a plan that is not locked (409); a closed plan's is removed like an open one's. For each link: its charges on this plan and the link go, with one security log entry that has their number and total.
@@ -1258,7 +1310,7 @@ domains:
             scope: item
             method: POST
             operationId: issueNextPayPlanCharge
-            screens: [getAccountModule]
+            screens: [getAccountModule, getPayPlanEdit]
             summary: Issue a dynamic payment plan's next charge before it is due.
             description: >-
               The program's Add Charge: the first charge `listProjectedPayPlanCharges` answers, on the date staff want, changed as staff changed it. One charge for each call. 409 `no_charges_left` when the plan has no
@@ -1284,7 +1336,7 @@ domains:
             scope: item
             method: POST
             operationId: closePayPlan
-            screens: [getAccountModule]
+            screens: [getAccountModule, getPayPlanEdit]
             summary: Close a payment plan.
             description: |
               The program's Close Plan, for a plan as it is stored; a window with changes sends them in its save with `Close`, which does all of this in one call. Needs `PayPlanEdit`. The global lock does not hold it: closing is always of today.
@@ -1310,7 +1362,7 @@ domains:
             scope: item
             method: POST
             operationId: issueDynamicPayPlanCharges
-            screens: [getAccountModule]
+            screens: [getAccountModule, getPayPlanEdit]
             summary: Issue a dynamic payment plan's charges due up to today.
             description: >-
               What the Open PMS program does when a dynamic payment plan's window opens, and the `PayPlanCharges`
@@ -1365,6 +1417,7 @@ domains:
             scope: collection
             method: POST
             operationId: offsetOverchargedPayPlans
+            screens: [getAccountModule, getPayPlanEdit]
             summary: Take back what dynamic payment plans charged too much.
             description: |
               The Fix of the program's Overcharged Payment Plans report. For each item named, an adjustment or a procedure on a dynamic plan, one negative charge "Offsetting overcharge.", dated today, without interest, for what the plan charged beyond the item's share: with the item's provider and clinic.
@@ -1399,7 +1452,7 @@ domains:
             scope: item
             method: POST
             operationId: signPayPlan
-            screens: [getAccountModule]
+            screens: [getAccountModule, getPayPlanEdit]
             summary: Sign a payment plan, or clear its signature.
             description: >-
               What the plan's sheet does when it is saved with a signature. The API stores the signature as the program verifies it, over the terms as they are stored: a window with changes saves them first. Only the signature is written, never
@@ -1690,7 +1743,7 @@ domains:
                   - required: [AdjNums]
 
       - path: payplancharges
-        screens: {create: [getAccountModule], update: [getAccountModule], delete: [getAccountModule]}
+        screens: {create: [getAccountModule, getPayPlanEdit], update: [getAccountModule, getPayPlanEdit], delete: [getAccountModule, getPayPlanEdit]}
         table: PayPlanCharge
         key: PayPlanChargeNum
         noun: PayPlanCharge
@@ -1733,7 +1786,7 @@ domains:
             scope: collection
             method: POST
             operationId: deletePayPlanCharges
-            screens: [getAccountModule]
+            screens: [getAccountModule, getPayPlanEdit]
             summary: Delete charges of a payment plan.
             description: >-
               The program's Delete on a plan's charges, in its window and in the account. All are of one plan, open or closed. A charge with a payment, a down payment's and a credit stay, and are in `NotDeleted` with the
@@ -1756,7 +1809,7 @@ domains:
             scope: collection
             method: POST
             operationId: zeroPayPlanCharges
-            screens: [getAccountModule]
+            screens: [getAccountModule, getPayPlanEdit]
             summary: Set all of a dynamic plan's charges of one date to 0.
             description: >-
               The program's Zero Out Charges: principal and interest of every charge of that date become 0, so nothing is due then. The charges stay, so the date is never charged again; the amount goes to the periods
@@ -1813,7 +1866,7 @@ domains:
                     Reason: {type: string, enum: [HasPayments, DownPayment, Credit]}
 
       - path: payplanlinks
-        screens: {create: [getAccountModule], update: [getAccountModule], delete: [getAccountModule]}
+        screens: {create: [getAccountModule, getPayPlanEdit], update: [getAccountModule, getPayPlanEdit], delete: [getAccountModule, getPayPlanEdit]}
         table: PayPlanLink
         key: PayPlanLinkNum
         noun: PayPlanLink
@@ -3092,29 +3145,30 @@ domains:
 
 
               **A payment on the screen.** With `ExceptPayNum` the splits of that payment don't count: the client puts those of its screen on the charges itself, first the attached ones, then the rest, for which it needs `Credits`. So it asks nothing while staff work.
+              What the stored splits of that payment are on is always in `Charges`: also a planned procedure without `Planned`, and a charge of a patient outside the group.
 
 
               **All charges come,** settled ones too, and `SettledLeftOut` is 0. A later version may leave out charges that are settled by what is attached to them, with the credits that did it, and say here how many: a client adds nothing up over the whole list that needs them.
 
 
-              Of a patient outside the asked group only the charges of a plan are there that somebody of the group guarantees. It changes nothing and is no opening of the patient's record.
+              Of a patient outside the asked group only the charges of a plan are there that somebody of the group guarantees, and with `ExceptPayNum` what that payment is on. It changes nothing and is no opening of the patient's record.
             permission: [AccountModule, PaymentCreate, PaymentEdit, SplitCreatePastLockDate, AdjustmentCreate, PayPlanEdit]
             query:
               - {name: Scope, description: 'Whose charges come.', schema: {type: string, enum: [Patient, Family, SuperFamily], default: Family}}
               - {name: Transfer, description: 'As an income transfer sees the account.', schema: {type: boolean, default: false}}
-              - {name: AsOf, description: 'With `Transfer`: only what is dated on or before this day. Left out, today.', schema: {type: string, format: date}}
+              - {name: AsOf, description: 'With `Transfer`: only what is dated on or before this day. Left out, there is no limit, and what is dated later counts too.', schema: {type: string, format: date}}
               - {name: Planned, description: 'With planned procedures. Left out, as the preference `PrePayAllowedForTpProcs` says, and with `Transfer` without them.', schema: {type: boolean}}
               - {name: ExceptPayNum, description: 'Without the splits of this payment.', schema: {type: integer, format: int64, minimum: 1}}
               - {name: Offsetting, description: 'false: adjustments on the same procedure, or without one, do not settle each other.', schema: {type: boolean, default: true}}
-              - {name: InsuranceOverpaid, description: 'true: a procedure on which insurance paid too much has less than 0 left, in place of 0.', schema: {type: boolean, default: false}}
-              - {name: Unattached, description: 'true: only procedures and adjustments that are on no payment plan and that have something left, and no adjustment below 0. For choosing what a new plan is for.', schema: {type: boolean, default: false}}
+              - {name: InsuranceOverpaid, description: 'true: a procedure on which insurance paid too much is below 0 by all of it. false: only by what the patient paid on it, at most by what is paid too much, since only that can go to another charge.', schema: {type: boolean, default: false}}
+              - {name: Unattached, description: 'true: only the procedures and adjustments of `PatNum` that are on no payment plan and don''t come to 0, and no adjustment below 0 that is on no procedure. For choosing what a payment plan is for.', schema: {type: boolean, default: false}}
             changed_by:
               Events:
                 - {Types: [payment.*, paysplit.*, procedure.*, claimproc.*, adjustment.*, payplan.*, payplancharge.*, payplanlink.*, patient.*], By: PatNum}
                 - {Types: [definition.*, procedurecode.*], By: All}
                 - {Types: [system.screens_changed], By: PatNum}
               Also: [Date, Rights, Preferences]
-              Preferences: [PrePayAllowedForTpProcs, PayPlansVersion]
+              Preferences: [PrePayAllowedForTpProcs, PayPlansVersion, BalancesDontSubtractIns, AdjustmentsOffsetEachOther]
             response: AccountCharges
             response_description: The charges with what is left on them.
           - name: PatientBalances
@@ -3702,7 +3756,12 @@ domains:
               IsTransfer: {type: boolean, description: 'As with `Transfer`.'}
               Charges: {type: array, items: {$ref: '#/components/schemas/AccountCharge'}, description: 'In the order of the rule, the oldest first.'}
               SettledLeftOut: {type: integer, description: 'How many settled charges are not in `Charges`; 0 for now.'}
-              Credits: {type: array, items: {$ref: '#/components/schemas/AccountCredit'}, description: 'The payment splits and the insurance payments by total that paid, with what each still has. With `Transfer` empty: the splits are entries of `Charges`.'}
+              Credits:
+                type: array
+                items: {$ref: '#/components/schemas/AccountCredit'}
+                description: >-
+                  The insurance payments by total and the payment splits, with what each still has. **Their order is a part of the rule** and decides which charge is paid: this is the one in which they pay what they are not attached to. First the insurance payments, by the number of their first row; then the splits,
+                  by patient, then by their own number; last those of a payment plan that are of nobody in the group, by date, plan and number. With `Transfer` it is empty: the splits are entries of `Charges`.
               Unearned:
                 type: array
                 description: 'The family''s money that is on no procedure, by its type; the splits of `ExceptPayNum` are out here too.'
@@ -3740,13 +3799,16 @@ domains:
               PayPlanChargeNum: {type: integer, format: int64}
               SplitNum: {type: integer, format: int64, description: 'Of a split.'}
               PayNum: {type: integer, format: int64, description: 'Of a split.'}
+              PayPlanDebitType: {$ref: '#/components/schemas/PayPlanDebitTypes', description: 'Of a split on a payment plan.'}
               UnearnedType: {type: integer, format: int64, description: 'Of a split of unearned money.'}
+              Guarantor: {type: integer, format: int64, description: 'Of a plan''s charge: who pays the plan. A payment''s split on the charge is theirs, and stored splits are found by them and not by `PatNum`; but with 4 in the preference `PayPlansVersion` both go by `PatNum`.'}
+              IsPlanned: {type: boolean, description: 'Of a plan''s charge: the procedure that it is for is still planned. No credit pays such a charge by itself, only what is attached to it. The procedure is in `Charges` with `Planned`.'}
               Date: {type: [string, 'null'], format: date}
               PatNum: {type: integer, format: int64}
               ProvNum: {type: [integer, 'null'], format: int64}
               ClinicNum: {type: [integer, 'null'], format: int64}
               AmountOriginal: {type: number, x-money: true, description: 'What was charged.'}
-              AmountAvailable: {type: number, x-money: true, description: 'What of it a credit can reach: without what a payment plan charges in its place.'}
+              AmountAvailable: {type: number, x-money: true, description: 'What was charged with the adjustments on it, less the splits of other payments than `ExceptPayNum`; of a planned procedure less its discount too.'}
               LeftAttached: {type: number, x-money: true, description: 'What is left after what is attached to it.'}
               Left: {type: [number, 'null'], x-money: true, description: 'What is left after all credits of the account. `null` with `Transfer`.'}
               Splits: {type: array, items: {$ref: '#/components/schemas/AccountChargeSplit'}, description: 'The payment splits attached to it.'}
@@ -3762,7 +3824,7 @@ domains:
               Procedure:
                 type: object
                 description: Of a procedure.
-                required: [ProcStatus, CodeNum, ToothNum, Surf, Descript, Fee, Tax, WriteOff, InsPaid, InsEst, Adjusted, PatientPaid]
+                required: [ProcStatus, CodeNum, ToothNum, Surf, Descript, Fee, Tax, WriteOff, WriteOffEst, InsPaid, InsEst, Adjusted, PatientPaid]
                 properties:
                   ProcStatus: {$ref: '#/components/schemas/ProcStat'}
                   CodeNum: {type: integer, format: int64}
@@ -3770,8 +3832,9 @@ domains:
                   Surf: {type: string}
                   Descript: {type: string}
                   Fee: {type: number, x-money: true, description: 'Its fee times its units.'}
-                  Tax: {type: number, x-money: true}
+                  Tax: {type: number, x-money: true, description: 'Of a planned procedure it is estimated and in no other amount; of a completed one it is an adjustment.'}
                   WriteOff: {type: number, x-money: true}
+                  WriteOffEst: {type: number, x-money: true, description: 'The write-off that is estimated and not made yet.'}
                   InsPaid: {type: number, x-money: true}
                   InsEst: {type: number, x-money: true}
                   Adjusted: {type: number, x-money: true, description: 'The adjustments on it, with their sign.'}
@@ -3781,24 +3844,29 @@ domains:
               IsOffset: {type: boolean, description: 'Of a plan''s charge that takes back what was charged too much.'}
           AccountChargeSplit:
             type: object
-            required: [SplitNum, PayNum, Amount]
+            required: [SplitNum, PayNum, DatePay, ProvNum, Amount]
             properties:
               SplitNum: {type: integer, format: int64}
               PayNum: {type: integer, format: int64}
+              DatePay: {type: [string, 'null'], format: date, description: 'The payment''s date.'}
+              ProvNum: {type: [integer, 'null'], format: int64}
               Amount: {type: number, x-money: true}
           AccountCredit:
             type: object
-            description: A stored credit, and what it still has when the charges took theirs.
+            description: >-
+              A stored credit, and what it still has when the charges took theirs. A payment split; or what insurance paid by total for one claim, patient, provider and clinic, added up. A claim whose payments by total come to 0 or less pays nothing, and none of them is here.
             required: [Type, Date, PatNum, ProvNum, ClinicNum, Amount, LeftAttached, Left]
             properties:
               Type: {type: string, enum: [PaySplit, ClaimPayAsTotal]}
               SplitNum: {type: integer, format: int64}
               PayNum: {type: integer, format: int64}
-              ClaimProcNum: {type: integer, format: int64, description: 'Of an insurance payment by total.'}
+              ClaimProcNum: {type: integer, format: int64, description: 'Of insurance payments by total: the first of the rows added up here.'}
+              ClaimNum: {type: integer, format: int64, description: 'Of insurance payments by total.'}
               ProcNum: {type: integer, format: int64}
               AdjNum: {type: integer, format: int64}
               PayPlanNum: {type: integer, format: int64}
               PayPlanChargeNum: {type: integer, format: int64}
+              PayPlanDebitType: {$ref: '#/components/schemas/PayPlanDebitTypes', description: 'Of a split on a payment plan. Splits of a plan that take each other back are paired by it.'}
               UnearnedType: {type: integer, format: int64}
               Date: {type: [string, 'null'], format: date}
               PatNum: {type: integer, format: int64}

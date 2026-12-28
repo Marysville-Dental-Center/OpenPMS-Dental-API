@@ -214,11 +214,11 @@ Every procedure, adjustment and payment plan charge of a patient, a family or a 
 
 **`Transfer`** gives the account as an income transfer sees it: payment splits are entries of their own, planned procedures and the money that is kept for them are out, and only what is attached counts, so `Left` is `null`. `Problems` then says why no transfer can be made for these patients, and `CanTransfer` and `CanTransferFifo` whether one would move anything.
 
-**A payment on the screen.** With `ExceptPayNum` the splits of that payment don't count: the client puts those of its screen on the charges itself, first the attached ones, then the rest, for which it needs `Credits`. So it asks nothing while staff work.
+**A payment on the screen.** With `ExceptPayNum` the splits of that payment don't count: the client puts those of its screen on the charges itself, first the attached ones, then the rest, for which it needs `Credits`. So it asks nothing while staff work. What the stored splits of that payment are on is always in `Charges`: also a planned procedure without `Planned`, and a charge of a patient outside the group.
 
 **All charges come,** settled ones too, and `SettledLeftOut` is 0. A later version may leave out charges that are settled by what is attached to them, with the credits that did it, and say here how many: a client adds nothing up over the whole list that needs them.
 
-Of a patient outside the asked group only the charges of a plan are there that somebody of the group guarantees. It changes nothing and is no opening of the patient's record.
+Of a patient outside the asked group only the charges of a plan are there that somebody of the group guarantees, and with `ExceptPayNum` what that payment is on. It changes nothing and is no opening of the patient's record.
 
 Operation: `getAccountCharges` · since 1.0 · permission: `AccountModule` or `PaymentCreate` or `PaymentEdit` or `SplitCreatePastLockDate` or `AdjustmentCreate` or `PayPlanEdit`
 
@@ -227,12 +227,12 @@ Operation: `getAccountCharges` · since 1.0 · permission: `AccountModule` or `P
 | `PatNum` | path | integer (int64) | **required** ·  |
 | `Scope` | query | one of `Patient`, `Family`, `SuperFamily` | Whose charges come. |
 | `Transfer` | query | boolean | As an income transfer sees the account. |
-| `AsOf` | query | string (date) | With `Transfer`: only what is dated on or before this day. Left out, today. |
+| `AsOf` | query | string (date) | With `Transfer`: only what is dated on or before this day. Left out, there is no limit, and what is dated later counts too. |
 | `Planned` | query | boolean | With planned procedures. Left out, as the preference `PrePayAllowedForTpProcs` says, and with `Transfer` without them. |
 | `ExceptPayNum` | query | integer (int64) | Without the splits of this payment. |
 | `Offsetting` | query | boolean | false: adjustments on the same procedure, or without one, do not settle each other. |
-| `InsuranceOverpaid` | query | boolean | true: a procedure on which insurance paid too much has less than 0 left, in place of 0. |
-| `Unattached` | query | boolean | true: only procedures and adjustments that are on no payment plan and that have something left, and no adjustment below 0. For choosing what a new plan is for. |
+| `InsuranceOverpaid` | query | boolean | true: a procedure on which insurance paid too much is below 0 by all of it. false: only by what the patient paid on it, at most by what is paid too much, since only that can go to another charge. |
+| `Unattached` | query | boolean | true: only the procedures and adjustments of `PatNum` that are on no payment plan and don't come to 0, and no adjustment below 0 that is on no procedure. For choosing what a payment plan is for. |
 
 | May have changed after | Which |
 |---|---|
@@ -241,7 +241,7 @@ Operation: `getAccountCharges` · since 1.0 · permission: `AccountModule` or `P
 | `system.screens_changed` | of a patient in `Covers.PatNums` |
 | without an event of its own | another day has begun |
 | without an event of its own | the caller's permissions or clinics changed |
-| without an event of its own | a preference changed: `PrePayAllowedForTpProcs`, `PayPlansVersion` |
+| without an event of its own | a preference changed: `PrePayAllowedForTpProcs`, `PayPlansVersion`, `BalancesDontSubtractIns`, `AdjustmentsOffsetEachOther` |
 
 | Response | Meaning |
 |---|---|
@@ -370,7 +370,7 @@ The Save of the program's Add Adjustment window.
 
 **Written, in this order:** the adjustment; for a family with the collection agency the record that keeps it from being reported (`IsFromCollections`, or an excluded type); the security log; then the family's aging is worked out. This is a ledger save (docs/style.md): `Idempotency-Key` is required. A stop after the adjustment leaves it on the account without that record, its log entry or the new aging; the same request sent again adds what is missing and never a second adjustment.
 
-Operation: `createAdjustment` · since 1.0 · permission: `AdjustmentCreate` or `AdjustmentEditZero` · can answer with `getProcedureEditData` (`Openpms-Screen`) · billing write (see the proposal, section 8)
+Operation: `createAdjustment` · since 1.0 · permission: `AdjustmentCreate` or `AdjustmentEditZero` · can answer with `getAccountModule` or `getProcedureEditData` (`Openpms-Screen`) · billing write (see the proposal, section 8)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -440,6 +440,7 @@ Operation: `getNewAdjustmentEdit` · since 1.0 · permission: `AccountModule` or
 | `definition.*` | any |
 | `system.screens_changed` | of a patient in `Covers.PatNums` |
 | without an event of its own | the caller's permissions or clinics changed |
+| without an event of its own | a preference changed: `BalancesDontSubtractIns` |
 
 | Response | Meaning |
 |---|---|
@@ -510,7 +511,7 @@ The Save of the program's Edit Adjustment window. What `createAdjustment` checks
 
 A change is not recorded for the collection agency. **Written, in this order:** the adjustment, the splits' provider, the security log with what the amount is now; then the aging. This is a ledger save: `Idempotency-Key` is required. A stop leaves splits with the old provider, or no log entry; the same request sent again finishes it. A change by someone else since the `ETag` was read is 412, and nothing is written.
 
-Operation: `updateAdjustment` · since 1.0 · permission: `AdjustmentEdit` · can answer with `getProcedureEditData` (`Openpms-Screen`) · billing write (see the proposal, section 8)
+Operation: `updateAdjustment` · since 1.0 · permission: `AdjustmentEdit` · can answer with `getAccountModule` or `getProcedureEditData` (`Openpms-Screen`) · billing write (see the proposal, section 8)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -541,7 +542,7 @@ Refused with 409, always, while a payment split is on the adjustment, or while i
 
 **Written, in this order:** the security log, the late charge that statements name as this adjustment (0), then the adjustment goes; then the family's aging. This is a ledger save, known by the adjustment and the `ETag` instead of a key. A stop leaves the adjustment on the account with a log entry that says it was deleted, or the old aging; the same request with the same `If-Match` finishes it and answers 204, also when the adjustment itself is gone already.
 
-Operation: `deleteAdjustment` · since 1.0 · permission: `AdjustmentEdit` or `AdjustmentEditZero` · can answer with `getProcedureEditData` (`Openpms-Screen`) · billing write (see the proposal, section 8)
+Operation: `deleteAdjustment` · since 1.0 · permission: `AdjustmentEdit` or `AdjustmentEditZero` · can answer with `getAccountModule` or `getProcedureEditData` (`Openpms-Screen`) · billing write (see the proposal, section 8)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -580,6 +581,7 @@ Operation: `getAdjustmentEdit` · since 1.0 · permission: `AccountModule` or `C
 | `definition.*` | any |
 | `system.screens_changed` | of a patient in `Covers.PatNums` |
 | without an event of its own | the caller's permissions or clinics changed |
+| without an event of its own | a preference changed: `BalancesDontSubtractIns` |
 
 | Response | Meaning |
 |---|---|
@@ -1510,7 +1512,7 @@ Refused with 409 `transfer_refused` and the reasons in `Errors`: a payment plan 
 
 **Written, in this order:** the payment, its splits, the security log (with the logic used); then the aging. This is a ledger save: `Idempotency-Key` is required. A stop leaves a payment without all its splits; the same request sent again finishes it with the splits it began with, and does not work them out anew.
 
-Operation: `createIncomeTransfer` · since 1.0 · permission: `PaymentCreate` · can answer with `getAccountModule` (`Openpms-Screen`) · billing write (see the proposal, section 8)
+Operation: `createIncomeTransfer` · since 1.0 · permission: `PaymentCreate` · can answer with `getAccountModule` or `getAccountCharges` (`Openpms-Screen`) · billing write (see the proposal, section 8)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -1617,6 +1619,42 @@ Operation: `getNewPaymentEdit` · since 1.0 · permission: `AccountModule` or `P
 | Response | Meaning |
 |---|---|
 | `200` | The new payment's window. (application/json: [PaymentEditWindow](#paymenteditwindow)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+
+### `GET /payments/Online`
+
+**List the payments that patients made online, with their names.**
+
+What the program's Online Payments window shows: the payments of a range of days that came from a patient portal or a payment page, so that staff look at each and mark it as processed. By clinic (those without one first, then by abbreviation), date, name and number; a page at a time.
+
+"All clinics" are those that the caller may see, and a payment without a clinic is everybody's. An open list compares its rows alone: whoever opens or refreshes it asks the server.
+
+Operation: `listOnlinePayments` · since 1.0 · permission: `AccountModule`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `DateFrom` | query | string (date) | **required** · Dated on or after this day. The window proposes 30 days. |
+| `DateTo` | query | string (date) | Dated on or before this day. Left out, without an end. |
+| `ProcessStatuses` | query | array of [ProcessStat](enums.md#processstat) | Only those in these states; left out, in any. |
+| `Sources` | query | array of [CreditCardSource](enums.md#creditcardsource) | Only those of these ways. Left out, all by which patients pay online. |
+| `ClinicNums` | query | array of integer (int64) | Only those of these clinics, 0 for none. |
+| `Offset` | query | integer | Number of rows to skip. |
+| `Limit` | query | integer | At most this many rows; 0 for the count alone. |
+
+| May have changed after | Which |
+|---|---|
+| `payment.*`, `patient.updated`, `patient.deleted` | of a patient in `Covers.PatNums` |
+| `clinic.*` | any |
+| without an event of its own | somebody newly belongs in the list: ask whenever it is opened or refreshed |
+| without an event of its own | the caller's permissions or clinics changed |
+
+| Response | Meaning |
+|---|---|
+| `200` | The payments. (application/json: [OnlinePaymentList](#onlinepaymentlist)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
@@ -1932,7 +1970,7 @@ Operation: `listPayPlanCharges` · since 1.0 · permission: `AccountModule`
 
 A charge on a dynamic plan for production already linked to it (`LinkType` and `FKey`); its principal cannot exceed what is left of that production.
 
-Operation: `createPayPlanCharge` · since 1.0 · permission: `PayPlanEdit` · can answer with `getAccountModule` (`Openpms-Screen`) · billing write (see the proposal, section 8)
+Operation: `createPayPlanCharge` · since 1.0 · permission: `PayPlanEdit` · can answer with `getAccountModule` or `getPayPlanEdit` (`Openpms-Screen`) · billing write (see the proposal, section 8)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -1959,7 +1997,7 @@ The program's Delete on a plan's charges, in its window and in the account. All 
 
 **Written, in this order:** each charge's deletion, followed by its own security log entry with its date and amounts, under its own patient; then the aging. This is a ledger save: `Idempotency-Key` is required. A stop leaves some of them; the same request sent again deletes the rest, and nothing that got a payment meanwhile.
 
-Operation: `deletePayPlanCharges` · since 1.0 · permission: `PayPlanEdit` · can answer with `getAccountModule` (`Openpms-Screen`) · billing write (see the proposal, section 8)
+Operation: `deletePayPlanCharges` · since 1.0 · permission: `PayPlanEdit` · can answer with `getAccountModule` or `getPayPlanEdit` (`Openpms-Screen`) · billing write (see the proposal, section 8)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -2008,7 +2046,7 @@ The program's Zero Out Charges: principal and interest of every charge of that d
 
 **Written, in this order:** the charges; a security log entry for each; then the aging. This is a ledger save: `Idempotency-Key` is required. A stop leaves some of the charges as they were; the same request sent again sets the rest.
 
-Operation: `zeroPayPlanCharges` · since 1.0 · permission: `PayPlanEdit` · can answer with `getAccountModule` (`Openpms-Screen`) · billing write (see the proposal, section 8)
+Operation: `zeroPayPlanCharges` · since 1.0 · permission: `PayPlanEdit` · can answer with `getAccountModule` or `getPayPlanEdit` (`Openpms-Screen`) · billing write (see the proposal, section 8)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -2056,7 +2094,7 @@ The Save of the program's Edit Payment Plan Charge window, on a stored charge. N
 
 **Written, in this order:** the charge; the security log with the names of the fields that changed, never the note's text; then the aging. This is a ledger save: `Idempotency-Key` is required. A stop leaves the charge changed without its log entry; the same request sent again adds it.
 
-Operation: `updatePayPlanCharge` · since 1.0 · permission: `PayPlanEdit` or `PayPlanChargeDateEdit` · can answer with `getAccountModule` (`Openpms-Screen`) · billing write (see the proposal, section 8)
+Operation: `updatePayPlanCharge` · since 1.0 · permission: `PayPlanEdit` or `PayPlanChargeDateEdit` · can answer with `getAccountModule` or `getPayPlanEdit` (`Openpms-Screen`) · billing write (see the proposal, section 8)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -2084,7 +2122,7 @@ Request body (`application/json`): [PayPlanChargeUpdate](#payplanchargeupdate)
 
 Refused with 409 while a payment split is attached.
 
-Operation: `deletePayPlanCharge` · since 1.0 · permission: `PayPlanEdit` · can answer with `getAccountModule` (`Openpms-Screen`) · billing write (see the proposal, section 8)
+Operation: `deletePayPlanCharge` · since 1.0 · permission: `PayPlanEdit` · can answer with `getAccountModule` or `getPayPlanEdit` (`Openpms-Screen`) · billing write (see the proposal, section 8)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -2134,7 +2172,7 @@ Operation: `listPayPlanLinks` · since 1.0 · permission: `AccountModule`
 
 Adds a procedure or adjustment (`LinkType`, `FKey`) to a dynamic plan that is neither locked nor closed. `AmountOverride` puts only part of it on the plan; it cannot exceed what is left of the production (`null` for all of it).
 
-Operation: `createPayPlanLink` · since 1.0 · permission: `PayPlanEdit` · can answer with `getAccountModule` (`Openpms-Screen`) · billing write (see the proposal, section 8)
+Operation: `createPayPlanLink` · since 1.0 · permission: `PayPlanEdit` · can answer with `getAccountModule` or `getPayPlanEdit` (`Openpms-Screen`) · billing write (see the proposal, section 8)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -2177,7 +2215,7 @@ Operation: `getPayPlanLink` · since 1.0 · permission: `AccountModule`
 
 Only `AmountOverride` changes.
 
-Operation: `updatePayPlanLink` · since 1.0 · permission: `PayPlanEdit` · can answer with `getAccountModule` (`Openpms-Screen`) · billing write (see the proposal, section 8)
+Operation: `updatePayPlanLink` · since 1.0 · permission: `PayPlanEdit` · can answer with `getAccountModule` or `getPayPlanEdit` (`Openpms-Screen`) · billing write (see the proposal, section 8)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -2202,7 +2240,7 @@ Request body (`application/json`): [PayPlanLinkUpdate](#payplanlinkupdate)
 
 **Delete a payment plan production link.**
 
-Operation: `deletePayPlanLink` · since 1.0 · permission: `PayPlanEdit` · can answer with `getAccountModule` (`Openpms-Screen`) · billing write (see the proposal, section 8)
+Operation: `deletePayPlanLink` · since 1.0 · permission: `PayPlanEdit` · can answer with `getAccountModule` or `getPayPlanEdit` (`Openpms-Screen`) · billing write (see the proposal, section 8)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -2260,7 +2298,7 @@ Operation: `listPayPlans` · since 1.0 · permission: `AccountModule`
 
 Creates a dynamic payment plan over the procedures and adjustments given, with either an amount per charge (`PayAmt`) or a number of payments, from which the amount is worked out (the number itself is not kept). Terms text (date, total, rate and cost of the plan) is written into `Note` ahead of any note given. A plan with interest (`APR` above 0) must be locked. `ChargeFrequency` defaults to monthly and `DatePayPlanStart` to a month after `PayPlanDate`. Charges fall due on schedule as production is completed (`DynamicPayPlanTPOption` decides how planned treatment counts); they are issued by the `PayPlanCharges` workflow job at the practice's payment plan run time, and for one plan by `issueDynamicPayPlanCharges` (decision 2026-12-12). Older patient plans and insurance payment plans are made in the client.
 
-Operation: `createPayPlan` · since 1.0 · permission: `PayPlanEdit` · can answer with `getAccountModule` (`Openpms-Screen`) · billing write (see the proposal, section 8)
+Operation: `createPayPlan` · since 1.0 · permission: `PayPlanEdit` · can answer with `getAccountModule` or `getPayPlanEdit` (`Openpms-Screen`) · billing write (see the proposal, section 8)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -2360,11 +2398,12 @@ What is not overcharged any more is in `NotOffset`, and nothing is written for i
 **Written, plan by plan:** the charges in one statement; one line for each in the security log (`PayPlanChargeEdit`, with the amount and the plan); then the aging. Each plan is a ledger save of its own: `Idempotency-Key` is required. *A stop* leaves a plan's charges without their log lines, and the plans after it as
 they were; the same request sent again finishes it and gives the whole answer.
 
-Operation: `offsetOverchargedPayPlans` · since 1.0 · permission: `PayPlanEdit` · billing write (see the proposal, section 8)
+Operation: `offsetOverchargedPayPlans` · since 1.0 · permission: `PayPlanEdit` · can answer with `getAccountModule` or `getPayPlanEdit` (`Openpms-Screen`) · billing write (see the proposal, section 8)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): object
 
@@ -2406,7 +2445,7 @@ nothing is charged on it, as `listLedgerSaves` says, so a plan is never charged 
 
 **`Close`** closes the plan in the same save, as `closePayPlan` says. **`IsClosed` false** opens a closed plan again; left out, a closed plan stays closed.
 
-Operation: `saveDynamicPayPlan` · since 1.0 · permission: `PayPlanEdit` · can answer with `getAccountModule` (`Openpms-Screen`) · billing write (see the proposal, section 8)
+Operation: `saveDynamicPayPlan` · since 1.0 · permission: `PayPlanEdit` · can answer with `getAccountModule` or `getPayPlanEdit` (`Openpms-Screen`) · billing write (see the proposal, section 8)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -2458,7 +2497,7 @@ charge that is gone is taken off the splits (step `Splits`, before the charge is
 
 **`Close`** closes the plan in the same save, as `closePayPlan` says. **`IsClosed` false** opens a closed plan again; left out, a closed plan stays closed.
 
-Operation: `saveStaticPayPlan` · since 1.0 · permission: `PayPlanEdit` · can answer with `getAccountModule` (`Openpms-Screen`) · billing write (see the proposal, section 8)
+Operation: `saveStaticPayPlan` · since 1.0 · permission: `PayPlanEdit` · can answer with `getAccountModule` or `getPayPlanEdit` (`Openpms-Screen`) · billing write (see the proposal, section 8)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -2504,7 +2543,7 @@ Operation: `getPayPlan` · since 1.0 · permission: `AccountModule`
 
 For a dynamic plan: the guarantor cannot change once there are charges or payments, the start date cannot change once there are charges, `PayAmt` and a number of payments cannot both be given, and a rate needs the plan locked where the practice requires it. The schedule of future charges is recomputed.
 
-Operation: `updatePayPlan` · since 1.0 · permission: `PayPlanEdit` · can answer with `getAccountModule` (`Openpms-Screen`) · billing write (see the proposal, section 8)
+Operation: `updatePayPlan` · since 1.0 · permission: `PayPlanEdit` · can answer with `getAccountModule` or `getPayPlanEdit` (`Openpms-Screen`) · billing write (see the proposal, section 8)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -2573,7 +2612,7 @@ the closing charges; the charges that go or get today's date; for a dynamic plan
 nothing is charged on a dynamic plan, as `listLedgerSaves` says. A plan that is closed already is answered as it stands.
 `409` `patient_missing`, and nothing is written: the patient of a plan that is not dynamic does not exist any more, as an old database may have it.
 
-Operation: `closePayPlan` · since 1.0 · permission: `PayPlanEdit` · can answer with `getAccountModule` (`Openpms-Screen`) · billing write (see the proposal, section 8)
+Operation: `closePayPlan` · since 1.0 · permission: `PayPlanEdit` · can answer with `getAccountModule` or `getPayPlanEdit` (`Openpms-Screen`) · billing write (see the proposal, section 8)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -2636,7 +2675,7 @@ Operation: `getPayPlanEdit` · since 1.0 · permission: `AccountModule`
 
 What the Open PMS program does when a dynamic payment plan's window opens, and the `PayPlanCharges` workflow job does for every open dynamic plan each day: every charge due up to today that is not issued yet, and the plan's prepayments moved onto them by an income transfer, as `listWorkflowJobTypes`, "The billing charges", says. One rule for both (decision 2026-12-12). A plan that is not dynamic or is closed: 409 `not_open_dynamic`. The plan held by another writer for more than 30 seconds (for example while the nightly run is charging it): 409 `plan_busy`; try again later. A plan with an unfinished save (`IsUnfinished`): 409 `plan_unfinished`, naming the save. Nothing due: nothing written. Periods missed are charged each on its own date, never more than the plan's total, and a plan whose first payment is the nth weekday of its month is charged on every period (decision 2026-12-13). It waits for no billing run; a run of the job issuing the same plan meanwhile issues nothing twice (the plan's charges are read and written in one transaction). Emits `payplancharge.created` for each charge and `payment.created` for a transfer. Feature `PayPlanCharges` on `/workflow/jobs`.
 
-Operation: `issueDynamicPayPlanCharges` · since 1.0 · permission: `AccountModule` · can answer with `getAccountModule` (`Openpms-Screen`) · billing write (see the proposal, section 8)
+Operation: `issueDynamicPayPlanCharges` · since 1.0 · permission: `AccountModule` · can answer with `getAccountModule` or `getPayPlanEdit` (`Openpms-Screen`) · billing write (see the proposal, section 8)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -2663,7 +2702,7 @@ The program's Add Charge: the first charge `listProjectedPayPlanCharges` answers
 
 This is a ledger save: `Idempotency-Key` is required. A stop leaves the charge without its log entry or the new aging; the same request sent again adds them, and never a second charge.
 
-Operation: `issueNextPayPlanCharge` · since 1.0 · permission: `PayPlanEdit` · can answer with `getAccountModule` (`Openpms-Screen`) · billing write (see the proposal, section 8)
+Operation: `issueNextPayPlanCharge` · since 1.0 · permission: `PayPlanEdit` · can answer with `getAccountModule` or `getPayPlanEdit` (`Openpms-Screen`) · billing write (see the proposal, section 8)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -2694,7 +2733,7 @@ The program's Remove in the plan's production, on a plan that is not locked (409
 
 **Written, for each item in the order sent:** the log entry, the charges, the link; then the plan's completed amount and the aging. This is a ledger save: `Idempotency-Key` is required. A stop leaves an item without some of its charges, or the items that come after it on the plan; the same request sent again goes on there.
 
-Operation: `removePayPlanProduction` · since 1.0 · permission: `PayPlanEdit` · can answer with `getAccountModule` (`Openpms-Screen`) · billing write (see the proposal, section 8)
+Operation: `removePayPlanProduction` · since 1.0 · permission: `PayPlanEdit` · can answer with `getAccountModule` or `getPayPlanEdit` (`Openpms-Screen`) · billing write (see the proposal, section 8)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -2727,7 +2766,7 @@ What the plan's sheet does when it is saved with a signature. The API stores the
 
 The client files the signed sheet itself, as a document in the image category for payment plans. One row is written, in one statement, so this is no ledger save: a stop leaves the old signature or the new one.
 
-Operation: `signPayPlan` · since 1.0 · permission: `PayPlanEdit` · can answer with `getAccountModule` (`Openpms-Screen`)
+Operation: `signPayPlan` · since 1.0 · permission: `PayPlanEdit` · can answer with `getAccountModule` or `getPayPlanEdit` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -3327,7 +3366,7 @@ What is owed, charge by charge.
 | `IsTransfer` | boolean | **required** · As with `Transfer`. |
 | `Charges` | array of [AccountCharge](#accountcharge) | **required** · In the order of the rule, the oldest first. |
 | `SettledLeftOut` | integer | **required** · How many settled charges are not in `Charges`; 0 for now. |
-| `Credits` | array of [AccountCredit](#accountcredit) | **required** · The payment splits and the insurance payments by total that paid, with what each still has. With `Transfer` empty: the splits are entries of `Charges`. |
+| `Credits` | array of [AccountCredit](#accountcredit) | **required** · The insurance payments by total and the payment splits, with what each still has. **Their order is a part of the rule** and decides which charge is paid: this is the one in which they pay what they are not attached to. First the insurance payments, by the number of their first row; then the splits, by patient, then by their own number; last those of a payment plan that are of nobody in the group, by date, plan and number. With `Transfer` it is empty: the splits are entries of `Charges`. |
 | `Unearned` | array of object | **required** · The family's money that is on no procedure, by its type; the splits of `ExceptPayNum` are out here too. |
 | `Problems` | array of object | **required** · With `Transfer`: why no income transfer can be made, as `createIncomeTransfer` would refuse it. Empty when nothing hinders it. |
 | `CanTransfer` | boolean, or null | **required** · A transfer to the charges that the money belongs to would move something. `null` without `Transfer`. |
@@ -3348,13 +3387,16 @@ A procedure, an adjustment or a payment plan's charge; with `Transfer` a payment
 | `PayPlanChargeNum` | integer (int64) |  |
 | `SplitNum` | integer (int64) | Of a split. |
 | `PayNum` | integer (int64) | Of a split. |
+| `PayPlanDebitType` | [PayPlanDebitTypes](enums.md#payplandebittypes) |  |
 | `UnearnedType` | integer (int64) | Of a split of unearned money. |
+| `Guarantor` | integer (int64) | Of a plan's charge: who pays the plan. A payment's split on the charge is theirs, and stored splits are found by them and not by `PatNum`; but with 4 in the preference `PayPlansVersion` both go by `PatNum`. |
+| `IsPlanned` | boolean | Of a plan's charge: the procedure that it is for is still planned. No credit pays such a charge by itself, only what is attached to it. The procedure is in `Charges` with `Planned`. |
 | `Date` | string (date), or null | **required** |
 | `PatNum` | integer (int64) | **required** |
 | `ProvNum` | integer (int64), or null | **required** |
 | `ClinicNum` | integer (int64), or null | **required** |
 | `AmountOriginal` | number, money | **required** · What was charged. |
-| `AmountAvailable` | number, money | **required** · What of it a credit can reach: without what a payment plan charges in its place. |
+| `AmountAvailable` | number, money | **required** · What was charged with the adjustments on it, less the splits of other payments than `ExceptPayNum`; of a planned procedure less its discount too. |
 | `LeftAttached` | number, money | **required** · What is left after what is attached to it. |
 | `Left` | number, money, or null | **required** · What is left after all credits of the account. `null` with `Transfer`. |
 | `Splits` | array of [AccountChargeSplit](#accountchargesplit) | **required** · The payment splits attached to it. |
@@ -3370,22 +3412,26 @@ A procedure, an adjustment or a payment plan's charge; with `Transfer` a payment
 |---|---|---|
 | `SplitNum` | integer (int64) | **required** |
 | `PayNum` | integer (int64) | **required** |
+| `DatePay` | string (date), or null | **required** · The payment's date. |
+| `ProvNum` | integer (int64), or null | **required** |
 | `Amount` | number, money | **required** |
 
 ### AccountCredit
 
-A stored credit, and what it still has when the charges took theirs.
+A stored credit, and what it still has when the charges took theirs. A payment split; or what insurance paid by total for one claim, patient, provider and clinic, added up. A claim whose payments by total come to 0 or less pays nothing, and none of them is here.
 
 | Field | Type | Notes |
 |---|---|---|
 | `Type` | one of `PaySplit`, `ClaimPayAsTotal` | **required** |
 | `SplitNum` | integer (int64) |  |
 | `PayNum` | integer (int64) |  |
-| `ClaimProcNum` | integer (int64) | Of an insurance payment by total. |
+| `ClaimProcNum` | integer (int64) | Of insurance payments by total: the first of the rows added up here. |
+| `ClaimNum` | integer (int64) | Of insurance payments by total. |
 | `ProcNum` | integer (int64) |  |
 | `AdjNum` | integer (int64) |  |
 | `PayPlanNum` | integer (int64) |  |
 | `PayPlanChargeNum` | integer (int64) |  |
+| `PayPlanDebitType` | [PayPlanDebitTypes](enums.md#payplandebittypes) |  |
 | `UnearnedType` | integer (int64) |  |
 | `Date` | string (date), or null | **required** |
 | `PatNum` | integer (int64) | **required** |
@@ -3657,12 +3703,12 @@ A procedure with its figures but for the one adjustment. What is left of it for 
 | `ToothNum` | string | **required** |
 | `Surf` | string | **required** |
 | `Fee` | number, money | **required** · Its fee times its units. |
-| `WriteOff` | number, money | **required** |
+| `WriteOff` | number, money | **required** · Of the claims that were sent, received or not. |
 | `InsPaid` | number, money | **required** |
 | `InsEst` | number, money | **required** · What insurance is expected to pay and has not paid. |
 | `Adjusted` | number, money | **required** · The other adjustments on it, with their sign. |
 | `PatientPaid` | number, money | **required** |
-| `PatientPortion` | number, money | **required** · The fee less write-offs, insurance and patient payments, with the other adjustments. |
+| `PatientPortion` | number, money | **required** · The fee less insurance payments, write-offs and patient payments, with the other adjustments; and less what insurance is still expected to pay and to write off, unless the preference `BalancesDontSubtractIns` is on. |
 
 ### AdjustmentList
 
@@ -4276,6 +4322,7 @@ A save of the ledger and how far it came. `Amount`, `TypeDefNum`, `RecordDate`, 
 | Field | Type | Notes |
 |---|---|---|
 | `Items` | array of [LedgerSave](#ledgersave) | **required** |
+| `Patients` | array of [PatientNames](#patientnames) | Whose saves they are; from the version that serves `listOnlinePayments`. |
 
 ### NewDepositEdit
 
@@ -4290,6 +4337,31 @@ A save of the ledger and how far it came. `Amount`, `TypeDefNum`, `RecordDate`, 
 ### NextLink
 
 The URL of the next page, or null on the last page.
+
+### OnlinePaymentList
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [OnlinePayment](#onlinepayment) | **required** |
+| `Count` | integer | **required** · All rows that fit, whatever the page. |
+| `Offset` | integer | **required** |
+| `Next` | [NextLink](#nextlink) | **required** |
+| `Covers` | [Covers](#covers) | **required** |
+
+### OnlinePayment
+
+| Field | Type | Notes |
+|---|---|---|
+| `PayNum` | integer (int64) | **required** |
+| `PatNum` | integer (int64) | **required** |
+| `PatientName` | [PatientNames](#patientnames) or null | **required** · `null` when they are gone. |
+| `ClinicNum` | integer (int64), or null | **required** |
+| `PayDate` | string (date), or null | **required** |
+| `PayAmt` | number, money | **required** |
+| `PayType` | integer (int64), or null | **required** |
+| `PayNote` | string | **required** |
+| `PaymentSource` | [CreditCardSource](enums.md#creditcardsource) | **required** |
+| `ProcessStatus` | [ProcessStat](enums.md#processstat) | **required** |
 
 ### PatField
 
@@ -5052,7 +5124,7 @@ What the window of one payment shows.
 | `Accounting` | object, or null | **required** · Its accounting transaction; `null` without one. |
 | `Patients` | array of [AccountPerson](#accountperson) | **required** · Everybody the window can name: the family, with the super family when `Scope` is that; who has or pays a plan of theirs; whoever a split of the payment is on. |
 | `HasSuperFamily` | boolean | **required** · The patient is in a super family, so `Scope` has a choice. |
-| `PayPlans` | array of [AccountPayPlan](#accountpayplan) | **required** · The plans a split may be put on, by date: open, not of an insurance, and with the patient as guarantor; when there are none, the open ones of the family's patients. Figures as in `getAccountModule`. |
+| `PayPlans` | array of [AccountPayPlan](#accountpayplan) | **required** · The plans a split may be put on, by date: open, not of an insurance, and with the patient as guarantor; when there are none, the open ones of the family's patients. And always every plan that a split of the payment is on, closed ones and those of others too. Figures as in `getAccountModule`. |
 | `CreditCards` | array of [SavedCard](#savedcard) | **required** · The patient's saved cards, as `listCreditCards` has them. |
 | `AccountCharges` | [AccountCharges](#accountcharges) | **required** |
 | `Covers` | [Covers](#covers) | **required** |
