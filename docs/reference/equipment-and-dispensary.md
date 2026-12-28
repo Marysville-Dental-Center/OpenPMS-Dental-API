@@ -53,6 +53,33 @@ Request body (`application/json`): [DispSupplyCreate](#dispsupplycreate)
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
+### `GET /dispsupplies/Shown`
+
+**List what was dispensed to a provider, with the supplies' descriptions.**
+
+What the program's Dispensary window shows of one provider, by the day it was dispensed, then the description.
+
+Operation: `listDispSuppliesShown` · since 1.0 · permission: any signed-in user
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `ProvNum` | query | integer (int64) | **required** · The provider. |
+| `Offset` | query | integer | Number of rows to skip. |
+| `Limit` | query | integer | Maximum number of rows to return; 0 for the count alone. |
+
+| May have changed after | Which |
+|---|---|
+| `dispsupply.*`, `supply.*` | any |
+
+| Response | Meaning |
+|---|---|
+| `200` | What was dispensed. (application/json: [DispSuppliesShown](#dispsuppliesshown)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+
 ### `GET /dispsupplies/{DispSupplyNum}`
 
 **Get one dispensed supply.**
@@ -229,6 +256,14 @@ Operation: `deleteEquipment` · since 1.0 · permission: `EquipmentDelete`
 | `default` | An error. |
 
 ## Schemas
+
+### DispSuppliesShown
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [DispSupply](#dispsupply) and object | **required** |
+| `Count` | integer | **required** · How many rows all pages have. |
+| `Next` | [NextLink](#nextlink) | **required** |
 
 ### DispSupply
 

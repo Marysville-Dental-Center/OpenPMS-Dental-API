@@ -362,6 +362,40 @@ Request body (`application/json`): [SupplySave](#supplysave)
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `default` | An error. |
 
+### `GET /supplies/Shown`
+
+**List supplies as the program's windows show them.**
+
+What the Supplies window shows, the picker of an order's supplies, and the lists for ordering: by the place of the category among the definitions, then the supply's place in it. A supply whose category is gone is not there. Each has the `ETag` that `saveSupply` and `updateSupply` take.
+
+A scanned code is looked up with `Scan` of `listSupplies`.
+
+Operation: `listSuppliesShown` · since 1.0 · permission: any signed-in user
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `SupplierNums` | query | array of integer (int64) | Only supplies of these suppliers. |
+| `Categories` | query | array of integer (int64) | Only supplies of these categories (`DefNum`). |
+| `IncludeHidden` | query | boolean | true: hidden supplies too. |
+| `Search` | query | string, at most 255 characters | Only supplies whose description, catalog number or bar code contains this text. |
+| `Parts` | query | array of one of `Suppliers` | `Suppliers`: all suppliers, for the window's choice. Left out, without. |
+| `Offset` | query | integer | Number of rows to skip. |
+| `Limit` | query | integer | Maximum number of rows to return; 0 for the count alone. |
+
+| May have changed after | Which |
+|---|---|
+| `supply.*`, `supplyledger.*`, `definition.*` | any |
+| `supplier.*` | any, only with `Parts` |
+
+| Response | Meaning |
+|---|---|
+| `200` | The supplies. (application/json: [SuppliesShown](#suppliesshown)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+
 ### `GET /supplies/{SupplyNum}`
 
 **Get one supply.**
@@ -1284,6 +1318,32 @@ Request body (`application/json`): object
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
+### `GET /supplyorders/{SupplyOrderNum}/Whole`
+
+**Get one supply order with its items, their supplies and what was received of each.**
+
+What the program's Supply Orders window shows of the order chosen, and its Receive window. The items come by the place of the category, then the supply's place in it; those whose supply or category is gone come last. The Supply Orders window leaves these out; the Receive window shows them, as they are still on the order. `Order` and each `Item` have the `ETag` of their own reads.
+
+Operation: `getSupplyOrderWhole` · since 1.0 · permission: any signed-in user
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `SupplyOrderNum` | path | integer (int64) | **required** ·  |
+
+| May have changed after | Which |
+|---|---|
+| `supplyorder.*` | of this record |
+| `supplyorderitem.*`, `supply.*`, `supplysetting.*`, `supplyledger.*`, `definition.*` | any |
+
+| Response | Meaning |
+|---|---|
+| `200` | The order with its items. (application/json: [SupplyOrderWhole](#supplyorderwhole)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+
 ### `GET /supplyproccodes`
 
 **List procedure code materials.**
@@ -1487,6 +1547,33 @@ Request body (`application/json`): object
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `GET /supplyprocpendings/Shown`
+
+**List the procedures awaiting materials, with their patients and codes.**
+
+What the program's Awaiting Materials window shows, oldest first, whatever clinic the procedures are of. One whose procedure or code is gone is not there.
+
+Operation: `listSupplyProcPendingsShown` · since 1.0 · permission: any signed-in user
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Offset` | query | integer | Number of rows to skip. |
+| `Limit` | query | integer | Maximum number of rows to return; 0 for the count alone. |
+
+| May have changed after | Which |
+|---|---|
+| `supplyprocpending.*`, `procedurecode.*` | any |
+| `procedure.*`, `patient.updated`, `patient.deleted`, `system.screens_changed` | of a patient in `Covers` |
+
+| Response | Meaning |
+|---|---|
+| `200` | The procedures. (application/json: [SupplyProcPendingsShown](#supplyprocpendingsshown)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
 ### `GET /supplyprocpendings/{SupplyProcPendingNum}`
@@ -1717,6 +1804,15 @@ The Supplier fields to change; fields left out keep their value.
 | `Mode` | one of `Check`, `Fix` | **required** |
 | `NumberFound` | integer | **required** · Rows found, or fixed. |
 | `Log` | string | **required** · The program's log text. |
+
+### SuppliesShown
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [SupplyShown](#supplyshown) | **required** |
+| `Count` | integer | **required** · How many rows all pages have. |
+| `Next` | [NextLink](#nextlink) | **required** |
+| `Suppliers` | array of [Supplier](#supplier) | With `Parts=Suppliers`: all suppliers, by name. |
 
 ### Supply
 
@@ -2061,6 +2157,13 @@ The SupplyOrder fields to change; fields left out keep their value.
 | `ShippingCharge` | number, money | The order's shipping charge |
 | `DateReceived` | string (date), or null | When it was received; `null` before. It moves no stock. |
 
+### SupplyOrderWhole
+
+| Field | Type | Notes |
+|---|---|---|
+| `Order` | [SupplyOrder](#supplyorder) and object | **required** |
+| `Items` | array of object | **required** |
+
 ### SupplyOrdersCreated
 
 | Field | Type | Notes |
@@ -2135,6 +2238,37 @@ A procedure completed while inventory tracking was on, whose code has default ma
 | `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
 
+### SupplyProcPendingsShown
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [SupplyProcPendingShown](#supplyprocpendingshown) | **required** |
+| `Count` | integer | **required** · How many rows all pages have. |
+| `Next` | [NextLink](#nextlink) | **required** |
+| `Covers` | [Covers](#covers) | **required** |
+
+### Covers
+
+Whose data the answer shows or depends on, as the member `Covers` of a GET whose `x-changed-by` compares patients: only the server knows it. An event with one of these numbers as its `PatNum` may have changed the answer.
+
+| Field | Type | Notes |
+|---|---|---|
+| `PatNums` | array of integer (int64) | **required** · Each patient once, in the order of their numbers. |
+
+### SupplyProcPendingShown
+
+All of: [SupplyProcPending](#supplyprocpending), the fields below.
+
+| Field | Type | Notes |
+|---|---|---|
+| `ProcDate` | string (date), or null | **required** |
+| `ToothNum` | string | **required** · As stored, in the universal numbers. |
+| `Surf` | string | **required** |
+| `ProcCode` | string | **required** |
+| `Descript` | string | **required** · The code's description. |
+| `LName` | string | **required** · Empty when the patient is gone. |
+| `FName` | string | **required** |
+
 ### SupplySave
 
 All of: [SupplyUpdate](#supplyupdate), the fields below.
@@ -2203,6 +2337,14 @@ The SupplySetting fields to change; fields left out keep their value.
 | `ReorderLevel` | number | A low-stock alert is raised when the supply's on hand is at or below this level. 0 means no low-stock alert |
 | `IsLotTracked` | boolean | True when the supply's stock is kept per lot, with lot numbers and expiry dates |
 | `IsImplant` | boolean | True for implant-type items: the lot used is recorded with the patient's procedure for traceability. Implies IsLotTracked |
+
+### SupplyShown
+
+All of: [Supply](#supply), the fields below.
+
+| Field | Type | Notes |
+|---|---|---|
+| `ETag` | string | **required** · The `ETag` that `getSupply` answers with, so a client can send `If-Match` without reading it again. |
 
 ### SupplyStockRepaired
 

@@ -217,7 +217,7 @@ domains:
             screens: [getAccountModule]
             summary: Say what became of a card transaction in doubt, or what to do with a late approval.
             description: >-
-              A person's answer after looking at the processor's own site or report. In the security log with who gave it. A transaction of a clinic that is not open to the user is 404, as if there were none, but for an approval that `listOpenCardApprovals` has for its patient: it can be answered with `Link`, `Write` or `NoPayment` whatever clinic it is of, so that whoever is asked before a card is run can also answer. Once a person has answered it, the same answer again is answered with what is on record, and another one is 409 `card_transaction_state`.
+              A person's answer after looking at the processor's own site or report. In the security log with who gave it. A transaction of a clinic that is not open to the user is 404, as if there were none. From the version that serves `listOpenCardApprovals`, an approval that is on that list for its patient is an exception: it can be answered with `Link`, `Write` or `NoPayment` whatever clinic it is of, so that whoever is asked before a card is run can also answer. Once a person has answered it, the same answer again is answered with what is on record, and another one is 409 `card_transaction_state`.
 
 
               **For one `InDoubt`:** `Charged`, with the processor's number and the amount, makes it `Approved` and writes what an approval writes. If there is a
@@ -227,7 +227,7 @@ domains:
 
 
               **For one that `NeedsPerson`:** `Link` with the `PayNum` of the payment staff entered: nothing is written to the payment, and a later void finds the
-              processor's number here. The payment must be the patient's, of that amount, and of no other card transaction (422). One that names the processor's number, as `listOpenCardApprovals` looks for it, may be of another amount, since staff also enter one payment for a card and something else. `Write` writes the payment; when what the payment was for is no longer kept it is
+              processor's number here. The payment must be the patient's, of that amount, and of no other card transaction (422). From the version that serves `listOpenCardApprovals`, one that names the processor's number, as that list looks for it, may be of another amount, since staff also enter one payment for a card and something else. `Write` writes the payment; when what the payment was for is no longer kept it is
               409 `card_transaction_state`: staff enter the payment, then `Link`. `NoPayment` says that it is taken care of in another way, for example given back at the processor: nothing is written, `AccountState` is `Nothing`, and nobody is
               asked about it again.
 
