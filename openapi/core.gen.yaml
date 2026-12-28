@@ -5863,9 +5863,6 @@ paths:
           By: PatNum
         Also:
         - Rights
-        - Preferences
-        Preferences:
-        - BalancesDontSubtractIns
   /adjustments/SalesTax:
     post:
       operationId: createSalesTaxAdjustments
@@ -127214,7 +127211,7 @@ components:
           type: number
           x-money: true
           description: The fee less insurance payments, write-offs and patient payments, with the other adjustments; and less
-            what insurance is still expected to pay and to write off, unless the preference `BalancesDontSubtractIns` is on.
+            what insurance is still expected to pay and to write off, whatever the preference `BalancesDontSubtractIns` says.
       x-core: true
     Adjustment:
       type: object
