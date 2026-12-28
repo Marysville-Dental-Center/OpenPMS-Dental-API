@@ -15,7 +15,7 @@ Options:
   - {Name: BenefitMonth, Kind: Number, Default: 0, Description: 'The month in which the benefit year begins, 1 to 12, or 0 for the calendar year. Only patients whose primary plan begins its year then are in the list, unless `IncludeAllCoverages`. What was used and what is pending is counted in this year.'}
   - {Name: IncludeAllCoverages, Kind: YesNo, Default: false, Description: 'Whether patients without insurance are in the list too, and each of a patient''s plans has a row, whatever month it begins in.'}
   - {Name: IncludeWithAppointment, Kind: YesNo, Default: false, Description: Whether patients with a scheduled appointment today or later are in the list too.}
-  - {Name: RemainingOver, Kind: Number, Default: 0, Description: 'Only where the annual maximum less what is used is more than this amount, that of the patient and that of the family. A plan without a maximum is always in the list. 0 is no limit.'}
+  - {Name: RemainingOver, Kind: Number, Default: 0, Description: 'Only where the annual maximum less what is used is more than this amount (it may have cents), that of the patient and that of the family. A plan without a maximum is always in the list. 0 is no limit.'}
   - {Name: BillingTypes, Kind: Definitions, Category: BillingTypes, Description: The patient's billing type.}
   - {Name: ProcCodeFrom, Kind: Text, Description: 'Only planned procedures from this code on. Left out, all.'}
   - {Name: ProcCodeTo, Kind: Text, Description: 'Only planned procedures up to this code. Left out, that of `ProcCodeFrom`. `400` without `ProcCodeFrom`.'}

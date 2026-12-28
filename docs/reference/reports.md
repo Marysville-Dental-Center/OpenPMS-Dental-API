@@ -562,7 +562,7 @@ In the order of `LastName`, `FirstName`, `PatNum`, `Date`, `ProcNum`.
 | `ProvNum` | Provider |  | The provider. |
 | `ClinicNum` | Clinic |  | The clinic, or null for none. A claim has procedures of one clinic. (The practice has clinics.) |
 | `PlaceService` | Text |  | The procedure's `PlaceService`. A claim has procedures of one place. |
-| `Amount` | Money | yes | The fee for all units. |
+| `Fee` | Money | yes | The fee for all units. |
 | `DiagnosticCodes` | list of Text |  | The procedure's diagnosis codes. A dental claim takes at most 4 different ones, a medical claim 12. |
 | `Coverages` | list of Text |  | The coverages that the patient has: `Primary`, `Secondary`, `Tertiary`, `Medical`. |
 | `ClaimsMade` | list of Text |  | For which of `Primary`, `Secondary` and `Tertiary` the procedure is on a claim already. |
@@ -583,11 +583,11 @@ Permission: `Reports` for `ODProductionByProcedure`; without `ReportDailyAllProv
 
 **Table `Codes`.** A row for each procedure code that was used.
 
-In the order of `CategoryDefNum`, `ProcCode`.
+In the order of `CategoryOrder`, `CategoryDefNum`, `ProcCode`.
 
 | Column | Kind | Sum | Notes |
 |---|---|---|---|
-| `CategoryDefNum` | Definition |  | The category of the code (`ProcCodeCats`). The rows follow the order of the categories' list. |
+| `CategoryDefNum` | Definition |  | The category of the code (`ProcCodeCats`). |
 | `CodeNum` | Code |  | The procedure code. |
 | `ProcCode` | Text |  | The code itself. |
 | `Descript` | Text |  | The code's description. |
@@ -612,7 +612,7 @@ Permission: `Reports` for `ODTreatmentFinder` · read at once · a line in the a
 | `Options.BenefitMonth` | Number | `0` | The month in which the benefit year begins, 1 to 12, or 0 for the calendar year. Only patients whose primary plan begins its year then are in the list, unless `IncludeAllCoverages`. What was used and what is pending is counted in this year. |
 | `Options.IncludeAllCoverages` | YesNo | `false` | Whether patients without insurance are in the list too, and each of a patient's plans has a row, whatever month it begins in. |
 | `Options.IncludeWithAppointment` | YesNo | `false` | Whether patients with a scheduled appointment today or later are in the list too. |
-| `Options.RemainingOver` | Number | `0` | Only where the annual maximum less what is used is more than this amount, that of the patient and that of the family. A plan without a maximum is always in the list. 0 is no limit. |
+| `Options.RemainingOver` | Number | `0` | Only where the annual maximum less what is used is more than this amount (it may have cents), that of the patient and that of the family. A plan without a maximum is always in the list. 0 is no limit. |
 | `Options.BillingTypes` | Definitions of `BillingTypes` | all | The patient's billing type. |
 | `Options.ProcCodeFrom` | Text | all | Only planned procedures from this code on. Left out, all. |
 | `Options.ProcCodeTo` | Text | all | Only planned procedures up to this code. Left out, that of `ProcCodeFrom`. `400` without `ProcCodeFrom`. |
@@ -720,7 +720,7 @@ birth date that the user may not see is null in every row, and `IsMasked` is tru
 
 **The audit trail** has a line for a report whose definition says so (`IsLogged`), written before anything is read. When it can't be written, the answer is `503`
 `audit_unavailable` and nothing was run. The line stands for the opening of the report: when the same user runs the same report again within an hour of its last line, for example with
-another filter, none is written. The hour is a setting of the server. A run with `PatNums`, which reads rows of a list again, writes none, and neither does a request that joins a run.
+another filter, none is written. The hour is a setting of the server. A request that joins a run writes none.
 For a report with fields and conditions of the user's own choice each run has its line, and its definition's `Description` says so.
 
 **Sent again.** While a run goes on, the same question of the same user joins it. So a client that got no answer sends the request again. After it has ended,
@@ -866,7 +866,7 @@ Operation: `cancelReportRun` · since 1.0 · permission: any signed-in user
 | Field | Type | Notes |
 |---|---|---|
 | `Name` | string | **required** |
-| `Kind` | one of `YesNo`, `Choice`, `Number`, `Text`, `Definition`, `Definitions`, `Users` | **required** · \| Kind \| The value \| \|---\|---\| \| `YesNo` \| true or false \| \| `Choice` \| one of `Values` \| \| `Number` \| a whole number \| \| `Text` \| a text \| \| `Definition` \| a `DefNum` of `Category`; 0 where the option's description says what it means \| \| `Definitions`, `Users` \| a list of numbers (`DefNum` of `Category`, `UserNum`), at most 1,000. Left out, all of them \|  A client must accept a kind that it does not know. It leaves that option out, unless the option's description says how to send it. |
+| `Kind` | one of `YesNo`, `Choice`, `Number`, `Text`, `Definition`, `Definitions`, `Users` | **required** · \| Kind \| The value \| \|---\|---\| \| `YesNo` \| true or false \| \| `Choice` \| one of `Values` \| \| `Number` \| a whole number; with decimals where the option's description says so \| \| `Text` \| a text \| \| `Definition` \| a `DefNum` of `Category`; 0 where the option's description says what it means \| \| `Definitions`, `Users` \| a list of numbers (`DefNum` of `Category`, `UserNum`), at most 1,000. Left out, all of them \|  A client must accept a kind that it does not know. It leaves that option out, unless the option's description says how to send it. |
 | `Values` | array of string, or null | **required** |
 | `Category` | string, or null | **required** · The category of the definitions. |
 | `Default` | object | **required** · The value when it is left out; null for a list that is not limited, and with `DefaultPreference`. |
@@ -966,7 +966,7 @@ The sum of each column with `IsSum`, by the column's `Key`. An amount has at mos
 | `Description` | string | **required** |
 | `Columns` | array of object | **required** |
 | `GroupBy` | string, or null | **required** |
-| `Order` | array of string | **required** · The columns by which the rows are sorted. The last ones make the order the same in every run. `LastName` and `FirstName` are no columns: they are the parts of the patient's name, which the table has as one text. |
+| `Order` | array of string | **required** · The columns by which the rows are sorted. The last ones make the order the same in every run. `LastName`, `FirstName` and `CategoryOrder` are no columns: the parts of the patient's name, which the table has as one text, and the place of the category in its list. |
 
 ### ReportTotal
 

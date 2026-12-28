@@ -30,7 +30,7 @@ Tables:
       - {Key: ProvNum, Kind: Provider, Description: The provider.}
       - {Key: ClinicNum, Kind: Clinic, When: The practice has clinics., Description: 'The clinic, or null for none. A claim has procedures of one clinic.'}
       - {Key: PlaceService, Kind: Text, Description: 'The procedure''s `PlaceService`. A claim has procedures of one place.'}
-      - {Key: Amount, Kind: Money, IsSum: true, Description: The fee for all units.}
+      - {Key: Fee, Kind: Money, IsSum: true, Description: The fee for all units.}
       - {Key: DiagnosticCodes, Kind: Text, IsList: true, Description: 'The procedure''s diagnosis codes. A dental claim takes at most 4 different ones, a medical claim 12.'}
       - {Key: Coverages, Kind: Text, IsList: true, Description: 'The coverages that the patient has: `Primary`, `Secondary`, `Tertiary`, `Medical`.'}
       - {Key: ClaimsMade, Kind: Text, IsList: true, Description: 'For which of `Primary`, `Secondary` and `Tertiary` the procedure is on a claim already.'}
