@@ -250,6 +250,8 @@ domains:
         ops: [list, get, delete]
         filters: [GroupProcMultiVisitNum, ProcNum, IsInProcess]
         read_only: [GroupProcMultiVisitNum, ProcNum, PatNum, ProcStatus, IsInProcess, SecDateTEntry, SecDateTEdit]
+        field_descriptions:
+          ProcStatus: A copy of the procedure's `ProcStatus`. Left out in an old row that holds no status.
         permissions: {read: [ChartModule], delete: [ProcEdit]}
         descriptions:
           delete: Takes the procedure out of its group and updates the group's in-process state.
