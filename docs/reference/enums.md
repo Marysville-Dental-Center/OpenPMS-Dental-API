@@ -5739,6 +5739,26 @@ The kind of record a text names (added 2026-12-19): a claim (a preauthorization 
 | `CardTransaction` |  |
 | `Supply` |  |
 
+## RecordUseKind
+
+
+
+| Value | Stored as |
+|---|---|
+| `Patients` |  |
+| `Allergies` |  |
+| `Subscribers` |  |
+| `ReferredTo` |  |
+| `ReferredFrom` |  |
+| `Custom` |  |
+| `PlansFeeSched` |  |
+| `PlansCopay` |  |
+| `PlansAllowed` |  |
+| `PlansManual` |  |
+| `Plans` |  |
+| `Recalls` |  |
+| `Entries` |  |
+
 ## ReferenceListName
 
 A list of `getReferenceData`. What it holds is in that operation's table of lists.

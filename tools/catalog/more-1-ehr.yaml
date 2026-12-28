@@ -647,6 +647,29 @@ domains:
         ops: [list, get]
         filters: [CodeSystemName]
         permissions: {read: []}
+        actions:
+          - name: Counts
+            scope: collection
+            method: GET
+            operationId: countCodeSystemCodes
+            summary: Count the codes that are stored of each code system.
+            description: >-
+              For the window that shows which code systems are in the database. A line for each code system that has a table of its own; `CDT` is the practice's procedure codes, and of `ICD10CM` the
+              headings are not counted. It counts whole tables, so a client asks when that window is opened and after an import, nowhere else.
+            permission: []
+            response:
+              type: object
+              required: [Items]
+              properties:
+                Items:
+                  type: array
+                  items:
+                    type: object
+                    required: [CodeSystemName, Count]
+                    properties:
+                      CodeSystemName: {type: string, enum: [CDCREC, CDT, CPT, CVX, HCPCS, ICD9CM, ICD10CM, LOINC, RXNORM, SNOMEDCT, SOP]}
+                      Count: {type: integer, minimum: 0}
+            response_description: The numbers.
 
       - path: cpts
         table: Cpt

@@ -633,6 +633,22 @@ domains:
                 ProvNumInto: {type: integer, format: int64, minimum: 1}
             response: self
             response_description: The provider who kept the references.
+          - name: Uses
+            scope: item
+            method: GET
+            operationId: countProviderUses
+            summary: Count the patients and claims of a provider, before a merge.
+            description: >-
+              For the question the program asks before `mergeProviders`: patients with `PatStatus` Patient whose primary or secondary provider this is, and claims that name the provider as billing or treating. A
+              patient or claim that names the provider twice counts once.
+            permission: [ProviderMerge]
+            response:
+              type: object
+              required: [CountPatients, CountClaims]
+              properties:
+                CountPatients: {type: integer, minimum: 0}
+                CountClaims: {type: integer, minimum: 0}
+            response_description: The numbers.
           - name: Whole
             scope: item
             method: GET
