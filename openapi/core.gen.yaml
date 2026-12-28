@@ -50709,11 +50709,11 @@ paths:
         is found for are `Found` in this answer. `attachEraClaim` stores each that is wanted.
 
 
-        **What can''t be read** is `null` where it belongs, never 0, and `Unreadable` names it with a sentence for staff;
-        the rest of the payment is read. A segment that has no place where it stands is stepped over, and the reading goes
-        on behind it. What is in the part of a claim leaves this claim to a person in `autoProcessEra`, while the others are
-        posted; what is the payment''s own leaves all of it to a person. `NotRead` has everything of the message that no other
-        member has.
+        **What can''t be read:** a date is `null` where it belongs; an amount has the value 0 and is named in `UnknownAmounts`
+        of its object, and so is every sum with it. `Unreadable` has each with a sentence for staff; the rest of the payment
+        is read. A segment that has no place where it stands is stepped over, and the reading goes on behind it. What is in
+        the part of a claim leaves this claim to a person in `autoProcessEra`, while the others are posted; what is the payment''s
+        own leaves all of it to a person. `NotRead` has everything of the message that no other member has.
 
 
         **A Social Security number** that the message names as one is masked as the patient''s own in `getFamilyModule`: in
@@ -50828,21 +50828,23 @@ paths:
       description: 'Once every claim of the ERA is received and the amounts equal the ERA''s (`TryFinalizeBatchPayment`):
         one insurance payment for the ERA''s check or transfer, its claim rows attached, the deposit when the practice makes
         them automatically, the security log `InsPayCreate`, the ERA''s status; `409` with the program''s words when it cannot
-        be finalized yet. **The ERA window''s Batch** (`Partial` true, decision 2026-12-16): the program''s `EtransL.FinalizeBatchPayment`
-        before its windows. Preauthorizations of the ERA neither matched nor detached are detached first, after the program''s
-        question (`409` `question` `detach_era_preauths`: "There are preauths that have not been attached to an internal claim
-        or have not been detached from the ERA. Would you like to automatically detach and ignore these preauths?", `Yes`
-        or `No`; `No` makes nothing); refused with `409` and the program''s words when every claim is detached or a preauthorization
-        (no payment), a claim is not matched or not received, or a claim procedure is not `Received`, `Supplemental` or `CapClaim`.
-        Then `Etranss.TryFinalizeBatchPayment` without automation: the partial insurance payment (`IsPartial` true, `CheckDate`
-        today, the claim''s clinic, the payer''s name, the ERA''s check or trace number, the payment type from the ERA''s
-        payment method, `CheckAmt` the paid amounts of the claim procedures on no payment yet; the amounts are not compared
-        with the ERA''s), and those claim procedures, transfers excepted, attached to it; no deposit and no security log,
-        which Edit Insurance Payment''s save writes. `PayType` and `Note` are not used. The program''s windows after it are
-        the claim payment operations: Edit Insurance Payment''s save (`updateClaimPayment`, which finishes the payment), the
-        batch window''s, a Cancel in either (`deleteClaimPayment`, in the batch window with `DeleteEobs`), and after both
-        OKs the claim procedures'' date finalized (`finalizeClaimPaymentDates`). Emits `claimpayment.created`. Feature `ClaimsArea`
-        on `/claims`; `409` `claims_owned_by_program` while the program owns the area.'
+        be finalized yet. It is refused too when the ERA''s amount can''t be read, as there is nothing to compare: "Payment
+        could not be finalized because the ERA''s payment amount can''t be read. Make the payment with Batch, and type the
+        amount of the check there." Batch never compares it. **The ERA window''s Batch** (`Partial` true, decision 2026-12-16):
+        the program''s `EtransL.FinalizeBatchPayment` before its windows. Preauthorizations of the ERA neither matched nor
+        detached are detached first, after the program''s question (`409` `question` `detach_era_preauths`: "There are preauths
+        that have not been attached to an internal claim or have not been detached from the ERA. Would you like to automatically
+        detach and ignore these preauths?", `Yes` or `No`; `No` makes nothing); refused with `409` and the program''s words
+        when every claim is detached or a preauthorization (no payment), a claim is not matched or not received, or a claim
+        procedure is not `Received`, `Supplemental` or `CapClaim`. Then `Etranss.TryFinalizeBatchPayment` without automation:
+        the partial insurance payment (`IsPartial` true, `CheckDate` today, the claim''s clinic, the payer''s name, the ERA''s
+        check or trace number, the payment type from the ERA''s payment method, `CheckAmt` the paid amounts of the claim procedures
+        on no payment yet; the amounts are not compared with the ERA''s), and those claim procedures, transfers excepted,
+        attached to it; no deposit and no security log, which Edit Insurance Payment''s save writes. `PayType` and `Note`
+        are not used. The program''s windows after it are the claim payment operations: Edit Insurance Payment''s save (`updateClaimPayment`,
+        which finishes the payment), the batch window''s, a Cancel in either (`deleteClaimPayment`, in the batch window with
+        `DeleteEobs`), and after both OKs the claim procedures'' date finalized (`finalizeClaimPaymentDates`). Emits `claimpayment.created`.
+        Feature `ClaimsArea` on `/claims`; `409` `claims_owned_by_program` while the program owns the area.'
       x-billing-write: true
       parameters:
       - name: EtransNum
@@ -153873,12 +153875,14 @@ components:
         Status: *id1575
     EraAdjustment:
       type: object
-      description: An amount that the payer did not pay, and why.
+      description: 'A client shows no number for a member that `UnknownAmounts` names, and works out nothing with it: it can''t
+        be read in the message, and the 0 there says nothing. An amount that the payer did not pay, and why.'
       required:
       - Group
       - Reason
       - Amount
       - IsDeductible
+      - UnknownAmounts
       properties:
         Group:
           allOf:
@@ -153890,28 +153894,38 @@ components:
           - $ref: '#/components/schemas/EraCode'
           - type: 'null'
         Amount:
-          type:
-          - number
-          - 'null'
+          type: number
           x-money: true
         IsDeductible:
           type: boolean
+        UnknownAmounts:
+          type: array
+          items:
+            type: string
+          description: The names of the members of this object whose value isn't known, because something in the message can't
+            be read; sums included. Empty when all are known.
       x-core: true
     EraAmount:
       type: object
-      description: A further amount in the message.
+      description: 'A client shows no number for a member that `UnknownAmounts` names, and works out nothing with it: it can''t
+        be read in the message, and the 0 there says nothing. A further amount in the message.'
       required:
       - Name
       - Amount
+      - UnknownAmounts
       properties:
         Name:
           type: string
           description: What it is, in words.
         Amount:
-          type:
-          - number
-          - 'null'
+          type: number
           x-money: true
+        UnknownAmounts:
+          type: array
+          items:
+            type: string
+          description: The names of the members of this object whose value isn't known, because something in the message can't
+            be read; sums included. Empty when all are known.
       x-core: true
     EraAutoProcessedReport:
       type: object
@@ -153964,7 +153978,8 @@ components:
       description: Sets behavior for importing and receiving ERA benefits and associated claims and claim procedures.
     EraClaim:
       type: object
-      description: One claim of the message, its match and its state.
+      description: 'A client shows no number for a member that `UnknownAmounts` names, and works out nothing with it: it can''t
+        be read in the message, and the 0 there says nothing. One claim of the message, its match and its state.'
       required:
       - ClpSegmentIndex
       - ProviderNpi
@@ -153999,6 +154014,7 @@ components:
       - MayBeEntered
       - IsSupplemental
       - CarcHolds
+      - UnknownAmounts
       properties:
         ClpSegmentIndex:
           type: integer
@@ -154023,44 +154039,28 @@ components:
           type: boolean
           description: An earlier payment is taken back.
         Fee:
-          type:
-          - number
-          - 'null'
+          type: number
           x-money: true
         Paid:
-          type:
-          - number
-          - 'null'
+          type: number
           x-money: true
         PreauthEstimate:
-          type:
-          - number
-          - 'null'
+          type: number
           x-money: true
         PatientResponsibility:
-          type:
-          - number
-          - 'null'
+          type: number
           x-money: true
         PatientPortion:
-          type:
-          - number
-          - 'null'
+          type: number
           x-money: true
         Deductible:
-          type:
-          - number
-          - 'null'
+          type: number
           x-money: true
         Writeoff:
-          type:
-          - number
-          - 'null'
+          type: number
           x-money: true
         Allowed:
-          type:
-          - number
-          - 'null'
+          type: number
           x-money: true
         Patient:
           $ref: '#/components/schemas/EraName'
@@ -154091,21 +154091,27 @@ components:
           description: What the payer says about how the claim was decided.
           items:
             type: object
+            description: A client shows no text for `Value` when `UnknownAmounts` names it. It is empty then, as the amount
+              in the message can't be read.
             required:
             - Name
             - Value
             - IsRemark
+            - UnknownAmounts
             properties:
               Name:
                 type: string
               Value:
-                type:
-                - string
-                - 'null'
-                description: null for an amount that can't be read.
+                type: string
               IsRemark:
                 type: boolean
                 description: A remark code's text.
+              UnknownAmounts:
+                type: array
+                items:
+                  type: string
+                description: The names of the members of this object whose value isn't known, because something in the message
+                  can't be read; sums included. Empty when all are known.
         Supplemental:
           type: array
           items:
@@ -154139,15 +154145,13 @@ components:
           type: boolean
           description: 'This payment is entered on the claim, all of it: `NotEnteredPaid` is 0.'
         NotEnteredPaid:
-          type:
-          - number
-          - 'null'
+          type: number
           x-money: true
-          description: 'How much of this payment is not entered yet when a part of it is; 0 when all is, and when nothing
-            is. null: a part may be missing, and an amount that says how much can''t be read. Counted are the claim itself,
-            claims split off from it, and payments of the patient with this ERA''s number of the check or transfer. For the
-            parts of one split claim it is one amount, on each of them. Above 0, a client opens the claim and not the payment
-            window, as that one enters the whole payment. It is 0 until the release of the program that shows it.'
+          description: How much of this payment is not entered yet when a part of it is; 0 when all is, and when nothing is.
+            When it can't be told how much, `UnknownAmounts` names it. Counted are the claim itself, claims split off from
+            it, and payments of the patient with this ERA's number of the check or transfer. For the parts of one split claim
+            it is one amount, on each of them. Above 0, a client opens the claim and not the payment window, as that one enters
+            the whole payment. It is 0 until the release of the program that shows it.
         MayBeEntered:
           type: boolean
           description: 'It counts as not entered, but the claim has a payment that names no ERA and may be this one: a person
@@ -154199,6 +154203,12 @@ components:
               PlanNum:
                 type: integer
                 format: int64
+        UnknownAmounts:
+          type: array
+          items:
+            type: string
+          description: The names of the members of this object whose value isn't known, because something in the message can't
+            be read; sums included. Empty when all are known.
       x-core: true
     EraClaimChoices:
       type: object
@@ -154286,11 +154296,19 @@ components:
       x-core: true
     EraClaimPreview:
       type: object
-      description: The rows of the ERA claim payment window for one claim of an ERA (`previewEraClaim`); nothing is written.
+      description: 'A client shows no number for a member that `UnknownAmounts` names, and works out nothing with it: it can''t
+        be read in the message, and the 0 there says nothing. The rows of the ERA claim payment window for one claim of an
+        ERA (`previewEraClaim`); nothing is written.'
       required:
       - IsSupplemental
       - Rows
       properties:
+        UnknownAmounts:
+          type: array
+          items:
+            type: string
+          description: The names of the members of this object whose value isn't known, because something in the message can't
+            be read; sums included. Empty when all are known. There from the version that serves `getEraEdit`.
         IsSupplemental:
           type: boolean
           description: 'The claim is received: the ERA''s lines go on new supplemental rows.'
@@ -154346,18 +154364,26 @@ components:
           items:
             $ref: '#/components/schemas/EraUnreadable'
           description: What can't be read of this claim in the message, with the other parts of the same split, and of the
-            payment itself; empty for nothing. The rows begin with 0 for such an amount, and no total row is proposed for
-            what is left over. There from the version that serves `getEraEdit`.
+            payment itself; empty for nothing. No total row is proposed for what such an amount leaves over. There from the
+            version that serves `getEraEdit`.
         Rows:
           type: array
           items:
             type: object
+            description: 'A client leaves a cell blank that `UnknownAmounts` names, and works out nothing with it: the row
+              begins with 0 there, as the ERA''s amount for it can''t be read.'
             required:
             - RowKey
             - ClaimProcNum
             - ProcNum
             - Status
             properties:
+              UnknownAmounts:
+                type: array
+                items:
+                  type: string
+                description: The names of the members of this object whose value isn't known, because something in the message
+                  can't be read; sums included. Empty when all are known. There from the version that serves `getEraEdit`.
               RowKey:
                 type: string
                 maxLength: 100
@@ -154583,6 +154609,8 @@ components:
             empty.
           items:
             type: object
+            description: 'A client shows no number for a member that `UnknownAmounts` names, and works out nothing with it:
+              it can''t be read in the message, and the 0 there says nothing.'
             required:
             - TransactionSet
             - PayerName
@@ -154591,7 +154619,14 @@ components:
             - IsCredit
             - TraceNumber
             - Patients
+            - UnknownAmounts
             properties:
+              UnknownAmounts:
+                type: array
+                items:
+                  type: string
+                description: The names of the members of this object whose value isn't known, because something in the message
+                  can't be read; sums included. Empty when all are known.
               TransactionSet:
                 type: string
               PayerName:
@@ -154599,9 +154634,7 @@ components:
               PayeeName:
                 type: string
               Amount:
-                type:
-                - number
-                - 'null'
+                type: number
                 x-money: true
               IsCredit:
                 type: boolean
@@ -154674,8 +154707,9 @@ components:
       x-core: true
     EraLineWithoutRow:
       type: object
-      description: A procedure of the ERA whose payment stands on no procedure's row. `Reason` says whether the total row
-        has it.
+      description: 'A client shows no number for a member that `UnknownAmounts` names, and works out nothing with it: it can''t
+        be read in the message, and the 0 there says nothing. A procedure of the ERA whose payment stands on no procedure''s
+        row. `Reason` says whether the total row has it.'
       required:
       - ClpSegmentIndex
       - SegmentIndex
@@ -154683,6 +154717,7 @@ components:
       - Fee
       - Paid
       - Reason
+      - UnknownAmounts
       properties:
         ClpSegmentIndex:
           type: integer
@@ -154695,14 +154730,10 @@ components:
         CodeBilled:
           type: string
         Fee:
-          type:
-          - number
-          - 'null'
+          type: number
           x-money: true
         Paid:
-          type:
-          - number
-          - 'null'
+          type: number
           x-money: true
         Reason:
           type: string
@@ -154715,6 +154746,12 @@ components:
             is for one on a claim that was split off from this one, by its number, or by its code and fee, which no other
             here has. `Unclear`: it names none, and may be for one here or for one on such a claim. `NoProcedure`: none that
             waits for payment fits it; only what this one pays is in the total row (see `WithoutRowPaid`).'
+        UnknownAmounts:
+          type: array
+          items:
+            type: string
+          description: The names of the members of this object whose value isn't known, because something in the message can't
+            be read; sums included. Empty when all are known.
       x-core: true
     EraListData:
       type: object
@@ -154735,8 +154772,8 @@ components:
           description: The day from which on all ERAs are there, for `ItemsBefore`; `null` when nothing older is left.
       x-core: true
     EraListItem:
-      description: An ERA in a list. `PatientName` has the number that the payer sent with the name; a Social Security number
-        in it is masked as in `getEraEdit`.
+      description: A client shows no number for `InsPaid` when `UnknownAmounts` names it. An ERA in a list. `PatientName`
+        has the number that the payer sent with the name; a Social Security number in it is masked as in `getEraEdit`.
       allOf:
       - $ref: '#/components/schemas/EraSummary'
       - type: object
@@ -154837,7 +154874,8 @@ components:
       x-core: true
     EraMessage:
       type: object
-      description: One payment, or notice without one, as the payer sent it.
+      description: 'A client shows no number for a member that `UnknownAmounts` names, and works out nothing with it: it can''t
+        be read in the message, and the 0 there says nothing. One payment, or notice without one, as the payer sent it.'
       required:
       - TransactionSet
       - Handling
@@ -154856,6 +154894,7 @@ components:
       - Difference
       - NotRead
       - Unreadable
+      - UnknownAmounts
       properties:
         TransactionSet:
           type: string
@@ -154864,9 +154903,7 @@ components:
         Handling:
           $ref: '#/components/schemas/EraCode'
         Amount:
-          type:
-          - number
-          - 'null'
+          type: number
           x-money: true
           description: Without a sign; `IsCredit` has it.
         IsCredit:
@@ -154950,13 +154987,22 @@ components:
           description: What the payer took off or added beside the claims.
           items:
             type: object
+            description: 'A client shows no number for a member that `UnknownAmounts` names, and works out nothing with it:
+              it can''t be read in the message, and the 0 there says nothing.'
             required:
             - Npi
             - DateFiscalPeriod
             - Reason
             - Reference
             - Amount
+            - UnknownAmounts
             properties:
+              UnknownAmounts:
+                type: array
+                items:
+                  type: string
+                description: The names of the members of this object whose value isn't known, because something in the message
+                  can't be read; sums included. Empty when all are known.
               Npi:
                 type: string
               DateFiscalPeriod:
@@ -154969,25 +155015,17 @@ components:
               Reference:
                 type: string
               Amount:
-                type:
-                - number
-                - 'null'
+                type: number
                 x-money: true
                 description: Above 0 it makes the payment smaller.
         ClaimsPaidSum:
-          type:
-          - number
-          - 'null'
+          type: number
           x-money: true
         ProviderAdjustmentsSum:
-          type:
-          - number
-          - 'null'
+          type: number
           x-money: true
         Difference:
-          type:
-          - number
-          - 'null'
+          type: number
           x-money: true
           description: 'The amount with its sign, less the claims'' sum and plus the adjustments''. Not 0: the message does
             not add up, and the client says so.'
@@ -155001,6 +155039,12 @@ components:
           items:
             $ref: '#/components/schemas/EraUnreadable'
           description: In the message's order; empty when all of it can be read.
+        UnknownAmounts:
+          type: array
+          items:
+            type: string
+          description: The names of the members of this object whose value isn't known, because something in the message can't
+            be read; sums included. Empty when all are known.
       x-core: true
     EraName:
       type: object
@@ -155066,7 +155110,8 @@ components:
       x-core: true
     EraProcedure:
       type: object
-      description: One procedure of a claim in the message.
+      description: 'A client shows no number for a member that `UnknownAmounts` names, and works out nothing with it: it can''t
+        be read in the message, and the 0 there says nothing. One procedure of a claim in the message.'
       required:
       - SegmentIndex
       - ProcNum
@@ -155088,6 +155133,7 @@ components:
       - Adjustments
       - Remarks
       - Supplemental
+      - UnknownAmounts
       properties:
         SegmentIndex:
           type: integer
@@ -155131,45 +155177,29 @@ components:
           type: string
           description: The code that was billed, the same unless the payer changed it.
         Fee:
-          type:
-          - number
-          - 'null'
+          type: number
           x-money: true
         Paid:
-          type:
-          - number
-          - 'null'
+          type: number
           x-money: true
         PreauthEstimate:
-          type:
-          - number
-          - 'null'
+          type: number
           x-money: true
         PatientResponsibility:
-          type:
-          - number
-          - 'null'
+          type: number
           x-money: true
         PatientPortion:
-          type:
-          - number
-          - 'null'
+          type: number
           x-money: true
           description: The patient's responsibility without the deductible.
         Deductible:
-          type:
-          - number
-          - 'null'
+          type: number
           x-money: true
         Writeoff:
-          type:
-          - number
-          - 'null'
+          type: number
           x-money: true
         Allowed:
-          type:
-          - number
-          - 'null'
+          type: number
           x-money: true
         DateServiceFrom:
           type:
@@ -155204,50 +155234,28 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/EraAmount'
+        UnknownAmounts:
+          type: array
+          items:
+            type: string
+          description: The names of the members of this object whose value isn't known, because something in the message can't
+            be read; sums included. Empty when all are known.
       x-core: true
     EraSummary:
-      type: object
-      description: The summary of an ERA, an `Etrans835` whose amount can be `null`.
-      properties:
-        Etrans835Num:
-          type: integer
-          format: int64
-        EtransNum:
-          type:
-          - integer
-          - 'null'
-          format: int64
-        PayerName:
-          type: string
-          maxLength: 60
-        TransRefNum:
-          type: string
-          maxLength: 50
-          description: The number of the check or transfer.
-        InsPaid:
-          type:
-          - number
-          - 'null'
-          x-money: true
-          description: What was paid; null when the message's amount can't be read. The record itself (`listEtrans835s`) has
-            0 then.
-        ControlId:
-          type: string
-          maxLength: 9
-        PaymentMethodCode:
-          type: string
-          maxLength: 3
-        PatientName:
-          type: string
-          maxLength: 100
-          description: The patient, or with several their count, `(3)`.
-        Status:
-          $ref: '#/components/schemas/X835Status'
-        AutoProcessed:
-          $ref: '#/components/schemas/X835AutoProcessed'
-        IsApproved:
-          type: boolean
-          description: Somebody has marked it as reviewed (`acknowledgeEras`).
+      description: 'A client shows no number for a member that `UnknownAmounts` names, and works out nothing with it: it can''t
+        be read in the message, and the 0 there says nothing. The summary of an ERA; `InsPaid` is what was paid.'
+      allOf:
+      - $ref: '#/components/schemas/Etrans835'
+      - type: object
+        required:
+        - UnknownAmounts
+        properties:
+          UnknownAmounts:
+            type: array
+            items:
+              type: string
+            description: The names of the members of this object whose value isn't known, because something in the message
+              can't be read; sums included. Empty when all are known.
       x-core: true
     EraSums:
       type: object
@@ -155274,8 +155282,9 @@ components:
       x-core: true
     EraUnreadable:
       type: object
-      description: 'Something of the message that can''t be read, or that every payment has and this one doesn''t. What has
-        a member of its own is `null` there, and so is every sum with it: it is never 0.'
+      description: Something of the message that can't be read, or that every payment has and this one doesn't. A date that
+        has a member of its own is `null` there; an amount is named in `UnknownAmounts` of its object, as is every sum with
+        it.
       required:
       - Kind
       - Place

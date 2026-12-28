@@ -769,7 +769,7 @@ The ClaimValCodeLog fields to change; fields left out keep their value.
 
 ### EraListItem
 
-An ERA in a list. `PatientName` has the number that the payer sent with the name; a Social Security number in it is masked as in `getEraEdit`.
+A client shows no number for `InsPaid` when `UnknownAmounts` names it. An ERA in a list. `PatientName` has the number that the payer sent with the name; a Social Security number in it is masked as in `getEraEdit`.
 
 All of: [EraSummary](#erasummary), the fields below.
 
@@ -782,21 +782,13 @@ All of: [EraSummary](#erasummary), the fields below.
 
 ### EraSummary
 
-The summary of an ERA, an `Etrans835` whose amount can be `null`.
+A client shows no number for a member that `UnknownAmounts` names, and works out nothing with it: it can't be read in the message, and the 0 there says nothing. The summary of an ERA; `InsPaid` is what was paid.
+
+All of: [Etrans835](#etrans835), the fields below.
 
 | Field | Type | Notes |
 |---|---|---|
-| `Etrans835Num` | integer (int64) |  |
-| `EtransNum` | integer (int64), or null |  |
-| `PayerName` | string, at most 60 characters |  |
-| `TransRefNum` | string, at most 50 characters | The number of the check or transfer. |
-| `InsPaid` | number, money, or null | What was paid; null when the message's amount can't be read. The record itself (`listEtrans835s`) has 0 then. |
-| `ControlId` | string, at most 9 characters |  |
-| `PaymentMethodCode` | string, at most 3 characters |  |
-| `PatientName` | string, at most 100 characters | The patient, or with several their count, `(3)`. |
-| `Status` | [X835Status](enums.md#x835status) |  |
-| `AutoProcessed` | [X835AutoProcessed](enums.md#x835autoprocessed) |  |
-| `IsApproved` | boolean | Somebody has marked it as reviewed (`acknowledgeEras`). |
+| `UnknownAmounts` | array of string | **required** · The names of the members of this object whose value isn't known, because something in the message can't be read; sums included. Empty when all are known. |
 
 ### Etrans835
 
