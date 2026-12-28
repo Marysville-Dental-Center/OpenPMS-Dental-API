@@ -471,7 +471,7 @@ Operation: `getEraAutoProcessedReport` · since 1.0 · permission: `Reports`
 |---|---|
 | `etrans835.*`, `etrans.deleted`, `system.screens_changed` | any |
 | without an event of its own | the caller's permissions or clinics changed |
-| without an event of its own | a preference changed: `EasyNoClinics` |
+| without an event of its own | a preference changed: `EasyNoClinics`, `PatientSSNMasked` |
 
 | Response | Meaning |
 |---|---|
@@ -517,7 +517,7 @@ Operation: `getEraList` · since 1.0 · permission: `InsPayCreate`
 |---|---|
 | `etrans835.*`, `etrans.deleted`, `system.screens_changed` | any |
 | without an event of its own | the caller's permissions or clinics changed |
-| without an event of its own | a preference changed: `EasyNoClinics` |
+| without an event of its own | a preference changed: `EasyNoClinics`, `PatientSSNMasked` |
 
 | Response | Meaning |
 |---|---|
@@ -767,7 +767,7 @@ The ClaimValCodeLog fields to change; fields left out keep their value.
 
 ### EraListItem
 
-An ERA in a list.
+An ERA in a list. `PatientName` has the number that the payer sent with the name; a Social Security number in it is masked as in `getEraEdit`.
 
 All of: [Etrans835](#etrans835), the fields below.
 

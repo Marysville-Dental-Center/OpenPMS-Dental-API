@@ -3714,6 +3714,8 @@ What is in the payer's message (X12 835) of one transaction, the claim that each
 
 **Not read.** A segment that has no place in a message is stepped over, and the reading goes on behind it. `NotRead` names it, and each element that was not understood. One in the part of a claim leaves this claim to a person in `autoProcessEra`, while the others are posted; one ahead of the first claim leaves the whole payment to a person.
 
+**A Social Security number** that the message names as one is masked as the patient's own in `getFamilyModule`: in the names of its persons, in `Summary` and in `NotRead`. `getEtransMessageText` is the message itself.
+
 **With `Opened`,** the security log gets the entry that the ERA's window was opened (`InsPayCreate`), before anything is answered; when that can't be done the answer is 503 and has nothing of the ERA. A client sends it when the window opens and not when it refreshes. Without it, reading leaves no trace. That the window was closed is `updateEtransNote` with `EraWindowClosed`.
 
 **When it is out of date:** `etrans.updated` of the ERA is sent for everything that changes in it: its note, a match made or undone, an entry, its status. `Found` alone may change without any event, by a claim that was made since.
@@ -3732,7 +3734,7 @@ Operation: `getEraEdit` · since 1.0 · permission: `ClaimView`
 | `etrans.*` | of this record |
 | `claim.*`, `claimproc.*`, `claimpayment.*`, `patient.*`, `system.screens_changed` | of a patient in `Covers` |
 | without an event of its own | the caller's permissions or clinics changed |
-| without an event of its own | a preference changed: `EraNoAutoProcessCarcCodes`, `EraStrictClaimMatching`, `ShowAutoDeposit` |
+| without an event of its own | a preference changed: `EraNoAutoProcessCarcCodes`, `EraStrictClaimMatching`, `ShowAutoDeposit`, `PatientSSNMasked` |
 
 | Response | Meaning |
 |---|---|
@@ -6796,7 +6798,7 @@ The rows of the ERA claim payment window for one claim of an ERA (`previewEraCla
 | `AutoProcessRefusal` | one of `Status`, `NotRead`, `None`, or null | **required** · `Status`: only an ERA that is `Unprocessed`, `Partial` or `NotFinalized` is posted automatically. `NotRead`: something ahead of the first claim was not read. null when it can be tried; what the caller may do is not in it. |
 | `BatchRefusal` | one of `NoPayment`, `ClaimsNotReceived`, `RowsNotReceived`, `None`, or null | **required** · Why `finalizeEraPayment` with `Partial` refuses it: every claim is detached or a preauthorization; a claim is not matched or not received; a received claim has a procedure that is not. null when a payment can be made. |
 | `People` | array of [ClaimWindowPerson](#claimwindowperson) | **required** · The patients of the matched claims, each once, by number. |
-| `Covers` | array of integer (int64) | **required** · The patients that the answer is about. |
+| `Covers` | [Covers](#covers) | **required** |
 
 ### EraMatchedClaim
 
@@ -6909,7 +6911,7 @@ A code of the message, and the text that explains it.
 
 ### EraName
 
-A person as the payer wrote them.
+A person as the payer wrote them. A Social Security number (`SubscriberIdKind` `34`) is masked as the patient's own in `getFamilyModule`, here and wherever else an answer has it.
 
 | Field | Type | Notes |
 |---|---|---|
@@ -6917,8 +6919,8 @@ A person as the payer wrote them.
 | `FName` | string | **required** |
 | `MiddleName` | string | **required** |
 | `Suffix` | string | **required** |
-| `SubscriberId` | string | **required** |
-| `SubscriberIdKind` | string | **required** · What kind of number it is, in words. |
+| `SubscriberId` | string | **required** · Masked when it is a Social Security number. |
+| `SubscriberIdKind` | string | **required** · What kind of number it is, by the message's code: `MI` a member ID, `34` a Social Security number; others as they came. |
 
 ### EraNotRead
 
@@ -6928,7 +6930,7 @@ Something of the message that no other member has.
 |---|---|---|
 | `Place` | string | **required** · The segment's name; for one of its elements with the number, for example `SVC05`, or `SVC01-1` for a part of one. |
 | `SegmentIndex` | integer | **required** · Where the segment stands in the message, from 0. |
-| `Text` | string | **required** |
+| `Text` | string | **required** · As it stands in the message; a number that the segment itself calls a Social Security number (`SY` in a REF, `34` in an NM1) is masked. |
 | `ClpSegmentIndex` | integer, or null | **required** · The claim of the ERA in whose part it stands; null ahead of the first claim and behind the last. |
 
 ### EraProcedure

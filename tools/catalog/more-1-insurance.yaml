@@ -179,7 +179,7 @@ domains:
               Events:
                 - {Types: [etrans835.*, etrans.deleted, system.screens_changed], By: All}
               Also: [Rights, Preferences]
-              Preferences: [EasyNoClinics]
+              Preferences: [EasyNoClinics, PatientSSNMasked]
             response: EraListData
             response_description: The ERAs.
           - name: AutoProcessed
@@ -224,7 +224,7 @@ domains:
               Events:
                 - {Types: [etrans835.*, etrans.deleted, system.screens_changed], By: All}
               Also: [Rights, Preferences]
-              Preferences: [EasyNoClinics]
+              Preferences: [EasyNoClinics, PatientSSNMasked]
             response: EraAutoProcessedReport
             response_description: The ERAs.
 

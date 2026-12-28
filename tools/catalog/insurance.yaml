@@ -3243,15 +3243,15 @@ domains:
               Descript: {type: [string, "null"], description: 'null where there is none.'}
           EraName:
             type: object
-            description: A person as the payer wrote them.
+            description: A person as the payer wrote them. A Social Security number (`SubscriberIdKind` `34`) is masked as the patient's own in `getFamilyModule`, here and wherever else an answer has it.
             required: [LName, FName, MiddleName, Suffix, SubscriberId, SubscriberIdKind]
             properties:
               LName: {type: string}
               FName: {type: string}
               MiddleName: {type: string}
               Suffix: {type: string}
-              SubscriberId: {type: string}
-              SubscriberIdKind: {type: string, description: 'What kind of number it is, in words.'}
+              SubscriberId: {type: string, description: 'Masked when it is a Social Security number.'}
+              SubscriberIdKind: {type: string, description: 'What kind of number it is, by the message''s code: `MI` a member ID, `34` a Social Security number; others as they came.'}
           EraAdjustment:
             type: object
             description: An amount that the payer did not pay, and why.
@@ -3268,7 +3268,7 @@ domains:
             properties:
               Place: {type: string, description: 'The segment''s name; for one of its elements with the number, for example `SVC05`, or `SVC01-1` for a part of one.'}
               SegmentIndex: {type: integer, minimum: 0, description: 'Where the segment stands in the message, from 0.'}
-              Text: {type: string}
+              Text: {type: string, description: 'As it stands in the message; a number that the segment itself calls a Social Security number (`SY` in a REF, `34` in an NM1) is masked.'}
               ClpSegmentIndex: {type: [integer, "null"], minimum: 0, description: 'The claim of the ERA in whose part it stands; null ahead of the first claim and behind the last.'}
           EraProcedure:
             type: object
@@ -3485,7 +3485,7 @@ domains:
                 enum: [NoPayment, ClaimsNotReceived, RowsNotReceived, null]
                 description: 'Why `finalizeEraPayment` with `Partial` refuses it: every claim is detached or a preauthorization; a claim is not matched or not received; a received claim has a procedure that is not. null when a payment can be made.'
               People: {type: array, items: {$ref: '#/components/schemas/ClaimWindowPerson'}, description: 'The patients of the matched claims, each once, by number.'}
-              Covers: {type: array, items: {type: integer, format: int64}, description: 'The patients that the answer is about.'}
+              Covers: {$ref: '#/components/schemas/Covers'}
           EraClaimChoices:
             type: object
             required: [PatNum, People, Claims]
@@ -3537,7 +3537,7 @@ domains:
                     DateTimeTrans: {type: string, format: date-time}
                     Note: {type: string}
           EraListItem:
-            description: An ERA in a list.
+            description: An ERA in a list. `PatientName` has the number that the payer sent with the name; a Social Security number in it is masked as in `getEraEdit`.
             allOf:
               - {$ref: '#/components/schemas/Etrans835'}
               - type: object
@@ -5286,6 +5286,9 @@ domains:
               person in `autoProcessEra`, while the others are posted; one ahead of the first claim leaves the whole payment to a person.
 
 
+              **A Social Security number** that the message names as one is masked as the patient's own in `getFamilyModule`: in the names of its persons, in `Summary` and in `NotRead`. `getEtransMessageText` is the message itself.
+
+
               **With `Opened`,** the security log gets the entry that the ERA's window was opened (`InsPayCreate`), before anything is answered; when that can't be done the answer is 503 and has nothing of the ERA. A client sends it
               when the window opens and not when it refreshes. Without it, reading leaves no trace. That the window was closed is `updateEtransNote` with `EraWindowClosed`.
 
@@ -5306,7 +5309,7 @@ domains:
                 - {Types: [etrans.*], By: Key}
                 - {Types: [claim.*, claimproc.*, claimpayment.*, patient.*, system.screens_changed], By: PatNum}
               Also: [Rights, Preferences]
-              Preferences: [EraNoAutoProcessCarcCodes, EraStrictClaimMatching, ShowAutoDeposit]
+              Preferences: [EraNoAutoProcessCarcCodes, EraStrictClaimMatching, ShowAutoDeposit, PatientSSNMasked]
             response: EraEditData
             response_description: The ERA.
           - name: ClaimChoices

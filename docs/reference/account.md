@@ -3477,7 +3477,7 @@ The Deposit fields to change; fields left out keep their value.
 | `AccountingDate` | string (date), or null | The date of the accounting transaction's entry on that account. |
 | `AccountingAmt` | number, money, or null | The amount of that entry. |
 | `People` | array of [ClaimWindowPerson](#claimwindowperson) | The patients of the payments, each once, by number. |
-| `Covers` | array of integer (int64) | The patients that the answer is about. |
+| `Covers` | [Covers](#covers) |  |
 | `DeleteRefusal` | one of `AccountingLocked`, `OlderThan48Hours`, `Reconciled`, `None`, or null | **required** · Why the accounting transaction keeps it from being deleted. |
 
 ### ClaimWindowPerson
@@ -3839,7 +3839,7 @@ A save of the ledger and how far it came. `Amount`, `TypeDefNum`, `RecordDate`, 
 | `Payments` | array of [DepositPayment](#depositpayment) | **required** · By date, then number. |
 | `ClaimPayments` | array of [DepositClaimPayment](#depositclaimpayment) | **required** · By date, then number. |
 | `People` | array of [ClaimWindowPerson](#claimwindowperson) | **required** · The patients of the payments, each once, by number. |
-| `Covers` | array of integer (int64) | **required** · The patients that the answer is about. |
+| `Covers` | [Covers](#covers) | **required** |
 
 ### NextLink
 

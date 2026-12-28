@@ -47507,6 +47507,7 @@ paths:
         - Preferences
         Preferences:
         - EasyNoClinics
+        - PatientSSNMasked
   /etrans835s/List:
     get:
       operationId: getEraList
@@ -47653,6 +47654,7 @@ paths:
         - Preferences
         Preferences:
         - EasyNoClinics
+        - PatientSSNMasked
   /etrans835s/{Etrans835Num}:
     get:
       operationId: getEtrans835
@@ -49094,6 +49096,10 @@ paths:
         while the others are posted; one ahead of the first claim leaves the whole payment to a person.
 
 
+        **A Social Security number** that the message names as one is masked as the patient''s own in `getFamilyModule`: in
+        the names of its persons, in `Summary` and in `NotRead`. `getEtransMessageText` is the message itself.
+
+
         **With `Opened`,** the security log gets the entry that the ERA''s window was opened (`InsPayCreate`), before anything
         is answered; when that can''t be done the answer is 503 and has nothing of the ERA. A client sends it when the window
         opens and not when it refreshes. Without it, reading leaves no trace. That the window was closed is `updateEtransNote`
@@ -49172,6 +49178,7 @@ paths:
         - EraNoAutoProcessCarcCodes
         - EraStrictClaimMatching
         - ShowAutoDeposit
+        - PatientSSNMasked
   /etranss/{EtransNum}/Finalize:
     post:
       operationId: finalizeEraPayment
@@ -137465,11 +137472,7 @@ components:
             $ref: '#/components/schemas/ClaimWindowPerson'
           description: The patients of the payments, each once, by number.
         Covers:
-          type: array
-          items:
-            type: integer
-            format: int64
-          description: The patients that the answer is about.
+          $ref: '#/components/schemas/Covers'
         DeleteRefusal:
           type:
           - string
@@ -148145,11 +148148,7 @@ components:
             $ref: '#/components/schemas/ClaimWindowPerson'
           description: The patients of the matched claims, each once, by number.
         Covers:
-          type: array
-          items:
-            type: integer
-            format: int64
-          description: The patients that the answer is about.
+          $ref: '#/components/schemas/Covers'
       x-core: true
     EraListData:
       type: object
@@ -148170,7 +148169,8 @@ components:
           description: The day from which on all ERAs are there, for `ItemsBefore`; `null` when nothing older is left.
       x-core: true
     EraListItem:
-      description: An ERA in a list.
+      description: An ERA in a list. `PatientName` has the number that the payer sent with the name; a Social Security number
+        in it is masked as in `getEraEdit`.
       allOf:
       - $ref: '#/components/schemas/Etrans835'
       - type: object
@@ -148401,7 +148401,8 @@ components:
       x-core: true
     EraName:
       type: object
-      description: A person as the payer wrote them.
+      description: A person as the payer wrote them. A Social Security number (`SubscriberIdKind` `34`) is masked as the patient's
+        own in `getFamilyModule`, here and wherever else an answer has it.
       required:
       - LName
       - FName
@@ -148420,9 +148421,11 @@ components:
           type: string
         SubscriberId:
           type: string
+          description: Masked when it is a Social Security number.
         SubscriberIdKind:
           type: string
-          description: What kind of number it is, in words.
+          description: 'What kind of number it is, by the message''s code: `MI` a member ID, `34` a Social Security number;
+            others as they came.'
       x-core: true
     EraNotRead:
       type: object
@@ -148443,6 +148446,8 @@ components:
           description: Where the segment stands in the message, from 0.
         Text:
           type: string
+          description: As it stands in the message; a number that the segment itself calls a Social Security number (`SY`
+            in a REF, `34` in an NM1) is masked.
         ClpSegmentIndex:
           type:
           - integer
@@ -162220,11 +162225,7 @@ components:
             $ref: '#/components/schemas/ClaimWindowPerson'
           description: The patients of the payments, each once, by number.
         Covers:
-          type: array
-          items:
-            type: integer
-            format: int64
-          description: The patients that the answer is about.
+          $ref: '#/components/schemas/Covers'
       x-core: true
     NoSendElectType:
       type: string
