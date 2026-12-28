@@ -41,7 +41,7 @@ Tables:
       - {Key: WriteOffEstimate, Kind: Money, IsSum: true, When: '`WriteOffsBy` is `ClaimPayDate`.', Description: 'The write-offs that were expected when the claims were made, as a negative amount, on the day the claim was made.'}
       - {Key: WriteOffAdjustment, Kind: Money, IsSum: true, When: '`WriteOffsBy` is `ClaimPayDate`.', Description: 'By how much the write-offs that came with the payments differ from the expected ones, on the day of the payment. More than was expected is negative.'}
       - {Key: PatientIncome, Kind: Money, IsSum: true, Description: 'What the patient paid, prepayments too with `IncludeUnearned`.'}
-      - {Key: InsuranceIncome, Kind: Money, IsSum: true, Description: 'What insurance paid.'}
+      - {Key: InsuranceIncome, Kind: Money, IsSum: true, Description: 'What insurance paid, capitation too: the parts that are received (`Received`, `Supplemental`, `CapClaim`) and on a check.'}
   - Key: Days
     When: '`View` is `Monthly`.'
     Description: 'A row for each day of the period, also without anything in it.'
@@ -58,7 +58,7 @@ Tables:
       - {Key: PatientIncome, Kind: Money, IsSum: true, Description: 'What patients paid, without prepayments.'}
       - {Key: UnearnedIncome, Kind: Money, IsSum: true, When: With `IncludeUnearned`., Description: 'The prepayments (splits with an unearned type).'}
       - {Key: TotalPatientIncome, Kind: Money, IsSum: true, Description: '`PatientIncome` and `UnearnedIncome` together.'}
-      - {Key: InsuranceIncome, Kind: Money, IsSum: true, Description: 'What insurance paid, by the date of the check.'}
+      - {Key: InsuranceIncome, Kind: Money, IsSum: true, Description: 'What insurance paid, capitation too, by the date of the check.'}
       - {Key: TotalIncome, Kind: Money, IsSum: true, Description: '`TotalPatientIncome` and `InsuranceIncome` together.'}
   - Key: DaysByClinic
     When: '`View` is `Monthly`, with clinics and with `ByClinic`.'
@@ -78,7 +78,7 @@ Tables:
       - {Key: PatientIncome, Kind: Money, IsSum: true, Description: 'What patients paid, without prepayments.'}
       - {Key: UnearnedIncome, Kind: Money, IsSum: true, When: With `IncludeUnearned`., Description: 'The prepayments (splits with an unearned type).'}
       - {Key: TotalPatientIncome, Kind: Money, IsSum: true, Description: '`PatientIncome` and `UnearnedIncome` together.'}
-      - {Key: InsuranceIncome, Kind: Money, IsSum: true, Description: 'What insurance paid, by the date of the check.'}
+      - {Key: InsuranceIncome, Kind: Money, IsSum: true, Description: 'What insurance paid, capitation too, by the date of the check.'}
       - {Key: TotalIncome, Kind: Money, IsSum: true, Description: '`TotalPatientIncome` and `InsuranceIncome` together.'}
   - Key: Months
     When: '`View` is `Annual`.'
@@ -95,7 +95,7 @@ Tables:
       - {Key: PatientIncome, Kind: Money, IsSum: true, Description: 'What patients paid, without prepayments.'}
       - {Key: UnearnedIncome, Kind: Money, IsSum: true, When: With `IncludeUnearned`., Description: 'The prepayments (splits with an unearned type).'}
       - {Key: TotalPatientIncome, Kind: Money, IsSum: true, Description: '`PatientIncome` and `UnearnedIncome` together.'}
-      - {Key: InsuranceIncome, Kind: Money, IsSum: true, Description: 'What insurance paid, by the date of the check.'}
+      - {Key: InsuranceIncome, Kind: Money, IsSum: true, Description: 'What insurance paid, capitation too, by the date of the check.'}
       - {Key: TotalIncome, Kind: Money, IsSum: true, Description: '`TotalPatientIncome` and `InsuranceIncome` together.'}
   - Key: MonthsByClinic
     When: '`View` is `Annual`, with clinics and with `ByClinic`.'
@@ -114,7 +114,7 @@ Tables:
       - {Key: PatientIncome, Kind: Money, IsSum: true, Description: 'What patients paid, without prepayments.'}
       - {Key: UnearnedIncome, Kind: Money, IsSum: true, When: With `IncludeUnearned`., Description: 'The prepayments (splits with an unearned type).'}
       - {Key: TotalPatientIncome, Kind: Money, IsSum: true, Description: '`PatientIncome` and `UnearnedIncome` together.'}
-      - {Key: InsuranceIncome, Kind: Money, IsSum: true, Description: 'What insurance paid, by the date of the check.'}
+      - {Key: InsuranceIncome, Kind: Money, IsSum: true, Description: 'What insurance paid, capitation too, by the date of the check.'}
       - {Key: TotalIncome, Kind: Money, IsSum: true, Description: '`TotalPatientIncome` and `InsuranceIncome` together.'}
   - Key: Providers
     When: '`View` is `Provider`.'
@@ -131,7 +131,7 @@ Tables:
       - {Key: PatientIncome, Kind: Money, IsSum: true, Description: 'What patients paid, without prepayments.'}
       - {Key: UnearnedIncome, Kind: Money, IsSum: true, When: With `IncludeUnearned`., Description: 'The prepayments (splits with an unearned type).'}
       - {Key: TotalPatientIncome, Kind: Money, IsSum: true, Description: '`PatientIncome` and `UnearnedIncome` together.'}
-      - {Key: InsuranceIncome, Kind: Money, IsSum: true, Description: 'What insurance paid, by the date of the check.'}
+      - {Key: InsuranceIncome, Kind: Money, IsSum: true, Description: 'What insurance paid, capitation too, by the date of the check.'}
       - {Key: TotalIncome, Kind: Money, IsSum: true, Description: '`TotalPatientIncome` and `InsuranceIncome` together.'}
   - Key: ProvidersByClinic
     When: '`View` is `Provider`, with clinics and with `ByClinic`.'
@@ -150,7 +150,7 @@ Tables:
       - {Key: PatientIncome, Kind: Money, IsSum: true, Description: 'What patients paid, without prepayments.'}
       - {Key: UnearnedIncome, Kind: Money, IsSum: true, When: With `IncludeUnearned`., Description: 'The prepayments (splits with an unearned type).'}
       - {Key: TotalPatientIncome, Kind: Money, IsSum: true, Description: '`PatientIncome` and `UnearnedIncome` together.'}
-      - {Key: InsuranceIncome, Kind: Money, IsSum: true, Description: 'What insurance paid, by the date of the check.'}
+      - {Key: InsuranceIncome, Kind: Money, IsSum: true, Description: 'What insurance paid, capitation too, by the date of the check.'}
       - {Key: TotalIncome, Kind: Money, IsSum: true, Description: '`TotalPatientIncome` and `InsuranceIncome` together.'}
 Totals:
   - {Key: TotalProduction, When: '`View` is `Daily`.', Description: 'Production, adjustments and write-offs together.', Of: [Transactions.Production, Transactions.Adjustment, Transactions.WriteOff, Transactions.WriteOffEstimate, Transactions.WriteOffAdjustment]}

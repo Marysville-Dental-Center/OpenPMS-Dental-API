@@ -16,7 +16,7 @@ Options:
     DefaultPreference: ReportsPPOwriteoffDefaultToProcDate
     Description: >-
       On which day a procedure of a claim counts. `InsPayDate`: when insurance paid, only what is received. `ProcDate`: on its own day, received or not. `ClaimPayDate`: on the day when the claim was made (its
-      snapshot), received or not, and only with a snapshot.
+      snapshot), received or not, and only with a snapshot. One snapshot counts for each claim procedure, the first.
 Tables:
   - Key: Claims
     When: Without `ByCarrier`.

@@ -17,7 +17,7 @@ Options:
     DefaultPreference: ReportsPPOwriteoffDefaultToProcDate
     Description: >-
       On which day a write-off counts. `InsPayDate`: when insurance paid, only of what is received. `ProcDate`: on the day of the procedure, received or not. `ClaimPayDate`: the estimate on the day when the claim
-      was made (its snapshot), and what was written off more or less than that when insurance paid.
+      was made (its snapshot), and what was written off more or less than that when insurance paid. One snapshot counts for each claim procedure, the first.
 Tables:
   - Key: Writeoffs
     Description: 'A row for each patient, day, provider and clinic for whom something was written off. With `WriteOffsBy` `ClaimPayDate` estimates and adjustments have rows of their own.'

@@ -979,7 +979,7 @@ Permission: `Reports` for `ODPPOWriteoffs` · read by day · a line in the audit
 | `DateTo` | | `LastMonthLast` | The last day. |
 | `Text` | | no limit | Part of the carrier's name. In it `%` stands for any text and `_` for any one character. |
 | `Options.ByCarrier` | YesNo | `false` | Whether a row is a carrier, and not one claim. |
-| `Options.WriteOffsBy` | one of `InsPayDate`, `ProcDate`, `ClaimPayDate` | the preference `ReportsPPOwriteoffDefaultToProcDate` | On which day a procedure of a claim counts. `InsPayDate`: when insurance paid, only what is received. `ProcDate`: on its own day, received or not. `ClaimPayDate`: on the day when the claim was made (its snapshot), received or not, and only with a snapshot. |
+| `Options.WriteOffsBy` | one of `InsPayDate`, `ProcDate`, `ClaimPayDate` | the preference `ReportsPPOwriteoffDefaultToProcDate` | On which day a procedure of a claim counts. `InsPayDate`: when insurance paid, only what is received. `ProcDate`: on its own day, received or not. `ClaimPayDate`: on the day when the claim was made (its snapshot), received or not, and only with a snapshot. One snapshot counts for each claim procedure, the first. |
 
 **Table `Claims`.** Without `ByCarrier`. A row for each claim.
 
@@ -1676,7 +1676,7 @@ Cut into groups by `ClinicNum`. In the order of `ClinicNum`, `Date`, `LastName`,
 | `WriteOffEstimate` | Money | yes | The write-offs that were expected when the claims were made, as a negative amount, on the day the claim was made. (`WriteOffsBy` is `ClaimPayDate`.) |
 | `WriteOffAdjustment` | Money | yes | By how much the write-offs that came with the payments differ from the expected ones, on the day of the payment. More than was expected is negative. (`WriteOffsBy` is `ClaimPayDate`.) |
 | `PatientIncome` | Money | yes | What the patient paid, prepayments too with `IncludeUnearned`. |
-| `InsuranceIncome` | Money | yes | What insurance paid. |
+| `InsuranceIncome` | Money | yes | What insurance paid, capitation too: the parts that are received (`Received`, `Supplemental`, `CapClaim`) and on a check. |
 
 **Table `Days`.** `View` is `Monthly`. A row for each day of the period, also without anything in it.
 
@@ -1695,7 +1695,7 @@ In the order of `Date`.
 | `PatientIncome` | Money | yes | What patients paid, without prepayments. |
 | `UnearnedIncome` | Money | yes | The prepayments (splits with an unearned type). (With `IncludeUnearned`.) |
 | `TotalPatientIncome` | Money | yes | `PatientIncome` and `UnearnedIncome` together. |
-| `InsuranceIncome` | Money | yes | What insurance paid, by the date of the check. |
+| `InsuranceIncome` | Money | yes | What insurance paid, capitation too, by the date of the check. |
 | `TotalIncome` | Money | yes | `TotalPatientIncome` and `InsuranceIncome` together. |
 
 **Table `DaysByClinic`.** `View` is `Monthly`, with clinics and with `ByClinic`. The same for each clinic that the report is of.
@@ -1716,7 +1716,7 @@ Cut into groups by `ClinicNum`. In the order of `ClinicOrder`, `ClinicNum`, `Dat
 | `PatientIncome` | Money | yes | What patients paid, without prepayments. |
 | `UnearnedIncome` | Money | yes | The prepayments (splits with an unearned type). (With `IncludeUnearned`.) |
 | `TotalPatientIncome` | Money | yes | `PatientIncome` and `UnearnedIncome` together. |
-| `InsuranceIncome` | Money | yes | What insurance paid, by the date of the check. |
+| `InsuranceIncome` | Money | yes | What insurance paid, capitation too, by the date of the check. |
 | `TotalIncome` | Money | yes | `TotalPatientIncome` and `InsuranceIncome` together. |
 
 **Table `Months`.** `View` is `Annual`. A row for each month of the period, also without anything in it.
@@ -1735,7 +1735,7 @@ In the order of `Month`.
 | `PatientIncome` | Money | yes | What patients paid, without prepayments. |
 | `UnearnedIncome` | Money | yes | The prepayments (splits with an unearned type). (With `IncludeUnearned`.) |
 | `TotalPatientIncome` | Money | yes | `PatientIncome` and `UnearnedIncome` together. |
-| `InsuranceIncome` | Money | yes | What insurance paid, by the date of the check. |
+| `InsuranceIncome` | Money | yes | What insurance paid, capitation too, by the date of the check. |
 | `TotalIncome` | Money | yes | `TotalPatientIncome` and `InsuranceIncome` together. |
 
 **Table `MonthsByClinic`.** `View` is `Annual`, with clinics and with `ByClinic`. The same for each clinic that the report is of.
@@ -1755,7 +1755,7 @@ Cut into groups by `ClinicNum`. In the order of `ClinicOrder`, `ClinicNum`, `Mon
 | `PatientIncome` | Money | yes | What patients paid, without prepayments. |
 | `UnearnedIncome` | Money | yes | The prepayments (splits with an unearned type). (With `IncludeUnearned`.) |
 | `TotalPatientIncome` | Money | yes | `PatientIncome` and `UnearnedIncome` together. |
-| `InsuranceIncome` | Money | yes | What insurance paid, by the date of the check. |
+| `InsuranceIncome` | Money | yes | What insurance paid, capitation too, by the date of the check. |
 | `TotalIncome` | Money | yes | `TotalPatientIncome` and `InsuranceIncome` together. |
 
 **Table `Providers`.** `View` is `Provider`. A row for each provider who has something in the period, in the order of the practice's list. Who is deleted there comes last.
@@ -1774,7 +1774,7 @@ In the order of `ProviderOrder`, `ProvNum`.
 | `PatientIncome` | Money | yes | What patients paid, without prepayments. |
 | `UnearnedIncome` | Money | yes | The prepayments (splits with an unearned type). (With `IncludeUnearned`.) |
 | `TotalPatientIncome` | Money | yes | `PatientIncome` and `UnearnedIncome` together. |
-| `InsuranceIncome` | Money | yes | What insurance paid, by the date of the check. |
+| `InsuranceIncome` | Money | yes | What insurance paid, capitation too, by the date of the check. |
 | `TotalIncome` | Money | yes | `TotalPatientIncome` and `InsuranceIncome` together. |
 
 **Table `ProvidersByClinic`.** `View` is `Provider`, with clinics and with `ByClinic`. The same for each clinic that the report is of.
@@ -1794,7 +1794,7 @@ Cut into groups by `ClinicNum`. In the order of `ClinicOrder`, `ClinicNum`, `Pro
 | `PatientIncome` | Money | yes | What patients paid, without prepayments. |
 | `UnearnedIncome` | Money | yes | The prepayments (splits with an unearned type). (With `IncludeUnearned`.) |
 | `TotalPatientIncome` | Money | yes | `PatientIncome` and `UnearnedIncome` together. |
-| `InsuranceIncome` | Money | yes | What insurance paid, by the date of the check. |
+| `InsuranceIncome` | Money | yes | What insurance paid, capitation too, by the date of the check. |
 | `TotalIncome` | Money | yes | `TotalPatientIncome` and `InsuranceIncome` together. |
 
 | Total | Of | Notes |
@@ -2368,7 +2368,7 @@ Permission: `Reports` for `ODWriteoffs`; without `ReportDailyAllProviders` only 
 | `DateTo` | | `Today` | The last day. |
 | `ClinicNums` | | all | The clinic of the claim's procedure. |
 | `ProvNums` | | all | The provider of the claim's procedure. |
-| `Options.WriteOffsBy` | one of `InsPayDate`, `ProcDate`, `ClaimPayDate` | the preference `ReportsPPOwriteoffDefaultToProcDate` | On which day a write-off counts. `InsPayDate`: when insurance paid, only of what is received. `ProcDate`: on the day of the procedure, received or not. `ClaimPayDate`: the estimate on the day when the claim was made (its snapshot), and what was written off more or less than that when insurance paid. |
+| `Options.WriteOffsBy` | one of `InsPayDate`, `ProcDate`, `ClaimPayDate` | the preference `ReportsPPOwriteoffDefaultToProcDate` | On which day a write-off counts. `InsPayDate`: when insurance paid, only of what is received. `ProcDate`: on the day of the procedure, received or not. `ClaimPayDate`: the estimate on the day when the claim was made (its snapshot), and what was written off more or less than that when insurance paid. One snapshot counts for each claim procedure, the first. |
 
 **Table `Writeoffs`.** A row for each patient, day, provider and clinic for whom something was written off. With `WriteOffsBy` `ClaimPayDate` estimates and adjustments have rows of their own.
 

@@ -150863,7 +150863,7 @@ paths:
           MayBeEmpty: false
           Description: 'On which day a procedure of a claim counts. `InsPayDate`: when insurance paid, only what is received.
             `ProcDate`: on its own day, received or not. `ClaimPayDate`: on the day when the claim was made (its snapshot),
-            received or not, and only with a snapshot.'
+            received or not, and only with a snapshot. One snapshot counts for each claim procedure, the first.'
         Tables:
         - Key: Claims
           When: Without `ByCarrier`.
@@ -153967,7 +153967,8 @@ paths:
             IsList: false
             IsSum: true
             When: null
-            Description: What insurance paid.
+            Description: 'What insurance paid, capitation too: the parts that are received (`Received`, `Supplemental`, `CapClaim`)
+              and on a check.'
           GroupBy: ClinicNum
           Order:
           - ClinicNum
@@ -154064,7 +154065,7 @@ paths:
             IsList: false
             IsSum: true
             When: null
-            Description: What insurance paid, by the date of the check.
+            Description: What insurance paid, capitation too, by the date of the check.
           - Key: TotalIncome
             Kind: Money
             IsList: false
@@ -154158,7 +154159,7 @@ paths:
             IsList: false
             IsSum: true
             When: null
-            Description: What insurance paid, by the date of the check.
+            Description: What insurance paid, capitation too, by the date of the check.
           - Key: TotalIncome
             Kind: Money
             IsList: false
@@ -154241,7 +154242,7 @@ paths:
             IsList: false
             IsSum: true
             When: null
-            Description: What insurance paid, by the date of the check.
+            Description: What insurance paid, capitation too, by the date of the check.
           - Key: TotalIncome
             Kind: Money
             IsList: false
@@ -154328,7 +154329,7 @@ paths:
             IsList: false
             IsSum: true
             When: null
-            Description: What insurance paid, by the date of the check.
+            Description: What insurance paid, capitation too, by the date of the check.
           - Key: TotalIncome
             Kind: Money
             IsList: false
@@ -154412,7 +154413,7 @@ paths:
             IsList: false
             IsSum: true
             When: null
-            Description: What insurance paid, by the date of the check.
+            Description: What insurance paid, capitation too, by the date of the check.
           - Key: TotalIncome
             Kind: Money
             IsList: false
@@ -154500,7 +154501,7 @@ paths:
             IsList: false
             IsSum: true
             When: null
-            Description: What insurance paid, by the date of the check.
+            Description: What insurance paid, capitation too, by the date of the check.
           - Key: TotalIncome
             Kind: Money
             IsList: false
@@ -156820,7 +156821,8 @@ paths:
           MayBeEmpty: false
           Description: 'On which day a write-off counts. `InsPayDate`: when insurance paid, only of what is received. `ProcDate`:
             on the day of the procedure, received or not. `ClaimPayDate`: the estimate on the day when the claim was made
-            (its snapshot), and what was written off more or less than that when insurance paid.'
+            (its snapshot), and what was written off more or less than that when insurance paid. One snapshot counts for each
+            claim procedure, the first.'
         Tables:
         - Key: Writeoffs
           When: null
