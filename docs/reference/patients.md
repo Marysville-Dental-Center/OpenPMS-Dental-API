@@ -1853,7 +1853,9 @@ Operation: `ensurePatientImageFolder` · since 1.0 · permission: any signed-in 
 
 **Save what a filled sheet or eForm says of the patient.**
 
-The patients' part of importing a form: the client reads the form and sends the values to take over. `Sheet` and `EForm` are what staff chose in the import window; `EFormAuto` is what an eForm imports by itself when it is first saved. The form must be the patient's. Everything is checked before the first write; insurance and the mark on the form are saved with their own operations.
+The patients' part of importing a form: the client reads the form and sends the values to take over. `Sheet` and `EForm` are what staff chose in the import window; `EFormAuto` is what an eForm imports by itself when it is first saved. The form must be the patient's. Everything is checked before the first write; insurance is saved with its own operations.
+
+**The form counts as imported** with `IsImported`, and the patient's list of forms then says so. The client sends it when all else is saved, also when nothing was changed: with the form alone, or with its last values. It is entered in the security log under the form, after everything this call saves. Sent again with the same `Idempotency-Key` it is one entry; a form that is imported once more gets another, and counts as imported since then. After 409 `save_in_doubt` the client looks whether the form counts as imported before it sends it again.
 
 The import window has one line in the security log for all it imports. So the medical history can come with the patient (`Health`, saved last, as `importHealthHistory` saves it), and what the client saves itself is named in `OtherChanges`, to be in the same line.
 
@@ -3016,6 +3018,7 @@ The values of a filled form to take over.
 | `EFormNum` | integer (int64), or null | The eForm, for the other sources. |
 | `Patient` | [PatientUpdate](#patientupdate) | Only `LName`, `FName`, `MiddleI`, `Preferred`, `Gender`, `Position`, `Birthdate`, `SSN`, `WkPhone`, `WirelessPhone`, `Email`, `PreferContactMethod`, `PreferConfirmMethod`, `PreferRecallMethod`, `StudentStatus`, `Address`, `Address2`, `City`, `State`, `Zip`, `HmPhone`. |
 | `Note` | object |  |
+| `IsImported` | boolean | The import is over, and all of it is saved. Not with `EFormAuto`. Without it the form doesn't count as imported. |
 | `IsAddressSameForFamily` | boolean |  |
 | `PatFields` | array of object |  |
 | `ReferralNum` | integer (int64), or null | The source the patient was referred from. |
