@@ -4429,7 +4429,7 @@ domains:
             scope: collection
             method: POST
             operationId: transferClaimsPayAsTotal
-            screens: [getAccountModule]
+            screens: [getAccountModule, getAccountCharges]
             summary: Move a family's claim payments made by total onto their procedures, as the program's income transfer does.
             description: >-
               `PaymentEdit.TransferClaimsPayAsTotal`, which the Income Transfer window runs when it opens: first
