@@ -351,7 +351,7 @@ In the order of `Date`, `ProcNum`, `ClaimProcNum`.
 | `ToothNum` | Text |  | The tooth as it is stored, `1` to `32` or `A` to `T`, or null for none. |
 | `Surf` | Text |  | The surfaces as they are stored, or null for none. |
 | `Date` | Date |  | The day of the procedure. |
-| `Fee` | Money | yes | The fee, `ProcFee`. |
+| `Fee` | Money | yes | The fee for all units. |
 | `CoPay` | Money | yes | `Fee` less what the plan wrote off: the patient's part. |
 
 #### ClaimsNotSent
@@ -798,7 +798,7 @@ Permission: `Reports` for `ODInsuranceOverpaid` · read by family · a line in t
 | `DateFrom` | | `Today-1M` | The first day of the procedures. |
 | `DateTo` | | `Today` | The last day of the procedures. |
 | `ClinicNums` | | all | The clinic, of the procedure and of what insurance paid for it. |
-| `Options.ByProcedure` | YesNo | `true` | Whether each procedure is compared by itself. Otherwise all procedures of a patient's day together. |
+| `Options.ByProcedure` | YesNo | `true` | Whether each procedure is compared by itself. Otherwise all procedures of a patient's day together, with everything that insurance paid and wrote off for that day: also by total, and for a procedure that is not completed or has a negative fee. |
 
 **Table `Procedures`.** With `ByProcedure`. A row for each procedure.
 
@@ -2333,7 +2333,7 @@ Permission: `Reports` for `ODUnfinalizedInsPay` · read at once · a line in the
 
 | Choice | Kind | Left out | Notes |
 |---|---|---|---|
-| `ClinicNums` | | all | The clinic of the payment or of the claim's procedures. |
+| `ClinicNums` | | all | The clinic of the row (`ClinicNum`). |
 | `PatNums` | | all | The patients, to read their claims and payments again after one was finished. |
 | `Text` | | no limit | Part of the carrier's name; spaces at its ends don't count. In it `%` stands for any text and `_` for any one character. |
 | `Options.Payments` | one of `All`, `PartialPayment`, `UnfinalizedPayment` | `All` | Which rows, by their `Type`. |
@@ -2351,7 +2351,7 @@ In the order of `Type`, `ClaimPaymentNum`, `ClaimNum`.
 | `PatNum` | Patient |  | The patient, with several one of them, or null for none. |
 | `Patient` | Text |  | Their name (last name, first name, middle initial), or null. |
 | `Carrier` | Text |  | The carrier's name, for a payment as it was entered there. |
-| `ClinicNum` | Clinic |  | The clinic, or null for none. (The practice has clinics.) |
+| `ClinicNum` | Clinic |  | The payment's clinic, or null for none. In the row of a claim it is that of its amounts; where they are of several clinics, the one with the highest number. (The practice has clinics.) |
 | `Date` | Date |  | The payment's date (`CheckDate`), or the last day on which something was received for the claim. |
 | `DateService` | Date |  | The last date of service in it, or null. |
 | `Amount` | Money |  | The payment's amount (`CheckAmt`), or what was received for the claim. |

@@ -8,7 +8,7 @@ Fields:
   - {Name: DateTo, Default: Today, Description: The last day of the procedures.}
   - {Name: ClinicNums, Description: 'The clinic, of the procedure and of what insurance paid for it.'}
 Options:
-  - {Name: ByProcedure, Kind: YesNo, Default: true, Description: 'Whether each procedure is compared by itself. Otherwise all procedures of a patient''s day together.'}
+  - {Name: ByProcedure, Kind: YesNo, Default: true, Description: 'Whether each procedure is compared by itself. Otherwise all procedures of a patient''s day together, with everything that insurance paid and wrote off for that day: also by total, and for a procedure that is not completed or has a negative fee.'}
 Tables:
   - Key: Procedures
     When: With `ByProcedure`.

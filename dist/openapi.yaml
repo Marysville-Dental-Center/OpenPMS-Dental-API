@@ -148440,7 +148440,7 @@ paths:
             IsList: false
             IsSum: true
             When: null
-            Description: The fee, `ProcFee`.
+            Description: The fee for all units.
           - Key: CoPay
             Kind: Money
             IsList: false
@@ -150185,7 +150185,9 @@ paths:
           Default: true
           DefaultPreference: null
           MayBeEmpty: false
-          Description: Whether each procedure is compared by itself. Otherwise all procedures of a patient's day together.
+          Description: 'Whether each procedure is compared by itself. Otherwise all procedures of a patient''s day together,
+            with everything that insurance paid and wrote off for that day: also by total, and for a procedure that is not
+            completed or has a negative fee.'
         Tables:
         - Key: Procedures
           When: With `ByProcedure`.
@@ -156684,7 +156686,7 @@ paths:
         Fields:
         - Name: ClinicNums
           Default: null
-          Description: The clinic of the payment or of the claim's procedures.
+          Description: The clinic of the row (`ClinicNum`).
         - Name: PatNums
           Default: null
           Description: The patients, to read their claims and payments again after one was finished.
@@ -156758,7 +156760,8 @@ paths:
             IsList: false
             IsSum: false
             When: The practice has clinics.
-            Description: The clinic, or null for none.
+            Description: The payment's clinic, or null for none. In the row of a claim it is that of its amounts; where they
+              are of several clinics, the one with the highest number.
           - Key: Date
             Kind: Date
             IsList: false

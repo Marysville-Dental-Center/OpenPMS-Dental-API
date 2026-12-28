@@ -27,6 +27,6 @@ Tables:
       - {Key: ToothNum, Kind: Text, Description: 'The tooth as it is stored, `1` to `32` or `A` to `T`, or null for none.'}
       - {Key: Surf, Kind: Text, Description: 'The surfaces as they are stored, or null for none.'}
       - {Key: Date, Kind: Date, Description: The day of the procedure.}
-      - {Key: Fee, Kind: Money, IsSum: true, Description: 'The fee, `ProcFee`.'}
+      - {Key: Fee, Kind: Money, IsSum: true, Description: The fee for all units.}
       - {Key: CoPay, Kind: Money, IsSum: true, Description: '`Fee` less what the plan wrote off: the patient''s part.'}
 Cut: Day
