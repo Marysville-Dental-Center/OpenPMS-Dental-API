@@ -2681,6 +2681,17 @@ Sets behavior for importing and receiving ERA benefits and associated claims and
 | `DownloadDoNotReceive` | 1 |
 | `DownloadAndReceive` | 2 |
 
+## EraMatchKind
+
+Whether a claim of an ERA has a claim of the practice. `Found`: the server's guess, not stored. `Detached`: somebody undid the match, and none is looked for.
+
+| Value | Stored as |
+|---|---|
+| `None` |  |
+| `Found` |  |
+| `Attached` |  |
+| `Detached` |  |
+
 ## ErxEnabledStatus
 
 

@@ -3234,6 +3234,339 @@ domains:
                     Remarks: {x-column: claimproc.Remarks, type: string}
               DateCP: {type: string, format: date, description: 'The payment''s date; today if left out. For `ByTotal`, the total row''s `DateCP`; the procedure rows'' `DateCP` is not changed (S2).'}
               Answers: {$ref: '#/components/schemas/ClaimAnswers'}
+          EraCode:
+            type: object
+            description: A code of the message, and the text that explains it.
+            required: [Code, Descript]
+            properties:
+              Code: {type: string}
+              Descript: {type: [string, "null"], description: 'null where there is none.'}
+          EraName:
+            type: object
+            description: A person as the payer wrote them. A Social Security number (`SubscriberIdKind` `34`) is masked as the patient's own in `getFamilyModule`, here and wherever else an answer has it.
+            required: [LName, FName, MiddleName, Suffix, SubscriberId, SubscriberIdKind]
+            properties:
+              LName: {type: string}
+              FName: {type: string}
+              MiddleName: {type: string}
+              Suffix: {type: string}
+              SubscriberId: {type: string, description: 'Masked when it is a Social Security number.'}
+              SubscriberIdKind: {type: string, description: 'What kind of number it is, by the message''s code: `MI` a member ID, `34` a Social Security number; others as they came.'}
+          EraAdjustment:
+            type: object
+            description: An amount that the payer did not pay, and why.
+            required: [Group, Reason, Amount, IsDeductible]
+            properties:
+              Group: {allOf: [{$ref: '#/components/schemas/EraCode'}], description: 'Who bears it, for example `CO`, `PR`, `OA`.'}
+              Reason: {description: 'The claim adjustment reason code; null where the message has none.', oneOf: [{$ref: '#/components/schemas/EraCode'}, {type: 'null'}]}
+              Amount: {type: number, x-money: true}
+              IsDeductible: {type: boolean}
+          EraNotRead:
+            type: object
+            description: Something of the message that no other member has.
+            required: [Place, SegmentIndex, Text, ClpSegmentIndex]
+            properties:
+              Place: {type: string, description: 'The segment''s name; for one of its elements with the number, for example `SVC05`, or `SVC01-1` for a part of one.'}
+              SegmentIndex: {type: integer, minimum: 0, description: 'Where the segment stands in the message, from 0.'}
+              Text: {type: string, description: 'As it stands in the message; a number that the segment itself calls a Social Security number (`SY` in a REF, `34` in an NM1) is masked.'}
+              ClpSegmentIndex: {type: [integer, "null"], minimum: 0, description: 'The claim of the ERA in whose part it stands; null ahead of the first claim and behind the last.'}
+          EraProcedure:
+            type: object
+            description: One procedure of a claim in the message.
+            required: [SegmentIndex, ProcNum, CodeAdjudicated, CodeBilled, Fee, Paid, PreauthEstimate, PatientResponsibility, PatientPortion, Deductible, Writeoff, Allowed, DateServiceFrom, DateServiceTo, PlanNum, Ordinal, Adjustments, Remarks, Supplemental]
+            properties:
+              SegmentIndex: {type: integer, minimum: 0, description: 'Where it stands in the message; no other procedure of the message has the same.'}
+              ProcNum: {type: [integer, "null"], format: int64, description: 'Our procedure, where the payer sent back our number and it fits.'}
+              CodeAdjudicated: {type: string, description: 'The code that the payer paid.'}
+              CodeBilled: {type: string, description: 'The code that was billed, the same unless the payer changed it.'}
+              Fee: {type: number, x-money: true}
+              Paid: {type: number, x-money: true}
+              PreauthEstimate: {type: number, x-money: true}
+              PatientResponsibility: {type: number, x-money: true}
+              PatientPortion: {type: number, x-money: true, description: 'The patient''s responsibility without the deductible.'}
+              Deductible: {type: number, x-money: true}
+              Writeoff: {type: number, x-money: true}
+              Allowed: {type: number, x-money: true}
+              DateServiceFrom: {type: [string, "null"], format: date}
+              DateServiceTo: {type: [string, "null"], format: date}
+              PlanNum: {type: [integer, "null"], format: int64, description: 'Our plan, where the number that came back names it.'}
+              Ordinal: {type: [integer, "null"], description: 'The place of the coverage that it was billed to, likewise.'}
+              Adjustments: {type: array, items: {$ref: '#/components/schemas/EraAdjustment'}}
+              Remarks: {type: array, items: {$ref: '#/components/schemas/EraCode'}}
+              Supplemental: {type: array, items: {$ref: '#/components/schemas/EraAmount'}}
+          EraAmount:
+            type: object
+            description: A further amount in the message.
+            required: [Name, Amount]
+            properties:
+              Name: {type: string, description: 'What it is, in words.'}
+              Amount: {type: number, x-money: true}
+          EraMatchKind:
+            type: string
+            enum: [None, Found, Attached, Detached]
+            description: 'Whether a claim of an ERA has a claim of the practice. `Found`: the server''s guess, not stored. `Detached`: somebody undid the match, and none is looked for.'
+          EraMatchedClaim:
+            type: object
+            description: The claim of the practice that a claim of an ERA is matched with.
+            required: [ClaimNum, PatNum, ClinicNum, ClaimType, ClaimStatus, DateService, ClaimFee, PlanNum, CarrierName]
+            properties:
+              ClaimNum: {type: integer, format: int64}
+              PatNum: {type: integer, format: int64, description: 'The patient, who is in `People`.'}
+              ClinicNum: {type: [integer, "null"], format: int64}
+              ClaimType: {type: string, description: 'As in `claim`.'}
+              ClaimStatus: {type: string, description: 'As in `claim`.'}
+              DateService: {type: [string, "null"], format: date}
+              ClaimFee: {type: number, x-money: true}
+              PlanNum: {type: integer, format: int64}
+              CarrierName: {type: string}
+          EraClaim:
+            type: object
+            description: One claim of the message, its match and its state.
+            required: [ClpSegmentIndex, ProviderNpi, ControlNumber, PayerControlNumber, Status, IsPreauth, IsReversal, Fee, Paid, PreauthEstimate, PatientResponsibility, PatientPortion, Deductible, Writeoff, Allowed, Patient, Subscriber, DateServiceFrom, DateServiceTo, DatePayerReceived, Adjustments, Adjudication, Supplemental, Procedures, SplitWith, MatchKind, Claim, DoNamesDiffer, IsEntered, MayBeEntered, IsSupplemental, CarcHolds]
+            properties:
+              ClpSegmentIndex: {type: integer, minimum: 0, description: 'Which claim of the ERA it is, for every operation about it.'}
+              ProviderNpi: {type: [string, "null"], description: 'The provider that the payer grouped it under.'}
+              ControlNumber: {type: string, description: 'Our claim identifier, as it came back.'}
+              PayerControlNumber: {type: string, description: 'The payer''s own number of the claim.'}
+              Status: {$ref: '#/components/schemas/EraCode'}
+              IsPreauth: {type: boolean}
+              IsReversal: {type: boolean, description: 'An earlier payment is taken back.'}
+              Fee: {type: number, x-money: true}
+              Paid: {type: number, x-money: true}
+              PreauthEstimate: {type: number, x-money: true}
+              PatientResponsibility: {type: number, x-money: true}
+              PatientPortion: {type: number, x-money: true}
+              Deductible: {type: number, x-money: true}
+              Writeoff: {type: number, x-money: true}
+              Allowed: {type: number, x-money: true}
+              Patient: {$ref: '#/components/schemas/EraName'}
+              Subscriber: {$ref: '#/components/schemas/EraName'}
+              DateServiceFrom: {type: [string, "null"], format: date}
+              DateServiceTo: {type: [string, "null"], format: date}
+              DatePayerReceived: {type: [string, "null"], format: date}
+              Adjustments: {type: array, items: {$ref: '#/components/schemas/EraAdjustment'}, description: 'Those of the claim as a whole.'}
+              Adjudication:
+                type: array
+                description: What the payer says about how the claim was decided.
+                items:
+                  type: object
+                  required: [Name, Value, IsRemark]
+                  properties:
+                    Name: {type: string}
+                    Value: {type: string}
+                    IsRemark: {type: boolean, description: 'A remark code''s text.'}
+              Supplemental: {type: array, items: {$ref: '#/components/schemas/EraAmount'}}
+              Procedures: {type: array, items: {$ref: '#/components/schemas/EraProcedure'}, description: 'In the message''s order.'}
+              SplitWith: {type: array, items: {type: integer, minimum: 0}, description: 'The `ClpSegmentIndex` of the other parts, when the payer split one claim of ours; empty for one that is whole.'}
+              MatchKind: {$ref: '#/components/schemas/EraMatchKind'}
+              Claim: {description: 'The claim it is matched with; null for `None` and `Detached`, and for `Attached` when that claim is gone.', oneOf: [{$ref: '#/components/schemas/EraMatchedClaim'}, {type: 'null'}]}
+              DoNamesDiffer: {type: [boolean, "null"], description: 'The name that the payer sent is not the matched claim''s patient''s; null without a claim.'}
+              IsEntered: {type: boolean, description: 'This payment is entered on the claim.'}
+              MayBeEntered: {type: boolean, description: 'It counts as not entered, but the claim has a payment that names no ERA and may be this one: a person has to look.'}
+              IsSupplemental: {type: boolean, description: 'The claim has a payment from before, so this one goes on top of it.'}
+              CarcHolds:
+                type: array
+                description: The adjustments for which the practice lets a person look before the claim is posted (`EraNoAutoProcessCarcCodes`); empty for none.
+                items:
+                  type: object
+                  required: [Group, Reason, SegmentIndex]
+                  properties:
+                    Group: {type: string}
+                    Reason: {type: string}
+                    SegmentIndex: {type: [integer, "null"], minimum: 0, description: 'The procedure; null for an adjustment of the claim.'}
+              Sums: {description: 'Only with `Parts` `Sums`; null without a claim.', oneOf: [{$ref: '#/components/schemas/EraSums'}, {type: 'null'}]}
+              UnsentClaims:
+                type: array
+                description: 'Only with `Parts` `Sums`: the claims for the same procedures that are not sent yet, by number.'
+                items:
+                  type: object
+                  required: [ClaimNum, ClaimStatus, PlanNum]
+                  properties:
+                    ClaimNum: {type: integer, format: int64}
+                    ClaimStatus: {type: string}
+                    PlanNum: {type: integer, format: int64}
+          EraSums:
+            type: object
+            description: What was estimated and what was entered on the matched claims. The differences are the client's to take.
+            required: [InsPayEst, InsPayAmt, WriteOffEst, WriteOff]
+            properties:
+              InsPayEst: {type: number, x-money: true}
+              InsPayAmt: {type: number, x-money: true}
+              WriteOffEst: {type: number, x-money: true, description: 'The typed estimate where there is one, else the estimate; a row without either counts as 0.'}
+              WriteOff: {type: number, x-money: true}
+          EraMessage:
+            type: object
+            description: One payment, or notice without one, as the payer sent it.
+            required: [TransactionSet, Handling, Amount, IsCredit, Method, AccountDigits, DateEffective, TraceNumber, Payer, Payee, Claims, ProviderAdjustments, ClaimsPaidSum, ProviderAdjustmentsSum, Difference, NotRead]
+            properties:
+              TransactionSet: {type: string}
+              Handling: {$ref: '#/components/schemas/EraCode'}
+              Amount: {type: number, x-money: true, description: 'Without a sign; `IsCredit` has it.'}
+              IsCredit: {type: boolean, description: 'true: paid to the practice. false: taken from it, and the window shows a minus.'}
+              Method: {$ref: '#/components/schemas/EraCode'}
+              AccountDigits: {type: string, description: 'The last four digits of the account that it was paid into.'}
+              DateEffective: {type: [string, "null"], format: date}
+              TraceNumber: {type: string, description: 'The number of the check or transfer.'}
+              Payer:
+                type: object
+                required: [Name, Number, Address, City, State, Zip, Contacts]
+                properties:
+                  Name: {type: string}
+                  Number: {type: string}
+                  Address: {type: string}
+                  City: {type: string}
+                  State: {type: string}
+                  Zip: {type: string}
+                  Contacts:
+                    type: array
+                    description: Whom to ask, in the order in which the window takes the first that is there.
+                    items:
+                      type: object
+                      required: [Kind, Text]
+                      properties:
+                        Kind: {type: string, enum: [Technical, Business, Web]}
+                        Text: {type: string, description: 'Name and numbers, as one text.'}
+              Payee:
+                type: object
+                required: [Name, NumberKind, Number]
+                properties:
+                  Name: {type: string}
+                  NumberKind: {type: string, description: '`NPI`, `TIN` or `Medicaid ID`; empty for another.'}
+                  Number: {type: string}
+              Claims: {type: array, items: {$ref: '#/components/schemas/EraClaim'}, description: 'In the message''s order.'}
+              ProviderAdjustments:
+                type: array
+                description: What the payer took off or added beside the claims.
+                items:
+                  type: object
+                  required: [Npi, DateFiscalPeriod, Reason, Reference, Amount]
+                  properties:
+                    Npi: {type: string}
+                    DateFiscalPeriod: {type: [string, "null"], format: date}
+                    Reason: {$ref: '#/components/schemas/EraCode'}
+                    Reference: {type: string}
+                    Amount: {type: number, x-money: true, description: 'Above 0 it makes the payment smaller.'}
+              ClaimsPaidSum: {type: number, x-money: true}
+              ProviderAdjustmentsSum: {type: number, x-money: true}
+              Difference: {type: number, x-money: true, description: 'The amount with its sign, less the claims'' sum and plus the adjustments''. Not 0: the message does not add up, and the client says so.'}
+              NotRead: {type: array, items: {$ref: '#/components/schemas/EraNotRead'}, description: 'In the message''s order.'}
+          EraEditData:
+            type: object
+            required: [Etrans, Summary, Choices, Message, DeleteRefusal, AutoProcessRefusal, BatchRefusal, People, Covers]
+            properties:
+              Etrans:
+                description: The transaction, as `getEtrans` has it.
+                allOf:
+                  - {$ref: '#/components/schemas/Etrans'}
+                  - type: object
+                    required: [ETag]
+                    properties:
+                      ETag: {type: string, description: 'The `ETag` that `getEtrans` answers with, for the `If-Match` of `updateEtransNote` and `deleteEra`.'}
+              Summary: {description: 'The ERA''s summary with its status, which is right without its window; null while a choice is needed.', oneOf: [{$ref: '#/components/schemas/Etrans835'}, {type: 'null'}]}
+              Choices:
+                type: array
+                description: The payments of the message, when the record does not say which of several it is; else empty.
+                items:
+                  type: object
+                  required: [TransactionSet, PayerName, PayeeName, Amount, IsCredit, TraceNumber, Patients]
+                  properties:
+                    TransactionSet: {type: string}
+                    PayerName: {type: string}
+                    PayeeName: {type: string}
+                    Amount: {type: number, x-money: true}
+                    IsCredit: {type: boolean}
+                    TraceNumber: {type: string}
+                    Patients: {type: array, items: {$ref: '#/components/schemas/EraName'}, description: 'Those of its claims, in their order.'}
+              Message: {description: 'null while a choice is needed.', oneOf: [{$ref: '#/components/schemas/EraMessage'}, {type: 'null'}]}
+              DeleteRefusal: {type: [string, "null"], enum: [ReceivedClaims, null], description: 'Why `deleteEra` refuses it; null when it can be deleted.'}
+              AutoProcessRefusal: {type: [string, "null"], enum: [Status, NotRead, null], description: '`Status`: only an ERA that is `Unprocessed`, `Partial` or `NotFinalized` is posted automatically. `NotRead`: something ahead of the first claim was not read. null when it can be tried; what the caller may do is not in it.'}
+              BatchRefusal:
+                type: [string, "null"]
+                enum: [NoPayment, ClaimsNotReceived, RowsNotReceived, null]
+                description: 'Why `finalizeEraPayment` with `Partial` refuses it: every claim is detached or a preauthorization; a claim is not matched or not received; a received claim has a procedure that is not. null when a payment can be made.'
+              People: {type: array, items: {$ref: '#/components/schemas/ClaimWindowPerson'}, description: 'The patients of the matched claims, each once, by number.'}
+              Covers: {$ref: '#/components/schemas/Covers'}
+          EraClaimChoices:
+            type: object
+            required: [PatNum, People, Claims]
+            properties:
+              PatNum: {type: [integer, "null"], format: int64}
+              People: {type: array, items: {$ref: '#/components/schemas/ClaimWindowPerson'}, description: 'The patient; empty without one.'}
+              Claims:
+                type: array
+                items:
+                  allOf:
+                    - {$ref: '#/components/schemas/EraMatchedClaim'}
+                    - type: object
+                      required: [Ordinal, IsSameFee, IsSameDate, IsSamePlan, IsLikely, Procedures]
+                      properties:
+                        Ordinal: {type: integer, minimum: 0, description: 'The place of its coverage among the patient''s now; 0 when the patient has it no more.'}
+                        IsSameFee: {type: [boolean, "null"]}
+                        IsSameDate: {type: [boolean, "null"]}
+                        IsSamePlan: {type: [boolean, "null"]}
+                        IsLikely: {type: boolean}
+                        Procedures:
+                          type: array
+                          description: 'Its rows with a procedure that are received, not received or of a preauthorization, by number. A procedure of the ERA whose `SegmentIndex` is on none of them is not on this claim.'
+                          items:
+                            type: object
+                            required: [ClaimProcNum, ProcNum, Status, CodeSent, FeeBilled, SegmentIndex]
+                            properties:
+                              ClaimProcNum: {type: integer, format: int64}
+                              ProcNum: {type: integer, format: int64}
+                              Status: {$ref: '#/components/schemas/ClaimProcStatus'}
+                              CodeSent: {type: string}
+                              FeeBilled: {type: number, x-money: true}
+                              SegmentIndex: {type: [integer, "null"], minimum: 0, description: 'The procedure of the ERA that is this one; null for none.'}
+          ErasOfClaims:
+            type: object
+            required: [Items]
+            properties:
+              Items:
+                type: array
+                items:
+                  type: object
+                  required: [ClaimNum, EtransNum, TransactionSet, ClpSegmentIndex, IsMatched, PayerName, DateTimeTrans, Note]
+                  properties:
+                    ClaimNum: {type: integer, format: int64}
+                    EtransNum: {type: integer, format: int64}
+                    TransactionSet: {type: [string, "null"], description: 'The payment that names it, for `getEraEdit`, when the message has several and the record does not say which; else null.'}
+                    ClpSegmentIndex: {type: integer, minimum: 0, description: 'The claim of the ERA.'}
+                    IsMatched: {type: boolean}
+                    PayerName: {type: string}
+                    DateTimeTrans: {type: string, format: date-time}
+                    Note: {type: string}
+          EraListItem:
+            description: An ERA in a list. `PatientName` has the number that the payer sent with the name; a Social Security number in it is masked as in `getEraEdit`.
+            allOf:
+              - {$ref: '#/components/schemas/Etrans835'}
+              - type: object
+                required: [DateTimeTrans, Note, ClinicNums]
+                properties:
+                  DateTimeTrans: {type: string, format: date-time, description: 'When it was received.'}
+                  Note: {type: string}
+                  ClinicNums: {type: array, items: {type: integer, format: int64, minimum: 0}, description: 'The clinics of the claims matched with it, each once, by number; 0 where one has none. Empty while none is matched.'}
+          EraListData:
+            type: object
+            required: [Items, ItemsNext]
+            properties:
+              Items: {type: array, items: {$ref: '#/components/schemas/EraListItem'}, description: 'By date, then number.'}
+              ItemsNext: {type: [string, "null"], format: date, description: 'The day from which on all ERAs are there, for `ItemsBefore`; `null` when nothing older is left.'}
+          EraAutoProcessedReport:
+            type: object
+            required: [Items, ItemsNext]
+            properties:
+              Items:
+                type: array
+                description: By date, then number.
+                items:
+                  allOf:
+                    - {$ref: '#/components/schemas/EraListItem'}
+                    - type: object
+                      required: [Sums]
+                      properties:
+                        Sums: {$ref: '#/components/schemas/EraSums'}
+              ItemsNext: {type: [string, "null"], format: date, description: 'The day from which on all ERAs are there, for `ItemsBefore`; `null` when nothing older is left.'}
           EraClaimPreview:
             type: object
             description: The rows of the ERA claim payment window for one claim of an ERA (`previewEraClaim`); nothing is written.
@@ -3241,6 +3574,13 @@ domains:
             properties:
               IsSupplemental: {type: boolean, description: 'The claim is received: the ERA''s lines go on new supplemental rows.'}
               InsPayPlanNum: {type: [integer, "null"], format: int64, description: 'The insurance payment plan the rows it makes take, as the program chose it or the answer gave it; null for none.'}
+              Patient: {$ref: '#/components/schemas/ClaimWindowPerson'}
+              DateService: {type: [string, "null"], format: date, description: 'The claim''s.'}
+              CarrierName: {type: string, description: 'The claim''s carrier.'}
+              Ordinal: {type: integer, minimum: 0, description: 'The place of the claim''s coverage among the patient''s now: 1 primary, 2 secondary; 0 when the patient has it no more.'}
+              HasAllowedFeeSched: {type: boolean, description: 'The plan has a fee schedule for allowed amounts, so the window begins in that column.'}
+              CanLeaveOutWriteOffs: {type: boolean, description: 'The plan is of category percentage or flat copay: the window has the box for the write-offs. For any other plan they are always entered.'}
+              IncludeWriteOffs: {type: boolean, description: 'How that box begins (`EraIncludeWOPercCoPay`); true for any other plan. `IncludeWriteOffPercCoPay` of `receiveEraClaim` says what it was.'}
               Rows:
                 type: array
                 items:
@@ -3261,6 +3601,36 @@ domains:
                     Remarks: {x-column: claimproc.Remarks, type: string}
                     ClaimAdjReasonCodes: {type: string, description: 'The lines'' distinct adjustment reason codes, comma separated.'}
                     IsNew: {type: boolean, description: 'The window highlights it: a row this ERA claim''s payment goes on new (a supplemental, the total row, a split ERA claim''s row).'}
+                    ETag: {type: [string, "null"], description: 'The stored row''s, as `getClaimProc` answers with; null for a row the preview makes.'}
+                    ClaimNum: {type: integer, format: int64}
+                    Date: {type: [string, "null"], format: date, description: 'The procedure''s; of a row by total its date of payment.'}
+                    ProvNum: {type: integer, format: int64}
+                    CodeNum: {type: [integer, "null"], format: int64, description: 'null for the total row.'}
+                    ToothNum: {type: string}
+                    Surf: {type: string}
+                    ToothRange: {type: string}
+                    ClaimPaymentTracking: {type: integer, format: int64, description: 'A definition; 0 for none.'}
+                    ClaimPaymentNum: {type: integer, format: int64, description: 'The insurance payment it is on; 0 for none.'}
+                    EraProcedures:
+                      type: array
+                      description: The lines of the ERA that are entered on this row; empty for none.
+                      items:
+                        type: object
+                        required: [ClpSegmentIndex, SegmentIndex]
+                        properties:
+                          ClpSegmentIndex: {type: integer, minimum: 0, description: 'The claim of the ERA: this one, or another of the same split.'}
+                          SegmentIndex: {type: integer, minimum: 0, description: 'Its procedure, `SegmentIndex` in `getEraEdit`.'}
+                    Stored:
+                      type: [object, "null"]
+                      description: The amounts as they are stored now, beside those that are proposed; null for a row the preview makes.
+                      required: [DedApplied, AllowedOverride, InsPayAmt, InsPayEst, WriteOff]
+                      properties:
+                        DedApplied: {type: number, x-money: true}
+                        AllowedOverride: {type: [number, "null"], x-money: true}
+                        InsPayAmt: {type: number, x-money: true}
+                        InsPayEst: {type: number, x-money: true}
+                        WriteOff: {type: number, x-money: true}
+                    FeeLessCredits: {type: [number, "null"], x-money: true, description: 'The procedure''s fee less what is credited to it beside this claim''s rows (adjustments, patient payments, payments and write-offs of other insurance), for the question whether the credits are larger than the fee; null for the total row.'}
           ClaimsOwner:
             type: object
             required: [LegacyProgram, PreferenceExists, InFlight]
@@ -4890,10 +5260,101 @@ domains:
                             ClpSegmentIndex: {type: integer}
                             ClaimNum: {type: [integer, 'null'], format: int64}
                             Reason: {type: string, description: 'The program''s words.'}
+          - name: Era
+            scope: item
+            method: GET
+            operationId: getEraEdit
+            summary: Get one ERA as its window shows it, read by the server.
+            description: >-
+              What is in the payer's message (X12 835) of one transaction, the claim that each of its claims is matched with, and how far it is entered. The server reads the message; a client has nothing to take apart, neither for
+              the window nor for the printed explanation of benefits. The raw text, for whoever wants to see it, is `getEtransMessageText`.
+
+
+              **Facts.** Amounts, dates and codes are the message's own; a code has the text that explains it beside it. What the message does not say is `null`. A name that stands in a list of `getReferenceData` is its
+              number here. All of the ERA is answered, whatever the clinics of its claims.
+
+
+              **Several payments in one message** (`TransactionSet`): a record that says which of them it is (`Etrans.TranSetId835`) answers that one. An old record that does not say it answers only `Choices`, with
+              `Message` `null`, until the client asks again with one of them.
+
+
+              **The match.** `Attached` and `Detached` are stored. `Found` is the claim that the message most likely means, looked for by the control number, then by dates, fee, names and subscriber. It is stored only when
+              somebody works with it (`attachEraClaim`), so it may be another one the next time.
+
+
+              **Not read.** A segment that has no place in a message is stepped over, and the reading goes on behind it. `NotRead` names it, and each element that was not understood. One in the part of a claim leaves this claim to a
+              person in `autoProcessEra`, while the others are posted; one ahead of the first claim leaves the whole payment to a person.
+
+
+              **A Social Security number** that the message names as one is masked as the patient's own in `getFamilyModule`: in the names of its persons, in `Summary` and in `NotRead`. `getEtransMessageText` is the message itself.
+
+
+              **With `Opened`,** the security log gets the entry that the ERA's window was opened (`InsPayCreate`), before anything is answered; when that can't be done the answer is 503 and has nothing of the ERA. A client sends it
+              when the window opens and not when it refreshes. Without it, reading leaves no trace. That the window was closed is `updateEtransNote` with `EraWindowClosed`.
+
+
+              **When it is out of date:** `etrans.updated` of the ERA is sent for everything that changes in it: its note, a match made or undone, an entry, its status. `Found` alone may change without any event, by a
+              claim that was made since.
+            permission: [ClaimView]
+            query:
+              - {name: TransactionSet, description: 'Which payment of a message with several; one of `Choices`.', schema: {type: string, minLength: 1, maxLength: 50}}
+              - {name: Opened, description: 'true: the window is opened with this read; it is entered in the security log.', schema: {type: boolean, default: false}}
+              - name: Parts
+                description: 'What the answer has beside the window itself. Left out, none of them. `Sums`: `Sums` and `UnsentClaims` of each claim, for the report of what was posted automatically.'
+                style: form
+                explode: false
+                schema: {type: array, maxItems: 5, items: {type: string, enum: [Sums]}}
+            changed_by:
+              Events:
+                - {Types: [etrans.*], By: Key}
+                - {Types: [claim.*, claimproc.*, claimpayment.*, patient.*, system.screens_changed], By: PatNum}
+              Also: [Rights, Preferences]
+              Preferences: [EraNoAutoProcessCarcCodes, EraStrictClaimMatching, ShowAutoDeposit, PatientSSNMasked]
+            response: EraEditData
+            response_description: The ERA.
+          - name: ClaimChoices
+            scope: item
+            method: GET
+            operationId: getEraClaimChoices
+            summary: Get the claims of a patient that a claim of an ERA can be matched with, as the ERA claim select window lists them.
+            description: >-
+              For one claim of an ERA (`ClpSegmentIndex`), the claims of a patient, newest first, then by number, each with what agrees with the ERA's. `attachEraClaim` stores the choice.
+
+
+              **The patient:** `PatNum`, or left out the one with the name that stands in the message. When none has it, or more than one, `PatNum` is `null` in the answer and there are no claims: somebody has to look for the patient.
+
+
+              **What agrees.** `IsSameFee`: the claim's fee is the ERA's, of a payment taken back without its sign. `IsSameDate`: its date of service is within the ERA's. `IsSamePlan`: the ERA names our plan and the claim is
+              for it, in that order of coverage. Each is `null` when the message says nothing of it. `IsLikely`, which the window marks: something agrees and nothing disagrees; the plan alone is not enough.
+            permission: [InsPayCreate]
+            query:
+              - {name: ClpSegmentIndex, required: true, description: 'Which claim of the ERA.', schema: {type: integer, minimum: 0}}
+              - {name: TransactionSet, description: 'Which payment of a message with several, when the record does not say it.', schema: {type: string, minLength: 1, maxLength: 50}}
+              - {name: PatNum, description: 'The patient whose claims are asked for.', schema: {type: integer, format: int64, minimum: 1}}
+            response: EraClaimChoices
+            response_description: The patient's claims.
+          - name: OfClaims
+            scope: collection
+            method: POST
+            reads_only: true
+            operationId: getErasOfClaims
+            summary: Get the ERAs in which some claims stand, as View ERA of Edit Claim and Batch Insurance looks for them.
+            description: >-
+              For each claim the ERAs that it is matched with. For a claim that is matched with none, those received since its date of service that name its control number (`IsMatched` false): the payer's answer is there and nobody has
+              matched it. In the order of `ClaimNums`, the newest ERA of a claim first. A claim without any ERA has no entry.
+            permission: [ClaimView]
+            request:
+              type: object
+              required: [ClaimNums]
+              properties:
+                ClaimNums: {type: array, minItems: 1, maxItems: 1000, items: {type: integer, format: int64, minimum: 1}}
+            response: ErasOfClaims
+            response_description: The ERAs.
           - name: AttachClaim
             scope: item
             method: POST
             operationId: attachEraClaim
+            screens: [getEraEdit, getEraList, getEraAutoProcessedReport]
             summary: Match a claim of an ERA to a claim of the practice, as the ERA claim select window does.
             description: >-
               `FormEtrans835ClaimSelect`: the ERA's claim (its `ClpSegmentIndex`) is matched to `ClaimNum` (an
@@ -4928,6 +5389,7 @@ domains:
             scope: item
             method: POST
             operationId: detachEraClaim
+            screens: [getEraEdit, getEraList, getEraAutoProcessedReport]
             summary: Undo the match of a claim of an ERA, as the ERA window does.
             description: The ERA's claim is no longer matched to a claim of the practice. Feature `ClaimsArea` on `/claims`.
             permission: [InsPayCreate]
@@ -4943,6 +5405,7 @@ domains:
             scope: item
             method: POST
             operationId: receiveEraClaim
+            screens: [getEraEdit, getEraList, getEraAutoProcessedReport, getClaimEdit, getAccountModule]
             summary: Post one claim of an ERA by hand, as the ERA claim payment window does.
             description: >-
               `FormEtrans835ClaimPay`: the matched claim's payment entered from the ERA's lines as the user reviewed them
@@ -5014,6 +5477,7 @@ domains:
             scope: item
             method: POST
             operationId: splitEraClaim
+            screens: [getEraEdit, getEraList, getEraAutoProcessedReport, getClaimEdit, getAccountModule]
             summary: Split procedures off a claim an ERA pays, as the ERA claim payment window's Split does.
             description: >-
               `FormEtrans835ClaimPay.butSplitProcs_Click`, the window's own steps (not the automatic split's
@@ -5095,6 +5559,10 @@ domains:
               nothing is written: a row the preview makes has `ClaimProcNum` 0 and a `RowKey`, by which
               `receiveEraClaim`'s `Payment` names it. Feature `ClaimsArea` on `/claims` (decision 2026-12-16); `409`
               `claims_owned_by_program` while the program owns the area.
+
+
+              Nothing is written, so it may be asked again whenever no answer came. From the version that serves `getEraEdit`, the answer has all that the window shows, also the members that are not said to be always there: a client asks for no procedures, plans or coverages beside it. What the
+              payer wrote is `getEraEdit`'s.
             permission: [InsPayCreate]
             request:
               type: object
@@ -5109,6 +5577,7 @@ domains:
             scope: item
             method: POST
             operationId: autoProcessEra
+            screens: [getEraEdit, getEraList, getEraAutoProcessedReport]
             summary: Post what can be posted of an ERA, as the ERA window's automatic button does.
             description: >-
               The program's semi-automatic posting of one ERA (`TryAutoProcessEraEob` for each claim, not fully
@@ -5156,6 +5625,7 @@ domains:
             scope: item
             method: POST
             operationId: applyNextInsuranceClaims
+            screens: [getEraAutoProcessedReport]
             summary: Ask about and apply the next insurance's claims of a received claim of an ERA, as the automatically processed ERAs report's Process Secondary Claims does.
             description: >-
               `FormRpEraAutoProcessed.MenuItemProcessSecondaryClaims_Click` (decision 2026-12-16): for the claim `ClaimNum`
@@ -5197,6 +5667,7 @@ domains:
             scope: item
             method: POST
             operationId: finalizeEraPayment
+            screens: [getEraEdit, getEraList, getEraAutoProcessedReport]
             summary: Make the insurance payment of a posted ERA, as the ERA window's finalize does.
             description: >-
               Once every claim of the ERA is received and the amounts equal the ERA's (`TryFinalizeBatchPayment`): one
@@ -5244,6 +5715,7 @@ domains:
             scope: collection
             method: POST
             operationId: acknowledgeEras
+            screens: [getEraAutoProcessedReport]
             summary: Mark automatically processed ERAs as reviewed, as their report does.
             description: >-
               The automatically processed ERAs report's Acknowledge: each ERA's summary approved (`etrans835.IsApproved`).
@@ -5261,7 +5733,7 @@ domains:
             scope: item
             method: POST
             operationId: updateEtransNote
-            screens: [getClaimHistory]
+            screens: [getClaimHistory, getEraEdit, getEraList]
             summary: Save a transaction's note, as Edit Transaction and the ERA window save it.
             description: >-
               The note of one `etrans` (`Etranss.Update` of its `Note`), as Edit Transaction (`FormEtransEdit`: its Save,
@@ -5272,20 +5744,24 @@ domains:
               up to date (`Etrans835s.Upsert`); and the security log `InsPayCreate` ("ERA edit window closed"). Nothing
               else of the transaction changes. Emits `etrans.updated`. Feature `ClaimsArea` on `/claims` (decision
               2026-12-16); `409` `claims_owned_by_program` while the program owns the area.
+
+
+              **From the version that serves `getEraEdit`** an ERA's status is made new by every save that changes it, whether its window is open or not, and a window that closes sends its note only when it was changed. So `Note` may
+              be left out with `EraWindowClosed`: then the security log entry is written and the note stays as it is, and `If-Match` may be left out too. With `Note` it is needed as before.
             permission: [ClaimView, ClaimSend, InsPayCreate, InsPlanEdit]
-            if_match: true
+            if_match: optional
             etag: true
             request:
               type: object
-              required: [Note]
               properties:
-                Note: {type: string, description: 'The whole note, as the window holds it.'}
+                Note: {type: string, description: 'The whole note, as the window holds it. Needed without `EraWindowClosed`.'}
                 EraWindowClosed: {type: boolean, default: false, description: 'For an ERA: the ERA window closed, with what its close writes.'}
             response: self
           - name: DeleteEra
             scope: item
             method: POST
             operationId: deleteEra
+            screens: [getEraList, getEraAutoProcessedReport, getClaimHistory]
             summary: Delete an ERA, as the ERA window's Delete does.
             description: >-
               `EtransL.TryDeleteEra`: allowed while the ERA is unprocessed or finalized with every claim detached; refused
@@ -5308,6 +5784,9 @@ domains:
             operationId: addMissingEraSummaries
             summary: Make the summaries missing for ERAs received in a date range, as the ERA list does before it shows them.
             description: >-
+              From the version that serves `getEraList` nobody has to call this: the server makes the missing summaries by itself.
+
+
               `EtransL.AddMissingEtrans835s`, which the ERAs window and the automatically processed ERAs report run before
               they list: each ERA (`Etype` `ERA_835`) dated in the range with no `etrans835` row gets one, made from its
               message text as `Etrans835s.Upsert` makes it. The ERAs the API imports get theirs at import. Answers with how

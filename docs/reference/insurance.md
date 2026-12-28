@@ -3310,16 +3310,18 @@ Operation: `listEtrans` · since 1.0 · permission: `ClaimView`
 
 The automatically processed ERAs report's Acknowledge: each ERA's summary approved (`etrans835.IsApproved`). `Reports`, the permission the report opens with; it checks nothing more (decision 2026-12-17, S21). Feature `ClaimsArea` on `/claims`.
 
-Operation: `acknowledgeEras` · since 1.0 · permission: `Reports`
+Operation: `acknowledgeEras` · since 1.0 · permission: `Reports` · can answer with `getEraAutoProcessedReport` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): object
 
 | Response | Meaning |
 |---|---|
+| `200` | Done, as with `204`, when `Openpms-Screen` asked for a screen. The answer is that screen alone. (application/json: object) |
 | `204` | Acknowledged. |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
@@ -3332,6 +3334,8 @@ Request body (`application/json`): object
 ### `POST /etranss/AddMissingEraSummaries`
 
 **Make the summaries missing for ERAs received in a date range, as the ERA list does before it shows them.**
+
+From the version that serves `getEraList` nobody has to call this: the server makes the missing summaries by itself.
 
 `EtransL.AddMissingEtrans835s`, which the ERAs window and the automatically processed ERAs report run before they list: each ERA (`Etype` `ERA_835`) dated in the range with no `etrans835` row gets one, made from its message text as `Etrans835s.Upsert` makes it. The ERAs the API imports get theirs at import. Answers with how many were made. `Reports`, the permission the reports open with; they check nothing more (decision 2026-12-17, S21). Feature `ClaimsArea` on `/claims` (decision 2026-12-16); `409` `claims_owned_by_program` while the program owns the area.
 
@@ -3470,6 +3474,25 @@ Request body (`application/json`): object
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
+### `POST /etranss/OfClaims`
+
+**Get the ERAs in which some claims stand, as View ERA of Edit Claim and Batch Insurance looks for them.**
+
+For each claim the ERAs that it is matched with. For a claim that is matched with none, those received since its date of service that name its control number (`IsMatched` false): the payer's answer is there and nobody has matched it. In the order of `ClaimNums`, the newest ERA of a claim first. A claim without any ERA has no entry.
+
+Operation: `getErasOfClaims` · since 1.0 · permission: `ClaimView` · only reads, so it may be sent again
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The ERAs. (application/json: [ErasOfClaims](#erasofclaims)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
 ### `POST /etranss/UndoClaimSend`
 
 **Put sent claims back to waiting to send, as Send Claims' Undo does.**
@@ -3520,17 +3543,19 @@ Operation: `getEtrans` · since 1.0 · permission: `ClaimView`
 
 `FormEtrans835ClaimSelect`: the ERA's claim (its `ClpSegmentIndex`) is matched to `ClaimNum` (an `etrans835attach`, replacing an earlier match of that claim of the ERA), as `Etrans835Attaches.CreateForClaim` writes it: the claim procedures already entered from that ERA claim on that same claim keep their ERA link (`claimproc.Etrans835AttachNum` moved to the new row, `ClaimProcs.UpdateEtrans835AttachNum`), and the ERA claim's payer claim number (CLP07) fills the claim's `OrigRefNum` when it is empty and the number is one the program takes (`PayerClaimNumbers.Take`: at most 50 letters, digits, spaces, `-`, `.` or `/`; one already there is never replaced). A claim the user picked by hand (`FormEtrans835Edit.ClaimSelectionHelper`) takes the ERA claim's identifier as its `ClaimIdentifier` (`Claims.UpdateClaimIdentifier`) when the client sends it in `ClaimIdentifier`, as the program does when the ERA claim has a tracking number (CLP01, not empty or `0`). The window matches the other split claims of the same ERA claim to the same claim with a call each. Emits `claim.updated` when the claim's `OrigRefNum` or `ClaimIdentifier` changes. Feature `ClaimsArea` on `/claims` (decision 2026-12-16); `409` `claims_owned_by_program` while the program owns the area.
 
-Operation: `attachEraClaim` · since 1.0 · permission: `InsPayCreate` · billing write (see the proposal, section 8)
+Operation: `attachEraClaim` · since 1.0 · permission: `InsPayCreate` · can answer with `getEraEdit` or `getEraList` or `getEraAutoProcessedReport` (`Openpms-Screen`) · billing write (see the proposal, section 8)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `EtransNum` | path | integer (int64) | **required** ·  |
 | `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): object
 
 | Response | Meaning |
 |---|---|
+| `200` | Done, as with `204`, when `Openpms-Screen` asked for a screen. The answer is that screen alone. (application/json: object) |
 | `204` | Matched. |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
@@ -3546,12 +3571,13 @@ Request body (`application/json`): object
 
 The program's semi-automatic posting of one ERA (`TryAutoProcessEraEob` for each claim, not fully automatic), the same rows as the `EraPosting` job's posting; what cannot be posted is left, with the program's reason for each claim. **What the window's button writes besides** (`FormEtrans835Edit`'s Auto Process, decision 2026-12-16): refused with `409` and the program's words unless the ERA is `Unprocessed`, `Partial` or `NotFinalized` ("Only ERAs with a status of Unprocessed, Partial, or NotFinalized can be processed automatically."), and without `DepositSlips` when the practice makes deposits automatically (`ShowAutoDeposit`); the security log `InsPayCreate` "ERA auto-process button clicked."; the claims of the next insurance on the posted procedures set `W` (kept on hold where an automatic split moved a procedure to a new unsent claim) and recalculated when `ClaimPrimaryReceivedRecalcSecondary` is on; when every claim posts, the payment finalized as `finalizeEraPayment` makes it on the automatic path (the amounts must equal the ERA's; the deposit when `ShowAutoDeposit` is on, with its security log `DepositSlips`; the security log `InsPayCreate`; the claim procedures' payment, date and date finalized); the ERA's note (`EraAutomationResult.CreateEtransNote`): the automatic splits' lines on top of the note, "Automatically received on" or "Automatic processing attempted on" and today's date, and the count of claims processed with a mismatched name, before the ERA's stored note (a window with unsaved note edits saves them first with `updateEtransNote`), saved on the ERA's `etrans`; and the summary (`Etrans835s.Upsert`) with `AutoProcessed` `SemiAutoComplete` when the ERA ends `Finalized`, else `SemiAutoIncomplete`. The window's close after a finalized ERA is `updateEtransNote` with `EraWindowClosed`. The answer gives the ERA's status, the note written and the payment made. Emits `etrans.updated`, and `claim.received` and `claimpayment.created` for what it posts and makes. Feature `ClaimsArea` on `/claims`; `409` `claims_owned_by_program` while the program owns the area.
 
-Operation: `autoProcessEra` · since 1.0 · permission: `InsPayCreate` · billing write (see the proposal, section 8)
+Operation: `autoProcessEra` · since 1.0 · permission: `InsPayCreate` · can answer with `getEraEdit` or `getEraList` or `getEraAutoProcessedReport` (`Openpms-Screen`) · billing write (see the proposal, section 8)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `EtransNum` | path | integer (int64) | **required** ·  |
 | `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 | Response | Meaning |
 |---|---|
@@ -3562,6 +3588,34 @@ Operation: `autoProcessEra` · since 1.0 · permission: `InsPayCreate` · billin
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `GET /etranss/{EtransNum}/ClaimChoices`
+
+**Get the claims of a patient that a claim of an ERA can be matched with, as the ERA claim select window lists them.**
+
+For one claim of an ERA (`ClpSegmentIndex`), the claims of a patient, newest first, then by number, each with what agrees with the ERA's. `attachEraClaim` stores the choice.
+
+**The patient:** `PatNum`, or left out the one with the name that stands in the message. When none has it, or more than one, `PatNum` is `null` in the answer and there are no claims: somebody has to look for the patient.
+
+**What agrees.** `IsSameFee`: the claim's fee is the ERA's, of a payment taken back without its sign. `IsSameDate`: its date of service is within the ERA's. `IsSamePlan`: the ERA names our plan and the claim is for it, in that order of coverage. Each is `null` when the message says nothing of it. `IsLikely`, which the window marks: something agrees and nothing disagrees; the plan alone is not enough.
+
+Operation: `getEraClaimChoices` · since 1.0 · permission: `InsPayCreate`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `EtransNum` | path | integer (int64) | **required** ·  |
+| `ClpSegmentIndex` | query | integer | **required** · Which claim of the ERA. |
+| `TransactionSet` | query | string, at most 50 characters | Which payment of a message with several, when the record does not say it. |
+| `PatNum` | query | integer (int64) | The patient whose claims are asked for. |
+
+| Response | Meaning |
+|---|---|
+| `200` | The patient's claims. (application/json: [EraClaimChoices](#eraclaimchoices)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
 ### `POST /etranss/{EtransNum}/DeleteEligibility`
@@ -3596,24 +3650,26 @@ Operation: `deleteEligibilityRequest` · since 1.0 · permission: any signed-in 
 
 `EtransL.TryDeleteEra`: allowed while the ERA is unprocessed or finalized with every claim detached; refused with `409` (`era_has_received_claims`, the program's words: "You cannot delete an ERA with received claims attached.  Manually change status of attached claims before trying again.") otherwise. Then as `Etranss.Delete835`: its message text (unless another transaction shares it), the `etrans` and its `etrans835attach` rows. The program asks first; the client asks the user before calling. Emits `etrans.deleted`. Feature `ClaimsArea` on `/claims` (decision 2026-12-16); `409` `claims_owned_by_program` while the program owns the area.
 
-Operation: `deleteEra` · since 1.0 · permission: `InsPayCreate` · billing write (see the proposal, section 8)
+Operation: `deleteEra` · since 1.0 · permission: `InsPayCreate` · can answer with `getEraList` or `getEraAutoProcessedReport` or `getClaimHistory` (`Openpms-Screen`) · billing write (see the proposal, section 8)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `EtransNum` | path | integer (int64) | **required** ·  |
 | `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 | Response | Meaning |
 |---|---|
+| `200` | Done, as with `204`, when `Openpms-Screen` asked for a screen. The answer is that screen alone. (application/json: object) |
 | `204` | Deleted. |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
 ### `POST /etranss/{EtransNum}/DetachClaim`
@@ -3622,17 +3678,19 @@ Operation: `deleteEra` · since 1.0 · permission: `InsPayCreate` · billing wri
 
 The ERA's claim is no longer matched to a claim of the practice. Feature `ClaimsArea` on `/claims`.
 
-Operation: `detachEraClaim` · since 1.0 · permission: `InsPayCreate` · billing write (see the proposal, section 8)
+Operation: `detachEraClaim` · since 1.0 · permission: `InsPayCreate` · can answer with `getEraEdit` or `getEraList` or `getEraAutoProcessedReport` (`Openpms-Screen`) · billing write (see the proposal, section 8)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `EtransNum` | path | integer (int64) | **required** ·  |
 | `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): object
 
 | Response | Meaning |
 |---|---|
+| `200` | Done, as with `204`, when `Openpms-Screen` asked for a screen. The answer is that screen alone. (application/json: object) |
 | `204` | Unmatched. |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
@@ -3642,18 +3700,64 @@ Request body (`application/json`): object
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
+### `GET /etranss/{EtransNum}/Era`
+
+**Get one ERA as its window shows it, read by the server.**
+
+What is in the payer's message (X12 835) of one transaction, the claim that each of its claims is matched with, and how far it is entered. The server reads the message; a client has nothing to take apart, neither for the window nor for the printed explanation of benefits. The raw text, for whoever wants to see it, is `getEtransMessageText`.
+
+**Facts.** Amounts, dates and codes are the message's own; a code has the text that explains it beside it. What the message does not say is `null`. A name that stands in a list of `getReferenceData` is its number here. All of the ERA is answered, whatever the clinics of its claims.
+
+**Several payments in one message** (`TransactionSet`): a record that says which of them it is (`Etrans.TranSetId835`) answers that one. An old record that does not say it answers only `Choices`, with `Message` `null`, until the client asks again with one of them.
+
+**The match.** `Attached` and `Detached` are stored. `Found` is the claim that the message most likely means, looked for by the control number, then by dates, fee, names and subscriber. It is stored only when somebody works with it (`attachEraClaim`), so it may be another one the next time.
+
+**Not read.** A segment that has no place in a message is stepped over, and the reading goes on behind it. `NotRead` names it, and each element that was not understood. One in the part of a claim leaves this claim to a person in `autoProcessEra`, while the others are posted; one ahead of the first claim leaves the whole payment to a person.
+
+**A Social Security number** that the message names as one is masked as the patient's own in `getFamilyModule`: in the names of its persons, in `Summary` and in `NotRead`. `getEtransMessageText` is the message itself.
+
+**With `Opened`,** the security log gets the entry that the ERA's window was opened (`InsPayCreate`), before anything is answered; when that can't be done the answer is 503 and has nothing of the ERA. A client sends it when the window opens and not when it refreshes. Without it, reading leaves no trace. That the window was closed is `updateEtransNote` with `EraWindowClosed`.
+
+**When it is out of date:** `etrans.updated` of the ERA is sent for everything that changes in it: its note, a match made or undone, an entry, its status. `Found` alone may change without any event, by a claim that was made since.
+
+Operation: `getEraEdit` · since 1.0 · permission: `ClaimView`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `EtransNum` | path | integer (int64) | **required** ·  |
+| `TransactionSet` | query | string, at most 50 characters | Which payment of a message with several; one of `Choices`. |
+| `Opened` | query | boolean | true: the window is opened with this read; it is entered in the security log. |
+| `Parts` | query | array of one of `Sums` | What the answer has beside the window itself. Left out, none of them. `Sums`: `Sums` and `UnsentClaims` of each claim, for the report of what was posted automatically. |
+
+| May have changed after | Which |
+|---|---|
+| `etrans.*` | of this record |
+| `claim.*`, `claimproc.*`, `claimpayment.*`, `patient.*`, `system.screens_changed` | of a patient in `Covers` |
+| without an event of its own | the caller's permissions or clinics changed |
+| without an event of its own | a preference changed: `EraNoAutoProcessCarcCodes`, `EraStrictClaimMatching`, `ShowAutoDeposit`, `PatientSSNMasked` |
+
+| Response | Meaning |
+|---|---|
+| `200` | The ERA. (application/json: [EraEditData](#eraeditdata)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+
 ### `POST /etranss/{EtransNum}/Finalize`
 
 **Make the insurance payment of a posted ERA, as the ERA window's finalize does.**
 
 Once every claim of the ERA is received and the amounts equal the ERA's (`TryFinalizeBatchPayment`): one insurance payment for the ERA's check or transfer, its claim rows attached, the deposit when the practice makes them automatically, the security log `InsPayCreate`, the ERA's status; `409` with the program's words when it cannot be finalized yet. **The ERA window's Batch** (`Partial` true, decision 2026-12-16): the program's `EtransL.FinalizeBatchPayment` before its windows. Preauthorizations of the ERA neither matched nor detached are detached first, after the program's question (`409` `question` `detach_era_preauths`: "There are preauths that have not been attached to an internal claim or have not been detached from the ERA. Would you like to automatically detach and ignore these preauths?", `Yes` or `No`; `No` makes nothing); refused with `409` and the program's words when every claim is detached or a preauthorization (no payment), a claim is not matched or not received, or a claim procedure is not `Received`, `Supplemental` or `CapClaim`. Then `Etranss.TryFinalizeBatchPayment` without automation: the partial insurance payment (`IsPartial` true, `CheckDate` today, the claim's clinic, the payer's name, the ERA's check or trace number, the payment type from the ERA's payment method, `CheckAmt` the paid amounts of the claim procedures on no payment yet; the amounts are not compared with the ERA's), and those claim procedures, transfers excepted, attached to it; no deposit and no security log, which Edit Insurance Payment's save writes. `PayType` and `Note` are not used. The program's windows after it are the claim payment operations: Edit Insurance Payment's save (`updateClaimPayment`, which finishes the payment), the batch window's, a Cancel in either (`deleteClaimPayment`, in the batch window with `DeleteEobs`), and after both OKs the claim procedures' date finalized (`finalizeClaimPaymentDates`). Emits `claimpayment.created`. Feature `ClaimsArea` on `/claims`; `409` `claims_owned_by_program` while the program owns the area.
 
-Operation: `finalizeEraPayment` · since 1.0 · permission: `InsPayCreate` · billing write (see the proposal, section 8)
+Operation: `finalizeEraPayment` · since 1.0 · permission: `InsPayCreate` · can answer with `getEraEdit` or `getEraList` or `getEraAutoProcessedReport` (`Openpms-Screen`) · billing write (see the proposal, section 8)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `EtransNum` | path | integer (int64) | **required** ·  |
 | `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): object
 
@@ -3674,12 +3778,13 @@ Request body (`application/json`): object
 
 `FormRpEraAutoProcessed.MenuItemProcessSecondaryClaims_Click` (decision 2026-12-16): for the claim `ClaimNum` matched to the ERA's claim `ClpSegmentIndex`, the program's question by itself (`ClaimL.PromptForPrimaryOrSecondaryClaim` for the next insurance, as the report calls it), applied as `sendClaims` applies it. Refused with `422` and the program's words, in its order: no claim of status `U`, `H`, `I` or `W` other than this one holds a procedure of it ("There are no unsent claims for the procedures on the selected claim."); none of the next insurance's claims is `U`, `H` or `I` (`Claims.GetNextOrdinalClaimsNotReceived` with hold for in process: "There are unsent claim(s) for one or more procedures on the selected claim, but none of them are for the next insurance with a status of 'Unsent', 'Hold Until Prior Received', or 'Hold for In Process'. Please go to the account to send them."); the claim not `R`, or the ERA's claim not processed (`Hx835_Claim.IsProcessed`: "The selected claim must be received before claims of the next insurance can be sent."). Then always the `409` `question` `next_insurance_claims` (the report asks it after a medical claim too, never `primary_claims`), with the claims in `question.claimNums` and the choices `WaitingToSend`, `Send`, `Print`, and `DoNothing` unless `ClaimPrimaryRecievedForceSecondaryStatus` is on; answered in `Answers`, it writes as `sendClaims` describes: the claims `W` keeping their attachments and recalculated when `ClaimPrimaryReceivedRecalcSecondary` is on, `Send` sending them (those that fail validation stay `W`) and receiving them as no payment if needed, `Print` leaving them for the client to print and mark with `markClaimsPrinted` (`AskNextInsurance` false), `DoNothing` nothing. The program checks no permission here beyond the report's own (`Reports` for the automatically processed ERAs report), so neither does this. Emits `claim.updated` and `claim.sent` for what it changes and sends. Feature `ClaimsArea` on `/claims`; `409` `claims_owned_by_program` while the program owns the area.
 
-Operation: `applyNextInsuranceClaims` · since 1.0 · permission: `Reports` · billing write (see the proposal, section 8)
+Operation: `applyNextInsuranceClaims` · since 1.0 · permission: `Reports` · can answer with `getEraAutoProcessedReport` (`Openpms-Screen`) · billing write (see the proposal, section 8)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `EtransNum` | path | integer (int64) | **required** ·  |
 | `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): object
 
@@ -3700,13 +3805,15 @@ Request body (`application/json`): object
 
 The note of one `etrans` (`Etranss.Update` of its `Note`), as Edit Transaction (`FormEtransEdit`: its Save, and its Print, which saves the note the window prefixes with "Printed") and the ERA window (`FormEtrans835Edit`: its note, saved on Auto Process and on close) save it; an acknowledgement's note is its own `etrans`, saved by another call. With `EraWindowClosed`, for an ERA, also what the ERA window's close writes: `AckCode` `Recd` when every claim of the ERA is received or detached, else empty; the ERA's summary brought up to date (`Etrans835s.Upsert`); and the security log `InsPayCreate` ("ERA edit window closed"). Nothing else of the transaction changes. Emits `etrans.updated`. Feature `ClaimsArea` on `/claims` (decision 2026-12-16); `409` `claims_owned_by_program` while the program owns the area.
 
-Operation: `updateEtransNote` · since 1.0 · permission: `ClaimView` or `ClaimSend` or `InsPayCreate` or `InsPlanEdit` · can answer with `getClaimHistory` (`Openpms-Screen`)
+**From the version that serves `getEraEdit`** an ERA's status is made new by every save that changes it, whether its window is open or not, and a window that closes sends its note only when it was changed. So `Note` may be left out with `EraWindowClosed`: then the security log entry is written and the note stays as it is, and `If-Match` may be left out too. With `Note` it is needed as before.
+
+Operation: `updateEtransNote` · since 1.0 · permission: `ClaimView` or `ClaimSend` or `InsPayCreate` or `InsPlanEdit` · can answer with `getClaimHistory` or `getEraEdit` or `getEraList` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `EtransNum` | path | integer (int64) | **required** ·  |
 | `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+| `If-Match` | header | string | The `ETag` the record was read with; required unless the request makes a new one. Refused with 412 if it has changed since. |
 | `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): object
@@ -3728,6 +3835,8 @@ Request body (`application/json`): object
 **The rows the ERA claim payment window shows for one claim of an ERA, before anything is saved.**
 
 What the program does before `FormEtrans835ClaimPay` opens (`EtransL.ImportEraClaimData`, `Etranss.TryImportEraClaimData` without automation), without writing: the program's questions first, as `409` `question` answered in `Answers`: `era_claim_already_entered` ("Payment from this ERA claim was already entered on this claim. Entering it again would post the payment twice. Continue?") or `era_same_payment_other_era` ("This claim was already paid from another ERA with the same check or EFT trace number. This ERA may have been received twice. Continue?"), `era_supplemental` ("You are about to post supplemental payments to this claim. Continue?") when the claim is received, each `Yes` or `No` (`No`: `409` `cancelled`), and `insurance_payment_plan` when more than one insurance payment plan can take the payment (`PayPlans.GetValidInsPayPlans`; the choices are their `PayPlanNum`s and `0` for none; one plan is taken without asking). Then the rows: the claim's rows the ERA's lines are entered on (not yet received, or for a split ERA claim the rows matched to its lines, or for a supplemental payment new `Supplemental` rows copied from the received ones as Edit Claim's Supplemental makes them), each with the lines' deductible, allowed amount (less the patient's portion for a reversal), paid amount (a preauthorization's estimate), write-off when `EraAutoPostWriteOff` allows it, remarks and adjustment reason codes, and its status; and the total row (`ProcNum` 0) with what the lines did not place, unless all of it is zero or the claim is a preauthorization or capitation. The program inserts the supplemental rows before the window and deletes them on Cancel; here nothing is written: a row the preview makes has `ClaimProcNum` 0 and a `RowKey`, by which `receiveEraClaim`'s `Payment` names it. Feature `ClaimsArea` on `/claims` (decision 2026-12-16); `409` `claims_owned_by_program` while the program owns the area.
+
+Nothing is written, so it may be asked again whenever no answer came. From the version that serves `getEraEdit`, the answer has all that the window shows, also the members that are not said to be always there: a client asks for no procedures, plans or coverages beside it. What the payer wrote is `getEraEdit`'s.
 
 Operation: `previewEraClaim` · since 1.0 · permission: `InsPayCreate`
 
@@ -3755,17 +3864,19 @@ Request body (`application/json`): object
 
 `FormEtrans835ClaimPay`: the matched claim's payment entered from the ERA's lines as the user reviewed them (the program's `ImportEraClaimData` and its receive step): split claims, supplemental rows, each procedure row's amounts, remarks, adjustment codes and ERA link, the claim received, the security log, and the secondary after the primary as `receiveClaimPayment` (`409` `question`, `Answers`). The rows are the ones `previewEraClaim` answered, as the window edited them, with `Payment.Mode` `Supplemental` when the preview answered `IsSupplemental` and `ByProcedure` otherwise: a row it made (the supplemental rows, the total row) is named by its `RowKey` with `ClaimProcNum` 0 and is inserted now (`409` `era_claim_changed` when the preview would no longer make it). **What the window's save writes** (`FormEtrans835ClaimPay.butSave_Click`, decision 2026-12-16), in the program's order: the overpaid-procedure and write-off checks on the window's rows (`ClaimL.AreCreditsGreaterThanProcFee`: refused with `422` and the program's words, or, when `ClaimProcAllowCreditsGreaterThanProcFee` is `Warn`, the question `overpaid_procedures`, `Yes` or `No`, as `splitEraClaim` asks it; decision 2026-12-17); refused with `422` and the program's words when `EraAllowTotalPayments` is off and a total row still holds an amount ("Please allocate all InsPay, Deductible, and Writeoff amounts from Total Payment rows to a procedure before continuing."); the question `era_eob_totals`, "Some of the EOB totals do not match the totals entered.  Continue?", `Yes` or `No` (`No` writes nothing), when the ERA's totals for the claim (the claim fee, 0 for a supplemental payment; the patient's deductible; the allowed amount; the amount paid, or a preauthorization's estimate) differ at two decimals from the rows' (fee billed, deductible, allowed amount, paid), for a split claim from those of the rows new on this claim that are `Received` (`Supplemental` for a supplemental payment) (`HasValidSplitClaimTotals`; decision 2026-12-17); the allowed fees (`FeeL.SaveAllowedFeesFromClaimPayment`, when the caller has `FeeSchedEdit` or `AllowFeeEditWhileReceivingClaim`, the plan has an allowed fee schedule that is not hidden and a row has an allowed amount: after the question `save_allowed_fees`, "Save the allowed amounts to the allowed fee schedule?", `Yes` or `No`, each procedure's fee in that schedule inserted or updated, with the security log `ProcFeeEdit` and `LogFeeEdit` for each); the receive (`Etranss.ReceiveEraPayment`: each row inserted or updated, a preauthorization row's estimate as its total override, the claim's paid, deductible and write-off totals, the write-offs of a category percentage or flat copay plan left out unless `IncludeWriteOffPercCoPay`, the claim `R` with the ERA claim's received date once every row is received (not for a supplemental payment), the security log `InsPayCreate` "ERA claim payment received", the supplemental transfers removed, blue book data, the next insurance's claims recalculated when `ClaimPrimaryReceivedRecalcSecondary` is on, and the income transfer for the claim's procedures when the caller has `PaymentCreate`); the audit entries of the allowed overrides against the rows as they were stored (`ClaimProcs.CreateAuditTrailEntriesForOverrides`); when the caller has `ClaimSend`, the medical EOB (the questions `medical_eob.{ClaimNum}` and `medical_eob_files.{ClaimNum}`, as `createClaimAttach` states them) and the next insurance's claims (`next_insurance_claims`, or `primary_claims` after a medical claim, by `PromptForSecondaryClaim` and `ClaimMedReceivedPromptForPrimaryClaim`, as `sendClaims` describes them); the claim snapshot when `ClaimSnapshotEnabled` is on and the claim is not a preauthorization (`InsPayment`); and each row's payment audit entry, from the ERA (`ClaimProcs.CreateAuditTrailEntryForClaimProcPayment`); and, for each row the user changed in the Claim Procedure window the ERA window opens on a row (`FormClaimProc`, not saving; decision 2026-12-17), the logs that window writes at its OK: the payment entry's (`MakeAuditTrailEntries`: `InsPayCreate` for a new payment, `InsPayEdit` for a change, the window not being Edit Claim's; `InsWriteOffEdit` when the write-off or its estimate changed), `InsPayEdit` "Date and amount not changed." for a row on an insurance payment, `ClaimProcClaimAttachedProvEdit` for a provider changed on a received, not received or capitation row, and `ClaimProcFieldsBilledToInsEdit` for the billed fields (`CreateAuditTrailEntryForBilledToIns`); the overrides' entry of those rows is the save's own above (`CreateAuditTrailEntriesForOverrides`), not a second one. The API writes them; the client writes none of its own. The questions are asked before anything is written. What the window cannot enter is refused (decision 2026-12-17): a `Payment.Mode` other than its own (above) is `422`; `Payment`'s `DateCP` and its `ByTotal` amounts (`InsPayAmt`, `WriteOff`, `DedApplied`), and a row's `NewRow`, `FromClaimProcNum`, `Status`, `PayPlanNum` and `SecDateTEdit` are `400`; a row (its `ClaimProcNum`, or `RowKey` for a row the preview makes) or an `InsPayPlanNum` that `previewEraClaim` would no longer answer is `409` `era_claim_changed`. Emits `claim.received`. Feature `ClaimsArea` on `/claims`; `409` `claims_owned_by_program` while the program owns the area.
 
-Operation: `receiveEraClaim` · since 1.0 · permission: `InsPayCreate` · billing write (see the proposal, section 8)
+Operation: `receiveEraClaim` · since 1.0 · permission: `InsPayCreate` · can answer with `getEraEdit` or `getEraList` or `getEraAutoProcessedReport` or `getClaimEdit` or `getAccountModule` (`Openpms-Screen`) · billing write (see the proposal, section 8)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `EtransNum` | path | integer (int64) | **required** ·  |
 | `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): object
 
 | Response | Meaning |
 |---|---|
+| `200` | Done, as with `204`, when `Openpms-Screen` asked for a screen. The answer is that screen alone. (application/json: object) |
 | `204` | Posted. |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
@@ -3781,12 +3892,13 @@ Request body (`application/json`): object
 
 `FormEtrans835ClaimPay.butSplitProcs_Click`, the window's own steps (not the automatic split's `Claims.InsertSplitClaimForEra`): the rows listed in `Split` (rows of the window, as `previewEraClaim` answers them) leave `ClaimNum` for a new claim. Refused as the window refuses, in its order, with `422` and the program's words: no row listed ("Please use the Split column to select at least one procedure."); the overpaid-procedure and write-off checks on the window's rows (`ClaimL.AreCreditsGreaterThanProcFee`; its Continue question, when `ClaimProcAllowCreditsGreaterThanProcFee` is `Warn`, as `409` `question` `overpaid_procedures`, `Yes` or `No`); the claim's checks on the rows listed (`ClaimL.ClaimIsValid`: the service date, the date sent, an ADDP plan's ACN note under `ClaimsValidateACN`, the correction type with a type of bill); a total row ("Only procedures can be selected.  No total payments allowed.  Deselect all total payments before continuing."); every row of the window ("All procedures were selected.  At least one procedure must remain on this claim after splitting.  Deselect at least one procedure before continuing."). For a preauthorization, the rows listed that are not `Preauth` are set back to `Preauth` with their claim's blue book rows deleted, and nothing is split (`409` `claimprocs_changed`, "Status of procedures was changed back to preauth to match status of claim."), as the program does. Then `Claims.InsertSplitClaim`: the new claim a copy of the claim with its own `ClaimIdentifier` (the `ClaimIdPrefix` and its `ClaimNum`) and no custom tracking; each row moved keeps what is stored, its claim and payment plan (none) changed, and a supplemental row the preview made is inserted there as the program pre-inserted it; the two claims' fee, deductible, estimate, paid and write-off totals moved by the rows' amounts as the window holds them (`Payment`, else as stored), as the program computes them; the claim's tracking entries copied to the new claim, the supplemental transfers removed, blue book data for both. Then a plain `etrans835attach` row tying the new claim to the same ERA claim (`EtransNum`, `ClpSegmentIndex`, `Etrans835Attaches.Insert`; its entry time is not moved, as the window does not move it). Then, as the window does right after, inside this operation, for each row that was on the claim before the split (the split rows included) whose procedure is in a multi-visit group, in the window's order: `ProcMultiVisits.UpdateGroupForProc` with the procedure's own status, whose claim part is the one `updateMultiVisitClaims` `Changed` describes (each claim of the group's procedures that is `U`, `W`, `I` or `H` and not a preauthorization set `I` while a procedure of it is in process, else `W` or `H`, with its rows' `ProcDate` and its `DateService` when set `W` or `H`). Its `procmultivisit` write is the procedure's status, which the row already holds, so nothing is written there: that table stays the program's (G4). The client calls no `updateMultiVisitClaims` for the split. The other rows' keys stay valid for `receiveEraClaim`. Emits `claim.split`. Feature `ClaimsArea` on `/claims` (decision 2026-12-16); `409` `claims_owned_by_program` while the program owns the area.
 
-Operation: `splitEraClaim` · since 1.0 · permission: `InsPayCreate` · billing write (see the proposal, section 8)
+Operation: `splitEraClaim` · since 1.0 · permission: `InsPayCreate` · can answer with `getEraEdit` or `getEraList` or `getEraAutoProcessedReport` or `getClaimEdit` or `getAccountModule` (`Openpms-Screen`) · billing write (see the proposal, section 8)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `EtransNum` | path | integer (int64) | **required** ·  |
 | `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): object
 
@@ -6649,6 +6761,14 @@ Fields for a new EobAttach.
 | `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
 
+### EraClaimChoices
+
+| Field | Type | Notes |
+|---|---|---|
+| `PatNum` | integer (int64), or null | **required** |
+| `People` | array of [ClaimWindowPerson](#claimwindowperson) | **required** · The patient; empty without one. |
+| `Claims` | array of [EraMatchedClaim](#eramatchedclaim) and object | **required** |
+
 ### EraClaimPreview
 
 The rows of the ERA claim payment window for one claim of an ERA (`previewEraClaim`); nothing is written.
@@ -6657,7 +6777,204 @@ The rows of the ERA claim payment window for one claim of an ERA (`previewEraCla
 |---|---|---|
 | `IsSupplemental` | boolean | **required** · The claim is received: the ERA's lines go on new supplemental rows. |
 | `InsPayPlanNum` | integer (int64), or null | The insurance payment plan the rows it makes take, as the program chose it or the answer gave it; null for none. |
+| `Patient` | [ClaimWindowPerson](#claimwindowperson) |  |
+| `DateService` | string (date), or null | The claim's. |
+| `CarrierName` | string | The claim's carrier. |
+| `Ordinal` | integer | The place of the claim's coverage among the patient's now: 1 primary, 2 secondary; 0 when the patient has it no more. |
+| `HasAllowedFeeSched` | boolean | The plan has a fee schedule for allowed amounts, so the window begins in that column. |
+| `CanLeaveOutWriteOffs` | boolean | The plan is of category percentage or flat copay: the window has the box for the write-offs. For any other plan they are always entered. |
+| `IncludeWriteOffs` | boolean | How that box begins (`EraIncludeWOPercCoPay`); true for any other plan. `IncludeWriteOffPercCoPay` of `receiveEraClaim` says what it was. |
 | `Rows` | array of object | **required** |
+
+### EraEditData
+
+| Field | Type | Notes |
+|---|---|---|
+| `Etrans` | [Etrans](#etrans) and object | **required** · The transaction, as `getEtrans` has it. |
+| `Summary` | [Etrans835](#etrans835) or null | **required** · The ERA's summary with its status, which is right without its window; null while a choice is needed. |
+| `Choices` | array of object | **required** · The payments of the message, when the record does not say which of several it is; else empty. |
+| `Message` | [EraMessage](#eramessage) or null | **required** · null while a choice is needed. |
+| `DeleteRefusal` | one of `ReceivedClaims`, `None`, or null | **required** · Why `deleteEra` refuses it; null when it can be deleted. |
+| `AutoProcessRefusal` | one of `Status`, `NotRead`, `None`, or null | **required** · `Status`: only an ERA that is `Unprocessed`, `Partial` or `NotFinalized` is posted automatically. `NotRead`: something ahead of the first claim was not read. null when it can be tried; what the caller may do is not in it. |
+| `BatchRefusal` | one of `NoPayment`, `ClaimsNotReceived`, `RowsNotReceived`, `None`, or null | **required** · Why `finalizeEraPayment` with `Partial` refuses it: every claim is detached or a preauthorization; a claim is not matched or not received; a received claim has a procedure that is not. null when a payment can be made. |
+| `People` | array of [ClaimWindowPerson](#claimwindowperson) | **required** · The patients of the matched claims, each once, by number. |
+| `Covers` | [Covers](#covers) | **required** |
+
+### EraMatchedClaim
+
+The claim of the practice that a claim of an ERA is matched with.
+
+| Field | Type | Notes |
+|---|---|---|
+| `ClaimNum` | integer (int64) | **required** |
+| `PatNum` | integer (int64) | **required** · The patient, who is in `People`. |
+| `ClinicNum` | integer (int64), or null | **required** |
+| `ClaimType` | string | **required** · As in `claim`. |
+| `ClaimStatus` | string | **required** · As in `claim`. |
+| `DateService` | string (date), or null | **required** |
+| `ClaimFee` | number, money | **required** |
+| `PlanNum` | integer (int64) | **required** |
+| `CarrierName` | string | **required** |
+
+### EraMessage
+
+One payment, or notice without one, as the payer sent it.
+
+| Field | Type | Notes |
+|---|---|---|
+| `TransactionSet` | string | **required** |
+| `Handling` | [EraCode](#eracode) | **required** |
+| `Amount` | number, money | **required** · Without a sign; `IsCredit` has it. |
+| `IsCredit` | boolean | **required** · true: paid to the practice. false: taken from it, and the window shows a minus. |
+| `Method` | [EraCode](#eracode) | **required** |
+| `AccountDigits` | string | **required** · The last four digits of the account that it was paid into. |
+| `DateEffective` | string (date), or null | **required** |
+| `TraceNumber` | string | **required** · The number of the check or transfer. |
+| `Payer` | object | **required** |
+| `Payee` | object | **required** |
+| `Claims` | array of [EraClaim](#eraclaim) | **required** · In the message's order. |
+| `ProviderAdjustments` | array of object | **required** · What the payer took off or added beside the claims. |
+| `ClaimsPaidSum` | number, money | **required** |
+| `ProviderAdjustmentsSum` | number, money | **required** |
+| `Difference` | number, money | **required** · The amount with its sign, less the claims' sum and plus the adjustments'. Not 0: the message does not add up, and the client says so. |
+| `NotRead` | array of [EraNotRead](#eranotread) | **required** · In the message's order. |
+
+### EraClaim
+
+One claim of the message, its match and its state.
+
+| Field | Type | Notes |
+|---|---|---|
+| `ClpSegmentIndex` | integer | **required** · Which claim of the ERA it is, for every operation about it. |
+| `ProviderNpi` | string, or null | **required** · The provider that the payer grouped it under. |
+| `ControlNumber` | string | **required** · Our claim identifier, as it came back. |
+| `PayerControlNumber` | string | **required** · The payer's own number of the claim. |
+| `Status` | [EraCode](#eracode) | **required** |
+| `IsPreauth` | boolean | **required** |
+| `IsReversal` | boolean | **required** · An earlier payment is taken back. |
+| `Fee` | number, money | **required** |
+| `Paid` | number, money | **required** |
+| `PreauthEstimate` | number, money | **required** |
+| `PatientResponsibility` | number, money | **required** |
+| `PatientPortion` | number, money | **required** |
+| `Deductible` | number, money | **required** |
+| `Writeoff` | number, money | **required** |
+| `Allowed` | number, money | **required** |
+| `Patient` | [EraName](#eraname) | **required** |
+| `Subscriber` | [EraName](#eraname) | **required** |
+| `DateServiceFrom` | string (date), or null | **required** |
+| `DateServiceTo` | string (date), or null | **required** |
+| `DatePayerReceived` | string (date), or null | **required** |
+| `Adjustments` | array of [EraAdjustment](#eraadjustment) | **required** · Those of the claim as a whole. |
+| `Adjudication` | array of object | **required** · What the payer says about how the claim was decided. |
+| `Supplemental` | array of [EraAmount](#eraamount) | **required** |
+| `Procedures` | array of [EraProcedure](#eraprocedure) | **required** · In the message's order. |
+| `SplitWith` | array of integer | **required** · The `ClpSegmentIndex` of the other parts, when the payer split one claim of ours; empty for one that is whole. |
+| `MatchKind` | [EraMatchKind](enums.md#eramatchkind) | **required** |
+| `Claim` | [EraMatchedClaim](#eramatchedclaim) or null | **required** · The claim it is matched with; null for `None` and `Detached`, and for `Attached` when that claim is gone. |
+| `DoNamesDiffer` | boolean, or null | **required** · The name that the payer sent is not the matched claim's patient's; null without a claim. |
+| `IsEntered` | boolean | **required** · This payment is entered on the claim. |
+| `MayBeEntered` | boolean | **required** · It counts as not entered, but the claim has a payment that names no ERA and may be this one: a person has to look. |
+| `IsSupplemental` | boolean | **required** · The claim has a payment from before, so this one goes on top of it. |
+| `CarcHolds` | array of object | **required** · The adjustments for which the practice lets a person look before the claim is posted (`EraNoAutoProcessCarcCodes`); empty for none. |
+| `Sums` | [EraSums](#erasums) or null | Only with `Parts` `Sums`; null without a claim. |
+| `UnsentClaims` | array of object | Only with `Parts` `Sums`: the claims for the same procedures that are not sent yet, by number. |
+
+### EraAdjustment
+
+An amount that the payer did not pay, and why.
+
+| Field | Type | Notes |
+|---|---|---|
+| `Group` | [EraCode](#eracode) | **required** · Who bears it, for example `CO`, `PR`, `OA`. |
+| `Reason` | [EraCode](#eracode) or null | **required** · The claim adjustment reason code; null where the message has none. |
+| `Amount` | number, money | **required** |
+| `IsDeductible` | boolean | **required** |
+
+### EraAmount
+
+A further amount in the message.
+
+| Field | Type | Notes |
+|---|---|---|
+| `Name` | string | **required** · What it is, in words. |
+| `Amount` | number, money | **required** |
+
+### EraCode
+
+A code of the message, and the text that explains it.
+
+| Field | Type | Notes |
+|---|---|---|
+| `Code` | string | **required** |
+| `Descript` | string, or null | **required** · null where there is none. |
+
+### EraName
+
+A person as the payer wrote them. A Social Security number (`SubscriberIdKind` `34`) is masked as the patient's own in `getFamilyModule`, here and wherever else an answer has it.
+
+| Field | Type | Notes |
+|---|---|---|
+| `LName` | string | **required** |
+| `FName` | string | **required** |
+| `MiddleName` | string | **required** |
+| `Suffix` | string | **required** |
+| `SubscriberId` | string | **required** · Masked when it is a Social Security number. |
+| `SubscriberIdKind` | string | **required** · What kind of number it is, by the message's code: `MI` a member ID, `34` a Social Security number; others as they came. |
+
+### EraNotRead
+
+Something of the message that no other member has.
+
+| Field | Type | Notes |
+|---|---|---|
+| `Place` | string | **required** · The segment's name; for one of its elements with the number, for example `SVC05`, or `SVC01-1` for a part of one. |
+| `SegmentIndex` | integer | **required** · Where the segment stands in the message, from 0. |
+| `Text` | string | **required** · As it stands in the message; a number that the segment itself calls a Social Security number (`SY` in a REF, `34` in an NM1) is masked. |
+| `ClpSegmentIndex` | integer, or null | **required** · The claim of the ERA in whose part it stands; null ahead of the first claim and behind the last. |
+
+### EraProcedure
+
+One procedure of a claim in the message.
+
+| Field | Type | Notes |
+|---|---|---|
+| `SegmentIndex` | integer | **required** · Where it stands in the message; no other procedure of the message has the same. |
+| `ProcNum` | integer (int64), or null | **required** · Our procedure, where the payer sent back our number and it fits. |
+| `CodeAdjudicated` | string | **required** · The code that the payer paid. |
+| `CodeBilled` | string | **required** · The code that was billed, the same unless the payer changed it. |
+| `Fee` | number, money | **required** |
+| `Paid` | number, money | **required** |
+| `PreauthEstimate` | number, money | **required** |
+| `PatientResponsibility` | number, money | **required** |
+| `PatientPortion` | number, money | **required** · The patient's responsibility without the deductible. |
+| `Deductible` | number, money | **required** |
+| `Writeoff` | number, money | **required** |
+| `Allowed` | number, money | **required** |
+| `DateServiceFrom` | string (date), or null | **required** |
+| `DateServiceTo` | string (date), or null | **required** |
+| `PlanNum` | integer (int64), or null | **required** · Our plan, where the number that came back names it. |
+| `Ordinal` | integer, or null | **required** · The place of the coverage that it was billed to, likewise. |
+| `Adjustments` | array of [EraAdjustment](#eraadjustment) | **required** |
+| `Remarks` | array of [EraCode](#eracode) | **required** |
+| `Supplemental` | array of [EraAmount](#eraamount) | **required** |
+
+### EraSums
+
+What was estimated and what was entered on the matched claims. The differences are the client's to take.
+
+| Field | Type | Notes |
+|---|---|---|
+| `InsPayEst` | number, money | **required** |
+| `InsPayAmt` | number, money | **required** |
+| `WriteOffEst` | number, money | **required** · The typed estimate where there is one, else the estimate; a row without either counts as 0. |
+| `WriteOff` | number, money | **required** |
+
+### ErasOfClaims
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of object | **required** |
 
 ### Etrans
 
@@ -6688,6 +7005,24 @@ One electronic transaction. Typically, one claim or response. Or one benefit req
 | `CarrierNameRaw` | string, at most 60 characters | Only used if the CarrierNum is 0. If CarrierNum is not 0, the name associated to CarrierNum will override CarrierNameRaw in the FormClaimsSend history grid. Added for 835s so that customer databases are not cluttered with dummy carriers and so there is no extra processing time when FormClaimsSend is loading. Size is 60 bytes to match 835 carrier name length |
 | `PatientNameRaw` | string, at most 133 characters | Only used if the PatNum is 0. If PatNum is not 0, the name associated to PatNum will override PatientNameRaw in the FormClaimsSend history grid. Added for 835s so that there is no extra processing time when FormClaimsSend is loading, and so text representing the patient count can be used instead of an actual patient name. Size is 133 bytes to match X12 specs for last name (60), first name (35), middle name (25), suffix (10), and spaces in between (3) |
 | `UserNum` | integer (int64), or null | refers to `userod.UserNum` · FK to userod.UserNum |
+
+### Etrans835
+
+The summary of one received remittance (an 835, `EtransNum`): the payer, the trace number, the amount paid, the payment method, and how far it has been processed (`Status`, `AutoProcessed`, `IsApproved`). The raw 835 is the transaction's message text.  `etrans835.updated` is sent for everything that a list of ERAs shows: the summary itself, the note, a match made or undone, the clinic of a matched claim. A received ERA is `etrans835.created` and `etrans.created`, one that is deleted `etrans.deleted`.
+
+| Field | Type | Notes |
+|---|---|---|
+| `Etrans835Num` | integer (int64) | read-only · Primary key |
+| `EtransNum` | integer (int64), or null | read-only · refers to `etrans.EtransNum` · FK to etrans.EtransNum |
+| `PayerName` | string, at most 60 characters | read-only · Up to 60 characters. Corresponds to X835.PayerName, a read-only field |
+| `TransRefNum` | string, at most 50 characters | read-only · Up to 50 characters. Corresponds to X835.TransRefNum, a read-only field |
+| `InsPaid` | number, money | read-only · Corresponds to X835.InsPaid, a read-only field |
+| `ControlId` | string, at most 9 characters | read-only · Up to 9 characters. Corresponds to X835.ControlId, a read-only field |
+| `PaymentMethodCode` | string, at most 3 characters | read-only · Up to 3 characters. Corresponds to X835._paymentMethodCode, a read-only field |
+| `PatientName` | string, at most 100 characters | read-only · Up to 100 characters (not based on actual patient name field sizes). Corresponds to Hx835_Claim.PatientName.ToString() if one patient, or says "(#)" if multiple patients to show count |
+| `Status` | [X835Status](enums.md#x835status) | Calculated status. Only changes when ERA changes |
+| `AutoProcessed` | [X835AutoProcessed](enums.md#x835autoprocessed) | The initial disposition of ERA's that have passed through our auto/semi-auto processing system |
+| `IsApproved` | boolean | True if a user has acknowledged the auto processed ERA |
 
 ### EtransList
 
