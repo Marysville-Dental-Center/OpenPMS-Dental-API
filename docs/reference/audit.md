@@ -54,6 +54,93 @@ Operation: `listAuditEvents` · since 1.0 · permission: `AuditTrail` or `ViewAp
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `default` | An error. |
 
+### `GET /audit/trail`
+
+**Get the audit trail as its window shows it, newest first.**
+
+The lines of the practice's security log with their text, the patient's name and the user's name, a page at a time. `listAuditEvents` never has a line's text; this
+operation is for the window in which a person reads it.
+
+A filter that is left out filters nothing: "all users" and "all sources" are the parameter left out, while `UserNum` `0` and `LogSource` `None` are the lines without a user and
+without a source. With `PatNum`, lines of patients who were merged into that patient come too. The lines are those of every clinic, as in the window.
+New lines don't shift a page: `After` goes on from the last line that the client has, as far as there are lines.
+
+**Never kept.** The answer has `Cache-Control: no-store`. The lines go into no log, no trace, no event and no idempotency store.
+
+**The reading is recorded, in two places, and a client writes nothing itself:**
+
+- Every request has an entry in the service's own audit events, with the filters and without what was read. It is written first.
+- Opening the window has its line in the security log (`AuditTrail`, "Audit Trail", without a patient), one for each opening. A request without `After` is an opening. For
+  30 minutes after such a line (a setting of the service), further ones of the same user in the same session add none, so pages and changed filters don't fill the log that is being
+  read. The line isn't yet among those of the answer that it is written for.
+
+When either can't be written, the answer is `503` `audit_unavailable` and has no line.
+
+Operation: `getAuditTrail` · since 1.0 · permission: `AuditTrail`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `DateFrom` | query | string (date) | Only lines on or after this day. |
+| `DateTo` | query | string (date) | Only lines on or before this day. |
+| `DatePreviousFrom` | query | string (date) | Only lines whose `DateTPrevious` is on or after this day. Lines without that time are left out. |
+| `DatePreviousTo` | query | string (date) | Only lines whose `DateTPrevious` is on or before this day. Lines without that time stay, unless `DatePreviousFrom` is given. |
+| `PatNum` | query | integer (int64) | Only lines of this patient. |
+| `PermType` | query | string, at most 60 characters | Only lines of this permission (an `EnumPermType` name). |
+| `UserNum` | query | integer (int64) | Only lines of this user; `0` is the lines without one. |
+| `LogSource` | query | string, at most 60 characters | Only lines from this source (a `LogSources` name); `None` is the lines without one. |
+| `After` | query | string, at most 100 characters | The `Next` of the page before, for the lines that come after it. It holds for the same filters only. |
+| `Limit` | query | integer | How many lines at most. How many the program's window shows is the preference `AuditTrailEntriesDisplayed`; for more than 1,000 a client asks for further pages. |
+
+| Response | Meaning |
+|---|---|
+| `200` | The lines, newest first. (application/json: [AuditTrailLines](#audittraillines)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `503` | A dependency is down (the database, the file store, an outside party). |
+| `default` | An error. |
+
+### `GET /audit/trail/Record`
+
+**Get the audit trail of one record, newest first.**
+
+The same lines as `getAuditTrail`, but only those of one record, of the permissions that its window shows. It is for the button "Audit Trail" of that window and gives no other line.
+The rights are those of the ways to that window; any one of them is enough.
+
+| `Kind` | With | Lines of | Permission, any one |
+|---|---|---|---|
+| `Appointment` | `PatNum`, `Key` (`AptNum`) | `AppointmentCreate`, `AppointmentEdit`, `AppointmentMove`, `AppointmentCompleteEdit`, `ApptConfirmStatusEdit` | `ViewAppointmentAuditTrail` |
+| `Prescription` | `PatNum`, `Key` (`RxNum`) | `RxCreate`, `RxEdit` | `ChartModule` |
+| `ChartLetter` | `PatNum`, `Key` (`DocNum`) | `ImageCreate`, `ImageEdit`, `ImageDelete` | `ChartModule` |
+| `OrthoChart` | `PatNum` | all `OrthoChartEditFull` and `PatientFieldEdit` of the patient | `ChartModule`, `AppointmentsModule` |
+| `Document` | `Key` (`DocNum`) | `ImageCreate`, `ImageEdit`, `ImageDelete`, `ImageExport`, `ImageSignatureCreate`, `SignedImageEdit` | `ImagingModule` |
+| `ProcedureCode` | `Key` (`CodeNum`) | `ProcFeeEdit` | `ProcCodeEdit` |
+| `EhrMeasureEvent` | nothing | all `EhrMeasureEventEdit` that name no record, whatever the event or patient | `EhrMeasureEventEdit` |
+
+`400` for a parameter that the kind needs and doesn't get, and for one that it doesn't have. With `PatNum`, lines of patients who were merged into that patient come too.
+A record without a line is an empty list. There is no limit but the page: a client goes on with `After` to the last line.
+
+The answer is never kept, and each request has its entry in the service's own audit events first, as for `getAuditTrail`; it adds no line to the security log.
+
+Operation: `getRecordAuditTrail` · since 1.0 · permission: `ViewAppointmentAuditTrail` or `ChartModule` or `AppointmentsModule` or `ImagingModule` or `ProcCodeEdit` or `EhrMeasureEventEdit`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Kind` | query | one of `Appointment`, `Prescription`, `ChartLetter`, `OrthoChart`, `Document`, `ProcedureCode`, `EhrMeasureEvent` | **required** · What the record is. |
+| `PatNum` | query | integer (int64) | The patient, for the kinds that have one. |
+| `Key` | query | integer (int64) | The number of the record, for the kinds that have one. |
+| `After` | query | string, at most 100 characters | The `Next` of the page before, for the lines that come after it. It holds for the same filters only. |
+| `Limit` | query | integer | How many lines at most. How many the program's window shows is the preference `AuditTrailEntriesDisplayed`; for more than 1,000 a client asks for further pages. |
+
+| Response | Meaning |
+|---|---|
+| `200` | The lines, newest first. (application/json: [AuditTrailLines](#audittraillines)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `503` | A dependency is down (the database, the file store, an outside party). |
+| `default` | An error. |
+
 ### `GET /audit/events/Verify`
 
 **Verify the hashes of the audit events and security log rows in a range.**
@@ -267,6 +354,32 @@ Operation: `getAuditExportFile` · since 1.0 · permission: `AuditTrail`
 | `Items` | array of [AuditExport](#auditexport) | **required** |
 | `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
+
+### AuditTrailLines
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [AuditTrailLine](#audittrailline) | **required** |
+| `Next` | string, or null | **required** · The `After` for the next page, or null after the last line. |
+| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
+
+### AuditTrailLine
+
+| Field | Type | Notes |
+|---|---|---|
+| `SecurityLogNum` | integer (int64) | **required** |
+| `LogDateTime` | string (date-time), or null | **required** |
+| `PermType` | string | **required** · An `EnumPermType` name. A client must accept one that it does not know. |
+| `LogText` | string | **required** · What was done. |
+| `UserNum` | integer (int64), or null | **required** · Null for no user. |
+| `UserName` | string, or null | **required** · Null for no user and for one that is no longer there. |
+| `PatNum` | integer (int64), or null | **required** · Null for no patient. |
+| `PatientName` | string, or null | **required** · The patient's name (last name, the name they prefer in quotes, first name, middle initial), or null for none. |
+| `CompName` | string | **required** · The name of the computer. |
+| `FKey` | integer (int64) | **required** · The record that the line is about, as its `PermType` says; 0 for none. |
+| `LogSource` | string | **required** · A `LogSources` name. A client must accept one that it does not know. |
+| `DateTPrevious` | string (date-time), or null | **required** · When the record was last changed before this, or null when that isn't known. |
+| `DateService` | string (date), or null | **required** · For a line of `OrthoChartEditFull`, the date of service that its text names; the window groups the lines by it. Null when the text names none, and for every other line. |
 
 ### AuditVerification
 
