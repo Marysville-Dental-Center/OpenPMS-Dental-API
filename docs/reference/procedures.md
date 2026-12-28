@@ -1315,6 +1315,30 @@ Operation: `listProceduresNotBilled` · since 1.0 · permission: `ClaimView` or 
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
+### `GET /procedurelogs/RadiologyOrders`
+
+**Get the radiology orders that wait for the caller's approval.**
+
+What the program's Radiology Orders window shows a provider: the treatment planned procedures of theirs whose code is for radiology, that were not ordered by a provider in the program (`IsCpoe` is false), on scheduled appointments of today or later, by the time of the appointment, then by number. Whose they are follows from the caller's own provider; a user without one has none. Nothing here is an opening of a patient's record.
+
+Operation: `listRadiologyOrders` · since 1.0 · permission: any signed-in user
+
+| May have changed after | Which |
+|---|---|
+| `procedure.*`, `appointment.*`, `procedurecode.*`, `userod.*` | any |
+| `patient.updated`, `patient.deleted`, `system.screens_changed` | of a patient in `Covers.PatNums` |
+| without an event of its own | the caller's permissions or clinics changed |
+| without an event of its own | it changes with time by itself |
+
+| Response | Meaning |
+|---|---|
+| `200` | The orders. (application/json: [RadiologyOrders](#radiologyorders)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+
 ### `POST /procedurelogs/Remove`
 
 **Delete several procedures of a patient.**
@@ -4751,6 +4775,32 @@ What a maintenance check found or fixed.
 |---|---|---|
 | `Items` | array of [Procedure](#procedure) | **required** · The procedures as stored, in the order sent. |
 | `Warnings` | array of string | **required** · What was left undone and why, in words, no patient data. |
+
+### RadiologyOrders
+
+| Field | Type | Notes |
+|---|---|---|
+| `ProvNum` | integer (int64), or null | **required** · The caller's own provider. |
+| `Items` | array of [RadiologyOrder](#radiologyorder) | **required** |
+| `Covers` | [Covers](#covers) | **required** |
+| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
+
+### RadiologyOrder
+
+A radiology procedure that is to be approved.
+
+| Field | Type | Notes |
+|---|---|---|
+| `ProcNum` | integer (int64) | **required** |
+| `ETag` | string | **required** · The `ETag` of `getProcedure`, for `If-Match` without reading it again. |
+| `PatNum` | integer (int64) | **required** |
+| `LName` | string | **required** |
+| `FName` | string | **required** |
+| `MiddleI` | string | **required** |
+| `Preferred` | string | **required** |
+| `CodeNum` | integer (int64) | **required** |
+| `AptNum` | integer (int64) | **required** |
+| `AptDateTime` | string (date-time) | **required** |
 
 ### RefAttach
 

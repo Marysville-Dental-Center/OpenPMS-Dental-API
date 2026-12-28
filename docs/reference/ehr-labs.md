@@ -328,6 +328,7 @@ Operation: `listEhrLabResults` · since 1.0 · permission: `ChartModule`
 | `Offset` | query | integer | Number of items to skip. |
 | `Limit` | query | integer | Maximum number of items to return. |
 | `EhrLabNum` | query | integer (int64) | Only items whose EhrLabNum is this value. |
+| `PatNum` | query | integer (int64) | Only results of this patient's orders. |
 
 | Response | Meaning |
 |---|---|
@@ -551,6 +552,8 @@ Operation: `listEhrLabs` · since 1.0 · permission: `ChartModule`
 | `Limit` | query | integer | Maximum number of items to return. |
 | `PatNum` | query | integer (int64) | Only items of this patient. |
 | `ResultStatus` | query | [HL70123](enums.md#hl70123) or null | Only items whose ResultStatus is this value. No index: use it beside another filter. |
+| `OrderNumber` | query | string, at most 255 characters | Only orders with this placer or filler order number. Together with `OrderUniversalID`, which is the universal ID of the same number. |
+| `OrderUniversalID` | query | string, at most 255 characters | With `OrderNumber`. |
 
 | Response | Meaning |
 |---|---|

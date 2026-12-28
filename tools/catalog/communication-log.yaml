@@ -1667,7 +1667,7 @@ domains:
             response_description: The referral source that was kept.
 
       - path: refattaches
-        screens: {create: [getFamilyModule, getProcedureEditData], update: [getFamilyModule, getProcedureEditData], delete: [getFamilyModule, getProcedureEditData]}
+        screens: {create: [getFamilyModule, getProcedureEditData], update: [getFamilyModule, getProcedureEditData, listProceduresReferred], delete: [getFamilyModule, getProcedureEditData, listProceduresReferred]}
         table: RefAttach
         label: patient referrals
         label_one: patient referral
@@ -1700,6 +1700,27 @@ domains:
           update: Only a referral out (`RefTo`) keeps a `ProvNum`. The change is entered in the security log. Emits `refattache.updated`.
           delete: Those after it on the patient's list move up one. Emits `refattache.deleted`.
         actions:
+          - name: ProcTrack
+            scope: collection
+            method: GET
+            operationId: listProceduresReferred
+            summary: Get the procedures that were referred, with what became of them.
+            description: >-
+              What the program's window for tracking referred procedures shows: the referrals of some days that belong to a procedure, with the patient and whom they were referred to. By day, then by number. `Count` is the number of rows on all pages. Nothing
+              here is an opening of a patient's record.
+            permission: [Reports]
+            query:
+              - {name: DateFrom, required: true, description: 'The first day (`RefDate`).', schema: {type: string, format: date}}
+              - {name: DateTo, required: true, description: 'The last day, not before the first.', schema: {type: string, format: date}}
+              - {name: WithCompleted, description: 'Also those whose procedure is done (`DateProcComplete`).', schema: {type: boolean, default: false}}
+              - {name: Offset, description: Number of rows to skip., schema: {type: integer, minimum: 0, default: 0}}
+              - {name: Limit, description: 'Maximum number of rows to return; 0 for the count alone.', schema: {type: integer, minimum: 0, maximum: 1000, default: 1000}}
+            changed_by:
+              Events:
+                - {Types: [refattache.*, referral.*, procedure.*], By: All}
+                - {Types: [patient.updated, patient.deleted, system.screens_changed], By: PatNum}
+            response: ProceduresReferred
+            response_description: The referrals.
           - name: Move
             scope: item
             operationId: moveRefAttach
@@ -1717,3 +1738,29 @@ domains:
                 ProcNum: {type: [integer, 'null'], format: int64, minimum: 1, description: 'The procedure whose referrals the list shows; none, all of the patient''s.'}
             response: self
             etag: true
+        schemas:
+          ProcedureReferred:
+            allOf:
+              - {$ref: '#/components/schemas/RefAttach'}
+              - type: object
+                required: [ETag, LName, FName, MiddleI, Preferred, CodeNum, ReferralLName, ReferralFName, ReferralMName]
+                properties:
+                  ETag: {type: string, description: 'The `ETag` of `getRefAttach`, for `If-Match` without reading it again.'}
+                  LName: {type: string, description: The patient's.}
+                  FName: {type: string}
+                  MiddleI: {type: string}
+                  Preferred: {type: string}
+                  CodeNum: {type: integer, format: int64, description: The procedure's code.}
+                  ReferralLName: {type: string, description: Of whom the patient was referred to.}
+                  ReferralFName: {type: string}
+                  ReferralMName: {type: string}
+          ProceduresReferred:
+            type: object
+            required: [Items, Count, Next, Covers, ServerDateTime]
+            properties:
+              Items: {type: array, items: {$ref: '#/components/schemas/ProcedureReferred'}}
+              Count: {type: integer, minimum: 0, description: How many rows all pages have.}
+              Next: {$ref: 'common.yaml#/components/schemas/NextLink'}
+              Covers: {$ref: 'common.yaml#/components/schemas/Covers'}
+              ServerDateTime: {$ref: 'common.yaml#/components/schemas/ServerDateTime'}
+

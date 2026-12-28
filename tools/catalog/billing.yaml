@@ -2468,7 +2468,7 @@ domains:
                 StatementNums: {type: array, items: {type: integer, format: int64, minimum: 1}, minItems: 1, maxItems: 1000}
                 Documents: {type: string, enum: [WhenPermitted, Cancelled, Never], default: WhenPermitted}
                 From: {type: string, enum: [BillingList, StatementWindow, AccountModule], description: 'Where the client deleted them, for the security log.'}
-                UnsentOnly: {type: boolean, default: false, description: 'Only those that are still unsent, as when the Billing List is closed.'}
+                UnsentOnly: {type: boolean, default: false, description: 'Only those that are still unsent, as when the Billing List is closed. From the version that serves `getBillingList`; one before it deletes those that were sent too, or refuses the member.'}
             response: StatementDeleteResult
             response_description: What was deleted.
           - name: UpdateMany

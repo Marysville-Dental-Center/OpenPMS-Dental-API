@@ -251,7 +251,10 @@ domains:
         retired:
           create: "The order is written with everything below it (`saveEhrLab`)."
           update: "The order is written with everything below it (`saveEhrLab`)."
-        filters: [ResultStatus]
+        filters:
+          - ResultStatus
+          - {name: OrderNumber, description: 'Only orders with this placer or filler order number. Together with `OrderUniversalID`, which is the universal ID of the same number.', schema: {type: string, minLength: 1, maxLength: 255}}
+          - {name: OrderUniversalID, description: 'With `OrderNumber`.', schema: {type: string, minLength: 1, maxLength: 255}}
         create_required: [PatNum]
         permissions: {read: [ChartModule], create: [ChartModule], update: [ChartModule], delete: [ChartModule]}
         field_descriptions:
@@ -405,7 +408,9 @@ domains:
           create: "The rows are written with the order they belong to (`saveEhrLab`)."
           update: "The rows are written with the order they belong to (`saveEhrLab`)."
           delete: "The rows are written with the order they belong to (`saveEhrLab`)."
-        filters: [EhrLabNum]
+        filters:
+          - EhrLabNum
+          - {name: PatNum, description: Only results of this patient's orders., schema: {type: integer, format: int64, minimum: 1}}
         create_required: [EhrLabNum]
         permissions: {read: [ChartModule], create: [ChartModule], update: [ChartModule], delete: [ChartModule]}
 

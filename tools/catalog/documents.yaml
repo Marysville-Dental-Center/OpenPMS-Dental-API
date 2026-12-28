@@ -2254,6 +2254,11 @@ domains:
           - {name: DateFrom, description: 'Only sheets dated on or after this time.', schema: {type: string, format: date-time}}
           - {name: DateTo, description: 'Only sheets dated on or before this time.', schema: {type: string, format: date-time}}
           - SheetNums
+          - {name: ImageDocNum, description: 'Only sheets that show this image: in one of their image fields, or as the document of a referral letter (`DocNum`).', schema: {type: integer, format: int64, minimum: 1}}
+          - {name: ImageMountNum, description: Only sheets that show this mount in one of their image fields., schema: {type: integer, format: int64, minimum: 1}}
+          - {name: LabCaseNum, description: Only lab slips of this lab case., schema: {type: integer, format: int64, minimum: 1}}
+          - {name: ReferralNum, description: Only referral slips to this referral., schema: {type: integer, format: int64, minimum: 1}}
+          - {name: RxNum, description: Only the prescriptions of this one., schema: {type: integer, format: int64, minimum: 1}}
         create_required: [SheetType]
         permissions: {read: [FamilyModule, ChartModule], create: [SheetEdit], update: [SheetEdit], delete: []}
         descriptions:

@@ -1215,6 +1215,7 @@ domains:
           - name: Set
             scope: collection
             operationId: setInsPlanPreferences
+            screens: [listInsPlansShown]
             summary: Set or remove an override on several plans at once.
             description: >-
               For each plan in `PlanNums`, the override of the item (`FKeyType`, `FKey`) becomes `ValueString`; `null` removes it.

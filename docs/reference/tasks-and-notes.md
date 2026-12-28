@@ -879,6 +879,36 @@ Request body (`application/json`): [RefAttachCreate](#refattachcreate)
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
+### `GET /refattaches/ProcTrack`
+
+**Get the procedures that were referred, with what became of them.**
+
+What the program's window for tracking referred procedures shows: the referrals of some days that belong to a procedure, with the patient and whom they were referred to. By day, then by number. `Count` is the number of rows on all pages. Nothing here is an opening of a patient's record.
+
+Operation: `listProceduresReferred` · since 1.0 · permission: `Reports`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `DateFrom` | query | string (date) | **required** · The first day (`RefDate`). |
+| `DateTo` | query | string (date) | **required** · The last day, not before the first. |
+| `WithCompleted` | query | boolean | Also those whose procedure is done (`DateProcComplete`). |
+| `Offset` | query | integer | Number of rows to skip. |
+| `Limit` | query | integer | Maximum number of rows to return; 0 for the count alone. |
+
+| May have changed after | Which |
+|---|---|
+| `refattache.*`, `referral.*`, `procedure.*` | any |
+| `patient.updated`, `patient.deleted`, `system.screens_changed` | of a patient in `Covers.PatNums` |
+
+| Response | Meaning |
+|---|---|
+| `200` | The referrals. (application/json: [ProceduresReferred](#proceduresreferred)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+
 ### `GET /refattaches/{RefAttachNum}`
 
 **Get one patient referral.**
@@ -903,7 +933,7 @@ Operation: `getRefAttach` · since 1.0 · permission: `FamilyModule` or `ChartMo
 
 Only a referral out (`RefTo`) keeps a `ProvNum`. The change is entered in the security log. Emits `refattache.updated`.
 
-Operation: `updateRefAttach` · since 1.0 · permission: `RefAttachAdd` · can answer with `getFamilyModule` or `getProcedureEditData` (`Openpms-Screen`)
+Operation: `updateRefAttach` · since 1.0 · permission: `RefAttachAdd` · can answer with `getFamilyModule` or `getProcedureEditData` or `listProceduresReferred` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -930,7 +960,7 @@ Request body (`application/json`): [RefAttachUpdate](#refattachupdate)
 
 Those after it on the patient's list move up one. Emits `refattache.deleted`.
 
-Operation: `deleteRefAttach` · since 1.0 · permission: `RefAttachDelete` · can answer with `getFamilyModule` or `getProcedureEditData` (`Openpms-Screen`)
+Operation: `deleteRefAttach` · since 1.0 · permission: `RefAttachDelete` · can answer with `getFamilyModule` or `getProcedureEditData` or `listProceduresReferred` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -2512,6 +2542,32 @@ The Popup fields to change; fields left out keep their value.
 | `PopupLevel` | [EnumPopupLevel](enums.md#enumpopuplevel) | 0=Patient, 1=Family, 2=Superfamily. If Family, then this Popup will apply to the entire family. If Superfamily, then this popup will apply to the entire superfamily |
 | `DateTimeDisabled` | string (date-time), or null | The DateTime at which this popup will be disabled. If this is DateTime.MinValue, then it will never be disabled |
 | `IsArchived` | boolean | Indicates that this is not the most current popup and that it is an archive. True for any archived or "deleted" popups |
+
+### ProceduresReferred
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [ProcedureReferred](#procedurereferred) | **required** |
+| `Count` | integer | **required** · How many rows all pages have. |
+| `Next` | [NextLink](#nextlink) | **required** |
+| `Covers` | [Covers](#covers) | **required** |
+| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
+
+### ProcedureReferred
+
+All of: [RefAttach](#refattach), the fields below.
+
+| Field | Type | Notes |
+|---|---|---|
+| `ETag` | string | **required** · The `ETag` of `getRefAttach`, for `If-Match` without reading it again. |
+| `LName` | string | **required** · The patient's. |
+| `FName` | string | **required** |
+| `MiddleI` | string | **required** |
+| `Preferred` | string | **required** |
+| `CodeNum` | integer (int64) | **required** · The procedure's code. |
+| `ReferralLName` | string | **required** · Of whom the patient was referred to. |
+| `ReferralFName` | string | **required** |
+| `ReferralMName` | string | **required** |
 
 ### QuickPasteCat
 
