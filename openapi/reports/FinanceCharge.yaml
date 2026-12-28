@@ -1,0 +1,23 @@
+Report: FinanceCharge
+Description: 'The finance charges of a period: the adjustments of the type that the preference `FinanceChargeAdjustmentType` names.'
+Permissions: [Reports]
+Entries: [{InternalName: ODFinanceCharge}]
+IsLogged: true
+Fields:
+  - {Name: DateFrom, Default: FinanceChargeLastRun, Description: The first day of the charges (`AdjDate`).}
+  - {Name: DateTo, Default: FinanceChargeLastRun, Description: The last day of the charges.}
+  - {Name: ProvNums, Description: The patient's primary provider.}
+Options:
+  - {Name: BillingTypes, Kind: Definitions, Category: BillingTypes, Description: Only patients of these billing types.}
+Tables:
+  - Key: FinanceCharges
+    Description: 'A row for each charge, a patient''s largest first.'
+    Order: [LastName, FirstName, Amount, AdjNum]
+    Columns:
+      - {Key: AdjNum, Kind: Number, Description: The adjustment's number.}
+      - {Key: PatNum, Kind: Patient, Description: The patient.}
+      - {Key: Patient, Kind: Text, Description: 'Their name (last name, first name, middle initial).'}
+      - {Key: Preferred, Kind: Text, Description: The name they prefer.}
+      - {Key: Date, Kind: Date, Description: The day of the charge.}
+      - {Key: Amount, Kind: Money, IsSum: true, Description: The charge.}
+Cut: Day

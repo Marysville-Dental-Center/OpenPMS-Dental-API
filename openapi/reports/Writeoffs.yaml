@@ -1,0 +1,34 @@
+Report: Writeoffs
+Description: What was written off for insurance in a period.
+Permissions: [Reports]
+Entries: [{InternalName: ODWriteoffs}]
+IsLogged: true
+AllProviders: ReportDailyAllProviders
+Fields:
+  - {Name: DateFrom, Default: Today, Description: 'The first day; `WriteoffBy` says of what.'}
+  - {Name: DateTo, Default: Today, Description: The last day.}
+  - {Name: ClinicNums, Description: The clinic of the claim's procedure.}
+  - {Name: ProvNums, Description: The provider of the claim's procedure.}
+Options:
+  - Name: WriteoffBy
+    Kind: Choice
+    Values: [InsPayDate, ProcDate, ClaimPayDate]
+    DefaultPreference: ReportsPPOwriteoffDefaultToProcDate
+    Description: >-
+      On which day a write-off counts. `InsPayDate`: when insurance paid, only of what is received. `ProcDate`: on the day of the procedure, received or not. `ClaimPayDate`: the estimate on the day when the claim
+      was made (its snapshot), and what was written off more or less than that when insurance paid. The preference is 0 for `InsPayDate`, 1 for `ProcDate`, and any other value for `ClaimPayDate`.
+Tables:
+  - Key: Writeoffs
+    Description: 'A row for each patient, day, provider and clinic for whom something was written off. With `WriteoffBy` `ClaimPayDate` estimates and adjustments have rows of their own.'
+    Order: [Date, PatNum, ProvNum, ClinicNum, WriteOffAdjustment]
+    Columns:
+      - {Key: PatNum, Kind: Patient, Description: The patient.}
+      - {Key: Patient, Kind: Text, Description: 'Their name (last name, first name, middle initial).'}
+      - {Key: Date, Kind: Date, Description: 'The day that `WriteoffBy` says.'}
+      - {Key: Carriers, Kind: Text, IsList: true, Description: 'The names of the carriers, each one once.'}
+      - {Key: ProvNum, Kind: Provider, Description: The provider.}
+      - {Key: ClinicNum, Kind: Clinic, When: The practice has clinics., Description: 'The clinic, or null for none.'}
+      - {Key: WriteOffEstimate, Kind: Money, IsSum: true, When: With `WriteoffBy` `ClaimPayDate`., Description: 'What the claims'' snapshots expected; 0 in an adjustment''s row.'}
+      - {Key: WriteOffAdjustment, Kind: Money, IsSum: true, When: With `WriteoffBy` `ClaimPayDate`., Description: 'What was written off when insurance paid, less what the snapshot expected; 0 in an estimate''s row.'}
+      - {Key: WriteOff, Kind: Money, IsSum: true, Description: 'What was written off. With `ClaimPayDate` it is the sum of the two before it.'}
+Cut: Day

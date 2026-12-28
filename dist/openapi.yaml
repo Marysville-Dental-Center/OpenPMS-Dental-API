@@ -147113,6 +147113,103 @@ paths:
       - UserQuery
       x-as-of: none
       x-reports:
+      - Report: Adjustments
+        Description: The adjustments of a period.
+        Permissions:
+        - Reports
+        Entries:
+        - InternalName: ODAdjustments
+          Only: null
+        IsLogged: true
+        AllProviders: ReportDailyAllProviders
+        Fields:
+        - Name: DateFrom
+          Default: Today
+          Description: The first day of the adjustments (`AdjDate`).
+        - Name: DateTo
+          Default: Today
+          Description: The last day of the adjustments.
+        - Name: ClinicNums
+          Default: null
+          Description: The adjustment's clinic.
+        - Name: ProvNums
+          Default: null
+          Description: The adjustment's provider.
+        Options:
+        - Name: AdjTypes
+          Kind: Definitions
+          Values: null
+          Category: AdjTypes
+          Default: null
+          DefaultPreference: null
+          MayBeEmpty: false
+          Description: Only these types. Left out, all, hidden ones too.
+        Tables:
+        - Key: Adjustments
+          When: null
+          Description: A row for each adjustment.
+          Columns:
+          - Key: AdjNum
+            Kind: Number
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The adjustment's number.
+          - Key: PatNum
+            Kind: Patient
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The patient.
+          - Key: Patient
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: Their name (last name, first name, middle initial).
+          - Key: Date
+            Kind: Date
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The day of the adjustment.
+          - Key: ProvNum
+            Kind: Provider
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The provider, or null for none.
+          - Key: ClinicNum
+            Kind: Clinic
+            IsList: false
+            IsSum: false
+            When: The practice has clinics.
+            Description: The clinic, or null for none.
+          - Key: AdjType
+            Kind: Definition
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The type of the adjustment.
+          - Key: AdjNote
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: Its note.
+          - Key: Amount
+            Kind: Money
+            IsList: false
+            IsSum: true
+            When: null
+            Description: The amount, negative for a discount.
+          GroupBy: null
+          Order:
+          - Date
+          - AdjNum
+        Totals: []
+        Notes: []
+        Cut: Day
       - Report: AgingAR
         Description: What families, or patients, owe as of a day, by its age, with what is still expected from insurance.
           Nothing of the stored aging changes.
@@ -147807,6 +147904,249 @@ paths:
         Totals: []
         Notes: []
         Cut: Day
+      - Report: Capitation
+        Description: The completed procedures of a period under capitation plans of a carrier.
+        Permissions:
+        - Reports
+        Entries:
+        - InternalName: ODCapitation
+          Only: null
+        IsLogged: true
+        AllProviders: null
+        Fields:
+        - Name: DateFrom
+          Default: ThisMonthFirst
+          Description: The first day of the procedures.
+        - Name: DateTo
+          Default: ThisMonthLast
+          Description: The last day of the procedures.
+        - Name: Text
+          Default: null
+          Description: Part of the carrier's name. `400` without it.
+        Options: []
+        Tables:
+        - Key: Procedures
+          When: null
+          Description: A row for each procedure and capitation plan. One that is not to be billed to insurance is not in it.
+          Columns:
+          - Key: ProcNum
+            Kind: Procedure
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The procedure.
+          - Key: ClaimProcNum
+            Kind: Number
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The number of the claim procedure that ties it to the plan.
+          - Key: CarrierNum
+            Kind: Carrier
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The carrier.
+          - Key: Carrier
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: Its name.
+          - Key: SubscriberPatNum
+            Kind: Patient
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The subscriber.
+          - Key: Subscriber
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The subscriber's name (last name, first name).
+          - Key: SubscriberSSN
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The subscriber's Social Security number, masked for who may not see it.
+          - Key: PatNum
+            Kind: Patient
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The patient.
+          - Key: Patient
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: Their name (last name, first name).
+          - Key: PatientBirthdate
+            Kind: Date
+            IsList: false
+            IsSum: false
+            When: null
+            Description: Their birth date, masked for who may not see it.
+          - Key: ProcCode
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The procedure code.
+          - Key: Descript
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The code's description.
+          - Key: ToothNum
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The tooth as it is stored, `1` to `32` or `A` to `T`, or null for none.
+          - Key: Surf
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The surfaces as they are stored, or null for none.
+          - Key: Date
+            Kind: Date
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The day of the procedure.
+          - Key: Fee
+            Kind: Money
+            IsList: false
+            IsSum: true
+            When: null
+            Description: The fee, `ProcFee`.
+          - Key: CoPay
+            Kind: Money
+            IsList: false
+            IsSum: true
+            When: null
+            Description: '`Fee` less what the plan wrote off: the patient''s part.'
+          GroupBy: null
+          Order:
+          - Date
+          - ProcNum
+          - ClaimProcNum
+        Totals: []
+        Notes: []
+        Cut: Day
+      - Report: ClaimsNotSent
+        Description: The claims with procedures that have not been sent. Staff open them from its rows (`getClaimEdit`).
+        Permissions:
+        - Reports
+        Entries:
+        - InternalName: ODClaimsNotSent
+          Only: null
+        IsLogged: true
+        AllProviders: null
+        Fields:
+        - Name: DateFrom
+          Default: Today-7
+          Description: The first day of service.
+        - Name: DateTo
+          Default: Today
+          Description: The last day of service.
+        - Name: ClinicNums
+          Default: null
+          Description: The claim's clinic.
+        - Name: PatNums
+          Default: null
+          Description: The patients, to read their claims again after one was opened.
+        Options:
+        - Name: Claims
+          Kind: Choice
+          Values:
+          - All
+          - Primary
+          - Secondary
+          - Holding
+          Category: null
+          Default: All
+          DefaultPreference: null
+          MayBeEmpty: false
+          Description: 'Which claims. `All`: with the `ClaimStatus` `U`, `H`, `W` or `I`. `Primary` and `Secondary`: those
+            of them with the `ClaimType` `P` or `S`. `Holding`: only with the `ClaimStatus` `H` or `I`.'
+        Tables:
+        - Key: Claims
+          When: null
+          Description: A row for each claim.
+          Columns:
+          - Key: ClaimNum
+            Kind: Claim
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The claim.
+          - Key: PatNum
+            Kind: Patient
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The patient.
+          - Key: Patient
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: Their name (last name, first name, middle initial).
+          - Key: ClinicNum
+            Kind: Clinic
+            IsList: false
+            IsSum: false
+            When: The practice has clinics.
+            Description: The claim's clinic, or null for none.
+          - Key: Date
+            Kind: Date
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The date of service.
+          - Key: ClaimType
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: 'The claim''s `ClaimType`: `P`, `S`, `PreAuth`, `Cap`, `Other` or `Med`.'
+          - Key: ClaimStatus
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: 'The claim''s `ClaimStatus`: `U`, `H`, `W` or `I`.'
+          - Key: Carrier
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The carrier's name.
+          - Key: ProcCodes
+            Kind: Text
+            IsList: true
+            IsSum: false
+            When: null
+            Description: The codes of the claim's procedures, one for each procedure.
+          - Key: Amount
+            Kind: Money
+            IsList: false
+            IsSum: true
+            When: null
+            Description: The claim's fee, `ClaimFee`.
+          GroupBy: null
+          Order:
+          - Date
+          - ClaimNum
+        Totals: []
+        Notes: []
+        Cut: None
       - Report: DentalSealantMeasure
         Description: 'The dental sealant measure of public health centers for one year: how many children of 6 to 9 years
           with a moderate or high risk of caries got a sealant on a first permanent molar.'
@@ -147888,6 +148228,163 @@ paths:
           GroupBy: null
           Order:
           - Denominator
+        Totals: []
+        Notes: []
+        Cut: None
+      - Report: DynamicPayPlanOvercharged
+        Description: The procedures and adjustments of dynamic payment plans for which more was charged than the patient's
+          share. Staff take it back from its rows (`offsetOverchargedPayPlans`).
+        Permissions:
+        - Reports
+        Entries:
+        - InternalName: ODDynamicPayPlanOvercharged
+          Only: null
+        IsLogged: true
+        AllProviders: null
+        Fields:
+        - Name: DateFrom
+          Default: Today-1M
+          Description: The first day on which a plan started (`DatePayPlanStart`).
+        - Name: DateTo
+          Default: Today
+          Description: The last day on which a plan started.
+        - Name: ClinicNums
+          Default: null
+          Description: The clinic of the procedure or adjustment.
+        - Name: ProvNums
+          Default: null
+          Description: The provider of the procedure or adjustment; 0 is none.
+        - Name: PatNums
+          Default: null
+          Description: The plan's patient.
+        Options: []
+        Tables:
+        - Key: Items
+          When: null
+          Description: A row for each procedure or adjustment that was charged too much, of the plans that as a whole charged
+            more than the patient's share.
+          Columns:
+          - Key: PayPlanNum
+            Kind: PayPlan
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The plan.
+          - Key: LinkType
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: '`Procedure` or `Adjustment`.'
+          - Key: FKey
+            Kind: Number
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The number of the procedure or adjustment.
+          - Key: PatNum
+            Kind: Patient
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The plan's patient.
+          - Key: Patient
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: Their name (last name, first name).
+          - Key: Guarantor
+            Kind: Patient
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The plan's guarantor.
+          - Key: GuarantorName
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The guarantor's name (last name, first name).
+          - Key: Date
+            Kind: Date
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The day on which the plan started.
+          - Key: ProvNum
+            Kind: Provider
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The provider of the procedure or adjustment, or null for none.
+          - Key: ClinicNum
+            Kind: Clinic
+            IsList: false
+            IsSum: false
+            When: The practice has clinics.
+            Description: Its clinic, or null for none.
+          - Key: ProcCode
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The procedure code, or null for an adjustment.
+          - Key: IsOverridden
+            Kind: YesNo
+            IsList: false
+            IsSum: false
+            When: null
+            Description: Whether staff entered the amount that is on the plan (`AmountOverride`).
+          - Key: PatPortion
+            Kind: Money
+            IsList: false
+            IsSum: true
+            When: null
+            Description: 'The patient''s share: the fee for all units with the procedure''s adjustments, less what insurance
+              paid, wrote off or is estimated to; or the amount of the adjustment.'
+          - Key: PatPaidOutsidePlan
+            Kind: Money
+            IsList: false
+            IsSum: true
+            When: null
+            Description: What the patient paid for it outside of payment plans.
+          - Key: PatPortionOnPlan
+            Kind: Money
+            IsList: false
+            IsSum: true
+            When: null
+            Description: '`PatPortion` less `PatPaidOutsidePlan`, or the amount that staff entered.'
+          - Key: PlanDebits
+            Kind: Money
+            IsList: false
+            IsSum: true
+            When: null
+            Description: What the plan has charged for it, without interest.
+          - Key: Overcharged
+            Kind: Money
+            IsList: false
+            IsSum: true
+            When: null
+            Description: How much `PlanDebits` is more than `PatPortionOnPlan`.
+          - Key: PatPaidOnPlan
+            Kind: Money
+            IsList: false
+            IsSum: true
+            When: null
+            Description: What the patient paid for it to the plan.
+          - Key: Overpaid
+            Kind: Money
+            IsList: false
+            IsSum: true
+            When: null
+            Description: How much `PatPaidOnPlan` is more than `PatPortionOnPlan`, or 0.
+          GroupBy: null
+          Order:
+          - Date
+          - PayPlanNum
+          - LinkType
+          - FKey
         Totals: []
         Notes: []
         Cut: None
@@ -148218,6 +148715,203 @@ paths:
         - Code: SetupMissing
           Description: There is not exactly one payment type `NOAH` that is in use. Nothing was read.
         Cut: None
+      - Report: FinanceCharge
+        Description: 'The finance charges of a period: the adjustments of the type that the preference `FinanceChargeAdjustmentType`
+          names.'
+        Permissions:
+        - Reports
+        Entries:
+        - InternalName: ODFinanceCharge
+          Only: null
+        IsLogged: true
+        AllProviders: null
+        Fields:
+        - Name: DateFrom
+          Default: FinanceChargeLastRun
+          Description: The first day of the charges (`AdjDate`).
+        - Name: DateTo
+          Default: FinanceChargeLastRun
+          Description: The last day of the charges.
+        - Name: ProvNums
+          Default: null
+          Description: The patient's primary provider.
+        Options:
+        - Name: BillingTypes
+          Kind: Definitions
+          Values: null
+          Category: BillingTypes
+          Default: null
+          DefaultPreference: null
+          MayBeEmpty: false
+          Description: Only patients of these billing types.
+        Tables:
+        - Key: FinanceCharges
+          When: null
+          Description: A row for each charge, a patient's largest first.
+          Columns:
+          - Key: AdjNum
+            Kind: Number
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The adjustment's number.
+          - Key: PatNum
+            Kind: Patient
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The patient.
+          - Key: Patient
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: Their name (last name, first name, middle initial).
+          - Key: Preferred
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The name they prefer.
+          - Key: Date
+            Kind: Date
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The day of the charge.
+          - Key: Amount
+            Kind: Money
+            IsList: false
+            IsSum: true
+            When: null
+            Description: The charge.
+          GroupBy: null
+          Order:
+          - LastName
+          - FirstName
+          - Amount
+          - AdjNum
+        Totals: []
+        Notes: []
+        Cut: Day
+      - Report: HiddenPaySplits
+        Description: The prepayments of a period whose unearned type is hidden from the account, such as those for treatment
+          that is planned.
+        Permissions:
+        - Reports
+        Entries:
+        - InternalName: ODHiddenPaySplits
+          Only: null
+        IsLogged: true
+        AllProviders: null
+        Fields:
+        - Name: DateFrom
+          Default: Today-1M
+          Description: The first day of the payments (`DatePay`).
+        - Name: DateTo
+          Default: Today
+          Description: The last day of the payments.
+        - Name: ClinicNums
+          Default: null
+          Description: The split's clinic.
+        - Name: ProvNums
+          Default: null
+          Description: The split's provider; 0 is none.
+        Options:
+        - Name: UnearnedTypes
+          Kind: Definitions
+          Values: null
+          Category: PaySplitUnearnedType
+          Default: null
+          DefaultPreference: null
+          MayBeEmpty: false
+          Description: Only these types. One that is not hidden from the account has no rows.
+        Tables:
+        - Key: Splits
+          When: null
+          Description: A row for each split.
+          Columns:
+          - Key: SplitNum
+            Kind: Number
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The split's number.
+          - Key: PayNum
+            Kind: Payment
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The payment.
+          - Key: PatNum
+            Kind: Patient
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The patient.
+          - Key: Patient
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: Their name (last name, first name).
+          - Key: Date
+            Kind: Date
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The day of the payment.
+          - Key: UnearnedType
+            Kind: Definition
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The type.
+          - Key: ProvNum
+            Kind: Provider
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The provider, or null for none.
+          - Key: ClinicNum
+            Kind: Clinic
+            IsList: false
+            IsSum: false
+            When: The practice has clinics.
+            Description: The clinic, or null for none.
+          - Key: ProcNum
+            Kind: Procedure
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The procedure that it is for, or null for none.
+          - Key: ProcCode
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: Its code, or null.
+          - Key: Descript
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The code's description, or null.
+          - Key: Amount
+            Kind: Money
+            IsList: false
+            IsSum: true
+            When: null
+            Description: The amount.
+          GroupBy: null
+          Order:
+          - Date
+          - LastName
+          - FirstName
+          - SplitNum
+        Totals: []
+        Notes: []
+        Cut: None
       - Report: IncompleteProcNotes
         Description: 'Completed procedures, and group notes, whose note is not finished: the last one still has an empty pair
           of quotes or an unanswered prompt. With its options also those without a note or without a signature.'
@@ -148377,6 +149071,331 @@ paths:
           - FirstName
           - PatNum
           - ProcNum
+        Totals: []
+        Notes: []
+        Cut: None
+      - Report: InsPendingSupplementals
+        Description: The supplemental amounts that were entered as expected from insurance, or to be paid back to it, and
+          are not received yet (`IsOverpay`). Staff open the claims from its rows (`getClaimEdit`).
+        Permissions:
+        - Reports
+        Entries:
+        - InternalName: ODInsPendingSupplementals
+          Only: null
+        IsLogged: true
+        AllProviders: null
+        Fields:
+        - Name: DateFrom
+          Default: null
+          Description: The first day of the procedures (`ProcDate`).
+        - Name: DateTo
+          Default: null
+          Description: The last day of the procedures.
+        - Name: ClinicNums
+          Default: null
+          Description: The claim procedure's clinic.
+        - Name: PatNums
+          Default: null
+          Description: The patients, to read their claims again after one was opened.
+        Options:
+        - Name: Supplementals
+          Kind: Choice
+          Values:
+          - All
+          - Overpaid
+          - Underpaid
+          Category: null
+          Default: All
+          DefaultPreference: null
+          MayBeEmpty: false
+          Description: 'Which amounts: `Overpaid` are the negative ones, which insurance gets back, and `Underpaid` those
+            that it still pays. One of 0 is never in it.'
+        Tables:
+        - Key: ClaimProcs
+          When: null
+          Description: A row for each claim procedure with such an amount.
+          Columns:
+          - Key: ClaimProcNum
+            Kind: Number
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The claim procedure's number.
+          - Key: ClaimNum
+            Kind: Claim
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The claim.
+          - Key: PatNum
+            Kind: Patient
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The patient.
+          - Key: Patient
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: Their name (last name, first name).
+          - Key: ProcNum
+            Kind: Procedure
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The procedure, or null for a payment by total.
+          - Key: Date
+            Kind: Date
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The day of the procedure.
+          - Key: Carrier
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The carrier's name.
+          - Key: ClinicNum
+            Kind: Clinic
+            IsList: false
+            IsSum: false
+            When: The practice has clinics.
+            Description: The clinic, or null for none.
+          - Key: DateSent
+            Kind: Date
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The day when the claim was sent, or null.
+          - Key: Amount
+            Kind: Money
+            IsList: false
+            IsSum: true
+            When: null
+            Description: The amount (`InsEstTotalOverride`), negative for what insurance gets back.
+          GroupBy: null
+          Order:
+          - Date
+          - LastName
+          - FirstName
+          - ClaimProcNum
+        Totals: []
+        Notes: []
+        Cut: None
+      - Report: InsuranceOverpaid
+        Description: The completed procedures of a period for which insurance paid and wrote off more than their fee.
+        Permissions:
+        - Reports
+        Entries:
+        - InternalName: ODInsuranceOverpaid
+          Only: null
+        IsLogged: true
+        AllProviders: null
+        Fields:
+        - Name: DateFrom
+          Default: Today-1M
+          Description: The first day of the procedures.
+        - Name: DateTo
+          Default: Today
+          Description: The last day of the procedures.
+        - Name: ClinicNums
+          Default: null
+          Description: The clinic, of the procedure and of what insurance paid for it.
+        Options:
+        - Name: ByProcedure
+          Kind: YesNo
+          Values: null
+          Category: null
+          Default: true
+          DefaultPreference: null
+          MayBeEmpty: false
+          Description: Whether each procedure is compared by itself. Otherwise all procedures of a patient's day together.
+        Tables:
+        - Key: Procedures
+          When: With `ByProcedure`.
+          Description: A row for each procedure.
+          Columns:
+          - Key: ProcNum
+            Kind: Procedure
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The procedure.
+          - Key: PatNum
+            Kind: Patient
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The patient.
+          - Key: Patient
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: Their name (last name, first name).
+          - Key: Date
+            Kind: Date
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The day of the procedures.
+          - Key: Fee
+            Kind: Money
+            IsList: false
+            IsSum: true
+            When: null
+            Description: The fee for all units.
+          - Key: InsPaidAndWriteOff
+            Kind: Money
+            IsList: false
+            IsSum: true
+            When: null
+            Description: What insurance paid and wrote off, with capitation.
+          GroupBy: null
+          Order:
+          - LastName
+          - FirstName
+          - Date
+          - ProcNum
+        - Key: Days
+          When: Without `ByProcedure`.
+          Description: A row for each patient and day.
+          Columns:
+          - Key: PatNum
+            Kind: Patient
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The patient.
+          - Key: Patient
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: Their name (last name, first name).
+          - Key: Date
+            Kind: Date
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The day of the procedures.
+          - Key: Fee
+            Kind: Money
+            IsList: false
+            IsSum: true
+            When: null
+            Description: The fees of the day's procedures, for all units.
+          - Key: InsPaidAndWriteOff
+            Kind: Money
+            IsList: false
+            IsSum: true
+            When: null
+            Description: What insurance paid and wrote off, with capitation.
+          GroupBy: null
+          Order:
+          - LastName
+          - FirstName
+          - Date
+          - PatNum
+        Totals: []
+        Notes: []
+        Cut: Family
+      - Report: InsurancePayPlansPastDue
+        Description: The open payment plans with insurance on which a charge is overdue. What insurance paid is taken off
+          the oldest charges first, their interest before their principal.
+        Permissions:
+        - Reports
+        Entries:
+        - InternalName: ODInsurancePayPlansPastDue
+          Only: null
+        IsLogged: true
+        AllProviders: null
+        Fields:
+        - Name: ClinicNums
+          Default: null
+          Description: The clinic of the plan's first charge.
+        - Name: ProvNums
+          Default: null
+          Description: The provider of the plan's first charge.
+        Options:
+        - Name: DaysPastDue
+          Kind: Number
+          Values: null
+          Category: null
+          Default: 30
+          DefaultPreference: null
+          MayBeEmpty: false
+          Description: For how many days at least a charge is overdue. 0 is the same as 1.
+        Tables:
+        - Key: PayPlans
+          When: null
+          Description: A row for each plan.
+          Columns:
+          - Key: PayPlanNum
+            Kind: PayPlan
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The plan.
+          - Key: PatNum
+            Kind: Patient
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The patient.
+          - Key: Patient
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: Their name (last name, first name).
+          - Key: DateLastPayment
+            Kind: Date
+            IsList: false
+            IsSum: false
+            When: null
+            Description: When insurance last paid, or null for never.
+          - Key: ChargesOverdue
+            Kind: Count
+            IsList: false
+            IsSum: false
+            When: null
+            Description: How many charges are overdue.
+          - Key: Amount
+            Kind: Money
+            IsList: false
+            IsSum: false
+            When: null
+            Description: What is overdue.
+          - Key: DaysOverdue
+            Kind: Count
+            IsList: false
+            IsSum: false
+            When: null
+            Description: For how many days the oldest of them is.
+          - Key: CarrierNum
+            Kind: Carrier
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The carrier.
+          - Key: Carrier
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: Its name.
+          - Key: CarrierPhone
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: Its phone number.
+          GroupBy: null
+          Order:
+          - PayPlanNum
         Totals: []
         Notes: []
         Cut: None
@@ -148622,6 +149641,181 @@ paths:
           Description: At least one claim that the other choices take has a tracking status, also one that `IncludeSuppressed`
             leaves out.
         Cut: None
+      - Report: PPOWriteoffs
+        Description: What PPO plans had written off in a period, beside the fees that were billed. Only plans of the type
+          `p`.
+        Permissions:
+        - Reports
+        Entries:
+        - InternalName: ODPPOWriteoffs
+          Only: null
+        IsLogged: true
+        AllProviders: null
+        Fields:
+        - Name: DateFrom
+          Default: LastMonthFirst
+          Description: The first day; `WriteoffBy` says of what.
+        - Name: DateTo
+          Default: LastMonthLast
+          Description: The last day.
+        - Name: Text
+          Default: null
+          Description: Part of the carrier's name.
+        Options:
+        - Name: ByCarrier
+          Kind: YesNo
+          Values: null
+          Category: null
+          Default: false
+          DefaultPreference: null
+          MayBeEmpty: false
+          Description: Whether a row is a carrier, and not one claim.
+        - Name: WriteoffBy
+          Kind: Choice
+          Values:
+          - InsPayDate
+          - ProcDate
+          - ClaimPayDate
+          Category: null
+          Default: null
+          DefaultPreference: ReportsPPOwriteoffDefaultToProcDate
+          MayBeEmpty: false
+          Description: 'On which day a procedure of a claim counts. `InsPayDate`: when insurance paid, only what is received.
+            `ProcDate`: on its own day, received or not. `ClaimPayDate`: on the day when the claim was made (its snapshot),
+            received or not, and only with a snapshot. The preference is 0 for `InsPayDate`, 1 for `ProcDate`, and any other
+            value for `ClaimPayDate`.'
+        Tables:
+        - Key: Claims
+          When: Without `ByCarrier`.
+          Description: A row for each claim.
+          Columns:
+          - Key: ClaimNum
+            Kind: Claim
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The claim.
+          - Key: PatNum
+            Kind: Patient
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The patient.
+          - Key: Patient
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: Their name (last name, first name, middle initial).
+          - Key: Date
+            Kind: Date
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The day that `WriteoffBy` says, the first one of the period where the claim has several.
+          - Key: Carrier
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The carrier's name.
+          - Key: ProvNums
+            Kind: Provider
+            IsList: true
+            IsSum: false
+            When: null
+            Description: The providers of the claim's procedures.
+          - Key: Fee
+            Kind: Money
+            IsList: false
+            IsSum: true
+            When: null
+            Description: The fees that were billed.
+          - Key: WriteOff
+            Kind: Money
+            IsList: false
+            IsSum: true
+            When: Not with `WriteoffBy` `ClaimPayDate`.
+            Description: What was written off, as a negative amount.
+          - Key: WriteOffEstimate
+            Kind: Money
+            IsList: false
+            IsSum: true
+            When: With `WriteoffBy` `ClaimPayDate`.
+            Description: What the snapshot expected to be written off, as a negative amount.
+          - Key: WriteOffAdjustment
+            Kind: Money
+            IsList: false
+            IsSum: true
+            When: With `WriteoffBy` `ClaimPayDate`.
+            Description: What the snapshot expected less what was written off, so negative where more was written off; 0 for
+              what is not received yet.
+          - Key: PPOFee
+            Kind: Money
+            IsList: false
+            IsSum: true
+            When: null
+            Description: '`Fee` less what was written off, or, for what is not received yet with `ClaimPayDate`, less what
+              the snapshot expected.'
+          GroupBy: null
+          Order:
+          - Date
+          - ClaimNum
+        - Key: Carriers
+          When: With `ByCarrier`.
+          Description: A row for each carrier.
+          Columns:
+          - Key: CarrierNum
+            Kind: Carrier
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The carrier.
+          - Key: Carrier
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: Its name.
+          - Key: Fee
+            Kind: Money
+            IsList: false
+            IsSum: true
+            When: null
+            Description: The fees that were billed.
+          - Key: WriteOff
+            Kind: Money
+            IsList: false
+            IsSum: true
+            When: Not with `WriteoffBy` `ClaimPayDate`.
+            Description: What was written off, as a negative amount.
+          - Key: WriteOffEstimate
+            Kind: Money
+            IsList: false
+            IsSum: true
+            When: With `WriteoffBy` `ClaimPayDate`.
+            Description: What the snapshot expected to be written off, as a negative amount.
+          - Key: WriteOffAdjustment
+            Kind: Money
+            IsList: false
+            IsSum: true
+            When: With `WriteoffBy` `ClaimPayDate`.
+            Description: What the snapshot expected less what was written off, so negative where more was written off; 0 for
+              what is not received yet.
+          - Key: PPOFee
+            Kind: Money
+            IsList: false
+            IsSum: true
+            When: null
+            Description: '`Fee` less what was written off, or, for what is not received yet with `ClaimPayDate`, less what
+              the snapshot expected.'
+          GroupBy: null
+          Order:
+          - Carrier
+          - CarrierNum
+        Totals: []
+        Notes: []
+        Cut: Day
       - Report: PatPortionUncollected
         Description: The completed procedures of a period of which the patient's part is not paid yet.
         Permissions:
@@ -148980,6 +150174,167 @@ paths:
         Totals: []
         Notes: []
         Cut: None
+      - Report: PaymentPlans
+        Description: The payment plans, of patients and with insurance, with what was charged and paid until today.
+        Permissions:
+        - Reports
+        Entries:
+        - InternalName: ODPaymentPlans
+          Only: null
+        IsLogged: true
+        AllProviders: null
+        Fields:
+        - Name: DateFrom
+          Default: Today
+          Description: The first day of the plans (`PayPlanDate`). It says nothing with `AllDates`.
+        - Name: DateTo
+          Default: Today
+          Description: The last day of the plans. It says nothing with `AllDates`.
+        - Name: ClinicNums
+          Default: null
+          Description: The clinic of a charge of the plan. For a dynamic plan without charges it is that of one of its procedures
+            and adjustments.
+        - Name: ProvNums
+          Default: null
+          Description: The provider of a charge of the plan, or, as with `ClinicNums`, of a procedure or adjustment.
+        Options:
+        - Name: AllDates
+          Kind: YesNo
+          Values: null
+          Category: null
+          Default: false
+          DefaultPreference: null
+          MayBeEmpty: false
+          Description: Whether plans of all days are in it.
+        - Name: Kind
+          Kind: Choice
+          Values:
+          - Patient
+          - Insurance
+          - Both
+          Category: null
+          Default: Both
+          DefaultPreference: null
+          MayBeEmpty: false
+          Description: Which plans.
+        - Name: ExcludeClosed
+          Kind: YesNo
+          Values: null
+          Category: null
+          Default: true
+          DefaultPreference: null
+          MayBeEmpty: false
+          Description: Not a plan that is closed.
+        - Name: ShowFamilyBalance
+          Kind: YesNo
+          Values: null
+          Category: null
+          Default: false
+          DefaultPreference: null
+          MayBeEmpty: false
+          Description: Whether `FamBalance` is shown.
+        Tables:
+        - Key: PayPlans
+          When: null
+          Description: A row for each plan. In a practice without clinics it is not cut into groups.
+          Columns:
+          - Key: PayPlanNum
+            Kind: PayPlan
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The plan.
+          - Key: ClinicNum
+            Kind: Clinic
+            IsList: false
+            IsSum: false
+            When: The practice has clinics.
+            Description: The clinic of the plan's first charge that `ClinicNums` and `ProvNums` allow, or of its first procedure
+              or adjustment; null for none.
+          - Key: PatNum
+            Kind: Patient
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The plan's patient.
+          - Key: Guarantor
+            Kind: Patient
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The plan's guarantor, or its patient where it has none.
+          - Key: GuarantorName
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The guarantor's name (last name, first name, middle initial).
+          - Key: ProvNums
+            Kind: Provider
+            IsList: true
+            IsSum: false
+            When: null
+            Description: The providers of the plan's charges, or of its procedures and adjustments.
+          - Key: IsInsurance
+            Kind: YesNo
+            IsList: false
+            IsSum: false
+            When: null
+            Description: Whether the plan is with insurance.
+          - Key: Principal
+            Kind: Money
+            IsList: false
+            IsSum: true
+            When: null
+            Description: 'What the whole plan is for, without interest: for a dynamic plan the patient''s share of its procedures
+              and adjustments, for the others all charges.'
+          - Key: Interest
+            Kind: Money
+            IsList: false
+            IsSum: true
+            When: null
+            Description: The interest that was charged until today.
+          - Key: Paid
+            Kind: Money
+            IsList: false
+            IsSum: true
+            When: null
+            Description: 'What was paid to the plan: by the patient, without prepayments whose unearned type is hidden from
+              the account, or by insurance.'
+          - Key: Balance
+            Kind: Money
+            IsList: false
+            IsSum: true
+            When: null
+            Description: '`Principal` and `Interest` less `Paid`.'
+          - Key: Due
+            Kind: Money
+            IsList: false
+            IsSum: true
+            When: null
+            Description: What was charged until today, with interest, less `Paid`.
+          - Key: NotDue
+            Kind: Money
+            IsList: false
+            IsSum: true
+            When: The practice's payment plans are of version 2 (`PayPlansVersion`).
+            Description: '`Balance` less `Due`: what is charged later.'
+          - Key: FamBalance
+            Kind: Money
+            IsList: false
+            IsSum: true
+            When: With `ShowFamilyBalance`.
+            Description: What the guarantor's family owes, less what insurance is expected to pay. In a sum a family counts
+              once for each of its plans.
+          GroupBy: ClinicNum
+          Order:
+          - ClinicNum
+          - LastName
+          - FirstName
+          - PayPlanNum
+        Totals: []
+        Notes: []
+        Cut: Family
       - Report: Payments
         Description: 'The payments of a period: those of insurance by the date of the check, those of patients by the payment''s
           date, each group by its payment type.'
@@ -151307,6 +152662,555 @@ paths:
         Notes:
         - Code: SetupMissing
           Description: No line is set up, or the setting can't be read. Nothing was counted.
+        Cut: Day
+      - Report: UnearnedIncome
+        Description: 'Prepayments: what patients paid with an unearned type (`UnearnedType`). A type that is hidden from the
+          account is never in it.'
+        Permissions:
+        - Reports
+        Entries:
+        - InternalName: ODUnearnedIncome
+          Only: null
+        IsLogged: true
+        AllProviders: null
+        Fields:
+        - Name: DateFrom
+          Default: LastMonthFirst
+          Description: The first day of the payments. Only for `View` `LineItems`; the others have the amounts of today.
+        - Name: DateTo
+          Default: LastMonthLast
+          Description: The last day of the payments. Only for `View` `LineItems`.
+        - Name: ClinicNums
+          Default: null
+          Description: The guarantor's clinic for `Accounts` and `Allocation`, the patient's for `Net`, the payment's for
+            `LineItems`.
+        - Name: ProvNums
+          Default: null
+          Description: The primary provider of the guarantor for `Allocation`, of the patient for `Net`. `400` with the others.
+        Options:
+        - Name: View
+          Kind: Choice
+          Values:
+          - Accounts
+          - Allocation
+          - Net
+          - LineItems
+          Category: null
+          Default: Accounts
+          DefaultPreference: null
+          MayBeEmpty: false
+          Description: 'What is shown. `Accounts`: the families that have prepayments left. `Allocation`: the families with
+            prepayments, and the procedures since the first of them that they could pay for. `Net`: the patients with prepayments
+            in whose family no procedure is waiting for money. `LineItems`: every entry of prepayments of a period.'
+        - Name: UnearnedTypes
+          Kind: Definitions
+          Values: null
+          Category: PaySplitUnearnedType
+          Default: null
+          DefaultPreference: null
+          MayBeEmpty: false
+          Description: Only these types, for `Allocation` and `Net`. `400` with the others.
+        - Name: ExcludeNetZeroFamilies
+          Kind: YesNo
+          Values: null
+          Category: null
+          Default: true
+          DefaultPreference: null
+          MayBeEmpty: false
+          Description: 'For `Allocation`: not a family whose prepayments come to nothing, or with `ShowProvider` those of
+            a provider.'
+        - Name: ExcludeNetZeroPatients
+          Kind: YesNo
+          Values: null
+          Category: null
+          Default: false
+          DefaultPreference: null
+          MayBeEmpty: false
+          Description: 'For `Net`: not a patient whose prepayments come to nothing.'
+        - Name: ShowProvider
+          Kind: YesNo
+          Values: null
+          Category: null
+          Default: null
+          DefaultPreference: AllowPrepayProvider
+          MayBeEmpty: false
+          Description: 'For `Allocation` and `LineItems`: whether the provider of the prepayments is shown. `Allocation` then
+            has a row for each family and provider.'
+        Tables:
+        - Key: Accounts
+          When: With `View` `Accounts`.
+          Description: A row for each family whose prepayments don't come to nothing.
+          Columns:
+          - Key: Guarantor
+            Kind: Patient
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The guarantor.
+          - Key: GuarantorName
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: Their name (last name, first name, middle initial).
+          - Key: UnearnedTypes
+            Kind: Definition
+            IsList: true
+            IsSum: false
+            When: null
+            Description: The types of the family's prepayments, each one once.
+          - Key: ClinicNum
+            Kind: Clinic
+            IsList: false
+            IsSum: false
+            When: The practice has clinics.
+            Description: The guarantor's clinic, or null for none.
+          - Key: Amount
+            Kind: Money
+            IsList: false
+            IsSum: true
+            When: null
+            Description: What the family has left, all patients together.
+          GroupBy: null
+          Order:
+          - LastName
+          - FirstName
+          - Amount
+          - Guarantor
+        - Key: Families
+          When: With `View` `Allocation`.
+          Description: A row for each family that has a prepayment and a row in `Procedures`, or, with `ShowProvider`, for
+            each provider of its prepayments.
+          Columns:
+          - Key: Guarantor
+            Kind: Patient
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The guarantor.
+          - Key: GuarantorName
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: Their name (last name, first name, middle initial).
+          - Key: FamBalance
+            Kind: Money
+            IsList: false
+            IsSum: false
+            When: null
+            Description: What the family owes today, before what insurance is expected to pay.
+          - Key: Amount
+            Kind: Money
+            IsList: false
+            IsSum: false
+            When: null
+            Description: What is left of the family's prepayments, with `ShowProvider` those of the row's provider.
+          - Key: Remaining
+            Kind: Money
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The sum of `Remaining` of the family's procedures; the same in each row of a family. With `ShowProvider`
+              each provider's row has it for the procedures since the first prepayment of that provider.
+          - Key: ProvNum
+            Kind: Provider
+            IsList: false
+            IsSum: false
+            When: With `ShowProvider`.
+            Description: The provider of the prepayments, or null for none.
+          GroupBy: null
+          Order:
+          - Guarantor
+          - ProvNum
+        - Key: Procedures
+          When: With `View` `Allocation`.
+          Description: The completed procedures of these families of the day of their first prepayment or later for which
+            something is still to be paid. The families stand in the order of `Families`.
+          Columns:
+          - Key: Guarantor
+            Kind: Patient
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The guarantor.
+          - Key: ProcNum
+            Kind: Procedure
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The procedure.
+          - Key: PatNum
+            Kind: Patient
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The patient.
+          - Key: Patient
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: Their name (last name, first name, middle initial).
+          - Key: ProcCode
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The procedure code.
+          - Key: Date
+            Kind: Date
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The day of the procedure.
+          - Key: Fee
+            Kind: Money
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The fee for all units.
+          - Key: Remaining
+            Kind: Money
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The fee with the procedure's adjustments, less what insurance paid, wrote off or is expected to pay,
+              and less the payments that name the procedure.
+          GroupBy: null
+          Order:
+          - Guarantor
+          - Date
+          - ProcNum
+        - Key: Patients
+          When: With `View` `Net`.
+          Description: A row for each patient with a prepayment, if no completed procedure of the family has anything left
+            to be paid.
+          Columns:
+          - Key: PatNum
+            Kind: Patient
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The patient.
+          - Key: Patient
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: Their name (last name, first name).
+          - Key: Guarantor
+            Kind: Patient
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The guarantor.
+          - Key: GuarantorName
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The guarantor's name (last name, first name).
+          - Key: Amount
+            Kind: Money
+            IsList: false
+            IsSum: true
+            When: null
+            Description: What is left of the patient's prepayments.
+          - Key: FamBalance
+            Kind: Money
+            IsList: false
+            IsSum: false
+            When: null
+            Description: What the family owes today, before what insurance is expected to pay.
+          GroupBy: null
+          Order:
+          - PatNum
+        - Key: LineItems
+          When: With `View` `LineItems`.
+          Description: A row for each split of a payment with an unearned type.
+          Columns:
+          - Key: SplitNum
+            Kind: Number
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The split's number.
+          - Key: PayNum
+            Kind: Payment
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The payment.
+          - Key: PatNum
+            Kind: Patient
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The patient.
+          - Key: Patient
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: Their name (last name, first name, middle initial).
+          - Key: Date
+            Kind: Date
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The day of the payment (`DatePay`).
+          - Key: UnearnedType
+            Kind: Definition
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The type.
+          - Key: ClinicNum
+            Kind: Clinic
+            IsList: false
+            IsSum: false
+            When: The practice has clinics.
+            Description: The split's clinic, or null for none.
+          - Key: ProvNum
+            Kind: Provider
+            IsList: false
+            IsSum: false
+            When: With `ShowProvider`.
+            Description: The split's provider, or null for none.
+          - Key: Amount
+            Kind: Money
+            IsList: false
+            IsSum: true
+            When: null
+            Description: The amount, negative for what was used up.
+          GroupBy: null
+          Order:
+          - Date
+          - LastName
+          - FirstName
+          - SplitNum
+        Totals: []
+        Notes: []
+        Cut: Family
+      - Report: UnfinalizedInsPay
+        Description: 'The insurance payments that are not finished, of all days: the partial ones, and the claims with amounts
+          that were received and are on no payment yet. Staff finish them from its rows (`getClaimPaymentEdit`, `getClaimEdit`).'
+        Permissions:
+        - Reports
+        Entries:
+        - InternalName: ODUnfinalizedInsPay
+          Only: null
+        IsLogged: true
+        AllProviders: null
+        Fields:
+        - Name: ClinicNums
+          Default: null
+          Description: The clinic of the payment or of the claim's procedures.
+        - Name: PatNums
+          Default: null
+          Description: The patients, to read their claims and payments again after one was finished.
+        - Name: Text
+          Default: null
+          Description: Part of the carrier's name.
+        Options:
+        - Name: Payments
+          Kind: Choice
+          Values:
+          - All
+          - PartialPayment
+          - UnfinalizedPayment
+          Category: null
+          Default: All
+          DefaultPreference: null
+          MayBeEmpty: false
+          Description: Which rows, by their `Type`.
+        Tables:
+        - Key: Payments
+          When: null
+          Description: A row for each payment that is partial (`IsPartial`) and for each claim with amounts without a payment.
+            Transfers are not such amounts.
+          Columns:
+          - Key: Type
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: '`PartialPayment` for a payment, `UnfinalizedPayment` for a claim.'
+          - Key: ClaimPaymentNum
+            Kind: ClaimPayment
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The payment, or null in the row of a claim.
+          - Key: ClaimNum
+            Kind: Claim
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The claim, or null in the row of a payment.
+          - Key: PatCount
+            Kind: Count
+            IsList: false
+            IsSum: false
+            When: null
+            Description: How many patients the payment has, 0 where nothing is attached; 1 in the row of a claim.
+          - Key: PatNum
+            Kind: Patient
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The patient, with several one of them, or null for none.
+          - Key: Patient
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: Their name (last name, first name, middle initial), or null.
+          - Key: Carrier
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The carrier's name, for a payment as it was entered there.
+          - Key: ClinicNum
+            Kind: Clinic
+            IsList: false
+            IsSum: false
+            When: The practice has clinics.
+            Description: The clinic, or null for none.
+          - Key: Date
+            Kind: Date
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The payment's date (`CheckDate`), or the last day on which something was received for the claim.
+          - Key: DateService
+            Kind: Date
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The last date of service in it, or null.
+          - Key: Amount
+            Kind: Money
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The payment's amount (`CheckAmt`), or what was received for the claim.
+          GroupBy: null
+          Order:
+          - Type
+          - ClaimPaymentNum
+          - ClaimNum
+        Totals: []
+        Notes: []
+        Cut: None
+      - Report: Writeoffs
+        Description: What was written off for insurance in a period.
+        Permissions:
+        - Reports
+        Entries:
+        - InternalName: ODWriteoffs
+          Only: null
+        IsLogged: true
+        AllProviders: ReportDailyAllProviders
+        Fields:
+        - Name: DateFrom
+          Default: Today
+          Description: The first day; `WriteoffBy` says of what.
+        - Name: DateTo
+          Default: Today
+          Description: The last day.
+        - Name: ClinicNums
+          Default: null
+          Description: The clinic of the claim's procedure.
+        - Name: ProvNums
+          Default: null
+          Description: The provider of the claim's procedure.
+        Options:
+        - Name: WriteoffBy
+          Kind: Choice
+          Values:
+          - InsPayDate
+          - ProcDate
+          - ClaimPayDate
+          Category: null
+          Default: null
+          DefaultPreference: ReportsPPOwriteoffDefaultToProcDate
+          MayBeEmpty: false
+          Description: 'On which day a write-off counts. `InsPayDate`: when insurance paid, only of what is received. `ProcDate`:
+            on the day of the procedure, received or not. `ClaimPayDate`: the estimate on the day when the claim was made
+            (its snapshot), and what was written off more or less than that when insurance paid. The preference is 0 for `InsPayDate`,
+            1 for `ProcDate`, and any other value for `ClaimPayDate`.'
+        Tables:
+        - Key: Writeoffs
+          When: null
+          Description: A row for each patient, day, provider and clinic for whom something was written off. With `WriteoffBy`
+            `ClaimPayDate` estimates and adjustments have rows of their own.
+          Columns:
+          - Key: PatNum
+            Kind: Patient
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The patient.
+          - Key: Patient
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: Their name (last name, first name, middle initial).
+          - Key: Date
+            Kind: Date
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The day that `WriteoffBy` says.
+          - Key: Carriers
+            Kind: Text
+            IsList: true
+            IsSum: false
+            When: null
+            Description: The names of the carriers, each one once.
+          - Key: ProvNum
+            Kind: Provider
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The provider.
+          - Key: ClinicNum
+            Kind: Clinic
+            IsList: false
+            IsSum: false
+            When: The practice has clinics.
+            Description: The clinic, or null for none.
+          - Key: WriteOffEstimate
+            Kind: Money
+            IsList: false
+            IsSum: true
+            When: With `WriteoffBy` `ClaimPayDate`.
+            Description: What the claims' snapshots expected; 0 in an adjustment's row.
+          - Key: WriteOffAdjustment
+            Kind: Money
+            IsList: false
+            IsSum: true
+            When: With `WriteoffBy` `ClaimPayDate`.
+            Description: What was written off when insurance paid, less what the snapshot expected; 0 in an estimate's row.
+          - Key: WriteOff
+            Kind: Money
+            IsList: false
+            IsSum: true
+            When: null
+            Description: What was written off. With `ClaimPayDate` it is the sum of the two before it.
+          GroupBy: null
+          Order:
+          - Date
+          - PatNum
+          - ProvNum
+          - ClinicNum
+          - WriteOffAdjustment
+        Totals: []
+        Notes: []
         Cut: Day
       responses:
         '200':
@@ -249641,7 +251545,9 @@ components:
           - 'null'
           description: 'When it is left out: `Today`; a day before it, `Today-30` (30 days), `Today-1M` (a month) or `Today-1Y`
             (a year), or after it, `Today+1` (tomorrow); `LastMonthFirst` or `LastMonthLast`, the first and the last day of
-            last month; `LastYearFirst` or `LastYearLast`, those of last year; or null for no limit.'
+            last month; `LastYearFirst` or `LastYearLast`, those of last year; `ThisMonthFirst` or `ThisMonthLast`, those
+            of this month; `FinanceChargeLastRun`, the day in that preference, on which finance charges were last made (`400`
+            without one); or null for no limit.'
         Description:
           type: string
     ReportGroup:

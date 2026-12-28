@@ -255,7 +255,7 @@ def check_reports(doc, reports, anyone, grantable, E):
             w = f"{at}: {o['Name']}"
             if (o["Kind"] == "Choice") != bool(o["Values"]): E(f"{w}: Values are for a Choice, and a Choice has them")
             if (o["Kind"] in ("Definition", "Definitions")) != bool(o["Category"]): E(f"{w}: Category is for definitions, and they have one")
-            if o["Kind"] == "Choice" and o["Default"] not in (o["Values"] or []): E(f"{w}: the default is none of its values")
+            if o["Kind"] == "Choice" and (o["Default"] in (o["Values"] or [])) == bool(o["DefaultPreference"]): E(f"{w}: the default is one of its values or a DefaultPreference")
             if o["Kind"] == "YesNo" and isinstance(o["Default"], bool) == bool(o["DefaultPreference"]): E(f"{w}: true, false or a DefaultPreference")
             if o["MayBeEmpty"] and o["Kind"] not in ("Definitions", "Users"): E(f"{w}: MayBeEmpty is for a list")
         summed = {}

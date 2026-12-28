@@ -1,0 +1,86 @@
+Report: UnearnedIncome
+Description: >-
+  Prepayments: what patients paid with an unearned type (`UnearnedType`). A type that is hidden from the account is never in it.
+Permissions: [Reports]
+Entries: [{InternalName: ODUnearnedIncome}]
+IsLogged: true
+Fields:
+  - {Name: DateFrom, Default: LastMonthFirst, Description: 'The first day of the payments. Only for `View` `LineItems`; the others have the amounts of today.'}
+  - {Name: DateTo, Default: LastMonthLast, Description: 'The last day of the payments. Only for `View` `LineItems`.'}
+  - {Name: ClinicNums, Description: 'The guarantor''s clinic for `Accounts` and `Allocation`, the patient''s for `Net`, the payment''s for `LineItems`.'}
+  - {Name: ProvNums, Description: 'The primary provider of the guarantor for `Allocation`, of the patient for `Net`. `400` with the others.'}
+Options:
+  - Name: View
+    Kind: Choice
+    Values: [Accounts, Allocation, Net, LineItems]
+    Default: Accounts
+    Description: >-
+      What is shown. `Accounts`: the families that have prepayments left. `Allocation`: the families with prepayments, and the procedures since the first of them that they could pay for.
+      `Net`: the patients with prepayments in whose family no procedure is waiting for money. `LineItems`: every entry of prepayments of a period.
+  - {Name: UnearnedTypes, Kind: Definitions, Category: PaySplitUnearnedType, Description: 'Only these types, for `Allocation` and `Net`. `400` with the others.'}
+  - {Name: ExcludeNetZeroFamilies, Kind: YesNo, Default: true, Description: 'For `Allocation`: not a family whose prepayments come to nothing, or with `ShowProvider` those of a provider.'}
+  - {Name: ExcludeNetZeroPatients, Kind: YesNo, Default: false, Description: 'For `Net`: not a patient whose prepayments come to nothing.'}
+  - {Name: ShowProvider, Kind: YesNo, DefaultPreference: AllowPrepayProvider, Description: 'For `Allocation` and `LineItems`: whether the provider of the prepayments is shown. `Allocation` then has a row for each family and provider.'}
+Tables:
+  - Key: Accounts
+    When: With `View` `Accounts`.
+    Description: A row for each family whose prepayments don't come to nothing.
+    Order: [LastName, FirstName, Amount, Guarantor]
+    Columns:
+      - &guarantor {Key: Guarantor, Kind: Patient, Description: The guarantor.}
+      - {Key: GuarantorName, Kind: Text, Description: 'Their name (last name, first name, middle initial).'}
+      - {Key: UnearnedTypes, Kind: Definition, IsList: true, Description: 'The types of the family''s prepayments, each one once.'}
+      - {Key: ClinicNum, Kind: Clinic, When: The practice has clinics., Description: 'The guarantor''s clinic, or null for none.'}
+      - {Key: Amount, Kind: Money, IsSum: true, Description: 'What the family has left, all patients together.'}
+  - Key: Families
+    When: With `View` `Allocation`.
+    Description: >-
+      A row for each family that has a prepayment and a row in `Procedures`, or, with `ShowProvider`, for each provider of its prepayments.
+    Order: [Guarantor, ProvNum]
+    Columns:
+      - *guarantor
+      - {Key: GuarantorName, Kind: Text, Description: 'Their name (last name, first name, middle initial).'}
+      - {Key: FamBalance, Kind: Money, Description: 'What the family owes today, before what insurance is expected to pay.'}
+      - {Key: Amount, Kind: Money, Description: 'What is left of the family''s prepayments, with `ShowProvider` those of the row''s provider.'}
+      - {Key: Remaining, Kind: Money, Description: 'The sum of `Remaining` of the family''s procedures; the same in each row of a family. With `ShowProvider` each provider''s row has it for the procedures since the first prepayment of that provider.'}
+      - {Key: ProvNum, Kind: Provider, When: With `ShowProvider`., Description: 'The provider of the prepayments, or null for none.'}
+  - Key: Procedures
+    When: With `View` `Allocation`.
+    Description: >-
+      The completed procedures of these families of the day of their first prepayment or later for which something is still to be paid. The families stand in the order of `Families`.
+    Order: [Guarantor, Date, ProcNum]
+    Columns:
+      - *guarantor
+      - {Key: ProcNum, Kind: Procedure, Description: The procedure.}
+      - {Key: PatNum, Kind: Patient, Description: The patient.}
+      - {Key: Patient, Kind: Text, Description: 'Their name (last name, first name, middle initial).'}
+      - {Key: ProcCode, Kind: Text, Description: The procedure code.}
+      - {Key: Date, Kind: Date, Description: The day of the procedure.}
+      - {Key: Fee, Kind: Money, Description: The fee for all units.}
+      - {Key: Remaining, Kind: Money, Description: 'The fee with the procedure''s adjustments, less what insurance paid, wrote off or is expected to pay, and less the payments that name the procedure.'}
+  - Key: Patients
+    When: With `View` `Net`.
+    Description: 'A row for each patient with a prepayment, if no completed procedure of the family has anything left to be paid.'
+    Order: [PatNum]
+    Columns:
+      - {Key: PatNum, Kind: Patient, Description: The patient.}
+      - {Key: Patient, Kind: Text, Description: 'Their name (last name, first name).'}
+      - *guarantor
+      - {Key: GuarantorName, Kind: Text, Description: 'The guarantor''s name (last name, first name).'}
+      - {Key: Amount, Kind: Money, IsSum: true, Description: What is left of the patient's prepayments.}
+      - {Key: FamBalance, Kind: Money, Description: 'What the family owes today, before what insurance is expected to pay.'}
+  - Key: LineItems
+    When: With `View` `LineItems`.
+    Description: A row for each split of a payment with an unearned type.
+    Order: [Date, LastName, FirstName, SplitNum]
+    Columns:
+      - {Key: SplitNum, Kind: Number, Description: The split's number.}
+      - {Key: PayNum, Kind: Payment, Description: The payment.}
+      - {Key: PatNum, Kind: Patient, Description: The patient.}
+      - {Key: Patient, Kind: Text, Description: 'Their name (last name, first name, middle initial).'}
+      - {Key: Date, Kind: Date, Description: The day of the payment (`DatePay`).}
+      - {Key: UnearnedType, Kind: Definition, Description: The type.}
+      - {Key: ClinicNum, Kind: Clinic, When: The practice has clinics., Description: 'The split''s clinic, or null for none.'}
+      - {Key: ProvNum, Kind: Provider, When: With `ShowProvider`., Description: 'The split''s provider, or null for none.'}
+      - {Key: Amount, Kind: Money, IsSum: true, Description: 'The amount, negative for what was used up.'}
+Cut: Family
