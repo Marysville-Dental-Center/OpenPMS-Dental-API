@@ -560,7 +560,7 @@ The settings every workstation captures with on this device, in the order they w
 
 **The hashes decide, never that something was saved.** In a copied or restored database there may be a record of settings that aren't there; then a hash differs, and they count as not checked. A test is compared by all that it names.
 
-What older versions wrote into the security log alone is taken over once, when the practice gets the version that saves here; whatever of it can't be read is saved or tested again.
+What an older version wrote into the security log alone counts here only where it was taken over with the installation; else it is saved or tested again.
 
 With `Checks` the `ETag` stands for both: the signature, a `-`, and what stands for the checks. `saveImagingDeviceSettings` takes it too and compares the signature alone.
 
