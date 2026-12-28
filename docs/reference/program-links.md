@@ -435,7 +435,7 @@ Operation: `getProgramLinkToken` · since 1.0 · permission: any signed-in user
 
 **Get one program link with its settings and buttons.**
 
-The link, its toolbar buttons and every setting it has, for the practice and for each clinic. A credential's value is null; `IsSet` says whether there is one. The `ETag` is what `saveProgramLink` takes; it does not follow a credential's value. Headquarters' `Location ID` of `XDR` is left out for a user restricted to clinics. Needs `Setup`; the link `QuickBooksOnline` needs `AccountingEdit` in place of it, which reads no other link (403).
+The link, its toolbar buttons and every setting it has, for the practice and for each clinic. A credential's value is null; `IsSet` says whether there is one. The `ETag` is what `saveProgramLink` takes; it does not follow a credential's value, but whether a clinic's is the practice's (`IsSameAsPractice`). Headquarters' `Location ID` of `XDR` is left out for a user restricted to clinics. Needs `Setup`; the link `QuickBooksOnline` needs `AccountingEdit` in place of it, which reads no other link (403).
 
 Operation: `getProgramWhole` · since 1.0 · permission: `Setup` or `AccountingEdit`
 
