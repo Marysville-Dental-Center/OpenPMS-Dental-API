@@ -1470,6 +1470,16 @@ domains:
             four ICD-10 codes, comma-separated; one the practice's list does not hold is taken. Fees are set in `fees`.
           update: Changes apply to future procedures; existing procedures keep what they were charted with.
         actions:
+          - name: Whole
+            method: GET
+            operationId: getProcedureCodeWhole
+            summary: Get one procedure code with its fees and providers' notes.
+            description: >-
+              What the program's window for a procedure code and its More show. `Fees` are those in effect today: of several for the same schedule, clinic and provider the newest that is not of a later day, the
+              rule of `listFees` with `EffectiveOn`; those of a clinic that the caller may not use are left out. Fees of later days: `listFees` with `CodeNum`.
+            permission: []
+            response: ProcedureCodeWhole
+            response_description: The code with its parts.
           - name: ClearTCodes
             scope: collection
             method: POST
@@ -1519,6 +1529,19 @@ domains:
             request: {$ref: '#/components/schemas/ProcedureCodeImport'}
             response: {$ref: '#/components/schemas/ProcedureCodeImportResult'}
         schemas:
+          ProcedureCodeWhole:
+            type: object
+            required: [ProcedureCode, Fees, Notes]
+            properties:
+              ProcedureCode:
+                allOf:
+                  - {$ref: '#/components/schemas/ProcedureCode'}
+                  - type: object
+                    required: [ETag]
+                    properties:
+                      ETag: {type: string, description: 'The `ETag` that `getProcedureCode` answers with, so a client can send `If-Match` without reading it again.'}
+              Fees: {type: array, items: {$ref: '#/components/schemas/Fee'}, description: 'By clinic and provider, those of none first.'}
+              Notes: {type: array, items: {$ref: '#/components/schemas/ProcCodeNote'}, description: The providers' notes and times for the code.}
           ProcedureCodeImportSource:
             type: string
             enum: [Cdt, Cda, Other, Xml, NCodes]
@@ -1649,6 +1672,29 @@ domains:
             are cleared without it.
           delete: Refused with 409 while a benefit uses the group; hide it instead.
         actions:
+          - name: Reset
+            scope: collection
+            method: GET
+            operationId: getCodeGroupsReset
+            summary: Count what a reset of the code groups would move.
+            description: >-
+              How many benefits name each code group, for the question the program asks before `resetCodeGroups`. The groups themselves a client has from `getReferenceData`. Needs `SecurityAdmin` besides,
+              as the reset does.
+            permission: [ProcCodeEdit]
+            response:
+              type: object
+              required: [Items]
+              properties:
+                Items:
+                  type: array
+                  description: Only groups that a benefit names, one that is gone too; by number.
+                  items:
+                    type: object
+                    required: [CodeGroupNum, CountBenefits]
+                    properties:
+                      CodeGroupNum: {type: integer, format: int64}
+                      CountBenefits: {type: integer, minimum: 1}
+            response_description: The benefits of each group.
           - name: Reset
             scope: collection
             method: POST

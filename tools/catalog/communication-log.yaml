@@ -1552,6 +1552,19 @@ domains:
             Refused with `409` `in_use` while a patient, a claim or a procedure names it. Its clinics and its commlog entries go
             with it. Emits `referral.deleted`.
         schemas:
+          ReferralWhole:
+            type: object
+            required: [Referral, ClinicNums, Commlogs]
+            properties:
+              Referral:
+                allOf:
+                  - {$ref: '#/components/schemas/Referral'}
+                  - type: object
+                    required: [ETag]
+                    properties:
+                      ETag: {type: string, description: 'The `ETag` that `getReferral` answers with, so a client can send `If-Match` without reading it again.'}
+              ClinicNums: {type: array, items: {type: integer, format: int64}, description: 'The clinics it is offered in, those the caller may not use too; empty, every clinic.'}
+              Commlogs: {type: array, items: {$ref: '#/components/schemas/Commlog'}, description: 'The entries about it, the oldest first.'}
           ReferralNew:
             allOf:
               - {$ref: '#/components/schemas/ReferralCreate'}
@@ -1567,6 +1580,15 @@ domains:
                 properties:
                   ClinicNums: {type: array, maxItems: 1000, items: {type: integer, format: int64, minimum: 1}, description: 'The clinics it is offered in, in place of those it has; empty, every clinic. Links to clinics that are hidden, or that the user may not work in, stay.'}
         actions:
+          - name: Whole
+            method: GET
+            operationId: getReferralWhole
+            summary: Get one referral source with its clinics and commlog entries.
+            description: >-
+              What the program's window for a referral source shows. The patients referred to it and by it come with `listRecordUses` (`Kind=Referral`).
+            permission: []
+            response: ReferralWhole
+            response_description: The referral source with its parts.
           - name: Merge
             scope: collection
             operationId: mergeReferrals
