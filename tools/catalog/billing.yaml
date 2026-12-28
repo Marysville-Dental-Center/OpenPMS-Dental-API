@@ -825,8 +825,8 @@ domains:
               - {name: ProcNum, description: 'The figures of this procedure of the patient, which the window is to attach it to, in place of the stored one''s.', schema: {type: integer, format: int64, minimum: 1}}
             changed_by: &adjustmentEditChanges
               Events:
-                - {Types: [adjustment.*, procedure.*, claimproc.*, paysplit.*, payplan.*, payplancharge.*, payplanlink.*, patient.*], By: PatNum}
-                - {Types: [definition.*], By: All}
+                - {Types: [adjustment.*, procedure.*, claimproc.*, paysplit.*, payplan.*, payplancharge.*, payplanlink.*, patient.*, patientlink.*], By: PatNum}
+                - {Types: [definition.*, program.*], By: All}
                 - {Types: [system.screens_changed], By: PatNum}
               Also: [Rights]
             response: AdjustmentEditWindow
@@ -1205,8 +1205,8 @@ domains:
             permission: [AccountModule]
             changed_by:
               Events:
-                - {Types: [payplan.*, payplancharge.*, payplanlink.*, paysplit.*, payment.*, claimproc.*, claimpayment.*, procedure.*, adjustment.*, orthoplanlink.*, inssub.*, patient.*], By: PatNum}
-                - {Types: [insplan.*, carrier.*, procedurecode.*, definition.*], By: All}
+                - {Types: [payplan.*, payplancharge.*, payplanlink.*, paysplit.*, payment.*, claimproc.*, claimpayment.*, procedure.*, adjustment.*, orthoplanlink.*, inssub.*, patient.*, patientlink.*], By: PatNum}
+                - {Types: [insplan.*, carrier.*, procedurecode.*, definition.*, program.*], By: All}
                 - {Types: [system.screens_changed], By: PatNum}
               Also: [Date, Rights, Preferences]
               Preferences: [PayPlanItemDateShowProc, PayPlansVersion]
