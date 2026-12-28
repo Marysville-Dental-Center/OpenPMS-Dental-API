@@ -18356,7 +18356,11 @@ paths:
       x-permission:
       - Setup
       description: '`FormInsPayFix`: for each claim with received procedure rows attached to no insurance payment, one payment
-        for them, as the tool makes it. Answers with how many were made. Feature `ClaimsArea` on `/claims`.'
+        for them, as the tool makes it. Answers with how many were made. Feature `ClaimsArea` on `/claims`.
+
+
+        From the version that serves `listClaimsWithUnattachedPayments`, it makes payments for the claims that this list shows
+        the same caller, and for no others. `FutureDated` names those of them that got none.'
       x-billing-write: true
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
@@ -18375,6 +18379,33 @@ paths:
                   PaymentsCreated:
                     type: integer
                     minimum: 0
+                  FutureDated:
+                    type: array
+                    description: The claims that got no payment because they were received on a future day and neither `AllowFutureInsPayments`
+                      nor `FutureTransDatesAllowed` is on; in the list's order. Always there from the version that serves
+                      `listClaimsWithUnattachedPayments`.
+                    items:
+                      type: object
+                      required:
+                      - ClaimNum
+                      - PatNum
+                      - PatName
+                      - DateService
+                      properties:
+                        ClaimNum:
+                          type: integer
+                          format: int64
+                        PatNum:
+                          type: integer
+                          format: int64
+                        PatName:
+                          type: string
+                          description: '`last name, first name`.'
+                        DateService:
+                          type:
+                          - string
+                          - 'null'
+                          format: date
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
@@ -23228,10 +23259,11 @@ paths:
 
 
         **The rows** in `ClaimProcs` are in the window''s order: by `LineNumber`, so those without one (0, as the rows by
-        total) come first. A transfer (`IsTransfer`) stands directly behind the row of its procedure, or first when it has
-        none. A lab procedure''s row (Canada) stands behind the row of its procedure that has the same `Status` and `IsOverpay`
-        and, for a supplemental payment, the same `DateCP`. Rows that are typed and not saved are the client''s to add up;
-        `Totals` is of what is stored.
+        total) come first. A transfer (`IsTransfer`) stands directly behind the first row of its procedure, or first of all
+        when the claim has none; so of several transfers of one procedure, and of several without a procedure, the one read
+        last stands first. A lab procedure''s row (Canada) stands behind the row of its procedure that has the same `Status`
+        and `IsOverpay` and, for a supplemental payment, the same `DateCP`. Rows that are typed and not saved are the client''s
+        to add up; `Totals` is of what is stored.
 
 
         **A claim whose plan is gone** is answered, with `IsPlanGone`: the program names the repair and closes.
@@ -23299,6 +23331,7 @@ paths:
           - payplan.*
           - patient.*
           - clearinghouse.delivery.*
+          - clearinghouse.mailing.*
           By: PatNum
         - Types:
           - insplan.*
@@ -155938,25 +155971,7 @@ components:
           type: array
           description: The patient first, then the subscribers of the coverages in the answer, for the words that name a plan.
           items:
-            type: object
-            required:
-            - PatNum
-            - LName
-            - FName
-            - MiddleI
-            - Preferred
-            properties:
-              PatNum:
-                type: integer
-                format: int64
-              LName:
-                type: string
-              FName:
-                type: string
-              MiddleI:
-                type: string
-              Preferred:
-                type: string
+            $ref: '#/components/schemas/ClaimWindowPerson'
         PatPlans:
           type: array
           items:
@@ -156067,7 +156082,8 @@ components:
           type: array
           items:
             type: string
-          description: The teeth that the patient's chart marks as missing. Only for a practice in Canada; empty elsewhere.
+          description: The teeth that the patient's chart marks as missing or hidden, primary ones by their letter, supernumerary
+            ones left out; each once, in the order they were marked. Only for a practice in Canada; empty elsewhere.
         ExtractedTeeth:
           type: array
           description: The patient's teeth that were extracted, for a claim of a prosthesis. Only for a practice in Canada;
@@ -157044,6 +157060,7 @@ components:
           - integer
           - 'null'
           format: int64
+          description: The claim's clinic, in every list. No sum goes by it.
         ClaimStatus:
           type: string
         ClaimIdentifier:
@@ -158218,6 +158235,8 @@ components:
       - ClaimProc
       - Claim
       - Procedure
+      - OtherClaimProcsOfClaim
+      - People
       - PatPlans
       - InsSubs
       - InsPlans
@@ -158259,6 +158278,17 @@ components:
           oneOf:
           - $ref: '#/components/schemas/Procedure'
           - type: 'null'
+        OtherClaimProcsOfClaim:
+          type: array
+          items:
+            $ref: '#/components/schemas/ClaimProc'
+          description: The other rows of the same claim, whatever their procedure, by number; empty for an estimate that is
+            on no claim. Those of lab procedures (Canada) are among them.
+        People:
+          type: array
+          items:
+            $ref: '#/components/schemas/ClaimWindowPerson'
+          description: The patient first, then the subscribers of the coverages in the answer, for the words that name a plan.
         PatPlans:
           type: array
           items:
@@ -159843,6 +159873,28 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/ClaimValidation'
+      x-core: true
+    ClaimWindowPerson:
+      type: object
+      description: A person whom a claim's window names.
+      required:
+      - PatNum
+      - LName
+      - FName
+      - MiddleI
+      - Preferred
+      properties:
+        PatNum:
+          type: integer
+          format: int64
+        LName:
+          type: string
+        FName:
+          type: string
+        MiddleI:
+          type: string
+        Preferred:
+          type: string
       x-core: true
     ClaimWithProcs:
       description: A new claim and the procedures it bills.
