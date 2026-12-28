@@ -205428,9 +205428,11 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/EraUnreadable'
-          description: What can't be read of this claim in the message, with the other parts of the same split, and of the
-            payment itself; empty for nothing. No total row is proposed for what such an amount leaves over. There from the
-            version that serves `getEraEdit`.
+          description: 'What can''t be read of this claim in the message, with the other parts of the same split, and of the
+            payment itself; empty for nothing. What such an amount leaves over is in no row, but for the payment: where the
+            claim''s own amount can be read, the total row begins with what the rows leave of it, unless the amount that can''t
+            be read is a procedure''s in `WithoutRow` with another reason than `NoProcedure`. There from the version that
+            serves `getEraEdit`.'
         Rows:
           type: array
           items:
