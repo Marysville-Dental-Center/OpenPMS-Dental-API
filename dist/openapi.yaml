@@ -252714,6 +252714,12 @@ components:
           type: boolean
           description: Is true if the program property is a high security property. False by default
           readOnly: true
+        IsSet:
+          type: boolean
+          description: 'Whether there is a value that is not empty, also where `PropertyValue` is left out: a button that
+            needs a credential is shown by it. From the next version of the server on.'
+          readOnly: true
+          x-computed: true
       x-key: ProgramPropertyNum
     ProgramPropertyCreate:
       type: object

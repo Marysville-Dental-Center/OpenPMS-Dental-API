@@ -636,6 +636,7 @@ One setting of a program link (`PropertyDesc`, fixed by the bridge), practice-wi
 | `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum. This is only used by a few bridges. Set to 0 for most bridges |
 | `IsMasked` | boolean | read-only · Is true if the program property is sensitive information that would need to be masked in the UI. False by default |
 | `IsHighSecurity` | boolean | read-only · Is true if the program property is a high security property. False by default |
+| `IsSet` | boolean | read-only · Whether there is a value that is not empty, also where `PropertyValue` is left out: a button that needs a credential is shown by it. From the next version of the server on. |
 
 ### ProgramPropertyList
 

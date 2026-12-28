@@ -480,6 +480,8 @@ domains:
         ops: [list, get, update]
         filters: [ProgramNum, PropertyDesc, ComputerName]
         read_only: [ProgramNum, PropertyDesc, IsMasked, IsHighSecurity]
+        computed:
+          IsSet: {type: boolean, description: 'Whether there is a value that is not empty, also where `PropertyValue` is left out: a button that needs a credential is shown by it. From the next version of the server on.'}
         field_descriptions:
           PropertyValue: The setting's value; left out for a masked (credential) property, which the API never returns.
         permissions: {read: [Setup], update: [Setup]}
