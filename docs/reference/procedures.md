@@ -1034,7 +1034,7 @@ Request body (`application/json`): object
 
 **Give planned procedures of a patient a percent discount.**
 
-As the Treatment Plan module's Discount: `Percent` of each fee; 0 clears it. Needs `AdjustmentCreate` today, and the practice's treatment plan discount type open to the user. Procedures of an ortho case are skipped, with their number in `Warnings`. `409` `question` `discount_exists` when one has a discount already.
+As the Treatment Plan module's Discount: `Percent` of each fee as the plan shows it, for all units; 0 clears it. Needs `AdjustmentCreate` today, and the practice's treatment plan discount type open to the user. Procedures of an ortho case are skipped, with their number in `Warnings`. `409` `question` `discount_exists` when one has a discount already.
 
 Operation: `discountProcedures` · since 1.0 · permission: `TPModule` · can answer with `getChartModule` or `getTreatPlanModule` or `getAccountModule` (`Openpms-Screen`) · billing write (see the proposal, section 8)
 
@@ -2338,7 +2338,7 @@ Operation: `getTreatPlanModule` · since 1.0 · permission: `TPModule`
 |---|---|---|---|
 | `PatNum` | path | integer (int64) | **required** ·  |
 | `AsOf` | query | string (date) | The day as of which everything is shown. It counts only while the preference `InsChecksFrequency` is on, as the program has its box for the day only then. Today when left out. |
-| `SortByTooth` | query | boolean | Within a priority, the rows by tooth. It is part of the amounts, as the order is. Left out, the preference `TreatPlanSortByTooth`. |
+| `SortByTooth` | query | boolean | Deprecated, and changes nothing: the order in which benefits are used is the practice's (`TreatPlanSortByTooth`), and a client that shows the rows in another order moves them itself. |
 | `TreatPlanNum` | query | integer (int64) | The rows of this plan alone, whatever its status; the others are listed with `IsRowsLeftOut`. 404 when it is no plan of the patient. |
 | `Parts` | query | array of [TreatPlanModulePart](enums.md#treatplanmodulepart) | What the answer has beside the plans and the rows of the active and inactive ones. Left out, it is as said above. |
 
@@ -4871,7 +4871,7 @@ What the treatment plan screen shows for one patient. A part that was not asked 
 | `PatNum` | integer (int64) | **required** |
 | `Patient` | [Patient](#patient) | **required** |
 | `AsOf` | string (date) | **required** · The day as of which this is. |
-| `IsSortedByTooth` | boolean | **required** |
+| `IsSortedByTooth` | boolean | **required** · The preference `TreatPlanSortByTooth`: within a priority the rows come by tooth. |
 | `IsInStep` | boolean | **required** · The plans are in step with the procedures and, with `AsOf` today, the active plan's stored estimates are those shown here. |
 | `PatPlans` | array of object | **required** · The patient's coverage by `Ordinal`, without those of `InvalidPatPlans`. |
 | `HasInvalidPatPlans` | boolean | **required** · As in `getFamilyModule`. |

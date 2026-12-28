@@ -4152,7 +4152,7 @@ domains:
               Cumulative: {type: boolean, default: false, description: 'Each procedure counts the pending benefits of those before it (the Treatment Plan''s loop list).'}
               TreatPlanNum: {type: integer, format: int64, minimum: 1, description: 'Counts, too, what the procedures before this one on that treatment plan use up, in the order and with the amounts that `getTreatPlanModule` shows. For the Claim Procedure window, and the estimate of a row added there, when Edit Procedure was opened from a treatment plan; what Edit Procedure works out itself (another fee or code, not billed to insurance) counts neither this nor the history, and is asked with `History` false and without this. For one saved procedure that is on this active or inactive plan of the patient, and not with `History` false (400 otherwise). Without it nothing changes in the answer''s amounts.'}
               AsOf: {type: string, format: date, description: 'With `TreatPlanNum`: as of `getTreatPlanModule`.'}
-              SortByTooth: {type: boolean, description: 'With `TreatPlanNum`: as of `getTreatPlanModule`.'}
+              SortByTooth: {type: boolean, deprecated: true, description: 'Changes nothing: the plan''s order is the practice''s (`TreatPlanSortByTooth`).'}
           ClaimEstimatePreview:
             type: object
             required: [Items]

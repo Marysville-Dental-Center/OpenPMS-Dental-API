@@ -5507,7 +5507,7 @@ The sums of the rows as they are stored. A capitation claim's estimate and payme
 | `Cumulative` | boolean | Each procedure counts the pending benefits of those before it (the Treatment Plan's loop list). |
 | `TreatPlanNum` | integer (int64) | Counts, too, what the procedures before this one on that treatment plan use up, in the order and with the amounts that `getTreatPlanModule` shows. For the Claim Procedure window, and the estimate of a row added there, when Edit Procedure was opened from a treatment plan; what Edit Procedure works out itself (another fee or code, not billed to insurance) counts neither this nor the history, and is asked with `History` false and without this. For one saved procedure that is on this active or inactive plan of the patient, and not with `History` false (400 otherwise). Without it nothing changes in the answer's amounts. |
 | `AsOf` | string (date) | With `TreatPlanNum`: as of `getTreatPlanModule`. |
-| `SortByTooth` | boolean | With `TreatPlanNum`: as of `getTreatPlanModule`. |
+| `SortByTooth` | boolean | Changes nothing: the plan's order is the practice's (`TreatPlanSortByTooth`). |
 
 ### ClaimForm
 
