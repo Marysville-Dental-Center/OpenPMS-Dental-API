@@ -1511,6 +1511,13 @@ domains:
         label: deposits
         label_one: deposit
         event: deposit
+        screens: {create: [getDepositList, getNewDepositEdit], update: [getDepositList, getDepositWhole], delete: [getDepositList, getNewDepositEdit]}
+        description: >-
+          One bank deposit: the patient payments and insurance payments that were taken to the bank together. They name it in their `DepositNum`.
+
+
+          `deposit.updated` is also sent when something of the deposit's window changes that is not in its own row: a payment on it (its date, amount, type, clinic, check, or that it was taken off), and its accounting
+          transaction. So who shows deposits need not follow every payment.
         ops: [list, get, create, update, delete]
         filters:
           - Batch
@@ -1543,17 +1550,104 @@ domains:
             summary: Get one deposit with its payments.
             description: >-
               The deposit, what is on it, and its accounting transaction; its `ETag` covers them all and is what `saveDeposit` and `deleteDeposit` take.
+
+
+              **All its payments** are answered, whatever their clinic and also those whose type is not for deposit slips any more: they are in its amount. The window, the printed slip and the one sent by e-mail need nothing beside this.
+
+
+              From the version that serves `getDepositList`, each payment has what the window shows of it, and `People`, `AccountingDate`, `AccountingAmt` and `Covers` are there.
             permission: [DepositSlips]
             etag: true
+            changed_by:
+              Events:
+                - {Types: [deposit.*], By: Key}
+                - {Types: [patient.*, system.screens_changed], By: PatNum}
+              Also: [Rights]
             response: DepositWhole
+          - name: List
+            scope: collection
+            method: GET
+            operationId: getDepositList
+            summary: List the practice's deposits, as the program's Deposits window does.
+            description: >-
+              The deposits by date and number, each with the clinics of all its payments and its accounting transaction.
+
+
+              **Clinics.** With `ClinicNums`, the deposits that have a payment of one of these clinics; left out, those with a payment of a clinic that the caller may use, or without one. A deposit that has no payment at
+              all is always there: otherwise nobody could open or delete it. `ClinicNums` of a deposit names all it has, not only those asked for.
+
+
+              **How many:** the newest 1,000, counted back by whole days. `ItemsNext` says that there are older ones; they come with `ItemsBefore`.
+
+
+              **With `Unattached`:** only the deposits without an accounting transaction, which one can be attached to in the accounting window. For this, `Accounting` is enough.
+            permission: [DepositSlips, Accounting]
+            query:
+              - name: ClinicNums
+                description: 'Only deposits with a payment of these clinics; 0 is a payment without one. 403 `clinic_not_allowed` for a clinic that the caller may not use.'
+                style: form
+                explode: false
+                schema: {type: array, minItems: 1, maxItems: 1000, items: {type: integer, format: int64, minimum: 0}}
+              - {name: Unattached, description: 'true: only deposits without an accounting transaction.', schema: {type: boolean, default: false}}
+              - {name: ItemsBefore, description: 'The older deposits: those dated before this day. `ItemsNext` of the answer before.', schema: {type: string, format: date}}
+            changed_by:
+              Events:
+                - {Types: [deposit.*], By: All}
+                - {Types: [system.screens_changed], By: All}
+              Also: [Rights, Preferences]
+              Preferences: [EasyNoClinics]
+            response: DepositListData
+            response_description: The deposits.
+          - name: NewEdit
+            scope: collection
+            method: GET
+            operationId: getNewDepositEdit
+            summary: Get the payments that a new deposit slip can take, as the program's window for one shows them.
+            description: >-
+              The patient payments and insurance payments that are on no deposit and dated `DateFrom` or later, by date and number, with the bank account that the slip begins with. `saveDeposit` takes from them.
+
+
+              **Which.** Only payments of a type that is for deposit slips (the definition's `ItemValue` is empty), and of `PayTypes` and `InsPayTypes` where they are given. An insurance payment is not there
+              while it is partial, or when it is 0. Without `ClinicNum`, those of the clinics that the caller may use and those without a clinic.
+
+
+              **All of them** are answered, without a page: the window marks them all and adds them up.
+
+
+              **When it is out of date:** the window has marks that somebody set, so a client does not fill it again by itself. It says that something changed, and keeps the marks of the payments that are still there when it is refreshed.
+              `saveDeposit` checks again that each payment is there, unchanged and on no other deposit.
+            permission: [DepositSlips]
+            query:
+              - {name: DateFrom, required: true, description: 'Payments dated on or after this day; the window proposes the preference `DateDepositsStarted`.', schema: {type: string, format: date}}
+              - {name: ClinicNum, description: 'Only payments of this clinic; 403 `clinic_not_allowed` for one that the caller may not use.', schema: {type: integer, format: int64, minimum: 1}}
+              - name: PayTypes
+                description: Only patient payments of these types (definitions). Left out, of every type.
+                style: form
+                explode: false
+                schema: {type: array, minItems: 1, maxItems: 1000, items: {type: integer, format: int64, minimum: 1}}
+              - name: InsPayTypes
+                description: Only insurance payments of these types (definitions). Left out, of every type.
+                style: form
+                explode: false
+                schema: {type: array, minItems: 1, maxItems: 1000, items: {type: integer, format: int64, minimum: 1}}
+            changed_by:
+              Events:
+                - {Types: [payment.*, claimpayment.*, deposit.*, definition.*], By: All}
+                - {Types: [patient.*], By: PatNum}
+                - {Types: [system.screens_changed], By: All}
+              Also: [Rights, Preferences]
+              Preferences: [EasyNoClinics, PracticeBankNumber]
+            response: NewDepositEdit
+            response_description: What the slip can take.
           - name: Save
             scope: collection
             operationId: saveDeposit
+            screens: [getDepositList, getDepositWhole, getNewDepositEdit]
             summary: Save a deposit slip with the payments on it.
             description: |
               The Save of the program's Edit Deposit Slip window. A new deposit is sent without `DepositNum` and with its payments; a stored one with it and `If-Match`.
 
-              **What may change.** A stored deposit takes its date, bank account, memo, batch and automatic deposit account; its payments and amount never change again. Sent as they are served they are
+              **What may change.** A stored deposit takes its date, bank account, memo, batch and automatic deposit account; its payments and amount never change again. Sent with the number and the amount that they are served with they are
               no change; others are 409 `deposit_finished`. The one exception is a draft: a slip that is printed or e-mailed before it is saved is stored with `IsDraft`, without an accounting
               transaction or a log entry. The user who made it may still change what is on it, by sending both lists whole, as often as it is printed; the save without `IsDraft` finishes it under the same number, and closing the window
               deletes it. A draft left for a day raises the alert `deposit_draft.<DepositNum>`, which closes when it is finished or deleted.
@@ -1621,12 +1715,65 @@ domains:
             required: [Deposit, Payments, ClaimPayments, IsDraft, TransactionNum, AccountNum, DeleteRefusal]
             properties:
               Deposit: {$ref: '#/components/schemas/Deposit'}
-              Payments: {type: array, items: {$ref: '#/components/schemas/DepositSavePayment'}, description: 'By date, then number.'}
-              ClaimPayments: {type: array, items: {$ref: '#/components/schemas/DepositSaveClaimPayment'}, description: 'By date, then number.'}
+              Payments: {type: array, items: {$ref: '#/components/schemas/DepositPayment'}, description: 'By date, then number.'}
+              ClaimPayments: {type: array, items: {$ref: '#/components/schemas/DepositClaimPayment'}, description: 'By date, then number.'}
               IsDraft: {type: boolean}
               TransactionNum: {type: [integer, "null"], format: int64, description: 'Its accounting transaction.'}
               AccountNum: {type: [integer, "null"], format: int64, description: 'The account it was deposited into.'}
+              AccountingDate: {type: [string, "null"], format: date, description: 'The date of the accounting transaction''s entry on that account.'}
+              AccountingAmt: {type: [number, "null"], x-money: true, description: 'The amount of that entry.'}
+              People: {type: array, items: {$ref: '#/components/schemas/ClaimWindowPerson'}, description: 'The patients of the payments, each once, by number.'}
+              Covers: {$ref: '#/components/schemas/Covers'}
               DeleteRefusal: {type: [string, "null"], enum: [AccountingLocked, OlderThan48Hours, Reconciled, null], description: 'Why the accounting transaction keeps it from being deleted.'}
+          DepositPayment:
+            description: A patient payment of a deposit, or one that can go on it.
+            allOf:
+              - {$ref: '#/components/schemas/DepositSavePayment'}
+              - type: object
+                properties:
+                  PatNum: {type: integer, format: int64, description: 'The patient, who is in `People`.'}
+                  PayDate: {type: [string, "null"], format: date}
+                  PayType: {type: integer, format: int64, description: 'A definition; 0 for an income transfer.'}
+                  CheckNum: {type: string}
+                  BankBranch: {type: string}
+                  ClinicNum: {type: [integer, "null"], format: int64}
+          DepositClaimPayment:
+            description: An insurance payment of a deposit, or one that can go on it.
+            allOf:
+              - {$ref: '#/components/schemas/DepositSaveClaimPayment'}
+              - type: object
+                properties:
+                  CheckDate: {type: [string, "null"], format: date}
+                  CarrierName: {type: string, description: 'As it is written on the payment.'}
+                  PayType: {type: integer, format: int64, description: 'A definition.'}
+                  CheckNum: {type: string}
+                  BankBranch: {type: string}
+                  ClinicNum: {type: [integer, "null"], format: int64}
+          DepositListData:
+            type: object
+            required: [Items, ItemsNext]
+            properties:
+              Items:
+                type: array
+                description: By date, then number.
+                items:
+                  allOf:
+                    - {$ref: '#/components/schemas/Deposit'}
+                    - type: object
+                      required: [ClinicNums, TransactionNum]
+                      properties:
+                        ClinicNums: {type: array, items: {type: integer, format: int64, minimum: 0}, description: 'The clinics of its payments, each once, by number; 0 where one has none. Empty for a deposit without payments.'}
+                        TransactionNum: {type: [integer, "null"], format: int64, description: 'Its accounting transaction.'}
+              ItemsNext: {type: [string, "null"], format: date, description: 'The day from which on all deposits are there, for `ItemsBefore`; `null` when nothing older is left.'}
+          NewDepositEdit:
+            type: object
+            required: [BankAccountInfo, Payments, ClaimPayments, People, Covers]
+            properties:
+              BankAccountInfo: {type: string, description: 'What the slip begins with: with `ClinicNum` that clinic''s bank number, else the practice''s (`PracticeBankNumber`).'}
+              Payments: {type: array, items: {$ref: '#/components/schemas/DepositPayment'}, description: 'By date, then number.'}
+              ClaimPayments: {type: array, items: {$ref: '#/components/schemas/DepositClaimPayment'}, description: 'By date, then number.'}
+              People: {type: array, items: {$ref: '#/components/schemas/ClaimWindowPerson'}, description: 'The patients of the payments, each once, by number.'}
+              Covers: {$ref: '#/components/schemas/Covers'}
           DepositSaved:
             allOf:
               - {$ref: '#/components/schemas/DepositWhole'}
@@ -1791,7 +1938,7 @@ domains:
               first name. Then by `StatementNum`. `Count` is the number of rows on all pages; with `Limit` 0 it is all that is answered, for the question whether anything is waiting.
 
 
-              **Clinics:** `ClinicNums` compares the patient's. Left out, all; a user who is limited to clinics gets the statements of theirs, whatever is asked.
+              **Clinics:** `ClinicNums` compares the patient's. Left out, all that the caller may see: a user who is limited to clinics gets the statements of theirs and those without a clinic, and nothing of another clinic.
 
 
               A client that keeps the list open puts changed rows in their place and leaves what is selected; while a run of `createBillingStatements` or `sendStatements` goes on, it asks once, at its end (`getStatementRun`).
@@ -1849,6 +1996,24 @@ domains:
               Also: [Rights]
             response: StatementEditWindow
             response_description: The statement's window.
+          - name: EmailPreview
+            scope: item
+            method: GET
+            operationId: previewStatementEmail
+            summary: Get the e-mail that a statement would go out with.
+            description: >-
+              The message that `sendStatements` would send for this statement now, for somebody who wants to look at it first: from the
+              statement's own subject and text or the Billing Defaults of the patient's clinic, the names and amounts filled in, with the
+              autograph where the practice has it added. It is made by the same rule and in the same place as the one that goes out. For
+              an invoice, a limited statement, one of a single patient and a receipt the amounts are worked out as of today, as when it goes;
+              for any other they are the statement's own (`BalTotal`, `InsEst`).
+
+
+              It only reads: nothing is sent, drawn, filed or noted. `sendStatements` sends it; somebody who changes the text sends their own
+              with `sendEmailMessage`, and gives no autograph with it, as it is in the text already.
+            permission: [AccountModule, Billing]
+            response: StatementEmailPreview
+            response_description: The e-mail.
           - name: Delete
             scope: collection
             operationId: deleteStatements
@@ -1941,6 +2106,20 @@ domains:
             response: self
             response_description: The statement, without its document.
         schemas:
+          StatementEmailPreview:
+            type: object
+            required: [StatementNum, PatNum, EmailAddressNum, IsSenderReady, FromAddress, ToAddress, Subject, BodyText, HtmlType, AttachmentName]
+            properties:
+              StatementNum: {type: integer, format: int64}
+              PatNum: {type: integer, format: int64}
+              EmailAddressNum: {type: [integer, 'null'], format: int64, description: 'The address it goes out through, that of the patient''s clinic or the practice''s; null without one.'}
+              IsSenderReady: {type: boolean, description: 'False: there is no address, or it has no working password or sign-in, and `sendStatements` skips the statement.'}
+              FromAddress: {type: string, description: What the patient sees as the sender; empty without an address.}
+              ToAddress: {type: string, description: 'The patient''s; empty without one, and `sendStatements` skips the statement.'}
+              Subject: {type: string}
+              BodyText: {type: string, description: 'As `sendEmailMessage` takes it: plain text, the markup that the program translates, or a whole HTML document, as `HtmlType` says.'}
+              HtmlType: {$ref: '#/components/schemas/EmailType'}
+              AttachmentName: {type: string, description: The name that the statement's PDF gets.}
           BillingListRow:
             type: object
             x-table: statement
@@ -2503,7 +2682,10 @@ domains:
               The account's transactions with a running balance: completed procedures and their charges, payment
               splits (a negative split is a charge), adjustments, insurance payments and write-offs on received
               claims, payment plan charges and credits, and statements. Newest first. `IsFamily` gives the whole
-              family's account. A patient-facing application uses it for the account and the printable statement.
+              family's account. What counts is what `getAccountModule` and a statement count, so the newest `Balance`
+              is the balance there; here each payment split and each claim procedure is an entry of its own, and what
+              comes to 0 is left out. A payment plan's charge is always listed; the balance has it where the practice's
+              version of payment plans (`PayPlansVersion`) says so and its day has come. A patient-facing application uses it for the account and the printable statement.
             permission: [AccountModule]
             query:
               - {name: IsFamily, description: 'true: the whole family; false (default): this patient only.', schema: {type: boolean, default: false}}
@@ -2837,7 +3019,8 @@ domains:
                 allOf: [{$ref: 'common.yaml#/components/schemas/Covers'}]
                 description: >-
                   The family; who paid for a member and whom a member paid for; the patients and guarantors of the payment plans; whom a statement of the super family names; with `SuperFamily` or
-                  `PopUps` every member of the super family.
+                  `PopUps` every member of the super family; with `Insurance` also those whose claims count toward a family
+                  limit, as in `getTreatPlanModule`.
           AccountEntryType:
             type: string
             enum: [Procedure, Adjustment, Payment, Claim, InsPayment, PayPlan, PayPlanCharge, PayPlanCredit, Statement]
@@ -3068,7 +3251,7 @@ domains:
             required: [Type, PrimaryKey, PatNum, Date, Description, Charge, Credit, Balance]
             properties:
               Type: {$ref: '#/components/schemas/AccountModuleEntryType'}
-              PrimaryKey: {type: integer, format: int64, description: 'The key of the row in its own resource (ProcNum, SplitNum, AdjNum, ClaimProcNum, PayPlanChargeNum, StatementNum).'}
+              PrimaryKey: {type: integer, format: int64, description: 'The key of the row in its own resource (ProcNum, SplitNum, AdjNum, ClaimProcNum, PayPlanChargeNum, StatementNum). A `PayPlanCredit` is the credit of a payment plan (PayPlanChargeNum), the work put on a dynamic one (PayPlanLinkNum) or, where the whole plan is taken off the account at once, the plan (PayPlanNum).'}
               PatNum: {type: integer, format: int64}
               Date: {type: string, format: date}
               Description: {type: string, description: 'What the client shows, such as the procedure''s description or the payment type and note.'}
@@ -3083,6 +3266,7 @@ domains:
               Balance: {type: number, x-money: true, description: 'The running balance after this entry.'}
               ClaimNum: {type: [integer, "null"], format: int64}
               PayNum: {type: [integer, "null"], format: int64}
+              PayPlanNum: {type: [integer, "null"], format: int64, description: 'The payment plan it belongs to: of a charge or credit, and of a split or insurance payment on a plan.'}
           AccountModuleLedger:
             type: object
             required: [Items, Next, ServerDateTime]

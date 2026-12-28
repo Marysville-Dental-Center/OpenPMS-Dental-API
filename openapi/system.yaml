@@ -71,7 +71,7 @@ paths:
           description: The server's capabilities.
           content:
             application/json:
-              schema: {$ref: '#/components/schemas/SystemCapabilities'}
+              schema: {$ref: 'common.yaml#/components/schemas/SystemCapabilities'}
         "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
         default: {$ref: 'common.yaml#/components/responses/Problem'}
   /programstatus:
@@ -1134,60 +1134,6 @@ components:
               Status: {type: string, enum: [Ok, Degraded, Down, Disabled]}
               CheckedAt: {type: string, format: date-time}
         ServerDateTime: {$ref: 'common.yaml#/components/schemas/ServerDateTime'}
-    SystemCapabilities:
-      type: object
-      required: [Implementation, Version, ApiVersion, TimeZone, Parts, Limits]
-      properties:
-        Implementation: {type: string, description: The implementation's name.}
-        Version: {type: string, description: The implementation's own version.}
-        ApiVersion: {type: string, description: 'The specification version it implements, for example `1.0`.'}
-        TimeZone: {type: string, description: 'The practice''s IANA time zone, for example `America/Los_Angeles`. Every practice date and time is in it.'}
-        SchemaVersion: {type: [string, 'null'], description: 'The practice management database schema version it runs on; null or left out when the database names none or does not answer.'}
-        Parts:
-          type: array
-          items: {$ref: '#/components/schemas/SystemPart'}
-        Limits:
-          type: object
-          properties:
-            MaxPageSize: {type: integer}
-            MaxUploadBytes: {type: integer, format: int64}
-            EventRetentionDays: {type: integer}
-        Clinics: {type: boolean, description: Whether the practice uses clinics; left out while the database does not answer.}
-    SystemPart:
-      type: object
-      required: [Name, Resources]
-      properties:
-        Name: {type: string, enum: [core, scheduling, forms, patient, frontdesk, comm, clearinghouse, workflow, speech, auth, audit, payments, analytics, system, reference]}
-        Enabled: {type: boolean, description: False when the part is implemented but turned off at this practice.}
-        Resources:
-          type: array
-          items:
-            type: object
-            required: [Path, Since]
-            properties:
-              Path: {type: string, description: 'The resource''s path, for example `/patients`.'}
-              Since: {type: string}
-              Operations: {type: array, items: {type: string}, description: The operationIds implemented.}
-              Features:
-                type: array
-                items: {type: string}
-                description: >-
-                  Named additions to the resource made after its operations (a field or a behaviour added within `v1`), which a client checks
-                  for before relying on them; each addition's description names its feature, for example `AnyTime` on `/scheduling/releases`.
-                  Left out or empty when the implementation serves none (decision 2026-12-09). `LongTextRefused` on `/capabilities` is for the
-                  whole API: a typed text longer than its field is refused, not shortened.
-
-
-                  An **area's feature** says that the API does every write of that area as the Open PMS program does it, so a client
-                  sends all of them here and none to the database: `SetupListsArea` on `/definitions`, `ProceduresArea` on
-                  `/procedurelogs`, `PatientsArea` on `/patients`, `AppointmentsArea` on `/appointments`, `InsuranceSetupArea` on
-                  `/insplans`, `TreatmentPlansArea` on `/treatplans`, `ClinicalArea` on `/chartmodules`, `TasksCommlogArea` on
-                  `/tasks`, `ImagesArea` on `/documents`, `TimeClockArea` on `/clockevents`, `SuppliesArea` on `/supplies`,
-                  `AccountingArea` on `/transactions`, `PreferencesArea` on `/preferences`, `LedgerArea` on `/payments`,
-                  `ClaimsArea` on `/claims`, `RecallsArea` on `/recalls` and `StatementsArea` on `/statements`. An operation that
-                  is served before its area is listed may be called by itself. `ImagesArea` depends on the practice too: it is listed
-                  only where the practice's settings keep its files in a store that the API serves and give the API its files (`Kind` and `AcceptsFiles` of `getDocumentStore`). A store that is away for a moment
-                  stays listed. A client that reads the capabilities once in a session sees a change of those settings in its next one.
     SystemEvent:
       type: object
       required: [EventNum, Type, ServerDateTime]
@@ -1202,7 +1148,8 @@ components:
         Types: {type: [array, 'null'], items: {type: string}, description: 'Only with `system.changes_unknown`: the families of types it may concern, for example `patient.*`. Null or left out: everything.'}
         Days: {type: [array, 'null'], items: {type: string, format: date}, description: 'With an event of an appointment or a schedule block: the days concerned, the old and the new one. Null or left out: not known, so any day.'}
         TaskListNums: {type: [array, 'null'], items: {type: integer, format: int64}, description: 'With an event of a task, of its notes and attachments, or of a task list: the lists concerned, the old and the new one, each with every list above it, and 0 for the main trunk where the task or the list is or was directly on it. Null or left out: not known, so any list. Only on the stream of a staff member; a webhook and a client without a user never get it.'}
-        UserNum: {type: [integer, 'null'], format: int64, description: 'With `task.unread.updated`: whose mark changed; null where it is the task''s status, which all share. With `workstation.shutdown`: who asked for it. Null or left out with every other type.'}
+        EmailAddressNums: {type: [array, 'null'], items: {type: integer, format: int64}, description: 'With an event of an e-mail message: the mailboxes it is in, or was in before the change, as `searchEmailMessages` finds them. Only those the caller sees in the inbox are named; empty: it is in none of them. Null or left out: not known, so any mailbox. With `system.screens_changed` the same: empty where no mailbox of the caller is concerned. Only on the stream of a staff member; a webhook and a client without a user never get it.'}
+        UserNum: {type: [integer, 'null'], format: int64, description: 'With `task.unread.updated`: whose mark changed; null where it is the task''s status, which all share. With `userodpref.*` and `tasksubscription.*`: whose setting or subscription it is; null where that is not known, so anybody''s. With `workstation.shutdown`: who asked for it. Null or left out with every other type.'}
     SystemPosition:
       type: object
       description: 'The data of `event: position` on `streamEvents`: every event up to `EventNum` that the caller may see was sent before it.'

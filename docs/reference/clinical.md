@@ -1422,6 +1422,23 @@ Request body (`application/json`): object
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
+### `GET /medications/InUse`
+
+**List the numbers of the medications in use.**
+
+For the mark "in use" in a list of medications: those that a patient's list (of any status, stopped ones too), an allergy definition or an education resource names, and the practice's "no medications" setting. Numbers alone, as clients have the medications (`getReferenceData`); who has one is `listRecordUses`. `deleteMedication` looks at more: brands of a generic and prescription alerts.
+
+Operation: `listMedicationsInUse` · since 1.0 · permission: any signed-in user
+
+| Response | Meaning |
+|---|---|
+| `200` | The numbers. (application/json: object) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+
 ### `POST /medications/Merge`
 
 **Merge one medication into another.**

@@ -66,6 +66,23 @@ Operation: `listCodeSystems` · since 1.0 · permission: any signed-in user
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `default` | An error. |
 
+### `GET /codesystems/Counts`
+
+**Count the codes that are stored of each code system.**
+
+For the window that shows which code systems are in the database. A line for each code system that has a table of its own; `CDT` is the practice's procedure codes, and of `ICD10CM` the headings are not counted. It counts whole tables, so a client asks when that window is opened and after an import, nowhere else.
+
+Operation: `countCodeSystemCodes` · since 1.0 · permission: any signed-in user
+
+| Response | Meaning |
+|---|---|
+| `200` | The numbers. (application/json: object) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+
 ### `GET /codesystems/{CodeSystemNum}`
 
 **Get one code system.**

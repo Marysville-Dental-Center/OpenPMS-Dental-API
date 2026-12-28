@@ -133,10 +133,11 @@ serves the same list.
   `x-as-of: none`.
 - **Has it changed** (2026-12-27): `If-None-Match`, 304, `ETag` on every GET that answers JSON, `Server-Timing` and compression hold everywhere and are not listed at
   each operation (`common.yaml`: `IfNoneMatch`, `NotModified`, `ServerTiming`; the last never for a patient's token or without a sign-in). A file's operation says it in its own words.
-- **What makes a screen out of date** (2026-12-27): `x-changed-by` on a GET that is a screen: `Events`, a list of `{Types, By}`, and optionally `Also` and
+- **What makes a screen out of date** (2026-12-27): `x-changed-by` on a GET that is a screen, or on a POST with `x-reads-only` that is one: `Events`, a list of `{Types, By}`, and optionally `Also` and
   `Preferences`. `Types` are event types or families (`patient.*`). `By` is `PatNum` (the answer then has a required member `Covers`, the schema of common.yaml; only `getFamilyModule` has a bare list, and it stays; or the operation is about
   the one patient in its parameter `PatNum`), `Day` (the operation takes a date), `ClinicNum` (it takes a clinic), `TaskListNum` (it takes a task list, or its answer has the member `TaskListNums`, the lists it shows, 0 for
-  the main trunk; compared with the event's `TaskListNums`; `null` in the answer or in the event is any list), `UserNum` (the answer has the member `UserNums`, the users
+  the main trunk; compared with the event's `TaskListNums`; `null` in the answer or in the event is any list), `EmailAddressNum` (it takes one mailbox, in a parameter or in the body;
+  compared with the event's `EmailAddressNums`, where an empty list is none and `null` or left out is any), `UserNum` (the answer has the member `UserNums`, the users
   whose marks it shows; without that member it is the caller; compared with the event's `UserNum`; `null` in either is any user), `Key` (the operation is about the one record in its path;
   compared with the event's `Key`, so for types of that resource) or `All`. A type may stand twice with a different `By`:
   it concerns the screen when one of them fits. An entry with `When`, a list of names, counts only while one of them holds: a query parameter of the
@@ -156,7 +157,7 @@ serves the same list.
 - **Lists in memory** (2026-12-27): `x-lists` on `getReferenceData` is the table of the lists a client keeps: `Name` (also in
   `ReferenceListName`, in the same order), `Row` (the schema of a row), `Order`, `Without` or `Fields` (fields left out, or the only ones), `Rows`
   (which rows, in words), `WithoutRows` (the rows left out by name, for a client to read) or `OnlyRows` (the only ones), `PerUser` (depends on who asks) and `Events`. `WithoutRows` of the
-  preferences has every credential of `tools/catalog/preferences`. A list holds no secret, and a field that only a few windows need is left out; all its events
+  preferences has every credential of `tools/catalog/preferences`, but for one of which `Prefs` says only whether it is switched on (`ONLY_WHETHER` in `tools/check.py`). A list holds no secret, and a field that only a few windows need is left out; all its events
   are for every signed-in user; one whose own events are not has a type `referencedata.<list>.changed`, which names no row. `tools/check.py` checks all of it.
 - **A read by POST** (2026-12-27): `x-reads-only: true` (catalog `reads_only: true`) on a POST that only reads and is no GET because what it is asked is
   personal (a name, a phone number, a birth date): a URL is kept in the logs of servers and proxies, in traces and in error reports, a body is not. It is a read in

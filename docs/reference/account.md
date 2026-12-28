@@ -179,7 +179,7 @@ Operation: `updateAccountAging` · since 1.0 · permission: `AccountModule` or `
 
 **Get the account ledger, a page at a time.**
 
-The account's transactions with a running balance: completed procedures and their charges, payment splits (a negative split is a charge), adjustments, insurance payments and write-offs on received claims, payment plan charges and credits, and statements. Newest first. `IsFamily` gives the whole family's account. A patient-facing application uses it for the account and the printable statement.
+The account's transactions with a running balance: completed procedures and their charges, payment splits (a negative split is a charge), adjustments, insurance payments and write-offs on received claims, payment plan charges and credits, and statements. Newest first. `IsFamily` gives the whole family's account. What counts is what `getAccountModule` and a statement count, so the newest `Balance` is the balance there; here each payment split and each claim procedure is an entry of its own, and what comes to 0 is left out. A payment plan's charge is always listed; the balance has it where the practice's version of payment plans (`PayPlansVersion`) says so and its day has come. A patient-facing application uses it for the account and the printable statement.
 
 Operation: `getAccountLedger` · since 1.0 · permission: `AccountModule`
 
@@ -482,11 +482,12 @@ Operation: `listDeposits` · since 1.0 · permission: `DepositSlips`
 
 A deposit slip for patient payments and insurance payments not yet deposited; `Amount` is their total. Partial insurance payments and payments of zero cannot be deposited. `BankAccountInfo` defaults to the practice's bank number.
 
-Operation: `createDeposit` · since 1.0 · permission: `DepositSlips`
+Operation: `createDeposit` · since 1.0 · permission: `DepositSlips` · can answer with `getDepositList` or `getNewDepositEdit` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): [DepositWithItems](#depositwithitems)
 
@@ -500,13 +501,87 @@ Request body (`application/json`): [DepositWithItems](#depositwithitems)
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
+### `GET /deposits/List`
+
+**List the practice's deposits, as the program's Deposits window does.**
+
+The deposits by date and number, each with the clinics of all its payments and its accounting transaction.
+
+**Clinics.** With `ClinicNums`, the deposits that have a payment of one of these clinics; left out, those with a payment of a clinic that the caller may use, or without one. A deposit that has no payment at all is always there: otherwise nobody could open or delete it. `ClinicNums` of a deposit names all it has, not only those asked for.
+
+**How many:** the newest 1,000, counted back by whole days. `ItemsNext` says that there are older ones; they come with `ItemsBefore`.
+
+**With `Unattached`:** only the deposits without an accounting transaction, which one can be attached to in the accounting window. For this, `Accounting` is enough.
+
+Operation: `getDepositList` · since 1.0 · permission: `DepositSlips` or `Accounting`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `ClinicNums` | query | array of integer (int64) | Only deposits with a payment of these clinics; 0 is a payment without one. 403 `clinic_not_allowed` for a clinic that the caller may not use. |
+| `Unattached` | query | boolean | true: only deposits without an accounting transaction. |
+| `ItemsBefore` | query | string (date) | The older deposits: those dated before this day. `ItemsNext` of the answer before. |
+
+| May have changed after | Which |
+|---|---|
+| `deposit.*` | any |
+| `system.screens_changed` | any |
+| without an event of its own | the caller's permissions or clinics changed |
+| without an event of its own | a preference changed: `EasyNoClinics` |
+
+| Response | Meaning |
+|---|---|
+| `200` | The deposits. (application/json: [DepositListData](#depositlistdata)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+
+### `GET /deposits/NewEdit`
+
+**Get the payments that a new deposit slip can take, as the program's window for one shows them.**
+
+The patient payments and insurance payments that are on no deposit and dated `DateFrom` or later, by date and number, with the bank account that the slip begins with. `saveDeposit` takes from them.
+
+**Which.** Only payments of a type that is for deposit slips (the definition's `ItemValue` is empty), and of `PayTypes` and `InsPayTypes` where they are given. An insurance payment is not there while it is partial, or when it is 0. Without `ClinicNum`, those of the clinics that the caller may use and those without a clinic.
+
+**All of them** are answered, without a page: the window marks them all and adds them up.
+
+**When it is out of date:** the window has marks that somebody set, so a client does not fill it again by itself. It says that something changed, and keeps the marks of the payments that are still there when it is refreshed. `saveDeposit` checks again that each payment is there, unchanged and on no other deposit.
+
+Operation: `getNewDepositEdit` · since 1.0 · permission: `DepositSlips`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `DateFrom` | query | string (date) | **required** · Payments dated on or after this day; the window proposes the preference `DateDepositsStarted`. |
+| `ClinicNum` | query | integer (int64) | Only payments of this clinic; 403 `clinic_not_allowed` for one that the caller may not use. |
+| `PayTypes` | query | array of integer (int64) | Only patient payments of these types (definitions). Left out, of every type. |
+| `InsPayTypes` | query | array of integer (int64) | Only insurance payments of these types (definitions). Left out, of every type. |
+
+| May have changed after | Which |
+|---|---|
+| `payment.*`, `claimpayment.*`, `deposit.*`, `definition.*` | any |
+| `patient.*` | of a patient in `Covers.PatNums` |
+| `system.screens_changed` | any |
+| without an event of its own | the caller's permissions or clinics changed |
+| without an event of its own | a preference changed: `EasyNoClinics`, `PracticeBankNumber` |
+
+| Response | Meaning |
+|---|---|
+| `200` | What the slip can take. (application/json: [NewDepositEdit](#newdepositedit)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+
 ### `POST /deposits/Save`
 
 **Save a deposit slip with the payments on it.**
 
 The Save of the program's Edit Deposit Slip window. A new deposit is sent without `DepositNum` and with its payments; a stored one with it and `If-Match`.
 
-**What may change.** A stored deposit takes its date, bank account, memo, batch and automatic deposit account; its payments and amount never change again. Sent as they are served they are
+**What may change.** A stored deposit takes its date, bank account, memo, batch and automatic deposit account; its payments and amount never change again. Sent with the number and the amount that they are served with they are
 no change; others are 409 `deposit_finished`. The one exception is a draft: a slip that is printed or e-mailed before it is saved is stored with `IsDraft`, without an accounting
 transaction or a log entry. The user who made it may still change what is on it, by sending both lists whole, as often as it is printed; the save without `IsDraft` finishes it under the same number, and closing the window
 deletes it. A draft left for a day raises the alert `deposit_draft.<DepositNum>`, which closes when it is finished or deleted.
@@ -535,12 +610,13 @@ each of those payments by its number, in `payments` (`PayNums` and `ClaimPayment
 `SentToQuickBooks`: that writes the log entry and, for QuickBooks Online, sets the mark on the deposit, which is never taken off. When QuickBooks refuses it, the user decides whether to keep the deposit or
 delete it.
 
-Operation: `saveDeposit` · since 1.0 · permission: `DepositSlips` · billing write (see the proposal, section 8)
+Operation: `saveDeposit` · since 1.0 · permission: `DepositSlips` · can answer with `getDepositList` or `getDepositWhole` or `getNewDepositEdit` (`Openpms-Screen`) · billing write (see the proposal, section 8)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 | `If-Match` | header | string | The `ETag` the record was read with; required unless the request makes a new one. Refused with 412 if it has changed since. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): [DepositSave](#depositsave)
 
@@ -552,8 +628,8 @@ Request body (`application/json`): [DepositSave](#depositsave)
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
 ### `GET /deposits/{DepositNum}`
@@ -578,12 +654,13 @@ Operation: `getDeposit` · since 1.0 · permission: `DepositSlips`
 
 **Update a deposit: only the fields sent change.**
 
-Operation: `updateDeposit` · since 1.0 · permission: `DepositSlips`
+Operation: `updateDeposit` · since 1.0 · permission: `DepositSlips` · can answer with `getDepositList` or `getDepositWhole` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `DepositNum` | path | integer (int64) | **required** ·  |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): [DepositUpdate](#depositupdate)
 
@@ -608,21 +685,24 @@ The Delete of the program's Edit Deposit Slip window. Needs `DepositSlips` on th
 
 **Written, in this order:** one security log entry (`DepositSlips`: its date, "Deleted", the amount, and how many payments were on it), its accounting transaction with the entries, the deposit's number on its patient payments, then on its insurance payments, the deposit. A draft that is deleted has no entry. This is a ledger save (docs/style.md), known by the deposit and the `ETag` instead of a key. A stop leaves a deposit with a log entry that says it was deleted, without its accounting transaction, or with only some of its payments; the same request with the same `If-Match` finishes it and answers 204, also when the deposit itself is gone already.
 
-Operation: `deleteDeposit` · since 1.0 · permission: `DepositSlips`
+Operation: `deleteDeposit` · since 1.0 · permission: `DepositSlips` · can answer with `getDepositList` or `getNewDepositEdit` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `DepositNum` | path | integer (int64) | **required** ·  |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 | Response | Meaning |
 |---|---|
+| `200` | Done, as with `204`, when `Openpms-Screen` asked for a screen. The answer is that screen alone. (application/json: object) |
 | `204` | Deleted. |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
 ### `GET /deposits/{DepositNum}/Whole`
@@ -631,11 +711,21 @@ Operation: `deleteDeposit` · since 1.0 · permission: `DepositSlips`
 
 The deposit, what is on it, and its accounting transaction; its `ETag` covers them all and is what `saveDeposit` and `deleteDeposit` take.
 
+**All its payments** are answered, whatever their clinic and also those whose type is not for deposit slips any more: they are in its amount. The window, the printed slip and the one sent by e-mail need nothing beside this.
+
+From the version that serves `getDepositList`, each payment has what the window shows of it, and `People`, `AccountingDate`, `AccountingAmt` and `Covers` are there.
+
 Operation: `getDepositWhole` · since 1.0 · permission: `DepositSlips`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `DepositNum` | path | integer (int64) | **required** ·  |
+
+| May have changed after | Which |
+|---|---|
+| `deposit.*` | of this record |
+| `patient.*`, `system.screens_changed` | of a patient in `Covers.PatNums` |
+| without an event of its own | the caller's permissions or clinics changed |
 
 | Response | Meaning |
 |---|---|
@@ -2601,7 +2691,7 @@ What the program's Billing List shows, in one answer: the unsent or the sent sta
 
 **The order** is fixed, so that no row is lost or stands twice between two pages. `BillingType`: by the place of the billing type in its definitions, then last name, first name, middle initial. `Name`: by last name, first name. Then by `StatementNum`. `Count` is the number of rows on all pages; with `Limit` 0 it is all that is answered, for the question whether anything is waiting.
 
-**Clinics:** `ClinicNums` compares the patient's. Left out, all; a user who is limited to clinics gets the statements of theirs, whatever is asked.
+**Clinics:** `ClinicNums` compares the patient's. Left out, all that the caller may see: a user who is limited to clinics gets the statements of theirs and those without a clinic, and nothing of another clinic.
 
 A client that keeps the list open puts changed rows in their place and leaves what is selected; while a run of `createBillingStatements` or `sendStatements` goes on, it asks once, at its end (`getStatementRun`).
 
@@ -2895,6 +2985,29 @@ Operation: `getStatementEdit` · since 1.0 · permission: `AccountModule` or `Bi
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
+### `GET /statements/{StatementNum}/EmailPreview`
+
+**Get the e-mail that a statement would go out with.**
+
+The message that `sendStatements` would send for this statement now, for somebody who wants to look at it first: from the statement's own subject and text or the Billing Defaults of the patient's clinic, the names and amounts filled in, with the autograph where the practice has it added. It is made by the same rule and in the same place as the one that goes out. For an invoice, a limited statement, one of a single patient and a receipt the amounts are worked out as of today, as when it goes; for any other they are the statement's own (`BalTotal`, `InsEst`).
+
+It only reads: nothing is sent, drawn, filed or noted. `sendStatements` sends it; somebody who changes the text sends their own with `sendEmailMessage`, and gives no autograph with it, as it is in the text already.
+
+Operation: `previewStatementEmail` · since 1.0 · permission: `AccountModule` or `Billing`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `StatementNum` | path | integer (int64) | **required** ·  |
+
+| Response | Meaning |
+|---|---|
+| `200` | The e-mail. (application/json: [StatementEmailPreview](#statementemailpreview)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+
 ## Schemas
 
 ### AccountModule
@@ -2936,7 +3049,7 @@ What the account screen shows for one patient or family. A part that was not ask
 | `ServiceDateView` | [AccountModuleServiceDateView](#accountmoduleservicedateview) |  |
 | `PopUps` | array of [Popup](#popup) | As in `getFamilyModule`. |
 | `ETags` | array of object | **required** · The `ETag` that the row's own GET answers with, for what the screen changes without a window that reads it again: the patient, their notes and custom fields. So a client can send `If-Match` without reading them. |
-| `Covers` | [Covers](#covers) | **required** · The family; who paid for a member and whom a member paid for; the patients and guarantors of the payment plans; whom a statement of the super family names; with `SuperFamily` or `PopUps` every member of the super family. |
+| `Covers` | [Covers](#covers) | **required** · The family; who paid for a member and whom a member paid for; the patients and guarantors of the payment plans; whom a statement of the super family names; with `SuperFamily` or `PopUps` every member of the super family; with `Insurance` also those whose claims count toward a family limit, as in `getTreatPlanModule`. |
 
 ### AccountCommRow
 
@@ -3035,7 +3148,7 @@ A run of the practice's `Aging` workflow job, as the Open PMS program's windows 
 | Field | Type | Notes |
 |---|---|---|
 | `Type` | [AccountModuleEntryType](enums.md#accountmoduleentrytype) | **required** |
-| `PrimaryKey` | integer (int64) | **required** · The key of the row in its own resource (ProcNum, SplitNum, AdjNum, ClaimProcNum, PayPlanChargeNum, StatementNum). |
+| `PrimaryKey` | integer (int64) | **required** · The key of the row in its own resource (ProcNum, SplitNum, AdjNum, ClaimProcNum, PayPlanChargeNum, StatementNum). A `PayPlanCredit` is the credit of a payment plan (PayPlanChargeNum), the work put on a dynamic one (PayPlanLinkNum) or, where the whole plan is taken off the account at once, the plan (PayPlanNum). |
 | `PatNum` | integer (int64) | **required** |
 | `Date` | string (date) | **required** |
 | `Description` | string | **required** · What the client shows, such as the procedure's description or the payment type and note. |
@@ -3050,6 +3163,7 @@ A run of the practice's `Aging` workflow job, as the Open PMS program's windows 
 | `Balance` | number, money | **required** · The running balance after this entry. |
 | `ClaimNum` | integer (int64), or null |  |
 | `PayNum` | integer (int64), or null |  |
+| `PayPlanNum` | integer (int64), or null | The payment plan it belongs to: of a charge or credit, and of a split or insurance payment on a plan. |
 
 ### AccountModulePatientBalances
 
@@ -3277,7 +3391,7 @@ Whose data the answer shows or depends on, as the member `Covers` of a GET whose
 
 ### Deposit
 
-A deposit slip. Contains multiple insurance and patient checks.
+One bank deposit: the patient payments and insurance payments that were taken to the bank together. They name it in their `DepositNum`.  `deposit.updated` is also sent when something of the deposit's window changes that is not in its own row: a payment on it (its date, amount, type, clinic, check, or that it was taken off), and its accounting transaction. So who shows deposits need not follow every payment.
 
 | Field | Type | Notes |
 |---|---|---|
@@ -3297,6 +3411,13 @@ A deposit slip. Contains multiple insurance and patient checks.
 | `Items` | array of [Deposit](#deposit) | **required** |
 | `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
+
+### DepositListData
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [Deposit](#deposit) and object | **required** · By date, then number. |
+| `ItemsNext` | string (date), or null | **required** · The day from which on all deposits are there, for `ItemsBefore`; `null` when nothing older is left. |
 
 ### DepositSave
 
@@ -3355,12 +3476,58 @@ The Deposit fields to change; fields left out keep their value.
 | Field | Type | Notes |
 |---|---|---|
 | `Deposit` | [Deposit](#deposit) | **required** |
-| `Payments` | array of [DepositSavePayment](#depositsavepayment) | **required** · By date, then number. |
-| `ClaimPayments` | array of [DepositSaveClaimPayment](#depositsaveclaimpayment) | **required** · By date, then number. |
+| `Payments` | array of [DepositPayment](#depositpayment) | **required** · By date, then number. |
+| `ClaimPayments` | array of [DepositClaimPayment](#depositclaimpayment) | **required** · By date, then number. |
 | `IsDraft` | boolean | **required** |
 | `TransactionNum` | integer (int64), or null | **required** · Its accounting transaction. |
 | `AccountNum` | integer (int64), or null | **required** · The account it was deposited into. |
+| `AccountingDate` | string (date), or null | The date of the accounting transaction's entry on that account. |
+| `AccountingAmt` | number, money, or null | The amount of that entry. |
+| `People` | array of [ClaimWindowPerson](#claimwindowperson) | The patients of the payments, each once, by number. |
+| `Covers` | [Covers](#covers) |  |
 | `DeleteRefusal` | one of `AccountingLocked`, `OlderThan48Hours`, `Reconciled`, `None`, or null | **required** · Why the accounting transaction keeps it from being deleted. |
+
+### ClaimWindowPerson
+
+A person whom a claim's window names.
+
+| Field | Type | Notes |
+|---|---|---|
+| `PatNum` | integer (int64) | **required** |
+| `LName` | string | **required** |
+| `FName` | string | **required** |
+| `MiddleI` | string | **required** |
+| `Preferred` | string | **required** |
+
+### DepositClaimPayment
+
+An insurance payment of a deposit, or one that can go on it.
+
+All of: [DepositSaveClaimPayment](#depositsaveclaimpayment), the fields below.
+
+| Field | Type | Notes |
+|---|---|---|
+| `CheckDate` | string (date), or null |  |
+| `CarrierName` | string | As it is written on the payment. |
+| `PayType` | integer (int64) | A definition. |
+| `CheckNum` | string |  |
+| `BankBranch` | string |  |
+| `ClinicNum` | integer (int64), or null |  |
+
+### DepositPayment
+
+A patient payment of a deposit, or one that can go on it.
+
+All of: [DepositSavePayment](#depositsavepayment), the fields below.
+
+| Field | Type | Notes |
+|---|---|---|
+| `PatNum` | integer (int64) | The patient, who is in `People`. |
+| `PayDate` | string (date), or null |  |
+| `PayType` | integer (int64) | A definition; 0 for an income transfer. |
+| `CheckNum` | string |  |
+| `BankBranch` | string |  |
+| `ClinicNum` | integer (int64), or null |  |
 
 ### DepositWithItems
 
@@ -3671,6 +3838,16 @@ A save of the ledger and how far it came. `Amount`, `TypeDefNum`, `RecordDate`, 
 | Field | Type | Notes |
 |---|---|---|
 | `Items` | array of [LedgerSave](#ledgersave) | **required** |
+
+### NewDepositEdit
+
+| Field | Type | Notes |
+|---|---|---|
+| `BankAccountInfo` | string | **required** · What the slip begins with: with `ClinicNum` that clinic's bank number, else the practice's (`PracticeBankNumber`). |
+| `Payments` | array of [DepositPayment](#depositpayment) | **required** · By date, then number. |
+| `ClaimPayments` | array of [DepositClaimPayment](#depositclaimpayment) | **required** · By date, then number. |
+| `People` | array of [ClaimWindowPerson](#claimwindowperson) | **required** · The patients of the payments, each once, by number. |
+| `Covers` | [Covers](#covers) | **required** |
 
 ### NextLink
 
@@ -4658,6 +4835,21 @@ What the window for a statement shows.
 | `PatNum` | integer (int64) | **required** |
 | `SuperFamily` | integer (int64), or null | **required** |
 | `HasSuperBilling` | boolean | **required** |
+
+### StatementEmailPreview
+
+| Field | Type | Notes |
+|---|---|---|
+| `StatementNum` | integer (int64) | **required** |
+| `PatNum` | integer (int64) | **required** |
+| `EmailAddressNum` | integer (int64), or null | **required** · The address it goes out through, that of the patient's clinic or the practice's; null without one. |
+| `IsSenderReady` | boolean | **required** · False: there is no address, or it has no working password or sign-in, and `sendStatements` skips the statement. |
+| `FromAddress` | string | **required** · What the patient sees as the sender; empty without an address. |
+| `ToAddress` | string | **required** · The patient's; empty without one, and `sendStatements` skips the statement. |
+| `Subject` | string | **required** |
+| `BodyText` | string | **required** · As `sendEmailMessage` takes it: plain text, the markup that the program translates, or a whole HTML document, as `HtmlType` says. |
+| `HtmlType` | [EmailType](enums.md#emailtype) | **required** |
+| `AttachmentName` | string | **required** · The name that the statement's PDF gets. |
 
 ### StatementList
 

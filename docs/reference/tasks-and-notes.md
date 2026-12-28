@@ -1092,6 +1092,27 @@ Operation: `deleteReferral` · since 1.0 · permission: `ReferralEdit`
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `default` | An error. |
 
+### `GET /referrals/{ReferralNum}/Whole`
+
+**Get one referral source with its clinics and commlog entries.**
+
+What the program's window for a referral source shows. The patients referred to it and by it come with `listRecordUses` (`Kind=Referral`).
+
+Operation: `getReferralWhole` · since 1.0 · permission: any signed-in user
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `ReferralNum` | path | integer (int64) | **required** ·  |
+
+| Response | Meaning |
+|---|---|
+| `200` | The referral source with its parts. (application/json: [ReferralWhole](#referralwhole)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+
 ### `GET /taskancestors`
 
 **List task ancestors.**
@@ -1200,7 +1221,8 @@ Operation: `getTaskListTree` · since 1.0 · permission: any signed-in user
 
 | May have changed after | Which |
 |---|---|
-| `tasklist.*`, `tasksubscription.*`, `userod.*`, `userodpref.*` | any |
+| `tasksubscription.*`, `userodpref.*` | of the caller |
+| `tasklist.*`, `userod.*` | any |
 | without an event of its own | the caller's permissions or clinics changed |
 
 | Response | Meaning |
@@ -1574,7 +1596,7 @@ Request body (`application/json`): object
 
 **The tasks the caller follows, with what a pop-up needs.**
 
-Every task that is not done in a list the caller subscribes to or in a list below one, each once however many subscriptions lead to it, with the future reminders. All of them in one answer, for a client that starts or whose user changes; or, with `TaskNums`, those of them that are the caller's, after an event: a task that was asked for and is not in the answer is done, deleted, or none the caller follows at this clinic. After `task.popup` a client pops up each task of the answer, unless it is open there already, `IsListBlocked`, a reminder due later, or, for a task that is no reminder, the caller wrote the last note (without notes: is its author).
+Every task that is not done in a list the caller subscribes to or in a list below one, each once however many subscriptions lead to it, with the future reminders. All of them in one answer, for a client that starts or whose user changes; or, with `TaskNums`, those of them that are the caller's, after an event: a task that was asked for and is not in the answer is done, deleted, or none the caller follows at this clinic. After `task.popup` a client pops up each task of the answer, unless it is open there already, `IsListBlocked`, a reminder due later, or, for a task that is no reminder, the caller wrote the last note (without notes: is its author). What a task is about (`About`) and the names in `References` are as old as the answer.
 
 Operation: `getMyTasks` · since 1.0 · permission: any signed-in user
 
@@ -1582,6 +1604,15 @@ Operation: `getMyTasks` · since 1.0 · permission: any signed-in user
 |---|---|---|---|
 | `TaskNums` | query | array of integer (int64) | Only these tasks (at most 1000); left out, all. |
 | `ClinicNum` | query | integer (int64) | The clinic the client is on. Tasks of other clinics or regions are left out as the practice (`TasksGlobalFilterType`) and each task's list (`GlobalTaskFilterType`) say; the region is the clinic's. Left out or 0, or in a practice without clinics, nothing is left out. |
+
+| May have changed after | Which |
+|---|---|
+| `task.created`, `task.updated`, `task.deleted`, `task.unread.updated`, `task.popup` | any; asking for these alone is enough, with `TaskNums` |
+| `tasksubscription.*`, `userodpref.*` | of the caller |
+| `tasklist.*` | any |
+| without an event of its own | it changes with time by itself |
+| without an event of its own | the caller's permissions or clinics changed |
+| without an event of its own | a preference changed: `TasksGlobalFilterType`, `TasksNewTrackedByUser` |
 
 | Response | Meaning |
 |---|---|
@@ -1694,11 +1725,11 @@ What the program's tasks area shows: the lists of this level with what is new in
 
 **Lists.** Without `TaskListNum` the top level of `Tab`: `User` the lists the caller subscribes to; `Main` and `Reminders` those on the main trunk, neither dated nor repeating; `Repeating` the repeating ones there; `Day`, `Week` and `Month` those of the day, of the week from Sunday or of the month of `Date`; none on the others. With it, the lists in it. By name, then `DateTimeEntry`, then `TaskListNum`. All of them, except those that are archived or below an archived one, unless `IncludeArchived`.
 
-**Tasks.** With `TaskListNum` those in the list. Else: `User` none; `Main` and `Reminders` those in no list, neither dated nor repeating; `New` each one that is not done and is unread for the caller, once, in whatever list; `Open` those the caller made for a patient, not done, not repeating, neither dated nor below a dated list; `Patient` those for `PatNum`, not done and not repeating (not those for their appointments); `Appointment` all for `AptNum`, done ones too; `Repeating` the repeating ones in no list; `Day`, `Week` and `Month` those of the day, week or month of `Date`. On `Reminders` only reminders, those due later too, and no others on it or in its lists; on `Repeating` and the dated tabs none; elsewhere all but those due later. Done tasks are left out where not said otherwise; with `FinishedSince` those finished from that day on are there too, and those without a time of finishing.
+**Tasks.** With `TaskListNum` those in the list. Else: `User` none; `Main` and `Reminders` those in no list, neither dated nor repeating; `New` each one that is not done and is unread for the caller, once, in whatever list; `Open` those the caller made for a patient, not done, not repeating, neither dated nor below a dated list; `Patient` those for `PatNum`, not done and not repeating (not those for their appointments); `Appointment` all for `AptNum`, done ones too; `Repeating` the repeating ones in no list, done ones too; `Day`, `Week` and `Month` those of the day, week or month of `Date`. On `Reminders` only reminders, those due later too, and no others on it or in its lists; on `Repeating` and the dated tabs none; on `Patient` and `Appointment` also those due later; elsewhere all but those due later. Done tasks are left out where not said otherwise; with `FinishedSince` those finished from that day on are there too, and those without a time of finishing.
 
-**Order of the tasks.** In a list: with `SortByAppointment`, where the list is for appointments, first the tasks for an appointment, by its time, those that are unscheduled or gone last; then the unread ones, where the practice tracks new tasks by user (`TasksNewTrackedByUser`); then by the place of the priority, none counting as the practice's default one and one that is gone or hidden as the last; then `DateTimeEntry`; then `TaskNum`. On `New` the same without the appointments. Elsewhere `DateTimeEntry`, then `TaskNum`; on `Appointment` the newest first, by `DateTimeOriginal`, or `DateTimeEntry` without it.
+**Order of the tasks.** In a list: with `SortByAppointment`, where the list is for appointments, first the tasks for an appointment, by its time, those that are unscheduled or gone last; then the unread ones, where the practice tracks new tasks by user (`TasksNewTrackedByUser`); then by the place of the priority, a hidden one keeping its own, none counting as the practice's default one; one that is gone, and none where there is no default one, come last; then `DateTimeEntry`; then `TaskNum`. On `New` the same without the appointments. Elsewhere `DateTimeEntry`, then `TaskNum`; on `Appointment` the newest first, by `DateTimeOriginal`, or `DateTimeEntry` without it.
 
-**Whose clinics.** `ClinicNum` and the filter as for `getMyTasks`: by default the open list's own (`GlobalTaskFilterType`), on a top level the practice's (`TasksGlobalFilterType`). `Filter` and the parameters that begin with it say another. Whatever the filter, of the tasks with a patient or an appointment only those of clinics the caller may use come, and those of no clinic. A task about nothing always comes. `NewCount` of a list goes by `ClinicNum` and by each task's own list, whatever is chosen here. No list is left out for a clinic.
+**Whose clinics.** `ClinicNum` and the filter as for `getMyTasks`: by default the open list's own (`GlobalTaskFilterType`), on a top level the practice's (`TasksGlobalFilterType`). `Filter` and the parameters that begin with it say another. Whatever the filter, of the tasks with a patient or an appointment only those of clinics the caller may use come, and those of no clinic. A task about nothing always comes. On `Appointment` nothing is left out for a clinic. `NewCount` of a list goes by `ClinicNum` and by each task's own list, whatever is chosen here. No list is left out for a clinic.
 
 **Whose marks.** In a list that is somebody's inbox, or below one through which the user came (`TopTaskListNum`), "unread" is that person's mark; on `Main` each inbox counts its owner's. Else it is the caller's.
 
@@ -1733,7 +1764,8 @@ Operation: `getTaskView` · since 1.0 · permission: any signed-in user
 |---|---|
 | `task.created`, `task.updated`, `task.deleted`, `tasknote.*`, `taskattachment.*` | of a task list that it shows (`TaskListNums`) |
 | `task.unread.updated` | of a user in `UserNums` |
-| `tasklist.*`, `tasksubscription.*`, `definition.*`, `userod.*`, `userodpref.*` | any |
+| `tasksubscription.*`, `userodpref.*` | of a user in `UserNums` |
+| `tasklist.*`, `definition.*`, `userod.*` | any |
 | `appointment.*`, `patient.created`, `patient.updated`, `patient.deleted` | of a patient in `Covers.PatNums` |
 | `system.screens_changed` | of a patient in `Covers.PatNums` |
 | without an event of its own | another day has begun |
@@ -1893,11 +1925,10 @@ Operation: `getTaskEdit` · since 1.0 · permission: any signed-in user
 
 | May have changed after | Which |
 |---|---|
-| `task.created`, `task.updated`, `task.deleted`, `tasknote.*`, `taskattachment.*` | of a task list that it shows (`TaskListNums`) |
-| `task.unread.updated` | of a user in `UserNums` |
-| `tasklist.*`, `tasksubscription.*`, `document.*`, `userod.*` | any |
-| `appointment.*`, `patient.created`, `patient.updated`, `patient.deleted` | of a patient in `Covers.PatNums` |
-| `system.screens_changed` | any |
+| `task.created`, `task.updated`, `task.deleted`, `task.unread.updated` | of this record |
+| `tasklist.*`, `tasksubscription.*`, `userod.*` | any |
+| `appointment.*`, `patient.created`, `patient.updated`, `patient.deleted`, `document.*` | of a patient in `Covers.PatNums` |
+| `system.screens_changed` | of a patient in `Covers.PatNums` |
 | without an event of its own | the caller's permissions or clinics changed |
 | without an event of its own | a preference changed: `TasksNewTrackedByUser` |
 
@@ -2714,6 +2745,14 @@ The Referral fields to change; fields left out keep their value.
 | `BusinessName` | string, at most 255 characters | Represents the name of the business that the referral works for |
 | `DisplayNote` | string, at most 4,000 characters | This is a global field used for Scheduling Notes that will show in the family module patient info grid |
 
+### ReferralWhole
+
+| Field | Type | Notes |
+|---|---|---|
+| `Referral` | [Referral](#referral) and object | **required** |
+| `ClinicNums` | array of integer (int64) | **required** · The clinics it is offered in, those the caller may not use too; empty, every clinic. |
+| `Commlogs` | array of [Commlog](#commlog) | **required** · The entries about it, the oldest first. |
+
 ### ServerDateTime
 
 The server's time when the response was produced; use it as the next `DateTStamp`.
@@ -2818,11 +2857,11 @@ All of: [TaskUpdate](#taskupdate), the fields below.
 | `TaskListPath` | array of string | The name of its list and of those above it, the uppermost first; empty in none. |
 | `About` | [TaskAbout](#taskabout) or null | What it is about; null for nothing. |
 | `References` | [TaskReferences](#taskreferences) |  |
-| `ReminderCount` | integer, or null | For a reminder: how many tasks its group has from this one's time of entry on; null for none. |
+| `ReminderCount` | integer, or null | For a reminder: how many tasks of its group are due after it; null for a task that is no reminder. |
 | `Readers` | array of [TaskReader](#taskreader) | With `Parts=Readers`: its author and who subscribes to its list or one above it, without hidden users, by user name. |
 | `History` | array of [TaskHist](#taskhist) | With `Parts=History`, for a caller with `TaskEdit`: its older versions, the oldest first; `Task` is the present one. `References` then has the records that they name too. |
-| `TaskListNums` | array of integer (int64) | Its list with those above it, 0 in none. |
-| `UserNums` | array of integer (int64), or null | The caller; null with `Parts=Readers`: any. |
+| `TaskListNums` | array of integer (int64) | Its list with those above it, 0 in none. Not needed to tell whether the answer is old: that goes by the task. |
+| `UserNums` | array of integer (int64), or null | Whose marks it shows: the caller's; null with `Parts=Readers`: any. |
 | `Covers` | [Covers](#covers) |  |
 | `May` | object | **required** |
 
@@ -3117,7 +3156,7 @@ The TaskNote fields to change; fields left out keep their value.
 
 ### TaskReferences
 
-The records that the texts here name by number, each once, as staff know them (`RecordReference`): a client shows the name in place of `Text`. A record that the caller may not see is there with `Withheld`; a reference to a record that is gone is left out. No event tells of a new name: it is as old as the answer.
+The records that the texts here name by number, each once, as staff know them (`RecordReference`): a client shows the name in place of `Text`. A record that the caller may not see is there with `Withheld`; one that is gone is named by its kind. At most 1,000. No event tells of a new name: it is as old as the answer.
 
 ### TaskSaved
 
@@ -3273,11 +3312,11 @@ The Task fields to change; fields left out keep their value.
 | `Lists` | array of [TaskViewList](#taskviewlist) | **required** |
 | `Tasks` | array of [TaskViewTask](#taskviewtask) | **required** |
 | `TaskCount` | integer | **required** · How many tasks all pages have. |
-| `NewCount` | integer | **required** · How many of these are new, and the `NewCount` of the lists together. |
+| `NewCount` | integer | **required** · How many of these are new, and the `NewCount` of the lists together; on a page that follows without the lists. |
 | `References` | [TaskReferences](#taskreferences) | **required** |
 | `Counts` | object | **required** |
-| `TaskListNums` | array of integer (int64), or null | **required** · What an event's `TaskListNums` are compared with: the open list; on a top level 0, the lists shown and those of the tasks shown. Null on `Open`, `Patient` and `Appointment`: any list. |
-| `UserNums` | array of integer (int64) | **required** · Whose marks it shows and counts. |
+| `TaskListNums` | array of integer (int64), or null | **required** · What an event's `TaskListNums` are compared with: the open list; on a top level 0, the lists shown and those of the tasks shown; on `New` also the lists that the caller subscribes to and those with a task of theirs. Null on `Open`, `Patient` and `Appointment`: any list. |
+| `UserNums` | array of integer (int64) | **required** · Whose marks it shows and counts, and the caller, whose settings and subscriptions it shows. |
 | `Covers` | [Covers](#covers) | **required** |
 | `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
@@ -3304,7 +3343,9 @@ The Task fields to change; fields left out keep their value.
 | `IsUnread` | boolean | **required** · Whether the one whose marks count has an unread mark on it. |
 | `IsNew` | boolean | **required** · Whether a client shows it as new: `IsUnread` where the practice tracks new tasks by user (`TasksNewTrackedByUser`), else the status New. |
 | `TaskListDescript` | string, or null | **required** · The name of its list; null in none. |
-| `HasAttachments` | boolean | **required** |
+| `TaskListPath` | array of string | **required** · The name of its list and of those above it, the uppermost first; empty in none. |
+| `HasAttachments` | boolean | **required** · Whether `Attachments` has any. |
+| `Attachments` | array of object | **required** · Its attachments, by number, without their texts (`getTaskEdit`). |
 | `About` | [TaskAbout](#taskabout) or null | **required** · What it is about; null for nothing. |
 | `Notes` | array of [TaskNote](#tasknote) | **required** · The newest 20, in the order they were written. `listTaskNotes` has all. |
 | `NoteCount` | integer | **required** · How many there are. |

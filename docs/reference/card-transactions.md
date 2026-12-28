@@ -44,6 +44,31 @@ Operation: `listCardTransactions` · since 1.0 · permission: `AccountModule`
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
+### `GET /cardtransactions/OpenApprovals`
+
+**List a patient's approved card transactions that are on no payment yet.**
+
+What a window asks before it runs, voids or refunds a card, so that no card is charged twice: the approvals of the last 30 days whose `AccountState` is `NeedsPerson` or `Unfinished`, newest first, whatever clinic or processor they are of. The 30 days count from midnight, in the practice's time, of the day 30 days before today, by when the approval was recorded. Staff answer each one with `NeedsPerson` first (`settleCardTransaction`): `Write` or `Link`, or `NoPayment` when it is taken care of in another way. One that is `Unfinished` is being written by the server; the client waits for it, or tells staff. Whoever gets an approval here may answer it with the permission of `settleCardTransaction`, also when its clinic is not open to them.
+
+**Entered by hand already.** When a payment names the processor's number of one that `NeedsPerson`, the approval's `PossiblePayNum` is that payment here, before any that is only of the same amount. It is looked for among the patient's own payments that were made or changed in the same 30 days: the number is the payment's `ExternalId`, or stands in its `PayNote` with no letter, digit, `_` or `-` right before or behind it. The money moved the same way: a refund's payment is not above 0, that of a void has the whole amount with the other sign than the payment it gives back, any other is not below 0. The payment that is voided or refunded is never the one, nor is one that another card transaction has. Nothing is linked by it: a person looks and answers with `Link`. An approval without a number of the processor's has only what was found by the amount.
+
+An authorization and a saved card move no money and are never here, nor is an insurer's card. One in doubt is no approval: `startCardTransaction` refuses the same amount while there is one. A deleted payment's charge is not here either: whoever deleted the payment kept the charge knowingly. Only transactions made with `startCardTransaction` are known here.
+
+Operation: `listOpenCardApprovals` · since 1.0 · permission: `PaymentCreate` or `PaymentEdit` or `AccountModule`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `PatNum` | query | integer (int64) | **required** · The patient. |
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [OpenCardApprovals](#opencardapprovals)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+
 ### `POST /cardtransactions/Start`
 
 **Check a card transaction and get the number the processor is given.**
@@ -145,7 +170,7 @@ What only describes the charge (`MerchantFee`, `AuthCode`, `CardBrand`, `CardLas
 
 **What is refused:** the `Reference` of another transaction (422), a result that is none of the four (400), a result that differs from the one on record, and any for a purchase on CareCredit's page, whose result the server reads itself (409 both).
 
-**Storing it is not writing it.** The payment is written at once only when the transaction had been `Sent` and the result comes from the client that
+**Storing it is not writing it.** The approval is stored before any payment is written, and `listOpenCardApprovals` has it until the payment is there. The payment is written at once only when the transaction had been `Sent` and the result comes from the client that
 started it, or from the server itself, which asked the processor. That client is known by what the server knows by itself: the user who started it, whose right to make the
 payment was checked then; or the session or client certificate it was started with, where that certificate is registered for one workstation. Any other approval makes the
 transaction `Approved` with `AccountState` `NeedsPerson` and writes nothing to the ledger; the alert `card_transaction_late.<CardTransactionNum>` names who
@@ -300,13 +325,13 @@ Request body (`application/json`): object
 
 **Say what became of a card transaction in doubt, or what to do with a late approval.**
 
-A person's answer after looking at the processor's own site or report. In the security log with who gave it. A transaction of a clinic that is not open to the user is 404, as if there were none.
+A person's answer after looking at the processor's own site or report. In the security log with who gave it. A transaction of a clinic that is not open to the user is 404, as if there were none. From the version that serves `listOpenCardApprovals`, an approval that is on that list for its patient is an exception: it can be answered with `Link`, `Write` or `NoPayment` whatever clinic it is of, so that whoever is asked before a card is run can also answer. Once a person has answered it, the same answer again is answered with what is on record, and another one is 409 `card_transaction_state`.
 
 **For one `InDoubt`:** `Charged`, with the processor's number and the amount, makes it `Approved` and writes what an approval writes. If there is a payment that may be this one already (as for a late approval), the question `payment_exists` is asked, unless `PayNum` names the payment, which is then linked. `NotCharged` ends it and writes nothing to the ledger; an approval that comes later still wins. For one that was to pay a recurring charge the answer's `DateNextDue` says when the card is due again.
 
-**For one that `NeedsPerson`:** `Link` with the `PayNum` of the payment staff entered: nothing is written to the payment, and a later void finds the processor's number here. The payment must be the patient's, of that amount, and of no other card transaction (422). `Write` writes the payment; when what the payment was for is no longer kept it is 409 `card_transaction_state`: staff enter the payment, then `Link`.
+**For one that `NeedsPerson`:** `Link` with the `PayNum` of the payment staff entered: nothing is written to the payment, and a later void finds the processor's number here. The payment must be the patient's, of that amount, and of no other card transaction (422). From the version that serves `listOpenCardApprovals`, one that names the processor's number, as that list looks for it, may be of another amount, since staff also enter one payment for a card and something else. `Write` writes the payment; when what the payment was for is no longer kept it is 409 `card_transaction_state`: staff enter the payment, then `Link`. `NoPayment` says that it is taken care of in another way, for example given back at the processor: nothing is written, `AccountState` is `Nothing`, and nobody is asked about it again.
 
-**`Close`** says that a person has dealt with it. It ends at once every reason of the transaction that is there now and that a person can end so (`LateApproval`, `SecondCharge`, `ResultDiffers`, `AccountingEntry`, `DepositAmount`, `NotesMissing`, `RefundAdjustments`), with their alerts. While the transaction is also `InDoubt`, `NeedsPerson` or `Unfinished`, `Close` is refused. Each of those ends in its own way, by `Charged`, `NotCharged`, `Link`, `Write` or the ledger save, and ends itself only: the other reasons are still there and can be closed then. A reason that arises after a `Close`, such as another result that differs, is there again, with its alert. Another action than the state allows is 409 `card_transaction_state`. The answer that was given already, said again with any `Idempotency-Key`, is answered with what is on record, and goes on with a write that stopped. A recurring charge in doubt is no card transaction and is settled with `resolveRecurringChargeInDoubt`. The writing is a ledger save: `Idempotency-Key` is required.
+**`Close`** says that a person has dealt with it. It ends at once every reason of the transaction that is there now and that a person can end so (`LateApproval`, `SecondCharge`, `ResultDiffers`, `AccountingEntry`, `DepositAmount`, `NotesMissing`, `RefundAdjustments`), with their alerts. While the transaction is also `InDoubt`, `NeedsPerson` or `Unfinished`, `Close` is refused. Each of those ends in its own way, by `Charged`, `NotCharged`, `Link`, `Write`, `NoPayment` or the ledger save, and ends itself only: the other reasons are still there and can be closed then. A reason that arises after a `Close`, such as another result that differs, is there again, with its alert. Another action than the state allows is 409 `card_transaction_state`. The answer that was given already, said again with any `Idempotency-Key`, is answered with what is on record, and goes on with a write that stopped. A recurring charge in doubt is no card transaction and is settled with `resolveRecurringChargeInDoubt`. The writing is a ledger save: `Idempotency-Key` is required.
 
 Operation: `settleCardTransaction` · since 1.0 · permission: `PaymentCreate` · can answer with `getAccountModule` (`Openpms-Screen`) · billing write (see the proposal, section 8)
 
@@ -576,7 +601,7 @@ One try to charge, refund, void or save a card at the desk. No token and no card
 | `ReportedByUserNum` | integer (int64), or null | Who reported the result; `null` when the server asked the processor itself. |
 | `SettledByUserNum` | integer (int64), or null | Who settled it, where a person did. |
 | `PayNum` | integer (int64), or null | The payment it made, or was linked to. |
-| `PossiblePayNum` | integer (int64), or null | With `NeedsPerson`: the payment that may be this one. |
+| `PossiblePayNum` | integer (int64), or null | With `NeedsPerson`: the payment that may be this one. `listOpenCardApprovals` also looks for one that names the processor's number. |
 | `CreditCardNum` | integer (int64), or null | The saved card charged, or made. |
 | `IsCardSaved` | boolean |  |
 | `OriginalTransactionNum` | integer (int64), or null |  |
@@ -667,6 +692,12 @@ Fields for a new Adjustment.
 | `CardTransaction` | [CardTransaction](#cardtransaction) | **required** |
 | `Card` | object | The saved card to charge; only with `CreditCardNum`. Never stored or logged by the client. |
 | `OriginalTransactionID` | string | For a `Void` or `Refund`: the processor's number of the original: from its card transaction, else from the processor's answers kept with the payment, else the payment's `ExternalId`, last its note. The number of an authorization gives way to that of the charge that completed it. Empty when there is none, or two different ones. |
+
+### OpenCardApprovals
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [CardTransaction](#cardtransaction) | **required** |
 
 ### PaymentDraft
 

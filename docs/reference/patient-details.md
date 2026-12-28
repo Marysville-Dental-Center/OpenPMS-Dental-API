@@ -260,13 +260,13 @@ Request body (`application/json`): [ReactivationCreate](#reactivationcreate)
 
 What the program's Recall List shows on its page of reactivations: patients who were seen, have not been back since and have no appointment, with what is needed to contact them and how often they have been. A row for each patient, whether or not they have a reactivation record. Facts, not words: which number or address is shown is the client's to choose; a name that stands in a list of `getReferenceData` is its number here.
 
-**Who is in it:** patients with `PatStatus` Patient or Prospective, with `IncludeInactive` also Inactive, who have a completed procedure (last seen: the day of the last one, missed and cancelled appointments, codes D9986 and D9987, not counted) and no appointment from today on, of whatever status.
+**Who is in it:** patients with `PatStatus` Patient or Prospective, with `IncludeInactive` also Inactive, who have a completed procedure (last seen: the day of the last one, missed and cancelled appointments, codes D9986 and D9987, not counted) and neither a scheduled appointment from today on nor a complete one of today. A broken, unscheduled or planned one hides nobody.
 
-**Contacts** are the entries of the communication log with a type for reactivations, all that there ever were. Left out are a patient whose last contact is less than `ReactivationContactInterval` days ago (a preference; -1: no such rule); one who was contacted `ReactivationCountContactMax` times or more (-1: no such limit), unless `NumContacts` is sent; and, without `IncludeDoNotContact`, one with `DoNotContact`. While the practice has no type for reactivations, the list is empty.
+**Contacts** are the entries of the communication log with a type for reactivations, from the day on that the patient was last seen: their number, the last of them and the interval. What was before that visit doesn't count. Left out are a patient whose last contact is less than `ReactivationContactInterval` calendar days ago, whatever the time of day (a preference; -1: no such rule); one who was contacted `ReactivationCountContactMax` times or more (-1: no such limit), unless `NumContacts` is sent; and, without `IncludeDoNotContact`, one with `DoNotContact`. While the practice has no type for reactivations, the list is empty.
 
 **The order** is fixed, so that no row is lost or stands twice between two pages. `LastSeen`: by the day last seen. `Name`: by last name, first name. `BillingType`: by its name, then the last contact, none first. `LastContact`: by the last contact, none last. With `GroupByFamily` the guarantor's name takes the place of the patient's last name. Each then by last name, first name and `PatNum`. `Count` is the number of rows on all pages.
 
-**Clinics:** `ClinicNum` is the patient's. Left out, all; a user who is limited to clinics gets the patients of theirs, whatever is asked.
+**Clinics:** `ClinicNum` is the patient's. Left out, all that the caller may see: a user who is limited to clinics gets the patients of theirs and those without a clinic, and nothing of another clinic.
 
 A client that keeps the list open shows that something changed, instead of filling it anew under somebody's hands. Its events compare the patients of the rows (`Covers`): who newly belongs in it is there after the next Refresh. Opening it and Refresh always ask the service, never a kept answer alone.
 
@@ -295,11 +295,11 @@ Operation: `listReactivationList` · since 1.0 · permission: `AppointmentsModul
 | May have changed after | Which |
 |---|---|
 | `reactivation.*`, `commlog.*`, `appointment.*`, `procedure.*`, `patient.updated`, `patient.deleted`, `patient.family_changed` | of a patient in `Covers.PatNums` |
-| `definition.*`, `clinic.*` | any |
+| `definition.*`, `clinic.*`, `procedurecode.*` | any |
 | without an event of its own | another day has begun |
 | without an event of its own | the caller's permissions or clinics changed |
 | without an event of its own | somebody newly belongs in the list: ask whenever it is opened or refreshed |
-| without an event of its own | a preference changed: `EasyNoClinics`, `PatientDOBMasked`, `ReactivationContactInterval`, `ReactivationCountContactMax` |
+| without an event of its own | a preference changed: `EasyNoClinics`, `ReactivationContactInterval`, `ReactivationCountContactMax` |
 
 | Response | Meaning |
 |---|---|
@@ -530,7 +530,7 @@ A row of the reactivation list.
 | `FName` | string | **required** |
 | `MiddleI` | string | **required** |
 | `Preferred` | string | **required** |
-| `Birthdate` | string (date), or null | Left out for a caller without `PatientDOBView`, and for everybody while the preference `PatientDOBMasked` is on. `AgeYears` is always there. |
+| `Birthdate` | string (date), or null | Always left out: a list shows `AgeYears`, and nobody needs the date in it. |
 | `AgeYears` | integer, or null | **required** · Null without a birth date. |
 | `PatStatus` | [PatientStatus](enums.md#patientstatus) | **required** |
 | `Guarantor` | integer (int64) | **required** |
@@ -542,8 +542,8 @@ A row of the reactivation list.
 | `ClinicNum` | integer (int64), or null |  |
 | `SiteNum` | integer (int64), or null |  |
 | `BillingType` | integer (int64), or null |  |
-| `NumContacts` | integer | **required** |
-| `DateTimeLastContact` | string (date-time), or null | **required** |
+| `NumContacts` | integer | **required** · Since the patient was last seen. |
+| `DateTimeLastContact` | string (date-time), or null | **required** · The last since the patient was last seen; null without one. |
 | `HmPhone` | string |  |
 | `WkPhone` | string |  |
 | `WirelessPhone` | string |  |

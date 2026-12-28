@@ -1001,6 +1001,7 @@ A connection the client sends electronic claims and eligibility requests through
 | `IsClaimExportAllowed` | boolean | True by default. This flag is implemented individually within each clearinghouse. Can be overridden by clinic-level clearinghouses |
 | `IsAttachmentSendAllowed` | boolean | Whether claim attachments are sent electronically through this clearinghouse. |
 | `LocationID` | string, at most 255 characters | An identifier the clearinghouse gave the practice, if it uses one. |
+| `CommBridge` | [ClearinghouseBridge](enums.md#clearinghousebridge) | read-only · How the claims reach the clearinghouse. Written by `saveClearinghouse`. |
 
 Never returned: `ClientProgram`, `CommBridge`, `EnableXConnect`, `LoginID`, `ModemPort`, `Password`.
 

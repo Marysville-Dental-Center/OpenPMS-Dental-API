@@ -772,6 +772,23 @@ A part of `getChartModule`:  - `ProgressNotes`: `ProgressNotes` and `NotesNext`.
 | `Replacement` | 1 |
 | `Void` | 2 |
 
+## ClaimEditPart
+
+A part of `getClaimEdit` that only some buttons need.
+
+| Value | Stored as |
+|---|---|
+| `PaymentEntry` |  |
+| `OrthoBanding` |  |
+
+## ClaimPaymentEditPart
+
+A part of `getClaimPaymentEdit` that is not always needed.
+
+| Value | Stored as |
+|---|---|
+| `SecondaryClaims` |  |
+
 ## ClaimProcStatus
 
 Claimproc Status. The status must generally be the same as the claim, although it is sometimes not strictly enforced.
@@ -2664,6 +2681,17 @@ Sets behavior for importing and receiving ERA benefits and associated claims and
 | `DownloadDoNotReceive` | 1 |
 | `DownloadAndReceive` | 2 |
 
+## EraMatchKind
+
+Whether a claim of an ERA has a claim of the practice. `Found`: the server's guess, not stored. `Detached`: somebody undid the match, and none is looked for.
+
+| Value | Stored as |
+|---|---|
+| `None` |  |
+| `Found` |  |
+| `Attached` |  |
+| `Detached` |  |
+
 ## ErxEnabledStatus
 
 
@@ -3408,6 +3436,16 @@ A database maintenance check of the program whose fix writes documents or sheets
 | `SheetFieldsWithEmptyItemColor` |  |
 | `SheetsWithNoSheetFields` |  |
 | `CreateDocumentsFromBase64Notes` |  |
+
+## ImagesModulePart
+
+A part of `getImagesModule`:  - `List`: `Images`. - `Mounted`: `MountedImages`, for a window in which somebody picks one image. - `Capture`: `Capture`, for a window that takes images.
+
+| Value | Stored as |
+|---|---|
+| `List` |  |
+| `Mounted` |  |
+| `Capture` |  |
 
 ## InOutHL7
 
@@ -5716,6 +5754,26 @@ The kind of record a text names (added 2026-12-19): a claim (a preauthorization 
 | `CardTransaction` |  |
 | `Supply` |  |
 
+## RecordUseKind
+
+
+
+| Value | Stored as |
+|---|---|
+| `Patients` |  |
+| `Allergies` |  |
+| `Subscribers` |  |
+| `ReferredTo` |  |
+| `ReferredFrom` |  |
+| `Custom` |  |
+| `PlansFeeSched` |  |
+| `PlansCopay` |  |
+| `PlansAllowed` |  |
+| `PlansManual` |  |
+| `Plans` |  |
+| `Recalls` |  |
+| `Entries` |  |
+
 ## ReferenceListName
 
 A list of `getReferenceData`. What it holds is in that operation's table of lists.
@@ -5787,6 +5845,8 @@ A list of `getReferenceData`. What it holds is in that operation's table of list
 | `Letters` |  |
 | `Medications` |  |
 | `MountDefs` |  |
+| `MountItemDefGuides` |  |
+| `MountItemDefs` |  |
 | `Operatories` |  |
 | `OrthoChartTabLinks` |  |
 | `OrthoChartTabs` |  |
@@ -7293,7 +7353,7 @@ The initial disposition of ERA's that have passed through our auto/semi-auto pro
 
 ## X835Status
 
-
+Stored in etrans835.Status by its number, so a new value goes to the end.
 
 | Value | Stored as |
 |---|---|

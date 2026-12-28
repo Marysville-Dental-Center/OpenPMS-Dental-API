@@ -266,7 +266,7 @@ What the program's Confirmation List shows, in one answer: the scheduled appoint
 
 **`Patients`** has each patient of the rows once, and their guarantors. What only matters for one's own appointment (`AgeYears`, `AddrNote`, `Premed`, `MedUrgNote`) is left out for a guarantor without a row. An appointment whose patient has a guarantor that is gone from the database is there all the same; the guarantor is missing in `Patients` then.
 
-**Clinics:** `ClinicNum` is the appointment's. Left out, all; a user who is limited to clinics gets those of theirs, whatever is asked.
+**Clinics:** `ClinicNum` is the appointment's. Left out, all that the caller may see: a user who is limited to clinics gets the appointments of theirs and those without a clinic, and nothing of another clinic.
 
 A client that keeps the list open shows that something changed, instead of filling it anew under somebody's hands. Its events compare the patients of the rows (`Covers`): who newly belongs in it is there after the next Refresh. Opening it and Refresh always ask the service, never a kept answer alone.
 
@@ -444,13 +444,15 @@ Operation: `getAppointmentPeriod` · since 1.0 · permission: `AppointmentsModul
 | `OperatoryNums` | query | array of integer (int64) | The operatories of the view shown. |
 | `ProvNums` | query | array of integer (int64) | The providers of the view shown. |
 | `PinnedAptNums` | query | array of integer (int64) | The appointments on the pinboard. |
-| `Parts` | query | array of one of `Appointments`, `Schedules`, `Employees`, `Providers`, `LabCases`, `ProductionGoal`, `VerifyInsurance`, `WaitingRoom` | What the answer has. Left out: `Appointments` and `Schedules`. `VerifyInsurance` adds a mark to the appointments and is refused without them. |
+| `Parts` | query | array of one of `Appointments`, `Schedules`, `Employees`, `Providers`, `LabCases`, `ProductionGoal`, `VerifyInsurance`, `WaitingRoom`, `PatientPictures` | What the answer has. Left out: `Appointments` and `Schedules`. `VerifyInsurance` adds a mark to the appointments and is refused without them. `PatientPictures` adds `PictureDocNum` to the patients, for a practice whose appointment bubble shows a picture, and is refused without `Appointments` too. |
 
 | May have changed after | Which |
 |---|---|
 | `appointment.*`, `schedule.*`, `scheduleop.*` | of a day asked for |
 | `appointment.*`, `patient.*`, `procedure.*`, `claimproc.*`, `adjustment.*`, `apptfield.*`, `patfield.*`, `patplan.*`, `inssub.*`, `discountplansub.*`, `guardian.*`, `recall.*`, `refattache.*`, `disease.*`, `allergy.*`, `insverify.*`, `patrestriction.*`, `claim.created`, `claim.updated`, `claim.received`, `claim.deleted` | of a patient in `Covers.PatNums` |
 | `labcase.*`, `laboratory.*`, `insplan.*`, `carrier.*`, `discountplan.*`, `procedurecode.*`, `provider.*`, `operatory.*`, `apptview.*`, `apptfielddef.*`, `patfielddef.*`, `clinic.*`, `employee.*`, `providercliniclink.*`, `userod.*`, `userclinic.*`, `referencedata.forksettings.changed` | any |
+| `document.*` | of a patient in `Covers.PatNums`, only with `Parts` |
+| `definition.*` | any, only with `Parts` |
 | `system.screens_changed` | of a patient in `Covers.PatNums` |
 | without an event of its own | another day has begun |
 | without an event of its own | the caller's permissions or clinics changed |
@@ -740,7 +742,7 @@ What the program's Unscheduled List, Planned Appointment Tracker and ASAP List s
 
 **Without a date:** an appointment that never had a time (`AptDateTime` null) is there when `DateFrom` is left out, and not otherwise.
 
-**Clinics:** `ClinicNum` is the appointment's. Left out, all; a user who is limited to clinics gets those of theirs, whatever is asked.
+**Clinics:** `ClinicNum` is the appointment's. Left out, all that the caller may see: a user who is limited to clinics gets the appointments of theirs and those without a clinic, and nothing of another clinic.
 
 A client that keeps the list open shows that something changed, instead of filling it anew under somebody's hands. Its events compare the patients of the rows (`Covers`): who newly belongs in it is there after the next Refresh. Opening it and Refresh always ask the service, never a kept answer alone.
 
@@ -2167,6 +2169,7 @@ The facts of a patient that the schedule shows with their appointments.
 | Field | Type | Notes |
 |---|---|---|
 | `PatNum` | integer (int64) | **required** |
+| `PictureDocNum` | integer (int64), or null | With the part `PatientPictures`, else left out: the document that is the patient's picture, as `Picture` of `getFamilyModule`; `null` when there is none. Its small picture is asked for when it is shown (`getDocumentThumbnail`). |
 | `Guarantor` | integer (int64), or null | **required** |
 | `LName` | string | **required** |
 | `FName` | string | **required** |

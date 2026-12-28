@@ -19,7 +19,7 @@ Operation: `listMountItemDefGuides` · since 1.0 · permission: `ImagingModule`
 | `Offset` | query | integer | Number of items to skip. |
 | `Limit` | query | integer | Maximum number of items to return. |
 | `MountItemDefNum` | query | integer (int64) | Only items whose MountItemDefNum is this value. |
-| `SlotKind` | query | [MountSlotKind](enums.md#mountslotkind) | Only items whose SlotKind is this value. No index: use it beside another filter. |
+| `SlotKind` | query | [MountSlotKind](enums.md#mountslotkind) | Only items whose SlotKind is this value. |
 
 | Response | Meaning |
 |---|---|
@@ -57,7 +57,7 @@ Operation: `listMountItemDefs` · since 1.0 · permission: `ImagingModule`
 |---|---|---|---|
 | `Offset` | query | integer | Number of items to skip. |
 | `Limit` | query | integer | Maximum number of items to return. |
-| `MountDefNum` | query | integer (int64) | Only items whose MountDefNum is this value. No index: use it beside another filter. |
+| `MountDefNum` | query | integer (int64) | Only items whose MountDefNum is this value. |
 
 | Response | Meaning |
 |---|---|

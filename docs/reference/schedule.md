@@ -1009,6 +1009,27 @@ Request body (`application/json`): [ProviderUpdate](#providerupdate)
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
+### `GET /providers/{ProvNum}/Uses`
+
+**Count the patients and claims of a provider, before a merge.**
+
+For the question the program asks before `mergeProviders`: patients with `PatStatus` Patient whose primary or secondary provider this is, and claims that name the provider as billing or treating. A patient or claim that names the provider twice counts once.
+
+Operation: `countProviderUses` · since 1.0 · permission: `ProviderMerge`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `ProvNum` | path | integer (int64) | **required** ·  |
+
+| Response | Meaning |
+|---|---|
+| `200` | The numbers. (application/json: object) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+
 ### `GET /providers/{ProvNum}/Whole`
 
 **Get one provider with everything the program's Edit Provider window shows.**
@@ -1099,7 +1120,7 @@ The recall list as staff work it: the patients (`PatStatus` Patient) whose recal
 
 **The order** is fixed, so that no row is lost or stands twice between two pages. `DueDate`: by due date, then last name. `Name`: by last name, first name. `BillingType`: by its name, then due date, then last name. With `GroupByFamily` the family's latest due date (`FamilyDateDue`) and the guarantor's name take the place of the row's own. Then by guarantor, due date and `RecallNum`. `Count` is the number of rows on all pages.
 
-**Clinics:** `ClinicNum` is the patient's. Left out, all; a user who is limited to clinics gets the patients of theirs, whatever is asked.
+**Clinics:** `ClinicNum` is the patient's. Left out, all that the caller may see: a user who is limited to clinics gets the patients of theirs and those without a clinic, and nothing of another clinic.
 
 A client that keeps the list open shows that something changed, instead of filling it anew under somebody's hands. Its events compare the patients of the rows (`Covers`): who newly belongs in it is there after the next Refresh. Opening it and Refresh always ask the service, never a kept answer alone.
 
@@ -1114,7 +1135,7 @@ Operation: `listRecallList` · since 1.0 · permission: `AppointmentsModule`
 | `ProvNum` | query | integer (int64) | Only patients with this primary or secondary provider. |
 | `ClinicNum` | query | integer (int64) | Only patients of this clinic (0 for none). |
 | `SiteNum` | query | integer (int64) | Only patients of this site. |
-| `RecallTypeNums` | query | array of integer (int64) | Only these recall types, of those that the practice shows in the list. |
+| `RecallTypeNums` | query | array of integer (int64) | Only these recall types, of those that the practice shows in the list. Separated by commas; the parameter may as well be repeated (`RecallTypeNums=1&RecallTypeNums=2`). |
 | `Priority` | query | [RecallPriority](enums.md#recallpriority) | Only recalls with this priority. `ASAP` has rules of its own, see above. |
 | `NumReminders` | query | integer | Only recalls with this many reminders; 6 for six and more. |
 | `CodeFrom` | query | string, at most 15 characters | Only recall types with a trigger (`recalltriggers`) whose procedure code is not before this one. Codes are compared as text. |
@@ -1183,7 +1204,7 @@ What the program's Recall List shows on its page of reminders: who was reminded 
 
 **The order** is fixed, so that no row is lost or stands twice between two pages: by time, then last name, first name and number. `Count` is the number of rows on all pages.
 
-**Clinics:** `ClinicNums` compares the reminder's own clinic where it has one, and else the patient's. Left out, all; a user who is limited to clinics gets those of theirs, whatever is asked.
+**Clinics:** `ClinicNums` compares the reminder's own clinic where it has one, and else the patient's. Left out, all that the caller may see: a user who is limited to clinics gets the reminders of theirs and those without a clinic, and nothing of another clinic.
 
 A client that keeps the list open shows that something changed, instead of filling it anew under somebody's hands. Its events compare the patients of the rows (`Covers`): who newly belongs in it is there after the next Refresh. Opening it and Refresh always ask the service, never a kept answer alone.
 
@@ -1206,7 +1227,7 @@ Operation: `listRecallReminders` · since 1.0 · permission: `AppointmentsModule
 | without an event of its own | another day has begun |
 | without an event of its own | the caller's permissions or clinics changed |
 | without an event of its own | somebody newly belongs in the list: ask whenever it is opened or refreshed |
-| without an event of its own | a preference changed: `EasyNoClinics`, `PatientDOBMasked` |
+| without an event of its own | a preference changed: `EasyNoClinics` |
 
 | Response | Meaning |
 |---|---|
@@ -2066,7 +2087,7 @@ Request body (`application/json`): object
 
 **Copy the blockouts of a day or a week, repeated if asked.**
 
-As Paste and Repeat in the program's Blockout Cut-Copy-Paste window: the blockouts in the operatories of an appointment view, without the types marked `DC` and the kinds the user may not make. `DateStart` to `DateEnd` is one day, or a week from its Monday to its Friday or Sunday; `DateTo` is any day of the week it is copied to. A single day repeated skips weekends unless `IncludeWeekends`. Not onto its own dates once (`409` `same_dates`), and onto a weekend only with `IncludeWeekends` (`409` `weekend`). `ReplaceExisting` clears the target days first, and needs the delete permission. Otherwise a blockout in the way refuses the whole copy (`409` `blockout_overlap`): nothing is copied. Entered in the security log, once for each kind. Emits one `schedule.changed`.
+As Paste and Repeat in the program's Blockout Cut-Copy-Paste window: the blockouts in the operatories of an appointment view, without the types marked `DC` and the kinds the user may not make. `DateStart` to `DateEnd` is one day, or a week from its Monday to its Friday or Sunday; `DateTo` is any day of the week it is copied to. A single day repeated skips weekends unless `IncludeWeekends`. Not onto its own dates once (`409` `same_dates`), and onto a weekend only with `IncludeWeekends` (`409` `weekend`). `ReplaceExisting` clears the target days first, and needs the delete permission. Otherwise a blockout in the way refuses the whole copy (`409` `blockout_overlap`): nothing is copied. From the version that serves `getAppointmentPeriod`, `ReplaceExisting` refuses the whole copy, before anything is cleared, when a blockout that it would clear is also in operatories outside the view (without a view: hidden ones, and those of other clinics than `ClinicNum`): `409` `blockout_outside_view`, with these operatories in `OperatoryNums`, each once. Entered in the security log, once for each kind. Emits one `schedule.changed`.
 
 Operation: `copyBlockouts` · since 1.0 · permission: `BlockoutAdd` or `BlockoutsFlagged` · can answer with `getAppointmentPeriod` (`Openpms-Screen`)
 
@@ -3256,7 +3277,7 @@ A reminder that a patient was sent.
 | `FName` | string | **required** |
 | `MiddleI` | string | **required** |
 | `Preferred` | string | **required** |
-| `Birthdate` | string (date), or null | Left out for a caller without `PatientDOBView`, and for everybody while the preference `PatientDOBMasked` is on. `AgeYears` is always there. |
+| `Birthdate` | string (date), or null | Always left out: a list shows `AgeYears`, and nobody needs the date in it. |
 | `AgeYears` | integer, or null | **required** · Null without a birth date. |
 | `Way` | one of `Commlog`, `OnlineByHand`, `OnlineByItself` | **required** · How it went out: as `Mode_` says, or by an online scheduling service, sent by a person or by itself. |
 | `Mode_` | [CommItemMode](enums.md#commitemmode) |  |

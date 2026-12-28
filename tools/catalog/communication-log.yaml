@@ -458,11 +458,10 @@ domains:
                 schema: {type: array, items: {type: string, enum: [Readers, History]}}
             changed_by:
               Events:
-                - {Types: [task.created, task.updated, task.deleted, tasknote.*, taskattachment.*], By: TaskListNum}
-                - {Types: [task.unread.updated], By: UserNum}
-                - {Types: [tasklist.*, tasksubscription.*, document.*, userod.*], By: All}
-                - {Types: [appointment.*, patient.created, patient.updated, patient.deleted], By: PatNum}
-                - {Types: [system.screens_changed], By: All}
+                - {Types: [task.created, task.updated, task.deleted, task.unread.updated], By: Key}
+                - {Types: [tasklist.*, tasksubscription.*, userod.*], By: All}
+                - {Types: [appointment.*, patient.created, patient.updated, patient.deleted, document.*], By: PatNum}
+                - {Types: [system.screens_changed], By: PatNum}
               Also: [Rights, Preferences]
               Preferences: [TasksNewTrackedByUser]
             response: TaskEditData
@@ -528,21 +527,21 @@ domains:
 
               **Tasks.** With `TaskListNum` those in the list. Else: `User` none; `Main` and `Reminders` those in no list, neither dated nor repeating; `New` each one that is not done and is
               unread for the caller, once, in whatever list; `Open` those the caller made for a patient, not done, not repeating, neither dated nor below a dated list; `Patient` those for `PatNum`, not done
-              and not repeating (not those for their appointments); `Appointment` all for `AptNum`, done ones too; `Repeating` the repeating ones in no list; `Day`, `Week` and `Month`
+              and not repeating (not those for their appointments); `Appointment` all for `AptNum`, done ones too; `Repeating` the repeating ones in no list, done ones too; `Day`, `Week` and `Month`
               those of the day, week or month of `Date`.
-              On `Reminders` only reminders, those due later too, and no others on it or in its lists; on `Repeating` and the dated tabs none; elsewhere all but those due later.
+              On `Reminders` only reminders, those due later too, and no others on it or in its lists; on `Repeating` and the dated tabs none; on `Patient` and `Appointment` also those due later; elsewhere all but those due later.
               Done tasks are left out where not said otherwise; with `FinishedSince` those finished from that day on are there too, and those without a time of finishing.
 
 
               **Order of the tasks.** In a list: with `SortByAppointment`, where the list is for appointments, first the tasks for an appointment, by its time, those that are unscheduled or gone
-              last; then the unread ones, where the practice tracks new tasks by user (`TasksNewTrackedByUser`); then by the place of the priority, none counting as the
-              practice's default one and one that is gone or hidden as the last; then `DateTimeEntry`; then `TaskNum`. On `New` the same without the appointments. Elsewhere `DateTimeEntry`, then `TaskNum`;
+              last; then the unread ones, where the practice tracks new tasks by user (`TasksNewTrackedByUser`); then by the place of the priority, a hidden one keeping its own, none counting as the
+              practice's default one; one that is gone, and none where there is no default one, come last; then `DateTimeEntry`; then `TaskNum`. On `New` the same without the appointments. Elsewhere `DateTimeEntry`, then `TaskNum`;
               on `Appointment` the newest first, by `DateTimeOriginal`, or `DateTimeEntry` without it.
 
 
               **Whose clinics.** `ClinicNum` and the filter as for `getMyTasks`: by default the open list's own (`GlobalTaskFilterType`), on a top level the practice's (`TasksGlobalFilterType`).
               `Filter` and the parameters that begin with it say another. Whatever the filter, of the tasks with a patient or an appointment only those of clinics the caller may use come, and those of no clinic. A
-              task about nothing always comes. `NewCount` of a list goes by `ClinicNum` and by each task's own list, whatever is chosen here. No list is left out for a clinic.
+              task about nothing always comes. On `Appointment` nothing is left out for a clinic. `NewCount` of a list goes by `ClinicNum` and by each task's own list, whatever is chosen here. No list is left out for a clinic.
 
 
               **Whose marks.** In a list that is somebody's inbox, or below one through which the user came (`TopTaskListNum`), "unread" is that person's mark; on `Main` each inbox counts its owner's. Else it is the caller's.
@@ -589,7 +588,8 @@ domains:
               Events:
                 - {Types: [task.created, task.updated, task.deleted, tasknote.*, taskattachment.*], By: TaskListNum}
                 - {Types: [task.unread.updated], By: UserNum}
-                - {Types: [tasklist.*, tasksubscription.*, definition.*, userod.*, userodpref.*], By: All}
+                - {Types: [tasksubscription.*, userodpref.*], By: UserNum}
+                - {Types: [tasklist.*, definition.*, userod.*], By: All}
                 - {Types: [appointment.*, patient.created, patient.updated, patient.deleted], By: PatNum}
                 - {Types: [system.screens_changed], By: PatNum}
               Also: [Date, Clock, Rights, Preferences]
@@ -606,7 +606,7 @@ domains:
               future reminders. All of them in one answer, for a client that starts or whose user changes; or, with `TaskNums`, those of them that are
               the caller's, after an event: a task that was asked for and is not in the answer is done, deleted, or none the caller follows
               at this clinic. After `task.popup` a client pops up each task of the answer, unless it is open there already, `IsListBlocked`, a reminder due later, or, for a task
-              that is no reminder, the caller wrote the last note (without notes: is its author).
+              that is no reminder, the caller wrote the last note (without notes: is its author). What a task is about (`About`) and the names in `References` are as old as the answer.
             permission: []
             query:
               - name: TaskNums
@@ -617,6 +617,13 @@ domains:
                   The clinic the client is on. Tasks of other clinics or regions are left out as the practice (`TasksGlobalFilterType`) and each task's list
                   (`GlobalTaskFilterType`) say; the region is the clinic's. Left out or 0, or in a practice without clinics, nothing is left out.
                 schema: {type: integer, format: int64, minimum: 0}
+            changed_by:
+              Events:
+                - {Types: [task.created, task.updated, task.deleted, task.unread.updated, task.popup], By: All, With: TaskNums}
+                - {Types: [tasksubscription.*, userodpref.*], By: UserNum}
+                - {Types: [tasklist.*], By: All}
+              Also: [Clock, Rights, Preferences]
+              Preferences: [TasksGlobalFilterType, TasksNewTrackedByUser]
             response: MyTaskList
             response_description: The tasks, by `TaskNum`.
           - name: Unread
@@ -720,7 +727,7 @@ domains:
             type: array
             description: >-
               The records that the texts here name by number, each once, as staff know them (`RecordReference`): a client shows the name in place of `Text`. A record that the caller may not see is
-              there with `Withheld`; a reference to a record that is gone is left out. No event tells of a new name: it is as old as the answer.
+              there with `Withheld`; one that is gone is named by its kind. At most 1,000. No event tells of a new name: it is as old as the answer.
             items: {$ref: 'common.yaml#/components/schemas/RecordReference'}
           TaskViewList:
             type: object
@@ -736,14 +743,25 @@ domains:
               IsArchived: {type: boolean, description: 'It, or one above it, is archived.'}
           TaskViewTask:
             type: object
-            required: [Task, TaskETag, IsUnread, IsNew, TaskListDescript, HasAttachments, About, Notes, NoteCount]
+            required: [Task, TaskETag, IsUnread, IsNew, TaskListDescript, HasAttachments, TaskListPath, Attachments, About, Notes, NoteCount]
             properties:
               Task: {$ref: '#/components/schemas/Task'}
               TaskETag: {type: string, description: 'The `ETag` of `Task`, for `If-Match`.'}
               IsUnread: {type: boolean, description: 'Whether the one whose marks count has an unread mark on it.'}
               IsNew: {type: boolean, description: 'Whether a client shows it as new: `IsUnread` where the practice tracks new tasks by user (`TasksNewTrackedByUser`), else the status New.'}
               TaskListDescript: {type: [string, 'null'], description: 'The name of its list; null in none.'}
-              HasAttachments: {type: boolean}
+              TaskListPath: {type: array, items: {type: string}, description: 'The name of its list and of those above it, the uppermost first; empty in none.'}
+              HasAttachments: {type: boolean, description: 'Whether `Attachments` has any.'}
+              Attachments:
+                type: array
+                description: 'Its attachments, by number, without their texts (`getTaskEdit`).'
+                items:
+                  type: object
+                  required: [TaskAttachmentNum, DocNum, Description]
+                  properties:
+                    TaskAttachmentNum: {type: integer, format: int64}
+                    DocNum: {type: [integer, 'null'], format: int64}
+                    Description: {type: string}
               About: {oneOf: [{$ref: '#/components/schemas/TaskAbout'}, {type: 'null'}], description: 'What it is about; null for nothing.'}
               Notes: {type: array, maxItems: 20, items: {$ref: '#/components/schemas/TaskNote'}, description: 'The newest 20, in the order they were written. `listTaskNotes` has all.'}
               NoteCount: {type: integer, minimum: 0, description: How many there are.}
@@ -765,7 +783,7 @@ domains:
               Lists: {type: array, items: {$ref: '#/components/schemas/TaskViewList'}}
               Tasks: {type: array, items: {$ref: '#/components/schemas/TaskViewTask'}}
               TaskCount: {type: integer, minimum: 0, description: How many tasks all pages have.}
-              NewCount: {type: integer, minimum: 0, description: 'How many of these are new, and the `NewCount` of the lists together.'}
+              NewCount: {type: integer, minimum: 0, description: 'How many of these are new, and the `NewCount` of the lists together; on a page that follows without the lists.'}
               References: {$ref: '#/components/schemas/TaskReferences'}
               Counts:
                 type: object
@@ -773,8 +791,8 @@ domains:
                 properties:
                   Open: {type: integer, minimum: 0, description: 'The tasks of the tab `Open`, of all clinics.'}
                   Patient: {type: [integer, 'null'], minimum: 0, description: 'Those of the tab `Patient` for `PatNum`, of all clinics; null without `PatNum`.'}
-              TaskListNums: {type: [array, 'null'], items: {type: integer, format: int64}, description: 'What an event''s `TaskListNums` are compared with: the open list; on a top level 0, the lists shown and those of the tasks shown. Null on `Open`, `Patient` and `Appointment`: any list.'}
-              UserNums: {type: array, items: {type: integer, format: int64}, description: Whose marks it shows and counts.}
+              TaskListNums: {type: [array, 'null'], items: {type: integer, format: int64}, description: 'What an event''s `TaskListNums` are compared with: the open list; on a top level 0, the lists shown and those of the tasks shown; on `New` also the lists that the caller subscribes to and those with a task of theirs. Null on `Open`, `Patient` and `Appointment`: any list.'}
+              UserNums: {type: array, items: {type: integer, format: int64}, description: 'Whose marks it shows and counts, and the caller, whose settings and subscriptions it shows.'}
               Covers: {$ref: 'common.yaml#/components/schemas/Covers'}
               Next: {$ref: 'common.yaml#/components/schemas/NextLink'}
               ServerDateTime: {$ref: 'common.yaml#/components/schemas/ServerDateTime'}
@@ -979,11 +997,11 @@ domains:
               TaskListPath: {type: array, items: {type: string}, description: 'The name of its list and of those above it, the uppermost first; empty in none.'}
               About: {oneOf: [{$ref: '#/components/schemas/TaskAbout'}, {type: 'null'}], description: 'What it is about; null for nothing.'}
               References: {$ref: '#/components/schemas/TaskReferences'}
-              ReminderCount: {type: [integer, 'null'], minimum: 0, description: 'For a reminder: how many tasks its group has from this one''s time of entry on; null for none.'}
+              ReminderCount: {type: [integer, 'null'], minimum: 0, description: 'For a reminder: how many tasks of its group are due after it; null for a task that is no reminder.'}
               Readers: {type: array, items: {$ref: '#/components/schemas/TaskReader'}, description: 'With `Parts=Readers`: its author and who subscribes to its list or one above it, without hidden users, by user name.'}
               History: {type: array, items: {$ref: '#/components/schemas/TaskHist'}, description: 'With `Parts=History`, for a caller with `TaskEdit`: its older versions, the oldest first; `Task` is the present one. `References` then has the records that they name too.'}
-              TaskListNums: {type: array, items: {type: integer, format: int64}, description: 'Its list with those above it, 0 in none.'}
-              UserNums: {type: [array, 'null'], items: {type: integer, format: int64}, description: 'The caller; null with `Parts=Readers`: any.'}
+              TaskListNums: {type: array, items: {type: integer, format: int64}, description: 'Its list with those above it, 0 in none. Not needed to tell whether the answer is old: that goes by the task.'}
+              UserNums: {type: [array, 'null'], items: {type: integer, format: int64}, description: 'Whose marks it shows: the caller''s; null with `Parts=Readers`: any.'}
               Covers: {$ref: 'common.yaml#/components/schemas/Covers'}
               May:
                 type: object
@@ -1188,7 +1206,8 @@ domains:
             permission: []
             changed_by:
               Events:
-                - {Types: [tasklist.*, tasksubscription.*, userod.*, userodpref.*], By: All}
+                - {Types: [tasksubscription.*, userodpref.*], By: UserNum}
+                - {Types: [tasklist.*, userod.*], By: All}
               Also: [Rights]
             response: TaskListTree
             response_description: The lists.
@@ -1533,6 +1552,19 @@ domains:
             Refused with `409` `in_use` while a patient, a claim or a procedure names it. Its clinics and its commlog entries go
             with it. Emits `referral.deleted`.
         schemas:
+          ReferralWhole:
+            type: object
+            required: [Referral, ClinicNums, Commlogs]
+            properties:
+              Referral:
+                allOf:
+                  - {$ref: '#/components/schemas/Referral'}
+                  - type: object
+                    required: [ETag]
+                    properties:
+                      ETag: {type: string, description: 'The `ETag` that `getReferral` answers with, so a client can send `If-Match` without reading it again.'}
+              ClinicNums: {type: array, items: {type: integer, format: int64}, description: 'The clinics it is offered in, those the caller may not use too; empty, every clinic.'}
+              Commlogs: {type: array, items: {$ref: '#/components/schemas/Commlog'}, description: 'The entries about it, the oldest first.'}
           ReferralNew:
             allOf:
               - {$ref: '#/components/schemas/ReferralCreate'}
@@ -1548,6 +1580,15 @@ domains:
                 properties:
                   ClinicNums: {type: array, maxItems: 1000, items: {type: integer, format: int64, minimum: 1}, description: 'The clinics it is offered in, in place of those it has; empty, every clinic. Links to clinics that are hidden, or that the user may not work in, stay.'}
         actions:
+          - name: Whole
+            method: GET
+            operationId: getReferralWhole
+            summary: Get one referral source with its clinics and commlog entries.
+            description: >-
+              What the program's window for a referral source shows. The patients referred to it and by it come with `listRecordUses` (`Kind=Referral`).
+            permission: []
+            response: ReferralWhole
+            response_description: The referral source with its parts.
           - name: Merge
             scope: collection
             operationId: mergeReferrals

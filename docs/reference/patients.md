@@ -1020,6 +1020,27 @@ Request body (`application/json`): object
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
+### `GET /patients/Counts`
+
+**Count the patients of each provider or clinic.**
+
+A line for each number and each `PatStatus` that has patients. They come apart by status because the windows count differently: the clinic list leaves out archived patients and non-patients, the provider list counts them, and a move takes every one, deleted ones too. It answers numbers, never a patient, and of every clinic. The patients of a discount plan are `PatCount` of `listDiscountPlans`.
+
+Operation: `countPatientsBy` · since 1.0 · permission: `ProviderAdd` or `ProviderEdit` or `ProviderAlphabetize` or `AdminDentalStudents` or `AdminDentalInstructors` or `ClinicEdit`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `By` | query | array of one of `PriProv`, `SecProv`, `Clinic` | **required** · What to count by: the primary provider, the secondary provider, the clinic. Several in one answer. |
+
+| Response | Meaning |
+|---|---|
+| `200` | The numbers. (application/json: object) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+
 ### `POST /patients/ImportMessage`
 
 **Save the patient and guarantor of an inbound HL7 message.**
@@ -1276,6 +1297,50 @@ Operation: `rebuildPatientPhoneIndex` · since 1.0 · permission: `Setup`
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `GET /patients/RecordUses`
+
+**List who uses a record of the practice's lists.**
+
+Who has a medication, a carrier, an employer, a referral source or a fee schedule: a count for each way of use and the first names, for the box that the window of such a record shows, or its question before it is hidden.
+
+| `Kind` | `Uses`, in this order | Needs |
+|---|---|---|
+| `Medication` | `Patients` who have or had it; `Allergies`: patients with the allergy that is linked to it | |
+| `Carrier` | `Subscribers` of its plans | |
+| `Employer` | `Patients`; `Subscribers` of its plans, with the carrier | |
+| `Referral` | `ReferredTo`; `ReferredFrom`; `Custom` | |
+| `FeeSched` | `Patients` who are not deleted; the insurance plans that name it as `PlansFeeSched`, `PlansCopay`, `PlansAllowed` or `PlansManual`, and `Plans`, each plan once | `FeeSchedEdit` |
+| `RecallType` | `Recalls` | `Setup` |
+| `OrthoChartField` | `Entries` in ortho charts | `Setup` |
+
+**Each patient stands once** in a way of use, with `Times`, how often they have it there; a subscriber stands once for each carrier. By last name, first name and `PatNum`. Plans, recalls and entries are numbers alone: their `Items` is empty and
+`HasMore` false. The patients of a discount plan: `listDiscountPlanPatients`. Whether a record may be deleted needs no question: the delete refuses with 409 `in_use`.
+
+**Whom it counts:** patients of every status, deleted ones too, with a medication, a carrier, an employer or a referral source; those of a fee schedule only when they are not deleted. A plan of a carrier or an
+employer that nobody subscribes to is in no count, so `deleteCarrier` and `deleteEmployer` can be refused where every count is 0.
+
+A number that nothing uses, or that is gone, has counts of 0. It is no opening of a patient's record.
+
+Operation: `listRecordUses` · since 1.0 · permission: any signed-in user
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Kind` | query | one of `Medication`, `Carrier`, `Employer`, `Referral`, `FeeSched`, `RecallType`, `OrthoChartField` | **required** · What kind of record. |
+| `Num` | query | integer (int64) | Its number. Required but for `OrthoChartField`. |
+| `FieldName` | query | string, at most 255 characters | The name of the ortho chart's field. Only for `OrthoChartField`, and required there. |
+| `Use` | query | [RecordUseKind](enums.md#recordusekind) | Only this way of use, for its next names. |
+| `Offset` | query | integer | Number of names of each way of use to skip. |
+| `Limit` | query | integer | Maximum number of names of each way of use; 0 for the counts alone. |
+
+| Response | Meaning |
+|---|---|
+| `200` | Who uses it. (application/json: [RecordUses](#recorduses)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
 ### `POST /patients/ReformatPhoneNumbers`
@@ -1792,7 +1857,9 @@ Operation: `ensurePatientImageFolder` · since 1.0 · permission: any signed-in 
 
 **Save what a filled sheet or eForm says of the patient.**
 
-The patients' part of importing a form: the client reads the form and sends the values to take over. `Sheet` and `EForm` are what staff chose in the import window; `EFormAuto` is what an eForm imports by itself when it is first saved. The form must be the patient's. Everything is checked before the first write; insurance and the mark on the form are saved with their own operations.
+The patients' part of importing a form: the client reads the form and sends the values to take over. `Sheet` and `EForm` are what staff chose in the import window; `EFormAuto` is what an eForm imports by itself when it is first saved. The form must be the patient's. Everything is checked before the first write; insurance is saved with its own operations.
+
+**The form counts as imported** with `IsImported`, and the patient's list of forms then says so. The client sends it when all else is saved, also when nothing was changed: with the form alone, or with its last values. It is entered in the security log under the form, after everything this call saves. Sent again with the same `Idempotency-Key` it is one entry; a form that is imported once more gets another, and counts as imported since then. After 409 `save_in_doubt` the client looks whether the form counts as imported before it sends it again. Emits `sheet.updated` or `eform.updated`.
 
 The import window has one line in the security log for all it imports. So the medical history can come with the patient (`Health`, saved last, as `importHealthHistory` saves it), and what the client saves itself is named in `OtherChanges`, to be in the same line.
 
@@ -1822,7 +1889,7 @@ Request body (`application/json`): [PatientFormImport](#patientformimport)
 
 **Record that staff looked at a masked number.**
 
-The security log's line when staff show a patient's masked Social Security number or birth date. Needs `PatientSSNView` for the one and `PatientDOBView` for the other.
+The security log's line when staff show a patient's masked Social Security number or birth date. Needs `PatientSSNView` for the one and `PatientDOBView` for the other. `ReferralEdit` shows only `SSN` and `ScreeningEdit` only `Birthdate` (400 for the other).
 
 Operation: `logPatientFieldView` · since 1.0 · permission: any signed-in user
 
@@ -2057,6 +2124,8 @@ Request body (`application/json`): object
 **Show a patient's masked Social Security number or birth date.**
 
 The View of a screen that masks them, for one field of one patient at a time. Needs `PatientSSNView` for the one and `PatientDOBView` for the other. Each look is an entry in the security log, the same as `logPatientFieldView` writes, and it is written before the value is answered: when it cannot be written, there is no value in the answer. Refused with 409 `nothing_stored` when the patient has none, without an entry. The answer has `Cache-Control: no-store` and is not kept for its `Idempotency-Key` either: the same request sent again is another look, with its own entry. No log line, event or error has the value. A client shows it and does not keep it. `logPatientFieldView` stays for a client that has the value already.
+
+**Two windows show a value of their own, not the patient's:** a referral source that is a patient keeps its `SSN`, a screening its `Birthdate`, and either can differ from the patient's. So `ReferralEdit` takes only `SSN`, with `ReferralNum`, and `ScreeningEdit` only `Birthdate`, with `ScreenNum`; the answer is what that record has. The record must be of the patient in the path; one that is gone, or is another patient's or nobody's, answers 404, without an entry. No other place takes the two numbers (400).
 
 Operation: `showPatientField` · since 1.0 · permission: any signed-in user
 
@@ -2931,8 +3000,8 @@ The one value that `showPatientField` was asked for; the other member is left ou
 
 | Field | Type | Notes |
 |---|---|---|
-| `SSN` | string | read-only · As stored. |
-| `Birthdate` | string (date) | read-only |
+| `SSN` | string | read-only · As stored, of the patient or of the referral source. |
+| `Birthdate` | string (date) | read-only · Of the patient or of the screening. |
 
 ### PatientForProgramLink
 
@@ -2955,6 +3024,7 @@ The values of a filled form to take over.
 | `EFormNum` | integer (int64), or null | The eForm, for the other sources. |
 | `Patient` | [PatientUpdate](#patientupdate) | Only `LName`, `FName`, `MiddleI`, `Preferred`, `Gender`, `Position`, `Birthdate`, `SSN`, `WkPhone`, `WirelessPhone`, `Email`, `PreferContactMethod`, `PreferConfirmMethod`, `PreferRecallMethod`, `StudentStatus`, `Address`, `Address2`, `City`, `State`, `Zip`, `HmPhone`. |
 | `Note` | object |  |
+| `IsImported` | boolean | The import is over, and all of it is saved. Not with `EFormAuto`. Without it the form doesn't count as imported. |
 | `IsAddressSameForFamily` | boolean |  |
 | `PatFields` | array of object |  |
 | `ReferralNum` | integer (int64), or null | The source the patient was referred from. |
@@ -3590,6 +3660,12 @@ A length of time in years, months, weeks and days, as a recall interval is.
 | `Months` | integer |  |
 | `Weeks` | integer |  |
 | `Days` | integer |  |
+
+### RecordUses
+
+| Field | Type | Notes |
+|---|---|---|
+| `Uses` | array of object | **required** |
 
 ### RefAttach
 

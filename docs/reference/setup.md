@@ -322,7 +322,7 @@ Operation: `listComputers` · since 1.0 · permission: any signed-in user
 
 **Tell every other workstation to close the client.**
 
-Tells the clients to close, as Shutdown Workstations does, and clears the heartbeat of every workstation but `ExceptCompName`. Entered in the security log. Emits `workstation.shutdown` without a `Key` to every staff session but those on that computer; a program in which nobody is signed in has no stream and learns it from its next heartbeat (`DateTimeShutdown`). A program gives its user some seconds to save.
+Tells the clients to close, as Shutdown Workstations does, and clears the heartbeat of every workstation but `ExceptCompName`. Entered in the security log. Emits `workstation.shutdown` without a `Key` to every staff session but those on that computer; a program in which nobody is signed in, or that closed its stream while its user is away, learns it from its next heartbeat (`DateTimeShutdown`). A program gives its user some seconds to save.
 
 Operation: `clearComputerHeartbeats` · since 1.0 · permission: `Setup`
 
@@ -347,7 +347,7 @@ Request body (`application/json`): object
 
 **Tell the programs of chosen sessions to close.**
 
-Emits `workstation.shutdown` with the session as `Key`, to that session alone. The program gives its user some seconds to save and closes; the session stays open until then, and is not revoked (`revokeAuthSession` does that at once). The caller's own session, one that has ended and one that is no staff session are passed over. Entered in the security log with their number.
+Emits `workstation.shutdown` with the session as `Key`, to that session alone. The program gives its user some seconds to save and closes; the session stays open until then, and is not revoked (`revokeAuthSession` does that at once). The caller's own session, one that has ended and one that is no staff session are passed over. Entered in the security log with their number. A program whose stream is closed learns it from its next heartbeat (`SessionsToldToClose`).
 
 Operation: `closeWorkstationSessions` · since 1.0 · permission: `Setup`
 
@@ -374,6 +374,10 @@ Request body (`application/json`): object
 
 Adds the workstation if it is new and sets its `LastHeartBeat` to now. The Open PMS client calls it at start and every few minutes, also while nobody is signed in: a registered client that signs its users in may call it with its certificate alone; with `Stopping`, it clears the heartbeat as the client closes. A new workstation gets a default printer choice while the preference `EasyHidePrinters` is on. `ProgramVersion` says which program runs there (feature `ClaimsLegacySending` on `/claims`, decision 2026-12-23): while the setting Legacy Open Dental claims divides the claims area (`getClaimsOwner`), a computer whose `LastHeartBeat` is less than 7 minutes old and that sent no version in that time counts as running an older program, and the claims area is refused (`409` `older_program_running`). So a program that knows the divided area sends it at its start, before its first claims operation, and with each heartbeat.
 
+**How often:** each program every three minutes, and no more often than `SecondsBetween` of the answer says, at present 60. One that comes sooner is answered all the same. A computer that is silent for longer than three minutes soon counts as switched off. Whatever the interval, `LastHeartBeat` is written once in three minutes.
+
+**Told to close:** `workstation.shutdown` is never sent when older than a minute, so a program whose stream is closed, as nobody is signed in or whoever is signed in is away, learns it here: from `DateTimeShutdown` when all were told, from `SessionsToldToClose` when chosen sessions were. It closes when that was after its own start.
+
 Operation: `recordComputerHeartbeat` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
@@ -391,6 +395,23 @@ Request body (`application/json`): object
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `GET /computers/Server`
+
+**Get the facts about the database server that the program shows.**
+
+For the windows About, Computers and Database Maintenance: the server's name and version, and how large the practice's database is. The version of the API's server is in `getCapabilities`. No address, account or path is answered. Any signed-in user may read it; the size needs `Setup`.
+
+Operation: `getServerInfo` · since 1.0 · permission: any signed-in user
+
+| Response | Meaning |
+|---|---|
+| `200` | The database server. (application/json: object) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
 ### `GET /computers/{ComputerNum}`
@@ -1633,6 +1654,8 @@ All of: [Computer](#computer), the fields below.
 | Field | Type | Notes |
 |---|---|---|
 | `DateTimeShutdown` | string (date-time), or null | When the programs of this workstation were last told to close (`clearComputerHeartbeats`), if that was within the last 10 minutes. A program that was running then closes. For one in which nobody is signed in, as it hears no `workstation.shutdown`. |
+| `SessionsToldToClose` | array of object | The sessions of this workstation whose programs were told to close (`closeWorkstationSessions`) within the last 10 minutes, the last first, each once; also those that have ended since. The sessions are those opened with this workstation's name as `SessionName`. On a remote desktop several programs run under one name: each looks for its own session. |
+| `SecondsBetween` | integer | The shortest time between two heartbeats of one program, in seconds. |
 
 ### ComputerList
 

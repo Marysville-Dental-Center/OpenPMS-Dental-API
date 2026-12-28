@@ -118,6 +118,8 @@ Operation: `getReferenceData` · since 1.0 · permission: any signed-in user
 | `Letters` | [Letter](#letter) | `Description` |  | `letter.*` |
 | `Medications` | [Medication](#medication) | `MedName` |  | `medication.*` |
 | `MountDefs` | [MountDef](#mountdef) | `ItemOrder` |  | `referencedata.mountdefs.changed` |
+| `MountItemDefGuides` | [MountItemDefGuide](#mountitemdefguide) | `MountItemDefNum` |  | `referencedata.mountdefs.changed` |
+| `MountItemDefs` | [MountItemDef](#mountitemdef) | `MountDefNum`, `ItemOrder` |  | `referencedata.mountdefs.changed` |
 | `Operatories` | [Operatory](#operatory) | `ItemOrder` |  | `operatory.*` |
 | `OrthoChartTabLinks` | [OrthoChartTabLink](#orthocharttablink) | `ItemOrder` |  | `orthocharttablink.*` |
 | `OrthoChartTabs` | [OrthoChartTab](#orthocharttab) | `ItemOrder` |  | `orthocharttab.*` |
@@ -127,7 +129,7 @@ Operation: `getReferenceData` · since 1.0 · permission: any signed-in user
 | `PatFieldPickItems` | [PatFieldPickItem](#patfieldpickitem) |  |  | `patfielddef.*` |
 | `PayPeriods` | [PayPeriod](#payperiod) | `DateStart` |  | `payperiod.*` |
 | `Pharmacies` | [Pharmacy](#pharmacy) | `StoreName` |  | `pharmacy.*` |
-| `Prefs` | [Pref](#pref) |  | Without preferences that hold a credential, as in `listPreferences`, without `PracticeBankNumber`, without `OpenDentalServiceHeartbeat`, which is renewed every few minutes, and without those of `PrefsOfJobs`. Without the rows `AgingBeginDateTime`, `ArchiveKey`, `ArchivePassHash`, `BillingElectPassword`, `BroadcasterErrorAlertEmailSecret`, `CanadaODAMemberPass`, `CentralManagerPassHash`, `CentralManagerPassSalt`, `CentralManagerSyncCode`, `ClaimReportReceiveLastDateTime`, `CustomersHQMySqlPassHash`, `DateLastAging`, `DistributorKey`, `DynamicPayPlanLastDateTime`, `DynamicPayPlanStartDateTime`, `EHREmailPassword`, `EmailPassword`, `FamilyBalancerDateLastRun`, `GlobalUpdateWriteOffLastClinicCompleted`, `HQVideoToken`, `HelpKey`, `InsPlanMergeInProgress`, `MassEmailSecret`, `NewCropPassword`, `OpenDentalServiceHeartbeat`, `PracticeBankNumber`, `ReadOnlyServerMySqlPassHash`, `RecurringChargesAutomatedLastDateTime`, `RecurringChargesBeginDateTime`, `RegistrationKey`, `RepeatingChargesBeginDateTime`, `RepeatingChargesLastDateTime`, `ReportingServerMySqlPassHash`, `ServicesHqMySqpPasswordObf`, `SignalLastClearedDate`, `TerminalClosePassword`, `TrojanExpressCollectPassword`, `UpdateStreamLinePassword`, `UpdateWebProxyPassword`, `VoiceMailSMB2Password`. | `preference.*` |
+| `Prefs` | [Pref](#pref) |  | Without preferences that hold a credential, as in `listPreferences`, without `PracticeBankNumber`, without `OpenDentalServiceHeartbeat`, which is renewed every few minutes, and without those of `PrefsOfJobs`. The `ValueString` of `DistributorKey` is only `1` or `0`, never the stored text: `0` where that is blank, `0` or `false`, else `1`; its `Comments` is blank. Without the rows `AgingBeginDateTime`, `ArchiveKey`, `ArchivePassHash`, `BillingElectPassword`, `BroadcasterErrorAlertEmailSecret`, `CanadaODAMemberPass`, `CentralManagerPassHash`, `CentralManagerPassSalt`, `CentralManagerSyncCode`, `ClaimReportReceiveLastDateTime`, `CustomersHQMySqlPassHash`, `DateLastAging`, `DynamicPayPlanLastDateTime`, `DynamicPayPlanStartDateTime`, `EHREmailPassword`, `EmailPassword`, `FamilyBalancerDateLastRun`, `GlobalUpdateWriteOffLastClinicCompleted`, `HQVideoToken`, `HelpKey`, `InsPlanMergeInProgress`, `MassEmailSecret`, `NewCropPassword`, `OpenDentalServiceHeartbeat`, `PracticeBankNumber`, `ReadOnlyServerMySqlPassHash`, `RecurringChargesAutomatedLastDateTime`, `RecurringChargesBeginDateTime`, `RegistrationKey`, `RepeatingChargesBeginDateTime`, `RepeatingChargesLastDateTime`, `ReportingServerMySqlPassHash`, `ServicesHqMySqpPasswordObf`, `SignalLastClearedDate`, `TerminalClosePassword`, `TrojanExpressCollectPassword`, `UpdateStreamLinePassword`, `UpdateWebProxyPassword`, `VoiceMailSMB2Password`. | `preference.*` |
 | `PrefsOfJobs` | [Pref](#pref) |  | The preferences that only the practice's jobs write: when each ran last, that it is running, how far it is. A list of its own, as they change every night and the others seldom. Only the rows `AgingBeginDateTime`, `ClaimReportReceiveLastDateTime`, `DateLastAging`, `DynamicPayPlanLastDateTime`, `DynamicPayPlanStartDateTime`, `FamilyBalancerDateLastRun`, `GlobalUpdateWriteOffLastClinicCompleted`, `InsPlanMergeInProgress`, `RecurringChargesAutomatedLastDateTime`, `RecurringChargesBeginDateTime`, `RepeatingChargesBeginDateTime`, `RepeatingChargesLastDateTime`, `SignalLastClearedDate`. | `preference.*` |
 | `Printers` | [Printer](#printer) |  |  | `printer.*` |
 | `ProcApptColors` | [ProcApptColor](#procapptcolor) | `CodeRange` |  | `procapptcolor.*` |
@@ -529,6 +531,7 @@ A connection the client sends electronic claims and eligibility requests through
 | `IsClaimExportAllowed` | boolean | True by default. This flag is implemented individually within each clearinghouse. Can be overridden by clinic-level clearinghouses |
 | `IsAttachmentSendAllowed` | boolean | Whether claim attachments are sent electronically through this clearinghouse. |
 | `LocationID` | string, at most 255 characters | An identifier the clearinghouse gave the practice, if it uses one. |
+| `CommBridge` | [ClearinghouseBridge](enums.md#clearinghousebridge) | read-only · How the claims reach the clearinghouse. Written by `saveClearinghouse`. |
 
 Never returned: `ClientProgram`, `CommBridge`, `EnableXConnect`, `LoginID`, `ModemPort`, `Password`.
 
@@ -845,6 +848,7 @@ One of the practice's email addresses with its outgoing and incoming server sett
 | `SignedInAs` | string, or null | read-only · Feature `EmailArea`. For a Google or Microsoft address, the mailbox the sign-in was made as; null for none or a password address. |
 | `CanReceive` | boolean | read-only · Feature `EmailArea`. Whether the address is downloaded: a password address with an incoming server and a password, or a Google or Microsoft address with `DownloadInbox` whose sign-in granted read access. |
 | `LastReceivedAt` | string (date-time), or null | read-only · Feature `EmailArea`. When the server last downloaded the address's inbox without an error. |
+| `IsMailboxOfCaller` | boolean | read-only · In `listEmailAddresses` alone. Whether the address's mailbox is one of those that the inbox shows the caller, by the very rule by which `searchEmailMessages` refuses any other. |
 | `LastReceiveError` | string, or null | read-only · Feature `EmailArea`. Why the last download failed, as a code (`sign_in_needed`, `password_refused`, `read_access_not_granted`, `server_unreachable`, `certificate_not_trusted`, `mail_service_error`); null when it succeeded. Never the mail service's own text. |
 
 Never returned: `AccessToken`, `EmailPassword`, `RefreshToken`.
@@ -1180,6 +1184,36 @@ Template for each new mount. But there is no linking of the mount back to this m
 | `DefaultCat` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum. If set, a new mount will go into this category, regardless of which category is currently selected |
 | `FlipOnAcquire` | boolean | If true, each image will be flipped as it's acquired. Because ScanX images are backwards |
 | `AdjModeAfterSeries` | boolean | If true, then it will switch to Adj mode instead of the usual Pan mode |
+
+### MountItemDef
+
+One slot of a mount layout (`mountdefs`): position, size, order, rotation on capture, teeth and the text shown. Written with its layout (`saveMountDef`).
+
+| Field | Type | Notes |
+|---|---|---|
+| `MountItemDefNum` | integer (int64) | read-only · Primary key |
+| `MountDefNum` | integer (int64), or null | refers to `mountdef.MountDefNum` · FK to mountdef.MountDefNum |
+| `Xpos` | integer (int32) | The x position, in pixels, of the item on the mount |
+| `Ypos` | integer (int32) | The y position, in pixels, of the item on the mount |
+| `Width` | integer (int32) | Width, in pixels, of the item rectangle on the mount. Any cropping, rotating, etc, will all be defined in the original image itself |
+| `Height` | integer (int32) | Height, in pixels, of the item rectangle on the mount. Any cropping, rotating, etc, will all be defined in the original image itself |
+| `ItemOrder` | integer (int32) | The ordinal position of the item on the mount. 1-indexed because users see it. 0 if TestShowing has a value |
+| `RotateOnAcquire` | integer (int32) | 0,90,180,or 270 |
+| `ToothNumbers` | string, at most 255 characters | The teeth the slot shows, as American numbers separated by commas; a save also takes ranges such as `6-11`. |
+| `TextShowing` | string, at most 65,535 bytes | Instead of an image, a mount item can show text. In this case, ItemOrder=0. Text color and background will be the mount default |
+| `FontSize` | number | This could vary significantly based on the size of the mount. It's always relative to mount pixels |
+
+### MountItemDefGuide
+
+The photo guide of one slot of a mount layout: what to shoot, whether it is a mirror shot and whether it is intraoral or extraoral. At most one per slot; copied to each new mount made from the layout. Written with the layout (`saveMountDef`).
+
+| Field | Type | Notes |
+|---|---|---|
+| `MountItemDefGuideNum` | integer (int64) | read-only · Primary key |
+| `MountItemDefNum` | integer (int64), or null | refers to `mountitemdef.MountItemDefNum` · FK to mountitemdef.MountItemDefNum. Unique: one row per slot |
+| `GuideLabel` | string, at most 255 characters | What the camera should shoot in the slot, for example "Upper occlusal" |
+| `IsMirror` | boolean | True when the slot takes a mirror shot |
+| `SlotKind` | [MountSlotKind](enums.md#mountslotkind) | Whether the slot takes a radiograph, an intraoral photo or an extraoral photo |
 
 ### Operatory
 
@@ -1919,6 +1953,7 @@ A group of users with a set of permissions (`grouppermissions`). A group with us
 |---|---|---|
 | `UserGroupNum` | integer (int64) | read-only · Primary key |
 | `Description` | string, at most 255 characters |  |
+| `IsFromCentralManager` | boolean | read-only · Whether the Central Manager keeps this group (`UserGroupNumCEMT` is not 0). Computed when read, and not written. |
 
 Never returned: `UserGroupNumCEMT`.
 
@@ -1969,6 +2004,7 @@ A person (or program) who signs in. A user may be linked to an employee (for tim
 | `IsPasswordResetRequired` | boolean | Whether the user must change the password at the next sign-in. In an answer: only for a caller with `SecurityAdmin`, or for their own user; otherwise left out. |
 | `DateTLastLogin` | string (date-time), or null | read-only · Minimum date if last login date and time is unknown. Otherwise contians the last date and time this user successfully logged in |
 | `DisplayName` | string | read-only · The name the program shows for the user: the linked employee's first and last name, else the user name. Computed when read; not a column, and not written. |
+| `IsFromCentralManager` | boolean | read-only · Whether the Central Manager keeps this user (`UserNumCEMT` is not 0). Computed when read, and not written. |
 
 Never returned: `BadgeId`, `EClipboardClinicalPin`, `MobileWebPin`, `MobileWebPinFailedAttempts`, `Password`, `UserGroupNum`, `UserNumCEMT`.
 

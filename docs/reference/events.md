@@ -368,6 +368,7 @@ Every event type the server emits, on `GET /events` and to webhook subscriptions
 | `hieclinic.created` | `/hieclinics` | A health information exchange setting was created. | any signed-in user |
 | `hieclinic.updated` | `/hieclinics` | A health information exchange setting was updated. | any signed-in user |
 | `hieclinic.deleted` | `/hieclinics` | A health information exchange setting was deleted. | any signed-in user |
+| `codesystem.updated` | `/codesystems` | A code system was updated. | any signed-in user |
 | `cpt.updated` | `/cpts` | A CPT code was updated. | any signed-in user |
 | `ehrcode.updated` | `/ehrcodes` | A value-set code was updated. | any signed-in user |
 | `emailaddress.created` | `/emailaddresses` | A email address was created. | any signed-in user |
@@ -610,7 +611,7 @@ Every event type the server emits, on `GET /events` and to webhook subscriptions
 | `supply.created` | `/supplies` | A supply was created. | any signed-in user |
 | `supply.updated` | `/supplies` | A supply was updated. | any signed-in user |
 | `supply.deleted` | `/supplies` | A supply was deleted. | any signed-in user |
-| `supplyledger.created` | `/supplies` | Set a supply's quantity on hand while tracking is off. | any signed-in user |
+| `supplyledger.created` | `/supplies` | A stock movement was recorded: a receipt, a use or what was put back, an adjustment, a count, something dispensed, or a supply's opening stock. | any signed-in user |
 | `supplysetting.created` | `/supplysettings` | A supply tracking settings was created. | any signed-in user |
 | `supplysetting.updated` | `/supplysettings` | A supply tracking settings was updated. | any signed-in user |
 | `supplysetting.deleted` | `/supplysettings` | A supply tracking settings was deleted. | any signed-in user |
@@ -633,6 +634,7 @@ Every event type the server emits, on `GET /events` and to webhook subscriptions
 | `supplyproccode.updated` | `/supplyproccodes` | A procedure code material was updated. | any signed-in user |
 | `supplyproccode.deleted` | `/supplyproccodes` | A procedure code material was deleted. | any signed-in user |
 | `supplyprocpending.updated` | `/supplyprocpendings` | A procedure awaiting materials was updated. | any signed-in user |
+| `supplyprocpending.created` | `/supplyprocpendings` | A procedure was completed and awaits its materials, whoever or whatever completed it. `PatNum` is its patient; it names no record. | any signed-in user |
 | `supplyprocpending.deleted` | `/supplyprocpendings` | A procedure left the list of those awaiting materials. | any signed-in user |
 | `maintitem.created` | `/maintitems` | A maintenance item was created. | any signed-in user |
 | `maintitem.updated` | `/maintitems` | A maintenance item was updated. | any signed-in user |
@@ -1006,7 +1008,7 @@ Every event type the server emits, on `GET /events` and to webhook subscriptions
 | `referencedata.carriers.changed` | `/referencedata` | The carriers changed. The event names no row: ask for the list `Carriers` again. | any signed-in user |
 | `referencedata.ebills.changed` | `/referencedata` | The accounts for sending statements changed. The event names no row: ask for the list `Ebills` again. | any signed-in user |
 | `referencedata.grouppermissions.changed` | `/referencedata` | What a group may do changed. The event names no row: ask for the list `GroupPermissions` again. | any signed-in user |
-| `referencedata.mountdefs.changed` | `/referencedata` | The mount layouts changed. The event names no row: ask for the list `MountDefs` again. | any signed-in user |
+| `referencedata.mountdefs.changed` | `/referencedata` | The mount layouts changed, or their slots or the guides of those. The event names no row: ask for the lists `MountDefs`, `MountItemDefs` and `MountItemDefGuides` again. | any signed-in user |
 | `referencedata.procmultivisits.changed` | `/referencedata` | A treatment of several visits began or ended, or its procedures changed. The event names no row: ask for the list `ProcMultiVisits` again. | any signed-in user |
 | `referencedata.programproperties.changed` | `/referencedata` | The settings of a program link changed. The event names no row: ask for the list `ProgramProperties` again. | any signed-in user |
 | `referencedata.providererxs.changed` | `/referencedata` | The providers' states for electronic prescriptions changed. The event names no row: ask for the list `ProviderErxs` again. | any signed-in user |

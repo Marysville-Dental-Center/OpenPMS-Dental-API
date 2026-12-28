@@ -388,7 +388,7 @@ domains:
             screens: [getChartModule, getTreatPlanModule, getAccountModule]
             summary: Give planned procedures of a patient a percent discount.
             description: >-
-              As the Treatment Plan module's Discount: `Percent` of each fee; 0 clears it. Needs `AdjustmentCreate` today, and
+              As the Treatment Plan module's Discount: `Percent` of each fee as the plan shows it, for all units, from the version on that serves `getTreatPlanModule`; before it, of one unit's fee. From the version on that serves `getReferenceData` it is worked out in decimals and rounded to the cent, half a cent up: 10 percent of 33.35 is 3.34. 0 clears it. Needs `AdjustmentCreate` today, and
               the practice's treatment plan discount type open to the user. Procedures of an ortho case are skipped, with
               their number in `Warnings`. `409` `question` `discount_exists` when one has a discount already, `409` `patient_missing`
               when the patient does not exist any more.
@@ -1490,6 +1490,16 @@ domains:
             four ICD-10 codes, comma-separated; one the practice's list does not hold is taken. Fees are set in `fees`.
           update: Changes apply to future procedures; existing procedures keep what they were charted with.
         actions:
+          - name: Whole
+            method: GET
+            operationId: getProcedureCodeWhole
+            summary: Get one procedure code with its fees and providers' notes.
+            description: >-
+              What the program's window for a procedure code and its More show. `Fees` are those in effect today: of several for the same schedule, clinic and provider the newest that is not of a later day, the
+              rule of `listFees` with `EffectiveOn`; those of a clinic that the caller may not use are left out. Fees of later days: `listFees` with `CodeNum`.
+            permission: []
+            response: ProcedureCodeWhole
+            response_description: The code with its parts.
           - name: ClearTCodes
             scope: collection
             method: POST
@@ -1539,6 +1549,19 @@ domains:
             request: {$ref: '#/components/schemas/ProcedureCodeImport'}
             response: {$ref: '#/components/schemas/ProcedureCodeImportResult'}
         schemas:
+          ProcedureCodeWhole:
+            type: object
+            required: [ProcedureCode, Fees, Notes]
+            properties:
+              ProcedureCode:
+                allOf:
+                  - {$ref: '#/components/schemas/ProcedureCode'}
+                  - type: object
+                    required: [ETag]
+                    properties:
+                      ETag: {type: string, description: 'The `ETag` that `getProcedureCode` answers with, so a client can send `If-Match` without reading it again.'}
+              Fees: {type: array, items: {$ref: '#/components/schemas/Fee'}, description: 'By clinic and provider, those of none first.'}
+              Notes: {type: array, items: {$ref: '#/components/schemas/ProcCodeNote'}, description: The providers' notes and times for the code.}
           ProcedureCodeImportSource:
             type: string
             enum: [Cdt, Cda, Other, Xml, NCodes]
@@ -1671,6 +1694,29 @@ domains:
         actions:
           - name: Reset
             scope: collection
+            method: GET
+            operationId: getCodeGroupsReset
+            summary: Count what a reset of the code groups would move.
+            description: >-
+              How many benefits name each code group, for the question the program asks before `resetCodeGroups`. The groups themselves a client has from `getReferenceData`. Needs `SecurityAdmin` besides,
+              as the reset does.
+            permission: [ProcCodeEdit]
+            response:
+              type: object
+              required: [Items]
+              properties:
+                Items:
+                  type: array
+                  description: Only groups that a benefit names, one that is gone too; by number.
+                  items:
+                    type: object
+                    required: [CodeGroupNum, CountBenefits]
+                    properties:
+                      CodeGroupNum: {type: integer, format: int64}
+                      CountBenefits: {type: integer, minimum: 1}
+            response_description: The benefits of each group.
+          - name: Reset
+            scope: collection
             method: POST
             operationId: resetCodeGroups
             summary: Replace the code groups by the program's default ones.
@@ -1797,7 +1843,7 @@ domains:
               properties:
                 PatNum: {type: integer, format: int64, minimum: 1}
                 StoreEstimates: {type: boolean, default: false, description: 'Also store the active plan''s estimates.'}
-                SortByTooth: {type: [boolean, 'null'], description: 'With `StoreEstimates`: the order, as in `getTreatPlanModule`. Left out, the preference `TreatPlanSortByTooth`.'}
+                SortByTooth: {type: [boolean, 'null'], deprecated: true, description: 'Changes nothing: what is stored follows the practice''s order (`TreatPlanSortByTooth`).'}
             response: TreatPlansInStep
           - name: Edit
             scope: item
@@ -2151,7 +2197,7 @@ domains:
             permission: [TPModule]
             query:
               - {name: AsOf, description: 'The day as of which everything is shown. It counts only while the preference `InsChecksFrequency` is on, as the program has its box for the day only then. Today when left out.', schema: {type: string, format: date}}
-              - {name: SortByTooth, description: 'Within a priority, the rows by tooth. It is part of the amounts, as the order is. Left out, the preference `TreatPlanSortByTooth`.', schema: {type: boolean}}
+              - {name: SortByTooth, description: 'Deprecated, and changes nothing: the order in which benefits are used is the practice''s (`TreatPlanSortByTooth`), and a client that shows the rows in another order moves them itself.', schema: {type: boolean, deprecated: true}}
               - {name: TreatPlanNum, description: 'The rows of this plan alone, whatever its status; the others are listed with `IsRowsLeftOut`. 404 when it is no plan of the patient.', schema: {type: integer, format: int64, minimum: 1}}
               - name: Parts
                 description: What the answer has beside the plans and the rows of the active and inactive ones. Left out, it is as said above.
@@ -2197,7 +2243,7 @@ domains:
               PatNum: {type: integer, format: int64}
               Patient: {$ref: '#/components/schemas/Patient'}
               AsOf: {type: string, format: date, description: The day as of which this is.}
-              IsSortedByTooth: {type: boolean}
+              IsSortedByTooth: {type: boolean, description: 'The preference `TreatPlanSortByTooth`: within a priority the rows come by tooth.'}
               IsInStep: {type: boolean, description: 'The plans are in step with the procedures and, with `AsOf` today, the active plan''s stored estimates are those shown here.'}
               PatPlans:
                 type: array
@@ -3205,6 +3251,8 @@ domains:
                     FileName: {type: string}
                     IsFlipped: {type: boolean}
                     DegreesRotated: {type: number}
+                    HasSmallPicture: {type: boolean, description: As in `ImagesModuleRow`.}
+                    SmallPictureVersion: {type: string, description: As in `ImagesModuleRow`.}
               ProcButtonQuicks: {type: array, description: By line and place., items: {$ref: '#/components/schemas/ProcButtonQuick'}}
               ETags:
                 type: array
@@ -3858,6 +3906,21 @@ domains:
             Refused with 409 `in_use` while it is a generic with brands, or a patient's medication, an allergy definition,
             an education resource, a prescription alert or the practice's "no medications" setting refers to it; hide it instead.
         actions:
+          - name: InUse
+            scope: collection
+            method: GET
+            operationId: listMedicationsInUse
+            summary: List the numbers of the medications in use.
+            description: >-
+              For the mark "in use" in a list of medications: those that a patient's list (of any status, stopped ones too), an allergy definition or an education resource names, and the practice's "no medications" setting. Numbers
+              alone, as clients have the medications (`getReferenceData`); who has one is `listRecordUses`. `deleteMedication` looks at more: brands of a generic and prescription alerts.
+            permission: []
+            response:
+              type: object
+              required: [MedicationNums]
+              properties:
+                MedicationNums: {type: array, description: 'By number, each once.', items: {type: integer, format: int64, minimum: 1}}
+            response_description: The numbers.
           - name: Merge
             scope: collection
             operationId: mergeMedications
