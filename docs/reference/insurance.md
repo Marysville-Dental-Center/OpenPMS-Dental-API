@@ -584,7 +584,7 @@ Operation: `listInsurancePayments` · since 1.0 · permission: `InsPayCreate` or
 |---|---|---|---|
 | `DateFrom` | query | string (date) | **required** · Payments dated on or after this day. |
 | `DateTo` | query | string (date) | **required** · Payments dated on or before this day. |
-| `ClinicNum` | query | integer (int64) | Only payments of this clinic. |
+| `ClinicNum` | query | integer (int64) | Only payments of this clinic; 403 `clinic_not_allowed` for one that the caller may not use. |
 | `PayGroup` | query | integer (int64) | Only payments of this group (a definition). |
 | `ItemsBefore` | query | string (date) | The older payments: those dated before this day. `ItemsNext` of the answer before. |
 
@@ -593,6 +593,7 @@ Operation: `listInsurancePayments` · since 1.0 · permission: `InsPayCreate` or
 | `claimpayment.*`, `eobattach.*` | any |
 | `system.screens_changed` | any |
 | without an event of its own | the caller's permissions or clinics changed |
+| without an event of its own | a preference changed: `EasyNoClinics` |
 
 | Response | Meaning |
 |---|---|
@@ -1273,6 +1274,7 @@ Operation: `getClaimProcEditData` · since 1.0 · permission: `ClaimView` or `Pr
 | `system.screens_changed` | of a patient in `Covers` |
 | without an event of its own | the caller's permissions or clinics changed |
 | without an event of its own | another day has begun |
+| without an event of its own | a preference changed: `AllowedFeeSchedsAutomate`, `InsBlueBookAllowedFeeMethod`, `InsBlueBookUcrFeePercent`, `InsBlueBookUsePlanNumOverride`, `PracticeDefaultProv` |
 
 | Response | Meaning |
 |---|---|
@@ -1511,6 +1513,7 @@ Operation: `getClaimHistory` · since 1.0 · permission: `ClaimSend`
 | `etrans.*`, `clearinghouse.created`, `clearinghouse.updated`, `clearinghouse.deleted` | any |
 | `system.screens_changed` | any |
 | without an event of its own | the caller's permissions or clinics changed |
+| without an event of its own | a preference changed: `EasyNoClinics`, `LanguageAndRegion` |
 
 | Response | Meaning |
 |---|---|
@@ -1747,7 +1750,7 @@ Operation: `listOutstandingClaims` · since 1.0 · permission: `InsPayCreate` or
 | `system.screens_changed` | of a patient in `Covers` |
 | without an event of its own | the caller's permissions or clinics changed |
 | without an event of its own | somebody newly belongs in the list: ask whenever it is opened or refreshed |
-| without an event of its own | a preference changed: `ClaimPaymentNoShowZeroDate` |
+| without an event of its own | a preference changed: `ClaimPaymentNoShowZeroDate`, `EasyNoClinics` |
 
 | Response | Meaning |
 |---|---|
@@ -1920,11 +1923,12 @@ Operation: `getClaimsToSend` · since 1.0 · permission: `ClaimSend`
 
 | May have changed after | Which |
 |---|---|
-| `claim.*`, `claimproc.*`, `procedure.*`, `patient.*`, `patplan.*` | of a patient in `Covers` |
-| `insplan.*`, `carrier.*`, `clearinghouse.created`, `clearinghouse.updated`, `clearinghouse.deleted` | any |
+| `claim.*`, `claimproc.*`, `etrans.*`, `procedure.*`, `patient.*`, `patplan.*` | of a patient in `Covers` |
+| `insplan.*`, `carrier.*`, `clearinghouse.created`, `clearinghouse.updated`, `clearinghouse.deleted`, `procedurecode.*` | any |
 | `system.screens_changed` | of a patient in `Covers` |
 | without an event of its own | the caller's permissions or clinics changed |
 | without an event of its own | somebody newly belongs in the list: ask whenever it is opened or refreshed |
+| without an event of its own | a preference changed: `EasyNoClinics`, `ClearinghouseDefaultDent`, `ClearinghouseDefaultMed` |
 
 | Response | Meaning |
 |---|---|
@@ -1939,7 +1943,7 @@ Operation: `getClaimsToSend` · since 1.0 · permission: `ClaimSend`
 
 **List the claims with insurance amounts that are on no payment, for Insurance Payment Fix.**
 
-What the program's tool Insurance Payment Fix lists (`Claims.GetInsPayNotAttachedForFixTool`): the claims with received, supplemental or capitation rows that have an amount and are on no insurance payment; transfers do not count. By patient, then by the claim's number. `fixInsurancePayments` makes a payment for each.
+What the program's tool Insurance Payment Fix lists (`Claims.GetInsPayNotAttachedForFixTool`): the claims with received, supplemental or capitation rows that have an amount and are on no insurance payment; transfers do not count. By patient, then by the claim's number. `fixInsurancePayments` makes a payment for each. It is of all clinics that the caller may use and of no clinic.
 
 **What is new** in the list comes when it is opened or refreshed, which always asks the server: whoever has it open is told of changes to its own rows only.
 
@@ -1952,6 +1956,7 @@ Operation: `listClaimsWithUnattachedPayments` · since 1.0 · permission: `Setup
 | `system.screens_changed` | of a patient in `Covers` |
 | without an event of its own | the caller's permissions or clinics changed |
 | without an event of its own | somebody newly belongs in the list: ask whenever it is opened or refreshed |
+| without an event of its own | a preference changed: `EasyNoClinics` |
 
 | Response | Meaning |
 |---|---|
@@ -2148,7 +2153,7 @@ What the program's Edit Claim window shows, in one answer: the claim or pre-auth
 
 **Two versions.** `Claim.ETag` is the claim's own, as `getClaim` has it: the one that `saveClaimEdit` takes in `If-Match`. The answer's `ETag` header is the whole window's and is only for asking whether anything in it changed. A new status entry, a payment or a delivery changes the second and not the first, so it does not stop a save.
 
-**The rows** in `ClaimProcs` are in the window's order: by `LineNumber`; behind the numbered ones the rows by total. A transfer (`IsTransfer`) stands directly behind the row of its procedure, or first when it has none. A lab procedure's row (Canada) stands behind the row of its procedure that has the same `Status` and `IsOverpay` and, for a supplemental payment, the same `DateCP`. Rows that are typed and not saved are the client's to add up; `Totals` is of what is stored.
+**The rows** in `ClaimProcs` are in the window's order: by `LineNumber`, so those without one (0, as the rows by total) come first. A transfer (`IsTransfer`) stands directly behind the row of its procedure, or first when it has none. A lab procedure's row (Canada) stands behind the row of its procedure that has the same `Status` and `IsOverpay` and, for a supplemental payment, the same `DateCP`. Rows that are typed and not saved are the client's to add up; `Totals` is of what is stored.
 
 **A claim whose plan is gone** is answered, with `IsPlanGone`: the program names the repair and closes.
 
@@ -2166,9 +2171,10 @@ Operation: `getClaimEdit` · since 1.0 · permission: `ClaimView`
 | May have changed after | Which |
 |---|---|
 | `claim.*`, `claimproc.*`, `claimpayment.*`, `claimattach.*`, `claimtracking.*`, `claimcondcodelog.*`, `claimvalcodelog.*`, `etrans.*`, `etrans835attach.*`, `eobattach.*`, `procedure.*`, `patplan.*`, `inssub.*`, `toothinitial.*`, `payplan.*`, `patient.*`, `clearinghouse.delivery.*` | of a patient in `Covers` |
-| `insplan.*`, `carrier.*`, `clearinghouse.created`, `clearinghouse.updated`, `clearinghouse.deleted`, `substitutionlink.*` | any |
+| `insplan.*`, `carrier.*`, `clearinghouse.created`, `clearinghouse.updated`, `clearinghouse.deleted`, `substitutionlink.*`, `procedurecode.*` | any |
 | `system.screens_changed` | of a patient in `Covers` |
 | without an event of its own | the caller's permissions or clinics changed |
+| without an event of its own | a preference changed: `LanguageAndRegion`, `ClearinghouseDefaultDent`, `ClearinghouseDefaultMed`, `AllowedFeeSchedsAutomate`, `OrthoPlacementProcsList` |
 
 | Response | Meaning |
 |---|---|
@@ -5887,7 +5893,7 @@ What the window for a claim procedure shows.
 | `OtherInsurance` | object | **required** · What the insurances before this one pay for the procedure, by the coverages in `PatPlans`. All 0 for the first insurance. |
 | `PayPlans` | array of [PayPlan](#payplan) | **required** · The insurance payment plans that it may be paid on (`PayPlans.GetValidInsPayPlans`). |
 | `InsBlueBookLogs` | array of [InsBlueBookLog](#insbluebooklog) | **required** · The changes that the blue book made to its allowed fee, by number. |
-| `NextInsBlueBookLog` | [InsBlueBookLog](#insbluebooklog) or null | **required** · The change that the blue book would make now, not stored; null when there is none. |
+| `NextInsBlueBookLog` | [InsBlueBookLog](#insbluebooklog) or null | **required** · The change that the blue book would make now; null when there is none. It is not stored, so its number is 0 and it has no time. |
 | `IsOrthoLinked` | boolean | **required** · Its procedure belongs to an ortho case. |
 | `Covers` | [Covers](#covers) | **required** |
 

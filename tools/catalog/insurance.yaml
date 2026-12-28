@@ -1637,7 +1637,7 @@ domains:
               for asking whether anything in it changed. A new status entry, a payment or a delivery changes the second and not the first, so it does not stop a save.
 
 
-              **The rows** in `ClaimProcs` are in the window's order: by `LineNumber`; behind the numbered ones the rows by total. A transfer (`IsTransfer`) stands directly behind the row of its procedure,
+              **The rows** in `ClaimProcs` are in the window's order: by `LineNumber`, so those without one (0, as the rows by total) come first. A transfer (`IsTransfer`) stands directly behind the row of its procedure,
               or first when it has none. A lab procedure's row (Canada) stands behind the row of its procedure that has the same `Status` and `IsOverpay` and, for a supplemental payment,
               the same `DateCP`. Rows that are typed and not saved are the client's to add up; `Totals` is of what is stored.
 
@@ -1664,9 +1664,10 @@ domains:
               Events:
                 - Types: [claim.*, claimproc.*, claimpayment.*, claimattach.*, claimtracking.*, claimcondcodelog.*, claimvalcodelog.*, etrans.*, etrans835attach.*, eobattach.*, procedure.*, patplan.*, inssub.*, toothinitial.*, payplan.*, patient.*, clearinghouse.delivery.*]
                   By: PatNum
-                - {Types: [insplan.*, carrier.*, clearinghouse.created, clearinghouse.updated, clearinghouse.deleted, substitutionlink.*], By: All}
+                - {Types: [insplan.*, carrier.*, clearinghouse.created, clearinghouse.updated, clearinghouse.deleted, substitutionlink.*, procedurecode.*], By: All}
                 - {Types: [system.screens_changed], By: PatNum}
-              Also: [Rights]
+              Also: [Rights, Preferences]
+              Preferences: [LanguageAndRegion, ClearinghouseDefaultDent, ClearinghouseDefaultMed, AllowedFeeSchedsAutomate, OrthoPlacementProcsList]
             response: ClaimEditData
             response_description: The claim's window.
           - name: ToSend
@@ -1690,10 +1691,11 @@ domains:
             permission: [ClaimSend]
             changed_by:
               Events:
-                - {Types: [claim.*, claimproc.*, procedure.*, patient.*, patplan.*], By: PatNum}
-                - {Types: [insplan.*, carrier.*, clearinghouse.created, clearinghouse.updated, clearinghouse.deleted], By: All}
+                - {Types: [claim.*, claimproc.*, etrans.*, procedure.*, patient.*, patplan.*], By: PatNum}
+                - {Types: [insplan.*, carrier.*, clearinghouse.created, clearinghouse.updated, clearinghouse.deleted, procedurecode.*], By: All}
                 - {Types: [system.screens_changed], By: PatNum}
-              Also: [Rights, NewRows]
+              Also: [Rights, NewRows, Preferences]
+              Preferences: [EasyNoClinics, ClearinghouseDefaultDent, ClearinghouseDefaultMed]
             response: ClaimsToSend
             response_description: The claims that wait.
           - name: History
@@ -1726,7 +1728,8 @@ domains:
               Events:
                 - {Types: [etrans.*, clearinghouse.created, clearinghouse.updated, clearinghouse.deleted], By: All}
                 - {Types: [system.screens_changed], By: All}
-              Also: [Rights]
+              Also: [Rights, Preferences]
+              Preferences: [EasyNoClinics, LanguageAndRegion]
             response: ClaimHistory
             response_description: The transactions.
           - name: Outstanding
@@ -1764,7 +1767,7 @@ domains:
                 - {Types: [insplan.*, carrier.*], By: All}
                 - {Types: [system.screens_changed], By: PatNum}
               Also: [Rights, NewRows, Preferences]
-              Preferences: [ClaimPaymentNoShowZeroDate]
+              Preferences: [ClaimPaymentNoShowZeroDate, EasyNoClinics]
             response: OutstandingClaimList
             response_description: The claims.
           - name: UnattachedPayments
@@ -1774,7 +1777,7 @@ domains:
             summary: List the claims with insurance amounts that are on no payment, for Insurance Payment Fix.
             description: >-
               What the program's tool Insurance Payment Fix lists (`Claims.GetInsPayNotAttachedForFixTool`): the claims with received, supplemental or capitation rows that have an amount and
-              are on no insurance payment; transfers do not count. By patient, then by the claim's number. `fixInsurancePayments` makes a payment for each.
+              are on no insurance payment; transfers do not count. By patient, then by the claim's number. `fixInsurancePayments` makes a payment for each. It is of all clinics that the caller may use and of no clinic.
 
 
               **What is new** in the list comes when it is opened or refreshed, which always asks the server: whoever has it open is told of changes to its own rows only.
@@ -1784,7 +1787,8 @@ domains:
                 - {Types: [claim.*, claimproc.*, claimpayment.*, patient.*], By: PatNum}
                 - {Types: [insplan.*, carrier.*], By: All}
                 - {Types: [system.screens_changed], By: PatNum}
-              Also: [Rights, NewRows]
+              Also: [Rights, NewRows, Preferences]
+              Preferences: [EasyNoClinics]
             response: ClaimPaySplitList
             response_description: The claims.
           - name: Validate
@@ -3481,7 +3485,8 @@ domains:
                   By: PatNum
                 - {Types: [insplan.*, benefit.*, substitutionlink.*, carrier.*, provider.*, procedurecode.*, fee.*, feesched.*, insbluebookrule.*], By: All}
                 - {Types: [system.screens_changed], By: PatNum}
-              Also: [Rights, Date]
+              Also: [Rights, Date, Preferences]
+              Preferences: [AllowedFeeSchedsAutomate, InsBlueBookAllowedFeeMethod, InsBlueBookUcrFeePercent, InsBlueBookUsePlanNumOverride, PracticeDefaultProv]
             response: ClaimProcEditData
             response_description: The claim procedure's window.
           - name: InsAdjust
@@ -4111,7 +4116,7 @@ domains:
               PayPlans: {type: array, items: {$ref: '#/components/schemas/PayPlan'}, description: 'The insurance payment plans that it may be paid on (`PayPlans.GetValidInsPayPlans`).'}
               InsBlueBookLogs: {type: array, items: {$ref: '#/components/schemas/InsBlueBookLog'}, description: 'The changes that the blue book made to its allowed fee, by number.'}
               NextInsBlueBookLog:
-                description: The change that the blue book would make now, not stored; null when there is none.
+                description: The change that the blue book would make now; null when there is none. It is not stored, so its number is 0 and it has no time.
                 oneOf: [{$ref: '#/components/schemas/InsBlueBookLog'}, {type: 'null'}]
               IsOrthoLinked: {type: boolean, description: 'Its procedure belongs to an ortho case.'}
               Covers: {$ref: '#/components/schemas/Covers'}
@@ -4444,14 +4449,15 @@ domains:
             query:
               - {name: DateFrom, required: true, description: 'Payments dated on or after this day.', schema: {type: string, format: date}}
               - {name: DateTo, required: true, description: 'Payments dated on or before this day.', schema: {type: string, format: date}}
-              - {name: ClinicNum, description: 'Only payments of this clinic.', schema: {type: integer, format: int64, minimum: 1}}
+              - {name: ClinicNum, description: 'Only payments of this clinic; 403 `clinic_not_allowed` for one that the caller may not use.', schema: {type: integer, format: int64, minimum: 1}}
               - {name: PayGroup, description: 'Only payments of this group (a definition).', schema: {type: integer, format: int64, minimum: 1}}
               - {name: ItemsBefore, description: 'The older payments: those dated before this day. `ItemsNext` of the answer before.', schema: {type: string, format: date}}
             changed_by:
               Events:
                 - {Types: [claimpayment.*, eobattach.*], By: All}
                 - {Types: [system.screens_changed], By: All}
-              Also: [Rights]
+              Also: [Rights, Preferences]
+              Preferences: [EasyNoClinics]
             response: InsurancePaymentList
             response_description: The payments.
           - name: Batch

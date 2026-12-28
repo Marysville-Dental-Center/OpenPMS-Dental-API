@@ -17954,7 +17954,7 @@ paths:
         required: true
       - name: ClinicNum
         in: query
-        description: Only payments of this clinic.
+        description: Only payments of this clinic; 403 `clinic_not_allowed` for one that the caller may not use.
         schema:
           type: integer
           format: int64
@@ -18000,6 +18000,9 @@ paths:
           By: All
         Also:
         - Rights
+        - Preferences
+        Preferences:
+        - EasyNoClinics
   /claimpayments/{ClaimPaymentNum}:
     get:
       operationId: getClaimPayment
@@ -20158,6 +20161,13 @@ paths:
         Also:
         - Rights
         - Date
+        - Preferences
+        Preferences:
+        - AllowedFeeSchedsAutomate
+        - InsBlueBookAllowedFeeMethod
+        - InsBlueBookUcrFeePercent
+        - InsBlueBookUsePlanNumOverride
+        - PracticeDefaultProv
   /claimprocs/{ClaimProcNum}/PendingSupplemental:
     post:
       operationId: setPendingSupplementalClaimProc
@@ -21071,6 +21081,10 @@ paths:
           By: All
         Also:
         - Rights
+        - Preferences
+        Preferences:
+        - EasyNoClinics
+        - LanguageAndRegion
   /claims/LegacySends:
     post:
       operationId: beginLegacyClaimSend
@@ -21781,6 +21795,7 @@ paths:
         - Preferences
         Preferences:
         - ClaimPaymentNoShowZeroDate
+        - EasyNoClinics
   /claims/Owner:
     get:
       operationId: getClaimsOwner
@@ -22275,6 +22290,7 @@ paths:
         - Types:
           - claim.*
           - claimproc.*
+          - etrans.*
           - procedure.*
           - patient.*
           - patplan.*
@@ -22285,6 +22301,7 @@ paths:
           - clearinghouse.created
           - clearinghouse.updated
           - clearinghouse.deleted
+          - procedurecode.*
           By: All
         - Types:
           - system.screens_changed
@@ -22292,6 +22309,11 @@ paths:
         Also:
         - Rights
         - NewRows
+        - Preferences
+        Preferences:
+        - EasyNoClinics
+        - ClearinghouseDefaultDent
+        - ClearinghouseDefaultMed
   /claims/UnattachedPayments:
     get:
       operationId: listClaimsWithUnattachedPayments
@@ -22303,7 +22325,8 @@ paths:
       - Setup
       description: 'What the program''s tool Insurance Payment Fix lists (`Claims.GetInsPayNotAttachedForFixTool`): the claims
         with received, supplemental or capitation rows that have an amount and are on no insurance payment; transfers do not
-        count. By patient, then by the claim''s number. `fixInsurancePayments` makes a payment for each.
+        count. By patient, then by the claim''s number. `fixInsurancePayments` makes a payment for each. It is of all clinics
+        that the caller may use and of no clinic.
 
 
         **What is new** in the list comes when it is opened or refreshed, which always asks the server: whoever has it open
@@ -22343,6 +22366,9 @@ paths:
         Also:
         - Rights
         - NewRows
+        - Preferences
+        Preferences:
+        - EasyNoClinics
   /claims/Validate:
     post:
       operationId: validateClaims
@@ -22714,11 +22740,11 @@ paths:
         entry, a payment or a delivery changes the second and not the first, so it does not stop a save.
 
 
-        **The rows** in `ClaimProcs` are in the window''s order: by `LineNumber`; behind the numbered ones the rows by total.
-        A transfer (`IsTransfer`) stands directly behind the row of its procedure, or first when it has none. A lab procedure''s
-        row (Canada) stands behind the row of its procedure that has the same `Status` and `IsOverpay` and, for a supplemental
-        payment, the same `DateCP`. Rows that are typed and not saved are the client''s to add up; `Totals` is of what is
-        stored.
+        **The rows** in `ClaimProcs` are in the window''s order: by `LineNumber`, so those without one (0, as the rows by
+        total) come first. A transfer (`IsTransfer`) stands directly behind the row of its procedure, or first when it has
+        none. A lab procedure''s row (Canada) stands behind the row of its procedure that has the same `Status` and `IsOverpay`
+        and, for a supplemental payment, the same `DateCP`. Rows that are typed and not saved are the client''s to add up;
+        `Totals` is of what is stored.
 
 
         **A claim whose plan is gone** is answered, with `IsPlanGone`: the program names the repair and closes.
@@ -22794,12 +22820,20 @@ paths:
           - clearinghouse.updated
           - clearinghouse.deleted
           - substitutionlink.*
+          - procedurecode.*
           By: All
         - Types:
           - system.screens_changed
           By: PatNum
         Also:
         - Rights
+        - Preferences
+        Preferences:
+        - LanguageAndRegion
+        - ClearinghouseDefaultDent
+        - ClearinghouseDefaultMed
+        - AllowedFeeSchedsAutomate
+        - OrthoPlacementProcsList
   /claims/{ClaimNum}/ReceivePayment:
     post:
       operationId: receiveClaimPayment
@@ -130482,7 +130516,8 @@ components:
             $ref: '#/components/schemas/InsBlueBookLog'
           description: The changes that the blue book made to its allowed fee, by number.
         NextInsBlueBookLog:
-          description: The change that the blue book would make now, not stored; null when there is none.
+          description: The change that the blue book would make now; null when there is none. It is not stored, so its number
+            is 0 and it has no time.
           oneOf:
           - $ref: '#/components/schemas/InsBlueBookLog'
           - type: 'null'
