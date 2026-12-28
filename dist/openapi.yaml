@@ -149102,8 +149102,8 @@ paths:
             IsSum: false
             When: null
             Description: The subscriber's Social Security number. Without `PatientSSNView` all but its last four characters
-              are `x`, in the form in which it is stored (`xxxxx1234`, or `xxx-xx-1234` where it has dashes), and `IsMasked`
-              is true.
+              are `x`, in the form in which it is stored (`xxxxx1234`, or `xxx-xx-1234` where it has dashes; one of four characters
+              or fewer is `x` throughout), and `IsMasked` is true.
           - Key: PatNum
             Kind: Patient
             IsList: false
