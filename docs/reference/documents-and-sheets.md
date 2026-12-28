@@ -3499,7 +3499,7 @@ Operation: `getSheetWhole` · since 1.0 · permission: `FamilyModule` or `ChartM
 
 | Field | Type | Notes |
 |---|---|---|
-| `Items` | array of object | **required** · One for each that was asked for, in the same order. |
+| `Items` | array of object | **required** · One for each that was asked for, in the same order. When several find the same document, each is answered with it, so the client sees that they do. |
 
 ### ChartLetter
 

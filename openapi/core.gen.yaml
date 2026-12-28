@@ -8188,8 +8188,8 @@ paths:
         has a guarantor that is gone from the database is there all the same; the guarantor is missing in `Patients` then.
 
 
-        **Clinics:** `ClinicNum` is the appointment''s. Left out, all; a user who is limited to clinics gets those of theirs,
-        whatever is asked.
+        **Clinics:** `ClinicNum` is the appointment''s. Left out, all that the caller may see: a user who is limited to clinics
+        gets the appointments of theirs and those without a clinic, and nothing of another clinic.
 
 
         A client that keeps the list open shows that something changed, instead of filling it anew under somebody''s hands.
@@ -9644,8 +9644,8 @@ paths:
         and not otherwise.
 
 
-        **Clinics:** `ClinicNum` is the appointment''s. Left out, all; a user who is limited to clinics gets those of theirs,
-        whatever is asked.
+        **Clinics:** `ClinicNum` is the appointment''s. Left out, all that the caller may see: a user who is limited to clinics
+        gets the appointments of theirs and those without a clinic, and nothing of another clinic.
 
 
         A client that keeps the list open shows that something changed, instead of filling it anew under somebody''s hands.
@@ -17883,7 +17883,7 @@ paths:
         A `claimpayment.created` may be a newer payment for this list.
 
 
-        Without `ClinicNum` it is of all clinics, as in the program.'
+        Without `ClinicNum` it is of all clinics that the caller may use and of no clinic.'
       parameters:
       - name: DateFrom
         in: query
@@ -20954,7 +20954,7 @@ paths:
         older ones; they come with `ItemsBefore`.
 
 
-        It is of all clinics, as in the program. It changes nothing and fetches nothing from a clearinghouse.'
+        It is of all clinics that the caller may use and of no clinic. It changes nothing and fetches nothing from a clearinghouse.'
       parameters:
       - name: DateFrom
         in: query
@@ -21664,7 +21664,7 @@ paths:
         be a newer claim for this list.
 
 
-        It is of all clinics, as in the program: a payment can be for claims of several.'
+        It is of all clinics that the caller may use and of no clinic: a payment can be for claims of several.'
       parameters:
       - name: CarrierName
         in: query
@@ -44772,10 +44772,12 @@ paths:
           $ref: common.yaml#/components/responses/PreconditionFailed
         default:
           $ref: common.yaml#/components/responses/Problem
-      description: 'Deletes the message and its attachment records; the attached files stay in the file store, as in the program.
+      description: 'Deletes the message; its attachment records (`emailattach`) and the attached files stay, as in the program.
         With `EmailArea`, deleting a web mail message is entered in the security log (`WebMailDelete`, "Webmail deleted. Message
         #N, <date>, patient #P.": the patient it is about, else the one it is filed under; never an address or a word of it).
-        A message filed under a patient is normally hidden from the Inbox instead (`HideIn`), as the program does. Emits `emailmessage.deleted`.'
+        That is so from the version that serves the reading screens; before it the line has the addresses, the subject and
+        the start of the text. A message filed under a patient is normally hidden from the Inbox instead (`HideIn`), as the
+        program does. Emits `emailmessage.deleted`.'
     parameters:
     - name: EmailMessageNum
       in: path
@@ -54395,6 +54397,84 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+  /imagingdevices/Checks:
+    post:
+      operationId: saveCaptureChecks
+      summary: Keep that capture settings were saved on a computer, or how a test capture came out.
+      tags:
+      - Image Display
+      x-since: '1.0'
+      x-permission:
+      - Setup
+      description: 'For the settings that each computer keeps in a file of its own, after the file was saved, and for the
+        test capture. Each item has either `SettingsSaved` or `Test`. Settings that all devices of a computer share change
+        what the others are compared with too: all of them in one call.
+
+
+        It takes the place of what was there for the device, and for `SettingsSaved` for the device and the computer. A test
+        takes the place of an earlier one also when it did not come out well. `LogText` is entered in the security log (`Setup`),
+        unchanged and under the device. A computer says this only of itself (403 `other_computer`).
+
+
+        Checked before the first write: every device is there (404), and every item is complete (422). Sent again with the
+        same `Idempotency-Key`, a call that was cut off is brought to its end, each entry once. What isn''t kept counts as
+        not checked, and nothing is captured with it.'
+      parameters:
+      - $ref: common.yaml#/components/parameters/IdempotencyKey
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - Items
+              properties:
+                Items:
+                  type: array
+                  minItems: 1
+                  maxItems: 200
+                  items:
+                    type: object
+                    required:
+                    - ImagingDeviceNum
+                    - LogText
+                    description: With exactly one of `SettingsSaved` and `Test`.
+                    properties:
+                      ImagingDeviceNum:
+                        type: integer
+                        format: int64
+                        minimum: 1
+                      SettingsSaved:
+                        $ref: '#/components/schemas/CaptureSettingsSaved'
+                      Test:
+                        $ref: '#/components/schemas/CaptureTest'
+                      LogText:
+                        type: string
+                        maxLength: 60000
+                        description: 'The record for the log: `Capture settings saved (` or `Capture verification record (`,
+                          with `Device=` this device (422).'
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CaptureChecksSaved'
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        '409':
+          $ref: common.yaml#/components/responses/Conflict
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
+        default:
+          $ref: common.yaml#/components/responses/Problem
   /imagingdevices/Reorder:
     post:
       operationId: reorderImagingDevices
@@ -54540,7 +54620,7 @@ paths:
           $ref: common.yaml#/components/responses/PreconditionFailed
         default:
           $ref: common.yaml#/components/responses/Problem
-      description: Its shared capture settings go with it.
+      description: Its shared capture settings and what they are checked against go with it.
     parameters:
     - name: ImagingDeviceNum
       in: path
@@ -54559,7 +54639,34 @@ paths:
       x-permission: []
       description: 'The settings every workstation captures with on this device, in the order they were added. The `ETag`
         is their signature: the SHA-256, in hexadecimal, of each row''s number, key, value and edit time (`yyyy-MM-dd HH:mm:ss`,
-        the practice''s time), each followed by a line feed.'
+        the practice''s time), each followed by a line feed.
+
+
+        **With `Checks`** the answer also has what a client compares before it captures, so that nothing is captured with
+        settings nobody checked. The API keeps it when it is saved, as facts, and answers it to everybody who is signed in,
+        because who takes X-rays seldom has the right to change settings. The client compares:
+
+
+        - `SettingsSaved`: the settings file of this computer has the hash that was saved for this device and this computer.
+        Else, or with none, no session starts.
+
+        - `DeviceSettingsSaved`: the settings of this answer have the hash that was saved for this device. Else, or with none,
+        the device isn''t opened.
+
+        - `Test`: the test capture was made with this source, this version of its driver, these image settings and these device
+        settings, and was found good for the depth that is asked for. Else, or with none, 8 bits.
+
+
+        **The hashes decide, never that something was saved.** In a copied or restored database there may be a record of settings
+        that aren''t there; then a hash differs, and they count as not checked. A test is compared by all that it names.
+
+
+        What an older version wrote into the security log alone counts here only where it was taken over with the installation;
+        else it is saved or tested again.
+
+
+        With `Checks` the `ETag` stands for both: the signature, a `-`, and what stands for the checks. `saveImagingDeviceSettings`
+        takes it too and compares the signature alone.'
       parameters:
       - name: ImagingDeviceNum
         in: path
@@ -54568,6 +54675,18 @@ paths:
           type: integer
           format: int64
           minimum: 1
+      - name: Checks
+        in: query
+        description: With what the settings are compared with before a capture.
+        schema:
+          type: boolean
+          default: false
+      - name: ComputerName
+        in: query
+        description: 'With `Checks`: `SettingsSaved` of this computer alone, whatever its case.'
+        schema:
+          type: string
+          maxLength: 100
       responses:
         '200':
           description: The result.
@@ -54596,9 +54715,19 @@ paths:
       x-since: '1.0'
       x-permission:
       - Setup
-      description: Replaces the device's settings under the lock older programs also take, and enters `LogText` in the security
-        log, unchanged and under the device, which capturing compares the settings with. A setting left out is deleted. `409`
-        `record_busy` while another workstation saves them.
+      description: 'Replaces the device''s settings under the lock older programs also take, and enters `LogText` in the security
+        log, unchanged and under the device. A setting left out is deleted. `409` `record_busy` while another workstation
+        saves them.
+
+
+        What `LogText` says was saved (the hash, the computer, the values, and which keys are each computer''s own) is kept
+        in the same save as `DeviceSettingsSaved` of `getImagingDeviceSettings`. When the text doesn''t say it, there is none
+        afterwards, and the settings count as not checked.
+
+
+        **Sent again with the same `Idempotency-Key`**, a save that was cut off is brought to its end: the settings, what
+        they are checked against, and the entry are then all there, the entry once, and `If-Match` is not compared with what
+        this very save has written. Until then the settings count as not checked.'
       parameters:
       - name: ImagingDeviceNum
         in: path
@@ -89765,14 +89894,16 @@ paths:
 
         **Who is in it:** patients with `PatStatus` Patient or Prospective, with `IncludeInactive` also Inactive, who have
         a completed procedure (last seen: the day of the last one, missed and cancelled appointments, codes D9986 and D9987,
-        not counted) and no appointment from today on, of whatever status.
+        not counted) and neither a scheduled appointment from today on nor a complete one of today. A broken, unscheduled
+        or planned one hides nobody.
 
 
-        **Contacts** are the entries of the communication log with a type for reactivations, all that there ever were. Left
-        out are a patient whose last contact is less than `ReactivationContactInterval` calendar days ago, whatever the time
-        of day (a preference; -1: no such rule); one who was contacted `ReactivationCountContactMax` times or more (-1: no
-        such limit), unless `NumContacts` is sent; and, without `IncludeDoNotContact`, one with `DoNotContact`. While the
-        practice has no type for reactivations, the list is empty.
+        **Contacts** are the entries of the communication log with a type for reactivations, from the day on that the patient
+        was last seen: their number, the last of them and the interval. What was before that visit doesn''t count. Left out
+        are a patient whose last contact is less than `ReactivationContactInterval` calendar days ago, whatever the time of
+        day (a preference; -1: no such rule); one who was contacted `ReactivationCountContactMax` times or more (-1: no such
+        limit), unless `NumContacts` is sent; and, without `IncludeDoNotContact`, one with `DoNotContact`. While the practice
+        has no type for reactivations, the list is empty.
 
 
         **The order** is fixed, so that no row is lost or stands twice between two pages. `LastSeen`: by the day last seen.
@@ -89781,8 +89912,8 @@ paths:
         Each then by last name, first name and `PatNum`. `Count` is the number of rows on all pages.
 
 
-        **Clinics:** `ClinicNum` is the patient''s. Left out, all; a user who is limited to clinics gets the patients of theirs,
-        whatever is asked.
+        **Clinics:** `ClinicNum` is the patient''s. Left out, all that the caller may see: a user who is limited to clinics
+        gets the patients of theirs and those without a clinic, and nothing of another clinic.
 
 
         A client that keeps the list open shows that something changed, instead of filling it anew under somebody''s hands.
@@ -90349,8 +90480,8 @@ paths:
         guarantor, due date and `RecallNum`. `Count` is the number of rows on all pages.
 
 
-        **Clinics:** `ClinicNum` is the patient''s. Left out, all; a user who is limited to clinics gets the patients of theirs,
-        whatever is asked.
+        **Clinics:** `ClinicNum` is the patient''s. Left out, all that the caller may see: a user who is limited to clinics
+        gets the patients of theirs and those without a clinic, and nothing of another clinic.
 
 
         A client that keeps the list open shows that something changed, instead of filling it anew under somebody''s hands.
@@ -90673,7 +90804,8 @@ paths:
 
 
         **Clinics:** `ClinicNums` compares the reminder''s own clinic where it has one, and else the patient''s. Left out,
-        all; a user who is limited to clinics gets those of theirs, whatever is asked.
+        all that the caller may see: a user who is limited to clinics gets the reminders of theirs and those without a clinic,
+        and nothing of another clinic.
 
 
         A client that keeps the list open shows that something changed, instead of filling it anew under somebody''s hands.
@@ -102745,8 +102877,8 @@ paths:
         question whether anything is waiting.
 
 
-        **Clinics:** `ClinicNums` compares the patient''s. Left out, all; a user who is limited to clinics gets the statements
-        of theirs, whatever is asked.
+        **Clinics:** `ClinicNums` compares the patient''s. Left out, all that the caller may see: a user who is limited to
+        clinics gets the statements of theirs and those without a clinic, and nothing of another clinic.
 
 
         A client that keeps the list open puts changed rows in their place and leaves what is selected; while a run of `createBillingStatements`
@@ -124316,6 +124448,106 @@ components:
         Descript: *id589
         CanadianTransactionPrefix: *id590
         CanadianIsRprHandler: *id591
+    CaptureCheckEntry:
+      type: object
+      description: The entry of the security log that belongs to it.
+      required:
+      - SecurityLogNum
+      - LogDateTime
+      - UserNum
+      properties:
+        SecurityLogNum:
+          type: integer
+          format: int64
+        LogDateTime:
+          type: string
+          format: date-time
+          description: When it was saved or tested.
+        UserNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+      x-core: true
+    CaptureChecks:
+      type: object
+      description: What capturing compares the settings of a device with.
+      required:
+      - SettingsSaved
+      - DeviceSettingsSaved
+      - Test
+      properties:
+        SettingsSaved:
+          type: array
+          description: One for each computer whose settings for this device were saved, by the computer's name.
+          items:
+            allOf:
+            - $ref: '#/components/schemas/CaptureSettingsSaved'
+            - $ref: '#/components/schemas/CaptureCheckEntry'
+        DeviceSettingsSaved:
+          description: '`null`: never saved, or not known.'
+          oneOf:
+          - allOf:
+            - $ref: '#/components/schemas/CaptureDeviceSettingsSaved'
+            - $ref: '#/components/schemas/CaptureCheckEntry'
+          - type: 'null'
+        Test:
+          description: 'The last one, whatever computer made it. `null`: none, or not known.'
+          oneOf:
+          - allOf:
+            - $ref: '#/components/schemas/CaptureTest'
+            - $ref: '#/components/schemas/CaptureCheckEntry'
+          - type: 'null'
+      x-core: true
+    CaptureChecksSaved:
+      type: object
+      required:
+      - Items
+      properties:
+        Items:
+          type: array
+          description: One for each that was sent, in the same order.
+          items:
+            allOf:
+            - type: object
+              required:
+              - ImagingDeviceNum
+              properties:
+                ImagingDeviceNum:
+                  type: integer
+                  format: int64
+            - $ref: '#/components/schemas/CaptureCheckEntry'
+      x-core: true
+    CaptureDeviceSettingsSaved:
+      type: object
+      description: The settings that all computers share for a device, as they were saved.
+      required:
+      - ComputerName
+      - DeviceSettingsHash
+      - Values
+      - PerComputerKeys
+      properties:
+        ComputerName:
+          type: string
+          maxLength: 100
+          description: Where they were saved. It is not compared.
+        DeviceSettingsHash:
+          type: string
+          pattern: ^[0-9a-f]{64}$
+          description: As the client reckons it.
+        Values:
+          type: array
+          maxItems: 200
+          items:
+            $ref: '#/components/schemas/CaptureSettingValue'
+        PerComputerKeys:
+          type: array
+          maxItems: 200
+          description: The keys that each computer sets for itself.
+          items:
+            type: string
+            maxLength: 255
+      x-core: true
     CaptureOriginal:
       type: object
       required:
@@ -124397,6 +124629,140 @@ components:
           type: boolean
           description: It had been added before; both documents are as they are now.
       x-core: true
+    CaptureSettingValue:
+      type: object
+      required:
+      - SettingKey
+      - SettingValue
+      properties:
+        SettingKey:
+          type: string
+          minLength: 1
+          maxLength: 255
+        SettingValue:
+          type: string
+          maxLength: 4000
+      x-core: true
+    CaptureSettingsSaved:
+      type: object
+      description: The settings file of one computer, as it was saved for a device.
+      required:
+      - ComputerName
+      - SettingsHash
+      - Values
+      properties:
+        ComputerName:
+          type: string
+          minLength: 1
+          maxLength: 100
+        SettingsHash:
+          type: string
+          pattern: ^[0-9a-f]{64}$
+          description: Of the settings that need a check, as the client reckons it.
+        Values:
+          type: array
+          maxItems: 200
+          description: Those settings as they were saved, by section and key (`Twain.AllowedSources`), so that a client can
+            say which were changed since.
+          items:
+            $ref: '#/components/schemas/CaptureSettingValue'
+      x-core: true
+    CaptureTest:
+      type: object
+      description: A test capture, what was measured and what staff confirmed. It covers every computer with the same source,
+        version of the driver, image settings and device settings.
+      required:
+      - ComputerName
+      - SourceName
+      - DriverProductName
+      - DriverVersion
+      - DriverVersionInfo
+      - ImageSettingsHash
+      - DeviceSettingsHash
+      - BitsRequested
+      - BitDepthInEffect
+      - BitsDelivered
+      - TransferMechanism
+      - ByteOrderCheck
+      - IsByteOrderConfirmed
+      - Polarity
+      - PixelFlavor
+      - IsPolarityConfirmed
+      - MaxValue
+      properties:
+        ComputerName:
+          type: string
+          maxLength: 100
+          description: Where it was made. It is not compared.
+        SourceName:
+          type: string
+          minLength: 1
+          maxLength: 255
+          description: '`TwainName` of the device when it was tested.'
+        DriverProductName:
+          type: string
+          maxLength: 255
+        DriverVersion:
+          type: string
+          maxLength: 50
+          description: '`2.5`'
+        DriverVersionInfo:
+          type: string
+          maxLength: 255
+        ImageSettingsHash:
+          type: string
+          pattern: ^[0-9a-f]{64}$
+        DeviceSettingsHash:
+          type:
+          - string
+          - 'null'
+          pattern: ^[0-9a-f]{64}$
+          description: Of the shared settings of the device; `null` when it had none, and then they are not compared.
+        BitsRequested:
+          type: integer
+          enum:
+          - 8
+          - 14
+          - 16
+        BitDepthInEffect:
+          type:
+          - integer
+          - 'null'
+          enum:
+          - 8
+          - 14
+          - 16
+          - null
+        BitsDelivered:
+          type: integer
+          minimum: 0
+          maximum: 64
+        TransferMechanism:
+          type: string
+          maxLength: 20
+          description: '`Memory` or `Native`.'
+        ByteOrderCheck:
+          type: string
+          maxLength: 20
+          description: '`LooksRight`, `LooksSwapped`, `Inconclusive`, or `n/a` for an image of 8 bits.'
+        IsByteOrderConfirmed:
+          type: boolean
+        Polarity:
+          type: string
+          maxLength: 20
+          description: '`AsDelivered` or `Invert`.'
+        PixelFlavor:
+          type: string
+          maxLength: 20
+          description: '`Chocolate` or `Vanilla`.'
+        IsPolarityConfirmed:
+          type: boolean
+        MaxValue:
+          type:
+          - integer
+          - 'null'
+          description: The largest sample that was measured.
+      x-core: true
     CapturesFound:
       type: object
       required:
@@ -124404,7 +124770,8 @@ components:
       properties:
         Items:
           type: array
-          description: One for each that was asked for, in the same order.
+          description: One for each that was asked for, in the same order. When several find the same document, each is answered
+            with it, so the client sees that they do.
           items:
             type: object
             required:
@@ -124439,8 +124806,9 @@ components:
                 - CaptureKey
                 - CaptureId
                 - DateCreated
-                description: With `Filed`. `CaptureId` and `DateCreated` say that this patient has a document with that number
-                  or of that second.
+                description: 'With `Filed`. `CaptureId` and `DateCreated` say that this patient has a document with that number
+                  or of that second. Two images can be of the same second: with `DateCreated` a person compares them before
+                  the image that was kept is deleted.'
               PatNum:
                 type: integer
                 format: int64
@@ -151519,6 +151887,9 @@ components:
                 - 'null'
                 format: date-time
                 description: When it last changed.
+        Checks:
+          $ref: '#/components/schemas/CaptureChecks'
+          description: With `Checks`, else left out.
       x-core: true
     ImagingDeviceUpdate:
       type: object
@@ -173829,12 +174200,14 @@ components:
           type: integer
           minimum: 0
           x-computed: true
+          description: Since the patient was last seen.
         DateTimeLastContact:
           type:
           - string
           - 'null'
           format: date-time
           x-computed: true
+          description: The last since the patient was last seen; null without one.
         HmPhone:
           type: string
         WkPhone:

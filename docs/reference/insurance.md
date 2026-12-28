@@ -576,7 +576,7 @@ The payments of the days asked by date and number (`ClaimPayments.GetForDateRang
 
 A `claimpayment.created` may be a newer payment for this list.
 
-Without `ClinicNum` it is of all clinics, as in the program.
+Without `ClinicNum` it is of all clinics that the caller may use and of no clinic.
 
 Operation: `listInsurancePayments` · since 1.0 · permission: `InsPayCreate` or `InsPayEdit`
 
@@ -1495,7 +1495,7 @@ One entry for each transaction of the days asked: claims sent and printed, ackno
 
 **How many:** the newest 1,000, counted back by whole days, so it may be some more. `ItemsNext` says that there are older ones; they come with `ItemsBefore`.
 
-It is of all clinics, as in the program. It changes nothing and fetches nothing from a clearinghouse.
+It is of all clinics that the caller may use and of no clinic. It changes nothing and fetches nothing from a clearinghouse.
 
 Operation: `getClaimHistory` · since 1.0 · permission: `ClaimSend`
 
@@ -1729,7 +1729,7 @@ The lower list of the program's window for an insurance payment (`Claims.GetOuts
 
 **What is new** in the list comes when it is opened or refreshed, which always asks the server: whoever has it open is told of changes to its own rows only. A `claim.sent` or `claim.received` of a patient who is not in `Covers` may be a newer claim for this list.
 
-It is of all clinics, as in the program: a payment can be for claims of several.
+It is of all clinics that the caller may use and of no clinic: a payment can be for claims of several.
 
 Operation: `listOutstandingClaims` · since 1.0 · permission: `InsPayCreate` or `InsPayEdit`
 

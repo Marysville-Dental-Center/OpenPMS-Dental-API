@@ -1177,7 +1177,7 @@ Request body (`application/json`): [EmailMessageUpdate](#emailmessageupdate)
 
 **Delete a email message.**
 
-Deletes the message and its attachment records; the attached files stay in the file store, as in the program. With `EmailArea`, deleting a web mail message is entered in the security log (`WebMailDelete`, "Webmail deleted. Message #N, <date>, patient #P.": the patient it is about, else the one it is filed under; never an address or a word of it). A message filed under a patient is normally hidden from the Inbox instead (`HideIn`), as the program does. Emits `emailmessage.deleted`.
+Deletes the message; its attachment records (`emailattach`) and the attached files stay, as in the program. With `EmailArea`, deleting a web mail message is entered in the security log (`WebMailDelete`, "Webmail deleted. Message #N, <date>, patient #P.": the patient it is about, else the one it is filed under; never an address or a word of it). That is so from the version that serves the reading screens; before it the line has the addresses, the subject and the start of the text. A message filed under a patient is normally hidden from the Inbox instead (`HideIn`), as the program does. Emits `emailmessage.deleted`.
 
 Operation: `deleteEmailMessage` · since 1.0 · permission: `EmailSend`
 
