@@ -118,7 +118,7 @@ Tables:
       - {Key: TotalIncome, Kind: Money, IsSum: true, Description: '`TotalPatientIncome` and `InsuranceIncome` together.'}
   - Key: Providers
     When: '`View` is `Provider`.'
-    Description: 'A row for each provider who has something in the period, in the order of the practice's list. Who is deleted there comes last.'
+    Description: 'A row for each provider who has something in the period, in the order of the practice''s list. Who is deleted there comes last.'
     Order: [ProviderOrder, ProvNum]
     Columns:
       - {Key: ProvNum, Kind: Provider, Description: 'The provider, or null for none.'}

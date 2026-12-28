@@ -1,0 +1,28 @@
+Report: GeneralLedger
+Description: Every entry of a period in each account, with the account's balance after it.
+Permissions: [Accounting]
+Fields:
+  - {Name: DateFrom, Default: AccountingYearFirst, Description: The first day of the entries.}
+  - {Name: DateTo, Default: AccountingYearLast, Description: The last day of the entries.}
+Tables:
+  - Key: Entries
+    Description: >-
+      A row for each entry. An asset, liability or equity account with entries before the period begins with a row for these (`IsOpening`). An account without either has one row without a day, whose `Balance` is what it holds.
+      The accounts are in the order of their type (assets, liabilities, equity, income, expenses), then of their description.
+    GroupBy: AccountNum
+    Order: [AccountOrder, AccountNum, -IsOpening, Date, JournalEntryNum]
+    Columns:
+      - {Key: AccountNum, Kind: Account, Description: The account.}
+      - {Key: Description, Kind: Text, Description: The account's description.}
+      - {Key: AcctType, Kind: Text, Description: 'The account''s `AcctType`.'}
+      - {Key: Date, Kind: Date, Description: 'The day of the entry (`DateDisplayed`); in the opening row the day before the period.'}
+      - {Key: Memo, Kind: Text, Description: The memo.}
+      - {Key: Splits, Kind: Text, Description: The other accounts of the transaction.}
+      - {Key: CheckNumber, Kind: Text, Description: The number of the check.}
+      - {Key: Debit, Kind: Money, Description: 'The debit; in the opening row the earlier debits less the credits, which can be negative.'}
+      - {Key: Credit, Kind: Money, Description: The credit; 0 in the opening row.}
+      - {Key: Balance, Kind: Money, Description: 'The balance after the entry: debits less credits for assets and expenses, credits less debits for the others. That of the retained earnings has also what income was more than expenses in all years before that of `DateTo`.'}
+      - {Key: IsOpening, Kind: YesNo, Description: Whether the row stands for what came before the period. It comes first in its account.}
+      - {Key: TransactionNum, Kind: Transaction, Description: 'The transaction, or null in a row that is no entry.'}
+      - {Key: JournalEntryNum, Kind: Number, Description: 'The `JournalEntryNum` of the entry, or null.'}
+Cut: None

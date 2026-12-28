@@ -20,7 +20,40 @@ A client doesn't need it to run a report. It is for a client's tests, which can 
 
 The reports of this specification stand below. A server that doesn't run one of them yet leaves it out.
 
-Operation: `listReportDefinitions` · since 1.0 · permission: `Reports` or `GraphicalReports` or `UserQuery` · the answer says nothing about its age (`Openpms-As-Of`)
+Operation: `listReportDefinitions` · since 1.0 · permission: `Reports` or `GraphicalReports` or `UserQuery` or `Accounting` · the answer says nothing about its age (`Openpms-As-Of`)
+
+#### ActivePatients
+
+The patients who had a finished procedure in a period, with their address, provider and insurance.
+
+Permission: `Reports` for `ODActivePatients` · read by day · a line in the audit trail
+
+| Choice | Kind | Left out | Notes |
+|---|---|---|---|
+| `DateFrom` | | `Today` | The first day of the procedures. |
+| `DateTo` | | `Today` | The last day of the procedures. |
+| `ClinicNums` | | all | The patient's clinic. |
+| `ProvNums` | | all | The patient's primary or secondary provider. |
+| `Options.BillingTypes` | Definitions of `BillingTypes` | all | Only patients of these billing types. |
+| `Options.PatStatuses` | several of `Patient`, `NonPatient`, `Inactive`, `Archived`, `Deceased`, `Prospective` | all | Only patients with one of these as their `PatStatus`. Left out, all but the deleted ones. |
+
+**Table `Patients`.** A row for each patient. In a practice without clinics it is not cut into groups.
+
+Cut into groups by `ClinicNum`. In the order of `ClinicNum`, `ProviderAbbr`, `PriProv`, `LastName`, `FirstName`, `PatNum`.
+
+| Column | Kind | Sum | Notes |
+|---|---|---|---|
+| `PatNum` | Patient |  | The patient. |
+| `ClinicNum` | Clinic |  | The patient's clinic, or null for none. (The practice has clinics.) |
+| `Patient` | Text |  | Their name (last name, the name they prefer in quotes, first name, middle initial). |
+| `PriProv` | Provider |  | Their primary provider, or null for none. |
+| `Address` | Text |  | The address. |
+| `Address2` | Text |  | Its second line. |
+| `City` | Text |  | The city. |
+| `State` | Text |  | The state. |
+| `Zip` | Text |  | The zip code. |
+| `CarrierNum` | Carrier |  | The carrier of their primary insurance, or null for none. |
+| `Carrier` | Text |  | The carrier's name. |
 
 #### Adjustments
 
@@ -150,6 +183,80 @@ Cut into groups by `ClinicNum`. In the order of `ClinicNum`, `SecDateTEntry`, `L
 | `WkPhone` | Text |  | The work phone number. |
 | `WirelessPhone` | Text |  | The mobile phone number. |
 
+#### BalanceSheet
+
+What the practice's accounts of assets, liabilities and equity hold at the end of a day.
+
+Permission: `Accounting` · read at once · no line in the audit trail
+
+| Choice | Kind | Left out | Notes |
+|---|---|---|---|
+| `AsOf` | | `AccountingYearLast` | The day. Entries up to it count. |
+
+**Table `Assets`.** A row for each asset account with an entry up to the day. One that is inactive has a row only when it holds something.
+
+In the order of `Description`, `AccountNum`.
+
+| Column | Kind | Sum | Notes |
+|---|---|---|---|
+| `AccountNum` | Account |  | The account. |
+| `Description` | Text |  | The account's description. |
+| `Amount` | Money | yes | The debits less the credits. |
+
+**Table `Liabilities`.** The liability accounts in the same way.
+
+In the order of `Description`, `AccountNum`.
+
+| Column | Kind | Sum | Notes |
+|---|---|---|---|
+| `AccountNum` | Account |  | The account. |
+| `Description` | Text |  | The account's description. |
+| `Amount` | Money | yes | The credits less the debits. |
+
+**Table `Equity`.** The equity accounts in the same way. The last row is the net income of the year up to the day, which belongs to no account yet.
+
+In the order of `IsNetIncome`, `Description`, `AccountNum`.
+
+| Column | Kind | Sum | Notes |
+|---|---|---|---|
+| `AccountNum` | Account |  | The account, or null in the row of the net income. |
+| `Description` | Text |  | The account's description, or null in the row of the net income. |
+| `Amount` | Money | yes | The credits less the debits. The account of the retained earnings has also what income was more than expenses in all years before. |
+| `IsNetIncome` | YesNo |  | Whether the row is that of the net income. |
+
+| Total | Of | Notes |
+|---|---|---|
+| `LiabilitiesAndEquity` | `Liabilities.Amount`, `Equity.Amount` | Liabilities and equity together. |
+
+#### Birthdays
+
+The active patients who have their birthday in a period, with their addresses, for cards and good wishes.
+
+Permission: `Reports` for `ODBirthdays` · read at once · a line in the audit trail
+
+| Choice | Kind | Left out | Notes |
+|---|---|---|---|
+| `DateFrom` | | `NextMonthFirst` | The first day. |
+| `DateTo` | | `NextMonthLast` | The last day. The period may go over the turn of the year, and must be shorter than a year (`400`). |
+
+**Table `Patients`.** A row for each patient with the `PatStatus` `Patient` and a birth date after 1880-01-01 whose month and day are in the period, from its first day on.
+
+In the order of `Birthday`, `LastName`, `FirstName`, `PatNum`.
+
+| Column | Kind | Sum | Notes |
+|---|---|---|---|
+| `PatNum` | Patient |  | The patient. |
+| `LName` | Text |  | Their last name. |
+| `FName` | Text |  | Their first name. |
+| `Preferred` | Text |  | The name they prefer. |
+| `Address` | Text |  | The address. |
+| `Address2` | Text |  | Its second line. |
+| `City` | Text |  | The city. |
+| `State` | Text |  | The state. |
+| `Zip` | Text |  | The zip code. |
+| `PatientBirthdate` | Date |  | Their birth date, masked for who may not see it. |
+| `Age` | Age |  | Their age on the last day of the period. |
+
 #### BrokenAppointments
 
 The missed and cancelled appointments of a period by clinic. A practice records them as a procedure, as an adjustment or by the appointment's status alone, and the report counts one of the three.
@@ -278,6 +385,65 @@ In the order of `Date`, `ClaimNum`.
 | `ProcCodes` | list of Text |  | The codes of the claim's procedures, one for each procedure. |
 | `Amount` | Money | yes | The claim's fee, `ClaimFee`. |
 
+#### ConfirmationsRaw
+
+Chosen rows of the confirmation list, with the columns that the user chooses. It is opened from the confirmation list, not from the menu of reports. Each run has its line in the audit trail.
+
+Permission: `UserQuery` · read at once · a line in the audit trail
+
+| Choice | Kind | Left out | Notes |
+|---|---|---|---|
+| `Options.AptNums` | Numbers | none | The `AptNum` of the rows. `400` without any. A client with more than 1,000 sends several runs and puts their rows together. |
+| `Options.Fields` | several of `LName`, `FName`, `MiddleI`, `Preferred`, `Salutation`, `Address`, `Address2`, `City`, `State`, `Zip`, `HmPhone`, `WkPhone`, `WirelessPhone`, `PatientBirthdate`, `AptDateTime`, `BillingType`, `CreditType`, `SSN`, `ChartNumber`, `FeeSched`, `Position`, `Gender`, `PatStatus`, `Email`, `EstBalance`, `AddrNote`, `FamFinUrgNote`, `MedUrgNote`, `ApptModNote`, `StudentStatus`, `SchoolName`, `PriProv`, `SecProv`, `Guarantor`, `ImageFolder`, `PriCarrier`, `PriRelationship`, `SecCarrier`, `SecRelationship` | `LName, FName, MiddleI, Preferred, Salutation, Address, Address2, City, State, Zip, HmPhone, WkPhone, WirelessPhone, PatientBirthdate, AptDateTime` | The columns, in this order. |
+
+**Table `Appointments`.** A row for each of these that is still there. `AptNum` and `PatNum` are always the first columns, and so `PatNum` isn't one of `Fields`.
+
+In the order of `LastName`, `FirstName`, `PatNum`, `AptNum`.
+
+| Column | Kind | Sum | Notes |
+|---|---|---|---|
+| `AptNum` | Appointment |  | The appointment. |
+| `PatNum` | Patient |  | The patient. |
+| `LName` | Text |  | Their last name. (With it in `Fields`.) |
+| `FName` | Text |  | Their first name. (With it in `Fields`.) |
+| `MiddleI` | Text |  | The middle initial. (With it in `Fields`.) |
+| `Preferred` | Text |  | The name they prefer. (With it in `Fields`.) |
+| `Salutation` | Text |  | How a letter addresses them. (With it in `Fields`.) |
+| `Address` | Text |  | The address. (With it in `Fields`.) |
+| `Address2` | Text |  | Its second line. (With it in `Fields`.) |
+| `City` | Text |  | The city. (With it in `Fields`.) |
+| `State` | Text |  | The state. (With it in `Fields`.) |
+| `Zip` | Text |  | The zip code. (With it in `Fields`.) |
+| `HmPhone` | Text |  | The home phone number. (With it in `Fields`.) |
+| `WkPhone` | Text |  | The work phone number. (With it in `Fields`.) |
+| `WirelessPhone` | Text |  | The mobile phone number. (With it in `Fields`.) |
+| `PatientBirthdate` | Date |  | Their birth date, masked for who may not see it. (With it in `Fields`.) |
+| `AptDateTime` | DateTime |  | When the appointment is. (With it in `Fields`.) |
+| `BillingType` | Definition |  | The billing type (`BillingTypes`). (With it in `Fields`.) |
+| `CreditType` | Text |  | The credit rating, one letter. (With it in `Fields`.) |
+| `SSN` | Text |  | The Social Security number, masked for who may not see it. (With it in `Fields`.) |
+| `ChartNumber` | Text |  | The chart number. (With it in `Fields`.) |
+| `FeeSched` | FeeSchedule |  | The patient's own fee schedule, or null for none. (With it in `Fields`.) |
+| `Position` | Text |  | The patient's `Position`. (With it in `Fields`.) |
+| `Gender` | Text |  | The patient's `Gender`. (With it in `Fields`.) |
+| `PatStatus` | Text |  | The patient's `PatStatus`. (With it in `Fields`.) |
+| `Email` | Text |  | The e-mail address. (With it in `Fields`.) |
+| `EstBalance` | Money |  | The patient's own balance as it was last worked out. (With it in `Fields`.) |
+| `AddrNote` | Text |  | The address note. (With it in `Fields`.) |
+| `FamFinUrgNote` | Text |  | The family's urgent financial note. (With it in `Fields`.) |
+| `MedUrgNote` | Text |  | The medical urgent note. (With it in `Fields`.) |
+| `ApptModNote` | Text |  | The appointment note. (With it in `Fields`.) |
+| `StudentStatus` | Text |  | Whether they study, one letter: `N` no, `P` part time, `F` full time. (With it in `Fields`.) |
+| `SchoolName` | Text |  | The school or college. (With it in `Fields`.) |
+| `PriProv` | Provider |  | The primary provider. (With it in `Fields`.) |
+| `SecProv` | Provider |  | The secondary provider, or null for none. (With it in `Fields`.) |
+| `Guarantor` | Patient |  | The guarantor. (With it in `Fields`.) |
+| `ImageFolder` | Text |  | The name of the folder with their images. (With it in `Fields`.) |
+| `PriCarrier` | Text |  | The name of the carrier of the primary insurance. (With it in `Fields`.) |
+| `PriRelationship` | Text |  | The `Relationship` of the patient to the subscriber of the primary insurance, or null without one. (With it in `Fields`.) |
+| `SecCarrier` | Text |  | That of the secondary insurance. (With it in `Fields`.) |
+| `SecRelationship` | Text |  | That of the secondary insurance. (With it in `Fields`.) |
+
 #### DentalSealantMeasure
 
 The dental sealant measure of public health centers for one year: how many children of 6 to 9 years with a moderate or high risk of caries got a sealant on a first permanent molar.
@@ -308,6 +474,32 @@ In the order of `Denominator`.
 | `Numerator` | Count |  | The sum of `Numerator`. |
 | `Denominator` | Count |  | The sum of `Denominator`. |
 | `PercentMet` | Percent |  | The one of the other, with two decimals; 0 when no child counts. |
+
+#### DiscountPlan
+
+The practice's discount plans with the patients who have or had one.
+
+Permission: `Reports` for `ODDiscountPlan` · read at once · a line in the audit trail
+
+| Choice | Kind | Left out | Notes |
+|---|---|---|---|
+| `Text` | | no limit | Part of the plan's description. In it `%` stands for any text and `_` for any one character. |
+
+**Table `Subscriptions`.** A row for each patient of a plan, also when the plan has ended for them. A plan without patients has none.
+
+In the order of `Description`, `LastName`, `FirstName`, `DiscountSubNum`.
+
+| Column | Kind | Sum | Notes |
+|---|---|---|---|
+| `DiscountPlanNum` | DiscountPlan |  | The discount plan. |
+| `Description` | Text |  | The plan's description. |
+| `FeeSchedNum` | FeeSchedule |  | The fee schedule of the plan. |
+| `AdjType` | Definition |  | The type of the adjustments that it makes (`AdjTypes`). |
+| `DateEffective` | Date |  | The first day for the patient, or null when none is set. |
+| `DateTerm` | Date |  | The last day, or null when none is set. |
+| `PatNum` | Patient |  | The patient. |
+| `Patient` | Text |  | Their name (last name, first name, middle initial). |
+| `DiscountSubNum` | Number |  | The `DiscountSubNum` of the patient's discount plan. |
 
 #### DynamicPayPlanOvercharged
 
@@ -461,6 +653,37 @@ In the order of `LastName`, `FirstName`, `-Amount`, `AdjNum`.
 | `Preferred` | Text |  | The name they prefer. |
 | `Date` | Date |  | The day of the charge. |
 | `Amount` | Money | yes | The charge. |
+
+#### GeneralLedger
+
+Every entry of a period in each account, with the account's balance after it.
+
+Permission: `Accounting` · read at once · no line in the audit trail
+
+| Choice | Kind | Left out | Notes |
+|---|---|---|---|
+| `DateFrom` | | `AccountingYearFirst` | The first day of the entries. |
+| `DateTo` | | `AccountingYearLast` | The last day of the entries. |
+
+**Table `Entries`.** A row for each entry. An asset, liability or equity account with entries before the period begins with a row for these (`IsOpening`). An account without either has one row without a day, whose `Balance` is what it holds. The accounts are in the order of their type (assets, liabilities, equity, income, expenses), then of their description.
+
+Cut into groups by `AccountNum`. In the order of `AccountOrder`, `AccountNum`, `-IsOpening`, `Date`, `JournalEntryNum`.
+
+| Column | Kind | Sum | Notes |
+|---|---|---|---|
+| `AccountNum` | Account |  | The account. |
+| `Description` | Text |  | The account's description. |
+| `AcctType` | Text |  | The account's `AcctType`. |
+| `Date` | Date |  | The day of the entry (`DateDisplayed`); in the opening row the day before the period. |
+| `Memo` | Text |  | The memo. |
+| `Splits` | Text |  | The other accounts of the transaction. |
+| `CheckNumber` | Text |  | The number of the check. |
+| `Debit` | Money |  | The debit; in the opening row the earlier debits less the credits, which can be negative. |
+| `Credit` | Money |  | The credit; 0 in the opening row. |
+| `Balance` | Money |  | The balance after the entry: debits less credits for assets and expenses, credits less debits for the others. That of the retained earnings has also what income was more than expenses in all years before that of `DateTo`. |
+| `IsOpening` | YesNo |  | Whether the row stands for what came before the period. It comes first in its account. |
+| `TransactionNum` | Transaction |  | The transaction, or null in a row that is no entry. |
+| `JournalEntryNum` | Number |  | The `JournalEntryNum` of the entry, or null. |
 
 #### HiddenPaySplits
 
@@ -630,6 +853,64 @@ In the order of `PayPlanNum`.
 | `CarrierNum` | Carrier |  | The carrier. |
 | `Carrier` | Text |  | Its name. |
 | `CarrierPhone` | Text |  | Its phone number. |
+
+#### InsurancePlans
+
+The subscribers whose insurance a patient has, with the carrier and the group.
+
+Permission: `Reports` for `ODInsurancePlans` · read at once · a line in the audit trail
+
+| Choice | Kind | Left out | Notes |
+|---|---|---|---|
+| `Text` | | no limit | How the carrier's name begins. In it `%` stands for any text and `_` for any one character. |
+
+**Table `Subscribers`.** A row for each subscription that at least one patient is covered by.
+
+In the order of `Carrier`, `LastName`, `FirstName`, `InsSubNum`.
+
+| Column | Kind | Sum | Notes |
+|---|---|---|---|
+| `CarrierNum` | Carrier |  | The carrier. |
+| `Carrier` | Text |  | The carrier's name. |
+| `PatNum` | Patient |  | The subscriber. |
+| `Patient` | Text |  | The subscriber's name (last name, first name, middle initial). |
+| `CarrierPhone` | Text |  | The carrier's phone number. |
+| `GroupName` | Text |  | The name of the plan's group. |
+| `PlanNum` | InsPlan |  | The insurance plan. |
+| `InsSubNum` | InsSub |  | The subscription. |
+
+#### NewPatients
+
+The patients whose first finished procedure is in a period, with who referred them. A broken or cancelled appointment (`D9986`, `D9987`) is no first procedure.
+
+Permission: `Reports` for `ODNewPatients` · read by day · a line in the audit trail
+
+| Choice | Kind | Left out | Notes |
+|---|---|---|---|
+| `DateFrom` | | `ThisMonthFirst` | The first day. |
+| `DateTo` | | `ThisMonthLast` | The last day. |
+| `ProvNums` | | all | The patient's primary provider. |
+| `Options.OnlyWithProduction` | YesNo | `false` | Whether only patients whose `Production` is more than 0 are in the list. |
+
+**Table `Patients`.** A row for each patient.
+
+In the order of `Date`, `LastName`, `FirstName`, `PatNum`.
+
+| Column | Kind | Sum | Notes |
+|---|---|---|---|
+| `Date` | Date |  | The day of their first finished procedure. |
+| `PatNum` | Patient |  | The patient. |
+| `LName` | Text |  | Their last name. |
+| `FName` | Text |  | Their first name. |
+| `ReferralNum` | Referral |  | Who referred them, the first one in the patient's list; null for nobody. |
+| `Referral` | Text |  | The name of the referral (last name, first name). |
+| `Production` | Money | yes | The fees of all their finished procedures, of any day, for all units. |
+| `Preferred` | Text |  | The name they prefer. |
+| `Address` | Text |  | The address. |
+| `Address2` | Text |  | Its second line. |
+| `City` | Text |  | The city. |
+| `State` | Text |  | The state. |
+| `Zip` | Text |  | The zip code. |
 
 #### OutstandingInsClaims
 
@@ -821,6 +1102,156 @@ In the order of `LastName`, `FirstName`, `PatNum`.
 | `MedUrgNote` | Text |  | The medical urgent note. |
 | `ApptModNote` | Text |  | The appointment note. |
 | `DateFirstVisit` | Date |  | The day of the first visit, or null for none. |
+
+#### PatientsRaw
+
+The patients who meet conditions of the user's own choice, with the columns that the user chooses. Each run has its line in the audit trail.
+
+Permission: `Reports` and `UserQuery` for `ODPatientsRaw` · read at once · a line in the audit trail
+
+| Choice | Kind | Left out | Notes |
+|---|---|---|---|
+| `Options.Fields` | several of `LName`, `FName`, `MiddleI`, `Preferred`, `Salutation`, `Address`, `Address2`, `City`, `State`, `Zip`, `HmPhone`, `WkPhone`, `WirelessPhone`, `PatientBirthdate`, `Email`, `SSN`, `Gender`, `PatStatus`, `Position`, `CreditType`, `BillingType`, `ChartNumber`, `PriProv`, `SecProv`, `FeeSched`, `ApptModNote`, `AddrNote`, `EstBalance`, `FamFinUrgNote`, `Guarantor`, `ImageFolder`, `MedUrgNote`, `RecallStatus`, `SchoolName`, `StudentStatus`, `MedicaidID`, `Bal0To30`, `Bal31To60`, `Bal61To90`, `BalOver90`, `InsEst`, `BalTotal`, `EmployerNum`, `County`, `GradeLevel`, `Urgency`, `DateFirstVisit`, `ClinicNum`, `HasIns`, `TrophyFolder`, `Ward`, `AdmitDate`, `Title`, `PayPlanDue`, `SiteNum`, `DateTStamp`, `ResponsParty`, `FirstCompleteProc`, `LastCompleteProc` | none | The columns of the patient, in this order. `400` when nothing is chosen here nor in `ReferralFields`. |
+| `Options.ReferralFields` | several of `ReferralLName`, `ReferralFName`, `ReferralMName`, `ReferralTitle`, `ReferralAddress`, `ReferralAddress2`, `ReferralCity`, `ReferralST`, `ReferralZip`, `ReferralTelephone`, `ReferralPhone2`, `ReferralEmail`, `ReferralIsHidden`, `ReferralNotPerson`, `ReferralPatNum`, `ReferralNum`, `ReferralSpecialty`, `ReferralSSN`, `ReferralUsingTIN`, `ReferralNote` | none | The columns of the referral, which come after those of the patient. Left out, none. |
+| `Options.ReferralTypes` | several of `RefTo`, `RefFrom`, `RefCustom` | all | Which referrals count, by their `RefType`. It matters only with `ReferralFields` or a condition on a referral. |
+| `Options.Where` | Conditions | none | Which rows are in it: at most 20 conditions, and all must hold. |
+
+A condition of `Options.Where` compares one of these:
+
+| Field | Kind | Notes |
+|---|---|---|
+| `Address` | Text |  |
+| `Address2` | Text |  |
+| `Age` | Number | Their age today. A patient without a birth date is never in it. |
+| `ApptModNote` | Text |  |
+| `BillingType` | Definition of `BillingTypes` |  |
+| `PatientBirthdate` | Date |  |
+| `Birthday` | Text | Month and day of their birth, `12-31`. `Contains` is `400` for it. |
+| `BirthMonth` | Number | The month of their birth, 1 to 12. |
+| `City` | Text |  |
+| `ChartNumber` | Text |  |
+| `CreditType` | Text |  |
+| `Email` | Text |  |
+| `EstBalance` | Number |  |
+| `AddrNote` | Text |  |
+| `FamFinUrgNote` | Text |  |
+| `FeeSched` | FeeSchedule |  |
+| `FirstCompleteProc` | Date |  |
+| `FirstVisit` | Date | The first day of a procedure of theirs in any state but deleted, also a planned one. |
+| `FName` | Text |  |
+| `Gender` | one of `Male`, `Female`, `Unknown`, `Other` |  |
+| `HmPhone` | Text |  |
+| `LastCompleteProc` | Date |  |
+| `LastVisit` | Date | The last such day. |
+| `LName` | Text |  |
+| `MedUrgNote` | Text |  |
+| `MiddleI` | Text |  |
+| `PatNum` | Number | The patient's number. |
+| `PatStatus` | one of `Patient`, `NonPatient`, `Inactive`, `Archived`, `Deleted`, `Deceased`, `Prospective` |  |
+| `Position` | one of `Single`, `Married`, `Child`, `Widowed`, `Divorced` |  |
+| `Preferred` | Text |  |
+| `PriProv` | Provider |  |
+| `RecallStatus` | Definition of `RecallUnschedStatus` | Only patients with a recall are in it. |
+| `ReferredByProvider` | Text | The last name of a referral that is no patient. Only patients with one are in it. |
+| `ReferredByPatient` | Text | The last name of a referral that is a patient. Only patients with one are in it. |
+| `Salutation` | Text |  |
+| `SecProv` | Provider |  |
+| `SchoolName` | Text |  |
+| `SSN` | Text |  |
+| `State` | Text |  |
+| `StudentStatus` | Text |  |
+| `WirelessPhone` | Text |  |
+| `WkPhone` | Text |  |
+| `Zip` | Text |  |
+
+**Table `Patients`.** A row for each patient, of every status, deleted ones too. With a referral in the columns or the conditions, a row for each referral of the patient, and none for a patient without one. With `RecallStatus` in either, a row for each recall in the same way. `PatNum` is always the first column and so isn't one of `Fields`. A client shows it when it likes.
+
+In the order of `LastName`, `FirstName`, `PatNum`, `RefAttachNum`, `RecallNum`.
+
+| Column | Kind | Sum | Notes |
+|---|---|---|---|
+| `PatNum` | Patient |  | The patient. |
+| `RefAttachNum` | RefAttach |  | The link between the patient and the referral of the row. (With a referral in the columns or the conditions.) |
+| `RecallNum` | Recall |  | The recall of the row. (With `RecallStatus` in the columns or the conditions.) |
+| `LName` | Text |  | Their last name. (With it in `Fields`.) |
+| `FName` | Text |  | Their first name. (With it in `Fields`.) |
+| `MiddleI` | Text |  | The middle initial. (With it in `Fields`.) |
+| `Preferred` | Text |  | The name they prefer. (With it in `Fields`.) |
+| `Salutation` | Text |  | How a letter addresses them. (With it in `Fields`.) |
+| `Address` | Text |  | The address. (With it in `Fields`.) |
+| `Address2` | Text |  | Its second line. (With it in `Fields`.) |
+| `City` | Text |  | The city. (With it in `Fields`.) |
+| `State` | Text |  | The state. (With it in `Fields`.) |
+| `Zip` | Text |  | The zip code. (With it in `Fields`.) |
+| `HmPhone` | Text |  | The home phone number. (With it in `Fields`.) |
+| `WkPhone` | Text |  | The work phone number. (With it in `Fields`.) |
+| `WirelessPhone` | Text |  | The mobile phone number. (With it in `Fields`.) |
+| `PatientBirthdate` | Date |  | Their birth date, masked for who may not see it. (With it in `Fields`.) |
+| `Email` | Text |  | The e-mail address. (With it in `Fields`.) |
+| `SSN` | Text |  | The Social Security number, masked for who may not see it. (With it in `Fields`.) |
+| `Gender` | Text |  | The patient's `Gender`. (With it in `Fields`.) |
+| `PatStatus` | Text |  | The patient's `PatStatus`. (With it in `Fields`.) |
+| `Position` | Text |  | The patient's `Position`. (With it in `Fields`.) |
+| `CreditType` | Text |  | The credit rating, one letter. (With it in `Fields`.) |
+| `BillingType` | Definition |  | The billing type (`BillingTypes`). (With it in `Fields`.) |
+| `ChartNumber` | Text |  | The chart number. (With it in `Fields`.) |
+| `PriProv` | Provider |  | The primary provider. (With it in `Fields`.) |
+| `SecProv` | Provider |  | The secondary provider, or null for none. (With it in `Fields`.) |
+| `FeeSched` | FeeSchedule |  | The patient's own fee schedule, or null for none. (With it in `Fields`.) |
+| `ApptModNote` | Text |  | The appointment note. (With it in `Fields`.) |
+| `AddrNote` | Text |  | The address note. (With it in `Fields`.) |
+| `EstBalance` | Money |  | The patient's own balance as it was last worked out. (With it in `Fields`.) |
+| `FamFinUrgNote` | Text |  | The family's urgent financial note. (With it in `Fields`.) |
+| `Guarantor` | Patient |  | The guarantor. (With it in `Fields`.) |
+| `ImageFolder` | Text |  | The name of the folder with their images. (With it in `Fields`.) |
+| `MedUrgNote` | Text |  | The medical urgent note. (With it in `Fields`.) |
+| `RecallStatus` | Definition |  | The status of a recall (`RecallUnschedStatus`), or null for none. (With it in `Fields`.) |
+| `SchoolName` | Text |  | The school or college. (With it in `Fields`.) |
+| `StudentStatus` | Text |  | Whether they study, one letter: `N` no, `P` part time, `F` full time. (With it in `Fields`.) |
+| `MedicaidID` | Text |  | The Medicaid ID. (With it in `Fields`.) |
+| `Bal0To30` | Money |  | The family's balance of at most 30 days, at the guarantor. (With it in `Fields`.) |
+| `Bal31To60` | Money |  | Of 31 to 60 days. (With it in `Fields`.) |
+| `Bal61To90` | Money |  | Of 61 to 90 days. (With it in `Fields`.) |
+| `BalOver90` | Money |  | Of more than 90 days. (With it in `Fields`.) |
+| `InsEst` | Money |  | What the family expects from insurance, at the guarantor. (With it in `Fields`.) |
+| `BalTotal` | Money |  | The family's balance, at the guarantor. (With it in `Fields`.) |
+| `EmployerNum` | Employer |  | The employer, or null for none. (With it in `Fields`.) |
+| `County` | Text |  | The county. (With it in `Fields`.) |
+| `GradeLevel` | Text |  | The patient's `GradeLevel`. (With it in `Fields`.) |
+| `Urgency` | Text |  | The patient's `Urgency`. (With it in `Fields`.) |
+| `DateFirstVisit` | Date |  | The day of the first visit, as it stands with the patient. (With it in `Fields`.) |
+| `ClinicNum` | Clinic |  | The patient's clinic, or null for none. (With it in `Fields`.) |
+| `HasIns` | Text |  | `I` for a patient with insurance, otherwise empty. (With it in `Fields`.) |
+| `TrophyFolder` | Text |  | The name of the folder of their images in another program. (With it in `Fields`.) |
+| `Ward` | Text |  | The ward of the hospital. (With it in `Fields`.) |
+| `AdmitDate` | Date |  | The day of admission to the hospital. (With it in `Fields`.) |
+| `Title` | Text |  | The title. (With it in `Fields`.) |
+| `PayPlanDue` | Money |  | What is due on payment plans, at the guarantor. (With it in `Fields`.) |
+| `SiteNum` | Site |  | The site, or null for none. (With it in `Fields`.) |
+| `DateTStamp` | DateTime |  | When the patient's record was last changed. (With it in `Fields`.) |
+| `ResponsParty` | Patient |  | Who decides on the patient's medical care, or null for the patient. (With it in `Fields`.) |
+| `FirstCompleteProc` | Date |  | The day of the first completed procedure, or null without one. (With it in `Fields`.) |
+| `LastCompleteProc` | Date |  | The day of the last completed procedure, or null without one. (With it in `Fields`.) |
+| `ReferralLName` | Text |  | The last name, or the name of what is no person. (With it in `ReferralFields`.) |
+| `ReferralFName` | Text |  | The first name. (With it in `ReferralFields`.) |
+| `ReferralMName` | Text |  | The middle name. (With it in `ReferralFields`.) |
+| `ReferralTitle` | Text |  | The title. (With it in `ReferralFields`.) |
+| `ReferralAddress` | Text |  | The address. (With it in `ReferralFields`.) |
+| `ReferralAddress2` | Text |  | Its second line. (With it in `ReferralFields`.) |
+| `ReferralCity` | Text |  | The city. (With it in `ReferralFields`.) |
+| `ReferralST` | Text |  | The state. (With it in `ReferralFields`.) |
+| `ReferralZip` | Text |  | The zip code. (With it in `ReferralFields`.) |
+| `ReferralTelephone` | Text |  | The phone number. (With it in `ReferralFields`.) |
+| `ReferralPhone2` | Text |  | The second phone number. (With it in `ReferralFields`.) |
+| `ReferralEmail` | Text |  | The e-mail address. (With it in `ReferralFields`.) |
+| `ReferralIsHidden` | YesNo |  | Whether the referral is hidden. (With it in `ReferralFields`.) |
+| `ReferralNotPerson` | YesNo |  | Whether it is no person. (With it in `ReferralFields`.) |
+| `ReferralPatNum` | Patient |  | The patient that the referral is, or null for none. (With it in `ReferralFields`.) |
+| `ReferralNum` | Referral |  | The referral. (With it in `ReferralFields`.) |
+| `ReferralSpecialty` | Definition |  | The specialty (`ProviderSpecialties`), or null for none. (With it in `ReferralFields`.) |
+| `ReferralSSN` | Text |  | The Social Security number or tax ID, masked for who may not see it. (With it in `ReferralFields`.) |
+| `ReferralUsingTIN` | YesNo |  | Whether that number is a tax ID. (With it in `ReferralFields`.) |
+| `ReferralNote` | Text |  | The note. (With it in `ReferralFields`.) |
 
 #### PaymentPlans
 
@@ -1219,7 +1650,7 @@ Permission: `Reports` for `ODToday` (The entry's own `View` and days, `ClinicNum
 | `DateFrom` | | no limit | The first day. It can't be left out. |
 | `DateTo` | | no limit | The last day. It can't be left out. |
 | `ClinicNums` | | all | The clinic of the procedure, the adjustment, the split of a patient's payment, and the insurance payment's part. |
-| `ProvNums` | | all | The provider of the same. 0 is money without a provider. |
+| `ProvNums` | | all | The provider of the same; 0 is none. Left out, also what has no provider. |
 | `Options.View` | one of `Daily`, `Monthly`, `Annual`, `Provider` | `Daily` | What a row is: each transaction, a day, a month, or a provider. |
 | `Options.WriteOffsBy` | one of `InsPayDate`, `ProcDate`, `ClaimPayDate` | the preference `ReportsPPOwriteoffDefaultToProcDate` | The day on which a write-off counts: that of the insurance payment, that of the procedure, or, with `ClaimPayDate`, both the day the claim was made for the expected write-off and that of the payment for the difference. The preference is 0, 1 or 2 for them. |
 | `Options.IncludeUnearned` | YesNo | `true` | Whether prepayments (splits with an unearned type) are counted. Those whose type is hidden from the account never are. |
@@ -1327,7 +1758,7 @@ Cut into groups by `ClinicNum`. In the order of `ClinicOrder`, `ClinicNum`, `Mon
 | `InsuranceIncome` | Money | yes | What insurance paid, by the date of the check. |
 | `TotalIncome` | Money | yes | `TotalPatientIncome` and `InsuranceIncome` together. |
 
-**Table `Providers`.** `View` is `Provider`. A row for each provider who has something in the period; those that were deleted have none.
+**Table `Providers`.** `View` is `Provider`. A row for each provider who has something in the period, in the order of the practice's list. Who is deleted there comes last.
 
 In the order of `ProviderOrder`, `ProvNum`.
 
@@ -1370,6 +1801,41 @@ Cut into groups by `ClinicNum`. In the order of `ClinicOrder`, `ClinicNum`, `Pro
 |---|---|---|
 | `TotalProduction` | `Transactions.Production`, `Transactions.Adjustment`, `Transactions.WriteOff`, `Transactions.WriteOffEstimate`, `Transactions.WriteOffAdjustment` | Production, adjustments and write-offs together. `View` is `Daily`. |
 | `TotalIncome` | `Transactions.PatientIncome`, `Transactions.InsuranceIncome` | What patients and insurance paid together. `View` is `Daily`. |
+
+#### ProfitLoss
+
+What the practice's accounts of income and expenses had in a period, and what is left.
+
+Permission: `Accounting` · read at once · no line in the audit trail
+
+| Choice | Kind | Left out | Notes |
+|---|---|---|---|
+| `DateFrom` | | `AccountingYearFirst` | The first day of the entries. |
+| `DateTo` | | `AccountingYearLast` | The last day of the entries. |
+
+**Table `Income`.** A row for each income account with an entry in the period.
+
+In the order of `Description`, `AccountNum`.
+
+| Column | Kind | Sum | Notes |
+|---|---|---|---|
+| `AccountNum` | Account |  | The account. |
+| `Description` | Text |  | The account's description. |
+| `Amount` | Money | yes | The credits less the debits. |
+
+**Table `Expenses`.** A row for each expense account with an entry in the period.
+
+In the order of `Description`, `AccountNum`.
+
+| Column | Kind | Sum | Notes |
+|---|---|---|---|
+| `AccountNum` | Account |  | The account. |
+| `Description` | Text |  | The account's description. |
+| `Amount` | Money | yes | The debits less the credits. |
+
+| Total | Of | Notes |
+|---|---|---|
+| `NetIncome` | `Income.Amount`, less `Expenses.Amount` | What income is more than expenses. |
 
 #### RawPopulationData
 
@@ -1445,6 +1911,156 @@ In the order of `Date`, `ScreenGroupNum`, `ScreenGroupOrder`, `ScreenNum`.
 | `NeedsSealants` | Text |  | A need for sealants. |
 | `MissingAllTeeth` | Text |  | No teeth at all. |
 | `Comments` | Text |  | The comments. |
+
+#### RecallsRaw
+
+Chosen rows of the recall list, with the columns that the user chooses. It is opened from the recall list, not from the menu of reports. Each run has its line in the audit trail.
+
+Permission: `UserQuery` · read at once · a line in the audit trail
+
+| Choice | Kind | Left out | Notes |
+|---|---|---|---|
+| `Options.RecallNums` | Numbers | none | The `RecallNum` of the rows. `400` without any. A client with more than 1,000 sends several runs and puts their rows together. |
+| `Options.Fields` | several of `LName`, `FName`, `MiddleI`, `Preferred`, `Salutation`, `Address`, `Address2`, `City`, `State`, `Zip`, `HmPhone`, `WkPhone`, `WirelessPhone`, `PatientBirthdate`, `RecallStatus`, `DateDue`, `BillingType`, `CreditType`, `SSN`, `ChartNumber`, `FeeSched`, `Position`, `Gender`, `PatStatus`, `Email`, `EstBalance`, `AddrNote`, `FamFinUrgNote`, `MedUrgNote`, `ApptModNote`, `RecallInterval`, `StudentStatus`, `SchoolName`, `PriProv`, `SecProv`, `Guarantor`, `ImageFolder` | `LName, FName, MiddleI, Preferred, Salutation, Address, Address2, City, State, Zip, HmPhone, WkPhone, WirelessPhone, PatientBirthdate, RecallStatus, DateDue` | The columns, in this order. |
+
+**Table `Recalls`.** A row for each of these that is still there. `RecallNum` and `PatNum` are always the first columns, and so `PatNum` isn't one of `Fields`.
+
+In the order of `LastName`, `FirstName`, `PatNum`, `RecallNum`.
+
+| Column | Kind | Sum | Notes |
+|---|---|---|---|
+| `RecallNum` | Recall |  | The recall. |
+| `PatNum` | Patient |  | The patient. |
+| `LName` | Text |  | Their last name. (With it in `Fields`.) |
+| `FName` | Text |  | Their first name. (With it in `Fields`.) |
+| `MiddleI` | Text |  | The middle initial. (With it in `Fields`.) |
+| `Preferred` | Text |  | The name they prefer. (With it in `Fields`.) |
+| `Salutation` | Text |  | How a letter addresses them. (With it in `Fields`.) |
+| `Address` | Text |  | The address. (With it in `Fields`.) |
+| `Address2` | Text |  | Its second line. (With it in `Fields`.) |
+| `City` | Text |  | The city. (With it in `Fields`.) |
+| `State` | Text |  | The state. (With it in `Fields`.) |
+| `Zip` | Text |  | The zip code. (With it in `Fields`.) |
+| `HmPhone` | Text |  | The home phone number. (With it in `Fields`.) |
+| `WkPhone` | Text |  | The work phone number. (With it in `Fields`.) |
+| `WirelessPhone` | Text |  | The mobile phone number. (With it in `Fields`.) |
+| `PatientBirthdate` | Date |  | Their birth date, masked for who may not see it. (With it in `Fields`.) |
+| `RecallStatus` | Definition |  | The recall's status (`RecallUnschedStatus`), or null for none. (With it in `Fields`.) |
+| `DateDue` | Date |  | The day on which the recall is due, or null for none. (With it in `Fields`.) |
+| `BillingType` | Definition |  | The billing type (`BillingTypes`). (With it in `Fields`.) |
+| `CreditType` | Text |  | The credit rating, one letter. (With it in `Fields`.) |
+| `SSN` | Text |  | The Social Security number, masked for who may not see it. (With it in `Fields`.) |
+| `ChartNumber` | Text |  | The chart number. (With it in `Fields`.) |
+| `FeeSched` | FeeSchedule |  | The patient's own fee schedule, or null for none. (With it in `Fields`.) |
+| `Position` | Text |  | The patient's `Position`. (With it in `Fields`.) |
+| `Gender` | Text |  | The patient's `Gender`. (With it in `Fields`.) |
+| `PatStatus` | Text |  | The patient's `PatStatus`. (With it in `Fields`.) |
+| `Email` | Text |  | The e-mail address. (With it in `Fields`.) |
+| `EstBalance` | Money |  | The patient's own balance as it was last worked out. (With it in `Fields`.) |
+| `AddrNote` | Text |  | The address note. (With it in `Fields`.) |
+| `FamFinUrgNote` | Text |  | The family's urgent financial note. (With it in `Fields`.) |
+| `MedUrgNote` | Text |  | The medical urgent note. (With it in `Fields`.) |
+| `ApptModNote` | Text |  | The appointment note. (With it in `Fields`.) |
+| `RecallInterval` | Count |  | The recall's interval in whole months, 12 for a year. Weeks and days don't count. (With it in `Fields`.) |
+| `StudentStatus` | Text |  | Whether they study, one letter: `N` no, `P` part time, `F` full time. (With it in `Fields`.) |
+| `SchoolName` | Text |  | The school or college. (With it in `Fields`.) |
+| `PriProv` | Provider |  | The primary provider. (With it in `Fields`.) |
+| `SecProv` | Provider |  | The secondary provider, or null for none. (With it in `Fields`.) |
+| `Guarantor` | Patient |  | The guarantor. (With it in `Fields`.) |
+| `ImageFolder` | Text |  | The name of the folder with their images. (With it in `Fields`.) |
+
+#### ReferralAnalysis
+
+How many patients each referral sent who had finished procedures in a period, and the fees of these procedures. A patient whom several sent is counted for each of them. A broken or cancelled appointment (`D9986`, `D9987`) is no procedure here.
+
+Permission: `Reports` for `ODReferralAnalysis` · read at once · a line in the audit trail
+
+| Choice | Kind | Left out | Notes |
+|---|---|---|---|
+| `DateFrom` | | `ThisMonthFirst` | The first day of the procedures. |
+| `DateTo` | | `ThisMonthLast` | The last day of the procedures. |
+| `ProvNums` | | all | The procedure's provider. |
+| `Options.OnlyNewPatients` | YesNo | `false` | Whether only patients are counted whose first finished procedure with these providers is in the period. |
+
+**Table `Referrals`.** A row for each referral that a patient came from, the ones with the most patients first.
+
+In the order of `-PatientCount`, `LName`, `FName`, `ReferralNum`.
+
+| Column | Kind | Sum | Notes |
+|---|---|---|---|
+| `ReferralNum` | Referral |  | The referral. |
+| `LName` | Text |  | Its last name, or the name of what is no person. |
+| `FName` | Text |  | Its first name. |
+| `PatientCount` | Count |  | How many patients. |
+| `Production` | Money | yes | The fees of their procedures for all units. |
+| `Title` | Text |  | The title. |
+| `Address` | Text |  | The address. |
+| `Address2` | Text |  | Its second line. |
+| `City` | Text |  | The city. |
+| `State` | Text |  | The state. |
+| `Zip` | Text |  | The zip code. |
+| `Specialty` | Definition |  | The specialty (`ProviderSpecialties`), or null for none. |
+
+#### ReferralsRaw
+
+The referrals that meet conditions of the user's own choice, with the columns that the user chooses. Each run has its line in the audit trail.
+
+Permission: `Reports` and `UserQuery` for `ODReferralsRaw` · read at once · a line in the audit trail
+
+| Choice | Kind | Left out | Notes |
+|---|---|---|---|
+| `Options.Fields` | several of `Address`, `Address2`, `City`, `Email`, `FName`, `IsHidden`, `LName`, `MName`, `Note`, `NotPerson`, `Phone2`, `Specialty`, `SSN`, `ST`, `Telephone`, `Title`, `UsingTIN`, `Zip` | none | The columns, in this order. `400` without any. |
+| `Options.Where` | Conditions | none | Which rows are in it: at most 20 conditions, and all must hold. |
+
+A condition of `Options.Where` compares one of these:
+
+| Field | Kind | Notes |
+|---|---|---|
+| `Address` | Text |  |
+| `Address2` | Text |  |
+| `City` | Text |  |
+| `Email` | Text |  |
+| `FName` | Text |  |
+| `IsHidden` | YesNo |  |
+| `LName` | Text |  |
+| `MName` | Text |  |
+| `Note` | Text |  |
+| `NotPerson` | YesNo |  |
+| `Phone2` | Text |  |
+| `ReferralNum` | Number | The referral's number. |
+| `Specialty` | Definition of `ProviderSpecialties` |  |
+| `SSN` | Text |  |
+| `ST` | Text |  |
+| `Telephone` | Text |  |
+| `Title` | Text |  |
+| `UsingTIN` | YesNo |  |
+| `Zip` | Text |  |
+
+**Table `Referrals`.** A row for each referral, hidden ones too. `ReferralNum` is always the first column and so isn't one of `Fields`.
+
+In the order of `LName`, `FName`, `ReferralNum`.
+
+| Column | Kind | Sum | Notes |
+|---|---|---|---|
+| `ReferralNum` | Referral |  | The referral. |
+| `Address` | Text |  | The address. (With it in `Fields`.) |
+| `Address2` | Text |  | Its second line. (With it in `Fields`.) |
+| `City` | Text |  | The city. (With it in `Fields`.) |
+| `Email` | Text |  | The e-mail address. (With it in `Fields`.) |
+| `FName` | Text |  | The first name. (With it in `Fields`.) |
+| `IsHidden` | YesNo |  | Whether the referral is hidden. (With it in `Fields`.) |
+| `LName` | Text |  | The last name, or the name of what is no person. (With it in `Fields`.) |
+| `MName` | Text |  | The middle name. (With it in `Fields`.) |
+| `Note` | Text |  | The note. (With it in `Fields`.) |
+| `NotPerson` | YesNo |  | Whether it is no person. (With it in `Fields`.) |
+| `Phone2` | Text |  | The second phone number. (With it in `Fields`.) |
+| `Specialty` | Definition |  | The specialty (`ProviderSpecialties`), or null for none. (With it in `Fields`.) |
+| `SSN` | Text |  | The Social Security number or tax ID, masked for who may not see it. (With it in `Fields`.) |
+| `ST` | Text |  | The state. (With it in `Fields`.) |
+| `Telephone` | Text |  | The phone number. (With it in `Fields`.) |
+| `Title` | Text |  | The title. (With it in `Fields`.) |
+| `UsingTIN` | YesNo |  | Whether that number is a tax ID. (With it in `Fields`.) |
+| `Zip` | Text |  | The zip code. (With it in `Fields`.) |
 
 #### RoutingSlips
 
@@ -1802,7 +2418,7 @@ for one of the report's `Entries` that the administrator has not hidden. An entr
 
 **Who sees what.** A user without the one in `AllProviders` gets only the rows of their
 own provider, and `403` for another. A user who is limited to clinics gets the rows of those, and `403` for another. `Used` says which ones they were. A
-birth date that the user may not see is null in every row, and `IsMasked` is true at its column.
+birth date or a Social Security number that the user may not see is null in every row, and `IsMasked` is true at its column.
 
 **The audit trail** has a line for a report whose definition says so (`IsLogged`), written before anything is read. When it can't be written, the answer is `503`
 `audit_unavailable` and nothing was run. The line stands for the opening of the report: when the same user runs the same report again within an hour of its last line, for example with
@@ -1815,7 +2431,7 @@ the same question runs the report anew. A run that nobody has asked about for tw
 **Too many at once.** The server runs only so many reports at a time; the others are `Queued`. When a user has too many of them under way,
 another is `429` `too_many_runs`. Both numbers are settings of the server. The second is never below 12, so a page may start ten reports at once.
 
-Operation: `runReport` · since 1.0 · permission: `Reports` or `GraphicalReports` or `UserQuery` · the answer says nothing about its age (`Openpms-As-Of`) · only reads, so it may be sent again
+Operation: `runReport` · since 1.0 · permission: `Reports` or `GraphicalReports` or `UserQuery` or `Accounting` · the answer says nothing about its age (`Openpms-As-Of`) · only reads, so it may be sent again
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -1944,7 +2560,7 @@ Operation: `cancelReportRun` · since 1.0 · permission: any signed-in user
 | Field | Type | Notes |
 |---|---|---|
 | `Name` | one of `DateFrom`, `DateTo`, `AsOf`, `ClinicNums`, `ProvNums`, `PatNums`, `Text` | **required** · The member of `ReportRunRequest`. A client must accept one that it does not know. |
-| `Default` | string, or null | **required** · When it is left out: `Today`; a day before it, `Today-30` (30 days), `Today-1M` (a month) or `Today-1Y` (a year), or after it, `Today+1` (tomorrow); `LastMonthFirst` or `LastMonthLast`, the first and the last day of last month; `LastYearFirst` or `LastYearLast`, those of last year; `ThisMonthFirst` or `ThisMonthLast`, those of this month; `FinanceChargeLastRun`, the day in that preference, on which finance charges were last made (`400` without one); or null for no limit. |
+| `Default` | string, or null | **required** · When it is left out: `Today`; a day before it, `Today-30` (30 days), `Today-1M` (a month) or `Today-1Y` (a year), or after it, `Today+1` (tomorrow); `LastMonthFirst` or `LastMonthLast`, the first and the last day of last month; `LastYearFirst` or `LastYearLast`, those of last year; `ThisMonthFirst`, `ThisMonthLast`, `NextMonthFirst` or `NextMonthLast`, those of this and of next month; `AccountingYearFirst` or `AccountingYearLast`, 1 January and 31 December of this year from July on, and of last year before; `FinanceChargeLastRun`, the day in that preference, on which finance charges were last made (`400` without one); or null for no limit. |
 | `Description` | string | **required** |
 
 ### ReportOption
@@ -1952,13 +2568,24 @@ Operation: `cancelReportRun` · since 1.0 · permission: any signed-in user
 | Field | Type | Notes |
 |---|---|---|
 | `Name` | string | **required** |
-| `Kind` | one of `YesNo`, `Choice`, `Number`, `Text`, `Definition`, `Definitions`, `Users` | **required** · \| Kind \| The value \| \|---\|---\| \| `YesNo` \| true or false \| \| `Choice` \| one of `Values` \| \| `Number` \| a whole number; with decimals where the option's description says so \| \| `Text` \| a text \| \| `Definition` \| a `DefNum` of `Category`; 0 where the option's description says what it means \| \| `Definitions`, `Users` \| a list of numbers (`DefNum` of `Category`, `UserNum`), at most 1,000. Left out, all of them \|  A client must accept a kind that it does not know. It leaves that option out, unless the option's description says how to send it. |
+| `Kind` | one of `YesNo`, `Choice`, `Choices`, `Number`, `Numbers`, `Text`, `Definition`, `Definitions`, `Users`, `Conditions` | **required** · \| Kind \| The value \| \|---\|---\| \| `YesNo` \| true or false \| \| `Choice` \| one of `Values` \| \| `Choices` \| a list of `Values`, each at most once. For columns their order counts \| \| `Number` \| a whole number; with decimals where the option's description says so \| \| `Numbers` \| a list of the numbers of records, at most 1,000 \| \| `Text` \| a text \| \| `Definition` \| a `DefNum` of `Category`; 0 where the option's description says what it means \| \| `Definitions`, `Users` \| a list of numbers (`DefNum` of `Category`, `UserNum`), at most 1,000. Left out, all of them \| \| `Conditions` \| a list of `ReportCondition`, at most 20, on the fields of the option's `Conditions`. Left out, none \|  A client must accept a kind that it does not know. It leaves that option out, unless the option's description says how to send it. |
 | `Values` | array of string, or null | **required** |
 | `Category` | string, or null | **required** · The category of the definitions. |
-| `Default` | object | **required** · The value when it is left out; null for a list that is not limited, and with `DefaultPreference`, but for a `Choice`: there it is the value for a preference that names none of them. |
+| `Conditions` | array of [ReportConditionField](#reportconditionfield), or null | **required** · For `Conditions`, the fields that a condition can compare. |
+| `Default` | object | **required** · The value when it is left out; null for a list that is not limited, and with `DefaultPreference`, but for a `Choice`: there it is the value for a preference that names none of them; an empty list for none. |
 | `DefaultPreference` | string, or null | **required** · The preference of the practice, or the program's own setting (`ForkSettings`), whose value is the default. For a `Choice` it is the place in `Values`, from 0. |
 | `MayBeEmpty` | boolean | **required** · Whether a list may be sent empty, for none. Otherwise an empty one is `400`. |
 | `Description` | string | **required** |
+
+### ReportConditionField
+
+| Field | Type | Notes |
+|---|---|---|
+| `Field` | string | **required** |
+| `Kind` | one of `Text`, `Number`, `Date`, `YesNo`, `Choice`, `Definition`, `Provider`, `FeeSchedule` | **required** · What the field is compared with, and which `Compare` it takes. Another is `400`.  \| Kind \| A value \| `Compare` \| \|---\|---\|---\| \| `Text` \| a text \| all \| \| `Number`, `Date` \| a number; a day, `2026-12-31` \| all but `Contains` \| \| `YesNo` \| true or false \| `Equals`, `NotEquals` \| \| `Choice` \| one of `Values` \| `Equals`, `NotEquals` \| \| `Definition`, `Provider`, `FeeSchedule` \| the number of that record, 0 for none; the `DefNum` is one of `Category` \| `Equals`, `NotEquals` \|  A client must accept one that it does not know, and leaves that field out. |
+| `Values` | array of string, or null | **required** · The texts of a `Choice`. |
+| `Category` | string, or null | **required** · The category of a `Definition`. |
+| `Description` | string, or null | **required** · What else there is to know; null when the name says it. |
 
 ### ReportRows
 
@@ -2052,7 +2679,7 @@ The sum of each column with `IsSum`, by the column's `Key`. An amount has at mos
 | `Description` | string | **required** |
 | `Columns` | array of object | **required** |
 | `GroupBy` | string, or null | **required** |
-| `Order` | array of string | **required** · The columns by which the rows are sorted. The last ones make the order the same in every run. One with a `-` before it goes from the largest to the smallest. `LastName`, `FirstName`, `CategoryOrder`, `ProviderAbbr`, `ProviderOrder`, `ClinicName` and `ClinicOrder` are no columns: the parts of the patient's name, which the table has as one text, the place of the category, the provider or the clinic in its list, and the provider's abbreviation and the clinic's name, of which the table has the number. What is null, such as no clinic, is first. |
+| `Order` | array of string | **required** · The columns by which the rows are sorted. The last ones make the order the same in every run. One with a `-` before it goes from the largest to the smallest. `LastName`, `FirstName`, `CategoryOrder`, `ProviderAbbr`, `ProviderOrder`, `ClinicName` and `ClinicOrder` are no columns: the parts of the patient's name, which the table has as one text, the place of the category, the provider or the clinic in its list, and the provider's abbreviation and the clinic's name, of which the table has the number. `AccountOrder` is none either: the account's place by its type (assets, liabilities, equity, income, expenses) and then its description; nor is `Birthday`: the month and day of the birth, from the first day of the period on. What is null, such as no clinic, is first. False comes before true. |
 
 ### ReportTotal
 
@@ -2071,6 +2698,7 @@ The sum of each column with `IsSum`, by the column's `Key`. An amount has at mos
 | `When` | string, or null | **required** |
 | `Description` | string | **required** |
 | `Of` | array of string | **required** · The columns that are added up, each as `Table.Column`: those of them that the answer has. |
+| `Less` | array of string | **required** · The columns that are taken off, each as `Table.Column`; mostly none. |
 
 ### ReportUsed
 

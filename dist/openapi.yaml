@@ -147157,8 +147157,138 @@ paths:
       - Reports
       - GraphicalReports
       - UserQuery
+      - Accounting
       x-as-of: none
       x-reports:
+      - Report: ActivePatients
+        Description: The patients who had a finished procedure in a period, with their address, provider and insurance.
+        Permissions:
+        - Reports
+        Entries:
+        - InternalName: ODActivePatients
+          Only: null
+        IsLogged: true
+        AllProviders: null
+        Fields:
+        - Name: DateFrom
+          Default: Today
+          Description: The first day of the procedures.
+        - Name: DateTo
+          Default: Today
+          Description: The last day of the procedures.
+        - Name: ClinicNums
+          Default: null
+          Description: The patient's clinic.
+        - Name: ProvNums
+          Default: null
+          Description: The patient's primary or secondary provider.
+        Options:
+        - Name: BillingTypes
+          Kind: Definitions
+          Values: null
+          Category: BillingTypes
+          Conditions: null
+          Default: null
+          DefaultPreference: null
+          MayBeEmpty: false
+          Description: Only patients of these billing types.
+        - Name: PatStatuses
+          Kind: Choices
+          Values:
+          - Patient
+          - NonPatient
+          - Inactive
+          - Archived
+          - Deceased
+          - Prospective
+          Category: null
+          Conditions: null
+          Default: null
+          DefaultPreference: null
+          MayBeEmpty: false
+          Description: Only patients with one of these as their `PatStatus`. Left out, all but the deleted ones.
+        Tables:
+        - Key: Patients
+          When: null
+          Description: A row for each patient. In a practice without clinics it is not cut into groups.
+          Columns:
+          - Key: PatNum
+            Kind: Patient
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The patient.
+          - Key: ClinicNum
+            Kind: Clinic
+            IsList: false
+            IsSum: false
+            When: The practice has clinics.
+            Description: The patient's clinic, or null for none.
+          - Key: Patient
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: Their name (last name, the name they prefer in quotes, first name, middle initial).
+          - Key: PriProv
+            Kind: Provider
+            IsList: false
+            IsSum: false
+            When: null
+            Description: Their primary provider, or null for none.
+          - Key: Address
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The address.
+          - Key: Address2
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: Its second line.
+          - Key: City
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The city.
+          - Key: State
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The state.
+          - Key: Zip
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The zip code.
+          - Key: CarrierNum
+            Kind: Carrier
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The carrier of their primary insurance, or null for none.
+          - Key: Carrier
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The carrier's name.
+          GroupBy: ClinicNum
+          Order:
+          - ClinicNum
+          - ProviderAbbr
+          - PriProv
+          - LastName
+          - FirstName
+          - PatNum
+        Totals: []
+        Notes: []
+        Cut: Day
       - Report: Adjustments
         Description: The adjustments of a period.
         Permissions:
@@ -147186,6 +147316,7 @@ paths:
           Kind: Definitions
           Values: null
           Category: AdjTypes
+          Conditions: null
           Default: null
           DefaultPreference: null
           MayBeEmpty: false
@@ -147281,6 +147412,7 @@ paths:
           Kind: YesNo
           Values: null
           Category: null
+          Conditions: null
           Default: true
           DefaultPreference: null
           MayBeEmpty: false
@@ -147293,6 +147425,7 @@ paths:
           - Over60
           - Over90
           Category: null
+          Conditions: null
           Default: Any
           DefaultPreference: null
           MayBeEmpty: false
@@ -147304,6 +147437,7 @@ paths:
           - Include
           - Only
           Category: null
+          Conditions: null
           Default: Exclude
           DefaultPreference: null
           MayBeEmpty: false
@@ -147315,6 +147449,7 @@ paths:
           - Include
           - Only
           Category: null
+          Conditions: null
           Default: Exclude
           DefaultPreference: null
           MayBeEmpty: false
@@ -147324,6 +147459,7 @@ paths:
           Kind: YesNo
           Values: null
           Category: null
+          Conditions: null
           Default: false
           DefaultPreference: null
           MayBeEmpty: false
@@ -147332,6 +147468,7 @@ paths:
           Kind: YesNo
           Values: null
           Category: null
+          Conditions: null
           Default: false
           DefaultPreference: null
           MayBeEmpty: false
@@ -147340,6 +147477,7 @@ paths:
           Kind: YesNo
           Values: null
           Category: null
+          Conditions: null
           Default: false
           DefaultPreference: null
           MayBeEmpty: false
@@ -147348,6 +147486,7 @@ paths:
           Kind: Definitions
           Values: null
           Category: BillingTypes
+          Conditions: null
           Default: null
           DefaultPreference: null
           MayBeEmpty: false
@@ -147356,6 +147495,7 @@ paths:
           Kind: YesNo
           Values: null
           Category: null
+          Conditions: null
           Default: false
           DefaultPreference: null
           MayBeEmpty: false
@@ -147365,6 +147505,7 @@ paths:
           Kind: YesNo
           Values: null
           Category: null
+          Conditions: null
           Default: false
           DefaultPreference: null
           MayBeEmpty: false
@@ -147374,6 +147515,7 @@ paths:
           Kind: YesNo
           Values: null
           Category: null
+          Conditions: null
           Default: false
           DefaultPreference: null
           MayBeEmpty: false
@@ -147382,6 +147524,7 @@ paths:
           Kind: YesNo
           Values: null
           Category: null
+          Conditions: null
           Default: false
           DefaultPreference: null
           MayBeEmpty: false
@@ -147495,6 +147638,7 @@ paths:
           - AptDateTime
           - SecDateTEntry
           Category: null
+          Conditions: null
           Default: AptDateTime
           DefaultPreference: null
           MayBeEmpty: false
@@ -147504,6 +147648,7 @@ paths:
           Kind: YesNo
           Values: null
           Category: null
+          Conditions: null
           Default: false
           DefaultPreference: null
           MayBeEmpty: false
@@ -147513,6 +147658,7 @@ paths:
           Kind: YesNo
           Values: null
           Category: null
+          Conditions: null
           Default: false
           DefaultPreference: null
           MayBeEmpty: false
@@ -147524,6 +147670,7 @@ paths:
           Kind: YesNo
           Values: null
           Category: null
+          Conditions: null
           Default: false
           DefaultPreference: null
           MayBeEmpty: false
@@ -147532,6 +147679,7 @@ paths:
           Kind: YesNo
           Values: null
           Category: null
+          Conditions: null
           Default: false
           DefaultPreference: null
           MayBeEmpty: false
@@ -147540,6 +147688,7 @@ paths:
           Kind: YesNo
           Values: null
           Category: null
+          Conditions: null
           Default: false
           DefaultPreference: null
           MayBeEmpty: false
@@ -147709,6 +147858,216 @@ paths:
         Totals: []
         Notes: []
         Cut: Day
+      - Report: BalanceSheet
+        Description: What the practice's accounts of assets, liabilities and equity hold at the end of a day.
+        Permissions:
+        - Accounting
+        Entries: []
+        IsLogged: false
+        AllProviders: null
+        Fields:
+        - Name: AsOf
+          Default: AccountingYearLast
+          Description: The day. Entries up to it count.
+        Options: []
+        Tables:
+        - Key: Assets
+          When: null
+          Description: A row for each asset account with an entry up to the day. One that is inactive has a row only when
+            it holds something.
+          Columns:
+          - Key: AccountNum
+            Kind: Account
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The account.
+          - Key: Description
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The account's description.
+          - Key: Amount
+            Kind: Money
+            IsList: false
+            IsSum: true
+            When: null
+            Description: The debits less the credits.
+          GroupBy: null
+          Order:
+          - Description
+          - AccountNum
+        - Key: Liabilities
+          When: null
+          Description: The liability accounts in the same way.
+          Columns:
+          - Key: AccountNum
+            Kind: Account
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The account.
+          - Key: Description
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The account's description.
+          - Key: Amount
+            Kind: Money
+            IsList: false
+            IsSum: true
+            When: null
+            Description: The credits less the debits.
+          GroupBy: null
+          Order:
+          - Description
+          - AccountNum
+        - Key: Equity
+          When: null
+          Description: The equity accounts in the same way. The last row is the net income of the year up to the day, which
+            belongs to no account yet.
+          Columns:
+          - Key: AccountNum
+            Kind: Account
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The account, or null in the row of the net income.
+          - Key: Description
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The account's description, or null in the row of the net income.
+          - Key: Amount
+            Kind: Money
+            IsList: false
+            IsSum: true
+            When: null
+            Description: The credits less the debits. The account of the retained earnings has also what income was more than
+              expenses in all years before.
+          - Key: IsNetIncome
+            Kind: YesNo
+            IsList: false
+            IsSum: false
+            When: null
+            Description: Whether the row is that of the net income.
+          GroupBy: null
+          Order:
+          - IsNetIncome
+          - Description
+          - AccountNum
+        Totals:
+        - Key: LiabilitiesAndEquity
+          Kind: Money
+          When: null
+          Description: Liabilities and equity together.
+          Of:
+          - Liabilities.Amount
+          - Equity.Amount
+          Less: []
+        Notes: []
+        Cut: None
+      - Report: Birthdays
+        Description: The active patients who have their birthday in a period, with their addresses, for cards and good wishes.
+        Permissions:
+        - Reports
+        Entries:
+        - InternalName: ODBirthdays
+          Only: null
+        IsLogged: true
+        AllProviders: null
+        Fields:
+        - Name: DateFrom
+          Default: NextMonthFirst
+          Description: The first day.
+        - Name: DateTo
+          Default: NextMonthLast
+          Description: The last day. The period may go over the turn of the year, and must be shorter than a year (`400`).
+        Options: []
+        Tables:
+        - Key: Patients
+          When: null
+          Description: A row for each patient with the `PatStatus` `Patient` and a birth date after 1880-01-01 whose month
+            and day are in the period, from its first day on.
+          Columns:
+          - Key: PatNum
+            Kind: Patient
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The patient.
+          - Key: LName
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: Their last name.
+          - Key: FName
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: Their first name.
+          - Key: Preferred
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The name they prefer.
+          - Key: Address
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The address.
+          - Key: Address2
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: Its second line.
+          - Key: City
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The city.
+          - Key: State
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The state.
+          - Key: Zip
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The zip code.
+          - Key: PatientBirthdate
+            Kind: Date
+            IsList: false
+            IsSum: false
+            When: null
+            Description: Their birth date, masked for who may not see it.
+          - Key: Age
+            Kind: Age
+            IsList: false
+            IsSum: false
+            When: null
+            Description: Their age on the last day of the period.
+          GroupBy: null
+          Order:
+          - Birthday
+          - LastName
+          - FirstName
+          - PatNum
+        Totals: []
+        Notes: []
+        Cut: None
       - Report: BrokenAppointments
         Description: The missed and cancelled appointments of a period by clinic. A practice records them as a procedure,
           as an adjustment or by the appointment's status alone, and the report counts one of the three.
@@ -147742,6 +148101,7 @@ paths:
           - Adjustments
           - AptStatus
           Category: null
+          Conditions: null
           Default: Practice
           DefaultPreference: null
           MayBeEmpty: false
@@ -147757,6 +148117,7 @@ paths:
           - Cancelled
           - Both
           Category: null
+          Conditions: null
           Default: Practice
           DefaultPreference: null
           MayBeEmpty: false
@@ -147766,6 +148127,7 @@ paths:
           Kind: Definitions
           Values: null
           Category: AdjTypes
+          Conditions: null
           Default: null
           DefaultPreference: BrokenAppointmentAdjustmentType
           MayBeEmpty: false
@@ -148121,6 +148483,7 @@ paths:
           - Secondary
           - Holding
           Category: null
+          Conditions: null
           Default: All
           DefaultPreference: null
           MayBeEmpty: false
@@ -148198,6 +148561,350 @@ paths:
         Totals: []
         Notes: []
         Cut: None
+      - Report: ConfirmationsRaw
+        Description: Chosen rows of the confirmation list, with the columns that the user chooses. It is opened from the confirmation
+          list, not from the menu of reports. Each run has its line in the audit trail.
+        Permissions:
+        - UserQuery
+        Entries: []
+        IsLogged: true
+        AllProviders: null
+        Fields: []
+        Options:
+        - Name: AptNums
+          Kind: Numbers
+          Values: null
+          Category: null
+          Conditions: null
+          Default: []
+          DefaultPreference: null
+          MayBeEmpty: false
+          Description: The `AptNum` of the rows. `400` without any. A client with more than 1,000 sends several runs and puts
+            their rows together.
+        - Name: Fields
+          Kind: Choices
+          Values:
+          - LName
+          - FName
+          - MiddleI
+          - Preferred
+          - Salutation
+          - Address
+          - Address2
+          - City
+          - State
+          - Zip
+          - HmPhone
+          - WkPhone
+          - WirelessPhone
+          - PatientBirthdate
+          - AptDateTime
+          - BillingType
+          - CreditType
+          - SSN
+          - ChartNumber
+          - FeeSched
+          - Position
+          - Gender
+          - PatStatus
+          - Email
+          - EstBalance
+          - AddrNote
+          - FamFinUrgNote
+          - MedUrgNote
+          - ApptModNote
+          - StudentStatus
+          - SchoolName
+          - PriProv
+          - SecProv
+          - Guarantor
+          - ImageFolder
+          - PriCarrier
+          - PriRelationship
+          - SecCarrier
+          - SecRelationship
+          Category: null
+          Conditions: null
+          Default:
+          - LName
+          - FName
+          - MiddleI
+          - Preferred
+          - Salutation
+          - Address
+          - Address2
+          - City
+          - State
+          - Zip
+          - HmPhone
+          - WkPhone
+          - WirelessPhone
+          - PatientBirthdate
+          - AptDateTime
+          DefaultPreference: null
+          MayBeEmpty: false
+          Description: The columns, in this order.
+        Tables:
+        - Key: Appointments
+          When: null
+          Description: A row for each of these that is still there. `AptNum` and `PatNum` are always the first columns, and
+            so `PatNum` isn't one of `Fields`.
+          Columns:
+          - Key: AptNum
+            Kind: Appointment
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The appointment.
+          - Key: PatNum
+            Kind: Patient
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The patient.
+          - Key: LName
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: With it in `Fields`.
+            Description: Their last name.
+          - Key: FName
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: With it in `Fields`.
+            Description: Their first name.
+          - Key: MiddleI
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: With it in `Fields`.
+            Description: The middle initial.
+          - Key: Preferred
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: With it in `Fields`.
+            Description: The name they prefer.
+          - Key: Salutation
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: With it in `Fields`.
+            Description: How a letter addresses them.
+          - Key: Address
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: With it in `Fields`.
+            Description: The address.
+          - Key: Address2
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: With it in `Fields`.
+            Description: Its second line.
+          - Key: City
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: With it in `Fields`.
+            Description: The city.
+          - Key: State
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: With it in `Fields`.
+            Description: The state.
+          - Key: Zip
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: With it in `Fields`.
+            Description: The zip code.
+          - Key: HmPhone
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: With it in `Fields`.
+            Description: The home phone number.
+          - Key: WkPhone
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: With it in `Fields`.
+            Description: The work phone number.
+          - Key: WirelessPhone
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: With it in `Fields`.
+            Description: The mobile phone number.
+          - Key: PatientBirthdate
+            Kind: Date
+            IsList: false
+            IsSum: false
+            When: With it in `Fields`.
+            Description: Their birth date, masked for who may not see it.
+          - Key: AptDateTime
+            Kind: DateTime
+            IsList: false
+            IsSum: false
+            When: With it in `Fields`.
+            Description: When the appointment is.
+          - Key: BillingType
+            Kind: Definition
+            IsList: false
+            IsSum: false
+            When: With it in `Fields`.
+            Description: The billing type (`BillingTypes`).
+          - Key: CreditType
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: With it in `Fields`.
+            Description: The credit rating, one letter.
+          - Key: SSN
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: With it in `Fields`.
+            Description: The Social Security number, masked for who may not see it.
+          - Key: ChartNumber
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: With it in `Fields`.
+            Description: The chart number.
+          - Key: FeeSched
+            Kind: FeeSchedule
+            IsList: false
+            IsSum: false
+            When: With it in `Fields`.
+            Description: The patient's own fee schedule, or null for none.
+          - Key: Position
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: With it in `Fields`.
+            Description: The patient's `Position`.
+          - Key: Gender
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: With it in `Fields`.
+            Description: The patient's `Gender`.
+          - Key: PatStatus
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: With it in `Fields`.
+            Description: The patient's `PatStatus`.
+          - Key: Email
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: With it in `Fields`.
+            Description: The e-mail address.
+          - Key: EstBalance
+            Kind: Money
+            IsList: false
+            IsSum: false
+            When: With it in `Fields`.
+            Description: The patient's own balance as it was last worked out.
+          - Key: AddrNote
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: With it in `Fields`.
+            Description: The address note.
+          - Key: FamFinUrgNote
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: With it in `Fields`.
+            Description: The family's urgent financial note.
+          - Key: MedUrgNote
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: With it in `Fields`.
+            Description: The medical urgent note.
+          - Key: ApptModNote
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: With it in `Fields`.
+            Description: The appointment note.
+          - Key: StudentStatus
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: With it in `Fields`.
+            Description: 'Whether they study, one letter: `N` no, `P` part time, `F` full time.'
+          - Key: SchoolName
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: With it in `Fields`.
+            Description: The school or college.
+          - Key: PriProv
+            Kind: Provider
+            IsList: false
+            IsSum: false
+            When: With it in `Fields`.
+            Description: The primary provider.
+          - Key: SecProv
+            Kind: Provider
+            IsList: false
+            IsSum: false
+            When: With it in `Fields`.
+            Description: The secondary provider, or null for none.
+          - Key: Guarantor
+            Kind: Patient
+            IsList: false
+            IsSum: false
+            When: With it in `Fields`.
+            Description: The guarantor.
+          - Key: ImageFolder
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: With it in `Fields`.
+            Description: The name of the folder with their images.
+          - Key: PriCarrier
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: With it in `Fields`.
+            Description: The name of the carrier of the primary insurance.
+          - Key: PriRelationship
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: With it in `Fields`.
+            Description: The `Relationship` of the patient to the subscriber of the primary insurance, or null without one.
+          - Key: SecCarrier
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: With it in `Fields`.
+            Description: That of the secondary insurance.
+          - Key: SecRelationship
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: With it in `Fields`.
+            Description: That of the secondary insurance.
+          GroupBy: null
+          Order:
+          - LastName
+          - FirstName
+          - PatNum
+          - AptNum
+        Totals: []
+        Notes: []
+        Cut: None
       - Report: DentalSealantMeasure
         Description: 'The dental sealant measure of public health centers for one year: how many children of 6 to 9 years
           with a moderate or high risk of caries got a sealant on a first permanent molar.'
@@ -148214,6 +148921,7 @@ paths:
           Kind: Number
           Values: null
           Category: null
+          Conditions: null
           Default: null
           DefaultPreference: null
           MayBeEmpty: false
@@ -148280,6 +148988,89 @@ paths:
           GroupBy: null
           Order:
           - Denominator
+        Totals: []
+        Notes: []
+        Cut: None
+      - Report: DiscountPlan
+        Description: The practice's discount plans with the patients who have or had one.
+        Permissions:
+        - Reports
+        Entries:
+        - InternalName: ODDiscountPlan
+          Only: null
+        IsLogged: true
+        AllProviders: null
+        Fields:
+        - Name: Text
+          Default: null
+          Description: Part of the plan's description. In it `%` stands for any text and `_` for any one character.
+        Options: []
+        Tables:
+        - Key: Subscriptions
+          When: null
+          Description: A row for each patient of a plan, also when the plan has ended for them. A plan without patients has
+            none.
+          Columns:
+          - Key: DiscountPlanNum
+            Kind: DiscountPlan
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The discount plan.
+          - Key: Description
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The plan's description.
+          - Key: FeeSchedNum
+            Kind: FeeSchedule
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The fee schedule of the plan.
+          - Key: AdjType
+            Kind: Definition
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The type of the adjustments that it makes (`AdjTypes`).
+          - Key: DateEffective
+            Kind: Date
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The first day for the patient, or null when none is set.
+          - Key: DateTerm
+            Kind: Date
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The last day, or null when none is set.
+          - Key: PatNum
+            Kind: Patient
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The patient.
+          - Key: Patient
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: Their name (last name, first name, middle initial).
+          - Key: DiscountSubNum
+            Kind: Number
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The `DiscountSubNum` of the patient's discount plan.
+          GroupBy: null
+          Order:
+          - Description
+          - LastName
+          - FirstName
+          - DiscountSubNum
         Totals: []
         Notes: []
         Cut: None
@@ -148797,6 +149588,7 @@ paths:
           Kind: Definitions
           Values: null
           Category: BillingTypes
+          Conditions: null
           Default: null
           DefaultPreference: null
           MayBeEmpty: false
@@ -148851,6 +149643,119 @@ paths:
         Totals: []
         Notes: []
         Cut: Day
+      - Report: GeneralLedger
+        Description: Every entry of a period in each account, with the account's balance after it.
+        Permissions:
+        - Accounting
+        Entries: []
+        IsLogged: false
+        AllProviders: null
+        Fields:
+        - Name: DateFrom
+          Default: AccountingYearFirst
+          Description: The first day of the entries.
+        - Name: DateTo
+          Default: AccountingYearLast
+          Description: The last day of the entries.
+        Options: []
+        Tables:
+        - Key: Entries
+          When: null
+          Description: A row for each entry. An asset, liability or equity account with entries before the period begins with
+            a row for these (`IsOpening`). An account without either has one row without a day, whose `Balance` is what it
+            holds. The accounts are in the order of their type (assets, liabilities, equity, income, expenses), then of their
+            description.
+          Columns:
+          - Key: AccountNum
+            Kind: Account
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The account.
+          - Key: Description
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The account's description.
+          - Key: AcctType
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The account's `AcctType`.
+          - Key: Date
+            Kind: Date
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The day of the entry (`DateDisplayed`); in the opening row the day before the period.
+          - Key: Memo
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The memo.
+          - Key: Splits
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The other accounts of the transaction.
+          - Key: CheckNumber
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The number of the check.
+          - Key: Debit
+            Kind: Money
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The debit; in the opening row the earlier debits less the credits, which can be negative.
+          - Key: Credit
+            Kind: Money
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The credit; 0 in the opening row.
+          - Key: Balance
+            Kind: Money
+            IsList: false
+            IsSum: false
+            When: null
+            Description: 'The balance after the entry: debits less credits for assets and expenses, credits less debits for
+              the others. That of the retained earnings has also what income was more than expenses in all years before that
+              of `DateTo`.'
+          - Key: IsOpening
+            Kind: YesNo
+            IsList: false
+            IsSum: false
+            When: null
+            Description: Whether the row stands for what came before the period. It comes first in its account.
+          - Key: TransactionNum
+            Kind: Transaction
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The transaction, or null in a row that is no entry.
+          - Key: JournalEntryNum
+            Kind: Number
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The `JournalEntryNum` of the entry, or null.
+          GroupBy: AccountNum
+          Order:
+          - AccountOrder
+          - AccountNum
+          - -IsOpening
+          - Date
+          - JournalEntryNum
+        Totals: []
+        Notes: []
+        Cut: None
       - Report: HiddenPaySplits
         Description: The prepayments of a period whose unearned type is hidden from the account, such as those for treatment
           that is planned.
@@ -148879,6 +149784,7 @@ paths:
           Kind: Definitions
           Values: null
           Category: PaySplitUnearnedType
+          Conditions: null
           Default: null
           DefaultPreference: null
           MayBeEmpty: false
@@ -149003,6 +149909,7 @@ paths:
           - Patient
           - PatientAndDay
           Category: null
+          Conditions: null
           Default: Procedure
           DefaultPreference: null
           MayBeEmpty: false
@@ -149011,6 +149918,7 @@ paths:
           Kind: YesNo
           Values: null
           Category: null
+          Conditions: null
           Default: null
           DefaultPreference: ReportsIncompleteProcsNoNotes
           MayBeEmpty: false
@@ -149021,6 +149929,7 @@ paths:
           Kind: YesNo
           Values: null
           Category: null
+          Conditions: null
           Default: null
           DefaultPreference: ReportsIncompleteProcsAllNoNotes
           MayBeEmpty: false
@@ -149030,6 +149939,7 @@ paths:
           Kind: YesNo
           Values: null
           Category: null
+          Conditions: null
           Default: null
           DefaultPreference: ReportsIncompleteProcsUnsigned
           MayBeEmpty: false
@@ -149038,6 +149948,7 @@ paths:
           Kind: YesNo
           Values: null
           Category: null
+          Conditions: null
           Default: false
           DefaultPreference: null
           MayBeEmpty: false
@@ -149162,6 +150073,7 @@ paths:
           - Overpaid
           - Underpaid
           Category: null
+          Conditions: null
           Default: All
           DefaultPreference: null
           MayBeEmpty: false
@@ -149266,6 +150178,7 @@ paths:
           Kind: YesNo
           Values: null
           Category: null
+          Conditions: null
           Default: true
           DefaultPreference: null
           MayBeEmpty: false
@@ -149382,6 +150295,7 @@ paths:
           Kind: Number
           Values: null
           Category: null
+          Conditions: null
           Default: 30
           DefaultPreference: null
           MayBeEmpty: false
@@ -149457,6 +150371,204 @@ paths:
         Totals: []
         Notes: []
         Cut: None
+      - Report: InsurancePlans
+        Description: The subscribers whose insurance a patient has, with the carrier and the group.
+        Permissions:
+        - Reports
+        Entries:
+        - InternalName: ODInsurancePlans
+          Only: null
+        IsLogged: true
+        AllProviders: null
+        Fields:
+        - Name: Text
+          Default: null
+          Description: How the carrier's name begins. In it `%` stands for any text and `_` for any one character.
+        Options: []
+        Tables:
+        - Key: Subscribers
+          When: null
+          Description: A row for each subscription that at least one patient is covered by.
+          Columns:
+          - Key: CarrierNum
+            Kind: Carrier
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The carrier.
+          - Key: Carrier
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The carrier's name.
+          - Key: PatNum
+            Kind: Patient
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The subscriber.
+          - Key: Patient
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The subscriber's name (last name, first name, middle initial).
+          - Key: CarrierPhone
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The carrier's phone number.
+          - Key: GroupName
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The name of the plan's group.
+          - Key: PlanNum
+            Kind: InsPlan
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The insurance plan.
+          - Key: InsSubNum
+            Kind: InsSub
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The subscription.
+          GroupBy: null
+          Order:
+          - Carrier
+          - LastName
+          - FirstName
+          - InsSubNum
+        Totals: []
+        Notes: []
+        Cut: None
+      - Report: NewPatients
+        Description: The patients whose first finished procedure is in a period, with who referred them. A broken or cancelled
+          appointment (`D9986`, `D9987`) is no first procedure.
+        Permissions:
+        - Reports
+        Entries:
+        - InternalName: ODNewPatients
+          Only: null
+        IsLogged: true
+        AllProviders: null
+        Fields:
+        - Name: DateFrom
+          Default: ThisMonthFirst
+          Description: The first day.
+        - Name: DateTo
+          Default: ThisMonthLast
+          Description: The last day.
+        - Name: ProvNums
+          Default: null
+          Description: The patient's primary provider.
+        Options:
+        - Name: OnlyWithProduction
+          Kind: YesNo
+          Values: null
+          Category: null
+          Conditions: null
+          Default: false
+          DefaultPreference: null
+          MayBeEmpty: false
+          Description: Whether only patients whose `Production` is more than 0 are in the list.
+        Tables:
+        - Key: Patients
+          When: null
+          Description: A row for each patient.
+          Columns:
+          - Key: Date
+            Kind: Date
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The day of their first finished procedure.
+          - Key: PatNum
+            Kind: Patient
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The patient.
+          - Key: LName
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: Their last name.
+          - Key: FName
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: Their first name.
+          - Key: ReferralNum
+            Kind: Referral
+            IsList: false
+            IsSum: false
+            When: null
+            Description: Who referred them, the first one in the patient's list; null for nobody.
+          - Key: Referral
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The name of the referral (last name, first name).
+          - Key: Production
+            Kind: Money
+            IsList: false
+            IsSum: true
+            When: null
+            Description: The fees of all their finished procedures, of any day, for all units.
+          - Key: Preferred
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The name they prefer.
+          - Key: Address
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The address.
+          - Key: Address2
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: Its second line.
+          - Key: City
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The city.
+          - Key: State
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The state.
+          - Key: Zip
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The zip code.
+          GroupBy: null
+          Order:
+          - Date
+          - LastName
+          - FirstName
+          - PatNum
+        Totals: []
+        Notes: []
+        Cut: Day
       - Report: OutstandingInsClaims
         Description: The claims that were sent and not yet received, with what staff noted on following them up.
         Permissions:
@@ -149493,6 +150605,7 @@ paths:
           - DateSentOrig
           - DateService
           Category: null
+          Conditions: null
           Default: DateSent
           DefaultPreference: null
           MayBeEmpty: false
@@ -149505,6 +150618,7 @@ paths:
           - Exclude
           - Only
           Category: null
+          Conditions: null
           Default: Include
           DefaultPreference: null
           MayBeEmpty: false
@@ -149513,6 +150627,7 @@ paths:
           Kind: Users
           Values: null
           Category: null
+          Conditions: null
           Default: null
           DefaultPreference: null
           MayBeEmpty: false
@@ -149521,6 +150636,7 @@ paths:
           Kind: Definition
           Values: null
           Category: ClaimCustomTracking
+          Conditions: null
           Default: null
           DefaultPreference: null
           MayBeEmpty: false
@@ -149529,6 +150645,7 @@ paths:
           Kind: Definition
           Values: null
           Category: ClaimErrorCode
+          Conditions: null
           Default: null
           DefaultPreference: null
           MayBeEmpty: false
@@ -149537,6 +150654,7 @@ paths:
           Kind: YesNo
           Values: null
           Category: null
+          Conditions: null
           Default: false
           DefaultPreference: null
           MayBeEmpty: false
@@ -149724,6 +150842,7 @@ paths:
           Kind: YesNo
           Values: null
           Category: null
+          Conditions: null
           Default: false
           DefaultPreference: null
           MayBeEmpty: false
@@ -149735,6 +150854,7 @@ paths:
           - ProcDate
           - ClaimPayDate
           Category: null
+          Conditions: null
           Default: ClaimPayDate
           DefaultPreference: ReportsPPOwriteoffDefaultToProcDate
           MayBeEmpty: false
@@ -149900,6 +151020,7 @@ paths:
           Kind: YesNo
           Values: null
           Category: null
+          Conditions: null
           Default: false
           DefaultPreference: null
           MayBeEmpty: false
@@ -150238,6 +151359,879 @@ paths:
         Totals: []
         Notes: []
         Cut: None
+      - Report: PatientsRaw
+        Description: The patients who meet conditions of the user's own choice, with the columns that the user chooses. Each
+          run has its line in the audit trail.
+        Permissions:
+        - Reports
+        - UserQuery
+        Entries:
+        - InternalName: ODPatientsRaw
+          Only: null
+        IsLogged: true
+        AllProviders: null
+        Fields: []
+        Options:
+        - Name: Fields
+          Kind: Choices
+          Values:
+          - LName
+          - FName
+          - MiddleI
+          - Preferred
+          - Salutation
+          - Address
+          - Address2
+          - City
+          - State
+          - Zip
+          - HmPhone
+          - WkPhone
+          - WirelessPhone
+          - PatientBirthdate
+          - Email
+          - SSN
+          - Gender
+          - PatStatus
+          - Position
+          - CreditType
+          - BillingType
+          - ChartNumber
+          - PriProv
+          - SecProv
+          - FeeSched
+          - ApptModNote
+          - AddrNote
+          - EstBalance
+          - FamFinUrgNote
+          - Guarantor
+          - ImageFolder
+          - MedUrgNote
+          - RecallStatus
+          - SchoolName
+          - StudentStatus
+          - MedicaidID
+          - Bal0To30
+          - Bal31To60
+          - Bal61To90
+          - BalOver90
+          - InsEst
+          - BalTotal
+          - EmployerNum
+          - County
+          - GradeLevel
+          - Urgency
+          - DateFirstVisit
+          - ClinicNum
+          - HasIns
+          - TrophyFolder
+          - Ward
+          - AdmitDate
+          - Title
+          - PayPlanDue
+          - SiteNum
+          - DateTStamp
+          - ResponsParty
+          - FirstCompleteProc
+          - LastCompleteProc
+          Category: null
+          Conditions: null
+          Default: []
+          DefaultPreference: null
+          MayBeEmpty: false
+          Description: The columns of the patient, in this order. `400` when nothing is chosen here nor in `ReferralFields`.
+        - Name: ReferralFields
+          Kind: Choices
+          Values:
+          - ReferralLName
+          - ReferralFName
+          - ReferralMName
+          - ReferralTitle
+          - ReferralAddress
+          - ReferralAddress2
+          - ReferralCity
+          - ReferralST
+          - ReferralZip
+          - ReferralTelephone
+          - ReferralPhone2
+          - ReferralEmail
+          - ReferralIsHidden
+          - ReferralNotPerson
+          - ReferralPatNum
+          - ReferralNum
+          - ReferralSpecialty
+          - ReferralSSN
+          - ReferralUsingTIN
+          - ReferralNote
+          Category: null
+          Conditions: null
+          Default: []
+          DefaultPreference: null
+          MayBeEmpty: false
+          Description: The columns of the referral, which come after those of the patient. Left out, none.
+        - Name: ReferralTypes
+          Kind: Choices
+          Values:
+          - RefTo
+          - RefFrom
+          - RefCustom
+          Category: null
+          Conditions: null
+          Default: null
+          DefaultPreference: null
+          MayBeEmpty: false
+          Description: Which referrals count, by their `RefType`. It matters only with `ReferralFields` or a condition on
+            a referral.
+        - Name: Where
+          Kind: Conditions
+          Values: null
+          Category: null
+          Conditions:
+          - Field: Address
+            Kind: Text
+            Values: null
+            Category: null
+            Description: null
+          - Field: Address2
+            Kind: Text
+            Values: null
+            Category: null
+            Description: null
+          - Field: Age
+            Kind: Number
+            Values: null
+            Category: null
+            Description: Their age today. A patient without a birth date is never in it.
+          - Field: ApptModNote
+            Kind: Text
+            Values: null
+            Category: null
+            Description: null
+          - Field: BillingType
+            Kind: Definition
+            Values: null
+            Category: BillingTypes
+            Description: null
+          - Field: PatientBirthdate
+            Kind: Date
+            Values: null
+            Category: null
+            Description: null
+          - Field: Birthday
+            Kind: Text
+            Values: null
+            Category: null
+            Description: Month and day of their birth, `12-31`. `Contains` is `400` for it.
+          - Field: BirthMonth
+            Kind: Number
+            Values: null
+            Category: null
+            Description: The month of their birth, 1 to 12.
+          - Field: City
+            Kind: Text
+            Values: null
+            Category: null
+            Description: null
+          - Field: ChartNumber
+            Kind: Text
+            Values: null
+            Category: null
+            Description: null
+          - Field: CreditType
+            Kind: Text
+            Values: null
+            Category: null
+            Description: null
+          - Field: Email
+            Kind: Text
+            Values: null
+            Category: null
+            Description: null
+          - Field: EstBalance
+            Kind: Number
+            Values: null
+            Category: null
+            Description: null
+          - Field: AddrNote
+            Kind: Text
+            Values: null
+            Category: null
+            Description: null
+          - Field: FamFinUrgNote
+            Kind: Text
+            Values: null
+            Category: null
+            Description: null
+          - Field: FeeSched
+            Kind: FeeSchedule
+            Values: null
+            Category: null
+            Description: null
+          - Field: FirstCompleteProc
+            Kind: Date
+            Values: null
+            Category: null
+            Description: null
+          - Field: FirstVisit
+            Kind: Date
+            Values: null
+            Category: null
+            Description: The first day of a procedure of theirs in any state but deleted, also a planned one.
+          - Field: FName
+            Kind: Text
+            Values: null
+            Category: null
+            Description: null
+          - Field: Gender
+            Kind: Choice
+            Values:
+            - Male
+            - Female
+            - Unknown
+            - Other
+            Category: null
+            Description: null
+          - Field: HmPhone
+            Kind: Text
+            Values: null
+            Category: null
+            Description: null
+          - Field: LastCompleteProc
+            Kind: Date
+            Values: null
+            Category: null
+            Description: null
+          - Field: LastVisit
+            Kind: Date
+            Values: null
+            Category: null
+            Description: The last such day.
+          - Field: LName
+            Kind: Text
+            Values: null
+            Category: null
+            Description: null
+          - Field: MedUrgNote
+            Kind: Text
+            Values: null
+            Category: null
+            Description: null
+          - Field: MiddleI
+            Kind: Text
+            Values: null
+            Category: null
+            Description: null
+          - Field: PatNum
+            Kind: Number
+            Values: null
+            Category: null
+            Description: The patient's number.
+          - Field: PatStatus
+            Kind: Choice
+            Values:
+            - Patient
+            - NonPatient
+            - Inactive
+            - Archived
+            - Deleted
+            - Deceased
+            - Prospective
+            Category: null
+            Description: null
+          - Field: Position
+            Kind: Choice
+            Values:
+            - Single
+            - Married
+            - Child
+            - Widowed
+            - Divorced
+            Category: null
+            Description: null
+          - Field: Preferred
+            Kind: Text
+            Values: null
+            Category: null
+            Description: null
+          - Field: PriProv
+            Kind: Provider
+            Values: null
+            Category: null
+            Description: null
+          - Field: RecallStatus
+            Kind: Definition
+            Values: null
+            Category: RecallUnschedStatus
+            Description: Only patients with a recall are in it.
+          - Field: ReferredByProvider
+            Kind: Text
+            Values: null
+            Category: null
+            Description: The last name of a referral that is no patient. Only patients with one are in it.
+          - Field: ReferredByPatient
+            Kind: Text
+            Values: null
+            Category: null
+            Description: The last name of a referral that is a patient. Only patients with one are in it.
+          - Field: Salutation
+            Kind: Text
+            Values: null
+            Category: null
+            Description: null
+          - Field: SecProv
+            Kind: Provider
+            Values: null
+            Category: null
+            Description: null
+          - Field: SchoolName
+            Kind: Text
+            Values: null
+            Category: null
+            Description: null
+          - Field: SSN
+            Kind: Text
+            Values: null
+            Category: null
+            Description: null
+          - Field: State
+            Kind: Text
+            Values: null
+            Category: null
+            Description: null
+          - Field: StudentStatus
+            Kind: Text
+            Values: null
+            Category: null
+            Description: null
+          - Field: WirelessPhone
+            Kind: Text
+            Values: null
+            Category: null
+            Description: null
+          - Field: WkPhone
+            Kind: Text
+            Values: null
+            Category: null
+            Description: null
+          - Field: Zip
+            Kind: Text
+            Values: null
+            Category: null
+            Description: null
+          Default: null
+          DefaultPreference: null
+          MayBeEmpty: false
+          Description: 'Which rows are in it: at most 20 conditions, and all must hold.'
+        Tables:
+        - Key: Patients
+          When: null
+          Description: A row for each patient, of every status, deleted ones too. With a referral in the columns or the conditions,
+            a row for each referral of the patient, and none for a patient without one. With `RecallStatus` in either, a row
+            for each recall in the same way. `PatNum` is always the first column and so isn't one of `Fields`. A client shows
+            it when it likes.
+          Columns:
+          - Key: PatNum
+            Kind: Patient
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The patient.
+          - Key: RefAttachNum
+            Kind: RefAttach
+            IsList: false
+            IsSum: false
+            When: With a referral in the columns or the conditions.
+            Description: The link between the patient and the referral of the row.
+          - Key: RecallNum
+            Kind: Recall
+            IsList: false
+            IsSum: false
+            When: With `RecallStatus` in the columns or the conditions.
+            Description: The recall of the row.
+          - Key: LName
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: With it in `Fields`.
+            Description: Their last name.
+          - Key: FName
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: With it in `Fields`.
+            Description: Their first name.
+          - Key: MiddleI
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: With it in `Fields`.
+            Description: The middle initial.
+          - Key: Preferred
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: With it in `Fields`.
+            Description: The name they prefer.
+          - Key: Salutation
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: With it in `Fields`.
+            Description: How a letter addresses them.
+          - Key: Address
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: With it in `Fields`.
+            Description: The address.
+          - Key: Address2
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: With it in `Fields`.
+            Description: Its second line.
+          - Key: City
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: With it in `Fields`.
+            Description: The city.
+          - Key: State
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: With it in `Fields`.
+            Description: The state.
+          - Key: Zip
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: With it in `Fields`.
+            Description: The zip code.
+          - Key: HmPhone
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: With it in `Fields`.
+            Description: The home phone number.
+          - Key: WkPhone
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: With it in `Fields`.
+            Description: The work phone number.
+          - Key: WirelessPhone
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: With it in `Fields`.
+            Description: The mobile phone number.
+          - Key: PatientBirthdate
+            Kind: Date
+            IsList: false
+            IsSum: false
+            When: With it in `Fields`.
+            Description: Their birth date, masked for who may not see it.
+          - Key: Email
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: With it in `Fields`.
+            Description: The e-mail address.
+          - Key: SSN
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: With it in `Fields`.
+            Description: The Social Security number, masked for who may not see it.
+          - Key: Gender
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: With it in `Fields`.
+            Description: The patient's `Gender`.
+          - Key: PatStatus
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: With it in `Fields`.
+            Description: The patient's `PatStatus`.
+          - Key: Position
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: With it in `Fields`.
+            Description: The patient's `Position`.
+          - Key: CreditType
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: With it in `Fields`.
+            Description: The credit rating, one letter.
+          - Key: BillingType
+            Kind: Definition
+            IsList: false
+            IsSum: false
+            When: With it in `Fields`.
+            Description: The billing type (`BillingTypes`).
+          - Key: ChartNumber
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: With it in `Fields`.
+            Description: The chart number.
+          - Key: PriProv
+            Kind: Provider
+            IsList: false
+            IsSum: false
+            When: With it in `Fields`.
+            Description: The primary provider.
+          - Key: SecProv
+            Kind: Provider
+            IsList: false
+            IsSum: false
+            When: With it in `Fields`.
+            Description: The secondary provider, or null for none.
+          - Key: FeeSched
+            Kind: FeeSchedule
+            IsList: false
+            IsSum: false
+            When: With it in `Fields`.
+            Description: The patient's own fee schedule, or null for none.
+          - Key: ApptModNote
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: With it in `Fields`.
+            Description: The appointment note.
+          - Key: AddrNote
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: With it in `Fields`.
+            Description: The address note.
+          - Key: EstBalance
+            Kind: Money
+            IsList: false
+            IsSum: false
+            When: With it in `Fields`.
+            Description: The patient's own balance as it was last worked out.
+          - Key: FamFinUrgNote
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: With it in `Fields`.
+            Description: The family's urgent financial note.
+          - Key: Guarantor
+            Kind: Patient
+            IsList: false
+            IsSum: false
+            When: With it in `Fields`.
+            Description: The guarantor.
+          - Key: ImageFolder
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: With it in `Fields`.
+            Description: The name of the folder with their images.
+          - Key: MedUrgNote
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: With it in `Fields`.
+            Description: The medical urgent note.
+          - Key: RecallStatus
+            Kind: Definition
+            IsList: false
+            IsSum: false
+            When: With it in `Fields`.
+            Description: The status of a recall (`RecallUnschedStatus`), or null for none.
+          - Key: SchoolName
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: With it in `Fields`.
+            Description: The school or college.
+          - Key: StudentStatus
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: With it in `Fields`.
+            Description: 'Whether they study, one letter: `N` no, `P` part time, `F` full time.'
+          - Key: MedicaidID
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: With it in `Fields`.
+            Description: The Medicaid ID.
+          - Key: Bal0To30
+            Kind: Money
+            IsList: false
+            IsSum: false
+            When: With it in `Fields`.
+            Description: The family's balance of at most 30 days, at the guarantor.
+          - Key: Bal31To60
+            Kind: Money
+            IsList: false
+            IsSum: false
+            When: With it in `Fields`.
+            Description: Of 31 to 60 days.
+          - Key: Bal61To90
+            Kind: Money
+            IsList: false
+            IsSum: false
+            When: With it in `Fields`.
+            Description: Of 61 to 90 days.
+          - Key: BalOver90
+            Kind: Money
+            IsList: false
+            IsSum: false
+            When: With it in `Fields`.
+            Description: Of more than 90 days.
+          - Key: InsEst
+            Kind: Money
+            IsList: false
+            IsSum: false
+            When: With it in `Fields`.
+            Description: What the family expects from insurance, at the guarantor.
+          - Key: BalTotal
+            Kind: Money
+            IsList: false
+            IsSum: false
+            When: With it in `Fields`.
+            Description: The family's balance, at the guarantor.
+          - Key: EmployerNum
+            Kind: Employer
+            IsList: false
+            IsSum: false
+            When: With it in `Fields`.
+            Description: The employer, or null for none.
+          - Key: County
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: With it in `Fields`.
+            Description: The county.
+          - Key: GradeLevel
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: With it in `Fields`.
+            Description: The patient's `GradeLevel`.
+          - Key: Urgency
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: With it in `Fields`.
+            Description: The patient's `Urgency`.
+          - Key: DateFirstVisit
+            Kind: Date
+            IsList: false
+            IsSum: false
+            When: With it in `Fields`.
+            Description: The day of the first visit, as it stands with the patient.
+          - Key: ClinicNum
+            Kind: Clinic
+            IsList: false
+            IsSum: false
+            When: With it in `Fields`.
+            Description: The patient's clinic, or null for none.
+          - Key: HasIns
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: With it in `Fields`.
+            Description: '`I` for a patient with insurance, otherwise empty.'
+          - Key: TrophyFolder
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: With it in `Fields`.
+            Description: The name of the folder of their images in another program.
+          - Key: Ward
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: With it in `Fields`.
+            Description: The ward of the hospital.
+          - Key: AdmitDate
+            Kind: Date
+            IsList: false
+            IsSum: false
+            When: With it in `Fields`.
+            Description: The day of admission to the hospital.
+          - Key: Title
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: With it in `Fields`.
+            Description: The title.
+          - Key: PayPlanDue
+            Kind: Money
+            IsList: false
+            IsSum: false
+            When: With it in `Fields`.
+            Description: What is due on payment plans, at the guarantor.
+          - Key: SiteNum
+            Kind: Site
+            IsList: false
+            IsSum: false
+            When: With it in `Fields`.
+            Description: The site, or null for none.
+          - Key: DateTStamp
+            Kind: DateTime
+            IsList: false
+            IsSum: false
+            When: With it in `Fields`.
+            Description: When the patient's record was last changed.
+          - Key: ResponsParty
+            Kind: Patient
+            IsList: false
+            IsSum: false
+            When: With it in `Fields`.
+            Description: Who decides on the patient's medical care, or null for the patient.
+          - Key: FirstCompleteProc
+            Kind: Date
+            IsList: false
+            IsSum: false
+            When: With it in `Fields`.
+            Description: The day of the first completed procedure, or null without one.
+          - Key: LastCompleteProc
+            Kind: Date
+            IsList: false
+            IsSum: false
+            When: With it in `Fields`.
+            Description: The day of the last completed procedure, or null without one.
+          - Key: ReferralLName
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: With it in `ReferralFields`.
+            Description: The last name, or the name of what is no person.
+          - Key: ReferralFName
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: With it in `ReferralFields`.
+            Description: The first name.
+          - Key: ReferralMName
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: With it in `ReferralFields`.
+            Description: The middle name.
+          - Key: ReferralTitle
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: With it in `ReferralFields`.
+            Description: The title.
+          - Key: ReferralAddress
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: With it in `ReferralFields`.
+            Description: The address.
+          - Key: ReferralAddress2
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: With it in `ReferralFields`.
+            Description: Its second line.
+          - Key: ReferralCity
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: With it in `ReferralFields`.
+            Description: The city.
+          - Key: ReferralST
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: With it in `ReferralFields`.
+            Description: The state.
+          - Key: ReferralZip
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: With it in `ReferralFields`.
+            Description: The zip code.
+          - Key: ReferralTelephone
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: With it in `ReferralFields`.
+            Description: The phone number.
+          - Key: ReferralPhone2
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: With it in `ReferralFields`.
+            Description: The second phone number.
+          - Key: ReferralEmail
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: With it in `ReferralFields`.
+            Description: The e-mail address.
+          - Key: ReferralIsHidden
+            Kind: YesNo
+            IsList: false
+            IsSum: false
+            When: With it in `ReferralFields`.
+            Description: Whether the referral is hidden.
+          - Key: ReferralNotPerson
+            Kind: YesNo
+            IsList: false
+            IsSum: false
+            When: With it in `ReferralFields`.
+            Description: Whether it is no person.
+          - Key: ReferralPatNum
+            Kind: Patient
+            IsList: false
+            IsSum: false
+            When: With it in `ReferralFields`.
+            Description: The patient that the referral is, or null for none.
+          - Key: ReferralNum
+            Kind: Referral
+            IsList: false
+            IsSum: false
+            When: With it in `ReferralFields`.
+            Description: The referral.
+          - Key: ReferralSpecialty
+            Kind: Definition
+            IsList: false
+            IsSum: false
+            When: With it in `ReferralFields`.
+            Description: The specialty (`ProviderSpecialties`), or null for none.
+          - Key: ReferralSSN
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: With it in `ReferralFields`.
+            Description: The Social Security number or tax ID, masked for who may not see it.
+          - Key: ReferralUsingTIN
+            Kind: YesNo
+            IsList: false
+            IsSum: false
+            When: With it in `ReferralFields`.
+            Description: Whether that number is a tax ID.
+          - Key: ReferralNote
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: With it in `ReferralFields`.
+            Description: The note.
+          GroupBy: null
+          Order:
+          - LastName
+          - FirstName
+          - PatNum
+          - RefAttachNum
+          - RecallNum
+        Totals: []
+        Notes: []
+        Cut: None
       - Report: PaymentPlans
         Description: The payment plans, of patients and with insurance, with what was charged and paid until today.
         Permissions:
@@ -150266,6 +152260,7 @@ paths:
           Kind: YesNo
           Values: null
           Category: null
+          Conditions: null
           Default: false
           DefaultPreference: null
           MayBeEmpty: false
@@ -150277,6 +152272,7 @@ paths:
           - Insurance
           - Both
           Category: null
+          Conditions: null
           Default: Both
           DefaultPreference: null
           MayBeEmpty: false
@@ -150285,6 +152281,7 @@ paths:
           Kind: YesNo
           Values: null
           Category: null
+          Conditions: null
           Default: true
           DefaultPreference: null
           MayBeEmpty: false
@@ -150293,6 +152290,7 @@ paths:
           Kind: YesNo
           Values: null
           Category: null
+          Conditions: null
           Default: false
           DefaultPreference: null
           MayBeEmpty: false
@@ -150428,6 +152426,7 @@ paths:
           Kind: Definitions
           Values: null
           Category: InsurancePaymentType
+          Conditions: null
           Default: null
           DefaultPreference: null
           MayBeEmpty: true
@@ -150437,6 +152436,7 @@ paths:
           Kind: Definitions
           Values: null
           Category: ClaimPaymentGroups
+          Conditions: null
           Default: null
           DefaultPreference: null
           MayBeEmpty: false
@@ -150445,6 +152445,7 @@ paths:
           Kind: Definitions
           Values: null
           Category: PaymentTypes
+          Conditions: null
           Default: null
           DefaultPreference: null
           MayBeEmpty: true
@@ -150453,6 +152454,7 @@ paths:
           Kind: YesNo
           Values: null
           Category: null
+          Conditions: null
           Default: false
           DefaultPreference: null
           MayBeEmpty: false
@@ -150461,6 +152463,7 @@ paths:
           Kind: YesNo
           Values: null
           Category: null
+          Conditions: null
           Default: true
           DefaultPreference: null
           MayBeEmpty: false
@@ -150469,6 +152472,7 @@ paths:
           Kind: YesNo
           Values: null
           Category: null
+          Conditions: null
           Default: true
           DefaultPreference: null
           MayBeEmpty: false
@@ -150477,6 +152481,7 @@ paths:
           Kind: YesNo
           Values: null
           Category: null
+          Conditions: null
           Default: null
           DefaultPreference: ReportsDoShowHiddenTPPrepayments
           MayBeEmpty: false
@@ -150486,6 +152491,7 @@ paths:
           Kind: YesNo
           Values: null
           Category: null
+          Conditions: null
           Default: false
           DefaultPreference: null
           MayBeEmpty: false
@@ -150494,6 +152500,7 @@ paths:
           Kind: YesNo
           Values: null
           Category: null
+          Conditions: null
           Default: false
           DefaultPreference: null
           MayBeEmpty: false
@@ -150758,6 +152765,7 @@ paths:
           - InsurancePayments.Amount
           - PatientPayments.Amount
           - OnlinePayments.Amount
+          Less: []
         - Key: AllMerchantFees
           Kind: Money
           When: With `MerchantFees`.
@@ -150765,6 +152773,7 @@ paths:
           Of:
           - PatientPayments.MerchantFee
           - OnlinePayments.MerchantFee
+          Less: []
         - Key: AllPaymentsAfterFees
           Kind: Money
           When: With `MerchantFees`.
@@ -150773,6 +152782,7 @@ paths:
           - InsurancePayments.Amount
           - PatientPayments.AmountAfterFee
           - OnlinePayments.AmountAfterFee
+          Less: []
         Notes: []
         Cut: Day
       - Report: Prescriptions
@@ -150796,6 +152806,7 @@ paths:
           - Patient
           - Drug
           Category: null
+          Conditions: null
           Default: Patient
           DefaultPreference: null
           MayBeEmpty: false
@@ -150945,6 +152956,7 @@ paths:
           Kind: Users
           Values: null
           Category: null
+          Conditions: null
           Default: null
           DefaultPreference: null
           MayBeEmpty: false
@@ -150955,6 +152967,7 @@ paths:
           - Presenter
           - EnteredBy
           Category: null
+          Conditions: null
           Default: Presenter
           DefaultPreference: null
           MayBeEmpty: false
@@ -150965,6 +152978,7 @@ paths:
           - First
           - Last
           Category: null
+          Conditions: null
           Default: First
           DefaultPreference: null
           MayBeEmpty: false
@@ -150974,6 +152988,7 @@ paths:
           Kind: YesNo
           Values: null
           Category: null
+          Conditions: null
           Default: true
           DefaultPreference: null
           MayBeEmpty: false
@@ -151144,6 +153159,7 @@ paths:
           Kind: YesNo
           Values: null
           Category: null
+          Conditions: null
           Default: false
           DefaultPreference: null
           MayBeEmpty: false
@@ -151257,6 +153273,7 @@ paths:
           Kind: Number
           Values: null
           Category: null
+          Conditions: null
           Default: null
           DefaultPreference: null
           MayBeEmpty: false
@@ -151265,6 +153282,7 @@ paths:
           Kind: Number
           Values: null
           Category: null
+          Conditions: null
           Default: 0
           DefaultPreference: null
           MayBeEmpty: false
@@ -151275,6 +153293,7 @@ paths:
           Kind: Number
           Values: null
           Category: null
+          Conditions: null
           Default: 0
           DefaultPreference: null
           MayBeEmpty: false
@@ -151283,6 +153302,7 @@ paths:
           Kind: YesNo
           Values: null
           Category: null
+          Conditions: null
           Default: false
           DefaultPreference: null
           MayBeEmpty: false
@@ -151291,6 +153311,7 @@ paths:
           Kind: YesNo
           Values: null
           Category: null
+          Conditions: null
           Default: false
           DefaultPreference: null
           MayBeEmpty: false
@@ -151528,6 +153549,7 @@ paths:
           Kind: YesNo
           Values: null
           Category: null
+          Conditions: null
           Default: false
           DefaultPreference: null
           MayBeEmpty: false
@@ -151539,6 +153561,7 @@ paths:
           - Include
           - WithinEffectiveDates
           Category: null
+          Conditions: null
           Default: Exclude
           DefaultPreference: null
           MayBeEmpty: false
@@ -151549,6 +153572,7 @@ paths:
           Kind: YesNo
           Values: null
           Category: null
+          Conditions: null
           Default: false
           DefaultPreference: null
           MayBeEmpty: false
@@ -151557,6 +153581,7 @@ paths:
           Kind: Text
           Values: null
           Category: null
+          Conditions: null
           Default: null
           DefaultPreference: null
           MayBeEmpty: false
@@ -151567,6 +153592,7 @@ paths:
           - Only
           - Excluded
           Category: null
+          Conditions: null
           Default: Only
           DefaultPreference: null
           MayBeEmpty: false
@@ -151786,7 +153812,7 @@ paths:
             part.
         - Name: ProvNums
           Default: null
-          Description: The provider of the same. 0 is money without a provider.
+          Description: The provider of the same; 0 is none. Left out, also what has no provider.
         Options:
         - Name: View
           Kind: Choice
@@ -151796,6 +153822,7 @@ paths:
           - Annual
           - Provider
           Category: null
+          Conditions: null
           Default: Daily
           DefaultPreference: null
           MayBeEmpty: false
@@ -151807,6 +153834,7 @@ paths:
           - ProcDate
           - ClaimPayDate
           Category: null
+          Conditions: null
           Default: ClaimPayDate
           DefaultPreference: ReportsPPOwriteoffDefaultToProcDate
           MayBeEmpty: false
@@ -151817,6 +153845,7 @@ paths:
           Kind: YesNo
           Values: null
           Category: null
+          Conditions: null
           Default: true
           DefaultPreference: null
           MayBeEmpty: false
@@ -151826,6 +153855,7 @@ paths:
           Kind: YesNo
           Values: null
           Category: null
+          Conditions: null
           Default: null
           DefaultPreference: ReportPandIhasClinicInfo
           MayBeEmpty: false
@@ -151835,6 +153865,7 @@ paths:
           Kind: YesNo
           Values: null
           Category: null
+          Conditions: null
           Default: null
           DefaultPreference: ReportPandIhasClinicBreakdown
           MayBeEmpty: false
@@ -152307,7 +154338,8 @@ paths:
           - Month
         - Key: Providers
           When: '`View` is `Provider`.'
-          Description: A row for each provider who has something in the period; those that were deleted have none.
+          Description: A row for each provider who has something in the period, in the order of the practice's list. Who is
+            deleted there comes last.
           Columns:
           - Key: ProvNum
             Kind: Provider
@@ -152488,6 +154520,7 @@ paths:
           - Transactions.WriteOff
           - Transactions.WriteOffEstimate
           - Transactions.WriteOffAdjustment
+          Less: []
         - Key: TotalIncome
           Kind: Money
           When: '`View` is `Daily`.'
@@ -152495,8 +154528,88 @@ paths:
           Of:
           - Transactions.PatientIncome
           - Transactions.InsuranceIncome
+          Less: []
         Notes: []
         Cut: Day
+      - Report: ProfitLoss
+        Description: What the practice's accounts of income and expenses had in a period, and what is left.
+        Permissions:
+        - Accounting
+        Entries: []
+        IsLogged: false
+        AllProviders: null
+        Fields:
+        - Name: DateFrom
+          Default: AccountingYearFirst
+          Description: The first day of the entries.
+        - Name: DateTo
+          Default: AccountingYearLast
+          Description: The last day of the entries.
+        Options: []
+        Tables:
+        - Key: Income
+          When: null
+          Description: A row for each income account with an entry in the period.
+          Columns:
+          - Key: AccountNum
+            Kind: Account
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The account.
+          - Key: Description
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The account's description.
+          - Key: Amount
+            Kind: Money
+            IsList: false
+            IsSum: true
+            When: null
+            Description: The credits less the debits.
+          GroupBy: null
+          Order:
+          - Description
+          - AccountNum
+        - Key: Expenses
+          When: null
+          Description: A row for each expense account with an entry in the period.
+          Columns:
+          - Key: AccountNum
+            Kind: Account
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The account.
+          - Key: Description
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The account's description.
+          - Key: Amount
+            Kind: Money
+            IsList: false
+            IsSum: true
+            When: null
+            Description: The debits less the credits.
+          GroupBy: null
+          Order:
+          - Description
+          - AccountNum
+        Totals:
+        - Key: NetIncome
+          Kind: Money
+          When: null
+          Description: What income is more than expenses.
+          Of:
+          - Income.Amount
+          Less:
+          - Expenses.Amount
+        Notes: []
+        Cut: None
       - Report: RawPopulationData
         Description: The patients who were treated or broke an appointment in a period, each with the facts that public health
           programs count by. Staff export it.
@@ -152520,6 +154633,7 @@ paths:
           Kind: Definitions
           Values: null
           Category: AdjTypes
+          Conditions: null
           Default: null
           DefaultPreference: null
           MayBeEmpty: false
@@ -152798,6 +154912,726 @@ paths:
         Totals: []
         Notes: []
         Cut: None
+      - Report: RecallsRaw
+        Description: Chosen rows of the recall list, with the columns that the user chooses. It is opened from the recall
+          list, not from the menu of reports. Each run has its line in the audit trail.
+        Permissions:
+        - UserQuery
+        Entries: []
+        IsLogged: true
+        AllProviders: null
+        Fields: []
+        Options:
+        - Name: RecallNums
+          Kind: Numbers
+          Values: null
+          Category: null
+          Conditions: null
+          Default: []
+          DefaultPreference: null
+          MayBeEmpty: false
+          Description: The `RecallNum` of the rows. `400` without any. A client with more than 1,000 sends several runs and
+            puts their rows together.
+        - Name: Fields
+          Kind: Choices
+          Values:
+          - LName
+          - FName
+          - MiddleI
+          - Preferred
+          - Salutation
+          - Address
+          - Address2
+          - City
+          - State
+          - Zip
+          - HmPhone
+          - WkPhone
+          - WirelessPhone
+          - PatientBirthdate
+          - RecallStatus
+          - DateDue
+          - BillingType
+          - CreditType
+          - SSN
+          - ChartNumber
+          - FeeSched
+          - Position
+          - Gender
+          - PatStatus
+          - Email
+          - EstBalance
+          - AddrNote
+          - FamFinUrgNote
+          - MedUrgNote
+          - ApptModNote
+          - RecallInterval
+          - StudentStatus
+          - SchoolName
+          - PriProv
+          - SecProv
+          - Guarantor
+          - ImageFolder
+          Category: null
+          Conditions: null
+          Default:
+          - LName
+          - FName
+          - MiddleI
+          - Preferred
+          - Salutation
+          - Address
+          - Address2
+          - City
+          - State
+          - Zip
+          - HmPhone
+          - WkPhone
+          - WirelessPhone
+          - PatientBirthdate
+          - RecallStatus
+          - DateDue
+          DefaultPreference: null
+          MayBeEmpty: false
+          Description: The columns, in this order.
+        Tables:
+        - Key: Recalls
+          When: null
+          Description: A row for each of these that is still there. `RecallNum` and `PatNum` are always the first columns,
+            and so `PatNum` isn't one of `Fields`.
+          Columns:
+          - Key: RecallNum
+            Kind: Recall
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The recall.
+          - Key: PatNum
+            Kind: Patient
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The patient.
+          - Key: LName
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: With it in `Fields`.
+            Description: Their last name.
+          - Key: FName
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: With it in `Fields`.
+            Description: Their first name.
+          - Key: MiddleI
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: With it in `Fields`.
+            Description: The middle initial.
+          - Key: Preferred
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: With it in `Fields`.
+            Description: The name they prefer.
+          - Key: Salutation
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: With it in `Fields`.
+            Description: How a letter addresses them.
+          - Key: Address
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: With it in `Fields`.
+            Description: The address.
+          - Key: Address2
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: With it in `Fields`.
+            Description: Its second line.
+          - Key: City
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: With it in `Fields`.
+            Description: The city.
+          - Key: State
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: With it in `Fields`.
+            Description: The state.
+          - Key: Zip
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: With it in `Fields`.
+            Description: The zip code.
+          - Key: HmPhone
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: With it in `Fields`.
+            Description: The home phone number.
+          - Key: WkPhone
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: With it in `Fields`.
+            Description: The work phone number.
+          - Key: WirelessPhone
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: With it in `Fields`.
+            Description: The mobile phone number.
+          - Key: PatientBirthdate
+            Kind: Date
+            IsList: false
+            IsSum: false
+            When: With it in `Fields`.
+            Description: Their birth date, masked for who may not see it.
+          - Key: RecallStatus
+            Kind: Definition
+            IsList: false
+            IsSum: false
+            When: With it in `Fields`.
+            Description: The recall's status (`RecallUnschedStatus`), or null for none.
+          - Key: DateDue
+            Kind: Date
+            IsList: false
+            IsSum: false
+            When: With it in `Fields`.
+            Description: The day on which the recall is due, or null for none.
+          - Key: BillingType
+            Kind: Definition
+            IsList: false
+            IsSum: false
+            When: With it in `Fields`.
+            Description: The billing type (`BillingTypes`).
+          - Key: CreditType
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: With it in `Fields`.
+            Description: The credit rating, one letter.
+          - Key: SSN
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: With it in `Fields`.
+            Description: The Social Security number, masked for who may not see it.
+          - Key: ChartNumber
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: With it in `Fields`.
+            Description: The chart number.
+          - Key: FeeSched
+            Kind: FeeSchedule
+            IsList: false
+            IsSum: false
+            When: With it in `Fields`.
+            Description: The patient's own fee schedule, or null for none.
+          - Key: Position
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: With it in `Fields`.
+            Description: The patient's `Position`.
+          - Key: Gender
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: With it in `Fields`.
+            Description: The patient's `Gender`.
+          - Key: PatStatus
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: With it in `Fields`.
+            Description: The patient's `PatStatus`.
+          - Key: Email
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: With it in `Fields`.
+            Description: The e-mail address.
+          - Key: EstBalance
+            Kind: Money
+            IsList: false
+            IsSum: false
+            When: With it in `Fields`.
+            Description: The patient's own balance as it was last worked out.
+          - Key: AddrNote
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: With it in `Fields`.
+            Description: The address note.
+          - Key: FamFinUrgNote
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: With it in `Fields`.
+            Description: The family's urgent financial note.
+          - Key: MedUrgNote
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: With it in `Fields`.
+            Description: The medical urgent note.
+          - Key: ApptModNote
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: With it in `Fields`.
+            Description: The appointment note.
+          - Key: RecallInterval
+            Kind: Count
+            IsList: false
+            IsSum: false
+            When: With it in `Fields`.
+            Description: The recall's interval in whole months, 12 for a year. Weeks and days don't count.
+          - Key: StudentStatus
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: With it in `Fields`.
+            Description: 'Whether they study, one letter: `N` no, `P` part time, `F` full time.'
+          - Key: SchoolName
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: With it in `Fields`.
+            Description: The school or college.
+          - Key: PriProv
+            Kind: Provider
+            IsList: false
+            IsSum: false
+            When: With it in `Fields`.
+            Description: The primary provider.
+          - Key: SecProv
+            Kind: Provider
+            IsList: false
+            IsSum: false
+            When: With it in `Fields`.
+            Description: The secondary provider, or null for none.
+          - Key: Guarantor
+            Kind: Patient
+            IsList: false
+            IsSum: false
+            When: With it in `Fields`.
+            Description: The guarantor.
+          - Key: ImageFolder
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: With it in `Fields`.
+            Description: The name of the folder with their images.
+          GroupBy: null
+          Order:
+          - LastName
+          - FirstName
+          - PatNum
+          - RecallNum
+        Totals: []
+        Notes: []
+        Cut: None
+      - Report: ReferralAnalysis
+        Description: How many patients each referral sent who had finished procedures in a period, and the fees of these procedures.
+          A patient whom several sent is counted for each of them. A broken or cancelled appointment (`D9986`, `D9987`) is
+          no procedure here.
+        Permissions:
+        - Reports
+        Entries:
+        - InternalName: ODReferralAnalysis
+          Only: null
+        IsLogged: true
+        AllProviders: null
+        Fields:
+        - Name: DateFrom
+          Default: ThisMonthFirst
+          Description: The first day of the procedures.
+        - Name: DateTo
+          Default: ThisMonthLast
+          Description: The last day of the procedures.
+        - Name: ProvNums
+          Default: null
+          Description: The procedure's provider.
+        Options:
+        - Name: OnlyNewPatients
+          Kind: YesNo
+          Values: null
+          Category: null
+          Conditions: null
+          Default: false
+          DefaultPreference: null
+          MayBeEmpty: false
+          Description: Whether only patients are counted whose first finished procedure with these providers is in the period.
+        Tables:
+        - Key: Referrals
+          When: null
+          Description: A row for each referral that a patient came from, the ones with the most patients first.
+          Columns:
+          - Key: ReferralNum
+            Kind: Referral
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The referral.
+          - Key: LName
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: Its last name, or the name of what is no person.
+          - Key: FName
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: Its first name.
+          - Key: PatientCount
+            Kind: Count
+            IsList: false
+            IsSum: false
+            When: null
+            Description: How many patients.
+          - Key: Production
+            Kind: Money
+            IsList: false
+            IsSum: true
+            When: null
+            Description: The fees of their procedures for all units.
+          - Key: Title
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The title.
+          - Key: Address
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The address.
+          - Key: Address2
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: Its second line.
+          - Key: City
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The city.
+          - Key: State
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The state.
+          - Key: Zip
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The zip code.
+          - Key: Specialty
+            Kind: Definition
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The specialty (`ProviderSpecialties`), or null for none.
+          GroupBy: null
+          Order:
+          - -PatientCount
+          - LName
+          - FName
+          - ReferralNum
+        Totals: []
+        Notes: []
+        Cut: None
+      - Report: ReferralsRaw
+        Description: The referrals that meet conditions of the user's own choice, with the columns that the user chooses.
+          Each run has its line in the audit trail.
+        Permissions:
+        - Reports
+        - UserQuery
+        Entries:
+        - InternalName: ODReferralsRaw
+          Only: null
+        IsLogged: true
+        AllProviders: null
+        Fields: []
+        Options:
+        - Name: Fields
+          Kind: Choices
+          Values:
+          - Address
+          - Address2
+          - City
+          - Email
+          - FName
+          - IsHidden
+          - LName
+          - MName
+          - Note
+          - NotPerson
+          - Phone2
+          - Specialty
+          - SSN
+          - ST
+          - Telephone
+          - Title
+          - UsingTIN
+          - Zip
+          Category: null
+          Conditions: null
+          Default: []
+          DefaultPreference: null
+          MayBeEmpty: false
+          Description: The columns, in this order. `400` without any.
+        - Name: Where
+          Kind: Conditions
+          Values: null
+          Category: null
+          Conditions:
+          - Field: Address
+            Kind: Text
+            Values: null
+            Category: null
+            Description: null
+          - Field: Address2
+            Kind: Text
+            Values: null
+            Category: null
+            Description: null
+          - Field: City
+            Kind: Text
+            Values: null
+            Category: null
+            Description: null
+          - Field: Email
+            Kind: Text
+            Values: null
+            Category: null
+            Description: null
+          - Field: FName
+            Kind: Text
+            Values: null
+            Category: null
+            Description: null
+          - Field: IsHidden
+            Kind: YesNo
+            Values: null
+            Category: null
+            Description: null
+          - Field: LName
+            Kind: Text
+            Values: null
+            Category: null
+            Description: null
+          - Field: MName
+            Kind: Text
+            Values: null
+            Category: null
+            Description: null
+          - Field: Note
+            Kind: Text
+            Values: null
+            Category: null
+            Description: null
+          - Field: NotPerson
+            Kind: YesNo
+            Values: null
+            Category: null
+            Description: null
+          - Field: Phone2
+            Kind: Text
+            Values: null
+            Category: null
+            Description: null
+          - Field: ReferralNum
+            Kind: Number
+            Values: null
+            Category: null
+            Description: The referral's number.
+          - Field: Specialty
+            Kind: Definition
+            Values: null
+            Category: ProviderSpecialties
+            Description: null
+          - Field: SSN
+            Kind: Text
+            Values: null
+            Category: null
+            Description: null
+          - Field: ST
+            Kind: Text
+            Values: null
+            Category: null
+            Description: null
+          - Field: Telephone
+            Kind: Text
+            Values: null
+            Category: null
+            Description: null
+          - Field: Title
+            Kind: Text
+            Values: null
+            Category: null
+            Description: null
+          - Field: UsingTIN
+            Kind: YesNo
+            Values: null
+            Category: null
+            Description: null
+          - Field: Zip
+            Kind: Text
+            Values: null
+            Category: null
+            Description: null
+          Default: null
+          DefaultPreference: null
+          MayBeEmpty: false
+          Description: 'Which rows are in it: at most 20 conditions, and all must hold.'
+        Tables:
+        - Key: Referrals
+          When: null
+          Description: A row for each referral, hidden ones too. `ReferralNum` is always the first column and so isn't one
+            of `Fields`.
+          Columns:
+          - Key: ReferralNum
+            Kind: Referral
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The referral.
+          - Key: Address
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: With it in `Fields`.
+            Description: The address.
+          - Key: Address2
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: With it in `Fields`.
+            Description: Its second line.
+          - Key: City
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: With it in `Fields`.
+            Description: The city.
+          - Key: Email
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: With it in `Fields`.
+            Description: The e-mail address.
+          - Key: FName
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: With it in `Fields`.
+            Description: The first name.
+          - Key: IsHidden
+            Kind: YesNo
+            IsList: false
+            IsSum: false
+            When: With it in `Fields`.
+            Description: Whether the referral is hidden.
+          - Key: LName
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: With it in `Fields`.
+            Description: The last name, or the name of what is no person.
+          - Key: MName
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: With it in `Fields`.
+            Description: The middle name.
+          - Key: Note
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: With it in `Fields`.
+            Description: The note.
+          - Key: NotPerson
+            Kind: YesNo
+            IsList: false
+            IsSum: false
+            When: With it in `Fields`.
+            Description: Whether it is no person.
+          - Key: Phone2
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: With it in `Fields`.
+            Description: The second phone number.
+          - Key: Specialty
+            Kind: Definition
+            IsList: false
+            IsSum: false
+            When: With it in `Fields`.
+            Description: The specialty (`ProviderSpecialties`), or null for none.
+          - Key: SSN
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: With it in `Fields`.
+            Description: The Social Security number or tax ID, masked for who may not see it.
+          - Key: ST
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: With it in `Fields`.
+            Description: The state.
+          - Key: Telephone
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: With it in `Fields`.
+            Description: The phone number.
+          - Key: Title
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: With it in `Fields`.
+            Description: The title.
+          - Key: UsingTIN
+            Kind: YesNo
+            IsList: false
+            IsSum: false
+            When: With it in `Fields`.
+            Description: Whether that number is a tax ID.
+          - Key: Zip
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: With it in `Fields`.
+            Description: The zip code.
+          GroupBy: null
+          Order:
+          - LName
+          - FName
+          - ReferralNum
+        Totals: []
+        Notes: []
+        Cut: None
       - Report: RoutingSlips
         Description: The appointments of one day for which routing slips are printed. A client makes a slip for each row;
           what stands on it is a read of its own.
@@ -152900,6 +155734,7 @@ paths:
           Kind: YesNo
           Values: null
           Category: null
+          Conditions: null
           Default: false
           DefaultPreference: null
           MayBeEmpty: false
@@ -152909,6 +155744,7 @@ paths:
           Kind: Number
           Values: null
           Category: null
+          Conditions: null
           Default: 0
           DefaultPreference: null
           MayBeEmpty: false
@@ -152919,6 +155755,7 @@ paths:
           Kind: YesNo
           Values: null
           Category: null
+          Conditions: null
           Default: false
           DefaultPreference: null
           MayBeEmpty: false
@@ -152928,6 +155765,7 @@ paths:
           Kind: YesNo
           Values: null
           Category: null
+          Conditions: null
           Default: false
           DefaultPreference: null
           MayBeEmpty: false
@@ -152936,6 +155774,7 @@ paths:
           Kind: Number
           Values: null
           Category: null
+          Conditions: null
           Default: 0
           DefaultPreference: null
           MayBeEmpty: false
@@ -152946,6 +155785,7 @@ paths:
           Kind: Definitions
           Values: null
           Category: BillingTypes
+          Conditions: null
           Default: null
           DefaultPreference: null
           MayBeEmpty: false
@@ -152954,6 +155794,7 @@ paths:
           Kind: Text
           Values: null
           Category: null
+          Conditions: null
           Default: null
           DefaultPreference: null
           MayBeEmpty: false
@@ -152962,6 +155803,7 @@ paths:
           Kind: Text
           Values: null
           Category: null
+          Conditions: null
           Default: null
           DefaultPreference: null
           MayBeEmpty: false
@@ -152970,6 +155812,7 @@ paths:
           Kind: YesNo
           Values: null
           Category: null
+          Conditions: null
           Default: null
           DefaultPreference: TreatFinderProcsAllGeneral
           MayBeEmpty: false
@@ -153175,6 +156018,7 @@ paths:
           Kind: Users
           Values: null
           Category: null
+          Conditions: null
           Default: null
           DefaultPreference: null
           MayBeEmpty: false
@@ -153185,6 +156029,7 @@ paths:
           - Presenter
           - EnteredBy
           Category: null
+          Conditions: null
           Default: Presenter
           DefaultPreference: null
           MayBeEmpty: false
@@ -153195,6 +156040,7 @@ paths:
           - First
           - Last
           Category: null
+          Conditions: null
           Default: First
           DefaultPreference: null
           MayBeEmpty: false
@@ -153204,6 +156050,7 @@ paths:
           Kind: YesNo
           Values: null
           Category: null
+          Conditions: null
           Default: false
           DefaultPreference: null
           MayBeEmpty: false
@@ -153305,6 +156152,7 @@ paths:
           Kind: YesNo
           Values: null
           Category: null
+          Conditions: null
           Default: false
           DefaultPreference: null
           MayBeEmpty: false
@@ -153515,6 +156363,7 @@ paths:
           - Net
           - LineItems
           Category: null
+          Conditions: null
           Default: Accounts
           DefaultPreference: null
           MayBeEmpty: false
@@ -153525,6 +156374,7 @@ paths:
           Kind: Definitions
           Values: null
           Category: PaySplitUnearnedType
+          Conditions: null
           Default: null
           DefaultPreference: null
           MayBeEmpty: false
@@ -153533,6 +156383,7 @@ paths:
           Kind: YesNo
           Values: null
           Category: null
+          Conditions: null
           Default: true
           DefaultPreference: null
           MayBeEmpty: false
@@ -153542,6 +156393,7 @@ paths:
           Kind: YesNo
           Values: null
           Category: null
+          Conditions: null
           Default: false
           DefaultPreference: null
           MayBeEmpty: false
@@ -153550,6 +156402,7 @@ paths:
           Kind: YesNo
           Values: null
           Category: null
+          Conditions: null
           Default: null
           DefaultPreference: AllowPrepayProvider
           MayBeEmpty: false
@@ -153841,6 +156694,7 @@ paths:
           - PartialPayment
           - UnfinalizedPayment
           Category: null
+          Conditions: null
           Default: All
           DefaultPreference: null
           MayBeEmpty: false
@@ -153955,6 +156809,7 @@ paths:
           - ProcDate
           - ClaimPayDate
           Category: null
+          Conditions: null
           Default: ClaimPayDate
           DefaultPreference: ReportsPPOwriteoffDefaultToProcDate
           MayBeEmpty: false
@@ -154097,7 +156952,8 @@ paths:
         own provider, and `403` for another. A user who is limited to clinics gets the rows of those, and `403` for another.
         `Used` says which ones they were. A
 
-        birth date that the user may not see is null in every row, and `IsMasked` is true at its column.
+        birth date or a Social Security number that the user may not see is null in every row, and `IsMasked` is true at its
+        column.
 
 
         **The audit trail** has a line for a report whose definition says so (`IsLogged`), written before anything is read.
@@ -154132,6 +156988,7 @@ paths:
       - Reports
       - GraphicalReports
       - UserQuery
+      - Accounting
       x-reads-only: true
       x-as-of: none
       requestBody:
@@ -252316,6 +255173,17 @@ components:
       - PayPlan
       - ClaimPayment
       - Payment
+      - Account
+      - DiscountPlan
+      - Employer
+      - FeeSchedule
+      - InsPlan
+      - InsSub
+      - Recall
+      - RefAttach
+      - Referral
+      - Site
+      - Transaction
       description: 'What a column''s values are.
 
 
@@ -252338,12 +255206,108 @@ components:
         | `YesNo` | true or false |
 
         | the others | the number of that record: `Patient` is a `PatNum`, `Definition` a `DefNum`, `Code` a `CodeNum`, `User`
-        a `UserNum`, `Claim` a `ClaimNum`, and so on |
+        a `UserNum`, `Claim` a `ClaimNum`, `FeeSchedule` a `FeeSchedNum`, `InsPlan` a `PlanNum`, and so on |
 
 
         A client treats a kind that it doesn''t know as `Text`.
 
         '
+    ReportCondition:
+      type: object
+      required:
+      - Field
+      - Compare
+      - Values
+      description: One of the conditions that a user sets for a report with an option of the kind `Conditions`.
+      properties:
+        Field:
+          type: string
+          maxLength: 60
+          description: A `Field` of the option's `Conditions`; another is `400`. The same may stand in several conditions.
+        Compare:
+          type: string
+          enum:
+          - Contains
+          - Equals
+          - NotEquals
+          - After
+          - Before
+          - From
+          - To
+          description: '`From` and `To` have the value itself too, `After` and `Before` don''t. Texts are compared without
+            regard to capital letters.'
+        Values:
+          type: array
+          minItems: 1
+          maxItems: 1000
+          items:
+            type:
+            - string
+            - number
+            - boolean
+          description: What the field is compared with. Several are only for `Equals` (any of them) and `NotEquals` (none
+            of them), and otherwise `400`. In a text for `Contains`, `%` stands for any text and `_` for any one character.
+    ReportConditionField:
+      type: object
+      required:
+      - Field
+      - Kind
+      - Values
+      - Category
+      - Description
+      properties:
+        Field:
+          type: string
+        Kind:
+          type: string
+          enum:
+          - Text
+          - Number
+          - Date
+          - YesNo
+          - Choice
+          - Definition
+          - Provider
+          - FeeSchedule
+          description: 'What the field is compared with, and which `Compare` it takes. Another is `400`.
+
+
+            | Kind | A value | `Compare` |
+
+            |---|---|---|
+
+            | `Text` | a text | all |
+
+            | `Number`, `Date` | a number; a day, `2026-12-31` | all but `Contains` |
+
+            | `YesNo` | true or false | `Equals`, `NotEquals` |
+
+            | `Choice` | one of `Values` | `Equals`, `NotEquals` |
+
+            | `Definition`, `Provider`, `FeeSchedule` | the number of that record, 0 for none; the `DefNum` is one of `Category`
+            | `Equals`, `NotEquals` |
+
+
+            A client must accept one that it does not know, and leaves that field out.
+
+            '
+        Values:
+          type:
+          - array
+          - 'null'
+          items:
+            type: string
+          description: The texts of a `Choice`.
+        Category:
+          type:
+          - string
+          - 'null'
+          description: The category of a `Definition`.
+        Description:
+          type:
+          - string
+          - 'null'
+          description: What else there is to know; null when the name says it.
     ReportDefinition:
       type: object
       required:
@@ -252473,9 +255437,10 @@ components:
           - 'null'
           description: 'When it is left out: `Today`; a day before it, `Today-30` (30 days), `Today-1M` (a month) or `Today-1Y`
             (a year), or after it, `Today+1` (tomorrow); `LastMonthFirst` or `LastMonthLast`, the first and the last day of
-            last month; `LastYearFirst` or `LastYearLast`, those of last year; `ThisMonthFirst` or `ThisMonthLast`, those
-            of this month; `FinanceChargeLastRun`, the day in that preference, on which finance charges were last made (`400`
-            without one); or null for no limit.'
+            last month; `LastYearFirst` or `LastYearLast`, those of last year; `ThisMonthFirst`, `ThisMonthLast`, `NextMonthFirst`
+            or `NextMonthLast`, those of this and of next month; `AccountingYearFirst` or `AccountingYearLast`, 1 January
+            and 31 December of this year from July on, and of last year before; `FinanceChargeLastRun`, the day in that preference,
+            on which finance charges were last made (`400` without one); or null for no limit.'
         Description:
           type: string
     ReportGroup:
@@ -252499,6 +255464,7 @@ components:
       - Kind
       - Values
       - Category
+      - Conditions
       - Default
       - DefaultPreference
       - MayBeEmpty
@@ -252511,11 +255477,14 @@ components:
           enum:
           - YesNo
           - Choice
+          - Choices
           - Number
+          - Numbers
           - Text
           - Definition
           - Definitions
           - Users
+          - Conditions
           description: '| Kind | The value |
 
             |---|---|
@@ -252524,7 +255493,11 @@ components:
 
             | `Choice` | one of `Values` |
 
+            | `Choices` | a list of `Values`, each at most once. For columns their order counts |
+
             | `Number` | a whole number; with decimals where the option''s description says so |
+
+            | `Numbers` | a list of the numbers of records, at most 1,000 |
 
             | `Text` | a text |
 
@@ -252532,6 +255505,9 @@ components:
 
             | `Definitions`, `Users` | a list of numbers (`DefNum` of `Category`, `UserNum`), at most 1,000. Left out, all
             of them |
+
+            | `Conditions` | a list of `ReportCondition`, at most 20, on the fields of the option''s `Conditions`. Left out,
+            none |
 
 
             A client must accept a kind that it does not know. It leaves that option out, unless the option''s description
@@ -252549,9 +255525,16 @@ components:
           - string
           - 'null'
           description: The category of the definitions.
+        Conditions:
+          type:
+          - array
+          - 'null'
+          items:
+            $ref: '#/components/schemas/ReportConditionField'
+          description: For `Conditions`, the fields that a condition can compare.
         Default:
           description: 'The value when it is left out; null for a list that is not limited, and with `DefaultPreference`,
-            but for a `Choice`: there it is the value for a preference that names none of them.'
+            but for a `Choice`: there it is the value for a preference that names none of them; an empty list for none.'
         DefaultPreference:
           type:
           - string
@@ -252844,7 +255827,10 @@ components:
             with a `-` before it goes from the largest to the smallest. `LastName`, `FirstName`, `CategoryOrder`, `ProviderAbbr`,
             `ProviderOrder`, `ClinicName` and `ClinicOrder` are no columns: the parts of the patient''s name, which the table
             has as one text, the place of the category, the provider or the clinic in its list, and the provider''s abbreviation
-            and the clinic''s name, of which the table has the number. What is null, such as no clinic, is first.'
+            and the clinic''s name, of which the table has the number. `AccountOrder` is none either: the account''s place
+            by its type (assets, liabilities, equity, income, expenses) and then its description; nor is `Birthday`: the month
+            and day of the birth, from the first day of the period on. What is null, such as no clinic, is first. False comes
+            before true.'
     ReportTotal:
       type: object
       required:
@@ -252866,6 +255852,7 @@ components:
       - When
       - Description
       - Of
+      - Less
       properties:
         Key:
           type: string
@@ -252883,6 +255870,11 @@ components:
           items:
             type: string
           description: 'The columns that are added up, each as `Table.Column`: those of them that the answer has.'
+        Less:
+          type: array
+          items:
+            type: string
+          description: The columns that are taken off, each as `Table.Column`; mostly none.
     ReportUsed:
       type: object
       description: The choices the run was made with, the defaults filled in. A choice that the report doesn't take is null.

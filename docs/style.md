@@ -174,7 +174,7 @@ serves the same list.
   **`runReport` differs in three points:** its run outlives the request, so a client that gives up ends it with `cancelReportRun`, and the server does so when nobody has asked for two minutes; the
   result is kept in memory for its caller alone; and it is paged by `listReportRunRows`.
 - **A report** (2026-12-27) is an entry in the catalogue and no operation: one file, `openapi/reports/<Report>.yaml`, that nobody else's report touches. It has the members of
-  `ReportDefinition`, and `tools/bundle.py` fills in what is left out (`Default`, `When`, `Category`, `Values`, `DefaultPreference`, `AllProviders`, `Only`, `GroupBy` null; `IsLogged`, `IsList`, `IsSum`, `MayBeEmpty` false; a total's `Kind` `Money`; lists empty).
+  `ReportDefinition`, and `tools/bundle.py` fills in what is left out (`Default`, `When`, `Category`, `Values`, `Conditions`, `DefaultPreference`, `AllProviders`, `Only`, `GroupBy` null; `IsLogged`, `IsList`, `IsSum`, `MayBeEmpty` false; a total's `Kind` `Money`; lists empty).
   `tools/check.py` checks it.
   - `Report` is the `InternalName` of the menu's entry without `OD`. Where one entry opens several reports, an option `View` says which. Where several entries open one report, they all stand in `Entries`, and an entry that
     opens it with fixed choices says so in `Only`: a grant for it gives no other.
@@ -183,8 +183,11 @@ serves the same list.
   - A column is a fact, not a word: the number of a provider, a clinic or a definition, and a state's code. A person's, a carrier's or a referral's name comes as text beside the number. Every table has the key of
     what a row is about, with `PatNum` where it is a patient's.
   - The same column has the same `Key` in every report: `PatNum` and `Patient`, `ProvNum` (`ProvNums` for several), `ClinicNum`, `Date`, `Amount`.
-  - `Order` ends with a key, so that two runs over the same records have the same rows in the same places. A table with `GroupBy` begins its order with that column, or with its name or its place in a list (`ClinicName`, `ClinicOrder`, `CategoryOrder`) and then the column. A column that is sorted from the largest to the smallest has a `-` before it.
+  - `Order` ends with a key, so that two runs over the same records have the same rows in the same places. A table with `GroupBy` begins its order with that column, or with its name or its place in a list (`ClinicName`, `ClinicOrder`, `CategoryOrder`, `AccountOrder`) and then the column. A column that is sorted from the largest to the smallest has a `-` before it.
   - A sum over several tables is a `Total`: a client works out no figure.
+  - **A report with columns and conditions of the user's own choice** has them as options of its own (`Fields` of the kind `Choices`, `Where` of the kind `Conditions`), and no text of anybody becomes part of a statement. The numbers of the
+    row's records are always its first columns and aren't among `Fields`. Each run has its line in the audit trail, and the `Description` says so. One that is opened from a list takes the numbers of its rows
+    (`Numbers`) and is named after them (`RecallsRaw`).
   - A new column is added at the end, with `When` if not every client gets it. A client finds columns by `Key`, never by place.
 - **Nothing personal in a URL** (2026-12-27): `x-personal: true` on a query parameter that takes something personal of a patient or another person: a name, a phone
   number, an address, an e-mail address, a birth date, a Social Security number, a member ID, a file name, free text. `tools/personal.txt` decides it, by the parameter's name and the column its
