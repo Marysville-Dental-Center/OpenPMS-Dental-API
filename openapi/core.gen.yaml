@@ -66127,6 +66127,7 @@ paths:
           - equipment.*
           - schedule.*
           - settings.updated
+          - referencedata.forksettings.changed
           - system.screens_changed
           By: All
         Also:

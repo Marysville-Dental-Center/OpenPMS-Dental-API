@@ -1237,7 +1237,7 @@ domains:
             permission: []
             changed_by:
               Events:
-                - {Types: [maintitem.*, maintrecord.*, equipment.*, schedule.*, settings.updated, system.screens_changed], By: All}
+                - {Types: [maintitem.*, maintrecord.*, equipment.*, schedule.*, settings.updated, referencedata.forksettings.changed, system.screens_changed], By: All}
               Also: [Date]
             response: MaintBoard
             response_description: The maintenance board.
