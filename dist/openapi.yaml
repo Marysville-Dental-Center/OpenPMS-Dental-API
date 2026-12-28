@@ -50745,16 +50745,16 @@ paths:
         This ERA may have been received twice. Continue?"), `era_supplemental` ("You are about to post supplemental payments
         to this claim. Continue?") when the claim is received, each `Yes` or `No` (`No`: `409` `cancelled`), and `insurance_payment_plan`
         when more than one insurance payment plan can take the payment (`PayPlans.GetValidInsPayPlans`; the choices are their
-        `PayPlanNum`s and `0` for none; one plan is taken without asking). Then the rows: the claim''s rows the ERA''s lines
-        are entered on (not yet received, or for a split ERA claim the rows matched to its lines, or for a supplemental payment
-        new `Supplemental` rows copied from the received ones as Edit Claim''s Supplemental makes them), each with the lines''
-        deductible, allowed amount (less the patient''s portion for a reversal), paid amount (a preauthorization''s estimate),
-        write-off when `EraAutoPostWriteOff` allows it, remarks and adjustment reason codes, and its status; and the total
-        row (`ProcNum` 0) with what the lines did not place, unless all of it is zero or the claim is a preauthorization or
-        capitation. The program inserts the supplemental rows before the window and deletes them on Cancel; here nothing is
-        written: a row the preview makes has `ClaimProcNum` 0 and a `RowKey`, by which `receiveEraClaim`''s `Payment` names
-        it. Feature `ClaimsArea` on `/claims` (decision 2026-12-16); `409` `claims_owned_by_program` while the program owns
-        the area.
+        `PayPlanNum`s and `0` for none; one plan is taken without asking). `era_claim_already_entered` is asked when a part
+        is entered too (`NotEnteredPaid` of `getEraEdit`). Then the rows: the claim''s rows the ERA''s lines are entered on
+        (not yet received, or for a split ERA claim the rows matched to its lines, or for a supplemental payment new `Supplemental`
+        rows copied from the received ones as Edit Claim''s Supplemental makes them), each with the lines'' deductible, allowed
+        amount (less the patient''s portion for a reversal), paid amount (a preauthorization''s estimate), write-off when
+        `EraAutoPostWriteOff` allows it, remarks and adjustment reason codes, and its status; and the total row (`ProcNum`
+        0) with what the lines did not place, unless all of it is zero or the claim is a preauthorization or capitation. The
+        program inserts the supplemental rows before the window and deletes them on Cancel; here nothing is written: a row
+        the preview makes has `ClaimProcNum` 0 and a `RowKey`, by which `receiveEraClaim`''s `Payment` names it. Feature `ClaimsArea`
+        on `/claims` (decision 2026-12-16); `409` `claims_owned_by_program` while the program owns the area.
 
 
         Nothing is written, so it may be asked again whenever no answer came. From the version that serves `getEraEdit`, the
@@ -189373,6 +189373,7 @@ components:
       - Claim
       - DoNamesDiffer
       - IsEntered
+      - NotEnteredPaid
       - MayBeEntered
       - IsSupplemental
       - CarcHolds
@@ -189495,7 +189496,15 @@ components:
           description: The name that the payer sent is not the matched claim's patient's; null without a claim.
         IsEntered:
           type: boolean
-          description: This payment is entered on the claim.
+          description: 'This payment is entered on the claim, all of it: `NotEnteredPaid` is 0.'
+        NotEnteredPaid:
+          type: number
+          x-money: true
+          description: How much of this payment is not entered yet when a part of it is; 0 when all is, and when nothing is.
+            Counted are the claim itself, claims split off from it, and payments of the patient with this ERA's number of
+            the check or transfer. For the parts of one split claim it is one amount, on each of them. Above 0, a client opens
+            the claim and not the payment window, as that one enters the whole payment. It is 0 until the release of the program
+            that shows it.
         MayBeEntered:
           type: boolean
           description: 'It counts as not entered, but the claim has a payment that names no ERA and may be this one: a person
@@ -190217,7 +190226,7 @@ components:
                     - Web
                   Text:
                     type: string
-                    description: Name and numbers, as one text.
+                    description: The numbers, as one text.
         Payee:
           type: object
           required:
