@@ -150216,6 +150216,7 @@ paths:
           and their payments have the payment type of that name.
         Permissions:
         - Reports
+        - PatientDOBView
         Entries:
         - InternalName: ODEligibilityFile
           Only: null
@@ -150265,7 +150266,8 @@ paths:
             IsList: false
             IsSum: false
             When: null
-            Description: Their birth date, masked for who may not see it.
+            Description: 'Their birth date, whole also while the practice masks it on its screens (`PatientDOBMasked`): a
+              file has no View.'
           - Key: Position
             Kind: Text
             IsList: false
@@ -150355,6 +150357,7 @@ paths:
           have the payment type of that name.
         Permissions:
         - Reports
+        - PatientDOBView
         Entries:
         - InternalName: ODEncounterFile
           Only: null
@@ -150404,7 +150407,8 @@ paths:
             IsList: false
             IsSum: false
             When: null
-            Description: Their birth date, masked for who may not see it.
+            Description: 'Their birth date, whole also while the practice masks it on its screens (`PatientDOBMasked`): a
+              file has no View.'
           - Key: Gender
             Kind: Text
             IsList: false
@@ -157137,12 +157141,18 @@ paths:
             IsSum: false
             When: null
             Description: Their birth date, masked for who may not see it.
+          - Key: Races
+            Kind: Text
+            IsList: true
+            IsSum: false
+            When: null
+            Description: Their races and ethnicities in words.
           - Key: RaceCodes
             Kind: Text
             IsList: true
             IsSum: false
             When: null
-            Description: The codes of their races and ethnicities.
+            Description: The codes of these, in the same order.
           - Key: Gender
             Kind: Text
             IsList: false
@@ -158713,7 +158723,7 @@ paths:
           DefaultPreference: null
           MayBeEmpty: false
           Description: Whether the table `Visits` is in the answer, from which a client writes the file with a line for each
-            patient, visit and service.
+            patient, visit and service. It needs `PatientDOBView`, otherwise `403`.
         Tables:
         - Key: Lines
           When: null
@@ -158789,7 +158799,8 @@ paths:
             IsList: false
             IsSum: false
             When: null
-            Description: Their birth date, masked for who may not see it.
+            Description: 'Their birth date, whole also while the practice masks it on its screens (`PatientDOBMasked`): a
+              file has no View.'
           - Key: Gender
             Kind: Text
             IsList: false
