@@ -266,7 +266,7 @@ What the program's Confirmation List shows, in one answer: the scheduled appoint
 
 **`Patients`** has each patient of the rows once, and their guarantors. What only matters for one's own appointment (`AgeYears`, `AddrNote`, `Premed`, `MedUrgNote`) is left out for a guarantor without a row. An appointment whose patient has a guarantor that is gone from the database is there all the same; the guarantor is missing in `Patients` then.
 
-**Clinics:** `ClinicNum` is the appointment's. Left out, all; a user who is limited to clinics gets those of theirs, whatever is asked.
+**Clinics:** `ClinicNum` is the appointment's. Left out, all that the caller may see: a user who is limited to clinics gets the appointments of theirs and those without a clinic, and nothing of another clinic.
 
 A client that keeps the list open shows that something changed, instead of filling it anew under somebody's hands. Its events compare the patients of the rows (`Covers`): who newly belongs in it is there after the next Refresh. Opening it and Refresh always ask the service, never a kept answer alone.
 
@@ -741,7 +741,7 @@ What the program's Unscheduled List, Planned Appointment Tracker and ASAP List s
 
 **Without a date:** an appointment that never had a time (`AptDateTime` null) is there when `DateFrom` is left out, and not otherwise.
 
-**Clinics:** `ClinicNum` is the appointment's. Left out, all; a user who is limited to clinics gets those of theirs, whatever is asked.
+**Clinics:** `ClinicNum` is the appointment's. Left out, all that the caller may see: a user who is limited to clinics gets the appointments of theirs and those without a clinic, and nothing of another clinic.
 
 A client that keeps the list open shows that something changed, instead of filling it anew under somebody's hands. Its events compare the patients of the rows (`Covers`): who newly belongs in it is there after the next Refresh. Opening it and Refresh always ask the service, never a kept answer alone.
 

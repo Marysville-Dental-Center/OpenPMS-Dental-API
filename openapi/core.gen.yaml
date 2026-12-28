@@ -8188,8 +8188,8 @@ paths:
         has a guarantor that is gone from the database is there all the same; the guarantor is missing in `Patients` then.
 
 
-        **Clinics:** `ClinicNum` is the appointment''s. Left out, all; a user who is limited to clinics gets those of theirs,
-        whatever is asked.
+        **Clinics:** `ClinicNum` is the appointment''s. Left out, all that the caller may see: a user who is limited to clinics
+        gets the appointments of theirs and those without a clinic, and nothing of another clinic.
 
 
         A client that keeps the list open shows that something changed, instead of filling it anew under somebody''s hands.
@@ -9644,8 +9644,8 @@ paths:
         and not otherwise.
 
 
-        **Clinics:** `ClinicNum` is the appointment''s. Left out, all; a user who is limited to clinics gets those of theirs,
-        whatever is asked.
+        **Clinics:** `ClinicNum` is the appointment''s. Left out, all that the caller may see: a user who is limited to clinics
+        gets the appointments of theirs and those without a clinic, and nothing of another clinic.
 
 
         A client that keeps the list open shows that something changed, instead of filling it anew under somebody''s hands.
@@ -14088,6 +14088,54 @@ paths:
           $ref: common.yaml#/components/responses/NotFound
         default:
           $ref: common.yaml#/components/responses/Problem
+  /cardtransactions/OpenApprovals:
+    get:
+      operationId: listOpenCardApprovals
+      summary: List a patient's approved card transactions that are on no payment yet.
+      tags:
+      - Card Transactions
+      x-since: '1.0'
+      x-permission:
+      - PaymentCreate
+      - PaymentEdit
+      - AccountModule
+      description: 'What a window asks before it runs, voids or refunds a card, so that no card is charged twice: the approvals
+        of the last 30 days whose `AccountState` is `NeedsPerson` or `Unfinished`, newest first, whatever clinic or processor
+        they are of. Staff answer each one with `NeedsPerson` first (`settleCardTransaction`): `Write` or `Link`, or `NoPayment`
+        when it is taken care of in another way. One that is `Unfinished` is being written by the server; the client waits
+        for it, or tells staff.
+
+
+        An authorization and a saved card move no money and are never here, nor is an insurer''s card. One in doubt is no
+        approval: `startCardTransaction` refuses the same amount while there is one. A deleted payment''s charge is not here
+        either: whoever deleted the payment kept the charge knowingly. Only transactions made with `startCardTransaction`
+        are known here.'
+      parameters:
+      - name: PatNum
+        in: query
+        description: The patient.
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+        required: true
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OpenCardApprovals'
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        default:
+          $ref: common.yaml#/components/responses/Problem
   /cardtransactions/Start:
     post:
       operationId: startCardTransaction
@@ -14294,47 +14342,49 @@ paths:
         \ does this: it is cut or left out where it can't be kept as it came.\n\n**What is refused:** the `Reference` of another\
         \ transaction (422), a result that is none of the four (400), a result that differs from the one on record, and any\
         \ for a purchase on CareCredit's page, whose result the server reads itself (409 both).\n\n**Storing it is not writing\
-        \ it.** The payment is written at once only when the transaction had been `Sent` and the result comes from the client\
-        \ that\nstarted it, or from the server itself, which asked the processor. That client is known by what the server\
-        \ knows by itself: the user who started it, whose right to make the\npayment was checked then; or the session or client\
-        \ certificate it was started with, where that certificate is registered for one workstation. Any other approval makes\
-        \ the\ntransaction `Approved` with `AccountState` `NeedsPerson` and writes nothing to the ledger; the alert `card_transaction_late.<CardTransactionNum>`\
-        \ names who\nreported it, and a person with `PaymentCreate` has it written or links a payment (`settleCardTransaction`).\
-        \ A computer's name never counts, it is the client's own word, and neither does a\ncertificate that several workstations\
-        \ share: `ComputerName` is only for staff to read in the list. The payment is in the name of the user who started\
-        \ the\ntransaction; the security log names whoever reported or settled it when that is another.\n\n**What an approval\
-        \ writes, in this order:** the payment (amount approved, type, day, note, source, the processor's transaction\nnumber,\
-        \ receipt, merchant fee, the completed mark; `ProcessStatus` `OfficeProcessed`); its splits; the adjustments sent\
-        \ with a refund; its accounting transaction; the\nrecurring charge's row and a payment plan's overpayment; X-Web's\
-        \ own row; the collection agency's record; the security\nlog; then the aging. This is a ledger save (docs/style.md).\
-        \ The saved card comes after it, as a save of its own: its token is in the client's request only, so where the client\
-        \ is gone the payment is\nfinished without it and `IsCardSaved` stays false. The same result sent again with `SavedCard`\
-        \ then makes the card, once.\n- *A sale, force or debit sale* takes the payment and splits sent with `startCardTransaction`.\
-        \ Approved for less, the splits\n  are cut from the last one, and `IsPartial` says so; for more, the last split takes\
-        \ the difference. A stored payment on a deposit keeps its amount (`DepositAmountKept`), and the alert `card_transaction_by_hand.<CardTransactionNum>`\
-        \ says so.\n- *A split whose procedure, adjustment, payment plan or plan charge is gone or deleted when the approval\
-        \ is written* is not refused, and is not put on what is gone. It becomes unallocated: of the practice's prepayment\
-        \ type, on none of them,\n  and with its provider only where the practice allows prepayments to providers. `UnallocatedSplits`\
-        \ names each. This is for the splits that were sent, not for an original's turned round, and not for a void. A split\
-        \ on what is still there stays where staff put it, also when\n  that is overpaid by now.\n- *A refund* is a payment\
-        \ of its own, negative, on no deposit: with the splits sent, else the original's turned round, in\n  their order until\
-        \ the amount is reached.\n- *A void* is a payment of its own, dated today, on no deposit, with the original's splits\
-        \ turned round. Its accounting transaction is the\n  opposite of the original's: the same two accounts, debit and\
-        \ credit exchanged, the amount voided, the void's day. It goes by the\n  transaction the original has, also when the\
-        \ practice has since stopped linking payments to accounting. The original and\n  its transaction don't change. The\
-        \ void of a transaction without a payment writes none, unless it was started with a draft: then that is the payment.\n\
-        \  Its merchant fee is the original's with the opposite sign: the surcharge goes back too.\n  The void of a refund\
-        \ also takes off the adjustments that refund's approval wrote, in the same save, each with the log entry of `deleteAdjustment`:\
-        \ staff who cancel a refund before they finish it leave none. It takes off only those entered today, whatever `AdjDate`\
-        \ they have,\n  and each for itself: one that somebody has changed, that has a payment split or belongs to a payment\
-        \ plan, or whose `AdjDate` is locked by now stays as it is, and so do all of them on a later day. The void is never\
-        \ refused for that, and asks no\n  further permission. `DeletedAdjNums` and `KeptAdjNums` say which, and for one that\
-        \ stays there is the reason `RefundAdjustments` with the alert `card_transaction_by_hand.<CardTransactionNum>`.\n\
-        - *An amount corrected in X-Charge* (`Adjust`) changes the payment it names: the amount, with its splits cut or raised\
-        \ as for a sale, the note, the receipt, and the amount of its accounting transaction. No payment is made.\n- *An authorization*\
-        \ moves no money and writes no payment; `savePayment` takes its `CardTransactionNum` when the payment is saved.\n\
-        - *An insurer's card* writes no payment: `NoteText` is for the insurance payment's note, saved with that.\n- *`SaveCard`*\
-        \ writes the saved card.\n- *A card saved by a transaction* is the patient's last, with the practice's default procedures\
+        \ it.** The approval is stored before any payment is written, and `listOpenCardApprovals` has it until the payment\
+        \ is there. The payment is written at once only when the transaction had been `Sent` and the result comes from the\
+        \ client that\nstarted it, or from the server itself, which asked the processor. That client is known by what the\
+        \ server knows by itself: the user who started it, whose right to make the\npayment was checked then; or the session\
+        \ or client certificate it was started with, where that certificate is registered for one workstation. Any other approval\
+        \ makes the\ntransaction `Approved` with `AccountState` `NeedsPerson` and writes nothing to the ledger; the alert\
+        \ `card_transaction_late.<CardTransactionNum>` names who\nreported it, and a person with `PaymentCreate` has it written\
+        \ or links a payment (`settleCardTransaction`). A computer's name never counts, it is the client's own word, and neither\
+        \ does a\ncertificate that several workstations share: `ComputerName` is only for staff to read in the list. The payment\
+        \ is in the name of the user who started the\ntransaction; the security log names whoever reported or settled it when\
+        \ that is another.\n\n**What an approval writes, in this order:** the payment (amount approved, type, day, note, source,\
+        \ the processor's transaction\nnumber, receipt, merchant fee, the completed mark; `ProcessStatus` `OfficeProcessed`);\
+        \ its splits; the adjustments sent with a refund; its accounting transaction; the\nrecurring charge's row and a payment\
+        \ plan's overpayment; X-Web's own row; the collection agency's record; the security\nlog; then the aging. This is\
+        \ a ledger save (docs/style.md). The saved card comes after it, as a save of its own: its token is in the client's\
+        \ request only, so where the client is gone the payment is\nfinished without it and `IsCardSaved` stays false. The\
+        \ same result sent again with `SavedCard` then makes the card, once.\n- *A sale, force or debit sale* takes the payment\
+        \ and splits sent with `startCardTransaction`. Approved for less, the splits\n  are cut from the last one, and `IsPartial`\
+        \ says so; for more, the last split takes the difference. A stored payment on a deposit keeps its amount (`DepositAmountKept`),\
+        \ and the alert `card_transaction_by_hand.<CardTransactionNum>` says so.\n- *A split whose procedure, adjustment,\
+        \ payment plan or plan charge is gone or deleted when the approval is written* is not refused, and is not put on what\
+        \ is gone. It becomes unallocated: of the practice's prepayment type, on none of them,\n  and with its provider only\
+        \ where the practice allows prepayments to providers. `UnallocatedSplits` names each. This is for the splits that\
+        \ were sent, not for an original's turned round, and not for a void. A split on what is still there stays where staff\
+        \ put it, also when\n  that is overpaid by now.\n- *A refund* is a payment of its own, negative, on no deposit: with\
+        \ the splits sent, else the original's turned round, in\n  their order until the amount is reached.\n- *A void* is\
+        \ a payment of its own, dated today, on no deposit, with the original's splits turned round. Its accounting transaction\
+        \ is the\n  opposite of the original's: the same two accounts, debit and credit exchanged, the amount voided, the\
+        \ void's day. It goes by the\n  transaction the original has, also when the practice has since stopped linking payments\
+        \ to accounting. The original and\n  its transaction don't change. The void of a transaction without a payment writes\
+        \ none, unless it was started with a draft: then that is the payment.\n  Its merchant fee is the original's with the\
+        \ opposite sign: the surcharge goes back too.\n  The void of a refund also takes off the adjustments that refund's\
+        \ approval wrote, in the same save, each with the log entry of `deleteAdjustment`: staff who cancel a refund before\
+        \ they finish it leave none. It takes off only those entered today, whatever `AdjDate` they have,\n  and each for\
+        \ itself: one that somebody has changed, that has a payment split or belongs to a payment plan, or whose `AdjDate`\
+        \ is locked by now stays as it is, and so do all of them on a later day. The void is never refused for that, and asks\
+        \ no\n  further permission. `DeletedAdjNums` and `KeptAdjNums` say which, and for one that stays there is the reason\
+        \ `RefundAdjustments` with the alert `card_transaction_by_hand.<CardTransactionNum>`.\n- *An amount corrected in X-Charge*\
+        \ (`Adjust`) changes the payment it names: the amount, with its splits cut or raised as for a sale, the note, the\
+        \ receipt, and the amount of its accounting transaction. No payment is made.\n- *An authorization* moves no money\
+        \ and writes no payment; `savePayment` takes its `CardTransactionNum` when the payment is saved.\n- *An insurer's\
+        \ card* writes no payment: `NoteText` is for the insurance payment's note, saved with that.\n- *`SaveCard`* writes\
+        \ the saved card.\n- *A card saved by a transaction* is the patient's last, with the practice's default procedures\
         \ (`DefaultCCProcs`); a stored card that gets its first X-Charge token is given them too. A card from X-Web or from\
         \ Global Payments V1's web page has\n  none, and none is made when a saved card has that token already; with Global\
         \ Payments V2, when one of the patient's has it.\n\n**A stored payment that was changed meanwhile.** Where the transaction\
@@ -14573,16 +14623,18 @@ paths:
         **For one that `NeedsPerson`:** `Link` with the `PayNum` of the payment staff entered: nothing is written to the payment,
         and a later void finds the processor''s number here. The payment must be the patient''s, of that amount, and of no
         other card transaction (422). `Write` writes the payment; when what the payment was for is no longer kept it is 409
-        `card_transaction_state`: staff enter the payment, then `Link`.
+        `card_transaction_state`: staff enter the payment, then `Link`. `NoPayment` says that it is taken care of in another
+        way, for example given back at the processor: nothing is written, `AccountState` is `Nothing`, and nobody is asked
+        about it again.
 
 
         **`Close`** says that a person has dealt with it. It ends at once every reason of the transaction that is there now
         and that a person can end so (`LateApproval`, `SecondCharge`, `ResultDiffers`, `AccountingEntry`, `DepositAmount`,
         `NotesMissing`, `RefundAdjustments`), with their alerts. While the transaction is also `InDoubt`, `NeedsPerson` or
-        `Unfinished`, `Close` is refused. Each of those ends in its own way, by `Charged`, `NotCharged`, `Link`, `Write` or
-        the ledger save, and ends itself only: the other reasons are still there and can be closed then. A reason that arises
-        after a `Close`, such as another result that differs, is there again, with its alert. Another action than the state
-        allows is 409 `card_transaction_state`. The answer that was given already, said again with any `Idempotency-Key`,
+        `Unfinished`, `Close` is refused. Each of those ends in its own way, by `Charged`, `NotCharged`, `Link`, `Write`,
+        `NoPayment` or the ledger save, and ends itself only: the other reasons are still there and can be closed then. A
+        reason that arises after a `Close`, such as another result that differs, is there again, with its alert. Another action
+        than the state allows is 409 `card_transaction_state`. The answer that was given already, said again with any `Idempotency-Key`,
         is answered with what is on record, and goes on with a write that stopped. A recurring charge in doubt is no card
         transaction and is settled with `resolveRecurringChargeInDoubt`. The writing is a ledger save: `Idempotency-Key` is
         required.'
@@ -14615,6 +14667,7 @@ paths:
                   - Link
                   - Write
                   - Close
+                  - NoPayment
                 TransactionID:
                   type: string
                   maxLength: 100
@@ -17883,7 +17936,7 @@ paths:
         A `claimpayment.created` may be a newer payment for this list.
 
 
-        Without `ClinicNum` it is of all clinics, as in the program.'
+        Without `ClinicNum` it is of all clinics that the caller may use and of no clinic.'
       parameters:
       - name: DateFrom
         in: query
@@ -20954,7 +21007,7 @@ paths:
         older ones; they come with `ItemsBefore`.
 
 
-        It is of all clinics, as in the program. It changes nothing and fetches nothing from a clearinghouse.'
+        It is of all clinics that the caller may use and of no clinic. It changes nothing and fetches nothing from a clearinghouse.'
       parameters:
       - name: DateFrom
         in: query
@@ -21664,7 +21717,7 @@ paths:
         be a newer claim for this list.
 
 
-        It is of all clinics, as in the program: a payment can be for claims of several.'
+        It is of all clinics that the caller may use and of no clinic: a payment can be for claims of several.'
       parameters:
       - name: CarrierName
         in: query
@@ -26887,8 +26940,8 @@ paths:
       - Setup
       description: Tells the clients to close, as Shutdown Workstations does, and clears the heartbeat of every workstation
         but `ExceptCompName`. Entered in the security log. Emits `workstation.shutdown` without a `Key` to every staff session
-        but those on that computer; a program in which nobody is signed in has no stream and learns it from its next heartbeat
-        (`DateTimeShutdown`). A program gives its user some seconds to save.
+        but those on that computer; a program in which nobody is signed in, or that closed its stream while its user is away,
+        learns it from its next heartbeat (`DateTimeShutdown`). A program gives its user some seconds to save.
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
       requestBody:
@@ -26933,7 +26986,7 @@ paths:
       description: Emits `workstation.shutdown` with the session as `Key`, to that session alone. The program gives its user
         some seconds to save and closes; the session stays open until then, and is not revoked (`revokeAuthSession` does that
         at once). The caller's own session, one that has ended and one that is no staff session are passed over. Entered in
-        the security log with their number.
+        the security log with their number. A program whose stream is closed learns it from its next heartbeat (`SessionsToldToClose`).
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
       requestBody:
@@ -26986,7 +27039,17 @@ paths:
         (feature `ClaimsLegacySending` on `/claims`, decision 2026-12-23): while the setting Legacy Open Dental claims divides
         the claims area (`getClaimsOwner`), a computer whose `LastHeartBeat` is less than 7 minutes old and that sent no version
         in that time counts as running an older program, and the claims area is refused (`409` `older_program_running`). So
-        a program that knows the divided area sends it at its start, before its first claims operation, and with each heartbeat.'
+        a program that knows the divided area sends it at its start, before its first claims operation, and with each heartbeat.
+
+
+        **How often:** each program every three minutes, and no more often than `SecondsBetween` of the answer says, at present
+        60. One that comes sooner is answered all the same. A computer that is silent for longer than three minutes soon counts
+        as switched off. Whatever the interval, `LastHeartBeat` is written once in three minutes.
+
+
+        **Told to close:** `workstation.shutdown` is never sent when older than a minute, so a program whose stream is closed,
+        as nobody is signed in or whoever is signed in is away, learns it here: from `DateTimeShutdown` when all were told,
+        from `SessionsToldToClose` when chosen sessions were. It closes when that was after its own start.'
       security:
       - clientCertificate: []
         bearerToken: []
@@ -44844,10 +44907,12 @@ paths:
           $ref: common.yaml#/components/responses/PreconditionFailed
         default:
           $ref: common.yaml#/components/responses/Problem
-      description: 'Deletes the message and its attachment records; the attached files stay in the file store, as in the program.
+      description: 'Deletes the message; its attachment records (`emailattach`) and the attached files stay, as in the program.
         With `EmailArea`, deleting a web mail message is entered in the security log (`WebMailDelete`, "Webmail deleted. Message
         #N, <date>, patient #P.": the patient it is about, else the one it is filed under; never an address or a word of it).
-        A message filed under a patient is normally hidden from the Inbox instead (`HideIn`), as the program does. Emits `emailmessage.deleted`.'
+        That is so from the version that serves the reading screens; before it the line has the addresses, the subject and
+        the start of the text. A message filed under a patient is normally hidden from the Inbox instead (`HideIn`), as the
+        program does. Emits `emailmessage.deleted`.'
     parameters:
     - name: EmailMessageNum
       in: path
@@ -54467,6 +54532,84 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+  /imagingdevices/Checks:
+    post:
+      operationId: saveCaptureChecks
+      summary: Keep that capture settings were saved on a computer, or how a test capture came out.
+      tags:
+      - Image Display
+      x-since: '1.0'
+      x-permission:
+      - Setup
+      description: 'For the settings that each computer keeps in a file of its own, after the file was saved, and for the
+        test capture. Each item has either `SettingsSaved` or `Test`. Settings that all devices of a computer share change
+        what the others are compared with too: all of them in one call.
+
+
+        It takes the place of what was there for the device, and for `SettingsSaved` for the device and the computer. A test
+        takes the place of an earlier one also when it did not come out well. `LogText` is entered in the security log (`Setup`),
+        unchanged and under the device. A computer says this only of itself (403 `other_computer`).
+
+
+        Checked before the first write: every device is there (404), and every item is complete (422). Sent again with the
+        same `Idempotency-Key`, a call that was cut off is brought to its end, each entry once. What isn''t kept counts as
+        not checked, and nothing is captured with it.'
+      parameters:
+      - $ref: common.yaml#/components/parameters/IdempotencyKey
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - Items
+              properties:
+                Items:
+                  type: array
+                  minItems: 1
+                  maxItems: 200
+                  items:
+                    type: object
+                    required:
+                    - ImagingDeviceNum
+                    - LogText
+                    description: With exactly one of `SettingsSaved` and `Test`.
+                    properties:
+                      ImagingDeviceNum:
+                        type: integer
+                        format: int64
+                        minimum: 1
+                      SettingsSaved:
+                        $ref: '#/components/schemas/CaptureSettingsSaved'
+                      Test:
+                        $ref: '#/components/schemas/CaptureTest'
+                      LogText:
+                        type: string
+                        maxLength: 60000
+                        description: 'The record for the log: `Capture settings saved (` or `Capture verification record (`,
+                          with `Device=` this device (422).'
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CaptureChecksSaved'
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        '409':
+          $ref: common.yaml#/components/responses/Conflict
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
+        default:
+          $ref: common.yaml#/components/responses/Problem
   /imagingdevices/Reorder:
     post:
       operationId: reorderImagingDevices
@@ -54612,7 +54755,7 @@ paths:
           $ref: common.yaml#/components/responses/PreconditionFailed
         default:
           $ref: common.yaml#/components/responses/Problem
-      description: Its shared capture settings go with it.
+      description: Its shared capture settings and what they are checked against go with it.
     parameters:
     - name: ImagingDeviceNum
       in: path
@@ -54631,7 +54774,34 @@ paths:
       x-permission: []
       description: 'The settings every workstation captures with on this device, in the order they were added. The `ETag`
         is their signature: the SHA-256, in hexadecimal, of each row''s number, key, value and edit time (`yyyy-MM-dd HH:mm:ss`,
-        the practice''s time), each followed by a line feed.'
+        the practice''s time), each followed by a line feed.
+
+
+        **With `Checks`** the answer also has what a client compares before it captures, so that nothing is captured with
+        settings nobody checked. The API keeps it when it is saved, as facts, and answers it to everybody who is signed in,
+        because who takes X-rays seldom has the right to change settings. The client compares:
+
+
+        - `SettingsSaved`: the settings file of this computer has the hash that was saved for this device and this computer.
+        Else, or with none, no session starts.
+
+        - `DeviceSettingsSaved`: the settings of this answer have the hash that was saved for this device. Else, or with none,
+        the device isn''t opened.
+
+        - `Test`: the test capture was made with this source, this version of its driver, these image settings and these device
+        settings, and was found good for the depth that is asked for. Else, or with none, 8 bits.
+
+
+        **The hashes decide, never that something was saved.** In a copied or restored database there may be a record of settings
+        that aren''t there; then a hash differs, and they count as not checked. A test is compared by all that it names.
+
+
+        What an older version wrote into the security log alone counts here only where it was taken over with the installation;
+        else it is saved or tested again.
+
+
+        With `Checks` the `ETag` stands for both: the signature, a `-`, and what stands for the checks. `saveImagingDeviceSettings`
+        takes it too and compares the signature alone.'
       parameters:
       - name: ImagingDeviceNum
         in: path
@@ -54640,6 +54810,18 @@ paths:
           type: integer
           format: int64
           minimum: 1
+      - name: Checks
+        in: query
+        description: With what the settings are compared with before a capture.
+        schema:
+          type: boolean
+          default: false
+      - name: ComputerName
+        in: query
+        description: 'With `Checks`: `SettingsSaved` of this computer alone, whatever its case.'
+        schema:
+          type: string
+          maxLength: 100
       responses:
         '200':
           description: The result.
@@ -54668,9 +54850,19 @@ paths:
       x-since: '1.0'
       x-permission:
       - Setup
-      description: Replaces the device's settings under the lock older programs also take, and enters `LogText` in the security
-        log, unchanged and under the device, which capturing compares the settings with. A setting left out is deleted. `409`
-        `record_busy` while another workstation saves them.
+      description: 'Replaces the device''s settings under the lock older programs also take, and enters `LogText` in the security
+        log, unchanged and under the device. A setting left out is deleted. `409` `record_busy` while another workstation
+        saves them.
+
+
+        What `LogText` says was saved (the hash, the computer, the values, and which keys are each computer''s own) is kept
+        in the same save as `DeviceSettingsSaved` of `getImagingDeviceSettings`. When the text doesn''t say it, there is none
+        afterwards, and the settings count as not checked.
+
+
+        **Sent again with the same `Idempotency-Key`**, a save that was cut off is brought to its end: the settings, what
+        they are checked against, and the entry are then all there, the entry once, and `If-Match` is not compared with what
+        this very save has written. Until then the settings count as not checked.'
       parameters:
       - name: ImagingDeviceNum
         in: path
@@ -89838,14 +90030,16 @@ paths:
 
         **Who is in it:** patients with `PatStatus` Patient or Prospective, with `IncludeInactive` also Inactive, who have
         a completed procedure (last seen: the day of the last one, missed and cancelled appointments, codes D9986 and D9987,
-        not counted) and no appointment from today on, of whatever status.
+        not counted) and neither a scheduled appointment from today on nor a complete one of today. A broken, unscheduled
+        or planned one hides nobody.
 
 
-        **Contacts** are the entries of the communication log with a type for reactivations, all that there ever were. Left
-        out are a patient whose last contact is less than `ReactivationContactInterval` calendar days ago, whatever the time
-        of day (a preference; -1: no such rule); one who was contacted `ReactivationCountContactMax` times or more (-1: no
-        such limit), unless `NumContacts` is sent; and, without `IncludeDoNotContact`, one with `DoNotContact`. While the
-        practice has no type for reactivations, the list is empty.
+        **Contacts** are the entries of the communication log with a type for reactivations, from the day on that the patient
+        was last seen: their number, the last of them and the interval. What was before that visit doesn''t count. Left out
+        are a patient whose last contact is less than `ReactivationContactInterval` calendar days ago, whatever the time of
+        day (a preference; -1: no such rule); one who was contacted `ReactivationCountContactMax` times or more (-1: no such
+        limit), unless `NumContacts` is sent; and, without `IncludeDoNotContact`, one with `DoNotContact`. While the practice
+        has no type for reactivations, the list is empty.
 
 
         **The order** is fixed, so that no row is lost or stands twice between two pages. `LastSeen`: by the day last seen.
@@ -89854,8 +90048,8 @@ paths:
         Each then by last name, first name and `PatNum`. `Count` is the number of rows on all pages.
 
 
-        **Clinics:** `ClinicNum` is the patient''s. Left out, all; a user who is limited to clinics gets the patients of theirs,
-        whatever is asked.
+        **Clinics:** `ClinicNum` is the patient''s. Left out, all that the caller may see: a user who is limited to clinics
+        gets the patients of theirs and those without a clinic, and nothing of another clinic.
 
 
         A client that keeps the list open shows that something changed, instead of filling it anew under somebody''s hands.
@@ -90422,8 +90616,8 @@ paths:
         guarantor, due date and `RecallNum`. `Count` is the number of rows on all pages.
 
 
-        **Clinics:** `ClinicNum` is the patient''s. Left out, all; a user who is limited to clinics gets the patients of theirs,
-        whatever is asked.
+        **Clinics:** `ClinicNum` is the patient''s. Left out, all that the caller may see: a user who is limited to clinics
+        gets the patients of theirs and those without a clinic, and nothing of another clinic.
 
 
         A client that keeps the list open shows that something changed, instead of filling it anew under somebody''s hands.
@@ -90746,7 +90940,8 @@ paths:
 
 
         **Clinics:** `ClinicNums` compares the reminder''s own clinic where it has one, and else the patient''s. Left out,
-        all; a user who is limited to clinics gets those of theirs, whatever is asked.
+        all that the caller may see: a user who is limited to clinics gets the reminders of theirs and those without a clinic,
+        and nothing of another clinic.
 
 
         A client that keeps the list open shows that something changed, instead of filling it anew under somebody''s hands.
@@ -102907,8 +103102,8 @@ paths:
         question whether anything is waiting.
 
 
-        **Clinics:** `ClinicNums` compares the patient''s. Left out, all; a user who is limited to clinics gets the statements
-        of theirs, whatever is asked.
+        **Clinics:** `ClinicNums` compares the patient''s. Left out, all that the caller may see: a user who is limited to
+        clinics gets the statements of theirs and those without a clinic, and nothing of another clinic.
 
 
         A client that keeps the list open puts changed rows in their place and leaves what is selected; while a run of `createBillingStatements`
@@ -124480,6 +124675,106 @@ components:
         Descript: *id589
         CanadianTransactionPrefix: *id590
         CanadianIsRprHandler: *id591
+    CaptureCheckEntry:
+      type: object
+      description: The entry of the security log that belongs to it.
+      required:
+      - SecurityLogNum
+      - LogDateTime
+      - UserNum
+      properties:
+        SecurityLogNum:
+          type: integer
+          format: int64
+        LogDateTime:
+          type: string
+          format: date-time
+          description: When it was saved or tested.
+        UserNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+      x-core: true
+    CaptureChecks:
+      type: object
+      description: What capturing compares the settings of a device with.
+      required:
+      - SettingsSaved
+      - DeviceSettingsSaved
+      - Test
+      properties:
+        SettingsSaved:
+          type: array
+          description: One for each computer whose settings for this device were saved, by the computer's name.
+          items:
+            allOf:
+            - $ref: '#/components/schemas/CaptureSettingsSaved'
+            - $ref: '#/components/schemas/CaptureCheckEntry'
+        DeviceSettingsSaved:
+          description: '`null`: never saved, or not known.'
+          oneOf:
+          - allOf:
+            - $ref: '#/components/schemas/CaptureDeviceSettingsSaved'
+            - $ref: '#/components/schemas/CaptureCheckEntry'
+          - type: 'null'
+        Test:
+          description: 'The last one, whatever computer made it. `null`: none, or not known.'
+          oneOf:
+          - allOf:
+            - $ref: '#/components/schemas/CaptureTest'
+            - $ref: '#/components/schemas/CaptureCheckEntry'
+          - type: 'null'
+      x-core: true
+    CaptureChecksSaved:
+      type: object
+      required:
+      - Items
+      properties:
+        Items:
+          type: array
+          description: One for each that was sent, in the same order.
+          items:
+            allOf:
+            - type: object
+              required:
+              - ImagingDeviceNum
+              properties:
+                ImagingDeviceNum:
+                  type: integer
+                  format: int64
+            - $ref: '#/components/schemas/CaptureCheckEntry'
+      x-core: true
+    CaptureDeviceSettingsSaved:
+      type: object
+      description: The settings that all computers share for a device, as they were saved.
+      required:
+      - ComputerName
+      - DeviceSettingsHash
+      - Values
+      - PerComputerKeys
+      properties:
+        ComputerName:
+          type: string
+          maxLength: 100
+          description: Where they were saved. It is not compared.
+        DeviceSettingsHash:
+          type: string
+          pattern: ^[0-9a-f]{64}$
+          description: As the client reckons it.
+        Values:
+          type: array
+          maxItems: 200
+          items:
+            $ref: '#/components/schemas/CaptureSettingValue'
+        PerComputerKeys:
+          type: array
+          maxItems: 200
+          description: The keys that each computer sets for itself.
+          items:
+            type: string
+            maxLength: 255
+      x-core: true
     CaptureOriginal:
       type: object
       required:
@@ -124561,6 +124856,140 @@ components:
           type: boolean
           description: It had been added before; both documents are as they are now.
       x-core: true
+    CaptureSettingValue:
+      type: object
+      required:
+      - SettingKey
+      - SettingValue
+      properties:
+        SettingKey:
+          type: string
+          minLength: 1
+          maxLength: 255
+        SettingValue:
+          type: string
+          maxLength: 4000
+      x-core: true
+    CaptureSettingsSaved:
+      type: object
+      description: The settings file of one computer, as it was saved for a device.
+      required:
+      - ComputerName
+      - SettingsHash
+      - Values
+      properties:
+        ComputerName:
+          type: string
+          minLength: 1
+          maxLength: 100
+        SettingsHash:
+          type: string
+          pattern: ^[0-9a-f]{64}$
+          description: Of the settings that need a check, as the client reckons it.
+        Values:
+          type: array
+          maxItems: 200
+          description: Those settings as they were saved, by section and key (`Twain.AllowedSources`), so that a client can
+            say which were changed since.
+          items:
+            $ref: '#/components/schemas/CaptureSettingValue'
+      x-core: true
+    CaptureTest:
+      type: object
+      description: A test capture, what was measured and what staff confirmed. It covers every computer with the same source,
+        version of the driver, image settings and device settings.
+      required:
+      - ComputerName
+      - SourceName
+      - DriverProductName
+      - DriverVersion
+      - DriverVersionInfo
+      - ImageSettingsHash
+      - DeviceSettingsHash
+      - BitsRequested
+      - BitDepthInEffect
+      - BitsDelivered
+      - TransferMechanism
+      - ByteOrderCheck
+      - IsByteOrderConfirmed
+      - Polarity
+      - PixelFlavor
+      - IsPolarityConfirmed
+      - MaxValue
+      properties:
+        ComputerName:
+          type: string
+          maxLength: 100
+          description: Where it was made. It is not compared.
+        SourceName:
+          type: string
+          minLength: 1
+          maxLength: 255
+          description: '`TwainName` of the device when it was tested.'
+        DriverProductName:
+          type: string
+          maxLength: 255
+        DriverVersion:
+          type: string
+          maxLength: 50
+          description: '`2.5`'
+        DriverVersionInfo:
+          type: string
+          maxLength: 255
+        ImageSettingsHash:
+          type: string
+          pattern: ^[0-9a-f]{64}$
+        DeviceSettingsHash:
+          type:
+          - string
+          - 'null'
+          pattern: ^[0-9a-f]{64}$
+          description: Of the shared settings of the device; `null` when it had none, and then they are not compared.
+        BitsRequested:
+          type: integer
+          enum:
+          - 8
+          - 14
+          - 16
+        BitDepthInEffect:
+          type:
+          - integer
+          - 'null'
+          enum:
+          - 8
+          - 14
+          - 16
+          - null
+        BitsDelivered:
+          type: integer
+          minimum: 0
+          maximum: 64
+        TransferMechanism:
+          type: string
+          maxLength: 20
+          description: '`Memory` or `Native`.'
+        ByteOrderCheck:
+          type: string
+          maxLength: 20
+          description: '`LooksRight`, `LooksSwapped`, `Inconclusive`, or `n/a` for an image of 8 bits.'
+        IsByteOrderConfirmed:
+          type: boolean
+        Polarity:
+          type: string
+          maxLength: 20
+          description: '`AsDelivered` or `Invert`.'
+        PixelFlavor:
+          type: string
+          maxLength: 20
+          description: '`Chocolate` or `Vanilla`.'
+        IsPolarityConfirmed:
+          type: boolean
+        MaxValue:
+          type:
+          - integer
+          - 'null'
+          description: The largest sample that was measured.
+      x-core: true
     CapturesFound:
       type: object
       required:
@@ -124568,7 +124997,8 @@ components:
       properties:
         Items:
           type: array
-          description: One for each that was asked for, in the same order.
+          description: One for each that was asked for, in the same order. When several find the same document, each is answered
+            with it, so the client sees that they do.
           items:
             type: object
             required:
@@ -124603,8 +125033,9 @@ components:
                 - CaptureKey
                 - CaptureId
                 - DateCreated
-                description: With `Filed`. `CaptureId` and `DateCreated` say that this patient has a document with that number
-                  or of that second.
+                description: 'With `Filed`. `CaptureId` and `DateCreated` say that this patient has a document with that number
+                  or of that second. Two images can be of the same second: with `DateCreated` a person compares them before
+                  the image that was kept is deleted.'
               PatNum:
                 type: integer
                 format: int64
@@ -133337,6 +133768,28 @@ components:
             description: When the programs of this workstation were last told to close (`clearComputerHeartbeats`), if that
               was within the last 10 minutes. A program that was running then closes. For one in which nobody is signed in,
               as it hears no `workstation.shutdown`.
+          SessionsToldToClose:
+            type: array
+            description: 'The sessions of this workstation whose programs were told to close (`closeWorkstationSessions`)
+              within the last 10 minutes, the last first, each once; also those that have ended since. The sessions are those
+              opened with this workstation''s name as `SessionName`. On a remote desktop several programs run under one name:
+              each looks for its own session.'
+            items:
+              type: object
+              required:
+              - SessionNum
+              - DateTimeTold
+              properties:
+                SessionNum:
+                  type: integer
+                  format: int64
+                DateTimeTold:
+                  type: string
+                  format: date-time
+          SecondsBetween:
+            type: integer
+            minimum: 1
+            description: The shortest time between two heartbeats of one program, in seconds.
       x-core: true
     ComputerList:
       type: object
@@ -151700,6 +152153,9 @@ components:
                 - 'null'
                 format: date-time
                 description: When it last changed.
+        Checks:
+          $ref: '#/components/schemas/CaptureChecks'
+          description: With `Checks`, else left out.
       x-core: true
     ImagingDeviceUpdate:
       type: object
@@ -159012,6 +159468,16 @@ components:
         IsDone:
           type: boolean
           description: No entry of `DateTo` or before is left.
+      x-core: true
+    OpenCardApprovals:
+      type: object
+      required:
+      - Items
+      properties:
+        Items:
+          type: array
+          items:
+            $ref: '#/components/schemas/CardTransaction'
       x-core: true
     OperatoriesMerged:
       type: object
@@ -174010,12 +174476,14 @@ components:
           type: integer
           minimum: 0
           x-computed: true
+          description: Since the patient was last seen.
         DateTimeLastContact:
           type:
           - string
           - 'null'
           format: date-time
           x-computed: true
+          description: The last since the patient was last seen; null without one.
         HmPhone:
           type: string
         WkPhone:

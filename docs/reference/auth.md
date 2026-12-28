@@ -476,6 +476,7 @@ All of: [AuthSession](#authsession), the fields below.
 | `AccessTokenExpiresAt` | string (date-time) | **required** |
 | `TokenType` | string | **required** |
 | `RefreshToken` | string, or null | Opaque; for `POST /auth/sessions/Refresh`. Shown once. |
+| `Capabilities` | [SystemCapabilities](#systemcapabilities) |  |
 
 ### AuthSessionList
 
@@ -519,3 +520,24 @@ The URL of the next page, or null on the last page.
 ### ServerDateTime
 
 The server's time when the response was produced; use it as the next `DateTStamp`.
+
+### SystemCapabilities
+
+| Field | Type | Notes |
+|---|---|---|
+| `Implementation` | string | **required** · The implementation's name. |
+| `Version` | string | **required** · The implementation's own version. |
+| `ApiVersion` | string | **required** · The specification version it implements, for example `1.0`. |
+| `TimeZone` | string | **required** · The practice's IANA time zone, for example `America/Los_Angeles`. Every practice date and time is in it. |
+| `SchemaVersion` | string | The practice management database schema version it runs on. |
+| `Parts` | array of [SystemPart](#systempart) | **required** |
+| `Limits` | object | **required** |
+| `Clinics` | boolean | Whether the practice uses clinics. |
+
+### SystemPart
+
+| Field | Type | Notes |
+|---|---|---|
+| `Name` | one of `core`, `scheduling`, `forms`, `patient`, `frontdesk`, `comm`, `clearinghouse`, `workflow`, `auth`, `audit`, `payments`, `analytics`, `system`, `reference` | **required** |
+| `Enabled` | boolean | False when the part is implemented but turned off at this practice. |
+| `Resources` | array of object | **required** |

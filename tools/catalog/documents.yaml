@@ -1037,7 +1037,7 @@ domains:
             properties:
               Items:
                 type: array
-                description: One for each that was asked for, in the same order.
+                description: One for each that was asked for, in the same order. When several find the same document, each is answered with it, so the client sees that they do.
                 items:
                   type: object
                   required: [CaptureKey, State]
@@ -1051,7 +1051,7 @@ domains:
                         - `Unknown`: asked for with `PatNum`, and found neither by its key nor among the patient's documents. It may have been filed all the same; a person decides.
                         - `Filed`: it has a document; `FoundBy` says how it was found.
                         - `Deleted`: it was filed under this key, and its document has been deleted since; it is not filed again (409 `capture_deleted`).
-                    FoundBy: {type: string, enum: [CaptureKey, CaptureId, DateCreated], description: 'With `Filed`. `CaptureId` and `DateCreated` say that this patient has a document with that number or of that second.'}
+                    FoundBy: {type: string, enum: [CaptureKey, CaptureId, DateCreated], description: 'With `Filed`. `CaptureId` and `DateCreated` say that this patient has a document with that number or of that second. Two images can be of the same second: with `DateCreated` a person compares them before the image that was kept is deleted.'}
                     PatNum: {type: integer, format: int64, description: 'With `Filed`: whose it is now.'}
                     DocNum: {type: integer, format: int64, description: 'With `Filed`: the document. Of a pair the display image.'}
                     DocNumOriginal: {type: integer, format: int64, description: 'With `Filed`: the 16-bit original of a pair.'}

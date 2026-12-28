@@ -185,6 +185,7 @@ paths:
                 LogCulture: {type: [string, 'null'], maxLength: 85, description: 'The culture of the computer the user works on, by its .NET name (`fr-CA`). Kept with the session; what the security log''s lines look like is `LogFormat`''s to say.'}
                 LogFormat: {$ref: '#/components/schemas/AuthSessionLogFormat'}
                 LogSignIn: {type: boolean, default: false, description: 'The server writes the program''s log-on entry to the security log, as the program writes its own.'}
+                WithCapabilities: {type: boolean, default: false, description: 'The answer has `Capabilities` too, so that a client that starts needs no `getCapabilities`. A server that does not know this member answers without them.'}
             example: {Method: Client, UserName: jsmith, AuthMethod: Directory, ClinicNum: 1, SessionName: Front desk 2}
       responses:
         "201":
@@ -1315,6 +1316,11 @@ components:
             AccessTokenExpiresAt: {type: string, format: date-time}
             TokenType: {type: string, const: Bearer}
             RefreshToken: {type: [string, 'null'], description: Opaque; for `POST /auth/sessions/Refresh`. Shown once.}
+            Capabilities:
+              description: >-
+                What `getCapabilities` answers. Only from `createAuthSession` with `WithCapabilities`. Left out when it could not be read: the session is open all the same, and the client asks
+                `getCapabilities`.
+              $ref: 'common.yaml#/components/schemas/SystemCapabilities'
     AuthSessionList:
       type: object
       required: [Items, Next, ServerDateTime]
