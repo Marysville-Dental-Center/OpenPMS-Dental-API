@@ -148908,6 +148908,197 @@ paths:
         Totals: []
         Notes: []
         Cut: None
+      - Report: CustomAging
+        Description: What families, or patients, owe as of a day, by its age, from the kinds of entries that are chosen. Nothing
+          of the stored aging changes.
+        Permissions:
+        - Reports
+        Entries:
+        - InternalName: ODCustomAging
+          Only: null
+        IsLogged: true
+        AllProviders: null
+        Fields:
+        - Name: AsOf
+          Default: Today
+          Description: The day. Only what is dated up to it counts.
+        - Name: ClinicNums
+          Default: null
+          Description: The clinic of the guarantor; without `ByFamily` that of the patient.
+        - Name: ProvNums
+          Default: null
+          Description: The primary provider of the guarantor; without `ByFamily` that of the patient.
+        Options:
+        - Name: Include
+          Kind: Choices
+          Values:
+          - Procedures
+          - Adjustments
+          - PayPlanCharges
+          - PayPlanProduction
+          - PatientPayments
+          - InsurancePayments
+          - InsuranceEstimates
+          - WriteOffs
+          - WriteOffEstimates
+          Category: null
+          Conditions: null
+          Default: null
+          DefaultPreference: null
+          MayBeEmpty: false
+          Description: What counts, at least one. `PayPlanProduction` is what payment plans took over, and is taken off. `PatientPayments`
+            has the payments to payment plans only with `PayPlanCharges` and `PayPlanProduction`. The two estimates are what
+            is expected on claims that aren't received. Left out, all but the two estimates, and `PayPlanCharges` only when
+            the preference `PayPlansVersion` is 2.
+        - Name: WriteOffsBy
+          Kind: Choice
+          Values:
+          - InsPayDate
+          - ProcDate
+          - ClaimPayDate
+          Category: null
+          Conditions: null
+          Default: ClaimPayDate
+          DefaultPreference: ReportsPPOwriteoffDefaultToProcDate
+          MayBeEmpty: false
+          Description: 'The day on which a write-off counts: that of the insurance payment, that of the procedure, or, for
+            what was expected when the claim was made, that of the procedure and, for the difference, that of the payment.
+            The preference is 0, 1 or 2 for them.'
+        - Name: ByFamily
+          Kind: YesNo
+          Values: null
+          Category: null
+          Conditions: null
+          Default: true
+          DefaultPreference: null
+          MayBeEmpty: false
+          Description: Whether a row is a family, under its guarantor, or one patient.
+        - Name: AgeCredits
+          Kind: YesNo
+          Values: null
+          Category: null
+          Conditions: null
+          Default: false
+          DefaultPreference: null
+          MayBeEmpty: false
+          Description: Whether credits stay in the age that they have. Otherwise they pay the oldest charges first.
+        - Name: Age
+          Kind: Choice
+          Values:
+          - Any
+          - Over30
+          - Over60
+          - Over90
+          Category: null
+          Conditions: null
+          Default: Any
+          DefaultPreference: null
+          MayBeEmpty: false
+          Description: 'Only who has something of this age: any, or older than 30, 60 or 90 days. For a credit it counts only
+            with `AgeCredits`.'
+        - Name: Credits
+          Kind: Choice
+          Values:
+          - Exclude
+          - Include
+          - Only
+          Category: null
+          Conditions: null
+          Default: Exclude
+          DefaultPreference: null
+          MayBeEmpty: false
+          Description: 'Whose balance is a credit: not taken, also taken, or only they.'
+        - Name: ExcludeInactive
+          Kind: YesNo
+          Values: null
+          Category: null
+          Conditions: null
+          Default: false
+          DefaultPreference: null
+          MayBeEmpty: false
+          Description: Not who is inactive.
+        - Name: ExcludeArchived
+          Kind: YesNo
+          Values: null
+          Category: null
+          Conditions: null
+          Default: false
+          DefaultPreference: null
+          MayBeEmpty: false
+          Description: Not who is archived.
+        - Name: ExcludeBadAddress
+          Kind: YesNo
+          Values: null
+          Category: null
+          Conditions: null
+          Default: false
+          DefaultPreference: null
+          MayBeEmpty: false
+          Description: Not who has no zip code.
+        - Name: BillingTypes
+          Kind: Definitions
+          Values: null
+          Category: BillingTypes
+          Conditions: null
+          Default: null
+          DefaultPreference: null
+          MayBeEmpty: false
+          Description: Only these billing types.
+        Tables:
+        - Key: Balances
+          When: null
+          Description: A row for each family or patient that the choices take.
+          Columns:
+          - Key: PatNum
+            Kind: Patient
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The guarantor; without `ByFamily` the patient.
+          - Key: Patient
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: Their name (last name, first name).
+          - Key: Bal0To30
+            Kind: Money
+            IsList: false
+            IsSum: true
+            When: null
+            Description: What is owed and at most 30 days old.
+          - Key: Bal31To60
+            Kind: Money
+            IsList: false
+            IsSum: true
+            When: null
+            Description: 31 to 60 days old.
+          - Key: Bal61To90
+            Kind: Money
+            IsList: false
+            IsSum: true
+            When: null
+            Description: 61 to 90 days old.
+          - Key: BalOver90
+            Kind: Money
+            IsList: false
+            IsSum: true
+            When: null
+            Description: Older than 90 days.
+          - Key: BalTotal
+            Kind: Money
+            IsList: false
+            IsSum: true
+            When: null
+            Description: The balance, a credit as a negative amount.
+          GroupBy: null
+          Order:
+          - LastName
+          - FirstName
+          - PatNum
+        Totals: []
+        Notes: []
+        Cut: Family
       - Report: DentalSealantMeasure
         Description: 'The dental sealant measure of public health centers for one year: how many children of 6 to 9 years
           with a moderate or high risk of caries got a sealant on a first permanent molar.'
@@ -150156,6 +150347,250 @@ paths:
         Totals: []
         Notes: []
         Cut: None
+      - Report: InsuranceAging
+        Description: What insurance is expected to pay as of a day, by the age of the procedures, beside what is left for
+          the patients. Or only the outstanding claims, by carrier and group. The balances are those of `AgingAR` with `AgeWriteOffs`.
+        Permissions:
+        - Reports
+        Entries:
+        - InternalName: ODInsAging
+          Only: null
+        IsLogged: true
+        AllProviders: null
+        Fields:
+        - Name: AsOf
+          Default: Today
+          Description: The day. Of insurance, what counts is for procedures up to it and wasn't received by then.
+        - Name: ClinicNums
+          Default: null
+          Description: The clinic of the guarantor; without `ByFamily` that of the patient.
+        - Name: ProvNums
+          Default: null
+          Description: The primary provider of the guarantor; without `ByFamily` that of the patient.
+        Options:
+        - Name: ByFamily
+          Kind: YesNo
+          Values: null
+          Category: null
+          Conditions: null
+          Default: true
+          DefaultPreference: null
+          MayBeEmpty: false
+          Description: Whether a row is a family, under its guarantor, or one patient.
+        - Name: Age
+          Kind: Choice
+          Values:
+          - Any
+          - Over30
+          - Over60
+          - Over90
+          Category: null
+          Conditions: null
+          Default: Any
+          DefaultPreference: null
+          MayBeEmpty: false
+          Description: 'Only who owes something of this age: any, or older than 30, 60 or 90 days. Who has a credit, or owes
+            nothing in any age and expects something from insurance, is always there. With `OutstandingClaims` it is the age
+            of what insurance is expected to pay.'
+        - Name: BillingTypes
+          Kind: Definitions
+          Values: null
+          Category: BillingTypes
+          Conditions: null
+          Default: null
+          DefaultPreference: null
+          MayBeEmpty: false
+          Description: Only these billing types.
+        - Name: OutstandingClaims
+          Kind: YesNo
+          Values: null
+          Category: null
+          Conditions: null
+          Default: false
+          DefaultPreference: null
+          MayBeEmpty: false
+          Description: Whether only the outstanding claims are shown, by carrier and group, without what patients owe.
+        - Name: Carrier
+          Kind: Text
+          Values: null
+          Category: null
+          Conditions: null
+          Default: null
+          DefaultPreference: null
+          MayBeEmpty: false
+          Description: Part of the carrier's name. What has no carrier is there too. `400` without `OutstandingClaims`.
+        - Name: GroupName
+          Kind: Text
+          Values: null
+          Category: null
+          Conditions: null
+          Default: null
+          DefaultPreference: null
+          MayBeEmpty: false
+          Description: Part of the name of the plan's group. What has no plan is there too. `400` without `OutstandingClaims`.
+        Tables:
+        - Key: Balances
+          When: Without `OutstandingClaims`.
+          Description: A row for each family or patient that the choices take.
+          Columns:
+          - Key: PatNum
+            Kind: Patient
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The guarantor; without `ByFamily` the patient.
+          - Key: Patient
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: Their name (last name, first name, middle initial).
+          - Key: InsPayEst0To30
+            Kind: Money
+            IsList: false
+            IsSum: true
+            When: null
+            Description: What insurance is expected to pay for procedures at most 30 days old.
+          - Key: InsPayEst31To60
+            Kind: Money
+            IsList: false
+            IsSum: true
+            When: null
+            Description: The same for procedures 31 to 60 days old.
+          - Key: InsPayEst61To90
+            Kind: Money
+            IsList: false
+            IsSum: true
+            When: null
+            Description: The same for procedures 61 to 90 days old.
+          - Key: InsPayEstOver90
+            Kind: Money
+            IsList: false
+            IsSum: true
+            When: null
+            Description: The same for procedures older than 90 days.
+          - Key: InsPayEstTotal
+            Kind: Money
+            IsList: false
+            IsSum: true
+            When: null
+            Description: The four together.
+          - Key: PatBal0To30
+            Kind: Money
+            IsList: false
+            IsSum: true
+            When: null
+            Description: What is owed and at most 30 days old, less `InsPayEst0To30`.
+          - Key: PatBal31To60
+            Kind: Money
+            IsList: false
+            IsSum: true
+            When: null
+            Description: 31 to 60 days old, less `InsPayEst31To60`.
+          - Key: PatBal61To90
+            Kind: Money
+            IsList: false
+            IsSum: true
+            When: null
+            Description: 61 to 90 days old, less `InsPayEst61To90`.
+          - Key: PatBalOver90
+            Kind: Money
+            IsList: false
+            IsSum: true
+            When: null
+            Description: Older than 90 days, less `InsPayEstOver90`.
+          - Key: PatBalTotal
+            Kind: Money
+            IsList: false
+            IsSum: true
+            When: null
+            Description: The balance less `InsPayEstTotal`.
+          - Key: InsWriteOffEst
+            Kind: Money
+            IsList: false
+            IsSum: true
+            When: null
+            Description: What has changed in the expected write-offs since the claims were made. What was expected then is
+              off the balance already.
+          - Key: PatientPortion
+            Kind: Money
+            IsList: false
+            IsSum: true
+            When: null
+            Description: '`PatBalTotal` less `InsWriteOffEst`.'
+          GroupBy: null
+          Order:
+          - LastName
+          - FirstName
+          - PatNum
+        - Key: Claims
+          When: With `OutstandingClaims`.
+          Description: A row for each family or patient, and for each carrier's and group's name among their claims.
+          Columns:
+          - Key: PatNum
+            Kind: Patient
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The guarantor; without `ByFamily` the patient.
+          - Key: Patient
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: Their name (last name, first name, middle initial).
+          - Key: Carrier
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The carrier's name, or null without a carrier.
+          - Key: GroupName
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The name of the plan's group, or null without a plan.
+          - Key: InsPayEst0To30
+            Kind: Money
+            IsList: false
+            IsSum: true
+            When: null
+            Description: What insurance is expected to pay for procedures at most 30 days old.
+          - Key: InsPayEst31To60
+            Kind: Money
+            IsList: false
+            IsSum: true
+            When: null
+            Description: The same for procedures 31 to 60 days old.
+          - Key: InsPayEst61To90
+            Kind: Money
+            IsList: false
+            IsSum: true
+            When: null
+            Description: The same for procedures 61 to 90 days old.
+          - Key: InsPayEstOver90
+            Kind: Money
+            IsList: false
+            IsSum: true
+            When: null
+            Description: The same for procedures older than 90 days.
+          - Key: InsPayEstTotal
+            Kind: Money
+            IsList: false
+            IsSum: true
+            When: null
+            Description: The four together.
+          GroupBy: null
+          Order:
+          - LastName
+          - FirstName
+          - PatNum
+          - Carrier
+          - GroupName
+        Totals: []
+        Notes: []
+        Cut: Family
       - Report: InsuranceOverpaid
         Description: The completed procedures of a period for which insurance paid and wrote off more than their fee. A procedure
           with a negative fee is not in it.
@@ -150521,7 +150956,9 @@ paths:
             IsSum: true
             When: null
             Description: The hours for which the providers are scheduled, each times the provider's goal for an hour (`HourlyProdGoalAmt`).
-              Hours that a provider has in several operatories of a clinic at the same time count once.
+              Hours that a provider has at the same time in several operatories count once, in `DaysByClinic` once for each
+              clinic. A schedule without an operatory counts in the clinics of the operatories where the provider is the default
+              one. So the goals of the clinics together can be more than the practice's in `Days`.
           - Key: Scheduled
             Kind: Money
             IsList: false
@@ -150593,7 +151030,9 @@ paths:
             IsSum: true
             When: null
             Description: The hours for which the providers are scheduled, each times the provider's goal for an hour (`HourlyProdGoalAmt`).
-              Hours that a provider has in several operatories of a clinic at the same time count once.
+              Hours that a provider has at the same time in several operatories count once, in `DaysByClinic` once for each
+              clinic. A schedule without an operatory counts in the clinics of the operatories where the provider is the default
+              one. So the goals of the clinics together can be more than the practice's in `Days`.
           - Key: Scheduled
             Kind: Money
             IsList: false
@@ -155828,7 +156267,9 @@ paths:
         Notes: []
         Cut: None
       - Report: ReceivablesBreakdown
-        Description: How what is owed to the practice changed from day to day, from the first of a month on.
+        Description: How what is owed to the practice changed from day to day, from the first of a month on. With payment
+          plans the balance isn't that of `AgingAR`. When the preference `PayPlansVersion` is 1, what a plan took over isn't
+          taken off here. When it is 2, the payment plans that insurance pays count here and not there.
         Permissions:
         - Reports
         Entries:
@@ -155879,8 +156320,8 @@ paths:
             IsList: false
             IsSum: true
             When: The preference `PayPlansVersion` is 2.
-            Description: What payment plans took over, on the day of the credit, or, for a dynamic plan, of the procedure
-              or adjustment.
+            Description: What payment plans took over, on the day of the credit, or, for a dynamic plan, of the finished procedure
+              or the adjustment.
           - Key: ProductionLessPayPlans
             Kind: Money
             IsList: false
