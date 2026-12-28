@@ -1,0 +1,59 @@
+Report: BrokenAppointments
+Description: >-
+  The missed and cancelled appointments of a period by clinic. A practice records them as a procedure, as an adjustment or by the appointment's status alone, and the report counts one of the three.
+Permissions: [Reports]
+Entries: [{InternalName: ODBrokenAppointments}]
+IsLogged: true
+Fields:
+  - {Name: DateFrom, Default: Today, Description: 'The first day: of the procedure, the adjustment or the appointment, as `CountedBy` says.'}
+  - {Name: DateTo, Default: Today, Description: The last day.}
+  - {Name: ClinicNums, Description: 'The clinic of the procedure, the adjustment or the appointment.'}
+  - {Name: ProvNums, Description: 'The provider of the procedure or the adjustment; of an appointment its provider or hygienist. 0 is an adjustment without a provider.'}
+Options:
+  - {Name: CountedBy, Kind: Choice, Values: [Practice, Procedures, Adjustments, AptStatus], Default: Practice, Description: 'What is counted: finished procedures with the codes for it, adjustments, or appointments with the status `Broken`. `Practice` is the way in which the practice records them: `Procedures` when its preference `BrokenApptProcedure` names a code, else `Adjustments` when `BrokenApptAdjustment` is on, else `AptStatus`. `Used` has the one that was taken.'}
+  - {Name: Codes, Kind: Choice, Values: [Practice, Missed, Cancelled, Both], Default: Practice, Description: 'For `Procedures`: `Missed` is D9986, `Cancelled` D9987. `Practice` is what `BrokenApptProcedure` says, and `Missed` when it says none. `Used` has the one that was taken.'}
+  - {Name: AdjTypes, Kind: Definitions, Category: AdjTypes, DefaultPreference: BrokenAppointmentAdjustmentType, Description: 'For `Adjustments`: their types. `400` when it is left out and the preference is not set.'}
+Tables:
+  - Key: Procedures
+    When: 'With `CountedBy` `Procedures`.'
+    Description: 'A row for each finished procedure with one of `Codes`. In a practice without clinics it is not cut into groups, and neither are the next two.'
+    GroupBy: ClinicNum
+    Order: [ClinicNum, Date, LastName, FirstName, ProcNum]
+    Columns:
+      - {Key: ProcNum, Kind: Procedure, Description: The procedure.}
+      - {Key: ClinicNum, Kind: Clinic, When: The practice has clinics., Description: 'Its clinic, or null for none.'}
+      - {Key: Date, Kind: Date, Description: The day of the procedure.}
+      - {Key: ProvNum, Kind: Provider, Description: Its provider.}
+      - {Key: ProcCode, Kind: Text, Description: The code.}
+      - &pat {Key: PatNum, Kind: Patient, Description: The patient.}
+      - &name {Key: Patient, Kind: Text, Description: 'Their name (last name, first name, middle initial).'}
+      - {Key: Fee, Kind: Money, IsSum: true, Description: The procedure's fee for one unit (`ProcFee`).}
+  - Key: Adjustments
+    When: 'With `CountedBy` `Adjustments`.'
+    Description: A row for each adjustment of one of `AdjTypes`.
+    GroupBy: ClinicNum
+    Order: [ClinicNum, Date, LastName, FirstName, AdjNum]
+    Columns:
+      - {Key: AdjNum, Kind: Number, Description: The adjustment (`AdjNum`).}
+      - {Key: ClinicNum, Kind: Clinic, When: The practice has clinics., Description: 'Its clinic, or null for none.'}
+      - {Key: Date, Kind: Date, Description: The adjustment's date.}
+      - {Key: ProvNum, Kind: Provider, Description: 'Its provider, or null for none.'}
+      - *pat
+      - *name
+      - {Key: Amount, Kind: Money, IsSum: true, Description: The amount.}
+      - {Key: Note, Kind: Text, Description: The adjustment's note.}
+  - Key: Appointments
+    When: 'With `CountedBy` `AptStatus`.'
+    Description: A row for each broken appointment.
+    GroupBy: ClinicNum
+    Order: [ClinicNum, AptDateTime, LastName, FirstName, AptNum]
+    Columns:
+      - {Key: AptNum, Kind: Appointment, Description: The appointment.}
+      - {Key: ClinicNum, Kind: Clinic, When: The practice has clinics., Description: 'Its clinic, or null for none.'}
+      - {Key: AptDateTime, Kind: DateTime, Description: When it was.}
+      - *pat
+      - *name
+      - {Key: ProvNum, Kind: Provider, Description: 'The appointment''s provider, or null for none.'}
+      - {Key: ProvHyg, Kind: Provider, Description: 'Its hygienist, or null for none.'}
+      - {Key: IsHygiene, Kind: YesNo, Description: Whether it was a hygiene appointment.}
+Cut: Day

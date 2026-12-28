@@ -1084,7 +1084,7 @@ domains:
                 - {Types: [patplan.*, insplan.*, inssub.*, carrier.*, procedure.*, claim.*, claimproc.*, procedurecode.*, clinic.*], By: All}
                 - {Types: [patient.updated, patient.deleted, system.screens_changed], By: PatNum}
               Also: [Rights, Preferences, Clock]
-              Preferences: [EasyNoClinics, OrthoAutoProcCodeNum, OrthoBandingCodes, OrthoDefaultMonthsTreat]
+              Preferences: [EasyNoClinics, OrthoAutoProcCodeNum, OrthoDefaultMonthsTreat, OrthoPlacementProcsList]
             response: OrthoAutoClaims
             response_description: The coverages.
           - name: Changes

@@ -1,0 +1,28 @@
+Report: DentalSealantMeasure
+Description: >-
+  The dental sealant measure of public health centers for one year: how many children of 6 to 9 years with a moderate or high risk of caries got a sealant on a first permanent molar.
+Permissions: [Reports]
+Entries: [{InternalName: ODDentalSealantMeasure}]
+IsLogged: true
+Options:
+  - {Name: Year, Kind: Number, Description: 'The calendar year, with four digits. Left out, this year.'}
+Tables:
+  - Key: Providers
+    Description: >-
+      A row for each provider who examined such a child in the year. A child counts who was born from January 1 nine years before the year to December 31 six years before it, had an oral evaluation (D0120, D0145, D0150,
+      D0180 or D0191), and was found to have a moderate or high risk of caries (D0602, D0603, or the SNOMED codes for it). One whose four first permanent molars all had a sealant, a restoration or decay before,
+      or are missing, is left out.
+    Order: [ProvNum]
+    Columns:
+      - {Key: ProvNum, Kind: Provider, Description: The provider of the evaluation.}
+      - {Key: Numerator, Kind: Count, IsSum: true, Description: 'How many of these children got a sealant on a first permanent molar in the year, from any provider.'}
+      - {Key: Denominator, Kind: Count, IsSum: true, Description: 'How many children count. One whom two providers examined counts for both, also in the sum.'}
+      - {Key: PercentMet, Kind: Percent, Description: '`Numerator` of `Denominator`, with two decimals.'}
+  - Key: Total
+    Description: One row for all providers together.
+    Order: [Denominator]
+    Columns:
+      - {Key: Numerator, Kind: Count, Description: The sum of `Numerator`.}
+      - {Key: Denominator, Kind: Count, Description: The sum of `Denominator`.}
+      - {Key: PercentMet, Kind: Percent, Description: 'The one of the other, with two decimals; 0 when no child counts.'}
+Cut: None
