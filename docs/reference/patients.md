@@ -1019,6 +1019,27 @@ Request body (`application/json`): object
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
+### `GET /patients/Counts`
+
+**Count the patients of each provider or clinic.**
+
+A line for each number and each `PatStatus` that has patients. They come apart by status because the windows count differently: the clinic list leaves out archived patients and non-patients, the provider list counts them, and a move takes every one, deleted ones too. It answers numbers, never a patient, and of every clinic. The patients of a discount plan are `PatCount` of `listDiscountPlans`.
+
+Operation: `countPatientsBy` · since 1.0 · permission: `ProviderAdd` or `ProviderEdit` or `ProviderAlphabetize` or `AdminDentalStudents` or `AdminDentalInstructors` or `ClinicEdit`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `By` | query | array of one of `PriProv`, `SecProv`, `Clinic` | **required** · What to count by: the primary provider, the secondary provider, the clinic. Several in one answer. |
+
+| Response | Meaning |
+|---|---|
+| `200` | The numbers. (application/json: object) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+
 ### `POST /patients/ImportMessage`
 
 **Save the patient and guarantor of an inbound HL7 message.**
@@ -1275,6 +1296,47 @@ Operation: `rebuildPatientPhoneIndex` · since 1.0 · permission: `Setup`
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `GET /patients/RecordUses`
+
+**List who uses a record of the practice's lists.**
+
+Who has a medication, a carrier, an employer, a referral source or a fee schedule: a count for each way of use and the first names, for the box that the window of such a record shows, or its question before it is hidden.
+
+| `Kind` | `Uses`, in this order | Needs |
+|---|---|---|
+| `Medication` | `Patients` who have or had it; `Allergies`: patients with the allergy that is linked to it | |
+| `Carrier` | `Subscribers` of its plans | |
+| `Employer` | `Patients`; `Subscribers` of its plans, with the carrier | |
+| `Referral` | `ReferredTo`; `ReferredFrom`; `Custom` | |
+| `FeeSched` | `Patients` who are not deleted; the insurance plans that name it as `PlansFeeSched`, `PlansCopay`, `PlansAllowed` or `PlansManual`, and `Plans`, each plan once | `FeeSchedEdit` |
+| `RecallType` | `Recalls` | `Setup` |
+| `OrthoChartField` | `Entries` in ortho charts | `Setup` |
+
+**Each patient stands once** in a way of use, with `Times`, how often they have it there; a subscriber stands once for each carrier. By last name, first name and `PatNum`. Plans, recalls and entries are numbers alone: their `Items` is empty and
+`HasMore` false. The patients of a discount plan: `listDiscountPlanPatients`. Whether a record may be deleted needs no question: the delete refuses with 409 `in_use`.
+
+A number that nothing uses, or that is gone, has counts of 0. It is no opening of a patient's record.
+
+Operation: `listRecordUses` · since 1.0 · permission: any signed-in user
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Kind` | query | one of `Medication`, `Carrier`, `Employer`, `Referral`, `FeeSched`, `RecallType`, `OrthoChartField` | **required** · What kind of record. |
+| `Num` | query | integer (int64) | Its number. Required but for `OrthoChartField`. |
+| `FieldName` | query | string, at most 255 characters | The name of the ortho chart's field. Only for `OrthoChartField`, and required there. |
+| `Use` | query | [RecordUseKind](enums.md#recordusekind) | Only this way of use, for its next names. |
+| `Offset` | query | integer | Number of names of each way of use to skip. |
+| `Limit` | query | integer | Maximum number of names of each way of use; 0 for the counts alone. |
+
+| Response | Meaning |
+|---|---|
+| `200` | Who uses it. (application/json: [RecordUses](#recorduses)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
 ### `POST /patients/ReformatPhoneNumbers`
@@ -3589,6 +3651,12 @@ A length of time in years, months, weeks and days, as a recall interval is.
 | `Months` | integer |  |
 | `Weeks` | integer |  |
 | `Days` | integer |  |
+
+### RecordUses
+
+| Field | Type | Notes |
+|---|---|---|
+| `Uses` | array of object | **required** |
 
 ### RefAttach
 

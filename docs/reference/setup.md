@@ -397,6 +397,23 @@ Request body (`application/json`): object
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
+### `GET /computers/Server`
+
+**Get the facts about the database server that the program shows.**
+
+For the windows Computers and Database Maintenance: the server's name and version, and how large the practice's database is. The version of the API's server is in `getCapabilities`. No address, account or path is answered.
+
+Operation: `getServerInfo` · since 1.0 · permission: `Setup`
+
+| Response | Meaning |
+|---|---|
+| `200` | The database server. (application/json: object) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+
 ### `GET /computers/{ComputerNum}`
 
 **Get one workstation.**

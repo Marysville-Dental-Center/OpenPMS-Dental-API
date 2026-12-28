@@ -804,6 +804,34 @@ domains:
             request: MaintItemSetupRequest
             response: MaintItemSetup
             response_description: The item as saved, with its steps and fields; the ETag is the item's.
+          - name: Board
+            scope: collection
+            method: GET
+            operationId: getMaintBoard
+            summary: Get all that the maintenance board shows, in one answer.
+            description: >-
+              Every maintenance item, hidden ones too, with the completions that its row and its next due date need, the equipment that the items name, and the days due dates are worked out from
+              (`getMaintWorkDays`), from 400 days back to 800 ahead. `DateToday` is the practice's day. The client works out due dates, status and order.
+
+
+              Whose items are shown is the client's to choose; nothing is left out here.
+            permission: []
+            changed_by:
+              Events:
+                - {Types: [maintitem.*, maintrecord.*, equipment.*, schedule.*, settings.updated, system.screens_changed], By: All}
+              Also: [Date]
+            response: MaintBoard
+            response_description: The maintenance board.
+          - name: Whole
+            method: GET
+            operationId: getMaintItemWhole
+            summary: Get one maintenance item with its checklist, result fields and completions.
+            description: >-
+              What the program's window for a maintenance item shows. `Item` has the `ETag` that `saveMaintItemSetup` takes as `If-Match`; the answer's own is the whole window's. The ticks and results
+              of a completion are read when it is opened (`listMaintRecordValues`).
+            permission: []
+            response: MaintItemWhole
+            response_description: The item with its parts.
           - name: WorkDays
             scope: collection
             method: GET
@@ -895,6 +923,40 @@ domains:
               Item: {$ref: '#/components/schemas/MaintItem'}
               Steps: {type: array, items: {$ref: '#/components/schemas/MaintStep'}}
               Fields: {type: array, items: {$ref: '#/components/schemas/MaintField'}}
+          MaintBoard:
+            type: object
+            required: [DateToday, Items, Equipments, WorkDays]
+            properties:
+              DateToday: {type: string, format: date, x-computed: true}
+              Items:
+                type: array
+                items: {$ref: '#/components/schemas/MaintBoardItem'}
+              Equipments: {type: array, items: {$ref: '#/components/schemas/Equipment'}, description: 'The pieces of equipment that the items name, sold ones too.'}
+              WorkDays: {$ref: '#/components/schemas/MaintWorkDays'}
+          MaintBoardItem:
+            type: object
+            required: [Item, DateLastDone, DateCoveredThrough, LastRecord]
+            properties:
+              Item: {$ref: '#/components/schemas/MaintItem'}
+              DateLastDone: {type: [string, 'null'], format: date, x-computed: true, description: 'The latest day it was done; null when it never was.'}
+              DateCoveredThrough: {type: [string, 'null'], format: date, x-computed: true, description: 'The latest of the due dates closed and the days done; the next due date comes after it.'}
+              LastRecord:
+                oneOf: [{$ref: '#/components/schemas/MaintRecord'}, {type: 'null'}]
+                description: The latest completion by its day, then the newest.
+          MaintItemWhole:
+            type: object
+            required: [Item, Steps, Fields, Records]
+            properties:
+              Item:
+                allOf:
+                  - {$ref: '#/components/schemas/MaintItem'}
+                  - type: object
+                    required: [ETag]
+                    properties:
+                      ETag: {type: string, description: 'The `ETag` that `getMaintItem` answers with, so a client can send `If-Match` without reading it again.'}
+              Steps: {type: array, items: {$ref: '#/components/schemas/MaintStep'}, description: By their place.}
+              Fields: {type: array, items: {$ref: '#/components/schemas/MaintField'}, description: By their place.}
+              Records: {type: array, items: {$ref: '#/components/schemas/MaintRecord'}, description: 'Every completion, the latest first. An item that has one is hidden, not deleted.'}
           MaintWorkDays:
             type: object
             required: [DateFrom, DateTo, Weekdays, ScheduledDays, Holidays]

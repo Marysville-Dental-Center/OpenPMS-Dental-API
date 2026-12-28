@@ -309,6 +309,23 @@ Operation: `getAllCodeGroups` · since 1.0 · permission: any signed-in user
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `default` | An error. |
 
+### `GET /codegroups/Reset`
+
+**Count what a reset of the code groups would move.**
+
+How many benefits name each code group, for the question the program asks before `resetCodeGroups`. The groups themselves a client has from `getReferenceData`. Needs `SecurityAdmin` besides, as the reset does.
+
+Operation: `getCodeGroupsReset` · since 1.0 · permission: `ProcCodeEdit`
+
+| Response | Meaning |
+|---|---|
+| `200` | The benefits of each group. (application/json: object) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+
 ### `POST /codegroups/Reset`
 
 **Replace the code groups by the program's default ones.**
@@ -857,6 +874,27 @@ Request body (`application/json`): [ProcedureCodeUpdate](#procedurecodeupdate)
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
+### `GET /procedurecodes/{CodeNum}/Whole`
+
+**Get one procedure code with its fees and providers' notes.**
+
+What the program's window for a procedure code and its More show. `Fees` are those in effect today: of several for the same schedule, clinic and provider the newest that is not of a later day, the rule of `listFees` with `EffectiveOn`; those of a clinic that the caller may not use are left out. Fees of later days: `listFees` with `CodeNum`.
+
+Operation: `getProcedureCodeWhole` · since 1.0 · permission: any signed-in user
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `CodeNum` | path | integer (int64) | **required** ·  |
+
+| Response | Meaning |
+|---|---|
+| `200` | The code with its parts. (application/json: [ProcedureCodeWhole](#procedurecodewhole)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+
 ### `GET /procedurelogs`
 
 **List procedures.**
@@ -1034,7 +1072,7 @@ Request body (`application/json`): object
 
 **Give planned procedures of a patient a percent discount.**
 
-As the Treatment Plan module's Discount: `Percent` of each fee as the plan shows it, for all units; 0 clears it. Needs `AdjustmentCreate` today, and the practice's treatment plan discount type open to the user. Procedures of an ortho case are skipped, with their number in `Warnings`. `409` `question` `discount_exists` when one has a discount already.
+As the Treatment Plan module's Discount: `Percent` of each fee as the plan shows it, for all units, from the version on that serves `getTreatPlanModule`; before it, of one unit's fee. 0 clears it. Needs `AdjustmentCreate` today, and the practice's treatment plan discount type open to the user. Procedures of an ortho case are skipped, with their number in `Warnings`. `409` `question` `discount_exists` when one has a discount already.
 
 Operation: `discountProcedures` · since 1.0 · permission: `TPModule` · can answer with `getChartModule` or `getTreatPlanModule` or `getAccountModule` (`Openpms-Screen`) · billing write (see the proposal, section 8)
 
@@ -3952,6 +3990,48 @@ The ProcedureCode fields to change; fields left out keep their value.
 | `PaintText` | string, at most 255 characters | The text to draw on the tooth for paint type Text |
 | `AreaAlsoToothRange` | boolean | This is an adjunct to TreatArea. If Quad or Arch, then this allows users to also specify a tooth or tooth range. Required by some insurance |
 | `DiagnosticCodes` | string, at most 255 characters | Text to store up to 4 ICD-10 codes. Codes are comma-separated with no whitespace. Used to set the default DiagnosticCode, DiagnosticCode2, DiagnosticCode3, and DiagnosticCode4 fields for new procedures linked to the procedure code. When this field is not empty or null, it will override the ICD9DefaultForNewProcs preference. Example: M26.31,K08.401,K02.51 |
+
+### ProcedureCodeWhole
+
+| Field | Type | Notes |
+|---|---|---|
+| `ProcedureCode` | [ProcedureCode](#procedurecode) and object | **required** |
+| `Fees` | array of [Fee](#fee) | **required** · By clinic and provider, those of none first. |
+| `Notes` | array of [ProcCodeNote](#proccodenote) | **required** · The providers' notes and times for the code. |
+
+### Fee
+
+There is one entry in this table for each fee for a single procedurecode. So if there are 5 different fees stored for one procedurecode, then there will be five entries here.
+
+| Field | Type | Notes |
+|---|---|---|
+| `FeeNum` | integer (int64) | read-only · Primary key |
+| `Amount` | number, money | The amount usually charged. If an amount is unknown, then the entire Fee entry is deleted from the database. The absence of a fee is shown in the user interface as a blank entry. For clinic and/or provider fees, amount can be set to -1 which indicates that their fee should be blank and not use the default fee |
+| `FeeSched` | integer (int64), or null | set on create only · refers to `feesched.FeeSchedNum` · FK to feesched.FeeSchedNum |
+| `UseDefaultFee` | boolean | read-only · Not used |
+| `UseDefaultCov` | boolean | read-only · Not used |
+| `CodeNum` | integer (int64), or null | set on create only · refers to `procedurecode.CodeNum` · FK to procedurecode.CodeNum |
+| `ClinicNum` | integer (int64), or null | set on create only · refers to `clinic.ClinicNum` · FK to clinic.ClinicNum. (Used if localization of fees for a feesched is enabled) |
+| `ProvNum` | integer (int64), or null | set on create only · refers to `provider.ProvNum` · FK to provider.ProvNum. (Used if localization of fees for a feesched is enabled) |
+| `SecUserNumEntry` | integer (int64), or null | read-only · set on create only · refers to `userod.UserNum` · FK to userod.UserNum. Gets set automatically to the user logged in when the row is inserted at SecDateEntry date and time |
+| `SecDateEntry` | string (date), or null | read-only · Timestamp automatically generated and user not allowed to change. The actual date of entry |
+| `SecDateTEdit` | string (date-time), or null | read-only · Automatically updated by MySQL every time a row is added or changed. Could be changed due to user editing, custom queries or program updates. Not user editable with the UI |
+| `DateEffective` | string (date), or null | set on create only · Added in Open Dental 24.4: the date from which this fee amount applies. 0001-01-01 (the default) means always effective. Several rows for the same schedule, code, clinic and provider can exist with different dates. Column only until the fee effective date feature is ported; until then every row the program writes keeps the default |
+
+Never returned: `OldCode`.
+
+### ProcCodeNote
+
+One provider's default note and time pattern for one procedure code, for treatment-planned or completed procedures (`ProcStatus`), overriding the code's own defaults.
+
+| Field | Type | Notes |
+|---|---|---|
+| `ProcCodeNoteNum` | integer (int64) | read-only · Primary Key |
+| `CodeNum` | integer (int64), or null | refers to `procedurecode.CodeNum` · FK to procedurecode.CodeNum |
+| `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum |
+| `Note` | string, at most 65,535 bytes | The note |
+| `ProcTime` | string, at most 255 characters | The time pattern in 5-minute increments, `X` for provider time and `/` for assistant time. |
+| `ProcStatus` | [ProcStat](enums.md#procstat) | Indicates which status the procedure has to be set to in order for this note to take affect. Should only ever be 1 (TP) or 2 (C). See procedurelog.ProcStatus for more info |
 
 ### ProcedureEditData
 

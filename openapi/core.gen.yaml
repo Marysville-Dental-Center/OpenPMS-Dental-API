@@ -1731,6 +1731,10 @@ x-events:
   Resource: /hieclinics
   Description: A health information exchange setting was deleted.
   Permission: *id111
+- Type: codesystem.updated
+  Resource: /codesystems
+  Description: A code system was updated.
+  Permission: &id288 []
 - Type: cpt.updated
   Resource: /cpts
   Description: A CPT code was updated.
@@ -25898,6 +25902,51 @@ paths:
         default:
           $ref: common.yaml#/components/responses/Problem
   /codegroups/Reset:
+    get:
+      operationId: getCodeGroupsReset
+      summary: Count what a reset of the code groups would move.
+      tags:
+      - Procedures
+      x-since: '1.0'
+      x-permission:
+      - ProcCodeEdit
+      description: How many benefits name each code group, for the question the program asks before `resetCodeGroups`. The
+        groups themselves a client has from `getReferenceData`. Needs `SecurityAdmin` besides, as the reset does.
+      responses:
+        '200':
+          description: The benefits of each group.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - Items
+                properties:
+                  Items:
+                    type: array
+                    description: Only groups that a benefit names, one that is gone too; by number.
+                    items:
+                      type: object
+                      required:
+                      - CodeGroupNum
+                      - CountBenefits
+                      properties:
+                        CodeGroupNum:
+                          type: integer
+                          format: int64
+                        CountBenefits:
+                          type: integer
+                          minimum: 1
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        default:
+          $ref: common.yaml#/components/responses/Problem
     post:
       operationId: resetCodeGroups
       summary: Replace the code groups by the program's default ones.
@@ -26083,7 +26132,7 @@ paths:
       tags:
       - EHR Code Systems
       x-since: '1.0'
-      x-permission: &id288 []
+      x-permission: *id288
       parameters:
       - $ref: common.yaml#/components/parameters/Offset
       - $ref: common.yaml#/components/parameters/Limit
@@ -26109,6 +26158,62 @@ paths:
           $ref: common.yaml#/components/responses/Forbidden
         '400':
           $ref: common.yaml#/components/responses/BadRequest
+        default:
+          $ref: common.yaml#/components/responses/Problem
+  /codesystems/Counts:
+    get:
+      operationId: countCodeSystemCodes
+      summary: Count the codes that are stored of each code system.
+      tags:
+      - EHR Code Systems
+      x-since: '1.0'
+      x-permission: []
+      description: For the window that shows which code systems are in the database. A line for each code system that has
+        a table of its own; `CDT` is the practice's procedure codes, and of `ICD10CM` the headings are not counted. It counts
+        whole tables, so a client asks when that window is opened and after an import, nowhere else.
+      responses:
+        '200':
+          description: The numbers.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - Items
+                properties:
+                  Items:
+                    type: array
+                    items:
+                      type: object
+                      required:
+                      - CodeSystemName
+                      - Count
+                      properties:
+                        CodeSystemName:
+                          type: string
+                          enum:
+                          - CDCREC
+                          - CDT
+                          - CPT
+                          - CVX
+                          - HCPCS
+                          - ICD9CM
+                          - ICD10CM
+                          - LOINC
+                          - RXNORM
+                          - SNOMEDCT
+                          - SOP
+                        Count:
+                          type: integer
+                          minimum: 0
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
         default:
           $ref: common.yaml#/components/responses/Problem
   /codesystems/{CodeSystemNum}:
@@ -27173,6 +27278,56 @@ paths:
           $ref: common.yaml#/components/responses/Conflict
         '422':
           $ref: common.yaml#/components/responses/UnprocessableEntity
+        default:
+          $ref: common.yaml#/components/responses/Problem
+  /computers/Server:
+    get:
+      operationId: getServerInfo
+      summary: Get the facts about the database server that the program shows.
+      tags:
+      - Setup
+      x-since: '1.0'
+      x-permission:
+      - Setup
+      description: 'For the windows Computers and Database Maintenance: the server''s name and version, and how large the
+        practice''s database is. The version of the API''s server is in `getCapabilities`. No address, account or path is
+        answered.'
+      responses:
+        '200':
+          description: The database server.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - HostName
+                - Version
+                - VersionComment
+                - DatabaseName
+                - DatabaseBytes
+                properties:
+                  HostName:
+                    type: string
+                  Version:
+                    type: string
+                  VersionComment:
+                    type: string
+                  DatabaseName:
+                    type: string
+                  DatabaseBytes:
+                    type: integer
+                    format: int64
+                    minimum: 0
+                    description: Data and indexes of the tables that the API's server uses, as the database server estimates
+                      them.
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
         default:
           $ref: common.yaml#/components/responses/Problem
   /computers/{ComputerNum}:
@@ -38156,8 +38311,13 @@ paths:
       - Documents and Sheets
       x-since: '1.0'
       x-permission:
+      - AppointmentsModule
       - FamilyModule
+      - AccountModule
+      - TPModule
       - ChartModule
+      - ImagingModule
+      - ManageModule
       description: 'For a window that shows a new form and may be left without a trace. `saveEForm` stores what the user made
         of it. The form is one of the practice''s (`EFormDefNum`) or a built-in one (`BuiltIn`), exactly one of the two.
 
@@ -38167,7 +38327,7 @@ paths:
         An insurance pick starts with the coverage the patient has, and the fields under it empty: they describe a new one.
         The form is in the patient''s language.
 
-        Social Security numbers and birth dates are whole, as they are printed.
+        Social Security numbers, birth dates and every other date and amount are written as `fillSheet` writes them.
 
         '
       x-reads-only: true
@@ -62671,6 +62831,49 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+  /maintitems/Board:
+    get:
+      operationId: getMaintBoard
+      summary: Get all that the maintenance board shows, in one answer.
+      tags:
+      - Equipment Maintenance
+      x-since: '1.0'
+      x-permission: []
+      description: 'Every maintenance item, hidden ones too, with the completions that its row and its next due date need,
+        the equipment that the items name, and the days due dates are worked out from (`getMaintWorkDays`), from 400 days
+        back to 800 ahead. `DateToday` is the practice''s day. The client works out due dates, status and order.
+
+
+        Whose items are shown is the client''s to choose; nothing is left out here.'
+      responses:
+        '200':
+          description: The maintenance board.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MaintBoard'
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        default:
+          $ref: common.yaml#/components/responses/Problem
+      x-changed-by:
+        Events:
+        - Types:
+          - maintitem.*
+          - maintrecord.*
+          - equipment.*
+          - schedule.*
+          - settings.updated
+          - system.screens_changed
+          By: All
+        Also:
+        - Date
   /maintitems/Setup:
     post:
       operationId: createMaintItemSetup
@@ -63006,6 +63209,42 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         '412':
           $ref: common.yaml#/components/responses/PreconditionFailed
+        default:
+          $ref: common.yaml#/components/responses/Problem
+  /maintitems/{MaintItemNum}/Whole:
+    get:
+      operationId: getMaintItemWhole
+      summary: Get one maintenance item with its checklist, result fields and completions.
+      tags:
+      - Equipment Maintenance
+      x-since: '1.0'
+      x-permission: []
+      description: What the program's window for a maintenance item shows. `Item` has the `ETag` that `saveMaintItemSetup`
+        takes as `If-Match`; the answer's own is the whole window's. The ticks and results of a completion are read when it
+        is opened (`listMaintRecordValues`).
+      parameters:
+      - name: MaintItemNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      responses:
+        '200':
+          description: The item with its parts.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MaintItemWhole'
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
         default:
           $ref: common.yaml#/components/responses/Problem
   /maintrecords:
@@ -72623,6 +72862,86 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+  /patients/Counts:
+    get:
+      operationId: countPatientsBy
+      summary: Count the patients of each provider or clinic.
+      tags:
+      - Patients
+      x-since: '1.0'
+      x-permission:
+      - ProviderAdd
+      - ProviderEdit
+      - ProviderAlphabetize
+      - AdminDentalStudents
+      - AdminDentalInstructors
+      - ClinicEdit
+      description: 'A line for each number and each `PatStatus` that has patients. They come apart by status because the windows
+        count differently: the clinic list leaves out archived patients and non-patients, the provider list counts them, and
+        a move takes every one, deleted ones too. It answers numbers, never a patient, and of every clinic. The patients of
+        a discount plan are `PatCount` of `listDiscountPlans`.'
+      parameters:
+      - name: By
+        in: query
+        description: 'What to count by: the primary provider, the secondary provider, the clinic. Several in one answer.'
+        schema:
+          type: array
+          minItems: 1
+          items:
+            type: string
+            enum:
+            - PriProv
+            - SecProv
+            - Clinic
+        required: true
+        style: form
+        explode: false
+      responses:
+        '200':
+          description: The numbers.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - Items
+                properties:
+                  Items:
+                    type: array
+                    description: By `By`, number and status.
+                    items:
+                      type: object
+                      required:
+                      - By
+                      - Num
+                      - PatStatus
+                      - Count
+                      properties:
+                        By:
+                          type: string
+                          enum:
+                          - PriProv
+                          - SecProv
+                          - Clinic
+                        Num:
+                          type: integer
+                          format: int64
+                          description: The provider or clinic; 0 for none.
+                        PatStatus:
+                          $ref: '#/components/schemas/PatientStatus'
+                        Count:
+                          type: integer
+                          minimum: 1
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        default:
+          $ref: common.yaml#/components/responses/Problem
   /patients/ImportMessage:
     post:
       operationId: importHl7Patient
@@ -73112,6 +73431,115 @@ paths:
           $ref: common.yaml#/components/responses/Conflict
         '422':
           $ref: common.yaml#/components/responses/UnprocessableEntity
+        default:
+          $ref: common.yaml#/components/responses/Problem
+  /patients/RecordUses:
+    get:
+      operationId: listRecordUses
+      summary: List who uses a record of the practice's lists.
+      tags:
+      - Patients
+      x-since: '1.0'
+      x-permission: []
+      description: 'Who has a medication, a carrier, an employer, a referral source or a fee schedule: a count for each way
+        of use and the first names, for the box that the window of such a record shows, or its question before it is hidden.
+
+
+        | `Kind` | `Uses`, in this order | Needs |
+
+        |---|---|---|
+
+        | `Medication` | `Patients` who have or had it; `Allergies`: patients with the allergy that is linked to it | |
+
+        | `Carrier` | `Subscribers` of its plans | |
+
+        | `Employer` | `Patients`; `Subscribers` of its plans, with the carrier | |
+
+        | `Referral` | `ReferredTo`; `ReferredFrom`; `Custom` | |
+
+        | `FeeSched` | `Patients` who are not deleted; the insurance plans that name it as `PlansFeeSched`, `PlansCopay`,
+        `PlansAllowed` or `PlansManual`, and `Plans`, each plan once | `FeeSchedEdit` |
+
+        | `RecallType` | `Recalls` | `Setup` |
+
+        | `OrthoChartField` | `Entries` in ortho charts | `Setup` |
+
+
+        **Each patient stands once** in a way of use, with `Times`, how often they have it there; a subscriber stands once
+        for each carrier. By last name, first name and `PatNum`. Plans, recalls and entries are numbers alone: their `Items`
+        is empty and
+
+        `HasMore` false. The patients of a discount plan: `listDiscountPlanPatients`. Whether a record may be deleted needs
+        no question: the delete refuses with 409 `in_use`.
+
+
+        A number that nothing uses, or that is gone, has counts of 0. It is no opening of a patient''s record.
+
+        '
+      parameters:
+      - name: Kind
+        in: query
+        description: What kind of record.
+        schema:
+          type: string
+          enum:
+          - Medication
+          - Carrier
+          - Employer
+          - Referral
+          - FeeSched
+          - RecallType
+          - OrthoChartField
+        required: true
+      - name: Num
+        in: query
+        description: Its number. Required but for `OrthoChartField`.
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - name: FieldName
+        in: query
+        description: The name of the ortho chart's field. Only for `OrthoChartField`, and required there.
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 255
+      - name: Use
+        in: query
+        description: Only this way of use, for its next names.
+        schema:
+          $ref: '#/components/schemas/RecordUseKind'
+      - name: Offset
+        in: query
+        description: Number of names of each way of use to skip.
+        schema:
+          type: integer
+          minimum: 0
+          default: 0
+      - name: Limit
+        in: query
+        description: Maximum number of names of each way of use; 0 for the counts alone.
+        schema:
+          type: integer
+          minimum: 0
+          maximum: 1000
+          default: 200
+      responses:
+        '200':
+          description: Who uses it.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RecordUses'
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
         default:
           $ref: common.yaml#/components/responses/Problem
   /patients/ReformatPhoneNumbers:
@@ -83299,6 +83727,42 @@ paths:
         type: integer
         format: int64
         minimum: 1
+  /procedurecodes/{CodeNum}/Whole:
+    get:
+      operationId: getProcedureCodeWhole
+      summary: Get one procedure code with its fees and providers' notes.
+      tags:
+      - Procedures
+      x-since: '1.0'
+      x-permission: []
+      description: 'What the program''s window for a procedure code and its More show. `Fees` are those in effect today: of
+        several for the same schedule, clinic and provider the newest that is not of a later day, the rule of `listFees` with
+        `EffectiveOn`; those of a clinic that the caller may not use are left out. Fees of later days: `listFees` with `CodeNum`.'
+      parameters:
+      - name: CodeNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      responses:
+        '200':
+          description: The code with its parts.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProcedureCodeWhole'
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        default:
+          $ref: common.yaml#/components/responses/Problem
   /procedurelogs:
     get:
       operationId: listProcedures
@@ -84057,10 +84521,10 @@ paths:
       x-since: '1.0'
       x-permission:
       - TPModule
-      description: 'As the Treatment Plan module''s Discount: `Percent` of each fee as the plan shows it, for all units; 0
-        clears it. Needs `AdjustmentCreate` today, and the practice''s treatment plan discount type open to the user. Procedures
-        of an ortho case are skipped, with their number in `Warnings`. `409` `question` `discount_exists` when one has a discount
-        already.'
+      description: 'As the Treatment Plan module''s Discount: `Percent` of each fee as the plan shows it, for all units, from
+        the version on that serves `getTreatPlanModule`; before it, of one unit''s fee. 0 clears it. Needs `AdjustmentCreate`
+        today, and the practice''s treatment plan discount type open to the user. Procedures of an ortho case are skipped,
+        with their number in `Warnings`. `409` `question` `discount_exists` when one has a discount already.'
       x-billing-write: true
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
@@ -89158,6 +89622,53 @@ paths:
         type: integer
         format: int64
         minimum: 1
+  /providers/{ProvNum}/Uses:
+    get:
+      operationId: countProviderUses
+      summary: Count the patients and claims of a provider, before a merge.
+      tags:
+      - Schedule
+      x-since: '1.0'
+      x-permission:
+      - ProviderMerge
+      description: 'For the question the program asks before `mergeProviders`: patients with `PatStatus` Patient whose primary
+        or secondary provider this is, and claims that name the provider as billing or treating. A patient or claim that names
+        the provider twice counts once.'
+      parameters:
+      - name: ProvNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      responses:
+        '200':
+          description: The numbers.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - CountPatients
+                - CountClaims
+                properties:
+                  CountPatients:
+                    type: integer
+                    minimum: 0
+                  CountClaims:
+                    type: integer
+                    minimum: 0
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        default:
+          $ref: common.yaml#/components/responses/Problem
   /providers/{ProvNum}/Whole:
     get:
       operationId: getProviderWhole
@@ -93360,6 +93871,41 @@ paths:
         type: integer
         format: int64
         minimum: 1
+  /referrals/{ReferralNum}/Whole:
+    get:
+      operationId: getReferralWhole
+      summary: Get one referral source with its clinics and commlog entries.
+      tags:
+      - Tasks and Notes
+      x-since: '1.0'
+      x-permission: []
+      description: What the program's window for a referral source shows. The patients referred to it and by it come with
+        `listRecordUses` (`Kind=Referral`).
+      parameters:
+      - name: ReferralNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      responses:
+        '200':
+          description: The referral source with its parts.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReferralWhole'
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        default:
+          $ref: common.yaml#/components/responses/Problem
   /reminderrules:
     get:
       operationId: listReminderRules
@@ -100708,12 +101254,13 @@ paths:
       - Documents and Sheets
       x-since: '1.0'
       x-permission:
-      - FamilyModule
-      - ChartModule
       - AppointmentsModule
+      - FamilyModule
       - AccountModule
       - TPModule
+      - ChartModule
       - ImagingModule
+      - ManageModule
       description: 'For a window that shows a new sheet and may be left without a trace, and for labels, which are printed
         and never kept. `saveSheet` stores what the user made of it. The layout is one of the practice''s (`SheetDefNum`)
         or a built-in one (`BuiltIn`), exactly one of the two.
@@ -100724,7 +101271,15 @@ paths:
         `DocNum` or `MountNum:` and the number. A label, a routing slip and a screening are in the practice''s language, every
         other sheet in the patient''s where the layout has it.
 
-        Social Security numbers and birth dates are whole, as they are printed.
+        Social Security numbers and birth dates are whole, as they are printed. Dates, times and amounts are written as the
+        session''s `LogFormat` has them (`createAuthSession`), else as in `en-US`; months and days have English names. A field
+        for a Social Security number has its dashes (`123-45-6789`) only where the session''s `LogCulture` is `en-US` or was
+        not sent.
+
+
+        **Without a patient** (a label of a carrier or a referral, a screening of somebody unknown, a text label) every known
+        word is blank but `dateToday`, `dateTodayLong` and `practiceTitle`. Without `AptNum` the words of an appointment (`apptDateMonthSpelled`,
+        `apptProcs`, `apptProvNameFormal`) are blank.
 
 
         **Which records a kind needs** (400 with the member and its code: `required` when it is missing, `unknown` for a record
@@ -100751,15 +101306,29 @@ paths:
 
         | `ReferralSlip`, `ReferralLetter` | `PatNum`, `ReferralNum` |
 
+        | `LabelPatient` | `PatNum`; not needed when `Text` is sent |
+
         | all others | `PatNum` |
 
 
-        Statements, treatment plans, payment plans, deposit slips, checks and ERAs come from their own operations (422 `not_filled_here`).
+        Statements, treatment plans, payment plans, deposit slips, checks and ERAs come from their own operations, and the
+        layouts of the patient dashboard and the Chart are no sheets (422 `not_filled_here`). A prescription or a lab case
+        without a provider: 422 `no_provider`.
 
 
-        **From an earlier sheet** (`FromSheetNum`, of the same patient): what the records leave empty is taken from the same
-        field of that sheet, except static texts, insurance and signatures. Its allergies, problems and medications count
-        only where the chart has none of that list.
+        **From an earlier sheet** (`FromSheetNum`, of the same patient). "The same field" is the one with the same `SheetFieldDefNum`.
+        From it comes:
+
+        - what the records leave empty, except static texts, insurance (`ins1…`, `ins2…`) and signatures;
+
+        - of check boxes only `misc`, and allergies and problems where the patient has none at all, inactive ones included;
+        all other boxes are from the records alone;
+
+        - medications where the patient has no active one;
+
+        - a list box always, when the earlier sheet has a value;
+
+        - the procedures of a grid of chosen procedures, when `ProcNums` is left out.
 
 
         The answer has no keys yet. Heights are the layout''s: a client measures its texts itself. A tooth chart (`Special`)
@@ -100780,6 +101349,56 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/SheetFilled'
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
+        default:
+          $ref: common.yaml#/components/responses/Problem
+  /sheets/FillMany:
+    post:
+      operationId: fillSheets
+      summary: Fill one layout for many appointments, carriers or patients, without saving anything.
+      tags:
+      - Documents and Sheets
+      x-since: '1.0'
+      x-permission:
+      - AppointmentsModule
+      - FamilyModule
+      - AccountModule
+      - TPModule
+      - ChartModule
+      - ImagingModule
+      - ManageModule
+      description: 'For the labels, routing slips and letters of a whole list: each sheet is what `fillSheet` answers for
+        its record alone, and the layout is read once. The layout is one of the practice''s (`SheetDefNum`) or a built-in
+        one (`BuiltIn`), exactly one of the two; the records are exactly one of `AptNums`, `CarrierNums` and `PatNums`, at
+        most 200, and what the layout''s kind needs (`AptNums` for `LabelAppointment` and `RoutingSlip`, `CarrierNums` for
+        `LabelCarrier`, `PatNums` for a kind that needs only `PatNum`). Another kind: 422 `not_filled_here`.
+
+
+        A record that no longer exists is left out and named in `LeftOut`; the others are filled. An answer of more than 32
+        MiB is refused (422 `too_large`): ask for fewer.
+
+        '
+      x-reads-only: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SheetsFill'
+      responses:
+        '200':
+          description: The filled sheets; nothing is stored.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SheetsFilled'
         '400':
           $ref: common.yaml#/components/responses/BadRequest
         '401':
@@ -156752,6 +157371,60 @@ components:
         UnitsUCUM: *id2040
         RankCommonTests: *id2041
         RankCommonOrders: *id2042
+    MaintBoard:
+      type: object
+      required:
+      - DateToday
+      - Items
+      - Equipments
+      - WorkDays
+      properties:
+        DateToday:
+          type: string
+          format: date
+          x-computed: true
+        Items:
+          type: array
+          items:
+            $ref: '#/components/schemas/MaintBoardItem'
+        Equipments:
+          type: array
+          items:
+            $ref: '#/components/schemas/Equipment'
+          description: The pieces of equipment that the items name, sold ones too.
+        WorkDays:
+          $ref: '#/components/schemas/MaintWorkDays'
+      x-core: true
+    MaintBoardItem:
+      type: object
+      required:
+      - Item
+      - DateLastDone
+      - DateCoveredThrough
+      - LastRecord
+      properties:
+        Item:
+          $ref: '#/components/schemas/MaintItem'
+        DateLastDone:
+          type:
+          - string
+          - 'null'
+          format: date
+          x-computed: true
+          description: The latest day it was done; null when it never was.
+        DateCoveredThrough:
+          type:
+          - string
+          - 'null'
+          format: date
+          x-computed: true
+          description: The latest of the due dates closed and the days done; the next due date comes after it.
+        LastRecord:
+          oneOf:
+          - $ref: '#/components/schemas/MaintRecord'
+          - type: 'null'
+          description: The latest completion by its day, then the newest.
+      x-core: true
     MaintField:
       type: object
       description: 'One result field of a maintenance item, filled in at each completion: pass or fail, yes or no, a number
@@ -157102,6 +157775,41 @@ components:
         UserNumAssigned: *id2063
         UserGroupNumAssigned: *id2064
         IsHidden: *id2065
+    MaintItemWhole:
+      type: object
+      required:
+      - Item
+      - Steps
+      - Fields
+      - Records
+      properties:
+        Item:
+          allOf:
+          - $ref: '#/components/schemas/MaintItem'
+          - type: object
+            required:
+            - ETag
+            properties:
+              ETag:
+                type: string
+                description: The `ETag` that `getMaintItem` answers with, so a client can send `If-Match` without reading
+                  it again.
+        Steps:
+          type: array
+          items:
+            $ref: '#/components/schemas/MaintStep'
+          description: By their place.
+        Fields:
+          type: array
+          items:
+            $ref: '#/components/schemas/MaintField'
+          description: By their place.
+        Records:
+          type: array
+          items:
+            $ref: '#/components/schemas/MaintRecord'
+          description: Every completion, the latest first. An item that has one is hidden, not deleted.
+      x-core: true
     MaintRecord:
       type: object
       description: 'One completion of a maintenance item: who recorded it, when, the due date it closes, a note, and its checklist
@@ -171811,6 +172519,35 @@ components:
         PaintText: *id2614
         AreaAlsoToothRange: *id2615
         DiagnosticCodes: *id2616
+    ProcedureCodeWhole:
+      type: object
+      required:
+      - ProcedureCode
+      - Fees
+      - Notes
+      properties:
+        ProcedureCode:
+          allOf:
+          - $ref: '#/components/schemas/ProcedureCode'
+          - type: object
+            required:
+            - ETag
+            properties:
+              ETag:
+                type: string
+                description: The `ETag` that `getProcedureCode` answers with, so a client can send `If-Match` without reading
+                  it again.
+        Fees:
+          type: array
+          items:
+            $ref: '#/components/schemas/Fee'
+          description: By clinic and provider, those of none first.
+        Notes:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProcCodeNote'
+          description: The providers' notes and times for the code.
+      x-core: true
     ProcedureCreate:
       type: object
       description: Fields for a new Procedure.
@@ -175569,6 +176306,62 @@ components:
             format: int64
           description: The keys of the rows stopped.
       x-core: true
+    RecordUseKind:
+      type: string
+      enum:
+      - Patients
+      - Allergies
+      - Subscribers
+      - ReferredTo
+      - ReferredFrom
+      - Custom
+      - PlansFeeSched
+      - PlansCopay
+      - PlansAllowed
+      - PlansManual
+      - Plans
+      - Recalls
+      - Entries
+      x-core: true
+    RecordUses:
+      type: object
+      required:
+      - Uses
+      properties:
+        Uses:
+          type: array
+          items:
+            type: object
+            required:
+            - Use
+            - Count
+            - Items
+            - HasMore
+            properties:
+              Use:
+                $ref: '#/components/schemas/RecordUseKind'
+              Count:
+                type: integer
+                minimum: 0
+                description: 'All there are: patients (or subscribers and carriers), else plans, recalls or entries.'
+              Items:
+                type: array
+                items:
+                  allOf:
+                  - $ref: '#/components/schemas/PatientNames'
+                  - type: object
+                    required:
+                    - Times
+                    properties:
+                      Times:
+                        type: integer
+                        minimum: 1
+                      CarrierName:
+                        type: string
+                        description: Only for the subscribers of an employer's plans.
+              HasMore:
+                type: boolean
+      x-core: true
     RecurringChargeInDoubt:
       type: object
       description: A recurring charge that was sent to the processor and whose outcome nobody knows. No token and no card
@@ -176079,6 +176872,36 @@ components:
         IsPreferred: *id2822
         BusinessName: *id2823
         DisplayNote: *id2824
+    ReferralWhole:
+      type: object
+      required:
+      - Referral
+      - ClinicNums
+      - Commlogs
+      properties:
+        Referral:
+          allOf:
+          - $ref: '#/components/schemas/Referral'
+          - type: object
+            required:
+            - ETag
+            properties:
+              ETag:
+                type: string
+                description: The `ETag` that `getReferral` answers with, so a client can send `If-Match` without reading it
+                  again.
+        ClinicNums:
+          type: array
+          items:
+            type: integer
+            format: int64
+          description: The clinics it is offered in, those the caller may not use too; empty, every clinic.
+        Commlogs:
+          type: array
+          items:
+            $ref: '#/components/schemas/Commlog'
+          description: The entries about it, the oldest first.
+      x-core: true
     Relat:
       type: string
       enum:
@@ -180026,7 +180849,7 @@ components:
           type: integer
           format: int64
           minimum: 1
-          description: Also for a letter whose texts name an appointment.
+          description: Also for a letter whose texts name an appointment; for a layout whose texts name none it changes nothing.
         ProcNums:
           type: array
           maxItems: 500
@@ -180035,6 +180858,16 @@ components:
             format: int64
             minimum: 1
           description: The procedures chosen for the grids `ProcsWithFee` and `ProcsNoFee`.
+        TreatmentPlanProcNums:
+          type: array
+          minItems: 1
+          maxItems: 500
+          items:
+            type: integer
+            format: int64
+            minimum: 1
+          description: 'The planned procedures that `[treatmentPlanProcs]` and `[treatmentPlanProcsPriority]` list; of these,
+            the ones that are planned for the patient. Left out: all planned ones.'
         ReferralNum:
           type: integer
           format: int64
@@ -180073,7 +180906,7 @@ components:
         Text:
           type: string
           maxLength: 4000
-          description: 'The text of a text label. Left out: the patient''s name and address.'
+          description: 'The text of a text label; empty for an empty one. Left out: the patient''s name and address.'
         ClinicNum:
           type:
           - integer
@@ -180370,6 +181203,108 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/SheetField'
+      x-core: true
+    SheetsFill:
+      type: object
+      description: Which layout, and the records it is filled for.
+      properties:
+        SheetDefNum:
+          type: integer
+          format: int64
+          minimum: 1
+        BuiltIn:
+          type: string
+          enum:
+          - LabelPatientMail
+          - LabelPatientLFAddress
+          - LabelPatientLFChartNumber
+          - LabelPatientLFPatNum
+          - LabelPatientRadiograph
+          - LabelText
+          - LabelCarrier
+          - LabelAppointment
+          - Consent
+          - PatientLetter
+          - PatientLetterTxFinder
+          - PatientRegistration
+          - FinancialAgreement
+          - HIPAA
+          - COVID19
+          - RoutingSlip
+          - MedicalHist
+          - ExamSheet
+          description: A layout that every practice has.
+        AptNums:
+          type: array
+          minItems: 1
+          maxItems: 200
+          items:
+            type: integer
+            format: int64
+            minimum: 1
+        CarrierNums:
+          type: array
+          minItems: 1
+          maxItems: 200
+          items:
+            type: integer
+            format: int64
+            minimum: 1
+        PatNums:
+          type: array
+          minItems: 1
+          maxItems: 200
+          items:
+            type: integer
+            format: int64
+            minimum: 1
+        ClinicNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: 'The clinic the user works in, for the texts that name it. `null`, 0 or left out: the practice.'
+      x-core: true
+    SheetsFilled:
+      type: object
+      required:
+      - Sheets
+      - LeftOut
+      properties:
+        Sheets:
+          type: array
+          description: In the order of the request.
+          items:
+            type: object
+            required:
+            - RecordNum
+            - Sheet
+            - Fields
+            - Grids
+            properties:
+              RecordNum:
+                type: integer
+                format: int64
+                description: The number of the request that it is filled for.
+              Sheet:
+                allOf:
+                - $ref: '#/components/schemas/Sheet'
+                description: As a new one starts; without `SheetNum`.
+              Fields:
+                type: array
+                items:
+                  $ref: '#/components/schemas/SheetField'
+                description: As in `SheetFilled`.
+              Grids:
+                type: array
+                items:
+                  $ref: '#/components/schemas/SheetGrid'
+        LeftOut:
+          type: array
+          items:
+            type: integer
+            format: int64
+          description: The numbers of the request whose record no longer exists.
       x-core: true
     SigButDef:
       type: object

@@ -1092,6 +1092,27 @@ Operation: `deleteReferral` · since 1.0 · permission: `ReferralEdit`
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `default` | An error. |
 
+### `GET /referrals/{ReferralNum}/Whole`
+
+**Get one referral source with its clinics and commlog entries.**
+
+What the program's window for a referral source shows. The patients referred to it and by it come with `listRecordUses` (`Kind=Referral`).
+
+Operation: `getReferralWhole` · since 1.0 · permission: any signed-in user
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `ReferralNum` | path | integer (int64) | **required** ·  |
+
+| Response | Meaning |
+|---|---|
+| `200` | The referral source with its parts. (application/json: [ReferralWhole](#referralwhole)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+
 ### `GET /taskancestors`
 
 **List task ancestors.**
@@ -2723,6 +2744,14 @@ The Referral fields to change; fields left out keep their value.
 | `IsPreferred` | boolean | True if the referral is a preferred referral. The only purpose is to allow filtering in the list of referrals so that the list can be much shorter |
 | `BusinessName` | string, at most 255 characters | Represents the name of the business that the referral works for |
 | `DisplayNote` | string, at most 4,000 characters | This is a global field used for Scheduling Notes that will show in the family module patient info grid |
+
+### ReferralWhole
+
+| Field | Type | Notes |
+|---|---|---|
+| `Referral` | [Referral](#referral) and object | **required** |
+| `ClinicNums` | array of integer (int64) | **required** · The clinics it is offered in, those the caller may not use too; empty, every clinic. |
+| `Commlogs` | array of [Commlog](#commlog) | **required** · The entries about it, the oldest first. |
 
 ### ServerDateTime
 

@@ -1009,6 +1009,27 @@ Request body (`application/json`): [ProviderUpdate](#providerupdate)
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
+### `GET /providers/{ProvNum}/Uses`
+
+**Count the patients and claims of a provider, before a merge.**
+
+For the question the program asks before `mergeProviders`: patients with `PatStatus` Patient whose primary or secondary provider this is, and claims that name the provider as billing or treating. A patient or claim that names the provider twice counts once.
+
+Operation: `countProviderUses` · since 1.0 · permission: `ProviderMerge`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `ProvNum` | path | integer (int64) | **required** ·  |
+
+| Response | Meaning |
+|---|---|
+| `200` | The numbers. (application/json: object) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+
 ### `GET /providers/{ProvNum}/Whole`
 
 **Get one provider with everything the program's Edit Provider window shows.**
