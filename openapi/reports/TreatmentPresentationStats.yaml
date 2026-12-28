@@ -10,7 +10,7 @@ Fields:
 Options:
   - {Name: Users, Kind: Users, Description: Only plans of these users; 0 is a plan without one.}
   - {Name: UserIs, Kind: Choice, Values: [Presenter, EnteredBy], Default: Presenter, Description: 'Whose plan it is: the user who presented it, or the one who made it.'}
-  - {Name: TreatPlan, Kind: Choice, Values: [First, Last], Default: First, Description: Which plan of the period counts for a procedure that is in several of them.}
+  - {Name: TreatPlan, Kind: Choice, Values: [First, Last], Default: First, Description: 'Which plan of the period counts for a procedure that is in several of them, by their dates. Of plans of the same date, `First` is the one with the lowest `TreatPlanNum` and `Last` the one with the highest.'}
   - {Name: Net, Kind: YesNo, Default: false, Description: 'Whether the amounts are net: with the adjustments, and less the write-offs, which are the estimated ones for a procedure that is not done.'}
 Tables:
   - Key: Users

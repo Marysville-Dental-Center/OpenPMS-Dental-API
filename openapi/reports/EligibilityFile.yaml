@@ -1,0 +1,35 @@
+Report: EligibilityFile
+Description: >-
+  What a state's primary care program asks about the eligibility of its patients. A client checks the values and writes the file with its fixed lengths. The program's patients are those with a plan of the carrier
+  named `NOAH`, and their payments have the payment type of that name.
+Permissions: [Reports]
+Entries: [{InternalName: ODEligibilityFile}]
+IsLogged: true
+Fields:
+  - {Name: DateFrom, Default: Today-1M, Description: The first day of the patient's last completed appointment.}
+  - {Name: DateTo, Default: Today, Description: The last day.}
+Tables:
+  - Key: Patients
+    Description: A row for each patient of the program whose last completed appointment is in the period.
+    Order: [PatNum]
+    Columns:
+      - {Key: PatNum, Kind: Patient, Description: The patient.}
+      - {Key: ProgramId, Kind: Text, Description: 'Their number in the program, the patient field `SPID#`; empty without one.'}
+      - {Key: ClinicNum, Kind: Clinic, Description: 'The clinic of that appointment, or null for none.'}
+      - {Key: SiteId, Kind: Text, Description: 'The five digits at the end of the clinic''s description, after `_`; null when it has none.'}
+      - {Key: PatientBirthdate, Kind: Date, Description: 'Their birth date, masked for who may not see it.'}
+      - {Key: Position, Kind: Text, Description: 'The patient''s `Position` (whether they are married).'}
+      - {Key: Race, Kind: Text, Description: 'Their race and ethnicity as one: `Asian`, `HispanicLatino`, `HawaiiOrPacIsland`, `AfricanAmerican`, `AmericanIndian`, `White` or `Other`.'}
+      - {Key: Address, Kind: Text, Description: The address.}
+      - {Key: Address2, Kind: Text, Description: Its second line.}
+      - {Key: City, Kind: Text, Description: The city.}
+      - {Key: State, Kind: Text, Description: The state.}
+      - {Key: Zip, Kind: Text, Description: The zip code.}
+      - {Key: HouseholdIncome, Kind: Text, Description: 'The patient field `Household Gross Income`, as it is written.'}
+      - {Key: PercentOfPoverty, Kind: Text, Description: 'The patient field `Household % of Poverty`, as it is written.'}
+      - {Key: Copay, Kind: Money, Description: 'Their newest payment of the type `NOAH`, or null for none.'}
+      - {Key: DateEffective, Kind: Date, Description: 'The day from which the program''s plan is in effect, or null.'}
+      - {Key: EligibilityStatus, Kind: Text, Description: 'The patient field `Eligibility Status`, as it is written.'}
+Notes:
+  - {Code: SetupMissing, Description: 'There is not exactly one payment type `NOAH` that is in use. Nothing was read.'}
+Cut: None

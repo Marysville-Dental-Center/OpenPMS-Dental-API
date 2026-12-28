@@ -5,7 +5,7 @@ Entries: [{InternalName: ODProcedureCodes}]
 IsLogged: true
 Options:
   - {Name: FeeSchedNum, Kind: Number, Description: 'The fee schedule. Left out, the first one in the list that is not hidden.'}
-  - {Name: FeeClinicNum, Kind: Number, Default: 0, Description: 'The clinic whose own fees are shown; 0 is the fees that are for no clinic. Only these are shown, and none takes the place of a missing one.'}
+  - {Name: FeeClinicNum, Kind: Number, Default: 0, Description: 'The clinic whose own fees are shown; 0 is the fees that are for no clinic, which are open to everyone. A user who is limited to clinics gets `403` `clinic_restricted` for another one. Only these are shown, and none takes the place of a missing one.'}
   - {Name: FeeProvNum, Kind: Number, Default: 0, Description: 'The provider whose own fees are shown; 0 is the fees that are for no provider.'}
   - {Name: ByCategory, Kind: YesNo, Default: false, Description: 'Whether the codes are sorted by category. Codes of a hidden category are left out then.'}
   - {Name: IncludeWithoutFee, Kind: YesNo, Default: false, Description: Whether codes without a fee are in the list too.}
@@ -25,6 +25,6 @@ Tables:
     When: With `ByCategory`.
     Description: A row for each code, by category.
     GroupBy: CategoryDefNum
-    Order: [CategoryDefNum, ProcCode, CodeNum]
+    Order: [CategoryOrder, CategoryDefNum, ProcCode, CodeNum]
     Columns: *columns
 Cut: None

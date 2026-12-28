@@ -1,0 +1,44 @@
+Report: EncounterFile
+Description: >-
+  The visits that a state's primary care program pays for. A client checks the values and writes the file with its fixed lengths. The program's patients are those with a plan of the carrier named `NOAH`, and
+  their payments have the payment type of that name.
+Permissions: [Reports]
+Entries: [{InternalName: ODEncounterFile}]
+IsLogged: true
+Fields:
+  - {Name: DateFrom, Default: Today, Description: The first day of the appointments.}
+  - {Name: DateTo, Default: Today, Description: The last day.}
+Tables:
+  - Key: Visits
+    Description: 'A row for each completed appointment of these patients with at least one finished procedure that the program pays for. The codes that it pays for are a setting of the server.'
+    Order: [PatNum, Date, AptNum]
+    Columns:
+      - {Key: AptNum, Kind: Appointment, Description: The appointment.}
+      - {Key: Date, Kind: Date, Description: Its day.}
+      - {Key: PatNum, Kind: Patient, Description: The patient.}
+      - {Key: ProgramId, Kind: Text, Description: 'Their number in the program, the patient field `SPID#`; empty without one.'}
+      - {Key: PatientBirthdate, Kind: Date, Description: 'Their birth date, masked for who may not see it.'}
+      - {Key: Gender, Kind: Text, Description: 'The patient''s `Gender`.'}
+      - {Key: Address, Kind: Text, Description: The address.}
+      - {Key: Address2, Kind: Text, Description: Its second line.}
+      - {Key: City, Kind: Text, Description: The city.}
+      - {Key: State, Kind: Text, Description: The state.}
+      - {Key: Zip, Kind: Text, Description: The zip code.}
+      - {Key: IsSubscriber, Kind: YesNo, Description: Whether the program's plan is their own.}
+      - {Key: Position, Kind: Text, Description: 'The patient''s `Position` (whether they are married).'}
+      - {Key: Employment, Kind: Text, Description: '`Employed` with an employer, else `UnderAge` below 18 years today, else `NotEmployed`.'}
+      - {Key: StudentStatus, Kind: Text, Description: 'The patient''s `StudentStatus`: `f` full time, `p` part time, or something else for neither.'}
+      - {Key: ProcCode, Kind: Text, Description: The code of the appointment's first procedure that the program pays for. The file has one for each visit.}
+      - {Key: Fee, Kind: Money, Description: That procedure's fee for one unit (`ProcFee`).}
+      - {Key: TotalFee, Kind: Money, Description: The fees of all procedures of the appointment.}
+      - {Key: AmountPaid, Kind: Money, Description: 'What the patient has paid in all with the type `NOAH`.'}
+      - {Key: ClinicNum, Kind: Clinic, Description: 'The appointment''s clinic, or null for none.'}
+      - {Key: SiteId, Kind: Text, Description: 'The five digits at the end of the clinic''s description, after `_`; null when it has none.'}
+      - {Key: ProvNum, Kind: Provider, Description: The appointment's provider.}
+      - {Key: StateLicense, Kind: Text, Description: 'The provider''s state licence at that clinic, else their general one.'}
+      - {Key: ProvFName, Kind: Text, Description: The provider's first name.}
+      - {Key: ProvMI, Kind: Text, Description: Their middle initial.}
+      - {Key: ProvLName, Kind: Text, Description: Their last name.}
+Notes:
+  - {Code: SetupMissing, Description: 'There is not exactly one payment type `NOAH` that is in use. Nothing was read.'}
+Cut: None

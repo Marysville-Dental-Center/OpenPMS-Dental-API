@@ -1,10 +1,10 @@
 Report: PatientNotes
-Description: 'The patients in whose notes a text is found: the address note, the family''s urgent financial note, the medical urgent note, the appointment note or the employment note.'
+Description: 'The patients in whose notes a text is found: the address note, the family''s urgent financial note, the medical urgent note, the appointment note or the employment note. Patients of every status are in it, deleted ones too.'
 Permissions: [Reports, UserQuery]
 Entries: [{InternalName: ODPatientNotes}]
 IsLogged: true
 Fields:
-  - {Name: Text, Description: 'Part of one of the notes. `400` without it.'}
+  - {Name: Text, Description: 'Part of one of the notes. `400` without it. In it `%` stands for any text and `_` for any one character.'}
 Tables:
   - Key: Patients
     Description: A row for each patient.

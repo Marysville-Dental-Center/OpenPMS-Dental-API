@@ -1,6 +1,6 @@
 Report: ProcsNotBilled
 Description: >-
-  The completed procedures of insured patients that have a fee and are on no claim of one of the patient's plans. Staff make claims from its rows (`createClaimsFromProcedures`).
+  The completed procedures of insured patients that have a fee and are on no claim of one of the patient's plans. Staff make claims from its rows (`createClaimsFromProcedures`). In a Canadian practice (the preference `LanguageAndRegion`) lab procedures are not in it.
 Permissions: [Reports]
 Entries: [{InternalName: ODProcsNotBilled}]
 IsLogged: true
