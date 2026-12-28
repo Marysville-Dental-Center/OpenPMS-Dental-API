@@ -695,6 +695,31 @@ Operation: `getStmtLink` · since 1.0 · permission: `AccountModule`
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
+### `GET /xchargetransactions/Differences`
+
+**Compare the rows of X-Charge's report with the payments.**
+
+What the reports of the program's X-Charge Reconcile window show for a range of days, each only when it is asked for in `Parts`. A payment counts when its type is the one that the program link names for its clinic, by the day it was entered. A row and a payment belong together when patient, day and amount are the same.
+
+It asks for the whole range at once and keeps nothing: an open report is as old as it is.
+
+Operation: `listXChargeDifferences` · since 1.0 · permission: `Accounting`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `DateFrom` | query | string (date) | **required** · On or after this day. |
+| `DateTo` | query | string (date) | **required** · On or before this day, which counts whole. |
+| `Parts` | query | array of one of `Rows`, `Payments`, `RowsWithoutPayment`, `PaymentsWithoutRow`, `Batches` | **required** · What is asked for. |
+
+| Response | Meaning |
+|---|---|
+| `200` | The parts asked for. (application/json: [XChargeDifferences](#xchargedifferences)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+
 ### `POST /xchargetransactions/Import`
 
 **Add the rows of an X-Charge transaction report.**
@@ -1039,6 +1064,63 @@ One procedure, adjustment, payment or other item a statement was made from, so t
 | `Items` | array of [StmtLink](#stmtlink) | **required** |
 | `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
+
+### XChargeDifferences
+
+| Field | Type | Notes |
+|---|---|---|
+| `Rows` | array of [XChargeRow](#xchargerow) | All rows of the range, by time. |
+| `Payments` | array of [XChargePayment](#xchargepayment) | All payments of the range, by number. |
+| `RowsWithoutPayment` | array of [XChargeRow](#xchargerow) | The approved rows for which there is no payment. A payment counts for one row only. |
+| `PaymentsWithoutRow` | array of [XChargePayment](#xchargepayment) | The payments for which there is no row, by date and name. A declined row counts for a payment of 0. |
+| `Batches` | array of object | The batches whose total differs from the sum of their approved rows. |
+| `Patients` | array of [PatientNames](#patientnames) | **required** · The names of those in the rows and payments. |
+| `Covers` | [Covers](#covers) | **required** |
+
+### Covers
+
+Whose data the answer shows or depends on, as the member `Covers` of a GET whose `x-changed-by` compares patients: only the server knows it. An event with one of these numbers as its `PatNum` may have changed the answer. Only `getFamilyModule` has a list of the numbers as its `Covers` instead of this object; every other operation has the object.
+
+| Field | Type | Notes |
+|---|---|---|
+| `PatNums` | array of integer (int64) | **required** · Each patient once, in the order of their numbers. |
+
+### PatientNames
+
+| Field | Type | Notes |
+|---|---|---|
+| `PatNum` | integer (int64) | **required** |
+| `LName` | string | **required** |
+| `FName` | string | **required** |
+| `MiddleI` | string | **required** |
+| `Preferred` | string | **required** |
+
+### XChargePayment
+
+| Field | Type | Notes |
+|---|---|---|
+| `PayNum` | integer (int64) | **required** |
+| `PatNum` | integer (int64) | **required** |
+| `DateEntry` | string (date), or null | **required** |
+| `PayDate` | string (date), or null | **required** |
+| `PayNote` | string | **required** · A card number in it is masked. |
+| `PayAmt` | number, money | **required** |
+
+### XChargeRow
+
+| Field | Type | Notes |
+|---|---|---|
+| `XChargeTransactionNum` | integer (int64) | **required** |
+| `TransactionDateTime` | string (date-time), or null | **required** |
+| `TransType` | string | **required** |
+| `ClerkID` | string | **required** |
+| `ItemNum` | string | **required** |
+| `PatNum` | integer (int64), or null | **required** |
+| `CreditCardNum` | string | **required** · Masked but for the last four digits. |
+| `Expiration` | string | **required** |
+| `Result` | string | **required** |
+| `Amount` | number, money | **required** · 0 when it was not approved. |
+| `BatchTotal` | number, money | **required** |
 
 ### XChargeRowsImported
 

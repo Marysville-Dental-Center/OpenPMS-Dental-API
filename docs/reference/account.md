@@ -232,6 +232,7 @@ Operation: `getAccountCharges` · since 1.0 · permission: `AccountModule` or `P
 | `ExceptPayNum` | query | integer (int64) | Without the splits of this payment. |
 | `Offsetting` | query | boolean | false: adjustments on the same procedure, or without one, do not settle each other. |
 | `InsuranceOverpaid` | query | boolean | true: a procedure on which insurance paid too much is below 0 by all of it. false: only by what the patient paid on it, at most by what is paid too much, since only that can go to another charge. |
+| `Invoices` | query | boolean | true: with the invoices that the charges are on. |
 | `Unattached` | query | boolean | true: only the procedures and adjustments of `PatNum` that are on no payment plan and don't come to 0, and no adjustment below 0 that is on no procedure. For choosing what a payment plan is for. |
 
 | May have changed after | Which |
@@ -2356,6 +2357,33 @@ Request body (`application/json`): object
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
+### `GET /payplans/Figures`
+
+**Get what chosen payment plans cost and what is due on them.**
+
+For choosing one of several plans, as the program's Select Payment Plan shows them: where a payment on a claim may go to more than one plan. By date and number. One that is gone is left out. For a patient's payment the plans are in `getPaymentEdit`.
+
+Operation: `listPayPlanFigures` · since 1.0 · permission: `AccountModule`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `PayPlanNums` | query | array of integer (int64) | **required** · The plans. |
+
+| May have changed after | Which |
+|---|---|
+| `payplan.*`, `payplancharge.*`, `payplanlink.*`, `paysplit.*`, `procedure.*`, `adjustment.*`, `patient.updated`, `patient.deleted` | of a patient in `Covers.PatNums` |
+| without an event of its own | another day has begun |
+| without an event of its own | the caller's permissions or clinics changed |
+
+| Response | Meaning |
+|---|---|
+| `200` | The plans. (application/json: [PayPlanFigureList](#payplanfigurelist)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+
 ### `GET /payplans/NewEdit`
 
 **Get what the window shows for a new payment plan.**
@@ -3121,6 +3149,36 @@ Request body (`application/json`): object
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
+### `GET /statements/InvoiceChoices`
+
+**List what an invoice of a super family can be made of.**
+
+What the program shows when somebody makes an invoice for a super family without having chosen entries: the completed procedures, adjustments and payment plan charges of its members that are on no statement yet. Only of the families that are billed with the super family. A payment plan's charge is there while the preference `PayPlansVersion` is 2, until three months from today. The newest first, then by kind and number; a page at a time. `createStatementInvoice` takes what was chosen.
+
+Operation: `listInvoiceChoices` · since 1.0 · permission: `AccountModule`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `SuperFamily` | query | integer (int64) | **required** · The head of the super family. |
+| `Offset` | query | integer | Number of rows to skip. |
+| `Limit` | query | integer | At most this many rows; 0 for the count alone. |
+
+| May have changed after | Which |
+|---|---|
+| `procedure.*`, `adjustment.*`, `payplancharge.*`, `patient.updated`, `patient.deleted`, `patient.family_changed` | of a patient in `Covers.PatNums` |
+| without an event of its own | another day has begun |
+| without an event of its own | the caller's permissions or clinics changed |
+| without an event of its own | a preference changed: `PayPlansVersion` |
+
+| Response | Meaning |
+|---|---|
+| `200` | The entries. (application/json: [InvoiceChoiceList](#invoicechoicelist)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+
 ### `POST /statements/Limited`
 
 **Make a limited statement of chosen account entries.**
@@ -3370,6 +3428,7 @@ What is owed, charge by charge.
 | `Unearned` | array of object | **required** · The family's money that is on no procedure, by its type; the splits of `ExceptPayNum` are out here too. |
 | `Problems` | array of object | **required** · With `Transfer`: why no income transfer can be made, as `createIncomeTransfer` would refuse it. Empty when nothing hinders it. |
 | `CanTransfer` | boolean, or null | **required** · A transfer to the charges that the money belongs to would move something. `null` without `Transfer`. |
+| `Invoices` | array of object | With `Invoices`, and always in the windows of a payment: the invoices of the group's patients and those that hold a charge of theirs, newest first. A client that lists only those with something left finds it in `Charges`. |
 | `CanTransferFifo` | boolean, or null | **required** · A transfer to the oldest charges would move something. `null` without `Transfer`. |
 | `Patients` | array of [AccountPerson](#accountperson) | **required** · Everybody in `Charges` and `Credits`, and the whole group that was asked for. |
 | `Covers` | [Covers](#covers) | **required** |
@@ -4284,6 +4343,33 @@ The Fee fields to change; fields left out keep their value.
 | `References` | array of [RecordReference](#recordreference) | The records that `Warnings` and `Errors` name. |
 | `Basis` | string | **required** |
 
+### InvoiceChoiceList
+
+| Field | Type | Notes |
+|---|---|---|
+| `TotalCount` | integer | **required** |
+| `Items` | array of [InvoiceChoice](#invoicechoice) | **required** |
+| `Patients` | array of [PatientNames](#patientnames) | **required** · The names of those in `Items`. |
+| `Covers` | [Covers](#covers) | **required** |
+
+### InvoiceChoice
+
+An entry that is on no statement yet.
+
+| Field | Type | Notes |
+|---|---|---|
+| `Type` | one of `Procedure`, `Adjustment`, `PayPlanCharge` | **required** |
+| `ProcNum` | integer (int64) |  |
+| `AdjNum` | integer (int64) |  |
+| `PayPlanChargeNum` | integer (int64) |  |
+| `Date` | string (date), or null | **required** |
+| `PatNum` | integer (int64) | **required** |
+| `ProvNum` | integer (int64), or null | **required** |
+| `CodeNum` | integer (int64) | Of a procedure. |
+| `ToothNum` | string | Of a procedure. |
+| `AdjType` | integer (int64) | Of an adjustment. |
+| `Amount` | number, money | **required** · The fee of one unit, the adjustment with its sign, or principal and interest. |
+
 ### LedgerMaintenanceCheckResult
 
 | Field | Type | Notes |
@@ -4779,6 +4865,27 @@ What the window of one payment plan shows.
 | `Patients` | array of [AccountPerson](#accountperson) | **required** · The patient, the plan's guarantor, the patients of its splits, the subscriber, and the patient's family, from whom a guarantor may be chosen. |
 | `Covers` | [Covers](#covers) | **required** |
 
+### PayPlanFigureList
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [PayPlanFigures](#payplanfigures) | **required** |
+| `Covers` | [Covers](#covers) | **required** |
+
+### PayPlanFigures
+
+| Field | Type | Notes |
+|---|---|---|
+| `PayPlanNum` | integer (int64) | **required** |
+| `PatNum` | integer (int64) | **required** |
+| `PatientName` | [PatientNames](#patientnames) | **required** |
+| `PayPlanDate` | string (date), or null | **required** |
+| `PlanCategory` | integer (int64), or null | **required** |
+| `IsClosed` | boolean | **required** |
+| `TotalCost` | number, money | **required** · All that was charged, with interest; of a dynamic plan with the charges still to be made. |
+| `Balance` | number, money | **required** · The principal and the interest charged until today, less the payment splits on it. |
+| `Due` | number, money | **required** · What was charged until today, less the payment splits on it. |
+
 ### PayPlanLink
 
 Each row represents a Procedure, Adjustment, or OrthoCase on a (Dynamic) Payment Plan. The sum of these is the total of the payment plan.
@@ -5119,6 +5226,7 @@ What the window of one payment shows.
 | `Splits` | array of [PaySplit](#paysplit) | **required** · In the order they were made. |
 | `CardTransactions` | array of [CardTransaction](#cardtransaction) | **required** · Its card transactions, newest first, void included. |
 | `OnlineTransaction` | [PaymentOnlineTransaction](#paymentonlinetransaction) or null | **required** · What was run for it on a processor's page, at the desk or by the patient; `null` without one. It is no card transaction. |
+| `NumbersToVoid` | array of string | The processor's numbers of what was charged for it on a processor's page and not voided since. A void that finds no number in `CardTransactions` takes the one that is here; with more than one nobody can say which, and a person asks the processor. |
 | `RecurringChargeNum` | integer (int64), or null | **required** · The recurring charge that made it; `null` without one. |
 | `Deposit` | object, or null | **required** · The deposit it is on: then its amount can't change. `null` when it is on none, and when that one is gone. |
 | `Accounting` | object, or null | **required** · Its accounting transaction; `null` without one. |
