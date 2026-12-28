@@ -121,8 +121,8 @@ def report_section(r):
     """A report of the catalogue (`x-reports`)."""
     text = lambda *parts: " ".join(cell(p) for p in parts if p)
     who = " and ".join(f"`{p}`" for p in r["Permissions"])
-    if r["AllProviders"]: who += f"; without `{r['AllProviders']}` only the own provider's rows"
     if r["Entries"]: who += " for " + " or ".join(f"`{e['InternalName']}`" + (f" ({cell(e['Only'].rstrip('.'))})" if e["Only"] else "") for e in r["Entries"])
+    if r["AllProviders"]: who += f"; without `{r['AllProviders']}` only the own provider's rows"
     lines = [f"#### {r['Report']}", "", cell(r["Description"]), "", f"Permission: {who} · read {'at once' if r['Cut'] == 'None' else 'by ' + r['Cut'].lower()} · {'a line in the audit trail' if r['IsLogged'] else 'no line in the audit trail'}", "",
              "| Choice | Kind | Left out | Notes |", "|---|---|---|---|"]
     for f in r["Fields"]:

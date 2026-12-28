@@ -123,7 +123,7 @@ In the order of `Carrier`, `DateService`, `LastName`, `FirstName`, `ClaimType`, 
 
 The payments of a period: those of insurance by the date of the check, those of patients by the payment's date, each group by its payment type.
 
-Permission: `Reports`; without `ReportDailyAllProviders` only the own provider's rows for `ODPayments` · read by day · a line in the audit trail
+Permission: `Reports` for `ODPayments`; without `ReportDailyAllProviders` only the own provider's rows · read by day · a line in the audit trail
 
 | Choice | Kind | Left out | Notes |
 |---|---|---|---|

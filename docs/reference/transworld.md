@@ -66,6 +66,64 @@ Request body (`application/json`): [SystemTransworldPlacementRequest](#systemtra
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
+### `GET /transworld/history`
+
+**List what was sent to the collection agency about the accounts, and what was not to be sent.**
+
+The program's Transworld History: the rows of a range of days, the newest first, then by number, a page at a time. "All clinics" are those that the user may see. A row without a clinic is of its guarantor's clinic, and one without that is everybody's. The message that was sent is `getTransworldMessage`'s.
+
+An open list compares its rows alone: whoever opens or refreshes it asks the server.
+
+Operation: `listTransworldHistory` · since 1.0 · permission: `Billing`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `DateFrom` | query | string (date) | **required** · On or after this day. |
+| `DateTo` | query | string (date) | **required** · On or before this day, which counts whole. |
+| `ClinicNums` | query | array of integer (int64) | Only those of these clinics (0 for the unassigned clinic); left out, all the user may see. |
+| `FamilyOf` | query | integer (int64) | Only the rows of this patient's family. |
+| `ClientIds` | query | array of string, at most 25 characters | Only those sent under these client numbers of the agency. |
+| `TransTypes` | query | array of string, at most 20 characters | Only those of these kinds (names as in `TransType`). |
+| `AccountStatuses` | query | array of one of `Active`, `Suspended`, `Inactive` | Only the rows of accounts that are now so with the agency. |
+| `Offset` | query | integer | Number of items to skip. |
+| `Limit` | query | integer | At most this many rows; 0 for the count alone. |
+
+| May have changed after | Which |
+|---|---|
+| `patient.updated`, `patient.deleted` | of a patient in `Covers.PatNums` |
+| `system.screens_changed` | of a patient in `Covers.PatNums` |
+| without an event of its own | somebody newly belongs in the list: ask whenever it is opened or refreshed |
+| without an event of its own | the caller's permissions or clinics changed |
+
+| Response | Meaning |
+|---|---|
+| `200` | The rows. (application/json: [SystemTransworldHistory](#systemtransworldhistory)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `default` | An error. |
+
+### `GET /transworld/history/{TsiTransLogNum}/Message`
+
+**Get the message that was sent to the collection agency for one row.**
+
+The line of the file as it went to the agency, field by field, each with its heading. A Social Security number and a birth date are `null` for a user who may not see them, with `IsHidden`. A row that was only kept from being sent has no fields.
+
+Operation: `getTransworldMessage` · since 1.0 · permission: `Billing`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `TsiTransLogNum` | path | integer (int64) | **required** ·  |
+
+| Response | Meaning |
+|---|---|
+| `200` | The message. (application/json: [SystemTransworldMessage](#systemtransworldmessage)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+
 ### `POST /transworld/accounts/Status`
 
 **Suspend or cancel accounts with the collection agency, as the A/R Manager's Update Status and the Account module do.**
@@ -102,6 +160,60 @@ Request body (`application/json`): [SystemTransworldStatusRequest](#systemtransw
 | `default` | An error. |
 
 ## Schemas
+
+### SystemTransworldHistory
+
+| Field | Type | Notes |
+|---|---|---|
+| `TotalCount` | integer | **required** |
+| `Items` | array of [SystemTransworldHistoryRow](#systemtransworldhistoryrow) | **required** |
+| `ClientIds` | array of string | **required** · Every client number under which something was ever sent, also those no longer in use. |
+| `Covers` | [Covers](#covers) | **required** |
+
+### Covers
+
+Whose data the answer shows or depends on, as the member `Covers` of a GET whose `x-changed-by` compares patients: only the server knows it. An event with one of these numbers as its `PatNum` may have changed the answer. Only `getFamilyModule` has a list of the numbers as its `Covers` instead of this object; every other operation has the object.
+
+| Field | Type | Notes |
+|---|---|---|
+| `PatNums` | array of integer (int64) | **required** · Each patient once, in the order of their numbers. |
+
+### SystemTransworldHistoryRow
+
+| Field | Type | Notes |
+|---|---|---|
+| `TsiTransLogNum` | integer (int64) | **required** |
+| `PatNum` | integer (int64) | **required** · The guarantor. |
+| `PatientName` | [SystemPatientName](#systempatientname) or null | **required** · `null` when the patient is gone. |
+| `ClinicNum` | integer (int64), or null | **required** · The row's clinic, or its guarantor's. |
+| `UserNum` | integer (int64), or null | **required** |
+| `TransType` | string | **required** · The program's `TsiTransType` name, for example `PL` for a placement, `SS` for a suspension; `None` for what was kept from being sent. |
+| `TransDateTime` | string (date-time), or null | **required** |
+| `ServiceType` | string | **required** · The program's `TsiServiceType` name. |
+| `ServiceCode` | string | **required** · The program's `TsiServiceCode` name. |
+| `ClientId` | string | **required** |
+| `TransAmt` | number, money | **required** |
+| `AccountBalance` | number, money | **required** |
+| `FKeyType` | string | **required** · What it was sent for: the program's `TsiFKeyType` name. |
+| `AggTransLogNum` | integer (int64), or null | **required** · The row that adds several up into one message, when this is one of them. |
+
+### SystemPatientName
+
+A patient's name, for a list that staff read.
+
+| Field | Type | Notes |
+|---|---|---|
+| `LName` | string | **required** |
+| `FName` | string | **required** |
+| `MiddleI` | string | **required** |
+| `Preferred` | string | **required** |
+
+### SystemTransworldMessage
+
+| Field | Type | Notes |
+|---|---|---|
+| `TsiTransLogNum` | integer (int64) | **required** |
+| `Fields` | array of object | **required** · In the order of the file. |
 
 ### SystemTransworldPlacementRequest
 
