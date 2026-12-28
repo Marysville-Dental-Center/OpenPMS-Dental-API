@@ -17,7 +17,7 @@ Fields:
   - {Name: ProvNums, Description: 'The provider of the same. 0 is money without a provider.'}
 Options:
   - {Name: View, Kind: Choice, Values: [Daily, Monthly, Annual, Provider], Default: Daily, Description: 'What a row is: each transaction, a day, a month, or a provider.'}
-  - {Name: WriteOffsBy, Kind: Choice, Values: [InsPayDate, ProcDate, ClaimPayDate], Default: ClaimPayDate, DefaultPreference: ReportsPPOwriteoffDefaultToProcDate, Description: 'The day on which a write-off counts: that of the insurance payment, that of the procedure, or both: the expected write-off on the day the claim was made, and the difference on the day of the payment.'}
+  - {Name: WriteOffsBy, Kind: Choice, Values: [InsPayDate, ProcDate, ClaimPayDate], Default: ClaimPayDate, DefaultPreference: ReportsPPOwriteoffDefaultToProcDate, Description: 'The day on which a write-off counts: that of the insurance payment, that of the procedure, or, with `ClaimPayDate`, both the day the claim was made for the expected write-off and that of the payment for the difference. The preference is 0, 1 or 2 for them.'}
   - {Name: IncludeUnearned, Kind: YesNo, Default: true, Description: Whether prepayments (splits with an unearned type) are counted. Those whose type is hidden from the account never are.}
   - {Name: ClinicInfo, Kind: YesNo, DefaultPreference: ReportPandIhasClinicInfo, Description: 'Whether each row of `Transactions` has its clinic, and the rows are cut by it. It says nothing in the other views or without clinics.'}
   - {Name: ByClinic, Kind: YesNo, DefaultPreference: ReportPandIhasClinicBreakdown, Description: 'Whether the rows of the other views come for each clinic too. It says nothing in `Daily` or without clinics.'}

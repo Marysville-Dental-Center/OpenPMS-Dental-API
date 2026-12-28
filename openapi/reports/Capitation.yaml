@@ -1,0 +1,32 @@
+Report: Capitation
+Description: The completed procedures of a period under capitation plans of a carrier.
+Permissions: [Reports]
+Entries: [{InternalName: ODCapitation}]
+IsLogged: true
+Fields:
+  - {Name: DateFrom, Default: ThisMonthFirst, Description: The first day of the procedures.}
+  - {Name: DateTo, Default: ThisMonthLast, Description: The last day of the procedures.}
+  - {Name: Text, Description: 'Part of the carrier''s name. `400` without it. In it `%` stands for any text and `_` for any one character.'}
+Tables:
+  - Key: Procedures
+    Description: 'A row for each procedure and capitation plan. One that is not to be billed to insurance is not in it.'
+    Order: [Date, ProcNum, ClaimProcNum]
+    Columns:
+      - {Key: ProcNum, Kind: Procedure, Description: The procedure.}
+      - {Key: ClaimProcNum, Kind: Number, Description: The number of the claim procedure that ties it to the plan.}
+      - {Key: CarrierNum, Kind: Carrier, Description: The carrier.}
+      - {Key: Carrier, Kind: Text, Description: Its name.}
+      - {Key: SubscriberPatNum, Kind: Patient, Description: The subscriber.}
+      - {Key: Subscriber, Kind: Text, Description: 'The subscriber''s name (last name, first name).'}
+      - {Key: SubscriberSSN, Kind: Text, Description: 'The subscriber''s Social Security number, masked for who may not see it.'}
+      - {Key: PatNum, Kind: Patient, Description: The patient.}
+      - {Key: Patient, Kind: Text, Description: 'Their name (last name, first name).'}
+      - {Key: PatientBirthdate, Kind: Date, Description: 'Their birth date, masked for who may not see it.'}
+      - {Key: ProcCode, Kind: Text, Description: The procedure code.}
+      - {Key: Descript, Kind: Text, Description: The code's description.}
+      - {Key: ToothNum, Kind: Text, Description: 'The tooth as it is stored, `1` to `32` or `A` to `T`, or null for none.'}
+      - {Key: Surf, Kind: Text, Description: 'The surfaces as they are stored, or null for none.'}
+      - {Key: Date, Kind: Date, Description: The day of the procedure.}
+      - {Key: Fee, Kind: Money, IsSum: true, Description: 'The fee, `ProcFee`.'}
+      - {Key: CoPay, Kind: Money, IsSum: true, Description: '`Fee` less what the plan wrote off: the patient''s part.'}
+Cut: Day

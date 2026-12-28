@@ -76416,6 +76416,52 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+  /patients/ForLabels:
+    post:
+      operationId: listPatientsForLabels
+      summary: Get names and addresses for a sheet of labels.
+      tags:
+      - Patients
+      x-since: '1.0'
+      x-permission: []
+      description: 'What the program''s window for labels prints: a row for each patient of whom all that is asked is true,
+        by last name, first name and `PatNum`. With `ByFamily` a row for each family, with the guarantor''s name and address.
+        What is asked stands in the body, as a URL is kept in logs.
+
+
+        **Names** are compared as `Last, First Middle`, and case is ignored: `NameFrom` and `NameTo` are the first and the
+        last one, both included. `Smith` as `NameTo` ends before `Smith, Ann`; a client sends the whole name of the last patient.
+
+
+        **Clinics:** a user who is limited to clinics gets the patients of theirs and those without a clinic, with `ByFamily`
+        by the guarantor''s clinic.
+
+
+        Nothing here is an opening of a patient''s record.'
+      x-reads-only: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatientsForLabelsQuery'
+      responses:
+        '200':
+          description: The patients.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PatientsForLabels'
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
+        default:
+          $ref: common.yaml#/components/responses/Problem
   /patients/ForMailing:
     get:
       operationId: listPatientsForMailing
@@ -79970,8 +80016,8 @@ paths:
         Preferences:
         - EasyNoClinics
         - OrthoAutoProcCodeNum
-        - OrthoBandingCodes
         - OrthoDefaultMonthsTreat
+        - OrthoPlacementProcsList
   /patplans/Summary:
     get:
       operationId: getPatientInsuranceSummary
@@ -154199,11 +154245,11 @@ components:
           type: number
           x-money: true
           description: 'How much of this payment is not entered yet when a part of it is; 0 when all is, and when nothing
-            is. When it can''t be told how much, `UnknownAmounts` names it: a line whose payment can''t be read is open until
-            something is entered for it, 0 too. Counted are the claim itself, claims split off from it, and payments of the
-            patient with this ERA''s number of the check or transfer. For the parts of one split claim it is one amount, on
-            each of them. Above 0, a client opens the claim and not the payment window, as that one enters the whole payment.
-            It is 0 until the release of the program that shows it.'
+            is. When it can''t be told how much, `UnknownAmounts` names it: neither the payment of a line nor `Paid` of the
+            claim can be read, and nothing is entered for that line yet, not even 0. Counted are the claim itself, claims
+            split off from it, and payments of the patient with this ERA''s number of the check or transfer. For the parts
+            of one split claim it is one amount, on each of them. Above 0, a client opens the claim and not the payment window,
+            as that one enters the whole payment. It is 0 until the release of the program that shows it.'
         MayBeEntered:
           type: boolean
           description: 'It counts as not entered, but the claim has a payment that names no ERA and may be this one: a person
@@ -174981,6 +175027,115 @@ components:
           - 'null'
           format: int64
           minimum: 1
+        Offset:
+          type: integer
+          minimum: 0
+          default: 0
+          description: Number of rows to skip.
+        Limit:
+          type: integer
+          minimum: 1
+          maximum: 1000
+          default: 1000
+          description: The most rows to answer.
+      x-core: true
+    PatientsForLabels:
+      type: object
+      required:
+      - Items
+      - HasMore
+      - ServerDateTime
+      properties:
+        Items:
+          type: array
+          items:
+            type: object
+            x-table: patient
+            required:
+            - PatNum
+            - LName
+            - FName
+            - MiddleI
+            - Address
+            - Address2
+            - City
+            - State
+            - Zip
+            properties:
+              PatNum:
+                type: integer
+                format: int64
+              LName:
+                type: string
+              FName:
+                type: string
+              MiddleI:
+                type: string
+              Address:
+                type: string
+              Address2:
+                type: string
+              City:
+                type: string
+              State:
+                type: string
+              Zip:
+                type: string
+        HasMore:
+          type: boolean
+          description: Whether more match after these.
+        ServerDateTime:
+          $ref: common.yaml#/components/schemas/ServerDateTime
+      x-core: true
+    PatientsForLabelsQuery:
+      type: object
+      x-table: patient
+      required:
+      - PatStatuses
+      properties:
+        PatStatuses:
+          type: array
+          items:
+            $ref: '#/components/schemas/PatientStatus'
+          minItems: 1
+          maxItems: 10
+          description: Only patients of these statuses.
+        NameFrom:
+          type: string
+          maxLength: 255
+          description: The first name of the range. Empty or left out, from the beginning.
+        NameTo:
+          type: string
+          maxLength: 255
+          description: The last name of the range. Empty or left out, to the end.
+        PriProvNums:
+          type: array
+          items:
+            type: integer
+            format: int64
+            minimum: 0
+          minItems: 1
+          maxItems: 1000
+          description: Only patients with one of these primary providers (0 for none); with `ByFamily` the guarantor's. Left
+            out, all, hidden ones too.
+        ByFamily:
+          type: boolean
+          default: false
+          description: One row for each family with a member whose name and status are asked for. It has the guarantor, whatever
+            their own name and status.
+        BirthdayFrom:
+          type:
+          - string
+          - 'null'
+          pattern: ^(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$
+          description: 'For birthday labels: only patients whose birthday is on this day of the year (month and day, `12-15`)
+            or later, up to `BirthdayTo`. Both or neither; `400` with `ByFamily`.'
+        BirthdayTo:
+          type:
+          - string
+          - 'null'
+          pattern: ^(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$
+          description: The last day. Before `BirthdayFrom`, the range goes over the turn of the year.
         Offset:
           type: integer
           minimum: 0

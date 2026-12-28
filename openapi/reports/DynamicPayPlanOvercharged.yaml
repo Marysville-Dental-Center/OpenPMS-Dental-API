@@ -1,0 +1,37 @@
+Report: DynamicPayPlanOvercharged
+Description: >-
+  The procedures and adjustments of dynamic payment plans for which more was charged than the patient's share. Staff take it back from its rows (`offsetOverchargedPayPlans`).
+Permissions: [Reports]
+Entries: [{InternalName: ODDynamicPayPlanOvercharged}]
+IsLogged: true
+Fields:
+  - {Name: DateFrom, Default: Today-1M, Description: The first day on which a plan started (`DatePayPlanStart`).}
+  - {Name: DateTo, Default: Today, Description: The last day on which a plan started.}
+  - {Name: ClinicNums, Description: The clinic of the procedure or adjustment.}
+  - {Name: ProvNums, Description: 'The provider of the procedure or adjustment; 0 is none.'}
+  - {Name: PatNums, Description: The plan's patient.}
+Tables:
+  - Key: Items
+    Description: 'A row for each procedure or adjustment that was charged too much, of the plans that as a whole charged more than the patient''s share.'
+    Order: [Date, PayPlanNum, LinkType, FKey]
+    Columns:
+      - {Key: PayPlanNum, Kind: PayPlan, Description: The plan.}
+      - {Key: LinkType, Kind: Text, Description: '`Procedure` or `Adjustment`.'}
+      - {Key: FKey, Kind: Number, Description: The number of the procedure or adjustment.}
+      - {Key: PatNum, Kind: Patient, Description: The plan's patient.}
+      - {Key: Patient, Kind: Text, Description: 'Their name (last name, first name).'}
+      - {Key: Guarantor, Kind: Patient, Description: The plan's guarantor.}
+      - {Key: GuarantorName, Kind: Text, Description: 'The guarantor''s name (last name, first name).'}
+      - {Key: Date, Kind: Date, Description: The day on which the plan started.}
+      - {Key: ProvNum, Kind: Provider, Description: 'The provider of the procedure or adjustment, or null for none.'}
+      - {Key: ClinicNum, Kind: Clinic, When: The practice has clinics., Description: 'Its clinic, or null for none.'}
+      - {Key: ProcCode, Kind: Text, Description: 'The procedure code, or null for an adjustment.'}
+      - {Key: IsOverridden, Kind: YesNo, Description: Whether staff entered the amount that is on the plan (`AmountOverride`).}
+      - {Key: PatPortion, Kind: Money, IsSum: true, Description: 'The patient''s share: the fee for all units with the procedure''s adjustments, less what insurance paid, wrote off or is estimated to; or the amount of the adjustment.'}
+      - {Key: PatPaidOutsidePlan, Kind: Money, IsSum: true, Description: What the patient paid for it outside of payment plans.}
+      - {Key: PatPortionOnPlan, Kind: Money, IsSum: true, Description: '`PatPortion` less `PatPaidOutsidePlan`, or the amount that staff entered.'}
+      - {Key: PlanDebits, Kind: Money, IsSum: true, Description: 'What the plan has charged for it, without interest.'}
+      - {Key: Overcharged, Kind: Money, IsSum: true, Description: 'How much `PlanDebits` is more than `PatPortionOnPlan`.'}
+      - {Key: PatPaidOnPlan, Kind: Money, IsSum: true, Description: What the patient paid for it to the plan.}
+      - {Key: Overpaid, Kind: Money, IsSum: true, Description: 'How much `PatPaidOnPlan` is more than `PatPortionOnPlan`, or 0.'}
+Cut: None

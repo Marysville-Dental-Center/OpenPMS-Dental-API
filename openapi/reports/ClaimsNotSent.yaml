@@ -1,0 +1,33 @@
+Report: ClaimsNotSent
+Description: The claims with procedures that have not been sent. Staff open them from its rows (`getClaimEdit`).
+Permissions: [Reports]
+Entries: [{InternalName: ODClaimsNotSent}]
+IsLogged: true
+Fields:
+  - {Name: DateFrom, Default: Today-7, Description: The first day of service.}
+  - {Name: DateTo, Default: Today, Description: The last day of service.}
+  - {Name: ClinicNums, Description: The claim's clinic.}
+  - {Name: PatNums, Description: 'The patients, to read their claims again after one was opened.'}
+Options:
+  - Name: Claims
+    Kind: Choice
+    Values: [All, Primary, Secondary, Holding]
+    Default: All
+    Description: >-
+      Which claims. `All`: with the `ClaimStatus` `U`, `H`, `W` or `I`. `Primary` and `Secondary`: those of them with the `ClaimType` `P` or `S`. `Holding`: only with the `ClaimStatus` `H` or `I`.
+Tables:
+  - Key: Claims
+    Description: A row for each claim.
+    Order: [Date, ClaimNum]
+    Columns:
+      - {Key: ClaimNum, Kind: Claim, Description: The claim.}
+      - {Key: PatNum, Kind: Patient, Description: The patient.}
+      - {Key: Patient, Kind: Text, Description: 'Their name (last name, first name, middle initial).'}
+      - {Key: ClinicNum, Kind: Clinic, When: The practice has clinics., Description: 'The claim''s clinic, or null for none.'}
+      - {Key: Date, Kind: Date, Description: The date of service.}
+      - {Key: ClaimType, Kind: Text, Description: 'The claim''s `ClaimType`: `P`, `S`, `PreAuth`, `Cap`, `Other` or `Med`.'}
+      - {Key: ClaimStatus, Kind: Text, Description: 'The claim''s `ClaimStatus`: `U`, `H`, `W` or `I`.'}
+      - {Key: Carrier, Kind: Text, Description: The carrier's name.}
+      - {Key: ProcCodes, Kind: Text, IsList: true, Description: 'The codes of the claim''s procedures, one for each procedure.'}
+      - {Key: Amount, Kind: Money, IsSum: true, Description: 'The claim''s fee, `ClaimFee`.'}
+Cut: None
