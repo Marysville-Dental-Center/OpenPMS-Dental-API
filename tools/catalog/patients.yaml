@@ -580,6 +580,101 @@ domains:
                 PatStatus: {$ref: '#/components/schemas/PatientStatus'}
             response: PatientStatusesResult
             response_description: Who was changed and who was not.
+          - name: ForStatus
+            scope: collection
+            method: GET
+            operationId: listPatientsForStatus
+            summary: Get the patients of a status who had nothing lately, to give them another one.
+            description: >-
+              What the program's Patient Status Setter offers for `setPatientStatuses`: the patients with `PatStatus` for whom there is nothing of what `Without` names since a day. A patient who was merged into another is not there.
+              By `PatNum`. `Count` is the number of rows on all pages.
+
+
+              **Clinics:** `ClinicNums` compares the patient's. Left out, all that the caller may see: a user who is limited to clinics gets the patients of theirs and those without a clinic.
+
+
+              Nothing here is an opening of a patient's record.
+            permission: [SecurityAdmin]
+            query:
+              - {name: PatStatus, required: true, description: The status the patients have., schema: {$ref: '#/components/schemas/PatientStatus'}}
+              - {name: Since, required: true, description: 'The day. A procedure counts from the day after it, an appointment from its first minute on.', schema: {type: string, format: date}}
+              - name: Without
+                required: true
+                description: >-
+                  What the patients have none of: `TreatmentPlanned` and `Completed`, procedures of that status; `Appointments`, those that are scheduled or complete, future ones too.
+                style: form
+                explode: false
+                schema: {type: array, items: {type: string, enum: [TreatmentPlanned, Completed, Appointments]}, minItems: 1, maxItems: 3}
+              - name: ClinicNums
+                description: Only patients of these clinics (0 for none).
+                style: form
+                explode: false
+                schema: {type: array, items: {type: integer, format: int64, minimum: 0}, maxItems: 1000}
+              - {name: Offset, description: Number of rows to skip., schema: {type: integer, minimum: 0, default: 0}}
+              - {name: Limit, description: 'Maximum number of rows to return; 0 for the count alone.', schema: {type: integer, minimum: 0, maximum: 1000, default: 1000}}
+            response: PatientsForStatus
+            response_description: The patients.
+          - name: ForMailing
+            scope: collection
+            method: GET
+            operationId: listPatientsForMailing
+            summary: Get patients by age, status, billing type and visits, for postcards.
+            description: >-
+              What the program's window for choosing the receivers of postcards offers: the patients of whom all that is asked is true, with their addresses, the last visit and the next one. One row for each patient, `Email` as it is stored,
+              whatever it holds; a client leaves out those whose address will not do. By last name, first name and `PatNum`. `Count` is the number of rows on all pages.
+
+
+              **Clinics:** `ClinicNums` compares the patient's. Left out, all that the caller may see: a user who is limited to clinics gets the patients of theirs and those without a clinic.
+
+
+              Nothing here is an opening of a patient's record.
+            permission: [Advertising]
+            query:
+              - name: PatStatuses
+                required: true
+                description: Only patients of these statuses.
+                style: form
+                explode: false
+                schema: {type: array, items: {$ref: '#/components/schemas/PatientStatus'}, minItems: 1, maxItems: 10}
+              - name: BillingTypes
+                description: Only patients of these billing types.
+                style: form
+                explode: false
+                schema: {type: array, items: {type: integer, format: int64, minimum: 1}, maxItems: 1000}
+              - {name: PreferContactMethod, description: Only patients who want to be reached so., schema: {$ref: '#/components/schemas/ContactMethod'}}
+              - {name: AgeFrom, description: 'The youngest age, in years.', schema: {type: integer, minimum: 0, maximum: 999, default: 0}}
+              - {name: AgeTo, description: 'The oldest age, in years. A patient without a birth date is there whatever the ages.', schema: {type: integer, minimum: 0, maximum: 999, default: 999}}
+              - {name: SeenSince, description: 'Only patients whose last visit was on this day or later.', schema: {type: string, format: date}}
+              - {name: NotSeenSince, description: 'Only patients whose last visit was before this day, or who had none.', schema: {type: string, format: date}}
+              - {name: WithoutNextAppointment, description: Only patients with no scheduled appointment from today on., schema: {type: boolean, default: false}}
+              - name: ClinicNums
+                description: Only patients of these clinics (0 for none).
+                style: form
+                explode: false
+                schema: {type: array, items: {type: integer, format: int64, minimum: 0}, maxItems: 1000}
+              - {name: Offset, description: Number of rows to skip., schema: {type: integer, minimum: 0, default: 0}}
+              - {name: Limit, description: 'Maximum number of rows to return; 0 for the count alone.', schema: {type: integer, minimum: 0, maximum: 1000, default: 1000}}
+            response: PatientsForMailing
+            response_description: The patients.
+          - name: ForExport
+            scope: collection
+            method: POST
+            reads_only: true
+            operationId: listPatientsForExport
+            summary: Get the patients whose health records can be exported.
+            description: >-
+              What the program's window for exporting patients shows: the patients of the status `Patient` with a primary provider, by last name, first name and `PatNum`. What is searched for stands in the body, as a URL is kept in logs. All
+              that is sent must match, and case is ignored; an empty text is as one left out. In the names a `%` stands for any text and a `_` for any one character, as in the window; `\%` and `\_` are the characters themselves.
+
+
+              **Clinics:** without `ClinicNum`, all that the caller may see: a user who is limited to clinics gets the patients of theirs and those without a clinic.
+
+
+              Nothing here is an opening of a patient's record; the export of one is.
+            permission: []
+            request: PatientsForExportQuery
+            response: PatientsForExport
+            response_description: The patients.
           - name: SetFamilyBillingType
             scope: item
             operationId: setFamilyBillingType
@@ -1639,6 +1734,92 @@ domains:
             required: [PatNums]
             properties:
               PatNums: {type: array, items: {type: integer, format: int64}, description: The patients changed; one that was so already is not among them.}
+          PatientsForStatus:
+            type: object
+            required: [Items, Count, Next, ServerDateTime]
+            properties:
+              Next: {$ref: 'common.yaml#/components/schemas/NextLink'}
+              Count: {type: integer, minimum: 0, description: How many rows all pages have.}
+              ServerDateTime: {$ref: 'common.yaml#/components/schemas/ServerDateTime'}
+              Items:
+                type: array
+                items:
+                  type: object
+                  x-table: patient
+                  required: [PatNum, LName, FName, MiddleI, PatStatus, ClinicNum]
+                  properties:
+                    PatNum: {type: integer, format: int64}
+                    LName: {type: string}
+                    FName: {type: string}
+                    MiddleI: {type: string}
+                    PatStatus: {$ref: '#/components/schemas/PatientStatus'}
+                    Birthdate: {type: [string, 'null'], format: date, description: 'Left out for a caller without `PatientDOBView`, and for everybody while the preference `PatientDOBMasked` is on.'}
+                    ClinicNum: {type: [integer, 'null'], format: int64}
+          PatientsForMailing:
+            type: object
+            required: [Items, Count, Next, ServerDateTime]
+            properties:
+              Next: {$ref: 'common.yaml#/components/schemas/NextLink'}
+              Count: {type: integer, minimum: 0, description: How many rows all pages have.}
+              ServerDateTime: {$ref: 'common.yaml#/components/schemas/ServerDateTime'}
+              Items:
+                type: array
+                items:
+                  type: object
+                  x-table: patient
+                  required: [PatNum, LName, FName, Preferred, AgeYears, Email, Address, Address2, City, State, Zip, Country, PatStatus, PreferContactMethod, ClinicNum, DateLastVisit, DateNextAppointment, NextAptNum]
+                  properties:
+                    PatNum: {type: integer, format: int64}
+                    LName: {type: string}
+                    FName: {type: string}
+                    Preferred: {type: string}
+                    Birthdate: {type: [string, 'null'], format: date, description: 'Left out for a caller without `PatientDOBView`, and for everybody while the preference `PatientDOBMasked` is on.'}
+                    AgeYears: {type: [integer, 'null'], x-computed: true, description: Null without a birth date.}
+                    Email: {type: string}
+                    Address: {type: string}
+                    Address2: {type: string}
+                    City: {type: string}
+                    State: {type: string}
+                    Zip: {type: string}
+                    Country: {type: string}
+                    PatStatus: {$ref: '#/components/schemas/PatientStatus'}
+                    PreferContactMethod: {$ref: '#/components/schemas/ContactMethod'}
+                    ClinicNum: {type: [integer, 'null'], format: int64}
+                    DateLastVisit: {type: [string, 'null'], format: date, x-computed: true, description: The day of the last completed appointment before today.}
+                    DateNextAppointment: {type: [string, 'null'], format: date, x-computed: true, description: The day of the first scheduled appointment from today on.}
+                    NextAptNum: {type: [integer, 'null'], format: int64, x-computed: true}
+          PatientsForExportQuery:
+            type: object
+            x-table: patient
+            description: What to search by. Without any of it, all.
+            properties:
+              PatNum: {type: [integer, 'null'], format: int64, minimum: 1, description: 'Digits that stand anywhere in the patient''s number.'}
+              FName: {type: string, maxLength: 100, description: A part of the first name.}
+              LName: {type: string, maxLength: 100, description: A part of the last name.}
+              PriProv: {type: [integer, 'null'], format: int64, minimum: 1}
+              ClinicNum: {type: [integer, 'null'], format: int64, minimum: 1}
+              SiteNum: {type: [integer, 'null'], format: int64, minimum: 1}
+              Offset: {type: integer, minimum: 0, default: 0, description: Number of rows to skip.}
+              Limit: {type: integer, minimum: 1, maximum: 1000, default: 1000, description: The most rows to answer.}
+          PatientsForExport:
+            type: object
+            required: [Items, HasMore, ServerDateTime]
+            properties:
+              Items:
+                type: array
+                items:
+                  type: object
+                  x-table: patient
+                  required: [PatNum, LName, FName, PriProv, ClinicNum, SiteNum]
+                  properties:
+                    PatNum: {type: integer, format: int64}
+                    LName: {type: string}
+                    FName: {type: string}
+                    PriProv: {type: integer, format: int64}
+                    ClinicNum: {type: [integer, 'null'], format: int64}
+                    SiteNum: {type: [integer, 'null'], format: int64}
+              HasMore: {type: boolean, description: Whether more match after these.}
+              ServerDateTime: {$ref: 'common.yaml#/components/schemas/ServerDateTime'}
           PatientStatusesResult:
             type: object
             x-table: patient

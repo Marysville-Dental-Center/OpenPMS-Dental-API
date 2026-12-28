@@ -729,7 +729,7 @@ Operation: `listLabCases` · since 1.0 · permission: `AppointmentsModule` or `C
 
 As the program's Lab Case window. `DateTimeCreated` is now when it is not sent. `AptNum` must be an appointment of the patient that is not planned, and `PlannedAptNum` a planned one. The dates record when it was sent, received and checked. `LabFee` is for information; nothing posts.
 
-Operation: `createLabCase` · since 1.0 · permission: `AppointmentsModule` or `ChartModule` or `TPModule` · can answer with `getAppointmentEdit` (`Openpms-Screen`)
+Operation: `createLabCase` · since 1.0 · permission: `AppointmentsModule` or `ChartModule` or `TPModule` · can answer with `getAppointmentEdit` or `listLabCasesShown` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -775,13 +775,52 @@ Request body (`application/json`): object
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
+### `GET /labcases/ByAppointment`
+
+**Get the lab cases by the day of their appointments.**
+
+What the program's Lab Cases window shows, in one answer: the lab cases of the appointments of some days, each with its appointment, patient and laboratory. A case's appointment is the one it is attached to, or, without one, its planned appointment; one whose appointment is gone is not here. Facts, not words: how far a case has come say `DateTimeSent`, `DateTimeRecd` and `DateTimeChecked`, the last of them that is set.
+
+**The order** is fixed, so that no row is lost or stands twice between two pages: by the time of the appointment, then by number; the cases of no appointment come first. `Count` is the number of rows on all pages.
+
+**Clinics:** `ClinicNums` compares the clinic of the appointment's operatory, a hidden operatory counting as none; of a planned appointment, its own clinic does as well. The cases of no appointment are everybody's. Left out, all that the caller may see: for a user who is limited to clinics, as if all of theirs were sent.
+
+Nothing here is an opening of a patient's record.
+
+Operation: `listLabCasesShown` · since 1.0 · permission: any signed-in user
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `DateFrom` | query | string (date) | Only cases of appointments on or after this day. Left out, from the first on, planned ones without a day too. |
+| `DateTo` | query | string (date) | Only cases of appointments on or before this day. |
+| `WithCompleted` | query | boolean | Also the cases of appointments that are complete, or of any other status. Left out, those of scheduled, planned, broken and unscheduled ones alone. |
+| `WithUnattached` | query | boolean | Also the cases of no appointment, whatever the days. |
+| `ClinicNums` | query | array of integer (int64) | Only cases of these clinics (0 for none). |
+| `Offset` | query | integer | Number of rows to skip. |
+| `Limit` | query | integer | Maximum number of rows to return; 0 for the count alone. |
+
+| May have changed after | Which |
+|---|---|
+| `labcase.*`, `laboratory.*`, `appointment.*`, `operatory.*` | any |
+| `patient.updated`, `patient.deleted`, `system.screens_changed` | of a patient in `Covers.PatNums` |
+| without an event of its own | the caller's permissions or clinics changed |
+
+| Response | Meaning |
+|---|---|
+| `200` | The lab cases. (application/json: [LabCasesShown](#labcasesshown)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+
 ### `POST /labcases/Save`
 
 **Save a lab case with its rows.**
 
 As the program's Edit Lab Case window does; its checks are those of `createLabCase` and `updateLabCase`. A product is of the case's patient. `LabCaseNum` 0 or left out makes a new one; otherwise `If-Match` is the `ETag` of `getLabCaseWhole`, or of the last save. Everything is checked before the first write, and an error names its row by place (`Items[3].Name`). A field sent as it is served is neither checked nor written. The answer is the record as stored. Should a save stop part-way, the record has changed: the same request is then refused with `412`.
 
-Operation: `saveLabCase` · since 1.0 · permission: `AppointmentsModule` or `ChartModule` or `TPModule` · can answer with `getAppointmentEdit` or `getChartModule` (`Openpms-Screen`)
+Operation: `saveLabCase` · since 1.0 · permission: `AppointmentsModule` or `ChartModule` or `TPModule` · can answer with `getAppointmentEdit` or `getChartModule` or `listLabCasesShown` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -827,7 +866,7 @@ Operation: `getLabCase` · since 1.0 · permission: `AppointmentsModule` or `Cha
 
 `AptNum` or `PlannedAptNum` `null` detaches it. An appointment sent must be one of the patient's, as on create.
 
-Operation: `updateLabCase` · since 1.0 · permission: `AppointmentsModule` or `ChartModule` or `TPModule` · can answer with `getAppointmentEdit` (`Openpms-Screen`)
+Operation: `updateLabCase` · since 1.0 · permission: `AppointmentsModule` or `ChartModule` or `TPModule` · can answer with `getAppointmentEdit` or `listLabCasesShown` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -854,7 +893,7 @@ Request body (`application/json`): [LabCaseUpdate](#labcaseupdate)
 
 Its products go with it. `409` `in_use` while a lab slip refers to the case, or when it was sent to the laboratory electronically. Its rows go with it. `If-Match` is the `ETag` of `getLabCaseWhole` or of the lab case alone.
 
-Operation: `deleteLabCase` · since 1.0 · permission: `AppointmentsModule` or `ChartModule` or `TPModule` · can answer with `getAppointmentEdit` or `getChartModule` (`Openpms-Screen`)
+Operation: `deleteLabCase` · since 1.0 · permission: `AppointmentsModule` or `ChartModule` or `TPModule` · can answer with `getAppointmentEdit` or `getChartModule` or `listLabCasesShown` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -2495,6 +2534,51 @@ One product of a lab case (for example a crown or a night guard) with its materi
 | `Notes` | string, at most 65,535 bytes | Notes about the product for the lab |
 
 Never returned: `GlidewellProduct`.
+
+### LabCasesShown
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [LabCaseShown](#labcaseshown) | **required** |
+| `Next` | [NextLink](#nextlink) | **required** |
+| `Count` | integer | **required** · How many rows all pages have. |
+| `Covers` | [Covers](#covers) | **required** |
+| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
+
+### Covers
+
+Whose data the answer shows or depends on, as the member `Covers` of a GET whose `x-changed-by` compares patients: only the server knows it. An event with one of these numbers as its `PatNum` may have changed the answer. Only `getFamilyModule` has a list of the numbers as its `Covers` instead of this object; every other operation has the object.
+
+| Field | Type | Notes |
+|---|---|---|
+| `PatNums` | array of integer (int64) | **required** · Each patient once, in the order of their numbers. |
+
+### LabCaseShown
+
+A row of the lab cases.
+
+| Field | Type | Notes |
+|---|---|---|
+| `LabCaseNum` | integer (int64) | **required** |
+| `ETag` | string | **required** · The `ETag` of `getLabCase`, for `If-Match` without reading it again. |
+| `PatNum` | integer (int64), or null | **required** |
+| `LName` | string | **required** |
+| `FName` | string | **required** |
+| `MiddleI` | string | **required** |
+| `Preferred` | string | **required** |
+| `AptNum` | integer (int64), or null | **required** · The appointment, or the planned one; null for a case of no appointment. |
+| `AptStatus` | [ApptStatus](enums.md#apptstatus) or null | **required** |
+| `AptDateTime` | string (date-time), or null | **required** · Of a planned appointment, only its day means anything. |
+| `AptClinicNum` | integer (int64), or null | **required** · The appointment's. |
+| `Op` | integer (int64), or null | **required** · The appointment's operatory. |
+| `ProcDescript` | string | **required** · The appointment's. |
+| `LaboratoryNum` | integer (int64), or null | **required** |
+| `LaboratoryName` | string | **required** |
+| `LaboratoryPhone` | string | **required** |
+| `DateTimeSent` | string (date-time), or null | **required** |
+| `DateTimeRecd` | string (date-time), or null | **required** |
+| `DateTimeChecked` | string (date-time), or null | **required** |
+| `Instructions` | string | **required** |
 
 ### LabTurnaround
 

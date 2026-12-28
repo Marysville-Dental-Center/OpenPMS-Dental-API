@@ -2133,6 +2133,46 @@ Operation: `getScheduleDay` · since 1.0 · permission: `AppointmentsModule` or 
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
+### `GET /schedules/Period`
+
+**Get the hours and notes of some days for a calendar, as the Schedule window shows them.**
+
+What the program's Schedule window fills its calendar with: the hours and notes of the chosen providers and employees, and the notes and holidays of the practice and the clinics. Blockouts are not in it. Facts, not words: a client writes the lines. Blocks that are alike in all that is answered stand once, as a provider's in two operatories. A block without times (`StartTime` and `StopTime` both midnight) is a note, or a holiday by its `Status`.
+
+Nothing is chosen that is not asked for: without `ProvNums`, `EmployeeNums`, `WithPracticeNotes` and `WithClinicNotes`, the answer is empty.
+
+**The order** is the calendar's: by day, the employee's first name (none first), the provider's place, `StartTime`, clinic and `Status`.
+
+**`InClinicOnly`** leaves out what is in no operatory of `ClinicNum`: a block linked to operatories counts by these, a block linked to none by the operatories that its provider is the dentist or the hygienist of.
+
+At most 1,100 days (400 `range_too_long`).
+
+Operation: `getScheduleMonth` · since 1.0 · permission: any signed-in user
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `DateFrom` | query | string (date) | **required** · The first day. |
+| `DateTo` | query | string (date) | **required** · The last day, included. |
+| `ProvNums` | query | array of integer (int64) | The providers whose hours and notes are wanted. |
+| `EmployeeNums` | query | array of integer (int64) | The employees whose hours and notes are wanted. |
+| `WithPracticeNotes` | query | boolean | The notes and holidays of the whole practice. |
+| `WithClinicNotes` | query | boolean | The notes and holidays of `ClinicNum`, or, when that is 0, of every clinic. |
+| `ClinicNum` | query | integer (int64) | The clinic chosen in the window; 0 for none. |
+| `InClinicOnly` | query | boolean | Only what is in an operatory of `ClinicNum`. Without a clinic it changes nothing. |
+
+| May have changed after | Which |
+|---|---|
+| `schedule.*`, `provider.*`, `employee.*`, `operatory.*`, `system.screens_changed` | any |
+
+| Response | Meaning |
+|---|---|
+| `200` | The hours and notes. (application/json: [ScheduleMonth](#schedulemonth)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+
 ### `POST /schedules/RemoveProviders`
 
 **Take providers off the schedule from tomorrow on.**
@@ -3484,6 +3524,29 @@ The hours, notes and holidays of one day.
 | `Items` | array of [Schedule](#schedule) | **required** |
 | `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
+
+### ScheduleMonth
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [ScheduleMonthRow](#schedulemonthrow) | **required** |
+| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
+
+### ScheduleMonthRow
+
+Hours or a note of one day.
+
+| Field | Type | Notes |
+|---|---|---|
+| `SchedDate` | string (date) | **required** |
+| `SchedType` | [ScheduleType](enums.md#scheduletype) | **required** |
+| `Status` | [SchedStatus](enums.md#schedstatus) | **required** |
+| `ProvNum` | integer (int64), or null | **required** |
+| `EmployeeNum` | integer (int64), or null | **required** |
+| `ClinicNum` | integer (int64), or null | **required** |
+| `StartTime` | string (time) | **required** |
+| `StopTime` | string (time) | **required** |
+| `Note` | string | **required** |
 
 ### ScheduleOp
 

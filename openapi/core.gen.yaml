@@ -4214,6 +4214,76 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+  /accountmodules/Receivables:
+    get:
+      operationId: listReceivableAccounts
+      summary: Get the accounts with what they owe and where they stand with the collection agency.
+      tags:
+      - Account
+      x-since: '1.0'
+      x-permission:
+      - Billing
+      description: 'What the program''s A/R Manager works with, in one answer: every family''s account by its guarantor, with
+        the stored aging, the last payment and procedure, since when it owes, and the messages exchanged with the collection
+        agency (`sendTransworldPlacements`, `updateTransworldAccountStatus`). An archived guarantor is there only with a balance,
+        or with the billing type of the accounts at the agency. The client sorts and filters: which accounts are unsent, sent
+        and excluded say `BillingType` and `LastStatusType`.
+
+
+        The balances are those of the last aging; the window has the aging run first (`runAging`). By last name, first name
+        and `PatNum`. `Count` is the number of rows on all pages.
+
+
+        **Clinics:** `ClinicNums` compares the guarantor''s. Left out, all that the caller may see: a user who is limited
+        to clinics gets the accounts of theirs and those without a clinic.
+
+
+        Nothing here is an opening of a patient''s record.'
+      parameters:
+      - name: ClinicNums
+        in: query
+        description: Only accounts of these clinics (0 for none).
+        schema:
+          type: array
+          items:
+            type: integer
+            format: int64
+            minimum: 0
+          maxItems: 1000
+        style: form
+        explode: false
+      - name: Offset
+        in: query
+        description: Number of rows to skip.
+        schema:
+          type: integer
+          minimum: 0
+          default: 0
+      - name: Limit
+        in: query
+        description: Maximum number of rows to return; 0 for the count alone.
+        schema:
+          type: integer
+          minimum: 0
+          maximum: 1000
+          default: 1000
+      responses:
+        '200':
+          description: The accounts.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReceivableAccounts'
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        default:
+          $ref: common.yaml#/components/responses/Problem
   /accountmodules/RunAging:
     post:
       operationId: runAging
@@ -61816,6 +61886,7 @@ paths:
         and checked. `LabFee` is for information; nothing posts.
       x-screens:
       - getAppointmentEdit
+      - listLabCasesShown
   /labcases/Attach:
     post:
       operationId: attachLabCases
@@ -61885,6 +61956,116 @@ paths:
           $ref: common.yaml#/components/responses/Problem
       x-screens:
       - getAppointmentEdit
+  /labcases/ByAppointment:
+    get:
+      operationId: listLabCasesShown
+      summary: Get the lab cases by the day of their appointments.
+      tags:
+      - Clinical
+      x-since: '1.0'
+      x-permission: []
+      description: 'What the program''s Lab Cases window shows, in one answer: the lab cases of the appointments of some days,
+        each with its appointment, patient and laboratory. A case''s appointment is the one it is attached to, or, without
+        one, its planned appointment; one whose appointment is gone is not here. Facts, not words: how far a case has come
+        say `DateTimeSent`, `DateTimeRecd` and `DateTimeChecked`, the last of them that is set.
+
+
+        **The order** is fixed, so that no row is lost or stands twice between two pages: by the time of the appointment,
+        then by number; the cases of no appointment come first. `Count` is the number of rows on all pages.
+
+
+        **Clinics:** `ClinicNums` compares the clinic of the appointment''s operatory, a hidden operatory counting as none;
+        of a planned appointment, its own clinic does as well. The cases of no appointment are everybody''s. Left out, all
+        that the caller may see: for a user who is limited to clinics, as if all of theirs were sent.
+
+
+        Nothing here is an opening of a patient''s record.'
+      parameters:
+      - name: DateFrom
+        in: query
+        description: Only cases of appointments on or after this day. Left out, from the first on, planned ones without a
+          day too.
+        schema:
+          type: string
+          format: date
+      - name: DateTo
+        in: query
+        description: Only cases of appointments on or before this day.
+        schema:
+          type: string
+          format: date
+      - name: WithCompleted
+        in: query
+        description: Also the cases of appointments that are complete, or of any other status. Left out, those of scheduled,
+          planned, broken and unscheduled ones alone.
+        schema:
+          type: boolean
+          default: false
+      - name: WithUnattached
+        in: query
+        description: Also the cases of no appointment, whatever the days.
+        schema:
+          type: boolean
+          default: false
+      - name: ClinicNums
+        in: query
+        description: Only cases of these clinics (0 for none).
+        schema:
+          type: array
+          items:
+            type: integer
+            format: int64
+            minimum: 0
+          maxItems: 1000
+        style: form
+        explode: false
+      - name: Offset
+        in: query
+        description: Number of rows to skip.
+        schema:
+          type: integer
+          minimum: 0
+          default: 0
+      - name: Limit
+        in: query
+        description: Maximum number of rows to return; 0 for the count alone.
+        schema:
+          type: integer
+          minimum: 0
+          maximum: 1000
+          default: 1000
+      responses:
+        '200':
+          description: The lab cases.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LabCasesShown'
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        default:
+          $ref: common.yaml#/components/responses/Problem
+      x-changed-by:
+        Events:
+        - Types:
+          - labcase.*
+          - laboratory.*
+          - appointment.*
+          - operatory.*
+          By: All
+        - Types:
+          - patient.updated
+          - patient.deleted
+          - system.screens_changed
+          By: PatNum
+        Also:
+        - Rights
   /labcases/Save:
     post:
       operationId: saveLabCase
@@ -61943,6 +62124,7 @@ paths:
       x-screens:
       - getAppointmentEdit
       - getChartModule
+      - listLabCasesShown
   /labcases/{LabCaseNum}:
     get:
       operationId: getLabCase
@@ -62013,6 +62195,7 @@ paths:
         on create.'
       x-screens:
       - getAppointmentEdit
+      - listLabCasesShown
     delete:
       operationId: deleteLabCase
       summary: Delete a lab case.
@@ -62050,6 +62233,7 @@ paths:
       x-screens:
       - getAppointmentEdit
       - getChartModule
+      - listLabCasesShown
     parameters:
     - name: LabCaseNum
       in: path
@@ -74877,6 +75061,271 @@ paths:
           $ref: common.yaml#/components/responses/NotFound
         default:
           $ref: common.yaml#/components/responses/Problem
+  /patients/ForExport:
+    post:
+      operationId: listPatientsForExport
+      summary: Get the patients whose health records can be exported.
+      tags:
+      - Patients
+      x-since: '1.0'
+      x-permission: []
+      description: 'What the program''s window for exporting patients shows: the patients of the status `Patient` with a primary
+        provider, by last name, first name and `PatNum`. What is searched for stands in the body, as a URL is kept in logs.
+        All that is sent must match, and case is ignored; an empty text is as one left out. In the names a `%` stands for
+        any text and a `_` for any one character, as in the window; `\%` and `\_` are the characters themselves.
+
+
+        **Clinics:** without `ClinicNum`, all that the caller may see: a user who is limited to clinics gets the patients
+        of theirs and those without a clinic.
+
+
+        Nothing here is an opening of a patient''s record; the export of one is.'
+      x-reads-only: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatientsForExportQuery'
+      responses:
+        '200':
+          description: The patients.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PatientsForExport'
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
+        default:
+          $ref: common.yaml#/components/responses/Problem
+  /patients/ForMailing:
+    get:
+      operationId: listPatientsForMailing
+      summary: Get patients by age, status, billing type and visits, for postcards.
+      tags:
+      - Patients
+      x-since: '1.0'
+      x-permission:
+      - Advertising
+      description: 'What the program''s window for choosing the receivers of postcards offers: the patients of whom all that
+        is asked is true, with their addresses, the last visit and the next one. One row for each patient, `Email` as it is
+        stored, whatever it holds; a client leaves out those whose address will not do. By last name, first name and `PatNum`.
+        `Count` is the number of rows on all pages.
+
+
+        **Clinics:** `ClinicNums` compares the patient''s. Left out, all that the caller may see: a user who is limited to
+        clinics gets the patients of theirs and those without a clinic.
+
+
+        Nothing here is an opening of a patient''s record.'
+      parameters:
+      - name: PatStatuses
+        in: query
+        description: Only patients of these statuses.
+        schema:
+          type: array
+          items:
+            $ref: '#/components/schemas/PatientStatus'
+          minItems: 1
+          maxItems: 10
+        required: true
+        style: form
+        explode: false
+      - name: BillingTypes
+        in: query
+        description: Only patients of these billing types.
+        schema:
+          type: array
+          items:
+            type: integer
+            format: int64
+            minimum: 1
+          maxItems: 1000
+        style: form
+        explode: false
+      - name: PreferContactMethod
+        in: query
+        description: Only patients who want to be reached so.
+        schema:
+          $ref: '#/components/schemas/ContactMethod'
+      - name: AgeFrom
+        in: query
+        description: The youngest age, in years.
+        schema:
+          type: integer
+          minimum: 0
+          maximum: 999
+          default: 0
+      - name: AgeTo
+        in: query
+        description: The oldest age, in years. A patient without a birth date is there whatever the ages.
+        schema:
+          type: integer
+          minimum: 0
+          maximum: 999
+          default: 999
+      - name: SeenSince
+        in: query
+        description: Only patients whose last visit was on this day or later.
+        schema:
+          type: string
+          format: date
+      - name: NotSeenSince
+        in: query
+        description: Only patients whose last visit was before this day, or who had none.
+        schema:
+          type: string
+          format: date
+      - name: WithoutNextAppointment
+        in: query
+        description: Only patients with no scheduled appointment from today on.
+        schema:
+          type: boolean
+          default: false
+      - name: ClinicNums
+        in: query
+        description: Only patients of these clinics (0 for none).
+        schema:
+          type: array
+          items:
+            type: integer
+            format: int64
+            minimum: 0
+          maxItems: 1000
+        style: form
+        explode: false
+      - name: Offset
+        in: query
+        description: Number of rows to skip.
+        schema:
+          type: integer
+          minimum: 0
+          default: 0
+      - name: Limit
+        in: query
+        description: Maximum number of rows to return; 0 for the count alone.
+        schema:
+          type: integer
+          minimum: 0
+          maximum: 1000
+          default: 1000
+      responses:
+        '200':
+          description: The patients.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PatientsForMailing'
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        default:
+          $ref: common.yaml#/components/responses/Problem
+  /patients/ForStatus:
+    get:
+      operationId: listPatientsForStatus
+      summary: Get the patients of a status who had nothing lately, to give them another one.
+      tags:
+      - Patients
+      x-since: '1.0'
+      x-permission:
+      - SecurityAdmin
+      description: 'What the program''s Patient Status Setter offers for `setPatientStatuses`: the patients with `PatStatus`
+        for whom there is nothing of what `Without` names since a day. A patient who was merged into another is not there.
+        By `PatNum`. `Count` is the number of rows on all pages.
+
+
+        **Clinics:** `ClinicNums` compares the patient''s. Left out, all that the caller may see: a user who is limited to
+        clinics gets the patients of theirs and those without a clinic.
+
+
+        Nothing here is an opening of a patient''s record.'
+      parameters:
+      - name: PatStatus
+        in: query
+        description: The status the patients have.
+        schema:
+          $ref: '#/components/schemas/PatientStatus'
+        required: true
+      - name: Since
+        in: query
+        description: The day. A procedure counts from the day after it, an appointment from its first minute on.
+        schema:
+          type: string
+          format: date
+        required: true
+      - name: Without
+        in: query
+        description: 'What the patients have none of: `TreatmentPlanned` and `Completed`, procedures of that status; `Appointments`,
+          those that are scheduled or complete, future ones too.'
+        schema:
+          type: array
+          items:
+            type: string
+            enum:
+            - TreatmentPlanned
+            - Completed
+            - Appointments
+          minItems: 1
+          maxItems: 3
+        required: true
+        style: form
+        explode: false
+      - name: ClinicNums
+        in: query
+        description: Only patients of these clinics (0 for none).
+        schema:
+          type: array
+          items:
+            type: integer
+            format: int64
+            minimum: 0
+          maxItems: 1000
+        style: form
+        explode: false
+      - name: Offset
+        in: query
+        description: Number of rows to skip.
+        schema:
+          type: integer
+          minimum: 0
+          default: 0
+      - name: Limit
+        in: query
+        description: Maximum number of rows to return; 0 for the count alone.
+        schema:
+          type: integer
+          minimum: 0
+          maximum: 1000
+          default: 1000
+      responses:
+        '200':
+          description: The patients.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PatientsForStatus'
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        default:
+          $ref: common.yaml#/components/responses/Problem
   /patients/ImportMessage:
     post:
       operationId: importHl7Patient
@@ -83828,6 +84277,7 @@ paths:
       x-permission: []
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
+      - $ref: common.yaml#/components/parameters/Screen
       requestBody:
         required: true
         content:
@@ -83860,6 +84310,71 @@ paths:
           $ref: common.yaml#/components/responses/Problem
       description: Anyone may add one. Without `DateTimeDisabled` it ends after the time in the `PopupsDisableTimeSpan` preference,
         or never when that is empty (send `null` for never). `SuperFamily` needs a patient in a super family.
+      x-screens:
+      - listFamilyPopups
+  /popups/ByFamily:
+    get:
+      operationId: listFamilyPopups
+      summary: Get every popup of a patient's family and super family.
+      tags:
+      - Tasks and Notes
+      x-since: '1.0'
+      x-permission: []
+      description: 'What the program''s Popups window lists, in one answer: the popups of all patients of the family and the
+        super family, also those that do not come up for this patient (`IsForPatient`), each with the name of the patient
+        it was written for. Popups that an automation shows are the client''s own to add: nothing of them is stored.
+
+
+        **The order** is the window''s: the popups that come up for the patient, then those of the others, each by level from
+        the super family down, the patient''s own first, then by patient and number; after all of these the disabled ones,
+        in the same order.
+
+
+        It is no opening of the patient''s record.'
+      parameters:
+      - name: PatNum
+        in: query
+        description: The patient.
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+        required: true
+      - name: WithArchived
+        in: query
+        description: Also the popups that were retired, each as it was last. Former texts of a popup are in `listPopups` with
+          `PopupNumArchive`.
+        schema:
+          type: boolean
+          default: false
+      responses:
+        '200':
+          description: The popups.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FamilyPopups'
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        default:
+          $ref: common.yaml#/components/responses/Problem
+      x-changed-by:
+        Events:
+        - Types:
+          - popup.*
+          - patient.updated
+          - patient.deleted
+          - patient.family_changed
+          - system.screens_changed
+          By: PatNum
+        Also:
+        - Clock
   /popups/{PopupNum}:
     get:
       operationId: getPopup
@@ -83895,6 +84410,7 @@ paths:
       x-permission: []
       parameters:
       - $ref: common.yaml#/components/parameters/IfMatch
+      - $ref: common.yaml#/components/parameters/Screen
       requestBody:
         required: true
         content:
@@ -83928,6 +84444,8 @@ paths:
       description: A popup is changed by the user who wrote it, or with `PopupEdit`. A change of `Description` first saves
         the old text as an archived copy, and the popup is then the caller's; `DateTimeEntry` stays. `IsArchived` `true` retires
         the popup, and an archived one is not changed (`409` `popup_archived`). Emits `popup.updated`.
+      x-screens:
+      - listFamilyPopups
     parameters:
     - name: PopupNum
       in: path
@@ -100506,6 +101024,124 @@ paths:
           $ref: common.yaml#/components/responses/NotFound
         default:
           $ref: common.yaml#/components/responses/Problem
+  /schedules/Period:
+    get:
+      operationId: getScheduleMonth
+      summary: Get the hours and notes of some days for a calendar, as the Schedule window shows them.
+      tags:
+      - Schedule
+      x-since: '1.0'
+      x-permission: []
+      description: 'What the program''s Schedule window fills its calendar with: the hours and notes of the chosen providers
+        and employees, and the notes and holidays of the practice and the clinics. Blockouts are not in it. Facts, not words:
+        a client writes the lines. Blocks that are alike in all that is answered stand once, as a provider''s in two operatories.
+        A block without times (`StartTime` and `StopTime` both midnight) is a note, or a holiday by its `Status`.
+
+
+        Nothing is chosen that is not asked for: without `ProvNums`, `EmployeeNums`, `WithPracticeNotes` and `WithClinicNotes`,
+        the answer is empty.
+
+
+        **The order** is the calendar''s: by day, the employee''s first name (none first), the provider''s place, `StartTime`,
+        clinic and `Status`.
+
+
+        **`InClinicOnly`** leaves out what is in no operatory of `ClinicNum`: a block linked to operatories counts by these,
+        a block linked to none by the operatories that its provider is the dentist or the hygienist of.
+
+
+        At most 1,100 days (400 `range_too_long`).'
+      parameters:
+      - name: DateFrom
+        in: query
+        description: The first day.
+        schema:
+          type: string
+          format: date
+        required: true
+      - name: DateTo
+        in: query
+        description: The last day, included.
+        schema:
+          type: string
+          format: date
+        required: true
+      - name: ProvNums
+        in: query
+        description: The providers whose hours and notes are wanted.
+        schema:
+          type: array
+          items:
+            type: integer
+            format: int64
+            minimum: 1
+          maxItems: 1000
+        style: form
+        explode: false
+      - name: EmployeeNums
+        in: query
+        description: The employees whose hours and notes are wanted.
+        schema:
+          type: array
+          items:
+            type: integer
+            format: int64
+            minimum: 1
+          maxItems: 1000
+        style: form
+        explode: false
+      - name: WithPracticeNotes
+        in: query
+        description: The notes and holidays of the whole practice.
+        schema:
+          type: boolean
+          default: false
+      - name: WithClinicNotes
+        in: query
+        description: The notes and holidays of `ClinicNum`, or, when that is 0, of every clinic.
+        schema:
+          type: boolean
+          default: false
+      - name: ClinicNum
+        in: query
+        description: The clinic chosen in the window; 0 for none.
+        schema:
+          type: integer
+          format: int64
+          minimum: 0
+          default: 0
+      - name: InClinicOnly
+        in: query
+        description: Only what is in an operatory of `ClinicNum`. Without a clinic it changes nothing.
+        schema:
+          type: boolean
+          default: false
+      responses:
+        '200':
+          description: The hours and notes.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ScheduleMonth'
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        default:
+          $ref: common.yaml#/components/responses/Problem
+      x-changed-by:
+        Events:
+        - Types:
+          - schedule.*
+          - provider.*
+          - employee.*
+          - operatory.*
+          - system.screens_changed
+          By: All
   /schedules/RemoveProviders:
     post:
       operationId: removeProvidersFromSchedule
@@ -106592,7 +107228,8 @@ paths:
 
 
         **`IsSinceBalZero`** is worked out for each statement by itself, for its own family or super family, by the rule of
-        `updateStatement`: the client needs no aging and no day of any family.
+        `updateStatement`: the client needs no aging and no day of any family. Where an account has no transaction at all,
+        the day becomes today.
 
 
         No `If-Match`: only what somebody chose is written, over whatever is there, as in the window. **Not all or nothing:**
@@ -152951,6 +153588,58 @@ components:
       - Clones
       - PopUps
       x-core: true
+    FamilyPopups:
+      type: object
+      x-table: popup
+      required:
+      - PatNum
+      - Items
+      - Covers
+      - ServerDateTime
+      properties:
+        PatNum:
+          type: integer
+          format: int64
+        Items:
+          type: array
+          items:
+            allOf:
+            - $ref: '#/components/schemas/Popup'
+            - type: object
+              required:
+              - ETag
+              - LName
+              - FName
+              - MiddleI
+              - Preferred
+              - IsOver
+              - IsForPatient
+              properties:
+                ETag:
+                  type: string
+                  description: The `ETag` of `getPopup`, for `If-Match` without reading it again.
+                LName:
+                  type: string
+                  description: The name of the patient of `PatNum`.
+                FName:
+                  type: string
+                MiddleI:
+                  type: string
+                Preferred:
+                  type: string
+                IsOver:
+                  type: boolean
+                  x-computed: true
+                  description: Its `DateTimeDisabled` is past.
+                IsForPatient:
+                  type: boolean
+                  x-computed: true
+                  description: It is the patient's own, one for the super family, or one for the family by a member of theirs.
+        Covers:
+          $ref: common.yaml#/components/schemas/Covers
+        ServerDateTime:
+          $ref: common.yaml#/components/schemas/ServerDateTime
+      x-core: true
     FamilyRecallAppointments:
       type: object
       required:
@@ -160549,6 +161238,109 @@ components:
           items:
             $ref: '#/components/schemas/LabCaseProductSave'
           description: 'Every row it is to have: one with its key is that row, one without is new, and a row left out is deleted.'
+    LabCaseShown:
+      type: object
+      x-table: labcase
+      description: A row of the lab cases.
+      required:
+      - LabCaseNum
+      - ETag
+      - PatNum
+      - LName
+      - FName
+      - MiddleI
+      - Preferred
+      - AptNum
+      - AptStatus
+      - AptDateTime
+      - AptClinicNum
+      - Op
+      - ProcDescript
+      - LaboratoryNum
+      - LaboratoryName
+      - LaboratoryPhone
+      - DateTimeSent
+      - DateTimeRecd
+      - DateTimeChecked
+      - Instructions
+      properties:
+        LabCaseNum:
+          type: integer
+          format: int64
+        ETag:
+          type: string
+          description: The `ETag` of `getLabCase`, for `If-Match` without reading it again.
+        PatNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+        LName:
+          type: string
+        FName:
+          type: string
+        MiddleI:
+          type: string
+        Preferred:
+          type: string
+        AptNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: The appointment, or the planned one; null for a case of no appointment.
+        AptStatus:
+          oneOf:
+          - $ref: '#/components/schemas/ApptStatus'
+          - type: 'null'
+        AptDateTime:
+          type:
+          - string
+          - 'null'
+          format: date-time
+          description: Of a planned appointment, only its day means anything.
+        AptClinicNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: The appointment's.
+        Op:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: The appointment's operatory.
+        ProcDescript:
+          type: string
+          description: The appointment's.
+        LaboratoryNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+        LaboratoryName:
+          type: string
+        LaboratoryPhone:
+          type: string
+        DateTimeSent:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        DateTimeRecd:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        DateTimeChecked:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        Instructions:
+          type: string
+      x-core: true
     LabCaseUpdate:
       type: object
       description: The LabCase fields to change; fields left out keep their value.
@@ -160578,6 +161370,30 @@ components:
             items:
               $ref: '#/components/schemas/LabCaseProduct'
             description: By `LabCaseProductNum`.
+    LabCasesShown:
+      type: object
+      required:
+      - Items
+      - Count
+      - Next
+      - Covers
+      - ServerDateTime
+      properties:
+        Items:
+          type: array
+          items:
+            $ref: '#/components/schemas/LabCaseShown'
+        Next:
+          $ref: common.yaml#/components/schemas/NextLink
+        Count:
+          type: integer
+          minimum: 0
+          description: How many rows all pages have.
+        Covers:
+          $ref: common.yaml#/components/schemas/Covers
+        ServerDateTime:
+          $ref: common.yaml#/components/schemas/ServerDateTime
+      x-core: true
     LabPanel:
       type: object
       description: One panel of medical lab results (not a dental lab case), as received in an HL7 result message or entered
@@ -169709,6 +170525,262 @@ components:
             type: integer
             format: int64
           description: The patients changed; one that was so already is not among them.
+      x-core: true
+    PatientsForExport:
+      type: object
+      required:
+      - Items
+      - HasMore
+      - ServerDateTime
+      properties:
+        Items:
+          type: array
+          items:
+            type: object
+            x-table: patient
+            required:
+            - PatNum
+            - LName
+            - FName
+            - PriProv
+            - ClinicNum
+            - SiteNum
+            properties:
+              PatNum:
+                type: integer
+                format: int64
+              LName:
+                type: string
+              FName:
+                type: string
+              PriProv:
+                type: integer
+                format: int64
+              ClinicNum:
+                type:
+                - integer
+                - 'null'
+                format: int64
+              SiteNum:
+                type:
+                - integer
+                - 'null'
+                format: int64
+        HasMore:
+          type: boolean
+          description: Whether more match after these.
+        ServerDateTime:
+          $ref: common.yaml#/components/schemas/ServerDateTime
+      x-core: true
+    PatientsForExportQuery:
+      type: object
+      x-table: patient
+      description: What to search by. Without any of it, all.
+      properties:
+        PatNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          minimum: 1
+          description: Digits that stand anywhere in the patient's number.
+        FName:
+          type: string
+          maxLength: 100
+          description: A part of the first name.
+        LName:
+          type: string
+          maxLength: 100
+          description: A part of the last name.
+        PriProv:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          minimum: 1
+        ClinicNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          minimum: 1
+        SiteNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          minimum: 1
+        Offset:
+          type: integer
+          minimum: 0
+          default: 0
+          description: Number of rows to skip.
+        Limit:
+          type: integer
+          minimum: 1
+          maximum: 1000
+          default: 1000
+          description: The most rows to answer.
+      x-core: true
+    PatientsForMailing:
+      type: object
+      required:
+      - Items
+      - Count
+      - Next
+      - ServerDateTime
+      properties:
+        Next:
+          $ref: common.yaml#/components/schemas/NextLink
+        Count:
+          type: integer
+          minimum: 0
+          description: How many rows all pages have.
+        ServerDateTime:
+          $ref: common.yaml#/components/schemas/ServerDateTime
+        Items:
+          type: array
+          items:
+            type: object
+            x-table: patient
+            required:
+            - PatNum
+            - LName
+            - FName
+            - Preferred
+            - AgeYears
+            - Email
+            - Address
+            - Address2
+            - City
+            - State
+            - Zip
+            - Country
+            - PatStatus
+            - PreferContactMethod
+            - ClinicNum
+            - DateLastVisit
+            - DateNextAppointment
+            - NextAptNum
+            properties:
+              PatNum:
+                type: integer
+                format: int64
+              LName:
+                type: string
+              FName:
+                type: string
+              Preferred:
+                type: string
+              Birthdate:
+                type:
+                - string
+                - 'null'
+                format: date
+                description: Left out for a caller without `PatientDOBView`, and for everybody while the preference `PatientDOBMasked`
+                  is on.
+              AgeYears:
+                type:
+                - integer
+                - 'null'
+                x-computed: true
+                description: Null without a birth date.
+              Email:
+                type: string
+              Address:
+                type: string
+              Address2:
+                type: string
+              City:
+                type: string
+              State:
+                type: string
+              Zip:
+                type: string
+              Country:
+                type: string
+              PatStatus:
+                $ref: '#/components/schemas/PatientStatus'
+              PreferContactMethod:
+                $ref: '#/components/schemas/ContactMethod'
+              ClinicNum:
+                type:
+                - integer
+                - 'null'
+                format: int64
+              DateLastVisit:
+                type:
+                - string
+                - 'null'
+                format: date
+                x-computed: true
+                description: The day of the last completed appointment before today.
+              DateNextAppointment:
+                type:
+                - string
+                - 'null'
+                format: date
+                x-computed: true
+                description: The day of the first scheduled appointment from today on.
+              NextAptNum:
+                type:
+                - integer
+                - 'null'
+                format: int64
+                x-computed: true
+      x-core: true
+    PatientsForStatus:
+      type: object
+      required:
+      - Items
+      - Count
+      - Next
+      - ServerDateTime
+      properties:
+        Next:
+          $ref: common.yaml#/components/schemas/NextLink
+        Count:
+          type: integer
+          minimum: 0
+          description: How many rows all pages have.
+        ServerDateTime:
+          $ref: common.yaml#/components/schemas/ServerDateTime
+        Items:
+          type: array
+          items:
+            type: object
+            x-table: patient
+            required:
+            - PatNum
+            - LName
+            - FName
+            - MiddleI
+            - PatStatus
+            - ClinicNum
+            properties:
+              PatNum:
+                type: integer
+                format: int64
+              LName:
+                type: string
+              FName:
+                type: string
+              MiddleI:
+                type: string
+              PatStatus:
+                $ref: '#/components/schemas/PatientStatus'
+              Birthdate:
+                type:
+                - string
+                - 'null'
+                format: date
+                description: Left out for a caller without `PatientDOBView`, and for everybody while the preference `PatientDOBMasked`
+                  is on.
+              ClinicNum:
+                type:
+                - integer
+                - 'null'
+                format: int64
       x-core: true
     PatientsMaintenanceCheckName:
       type: string
@@ -181222,6 +182294,191 @@ components:
         DisableUntilDate: *id2772
         Priority: *id2773
         TimePatternOverride: *id2774
+    ReceivableAccount:
+      type: object
+      x-table: patient
+      description: A family's account.
+      required:
+      - PatNum
+      - LName
+      - FName
+      - MiddleI
+      - Preferred
+      - ClinicNum
+      - PriProv
+      - BillingType
+      - Bal_0_30
+      - Bal_31_60
+      - Bal_61_90
+      - BalOver90
+      - BalTotal
+      - InsEst
+      - PayPlanDue
+      - DateLastPay
+      - DateLastProc
+      - DateBalBegan
+      - HasInsPending
+      - HasUnsentProcs
+      - HasAddress
+      - IsAdult
+      - LastTransType
+      - LastTransDateTime
+      - LastStatusType
+      - LastStatusDateTime
+      - DateTimeSuspended
+      - ServiceType
+      properties:
+        PatNum:
+          type: integer
+          format: int64
+          description: The guarantor.
+        LName:
+          type: string
+        FName:
+          type: string
+        MiddleI:
+          type: string
+        Preferred:
+          type: string
+        ClinicNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+        PriProv:
+          type:
+          - integer
+          - 'null'
+          format: int64
+        BillingType:
+          type:
+          - integer
+          - 'null'
+          format: int64
+        Bal_0_30:
+          type: number
+          x-money: true
+          x-computed: true
+        Bal_31_60:
+          type: number
+          x-money: true
+          x-computed: true
+        Bal_61_90:
+          type: number
+          x-money: true
+          x-computed: true
+        BalOver90:
+          type: number
+          x-money: true
+          x-computed: true
+        BalTotal:
+          type: number
+          x-money: true
+          x-computed: true
+        InsEst:
+          type: number
+          x-money: true
+          x-computed: true
+        PayPlanDue:
+          type: number
+          x-money: true
+          x-computed: true
+        DateLastPay:
+          type:
+          - string
+          - 'null'
+          format: date
+          x-computed: true
+          description: The last payment by the family that is no income transfer.
+        DateLastProc:
+          type:
+          - string
+          - 'null'
+          format: date
+          x-computed: true
+          description: The last completed procedure with a fee.
+        DateBalBegan:
+          type:
+          - string
+          - 'null'
+          format: date
+          x-computed: true
+          description: Since when the account owes something that no payment has covered.
+        HasInsPending:
+          type: boolean
+          x-computed: true
+          description: A primary, secondary or other claim is not received yet.
+        HasUnsentProcs:
+          type: boolean
+          x-computed: true
+          description: A completed procedure of the last six months was not billed to insurance, though it is not marked so.
+        HasAddress:
+          type: boolean
+          x-computed: true
+          description: Address, city, state and zip are all filled in, as the agency needs them.
+        IsAdult:
+          type: boolean
+          x-computed: true
+          description: The birth date is known and the guarantor is 18 or older, as the agency needs it.
+        LastTransType:
+          type:
+          - string
+          - 'null'
+          x-computed: true
+          description: The kind of the last message about the account (`PL`, `SS`, `CN` ...).
+        LastTransDateTime:
+          type:
+          - string
+          - 'null'
+          format: date-time
+          x-computed: true
+        LastStatusType:
+          type:
+          - string
+          - 'null'
+          x-computed: true
+          description: 'The last message that changed where the account stands: `CN`, `PF`, `PL`, `PT`, `RI` or `SS`.'
+        LastStatusDateTime:
+          type:
+          - string
+          - 'null'
+          format: date-time
+          x-computed: true
+        DateTimeSuspended:
+          type:
+          - string
+          - 'null'
+          format: date-time
+          x-computed: true
+          description: The last suspension, whatever came after it.
+        ServiceType:
+          type:
+          - string
+          - 'null'
+          x-computed: true
+          description: 'The service of the last placement: `Accelerator`, `ProfitRecovery` or `ProfessionalCollections`.'
+      x-core: true
+    ReceivableAccounts:
+      type: object
+      required:
+      - Items
+      - Count
+      - Next
+      - ServerDateTime
+      properties:
+        Next:
+          $ref: common.yaml#/components/schemas/NextLink
+        Count:
+          type: integer
+          minimum: 0
+          description: How many rows all pages have.
+        ServerDateTime:
+          $ref: common.yaml#/components/schemas/ServerDateTime
+        Items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReceivableAccount'
+      x-core: true
     Reconcile:
       type: object
       description: 'One reconciliation of one account against a bank statement: the starting and ending balance and the journal
@@ -184118,6 +185375,65 @@ components:
           $ref: common.yaml#/components/schemas/NextLink
         ServerDateTime:
           $ref: common.yaml#/components/schemas/ServerDateTime
+    ScheduleMonth:
+      type: object
+      required:
+      - Items
+      - ServerDateTime
+      properties:
+        Items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ScheduleMonthRow'
+        ServerDateTime:
+          $ref: common.yaml#/components/schemas/ServerDateTime
+      x-core: true
+    ScheduleMonthRow:
+      type: object
+      x-table: schedule
+      description: Hours or a note of one day.
+      required:
+      - SchedDate
+      - SchedType
+      - Status
+      - ProvNum
+      - EmployeeNum
+      - ClinicNum
+      - StartTime
+      - StopTime
+      - Note
+      properties:
+        SchedDate:
+          type: string
+          format: date
+        SchedType:
+          $ref: '#/components/schemas/ScheduleType'
+        Status:
+          $ref: '#/components/schemas/SchedStatus'
+        ProvNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+        EmployeeNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+        ClinicNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+        StartTime:
+          type: string
+          format: time
+        StopTime:
+          type: string
+          format: time
+        Note:
+          type: string
+      x-core: true
     ScheduleOp:
       type: object
       description: Links one schedule block to one operatory. Usually written with the block (`schedules/Blockout`, `SetOperatories`);
@@ -187793,8 +189109,8 @@ components:
         IsSinceBalZero:
           type: boolean
           default: false
-          description: '`DateRangeFrom` of each becomes the day since when its account owes something, as in `updateStatement`.
-            Not with `DateRangeFrom` (400).'
+          description: '`DateRangeFrom` of each becomes the day since when its account owes something, as in `updateStatement`;
+            without any transaction, today. Not with `DateRangeFrom` (400).'
       x-core: true
     StatementsUpdated:
       type: object

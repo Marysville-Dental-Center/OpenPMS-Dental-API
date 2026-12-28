@@ -33,6 +33,35 @@ Request body (`application/json`): object
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
+### `GET /accountmodules/Receivables`
+
+**Get the accounts with what they owe and where they stand with the collection agency.**
+
+What the program's A/R Manager works with, in one answer: every family's account by its guarantor, with the stored aging, the last payment and procedure, since when it owes, and the messages exchanged with the collection agency (`sendTransworldPlacements`, `updateTransworldAccountStatus`). An archived guarantor is there only with a balance, or with the billing type of the accounts at the agency. The client sorts and filters: which accounts are unsent, sent and excluded say `BillingType` and `LastStatusType`.
+
+The balances are those of the last aging; the window has the aging run first (`runAging`). By last name, first name and `PatNum`. `Count` is the number of rows on all pages.
+
+**Clinics:** `ClinicNums` compares the guarantor's. Left out, all that the caller may see: a user who is limited to clinics gets the accounts of theirs and those without a clinic.
+
+Nothing here is an opening of a patient's record.
+
+Operation: `listReceivableAccounts` · since 1.0 · permission: `Billing`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `ClinicNums` | query | array of integer (int64) | Only accounts of these clinics (0 for none). |
+| `Offset` | query | integer | Number of rows to skip. |
+| `Limit` | query | integer | Maximum number of rows to return; 0 for the count alone. |
+
+| Response | Meaning |
+|---|---|
+| `200` | The accounts. (application/json: [ReceivableAccounts](#receivableaccounts)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+
 ### `GET /accountmodules/RunAging`
 
 **Get the progress of the latest aging of all families.**
@@ -2841,7 +2870,7 @@ Request body (`application/json`): object
 
 What the program's Statement window does when it is opened for many statements of the Billing List: each statement in `StatementNums` gets the fields in `Changes`, by the rules of `updateStatement`, and keeps the others. A field that differs between the statements is left out, and stays as it is in each.
 
-**`IsSinceBalZero`** is worked out for each statement by itself, for its own family or super family, by the rule of `updateStatement`: the client needs no aging and no day of any family.
+**`IsSinceBalZero`** is worked out for each statement by itself, for its own family or super family, by the rule of `updateStatement`: the client needs no aging and no day of any family. Where an account has no transaction at all, the day becomes today.
 
 No `If-Match`: only what somebody chose is written, over whatever is there, as in the window. **Not all or nothing:** the fields are checked before anything is written, then each statement is changed by itself. One that is gone is named in `NotUpdated`, and the others are changed. A call whose answer did not come can be sent again: with its `Idempotency-Key`, or without, as the same fields then change nothing. Documents stay as they are. Emits `statement.updated` for each that changed.
 
@@ -4746,6 +4775,50 @@ A message shown when a patient is opened, for that patient or, by its level, the
 | `IsArchived` | boolean | read-only · Indicates that this is not the most current popup and that it is an archive. True for any archived or "deleted" popups |
 | `PopupNumArchive` | integer (int64), or null | read-only · This will be zero for current popups that show when a patient is selected. Archived popups will have a value which is the FK to its parent Popup. The parent popup could be the most recent popup or another archived popup. Will be zero for current and "deleted" popups |
 | `DateTimeDisabled` | string (date-time), or null | The DateTime at which this popup will be disabled. If this is DateTime.MinValue, then it will never be disabled |
+
+### ReceivableAccounts
+
+| Field | Type | Notes |
+|---|---|---|
+| `Next` | [NextLink](#nextlink) | **required** |
+| `Count` | integer | **required** · How many rows all pages have. |
+| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
+| `Items` | array of [ReceivableAccount](#receivableaccount) | **required** |
+
+### ReceivableAccount
+
+A family's account.
+
+| Field | Type | Notes |
+|---|---|---|
+| `PatNum` | integer (int64) | **required** · The guarantor. |
+| `LName` | string | **required** |
+| `FName` | string | **required** |
+| `MiddleI` | string | **required** |
+| `Preferred` | string | **required** |
+| `ClinicNum` | integer (int64), or null | **required** |
+| `PriProv` | integer (int64), or null | **required** |
+| `BillingType` | integer (int64), or null | **required** |
+| `Bal_0_30` | number, money | **required** |
+| `Bal_31_60` | number, money | **required** |
+| `Bal_61_90` | number, money | **required** |
+| `BalOver90` | number, money | **required** |
+| `BalTotal` | number, money | **required** |
+| `InsEst` | number, money | **required** |
+| `PayPlanDue` | number, money | **required** |
+| `DateLastPay` | string (date), or null | **required** · The last payment by the family that is no income transfer. |
+| `DateLastProc` | string (date), or null | **required** · The last completed procedure with a fee. |
+| `DateBalBegan` | string (date), or null | **required** · Since when the account owes something that no payment has covered. |
+| `HasInsPending` | boolean | **required** · A primary, secondary or other claim is not received yet. |
+| `HasUnsentProcs` | boolean | **required** · A completed procedure of the last six months was not billed to insurance, though it is not marked so. |
+| `HasAddress` | boolean | **required** · Address, city, state and zip are all filled in, as the agency needs them. |
+| `IsAdult` | boolean | **required** · The birth date is known and the guarantor is 18 or older, as the agency needs it. |
+| `LastTransType` | string, or null | **required** · The kind of the last message about the account (`PL`, `SS`, `CN` ...). |
+| `LastTransDateTime` | string (date-time), or null | **required** |
+| `LastStatusType` | string, or null | **required** · The last message that changed where the account stands: `CN`, `PF`, `PL`, `PT`, `RI` or `SS`. |
+| `LastStatusDateTime` | string (date-time), or null | **required** |
+| `DateTimeSuspended` | string (date-time), or null | **required** · The last suspension, whatever came after it. |
+| `ServiceType` | string, or null | **required** · The service of the last placement: `Accelerator`, `ProfitRecovery` or `ProfessionalCollections`. |
 
 ### RecordReference
 

@@ -1041,6 +1041,94 @@ Operation: `countPatientsBy` · since 1.0 · permission: `ProviderAdd` or `Provi
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
+### `POST /patients/ForExport`
+
+**Get the patients whose health records can be exported.**
+
+What the program's window for exporting patients shows: the patients of the status `Patient` with a primary provider, by last name, first name and `PatNum`. What is searched for stands in the body, as a URL is kept in logs. All that is sent must match, and case is ignored; an empty text is as one left out. In the names a `%` stands for any text and a `_` for any one character, as in the window; `\%` and `\_` are the characters themselves.
+
+**Clinics:** without `ClinicNum`, all that the caller may see: a user who is limited to clinics gets the patients of theirs and those without a clinic.
+
+Nothing here is an opening of a patient's record; the export of one is.
+
+Operation: `listPatientsForExport` · since 1.0 · permission: any signed-in user · only reads, so it may be sent again
+
+Request body (`application/json`): [PatientsForExportQuery](#patientsforexportquery)
+
+| Response | Meaning |
+|---|---|
+| `200` | The patients. (application/json: [PatientsForExport](#patientsforexport)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `GET /patients/ForMailing`
+
+**Get patients by age, status, billing type and visits, for postcards.**
+
+What the program's window for choosing the receivers of postcards offers: the patients of whom all that is asked is true, with their addresses, the last visit and the next one. One row for each patient, `Email` as it is stored, whatever it holds; a client leaves out those whose address will not do. By last name, first name and `PatNum`. `Count` is the number of rows on all pages.
+
+**Clinics:** `ClinicNums` compares the patient's. Left out, all that the caller may see: a user who is limited to clinics gets the patients of theirs and those without a clinic.
+
+Nothing here is an opening of a patient's record.
+
+Operation: `listPatientsForMailing` · since 1.0 · permission: `Advertising`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `PatStatuses` | query | array of [PatientStatus](enums.md#patientstatus) | **required** · Only patients of these statuses. |
+| `BillingTypes` | query | array of integer (int64) | Only patients of these billing types. |
+| `PreferContactMethod` | query | [ContactMethod](enums.md#contactmethod) | Only patients who want to be reached so. |
+| `AgeFrom` | query | integer | The youngest age, in years. |
+| `AgeTo` | query | integer | The oldest age, in years. A patient without a birth date is there whatever the ages. |
+| `SeenSince` | query | string (date) | Only patients whose last visit was on this day or later. |
+| `NotSeenSince` | query | string (date) | Only patients whose last visit was before this day, or who had none. |
+| `WithoutNextAppointment` | query | boolean | Only patients with no scheduled appointment from today on. |
+| `ClinicNums` | query | array of integer (int64) | Only patients of these clinics (0 for none). |
+| `Offset` | query | integer | Number of rows to skip. |
+| `Limit` | query | integer | Maximum number of rows to return; 0 for the count alone. |
+
+| Response | Meaning |
+|---|---|
+| `200` | The patients. (application/json: [PatientsForMailing](#patientsformailing)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+
+### `GET /patients/ForStatus`
+
+**Get the patients of a status who had nothing lately, to give them another one.**
+
+What the program's Patient Status Setter offers for `setPatientStatuses`: the patients with `PatStatus` for whom there is nothing of what `Without` names since a day. A patient who was merged into another is not there. By `PatNum`. `Count` is the number of rows on all pages.
+
+**Clinics:** `ClinicNums` compares the patient's. Left out, all that the caller may see: a user who is limited to clinics gets the patients of theirs and those without a clinic.
+
+Nothing here is an opening of a patient's record.
+
+Operation: `listPatientsForStatus` · since 1.0 · permission: `SecurityAdmin`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `PatStatus` | query | [PatientStatus](enums.md#patientstatus) | **required** · The status the patients have. |
+| `Since` | query | string (date) | **required** · The day. A procedure counts from the day after it, an appointment from its first minute on. |
+| `Without` | query | array of one of `TreatmentPlanned`, `Completed`, `Appointments` | **required** · What the patients have none of: `TreatmentPlanned` and `Completed`, procedures of that status; `Appointments`, those that are scheduled or complete, future ones too. |
+| `ClinicNums` | query | array of integer (int64) | Only patients of these clinics (0 for none). |
+| `Offset` | query | integer | Number of rows to skip. |
+| `Limit` | query | integer | Maximum number of rows to return; 0 for the count alone. |
+
+| Response | Meaning |
+|---|---|
+| `200` | The patients. (application/json: [PatientsForStatus](#patientsforstatus)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+
 ### `POST /patients/ImportMessage`
 
 **Save the patient and guarantor of an inbound HL7 message.**
@@ -3605,6 +3693,47 @@ The Patient fields to change; fields left out keep their value.
 | Field | Type | Notes |
 |---|---|---|
 | `PatNums` | array of integer (int64) | **required** · The patients changed; one that was so already is not among them. |
+
+### PatientsForExport
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of object | **required** |
+| `HasMore` | boolean | **required** · Whether more match after these. |
+| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
+
+### PatientsForExportQuery
+
+What to search by. Without any of it, all.
+
+| Field | Type | Notes |
+|---|---|---|
+| `PatNum` | integer (int64), or null | Digits that stand anywhere in the patient's number. |
+| `FName` | string, at most 100 characters | A part of the first name. |
+| `LName` | string, at most 100 characters | A part of the last name. |
+| `PriProv` | integer (int64), or null |  |
+| `ClinicNum` | integer (int64), or null |  |
+| `SiteNum` | integer (int64), or null |  |
+| `Offset` | integer | Number of rows to skip. |
+| `Limit` | integer | The most rows to answer. |
+
+### PatientsForMailing
+
+| Field | Type | Notes |
+|---|---|---|
+| `Next` | [NextLink](#nextlink) | **required** |
+| `Count` | integer | **required** · How many rows all pages have. |
+| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
+| `Items` | array of object | **required** |
+
+### PatientsForStatus
+
+| Field | Type | Notes |
+|---|---|---|
+| `Next` | [NextLink](#nextlink) | **required** |
+| `Count` | integer | **required** · How many rows all pages have. |
+| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
+| `Items` | array of object | **required** |
 
 ### PatientsMaintenanceCheckResult
 
