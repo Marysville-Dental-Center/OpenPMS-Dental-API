@@ -208,6 +208,33 @@ Request body (`application/json`): [ReqStudentCreate](#reqstudentcreate)
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
+### `GET /reqstudents/OfStudent`
+
+**Get the requirements of one student with their patients and appointments.**
+
+What the program's window for a student's requirements shows, by course, then by the requirement's text and number. A user whose provider is a student gets their own only (403 `not_granted`).
+
+Operation: `listStudentRequirements` · since 1.0 · permission: any signed-in user
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `ProvNum` | query | integer (int64) | **required** · The student. |
+
+| May have changed after | Which |
+|---|---|
+| `reqstudent.*`, `schoolcourse.*`, `appointment.*`, `provider.*` | any |
+| `patient.updated`, `patient.deleted`, `system.screens_changed` | of a patient in `Covers.PatNums` |
+| without an event of its own | the caller's permissions or clinics changed |
+
+| Response | Meaning |
+|---|---|
+| `200` | The requirements. (application/json: [StudentRequirements](#studentrequirements)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+
 ### `POST /reqstudents/SaveForAppointment`
 
 **Save the student requirements of an appointment.**
@@ -258,7 +285,7 @@ Operation: `getReqStudent` · since 1.0 · permission: any signed-in user
 
 An appointment brings its patient; another patient without an appointment detaches the appointment.
 
-Operation: `updateReqStudent` · since 1.0 · permission: any signed-in user · can answer with `getAppointmentEdit` (`Openpms-Screen`)
+Operation: `updateReqStudent` · since 1.0 · permission: any signed-in user · can answer with `getAppointmentEdit` or `listStudentRequirements` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -285,7 +312,7 @@ Request body (`application/json`): [ReqStudentUpdate](#reqstudentupdate)
 
 Not by a student.
 
-Operation: `deleteReqStudent` · since 1.0 · permission: any signed-in user · can answer with `getAppointmentEdit` (`Openpms-Screen`)
+Operation: `deleteReqStudent` · since 1.0 · permission: any signed-in user · can answer with `getAppointmentEdit` or `listStudentRequirements` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -728,3 +755,41 @@ The SchoolCourse fields to change; fields left out keep their value.
 ### ServerDateTime
 
 The server's time when the response was produced; use it as the next `DateTStamp`.
+
+### StudentRequirements
+
+| Field | Type | Notes |
+|---|---|---|
+| `ProvNum` | integer (int64) | **required** |
+| `Items` | array of [StudentRequirement](#studentrequirement) | **required** |
+| `Covers` | [Covers](#covers) | **required** |
+| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
+
+### Covers
+
+Whose data the answer shows or depends on, as the member `Covers` of a GET whose `x-changed-by` compares patients: only the server knows it. An event with one of these numbers as its `PatNum` may have changed the answer. Only `getFamilyModule` has a list of the numbers as its `Covers` instead of this object; every other operation has the object.
+
+| Field | Type | Notes |
+|---|---|---|
+| `PatNums` | array of integer (int64) | **required** · Each patient once, in the order of their numbers. |
+
+### StudentRequirement
+
+A requirement of a student.
+
+| Field | Type | Notes |
+|---|---|---|
+| `ReqStudentNum` | integer (int64) | **required** |
+| `ETag` | string | **required** · The `ETag` of `getReqStudent`, for `If-Match` without reading it again. |
+| `Descript` | string | **required** |
+| `SchoolCourseNum` | integer (int64), or null | **required** |
+| `CourseID` | string | **required** |
+| `DateCompleted` | string (date), or null | **required** |
+| `PatNum` | integer (int64), or null | **required** |
+| `LName` | string | **required** |
+| `FName` | string | **required** |
+| `MiddleI` | string | **required** |
+| `Preferred` | string | **required** |
+| `AptNum` | integer (int64), or null | **required** |
+| `AptDateTime` | string (date-time), or null | **required** |
+| `ProcDescript` | string | **required** · The appointment's. |

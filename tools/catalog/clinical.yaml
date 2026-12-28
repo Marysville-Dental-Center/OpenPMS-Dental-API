@@ -103,6 +103,22 @@ domains:
             locked procedure is only invalidated (`invalidateProcedure`). The procedure's labs (Canada) are deleted with
             it, and one that may not be deleted refuses the whole.
         actions:
+          - name: RadiologyOrders
+            scope: collection
+            method: GET
+            operationId: listRadiologyOrders
+            summary: Get the radiology orders that wait for the caller's approval.
+            description: >-
+              What the program's Radiology Orders window shows a provider: the treatment planned procedures of theirs whose code is for radiology, that were not ordered by a provider in the program (`IsCpoe` is false), on scheduled appointments of today or
+              later, by the time of the appointment, then by number. Whose they are follows from the caller's own provider; a user without one has none. Nothing here is an opening of a patient's record.
+            permission: []
+            changed_by:
+              Events:
+                - {Types: [procedure.*, appointment.*, procedurecode.*, userod.*], By: All}
+                - {Types: [patient.updated, patient.deleted, system.screens_changed], By: PatNum}
+              Also: [Rights, Clock]
+            response: RadiologyOrders
+            response_description: The orders.
           - name: Complete
             scope: item
             method: POST
@@ -979,6 +995,30 @@ domains:
             etag: true
             response: ProcedureAttachments
         schemas:
+          RadiologyOrder:
+            type: object
+            x-table: procedurelog
+            description: A radiology procedure that is to be approved.
+            required: [ProcNum, ETag, PatNum, LName, FName, MiddleI, Preferred, CodeNum, AptNum, AptDateTime]
+            properties:
+              ProcNum: {type: integer, format: int64}
+              ETag: {type: string, description: 'The `ETag` of `getProcedure`, for `If-Match` without reading it again.'}
+              PatNum: {type: integer, format: int64}
+              LName: {type: string}
+              FName: {type: string}
+              MiddleI: {type: string}
+              Preferred: {type: string}
+              CodeNum: {type: integer, format: int64}
+              AptNum: {type: integer, format: int64}
+              AptDateTime: {type: string, format: date-time}
+          RadiologyOrders:
+            type: object
+            required: [ProvNum, Items, Covers, ServerDateTime]
+            properties:
+              ProvNum: {type: [integer, 'null'], format: int64, description: The caller's own provider.}
+              Items: {type: array, items: {$ref: '#/components/schemas/RadiologyOrder'}}
+              Covers: {$ref: 'common.yaml#/components/schemas/Covers'}
+              ServerDateTime: {$ref: 'common.yaml#/components/schemas/ServerDateTime'}
           ProcedureAttachments:
             type: object
             description: A procedure's attachments and narrative for its claims, and whether its provider completed them (decision 2026-12-16).

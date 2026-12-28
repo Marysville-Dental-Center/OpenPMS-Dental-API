@@ -16357,6 +16357,13 @@ paths:
           Column: SecDateTEdit
           Compare: From
           Key: small
+      - name: WithCanadianRequests
+        in: query
+        description: 'true: only CDAnet carriers that a request was sent to before, of any kind (`etranss`). false is as left
+          out.'
+        schema:
+          type: boolean
+        x-filter: Special
       responses:
         '200':
           description: A page of items.
@@ -16384,6 +16391,7 @@ paths:
       - CarrierCreate
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -16419,6 +16427,8 @@ paths:
         in capitals and the phone number in the practice''s format. A `TIN` of nine digits without its hyphen, and `PreAuthCodes`
         with an entry given twice kept once. Other values of `TIN`, `PreAuthCodes` and `ElectID` are stored as sent: the rules
         of `updateCarrier` are the client''s to check here.'
+      x-screens:
+      - listCarriersShown
   /carriers/FindOrCreate:
     post:
       operationId: findOrCreateCarrier
@@ -16570,6 +16580,89 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+  /carriers/Shown:
+    get:
+      operationId: listCarriersShown
+      summary: Get the insurance carriers with the number of their plans.
+      tags:
+      - Insurance
+      x-since: '1.0'
+      x-permission: []
+      description: 'The program''s Carriers window: the carriers by name, then by number, each with the number of insurance
+        plans it has, hidden ones counted too. What is asked for may stand anywhere in the field, and case is ignored; in
+        the name and the electronic ID a `%` stands for any text and a `_` for any one character, as in the window; `\%` and
+        `\_` are the characters themselves. `Count` is the number of rows on all pages.'
+      parameters:
+      - name: CarrierName
+        in: query
+        description: Only carriers with this in their name.
+        schema:
+          type: string
+          maxLength: 255
+      - name: ElectID
+        in: query
+        description: Only carriers with this in their electronic ID.
+        schema:
+          type: string
+          maxLength: 255
+      - name: Phone
+        in: query
+        description: Only carriers whose phone number has these digits, one after the other. All but digits is passed over;
+          without a digit it is as left out.
+        schema:
+          type: string
+          maxLength: 50
+      - name: WithHidden
+        in: query
+        description: Also the hidden ones.
+        schema:
+          type: boolean
+          default: false
+      - name: IsCDA
+        in: query
+        description: 'true: only CDAnet carriers.'
+        schema:
+          type: boolean
+          default: false
+      - name: Offset
+        in: query
+        description: Number of rows to skip.
+        schema:
+          type: integer
+          minimum: 0
+          default: 0
+      - name: Limit
+        in: query
+        description: Maximum number of rows to return; 0 for the count alone.
+        schema:
+          type: integer
+          minimum: 0
+          maximum: 1000
+          default: 1000
+      responses:
+        '200':
+          description: The carriers.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CarriersShown'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        default:
+          $ref: '#/components/responses/Problem'
+      x-changed-by:
+        Events:
+        - Types:
+          - carrier.*
+          - insplan.*
+          - system.screens_changed
+          By: All
   /carriers/{CarrierNum}:
     get:
       operationId: getCarrier
@@ -16608,6 +16701,7 @@ paths:
       - CarrierEdit
       parameters:
       - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -16644,6 +16738,8 @@ paths:
         entry, an empty entry and a range whose start is after its end are refused, an entry given twice is kept once. In
         Canada a CDAnet carrier needs an `ElectID` of exactly six digits, and the `ElectID` of a carrier with claim history
         cannot change.'
+      x-screens:
+      - listCarriersShown
     delete:
       operationId: deleteCarrier
       summary: Delete a insurance carrier.
@@ -16654,7 +16750,10 @@ paths:
       - CarrierEdit
       parameters:
       - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/Screen'
       responses:
+        '200':
+          $ref: '#/components/responses/ScreenAlone'
         '204':
           description: Deleted.
         '401':
@@ -16667,10 +16766,14 @@ paths:
           $ref: '#/components/responses/Conflict'
         '412':
           $ref: '#/components/responses/PreconditionFailed'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
       description: Refused with 409 (`in_use`) while an insurance plan uses the carrier (its subscribers are the `references`)
         or the transaction history names it (the dates sent are in the message); hide it instead (`IsHidden`).
+      x-screens:
+      - listCarriersShown
     parameters:
     - name: CarrierNum
       in: path
@@ -16703,6 +16806,7 @@ paths:
           format: int64
           minimum: 1
       - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -16742,6 +16846,8 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - listCarriersShown
   /cdcrecs:
     get:
       operationId: listCdcrecs
@@ -42626,6 +42732,14 @@ paths:
           Column: EhrLabNum
           Compare: Equals
           Key: EhrLabNum
+      - name: PatNum
+        in: query
+        description: Only results of this patient's orders.
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+        x-filter: Special
       responses:
         '200':
           description: A page of items.
@@ -43016,6 +43130,23 @@ paths:
           Column: ResultStatus
           Compare: Equals
           Key: none
+      - name: OrderNumber
+        in: query
+        description: Only orders with this placer or filler order number. Together with `OrderUniversalID`, which is the universal
+          ID of the same number.
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 255
+        x-filter: Special
+      - name: OrderUniversalID
+        in: query
+        description: With `OrderNumber`.
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 255
+        x-filter: Special
       responses:
         '200':
           description: A page of items.
@@ -50276,6 +50407,14 @@ paths:
           Column: EtransNum
           Compare: In
           Key: PRIMARY
+      - name: OfficeSequenceNumber
+        in: query
+        description: Only the messages of the kinds of the Canadian network (`Etype` with `_CA`) with this sequence number
+          of the office. Where several have it, the program takes the one with the highest `EtransNum`.
+        schema:
+          type: integer
+          minimum: 0
+        x-filter: Special
       responses:
         '200':
           description: A page of items.
@@ -59860,6 +59999,7 @@ paths:
         removes it. Everything is checked before the first write.
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -59894,6 +60034,8 @@ paths:
                   description: The value; `null` removes the override.
                   x-max-bytes: 65535
       responses:
+        '200':
+          $ref: '#/components/responses/ScreenAlone'
         '204':
           description: Done.
         '400':
@@ -59910,6 +60052,8 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - listInsPlansShown
   /insplanpreferences/{InsPlanPrefNum}:
     get:
       operationId: getInsPlanPreference
@@ -60287,6 +60431,7 @@ paths:
         again. Emits one `insplan.updated` without a number.'
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -60339,6 +60484,8 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - listInsPlansShown
   /insplans/ChangePlanType:
     post:
       operationId: changeInsPlansPlanType
@@ -60355,6 +60502,7 @@ paths:
         one `insplan.updated` without a number.
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -60402,6 +60550,8 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - listInsPlansShown
   /insplans/DropTrojan:
     post:
       operationId: dropTrojanPlan
@@ -60457,10 +60607,11 @@ paths:
       x-since: '1.0'
       x-permission:
       - InsPlanEdit
-      description: Hides every plan without a subscription. Each is in the plan's edit log. Emits one `insplan.updated` without
-        a number.
+      description: 'Hides every plan without a subscription. Each is in the plan''s edit log. Emits one `insplan.updated`
+        without a number. How many there are now: `countUnusedInsPlans`.'
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/Screen'
       x-no-body: true
       responses:
         '200':
@@ -60483,6 +60634,8 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - listInsPlansShown
   /insplans/ImportMember:
     post:
       operationId: importInsPlanMember
@@ -60896,6 +61049,7 @@ paths:
           $ref: '#/components/responses/Problem'
       x-screens:
       - getFamilyModule
+      - listInsPlansShown
   /insplans/SetAll:
     post:
       operationId: setAllInsPlans
@@ -60955,6 +61109,190 @@ paths:
           $ref: '#/components/responses/Conflict'
         '422':
           $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
+  /insplans/Shown:
+    get:
+      operationId: listInsPlansShown
+      summary: Get the insurance plans with their carrier, employer and number of subscribers.
+      tags:
+      - Insurance
+      x-since: '1.0'
+      x-permission: []
+      description: 'What the program''s lists of insurance plans show, in one answer: Insurance Plans, the list to pick a
+        plan from, the plans with a procedure code''s billing override (`CodeNum`), and Check Insurance Plan Fees (`FeeSchedType`
+        and what is beside it). A plan without a carrier is not here. What is asked for as a text may stand anywhere in the
+        field, and case is ignored; a `%` stands for any text and a `_` for any one character, as in the windows; `\%` and
+        `\_` are the characters themselves.
+
+
+        **The order** is fixed, so that no row is lost or stands twice between two pages: by carrier, employer, group number
+        and `PlanNum`; with `OrderBy` `Employer` by employer first, plans without one last. `Count` is the number of rows
+        on all pages.'
+      parameters:
+      - name: CarrierName
+        in: query
+        description: Only plans with this in their carrier's name.
+        schema:
+          type: string
+          maxLength: 255
+      - name: CarrierNameNot
+        in: query
+        description: Only plans without this in their carrier's name.
+        schema:
+          type: string
+          maxLength: 255
+      - name: EmpName
+        in: query
+        description: Only plans with this in their employer's name.
+        schema:
+          type: string
+          maxLength: 255
+      - name: GroupName
+        in: query
+        description: Only plans with this in their group name.
+        schema:
+          type: string
+          maxLength: 50
+      - name: GroupNum
+        in: query
+        description: Only plans with this in their group number.
+        schema:
+          type: string
+          maxLength: 50
+      - name: PlanNumHas
+        in: query
+        description: Only plans with these digits in their `PlanNum`.
+        schema:
+          type: string
+          maxLength: 20
+      - name: TrojanID
+        in: query
+        description: Only plans with this in their Trojan ID.
+        schema:
+          type: string
+          maxLength: 100
+      - name: WithHidden
+        in: query
+        description: Also the hidden ones.
+        schema:
+          type: boolean
+          default: false
+      - name: PlanType
+        in: query
+        description: Only plans of this type.
+        schema:
+          type: string
+          enum:
+          - CategoryPercentage
+          - PpoPercentage
+          - FlatCopay
+          - Capitation
+      - name: FeeSchedType
+        in: query
+        description: 'Which of a plan''s fee schedules `FeeSchedNum` and `FeeSchedNumNot` compare, as `changeInsPlansFeeSched`
+          has it: the plan''s own, left out too; for `OutNetwork` the allowed one; for `CoPay` and `FixedBenefit` the copay
+          one; for `ManualBlueBook` the manual one.'
+        schema:
+          $ref: '#/components/schemas/FeeScheduleType'
+      - name: FeeSchedNum
+        in: query
+        description: Only plans with this fee schedule.
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - name: FeeSchedNumNot
+        in: query
+        description: Only plans with another fee schedule or none.
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - name: CodeNum
+        in: query
+        description: 'A procedure code: each row says how the plan bills it (`NoBillIns`).'
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - name: OrderBy
+        in: query
+        description: What the rows are ordered by first.
+        schema:
+          type: string
+          enum:
+          - Carrier
+          - Employer
+          default: Carrier
+      - name: Offset
+        in: query
+        description: Number of rows to skip.
+        schema:
+          type: integer
+          minimum: 0
+          default: 0
+      - name: Limit
+        in: query
+        description: Maximum number of rows to return; 0 for the count alone.
+        schema:
+          type: integer
+          minimum: 0
+          maximum: 1000
+          default: 1000
+      responses:
+        '200':
+          description: The plans.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InsPlansShown'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        default:
+          $ref: '#/components/responses/Problem'
+      x-changed-by:
+        Events:
+        - Types:
+          - insplan.*
+          - carrier.*
+          - employer.*
+          - inssub.*
+          - insplanpreference.*
+          - system.screens_changed
+          By: All
+  /insplans/Unused:
+    get:
+      operationId: countUnusedInsPlans
+      summary: Count the insurance plans nobody is subscribed to.
+      tags:
+      - Insurance
+      x-since: '1.0'
+      x-permission:
+      - InsPlanEdit
+      description: 'How many plans `hideUnusedInsPlans` would hide now: those without a subscription that are not hidden yet,
+        plans without a carrier too. For the question before it.'
+      responses:
+        '200':
+          description: How many there are.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InsPlanCount'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
         default:
           $ref: '#/components/responses/Problem'
   /insplans/{PlanNum}:
@@ -61080,6 +61418,84 @@ paths:
         type: integer
         format: int64
         minimum: 1
+  /insplans/{PlanNum}/Changes:
+    get:
+      operationId: listInsPlanChanges
+      summary: Get what was changed on an insurance plan, its carriers, its employer and its benefits.
+      tags:
+      - Insurance
+      x-since: '1.0'
+      x-permission:
+      - FamilyModule
+      - ClaimView
+      - TPModule
+      description: 'What the program''s window for the history of an insurance plan shows: the changes of the plan and its
+        benefits, of the carriers it has and had, and of its employer; of a plan that was merged or a carrier that was combined,
+        also those before that day under the former number; and each time the benefits were verified, as a change of `DateLastVerified`.
+        By time, then the plan''s, the carriers'', the employer''s and the benefits'', then by key, the key''s own field first,
+        then by number. `Count` is the number of rows on all pages. A plan that was deleted still has its changes.'
+      parameters:
+      - name: PlanNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - name: DateFrom
+        in: query
+        description: Only changes on or after this day.
+        schema:
+          type: string
+          format: date
+      - name: DateTo
+        in: query
+        description: Only changes on or before this day.
+        schema:
+          type: string
+          format: date
+      - name: Offset
+        in: query
+        description: Number of rows to skip.
+        schema:
+          type: integer
+          minimum: 0
+          default: 0
+      - name: Limit
+        in: query
+        description: Maximum number of rows to return; 0 for the count alone.
+        schema:
+          type: integer
+          minimum: 0
+          maximum: 1000
+          default: 1000
+      responses:
+        '200':
+          description: The changes.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InsPlanChanges'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        default:
+          $ref: '#/components/responses/Problem'
+      x-changed-by:
+        Events:
+        - Types:
+          - insplan.*
+          - benefit.*
+          - carrier.*
+          - employer.*
+          - insverify.*
+          - system.screens_changed
+          By: All
   /insplans/{PlanNum}/Edit:
     get:
       operationId: getInsPlanEdit
@@ -61156,6 +61572,7 @@ paths:
           format: int64
           minimum: 1
       - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -61203,6 +61620,8 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - listInsPlansShown
   /insplans/{PlanNum}/MoveSubscribers:
     post:
       operationId: moveInsPlanSubscribers
@@ -62025,6 +62444,7 @@ paths:
         must exist (409 otherwise, nothing written). Emits `insverify.updated` for each.
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -62079,6 +62499,8 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - listInsVerifyWorklist
   /insverifies/ClearExpired:
     post:
       operationId: clearExpiredInsVerifies
@@ -62093,6 +62515,7 @@ paths:
         and the end of the list''s days. Emits one `insverify.updated` without a number when any was cleared.'
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/Screen'
       x-no-body: true
       responses:
         '200':
@@ -62115,6 +62538,8 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - listInsVerifyWorklist
   /insverifies/Worklist:
     get:
       operationId: listInsVerifyWorklist
@@ -62128,7 +62553,28 @@ paths:
       description: 'The verification list: for each scheduled appointment in the window, the patient''s coverage and plan
         whose last verification is older than the practice''s limits (days since the benefits were verified, days since the
         enrollment was verified) or that were never verified, with the appointment and the carrier. Sorted by appointment
-        time.'
+        time.
+
+
+        **A row** is one verification, or, as in the program''s window, both of a coverage and its plan (`PlanInsVerify`)
+        when both are due with the same note and status. Each stands once, with the earliest appointment it is due for; a
+        complete appointment counts as a scheduled one. Plans that the practice hides from the list, clinics it leaves out
+        and patients'' clones, if it leaves those out, are not here.
+
+
+        **Days:** plans of the filing codes in `InsVerifyMedicaidFilingCodes` have limits and days of their own (`…Medicaid`).
+        What is left out is the practice''s setting; the days are counted from today. `PastDue` asks for the days before today
+        that the practice looks back on (`InsVerifyDaysFromPastDueAppt`, and the same for Medicaid), in place of the days
+        ahead.
+
+
+        **Clinics:** `ClinicNums` compares the appointment''s. Left out, all that the caller may see: a user who is limited
+        to clinics gets the rows of theirs and those without a clinic. A client that asks for one it may not see gets 403
+        `clinic_restricted`.
+
+
+        Each row has what the window shows beside the list for the one that is chosen. `SubscriberSSN` and both birth dates
+        are masked as `SSN` and `Birthdate` are in `getFamilyModule`.'
       parameters:
       - name: DateFrom
         in: query
@@ -62161,6 +62607,96 @@ paths:
         schema:
           type: integer
           format: int64
+      - name: ClinicNums
+        in: query
+        description: Only verifications for appointments of these clinics (0 for none). Not with `ClinicNum`.
+        schema:
+          type: array
+          items:
+            type: integer
+            format: int64
+            minimum: 0
+          maxItems: 1000
+        style: form
+        explode: false
+      - name: Regions
+        in: query
+        description: Only verifications for appointments of clinics in these regions.
+        schema:
+          type: array
+          items:
+            type: integer
+            format: int64
+            minimum: 1
+          maxItems: 1000
+        style: form
+        explode: false
+      - name: CarrierNums
+        in: query
+        description: Only verifications of plans of these carriers.
+        schema:
+          type: array
+          items:
+            type: integer
+            format: int64
+            minimum: 1
+          maxItems: 1000
+        style: form
+        explode: false
+      - name: Filing
+        in: query
+        description: Only plans with a filing code of Medicaid, or only the others.
+        schema:
+          type: string
+          enum:
+          - Standard
+          - Medicaid
+      - name: PastDue
+        in: query
+        description: 'true: the days before today that the practice looks back on, in place of `DateFrom` to `DateTo`.'
+        schema:
+          type: boolean
+          default: false
+      - name: DateFromMedicaid
+        in: query
+        description: As `DateFrom`, for plans with a filing code of Medicaid.
+        schema:
+          type: string
+          format: date
+      - name: DateToMedicaid
+        in: query
+        description: As `DateTo`, for plans with a filing code of Medicaid.
+        schema:
+          type: string
+          format: date
+      - name: PatientEnrollmentDays
+        in: query
+        description: The days a coverage's verification holds.
+        schema:
+          type: integer
+          minimum: 0
+          maximum: 99999
+      - name: BenefitEligibilityDays
+        in: query
+        description: The days a plan's verification holds.
+        schema:
+          type: integer
+          minimum: 0
+          maximum: 99999
+      - name: PatientEnrollmentDaysMedicaid
+        in: query
+        description: As `PatientEnrollmentDays`, for plans with a filing code of Medicaid.
+        schema:
+          type: integer
+          minimum: 0
+          maximum: 99999
+      - name: BenefitEligibilityDaysMedicaid
+        in: query
+        description: As `BenefitEligibilityDays`, for plans with a filing code of Medicaid.
+        schema:
+          type: integer
+          minimum: 0
+          maximum: 99999
       responses:
         '200':
           description: The result.
@@ -62178,6 +62714,47 @@ paths:
           $ref: '#/components/responses/NotFound'
         default:
           $ref: '#/components/responses/Problem'
+      x-changed-by:
+        Events:
+        - Types:
+          - insverify.*
+          - appointment.*
+          - patplan.*
+          - inssub.*
+          - insplan.*
+          - carrier.*
+          - employer.*
+          - clinic.*
+          - insfilingcode.*
+          - patientlink.*
+          By: All
+        - Types:
+          - patient.updated
+          - patient.deleted
+          - system.screens_changed
+          By: PatNum
+        Also:
+        - Rights
+        - Preferences
+        - Clock
+        Preferences:
+        - EasyNoClinics
+        - InsVerifyAppointmentScheduledDays
+        - InsVerifyAppointmentScheduledDaysMedicaid
+        - InsVerifyBenefitEligibilityDays
+        - InsVerifyBenefitEligibilityDaysMedicaid
+        - InsVerifyDaysFromPastDueAppt
+        - InsVerifyDaysFromPastDueApptMedicaid
+        - InsVerifyExcludePatVerify
+        - InsVerifyExcludePatientClones
+        - InsVerifyFutureDateBenefitYear
+        - InsVerifyFutureDatePatEnrollmentYear
+        - InsVerifyMedicaidFilingCodes
+        - InsVerifyPatientEnrollmentDays
+        - InsVerifyPatientEnrollmentDaysMedicaid
+        - PatientDOBMasked
+        - PatientSSNMasked
+        - ShowFeaturePatientClone
   /insverifies/{InsVerifyNum}:
     get:
       operationId: getInsVerify
@@ -62280,6 +62857,7 @@ paths:
           format: int64
           minimum: 1
       - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -62351,6 +62929,8 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - listInsVerifyWorklist
   /insverifyhists:
     get:
       operationId: listInsVerifyHists
@@ -64305,6 +64885,14 @@ paths:
           Column: AbnormalFlag
           Compare: Equals
           Key: none
+      - name: PatNum
+        in: query
+        description: Only results of this patient's panels.
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+        x-filter: Special
       responses:
         '200':
           description: A page of items.
@@ -68937,6 +69525,116 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+  /medlabs/Orders:
+    get:
+      operationId: listMedLabOrders
+      summary: Get the medical lab orders, one row for each specimen.
+      tags:
+      - Medical Labs
+      x-since: '1.0'
+      x-permission:
+      - ChartModule
+      description: 'What the program''s Medical Labs window shows: the tests that were ordered on one specimen of a patient
+        with one provider are one row, with its latest report. The latest report comes first, then by specimen and number.
+        `Count` is the number of rows on all pages.
+
+
+        **Whose:** all patients'' orders, or with `PatNum` one patient''s; `Unmatched` `Also` adds the orders that are attached
+        to no patient, `Only` asks for these alone.
+
+
+        **Clinics:** an order belongs to the clinic with its account number at the laboratory (`PatAccountNum`), and to none
+        when no clinic has it. `ClinicNums` compares that. Left out, all that the caller may see.
+
+
+        Nothing here is an opening of a patient''s record.'
+      parameters:
+      - name: PatNum
+        in: query
+        description: Only this patient's.
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - name: Unmatched
+        in: query
+        description: 'The orders attached to no patient: left out, they are not here.'
+        schema:
+          type: string
+          enum:
+          - Also
+          - Only
+      - name: DateFrom
+        in: query
+        description: Only orders whose latest report is of this day or later, and those without a reported date.
+        schema:
+          type: string
+          format: date
+      - name: DateTo
+        in: query
+        description: Only orders whose latest report is of this day or earlier, and those without a reported date.
+        schema:
+          type: string
+          format: date
+      - name: ClinicNums
+        in: query
+        description: Only orders of these clinics (0 for none).
+        schema:
+          type: array
+          items:
+            type: integer
+            format: int64
+            minimum: 0
+          maxItems: 1000
+        style: form
+        explode: false
+      - name: Offset
+        in: query
+        description: Number of rows to skip.
+        schema:
+          type: integer
+          minimum: 0
+          default: 0
+      - name: Limit
+        in: query
+        description: Maximum number of rows to return; 0 for the count alone.
+        schema:
+          type: integer
+          minimum: 0
+          maximum: 1000
+          default: 1000
+      responses:
+        '200':
+          description: The orders.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MedLabOrders'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        default:
+          $ref: '#/components/responses/Problem'
+      x-changed-by:
+        Events:
+        - Types:
+          - medlab.*
+          - clinic.*
+          By: All
+        - Types:
+          - patient.updated
+          - patient.deleted
+          By: PatNum
+        Also:
+        - Rights
+        - Preferences
+        Preferences:
+        - EasyNoClinics
   /medlabs/Reconcile:
     post:
       operationId: reconcileMedLabs
@@ -69139,6 +69837,7 @@ paths:
           format: int64
           minimum: 1
       - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -69183,10 +69882,12 @@ paths:
           $ref: '#/components/responses/Conflict'
         '422':
           $ref: '#/components/responses/UnprocessableEntity'
-        default:
-          $ref: '#/components/responses/Problem'
         '503':
           $ref: '#/components/responses/ServiceUnavailable'
+        default:
+          $ref: '#/components/responses/Problem'
+      x-screens:
+      - listMedLabOrders
   /medlabs/{MedLabNum}/Provider:
     post:
       operationId: setMedLabProvider
@@ -69207,6 +69908,7 @@ paths:
           format: int64
           minimum: 1
       - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -69248,6 +69950,8 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - listMedLabOrders
   /medlabspecimens:
     get:
       operationId: listMedLabSpecimens
@@ -80174,6 +80878,114 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+  /patplans/OrthoDue:
+    get:
+      operationId: listOrthoAutoClaims
+      summary: Get the coverages whose next periodic orthodontic claim is due.
+      tags:
+      - Insurance
+      x-since: '1.0'
+      x-permission:
+      - ClaimView
+      description: 'What the program''s window for automatic orthodontic claims shows: each primary and secondary coverage
+        with a next claim date (`OrthoAutoNextClaimDate`) of today or before, under a plan that pays orthodontics with an
+        initial payment and then periodically, with what the claim is made from. A coverage has one row, whatever the number
+        of dates that are past. By last name, first name, `PatNum` and `Ordinal`. `Count` is the number of rows on all pages.
+
+
+        Before a claim is made, ask again for its row alone (`PatPlanNums`): `HasClaim` says that the claim of that date was
+        made already, and `ProcNum` is a procedure that an earlier try left without its claim, to go on with.
+
+
+        **Clinics:** `ClinicNums` compares the clinic of the banding. Left out, all that the caller may see: a user who is
+        limited to clinics gets the rows of theirs and those without a clinic.
+
+
+        Nothing here is an opening of a patient''s record.'
+      parameters:
+      - name: ClinicNums
+        in: query
+        description: Only rows of these clinics (0 for none).
+        schema:
+          type: array
+          items:
+            type: integer
+            format: int64
+            minimum: 0
+          maxItems: 1000
+        style: form
+        explode: false
+      - name: PatPlanNums
+        in: query
+        description: Only these coverages.
+        schema:
+          type: array
+          items:
+            type: integer
+            format: int64
+            minimum: 1
+          maxItems: 1000
+        style: form
+        explode: false
+      - name: Offset
+        in: query
+        description: Number of rows to skip.
+        schema:
+          type: integer
+          minimum: 0
+          default: 0
+      - name: Limit
+        in: query
+        description: Maximum number of rows to return; 0 for the count alone.
+        schema:
+          type: integer
+          minimum: 0
+          maximum: 1000
+          default: 1000
+      responses:
+        '200':
+          description: The coverages.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrthoAutoClaims'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        default:
+          $ref: '#/components/responses/Problem'
+      x-changed-by:
+        Events:
+        - Types:
+          - patplan.*
+          - insplan.*
+          - inssub.*
+          - carrier.*
+          - procedure.*
+          - claim.*
+          - claimproc.*
+          - procedurecode.*
+          - clinic.*
+          By: All
+        - Types:
+          - patient.updated
+          - patient.deleted
+          - system.screens_changed
+          By: PatNum
+        Also:
+        - Rights
+        - Preferences
+        - Clock
+        Preferences:
+        - EasyNoClinics
+        - OrthoAutoProcCodeNum
+        - OrthoBandingCodes
+        - OrthoDefaultMonthsTreat
   /patplans/Summary:
     get:
       operationId: getPatientInsuranceSummary
@@ -80393,6 +81205,82 @@ paths:
           $ref: '#/components/responses/Problem'
       x-screens:
       - getFamilyModule
+  /patplans/{PatPlanNum}/Changes:
+    get:
+      operationId: listPatPlanChanges
+      summary: Get what was changed on a patient's coverage and its subscription.
+      tags:
+      - Insurance
+      x-since: '1.0'
+      x-permission:
+      - FamilyModule
+      - ClaimView
+      - TPModule
+      description: 'What the program''s window for the history of a patient''s insurance shows: the changes of the coverage,
+        of its subscription and of the adjustments to insurance benefits, and each time the coverage was verified, as a change
+        of `DateLastVerified`. By time, then by `LogType`, key, field and number. `Count` is the number of rows on all pages.
+        A coverage that is gone still has its own changes, without the subscription''s.'
+      parameters:
+      - name: PatPlanNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - name: DateFrom
+        in: query
+        description: Only changes on or after this day.
+        schema:
+          type: string
+          format: date
+      - name: DateTo
+        in: query
+        description: Only changes on or before this day.
+        schema:
+          type: string
+          format: date
+      - name: Offset
+        in: query
+        description: Number of rows to skip.
+        schema:
+          type: integer
+          minimum: 0
+          default: 0
+      - name: Limit
+        in: query
+        description: Maximum number of rows to return; 0 for the count alone.
+        schema:
+          type: integer
+          minimum: 0
+          maximum: 1000
+          default: 1000
+      responses:
+        '200':
+          description: The changes.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PatPlanChanges'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        default:
+          $ref: '#/components/responses/Problem'
+      x-changed-by:
+        Events:
+        - Types:
+          - patplan.*
+          - inssub.*
+          - claimproc.*
+          - insverify.*
+          - system.screens_changed
+          By: All
   /patrestrictions:
     get:
       operationId: listPatRestrictions
@@ -90180,6 +91068,51 @@ paths:
           $ref: '#/components/responses/NotFound'
         default:
           $ref: '#/components/responses/Problem'
+  /procedurelogs/RadiologyOrders:
+    get:
+      operationId: listRadiologyOrders
+      summary: Get the radiology orders that wait for the caller's approval.
+      tags:
+      - Procedures
+      x-since: '1.0'
+      x-permission: []
+      description: 'What the program''s Radiology Orders window shows a provider: the treatment planned procedures of theirs
+        whose code is for radiology, that were not ordered by a provider in the program (`IsCpoe` is false), on scheduled
+        appointments of today or later, by the time of the appointment, then by number. Whose they are follows from the caller''s
+        own provider; a user without one has none. Nothing here is an opening of a patient''s record.'
+      responses:
+        '200':
+          description: The orders.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RadiologyOrders'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        default:
+          $ref: '#/components/responses/Problem'
+      x-changed-by:
+        Events:
+        - Types:
+          - procedure.*
+          - appointment.*
+          - procedurecode.*
+          - userod.*
+          By: All
+        - Types:
+          - patient.updated
+          - patient.deleted
+          - system.screens_changed
+          By: PatNum
+        Also:
+        - Rights
+        - Clock
   /procedurelogs/Remove:
     post:
       operationId: deleteProcedures
@@ -94461,6 +95394,7 @@ paths:
           type: string
         description: The `ETag` the record was read with; required unless the request makes a new one. Refused with 412 if
           it has changed since.
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -94487,12 +95421,14 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
-        '422':
-          $ref: '#/components/responses/UnprocessableEntity'
         '412':
           $ref: '#/components/responses/PreconditionFailed'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - listProviderOpenClaims
   /providers/SetColors:
     post:
       operationId: setProviderColors
@@ -94630,6 +95566,77 @@ paths:
         type: integer
         format: int64
         minimum: 1
+  /providers/{ProvNum}/OpenClaims:
+    get:
+      operationId: listProviderOpenClaims
+      summary: Get the claims after a provider's last day that are not received yet.
+      tags:
+      - Schedule
+      x-since: '1.0'
+      x-permission:
+      - ProviderEdit
+      - AdminDentalStudents
+      - AdminDentalInstructors
+      description: 'What the program shows after a provider is saved whose term is over: the claims with a day of service
+        after `DateTerm` that the provider bills, treats or ordered, and that are not received. Without a `DateTerm`, or with
+        one that is not past, there are none. By the clinic''s description, then by `PatNum` and `ClaimNum`. All clinics''
+        are here, as the provider is the practice''s. `Count` is the number of rows on all pages.'
+      parameters:
+      - name: ProvNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - name: Offset
+        in: query
+        description: Number of rows to skip.
+        schema:
+          type: integer
+          minimum: 0
+          default: 0
+      - name: Limit
+        in: query
+        description: Maximum number of rows to return; 0 for the count alone.
+        schema:
+          type: integer
+          minimum: 0
+          maximum: 1000
+          default: 1000
+      responses:
+        '200':
+          description: The claims.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProviderOpenClaims'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        default:
+          $ref: '#/components/responses/Problem'
+      x-changed-by:
+        Events:
+        - Types:
+          - provider.*
+          - claim.*
+          - insplan.*
+          - carrier.*
+          - clinic.*
+          By: All
+        - Types:
+          - patient.updated
+          - patient.deleted
+          - system.screens_changed
+          By: PatNum
+        Also:
+        - Clock
   /providers/{ProvNum}/Uses:
     get:
       operationId: countProviderUses
@@ -98448,6 +99455,83 @@ paths:
       x-screens:
       - getFamilyModule
       - getProcedureEditData
+  /refattaches/ProcTrack:
+    get:
+      operationId: listProceduresReferred
+      summary: Get the procedures that were referred, with what became of them.
+      tags:
+      - Tasks and Notes
+      x-since: '1.0'
+      x-permission:
+      - Reports
+      description: 'What the program''s window for tracking referred procedures shows: the referrals of some days that belong
+        to a procedure, with the patient and whom they were referred to. By day, then by number. `Count` is the number of
+        rows on all pages. Nothing here is an opening of a patient''s record.'
+      parameters:
+      - name: DateFrom
+        in: query
+        description: The first day (`RefDate`).
+        schema:
+          type: string
+          format: date
+        required: true
+      - name: DateTo
+        in: query
+        description: The last day, not before the first.
+        schema:
+          type: string
+          format: date
+        required: true
+      - name: WithCompleted
+        in: query
+        description: Also those whose procedure is done (`DateProcComplete`).
+        schema:
+          type: boolean
+          default: false
+      - name: Offset
+        in: query
+        description: Number of rows to skip.
+        schema:
+          type: integer
+          minimum: 0
+          default: 0
+      - name: Limit
+        in: query
+        description: Maximum number of rows to return; 0 for the count alone.
+        schema:
+          type: integer
+          minimum: 0
+          maximum: 1000
+          default: 1000
+      responses:
+        '200':
+          description: The referrals.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProceduresReferred'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        default:
+          $ref: '#/components/responses/Problem'
+      x-changed-by:
+        Events:
+        - Types:
+          - refattache.*
+          - referral.*
+          - procedure.*
+          By: All
+        - Types:
+          - patient.updated
+          - patient.deleted
+          - system.screens_changed
+          By: PatNum
   /refattaches/{RefAttachNum}:
     get:
       operationId: getRefAttach
@@ -98521,6 +99605,7 @@ paths:
       x-screens:
       - getFamilyModule
       - getProcedureEditData
+      - listProceduresReferred
     delete:
       operationId: deleteRefAttach
       summary: Delete a patient referral.
@@ -98555,6 +99640,7 @@ paths:
       x-screens:
       - getFamilyModule
       - getProcedureEditData
+      - listProceduresReferred
     parameters:
     - name: RefAttachNum
       in: path
@@ -100444,6 +101530,57 @@ paths:
         default:
           $ref: '#/components/responses/Problem'
       description: '`Descript` and `SchoolCourseNum` are copied from the requirement when left out.'
+  /reqstudents/OfStudent:
+    get:
+      operationId: listStudentRequirements
+      summary: Get the requirements of one student with their patients and appointments.
+      tags:
+      - Dental School
+      x-since: '1.0'
+      x-permission: []
+      description: What the program's window for a student's requirements shows, by course, then by the requirement's text
+        and number. A user whose provider is a student gets their own only (403 `not_granted`).
+      parameters:
+      - name: ProvNum
+        in: query
+        description: The student.
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+        required: true
+      responses:
+        '200':
+          description: The requirements.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StudentRequirements'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        default:
+          $ref: '#/components/responses/Problem'
+      x-changed-by:
+        Events:
+        - Types:
+          - reqstudent.*
+          - schoolcourse.*
+          - appointment.*
+          - provider.*
+          By: All
+        - Types:
+          - patient.updated
+          - patient.deleted
+          - system.screens_changed
+          By: PatNum
+        Also:
+        - Rights
   /reqstudents/SaveForAppointment:
     post:
       operationId: saveAppointmentRequirements
@@ -100598,6 +101735,7 @@ paths:
       description: An appointment brings its patient; another patient without an appointment detaches the appointment.
       x-screens:
       - getAppointmentEdit
+      - listStudentRequirements
     delete:
       operationId: deleteReqStudent
       summary: Delete a completed requirement.
@@ -100630,6 +101768,7 @@ paths:
       description: Not by a student.
       x-screens:
       - getAppointmentEdit
+      - listStudentRequirements
     parameters:
     - name: ReqStudentNum
       in: path
@@ -106495,6 +107634,47 @@ paths:
           Column: SheetNum
           Compare: In
           Key: PRIMARY
+      - name: ImageDocNum
+        in: query
+        description: 'Only sheets that show this image: in one of their image fields, or as the document of a referral letter
+          (`DocNum`).'
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+        x-filter: Special
+      - name: ImageMountNum
+        in: query
+        description: Only sheets that show this mount in one of their image fields.
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+        x-filter: Special
+      - name: LabCaseNum
+        in: query
+        description: Only lab slips of this lab case.
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+        x-filter: Special
+      - name: ReferralNum
+        in: query
+        description: Only referral slips to this referral.
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+        x-filter: Special
+      - name: RxNum
+        in: query
+        description: Only the prescriptions of this one.
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+        x-filter: Special
       responses:
         '200':
           description: A page of items.
@@ -109361,7 +110541,8 @@ paths:
                 UnsentOnly:
                   type: boolean
                   default: false
-                  description: Only those that are still unsent, as when the Billing List is closed.
+                  description: Only those that are still unsent, as when the Billing List is closed. From the version that
+                    serves `getBillingList`; one before it deletes those that were sent too, or refuses the member.
       responses:
         '200':
           description: What was deleted.
@@ -160759,6 +161940,57 @@ components:
           $ref: '#/components/schemas/NextLink'
         ServerDateTime:
           $ref: '#/components/schemas/ServerDateTime'
+    CarrierShown:
+      type: object
+      x-table: carrier
+      description: A row of the carriers.
+      required:
+      - CarrierNum
+      - ETag
+      - CarrierName
+      - Phone
+      - Address
+      - Address2
+      - City
+      - State
+      - Zip
+      - ElectID
+      - IsHidden
+      - IsCDA
+      - PlanCount
+      properties:
+        CarrierNum:
+          type: integer
+          format: int64
+        ETag:
+          type: string
+          description: The `ETag` of `getCarrier`, for `If-Match` without reading it again.
+        CarrierName:
+          type: string
+        Phone:
+          type: string
+        Address:
+          type: string
+        Address2:
+          type: string
+        City:
+          type: string
+        State:
+          type: string
+        Zip:
+          type: string
+        ElectID:
+          type: string
+        IsHidden:
+          type: boolean
+        IsCDA:
+          type: boolean
+        PlanCount:
+          type: integer
+          minimum: 0
+          x-computed: true
+          description: Its insurance plans, hidden ones too.
+      x-core: true
     CarrierUpdate:
       type: object
       description: The Carrier fields to change; fields left out keep their value.
@@ -160887,6 +162119,30 @@ components:
           x-max-bytes: 65535
           description: 'Added in Open Dental 26.1. Procedure codes and code ranges this carrier requires a preauthorization
             for: commas between items, a hyphen inside a range, no spaces. Empty when none'
+    CarriersShown:
+      type: object
+      required:
+      - Items
+      - Count
+      - Next
+      - Covers
+      - ServerDateTime
+      properties:
+        Items:
+          type: array
+          items:
+            $ref: '#/components/schemas/CarrierShown'
+        Count:
+          type: integer
+          minimum: 0
+          description: How many rows all pages have.
+        Next:
+          $ref: '#/components/schemas/NextLink'
+        Covers:
+          $ref: '#/components/schemas/Covers'
+        ServerDateTime:
+          $ref: '#/components/schemas/ServerDateTime'
+      x-core: true
     Cdcrec:
       type: object
       description: A CDC race and ethnicity code with its place in the code hierarchy (`HeirarchicalCode`) and description.
@@ -206861,6 +208117,92 @@ components:
           description: The per visit amount to bill insurance. 0 by default. When an appt is scheduled or set complete, a
             new proc gets created with code specified in pref.PerVisitInsAmountProcCode
       x-key: PlanNum
+    InsPlanChange:
+      type: object
+      x-table: inseditlog
+      description: One change of a field.
+      required:
+      - InsEditLogNum
+      - DateTStamp
+      - UserNum
+      - LogType
+      - FKey
+      - ParentKey
+      - Description
+      - FieldName
+      - OldValue
+      - NewValue
+      properties:
+        InsEditLogNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: null for a verification.
+        DateTStamp:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        UserNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+        LogType:
+          $ref: '#/components/schemas/InsEditLogType'
+        FKey:
+          type: integer
+          format: int64
+          description: The plan, carrier, employer or benefit, by `LogType`.
+        ParentKey:
+          type: integer
+          format: int64
+          description: The plan of a benefit.
+        Description:
+          type: string
+        FieldName:
+          type: string
+          description: '`DateLastVerified` for a verification.'
+        OldValue:
+          type: string
+          description: Whole, however long it is. `NEW` where there was none; of the first verification too.
+        NewValue:
+          type: string
+          description: Whole, however long it is. `DELETED` for what is gone. A day is `YYYY-MM-DD` in a verification.
+        OldName:
+          type: string
+          x-computed: true
+          description: 'Only for `CarrierNum` and `EmployerNum` of a plan: the name of the one in `OldValue`, as it is now.'
+        NewName:
+          type: string
+          x-computed: true
+          description: As `OldName`, for `NewValue`.
+      x-core: true
+    InsPlanChanges:
+      type: object
+      required:
+      - Items
+      - Count
+      - Next
+      - Covers
+      - ServerDateTime
+      properties:
+        Items:
+          type: array
+          items:
+            $ref: '#/components/schemas/InsPlanChange'
+        Count:
+          type: integer
+          minimum: 0
+          description: How many rows all pages have.
+        Next:
+          $ref: '#/components/schemas/NextLink'
+        Covers:
+          $ref: '#/components/schemas/Covers'
+        ServerDateTime:
+          $ref: '#/components/schemas/ServerDateTime'
+      x-core: true
     InsPlanCount:
       type: object
       required:
@@ -206868,7 +208210,7 @@ components:
       properties:
         Count:
           type: integer
-          description: How many insurance plans (or subscriptions) changed.
+          description: How many insurance plans (or subscriptions) changed; of `countUnusedInsPlans`, how many would.
       x-core: true
     InsPlanCreate:
       type: object
@@ -207516,6 +208858,127 @@ components:
           type: string
           x-max-bytes: 65535
           description: The override's value; for a no-bill-insurance override, `1` (do not bill) or `0`.
+    InsPlanShown:
+      type: object
+      x-table: insplan
+      description: A row of the insurance plans.
+      required:
+      - PlanNum
+      - ETag
+      - CarrierNum
+      - CarrierName
+      - Phone
+      - Address
+      - City
+      - State
+      - Zip
+      - ElectID
+      - NoSendElect
+      - IsCDA
+      - EmployerNum
+      - EmpName
+      - GroupNum
+      - GroupName
+      - PlanType
+      - IsHidden
+      - TrojanID
+      - FeeSched
+      - CopayFeeSched
+      - AllowedFeeSched
+      - ManualFeeSchedNum
+      - IsBlueBookEnabled
+      - SubscriberCount
+      properties:
+        PlanNum:
+          type: integer
+          format: int64
+        ETag:
+          type: string
+          description: The `ETag` of `getInsPlan`, for `If-Match` without reading it again.
+        CarrierNum:
+          type: integer
+          format: int64
+        CarrierName:
+          type: string
+        Phone:
+          type: string
+          description: The carrier's.
+        Address:
+          type: string
+          description: The carrier's.
+        City:
+          type: string
+          description: The carrier's.
+        State:
+          type: string
+          description: The carrier's.
+        Zip:
+          type: string
+          description: The carrier's.
+        ElectID:
+          type: string
+          description: The carrier's.
+        NoSendElect:
+          $ref: '#/components/schemas/NoSendElectType'
+        IsCDA:
+          type: boolean
+          description: The carrier's.
+        EmployerNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+        EmpName:
+          type:
+          - string
+          - 'null'
+          description: null for a plan without an employer.
+        GroupNum:
+          type: string
+        GroupName:
+          type: string
+        PlanType:
+          type: string
+          description: 'As on the plan: empty, `p`, `f` or `c`.'
+        IsHidden:
+          type: boolean
+        TrojanID:
+          type: string
+        FeeSched:
+          type:
+          - integer
+          - 'null'
+          format: int64
+        CopayFeeSched:
+          type:
+          - integer
+          - 'null'
+          format: int64
+        AllowedFeeSched:
+          type:
+          - integer
+          - 'null'
+          format: int64
+        ManualFeeSchedNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+        IsBlueBookEnabled:
+          type: boolean
+        SubscriberCount:
+          type: integer
+          minimum: 0
+          x-computed: true
+          description: How many people are its subscribers.
+        NoBillIns:
+          type:
+          - string
+          - 'null'
+          x-computed: true
+          description: 'Only with `CodeNum`: the plan''s override for that code (`ValueString` of `insplanpreferences`); null
+            without one.'
+      x-core: true
     InsPlanSubstitution:
       type: object
       required:
@@ -207771,6 +209234,30 @@ components:
           x-money: true
           description: The per visit amount to bill insurance. 0 by default. When an appt is scheduled or set complete, a
             new proc gets created with code specified in pref.PerVisitInsAmountProcCode
+    InsPlansShown:
+      type: object
+      required:
+      - Items
+      - Count
+      - Next
+      - Covers
+      - ServerDateTime
+      properties:
+        Items:
+          type: array
+          items:
+            $ref: '#/components/schemas/InsPlanShown'
+        Count:
+          type: integer
+          minimum: 0
+          description: How many rows all pages have.
+        Next:
+          $ref: '#/components/schemas/NextLink'
+        Covers:
+          $ref: '#/components/schemas/Covers'
+        ServerDateTime:
+          $ref: '#/components/schemas/ServerDateTime'
+      x-core: true
     InsRunState:
       type: string
       enum:
@@ -208368,6 +209855,8 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/InsVerifyWorklistItem'
+        Covers:
+          $ref: '#/components/schemas/Covers'
         ServerDateTime:
           $ref: '#/components/schemas/ServerDateTime'
       x-core: true
@@ -208413,6 +209902,65 @@ components:
           type: integer
           format: int64
         CarrierName:
+          type: string
+        ETag:
+          type: string
+          description: 'Of `InsVerify`: the `ETag` of `getInsVerify`, for `If-Match` without reading it again.'
+        PlanInsVerify:
+          oneOf:
+          - $ref: '#/components/schemas/InsVerify'
+          - type: 'null'
+          description: The verification of the plan's benefits, where it stands in the same row; `InsVerify` is then the coverage's.
+        PlanInsVerifyETag:
+          type:
+          - string
+          - 'null'
+          description: As `ETag`.
+        IsMedicaid:
+          type: boolean
+          x-computed: true
+          description: The plan has a filing code of Medicaid.
+        LName:
+          type: string
+          description: The patient's.
+        FName:
+          type: string
+        MiddleI:
+          type: string
+        Preferred:
+          type: string
+        Birthdate:
+          type: string
+          description: The patient's, as `YYYY-MM-DD` or masked; empty when it is not known.
+        Subscriber:
+          type:
+          - integer
+          - 'null'
+          format: int64
+        SubscriberID:
+          type: string
+        SubscriberLName:
+          type: string
+        SubscriberFName:
+          type: string
+        SubscriberMiddleI:
+          type: string
+        SubscriberPreferred:
+          type: string
+        SubscriberBirthdate:
+          type: string
+          description: As `Birthdate`.
+        SubscriberSSN:
+          type: string
+        GroupName:
+          type: string
+        GroupNum:
+          type: string
+        PlanNote:
+          type: string
+        EmpName:
+          type: string
+        CarrierPhone:
           type: string
       x-core: true
     InstallmentPlan:
@@ -213825,6 +215373,107 @@ components:
           $ref: '#/components/schemas/NextLink'
         ServerDateTime:
           $ref: '#/components/schemas/ServerDateTime'
+    MedLabOrder:
+      type: object
+      x-table: medlab
+      description: The tests ordered on one specimen.
+      required:
+      - MedLabNum
+      - PatNum
+      - LName
+      - FName
+      - MiddleI
+      - ProvNum
+      - ClinicNum
+      - SpecimenID
+      - SpecimenIDFiller
+      - DateTimeReported
+      - DateTimeEntered
+      - ResultStatus
+      - IsPreliminary
+      - ObsTestDescripts
+      properties:
+        MedLabNum:
+          type: integer
+          format: int64
+          description: The newest order of the latest report.
+        PatNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+        LName:
+          type: string
+        FName:
+          type: string
+        MiddleI:
+          type: string
+        ProvNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+        ClinicNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          x-computed: true
+          description: The clinic with the order's account number.
+        SpecimenID:
+          type: string
+        SpecimenIDFiller:
+          type: string
+        DateTimeReported:
+          type:
+          - string
+          - 'null'
+          format: date-time
+          description: Of the latest report.
+        DateTimeEntered:
+          type:
+          - string
+          - 'null'
+          format: date-time
+          description: The first.
+        ResultStatus:
+          oneOf:
+          - $ref: '#/components/schemas/ResultStatus'
+          - type: 'null'
+        IsPreliminary:
+          type: boolean
+          x-computed: true
+          description: The order, one of its latest results or its specimen is preliminary.
+        ObsTestDescripts:
+          type: array
+          items:
+            type: string
+          description: The names of the tests, each once.
+      x-core: true
+    MedLabOrders:
+      type: object
+      required:
+      - Items
+      - Count
+      - Next
+      - Covers
+      - ServerDateTime
+      properties:
+        Items:
+          type: array
+          items:
+            $ref: '#/components/schemas/MedLabOrder'
+        Count:
+          type: integer
+          minimum: 0
+          description: How many rows all pages have.
+        Next:
+          $ref: '#/components/schemas/NextLink'
+        Covers:
+          $ref: '#/components/schemas/Covers'
+        ServerDateTime:
+          $ref: '#/components/schemas/ServerDateTime'
+      x-core: true
     MedLabResult:
       type: object
       description: One observation of a medical lab order, with its value, units, reference range, abnormal flag and status;
@@ -217353,6 +219002,148 @@ components:
           - 'null'
           format: int64
           description: The text (`getCommText`), for `Sent`, `Failed` and `Unknown`; null when there is none.
+    OrthoAutoClaim:
+      type: object
+      x-table: patplan
+      description: A coverage whose periodic orthodontic claim is due.
+      required:
+      - PatPlanNum
+      - ETag
+      - PatNum
+      - LName
+      - FName
+      - MiddleI
+      - Preferred
+      - Ordinal
+      - InsSubNum
+      - PlanNum
+      - CarrierName
+      - OrthoAutoNextClaimDate
+      - MonthsTreat
+      - CodeNum
+      - DateBanding
+      - ProvNum
+      - ClinicNum
+      - SentCount
+      - DateLastSent
+      - FeeBilled
+      - HasClaim
+      - ProcNum
+      properties:
+        PatPlanNum:
+          type: integer
+          format: int64
+        ETag:
+          type: string
+          description: The `ETag` of `getPatPlan`, for `If-Match` without reading it again.
+        PatNum:
+          type: integer
+          format: int64
+        LName:
+          type: string
+        FName:
+          type: string
+        MiddleI:
+          type: string
+        Preferred:
+          type: string
+        Ordinal:
+          type: integer
+        InsSubNum:
+          type: integer
+          format: int64
+        PlanNum:
+          type: integer
+          format: int64
+        CarrierName:
+          type: string
+        OrthoAutoNextClaimDate:
+          type: string
+          format: date
+          description: The day the claim is due for.
+        MonthsTreat:
+          type: integer
+          x-computed: true
+          description: 'The months of treatment: the patient''s own, or the practice''s.'
+        CodeNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          x-computed: true
+          description: 'The procedure code of the claim: the plan''s own, or the practice''s.'
+        DateBanding:
+          type:
+          - string
+          - 'null'
+          format: date
+          x-computed: true
+          description: The first completed banding of the patient, by the practice's codes for it.
+        ProvNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: The provider of the banding; without one no claim can be made.
+        ClinicNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: The clinic of the banding.
+        SentCount:
+          type: integer
+          minimum: 0
+          x-computed: true
+          description: How many claims with that code were sent for this subscription.
+        DateLastSent:
+          type:
+          - string
+          - 'null'
+          format: date
+          x-computed: true
+          description: When the last of them was sent.
+        FeeBilled:
+          type: number
+          x-money: true
+          x-computed: true
+          description: 'The fee of the claim: the coverage''s own, or the plan''s.'
+        HasClaim:
+          type: boolean
+          x-computed: true
+          description: A claim for this subscription has the procedure of that day.
+        ProcNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          x-computed: true
+          description: A completed procedure of that code and day, without a fee, that is on no claim.
+      x-core: true
+    OrthoAutoClaims:
+      type: object
+      required:
+      - Items
+      - Count
+      - Next
+      - Covers
+      - ServerDateTime
+      properties:
+        Items:
+          type: array
+          items:
+            $ref: '#/components/schemas/OrthoAutoClaim'
+        Count:
+          type: integer
+          minimum: 0
+          description: How many rows all pages have.
+        Next:
+          $ref: '#/components/schemas/NextLink'
+        Covers:
+          $ref: '#/components/schemas/Covers'
+        ServerDateTime:
+          $ref: '#/components/schemas/ServerDateTime'
+      x-core: true
     OrthoAutoProcFrequency:
       type: string
       enum:
@@ -219520,6 +221311,84 @@ components:
           type: number
           x-money: true
           description: Paid on received claims and recorded adjustments.
+      x-core: true
+    PatPlanChange:
+      type: object
+      x-table: inseditpatlog
+      description: One change of a field.
+      required:
+      - InsEditPatLogNum
+      - DateTStamp
+      - UserNum
+      - LogType
+      - FKey
+      - ParentKey
+      - Description
+      - FieldName
+      - OldValue
+      - NewValue
+      properties:
+        InsEditPatLogNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: null for a verification.
+        DateTStamp:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        UserNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+        LogType:
+          $ref: '#/components/schemas/InsEditPatLogType'
+        FKey:
+          type: integer
+          format: int64
+          description: The coverage, subscription or adjustment, by `LogType`.
+        ParentKey:
+          type: integer
+          format: int64
+          description: The subscription of an adjustment.
+        Description:
+          type: string
+        FieldName:
+          type: string
+          description: '`DateLastVerified` for a verification.'
+        OldValue:
+          type: string
+          description: Whole, however long it is. `NEW` where there was none; of the first verification too.
+        NewValue:
+          type: string
+          description: Whole, however long it is. A day is `YYYY-MM-DD` in a verification.
+      x-core: true
+    PatPlanChanges:
+      type: object
+      required:
+      - Items
+      - Count
+      - Next
+      - Covers
+      - ServerDateTime
+      properties:
+        Items:
+          type: array
+          items:
+            $ref: '#/components/schemas/PatPlanChange'
+        Count:
+          type: integer
+          minimum: 0
+          description: How many rows all pages have.
+        Next:
+          $ref: '#/components/schemas/NextLink'
+        Covers:
+          $ref: '#/components/schemas/Covers'
+        ServerDateTime:
+          $ref: '#/components/schemas/ServerDateTime'
       x-core: true
     PatPlanCreate:
       type: object
@@ -237610,6 +239479,45 @@ components:
           description: 'Whether it still belongs to the note, its day, its user and its procedures. A client shows one that
             does not as invalid. null: only the software of the pad can say.'
       x-core: true
+    ProcedureReferred:
+      allOf:
+      - $ref: '#/components/schemas/RefAttach'
+      - type: object
+        required:
+        - ETag
+        - LName
+        - FName
+        - MiddleI
+        - Preferred
+        - CodeNum
+        - ReferralLName
+        - ReferralFName
+        - ReferralMName
+        properties:
+          ETag:
+            type: string
+            description: The `ETag` of `getRefAttach`, for `If-Match` without reading it again.
+          LName:
+            type: string
+            description: The patient's.
+          FName:
+            type: string
+          MiddleI:
+            type: string
+          Preferred:
+            type: string
+          CodeNum:
+            type: integer
+            format: int64
+            description: The procedure's code.
+          ReferralLName:
+            type: string
+            description: Of whom the patient was referred to.
+          ReferralFName:
+            type: string
+          ReferralMName:
+            type: string
+      x-core: true
     ProcedureUpdate:
       type: object
       description: The Procedure fields to change; fields left out keep their value.
@@ -238062,6 +239970,30 @@ components:
         Log:
           type: string
           description: The program's log text, with numbers only.
+      x-core: true
+    ProceduresReferred:
+      type: object
+      required:
+      - Items
+      - Count
+      - Next
+      - Covers
+      - ServerDateTime
+      properties:
+        Items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProcedureReferred'
+        Count:
+          type: integer
+          minimum: 0
+          description: How many rows all pages have.
+        Next:
+          $ref: '#/components/schemas/NextLink'
+        Covers:
+          $ref: '#/components/schemas/Covers'
+        ServerDateTime:
+          $ref: '#/components/schemas/ServerDateTime'
       x-core: true
     ProceduresWritten:
       type: object
@@ -239455,6 +241387,72 @@ components:
           maxLength: 20
           description: 'The CareCredit merchant number: 16 digits, after an `x` once it is closed.'
       x-core: true
+    ProviderOpenClaim:
+      type: object
+      x-table: claim
+      description: A claim of a provider that is not received.
+      required:
+      - ClaimNum
+      - PatNum
+      - LName
+      - FName
+      - DateService
+      - ClaimStatus
+      - ClaimFee
+      - ClinicNum
+      - CarrierName
+      properties:
+        ClaimNum:
+          type: integer
+          format: int64
+        PatNum:
+          type: integer
+          format: int64
+        LName:
+          type: string
+        FName:
+          type: string
+        DateService:
+          type: string
+          format: date
+        ClaimStatus:
+          type: string
+          description: As on the claim.
+        ClaimFee:
+          type: number
+          x-money: true
+        ClinicNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+        CarrierName:
+          type: string
+      x-core: true
+    ProviderOpenClaims:
+      type: object
+      required:
+      - Items
+      - Count
+      - Next
+      - Covers
+      - ServerDateTime
+      properties:
+        Items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProviderOpenClaim'
+        Count:
+          type: integer
+          minimum: 0
+          description: How many rows all pages have.
+        Next:
+          $ref: '#/components/schemas/NextLink'
+        Covers:
+          $ref: '#/components/schemas/Covers'
+        ServerDateTime:
+          $ref: '#/components/schemas/ServerDateTime'
+      x-core: true
     ProviderSaveRequest:
       type: object
       description: A provider to save. Of a stored provider a member that is left out stays as it is.
@@ -240269,6 +242267,72 @@ components:
                     Abbreviation:
                       type: string
                       maxLength: 255
+      x-core: true
+    RadiologyOrder:
+      type: object
+      x-table: procedurelog
+      description: A radiology procedure that is to be approved.
+      required:
+      - ProcNum
+      - ETag
+      - PatNum
+      - LName
+      - FName
+      - MiddleI
+      - Preferred
+      - CodeNum
+      - AptNum
+      - AptDateTime
+      properties:
+        ProcNum:
+          type: integer
+          format: int64
+        ETag:
+          type: string
+          description: The `ETag` of `getProcedure`, for `If-Match` without reading it again.
+        PatNum:
+          type: integer
+          format: int64
+        LName:
+          type: string
+        FName:
+          type: string
+        MiddleI:
+          type: string
+        Preferred:
+          type: string
+        CodeNum:
+          type: integer
+          format: int64
+        AptNum:
+          type: integer
+          format: int64
+        AptDateTime:
+          type: string
+          format: date-time
+      x-core: true
+    RadiologyOrders:
+      type: object
+      required:
+      - ProvNum
+      - Items
+      - Covers
+      - ServerDateTime
+      properties:
+        ProvNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: The caller's own provider.
+        Items:
+          type: array
+          items:
+            $ref: '#/components/schemas/RadiologyOrder'
+        Covers:
+          $ref: '#/components/schemas/Covers'
+        ServerDateTime:
+          $ref: '#/components/schemas/ServerDateTime'
       x-core: true
     Reactivation:
       type: object
@@ -256350,6 +258414,93 @@ components:
         LimitedStatement: 1
         Walkout: 2
       description: The type of this statement. This will eventually replace IsReceipt and IsInvoice. Stored as EnumAsString.
+    StudentRequirement:
+      type: object
+      x-table: reqstudent
+      description: A requirement of a student.
+      required:
+      - ReqStudentNum
+      - ETag
+      - Descript
+      - SchoolCourseNum
+      - CourseID
+      - DateCompleted
+      - PatNum
+      - LName
+      - FName
+      - MiddleI
+      - Preferred
+      - AptNum
+      - AptDateTime
+      - ProcDescript
+      properties:
+        ReqStudentNum:
+          type: integer
+          format: int64
+        ETag:
+          type: string
+          description: The `ETag` of `getReqStudent`, for `If-Match` without reading it again.
+        Descript:
+          type: string
+        SchoolCourseNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+        CourseID:
+          type: string
+        DateCompleted:
+          type:
+          - string
+          - 'null'
+          format: date
+        PatNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+        LName:
+          type: string
+        FName:
+          type: string
+        MiddleI:
+          type: string
+        Preferred:
+          type: string
+        AptNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+        AptDateTime:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        ProcDescript:
+          type: string
+          description: The appointment's.
+      x-core: true
+    StudentRequirements:
+      type: object
+      required:
+      - ProvNum
+      - Items
+      - Covers
+      - ServerDateTime
+      properties:
+        ProvNum:
+          type: integer
+          format: int64
+        Items:
+          type: array
+          items:
+            $ref: '#/components/schemas/StudentRequirement'
+        Covers:
+          $ref: '#/components/schemas/Covers'
+        ServerDateTime:
+          $ref: '#/components/schemas/ServerDateTime'
+      x-core: true
     SubstitutionCondition:
       type: string
       enum:

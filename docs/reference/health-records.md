@@ -245,6 +245,7 @@ Operation: `listLabResults` · since 1.0 · permission: `ChartModule`
 | `LabPanelNum` | query | integer (int64) | Only items whose LabPanelNum is this value. |
 | `TestID` | query | string | Only items whose TestID is this value. No index: use it beside another filter. |
 | `AbnormalFlag` | query | [LabAbnormalFlag](enums.md#lababnormalflag) | Only items whose AbnormalFlag is this value. No index: use it beside another filter. |
+| `PatNum` | query | integer (int64) | Only results of this patient's panels. |
 
 | Response | Meaning |
 |---|---|

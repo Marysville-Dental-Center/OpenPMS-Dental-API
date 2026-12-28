@@ -144,6 +144,7 @@ Operation: `listCarriers` · since 1.0 · permission: `FamilyModule` or `ClaimVi
 | `IsHidden` | query | boolean | Only items whose IsHidden is this value. |
 | `Phone` | query | string | Only carriers with this phone number (digits compared, formatting ignored). |
 | `SecDateTEdit` | query | string (date-time) | Only carriers changed at or after this time. |
+| `WithCanadianRequests` | query | boolean | true: only CDAnet carriers that a request was sent to before, of any kind (`etranss`). false is as left out. |
 
 | Response | Meaning |
 |---|---|
@@ -159,11 +160,12 @@ Operation: `listCarriers` · since 1.0 · permission: `FamilyModule` or `ClaimVi
 
 Only `CarrierName` is required; `State` and `Zip` are stored as sent. What a staff member typed is stored as typed; from an application acting on its own, the name is stored without spaces around it, a state's two letters in capitals and the phone number in the practice's format. A `TIN` of nine digits without its hyphen, and `PreAuthCodes` with an entry given twice kept once. Other values of `TIN`, `PreAuthCodes` and `ElectID` are stored as sent: the rules of `updateCarrier` are the client's to check here.
 
-Operation: `createCarrier` · since 1.0 · permission: `CarrierCreate`
+Operation: `createCarrier` · since 1.0 · permission: `CarrierCreate` · can answer with `listCarriersShown` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): [CarrierCreate](#carriercreate)
 
@@ -227,6 +229,37 @@ Request body (`application/json`): object
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
+### `GET /carriers/Shown`
+
+**Get the insurance carriers with the number of their plans.**
+
+The program's Carriers window: the carriers by name, then by number, each with the number of insurance plans it has, hidden ones counted too. What is asked for may stand anywhere in the field, and case is ignored; in the name and the electronic ID a `%` stands for any text and a `_` for any one character, as in the window; `\%` and `\_` are the characters themselves. `Count` is the number of rows on all pages.
+
+Operation: `listCarriersShown` · since 1.0 · permission: any signed-in user
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `CarrierName` | query | string, at most 255 characters | Only carriers with this in their name. |
+| `ElectID` | query | string, at most 255 characters | Only carriers with this in their electronic ID. |
+| `Phone` | query | string, at most 50 characters | Only carriers whose phone number has these digits, one after the other. All but digits is passed over; without a digit it is as left out. |
+| `WithHidden` | query | boolean | Also the hidden ones. |
+| `IsCDA` | query | boolean | true: only CDAnet carriers. |
+| `Offset` | query | integer | Number of rows to skip. |
+| `Limit` | query | integer | Maximum number of rows to return; 0 for the count alone. |
+
+| May have changed after | Which |
+|---|---|
+| `carrier.*`, `insplan.*`, `system.screens_changed` | any |
+
+| Response | Meaning |
+|---|---|
+| `200` | The carriers. (application/json: [CarriersShown](#carriersshown)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+
 ### `GET /carriers/{CarrierNum}`
 
 **Get one insurance carrier.**
@@ -251,12 +284,13 @@ Operation: `getCarrier` · since 1.0 · permission: `FamilyModule` or `ClaimView
 
 Renaming a carrier renames it on every plan that uses it. `TIN` is nine digits, with or without the hyphen; one stored otherwise is kept while its digits are not changed. The name and the phone number are stored as in `createCarrier`. `PreAuthCodes` is a list of procedure codes and ranges separated by commas (`D2740,D6010-D6199`): spaces inside an entry, an empty entry and a range whose start is after its end are refused, an entry given twice is kept once. In Canada a CDAnet carrier needs an `ElectID` of exactly six digits, and the `ElectID` of a carrier with claim history cannot change.
 
-Operation: `updateCarrier` · since 1.0 · permission: `CarrierEdit`
+Operation: `updateCarrier` · since 1.0 · permission: `CarrierEdit` · can answer with `listCarriersShown` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `CarrierNum` | path | integer (int64) | **required** ·  |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): [CarrierUpdate](#carrierupdate)
 
@@ -277,21 +311,24 @@ Request body (`application/json`): [CarrierUpdate](#carrierupdate)
 
 Refused with 409 (`in_use`) while an insurance plan uses the carrier (its subscribers are the `references`) or the transaction history names it (the dates sent are in the message); hide it instead (`IsHidden`).
 
-Operation: `deleteCarrier` · since 1.0 · permission: `CarrierEdit`
+Operation: `deleteCarrier` · since 1.0 · permission: `CarrierEdit` · can answer with `listCarriersShown` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `CarrierNum` | path | integer (int64) | **required** ·  |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 | Response | Meaning |
 |---|---|
+| `200` | Done, as with `204`, when `Openpms-Screen` asked for a screen. The answer is that screen alone. (application/json: object) |
 | `204` | Deleted. |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
 ### `POST /carriers/{CarrierNum}/Combine`
@@ -300,12 +337,13 @@ Operation: `deleteCarrier` · since 1.0 · permission: `CarrierEdit`
 
 The insurance plans, blue book rows, transaction history, clearinghouse payer and automation conditions of the carriers in `CarrierNums` become this carrier's, which also takes their `PreAuthCodes` it does not have; then those carriers are deleted. Claims reach a carrier through their plan, so they follow. A carrier that something still names is kept and answered in `Refused`. All carriers are checked before the first write; nothing is estimated again. A combine that stopped is finished by sending it again. Emits `carrier.updated` for this one, `carrier.deleted` for each of the others and one `insplan.updated` without a number.
 
-Operation: `combineCarriers` · since 1.0 · permission: `InsCarrierCombine`
+Operation: `combineCarriers` · since 1.0 · permission: `InsCarrierCombine` · can answer with `listCarriersShown` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `CarrierNum` | path | integer (int64) | **required** ·  |
 | `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): object
 
@@ -3364,6 +3402,7 @@ Operation: `listEtrans` · since 1.0 · permission: `ClaimView`
 | `DateTo` | query | string (date) | Only transactions on or before this day. No index: use it beside another filter. |
 | `ClaimNums` | query | array of integer (int64) | Only items whose ClaimNum is one of these (at most 1000). |
 | `EtransNums` | query | array of integer (int64) | Only items whose EtransNum is one of these (at most 1000). |
+| `OfficeSequenceNumber` | query | integer | Only the messages of the kinds of the Canadian network (`Etype` with `_CA`) with this sequence number of the office. Where several have it, the program takes the one with the highest `EtransNum`. |
 
 | Response | Meaning |
 |---|---|
@@ -4073,11 +4112,12 @@ Request body (`application/json`): object
 
 Check Insurance Plan Fees: the schedule goes where its type says (normal: the plan's schedule; out of network; copay or fixed benefit: the copay schedule; manual blue book), on every plan of `PlanNums` that has another one. `FeeSchedNum` `null` takes the schedule of `FeeSchedType` off. Refused with 400: a fixed benefit schedule for a plan that is not a fixed benefit PPO plan, a copay one for a plan that is, and a manual blue book one while the Blue Book is off. `IsBlueBookEnabled` is set too when sent; a plan it is turned off for loses its blue book rows. Every plan is checked before the first write. Each change is in the plan's edit log. Estimates are not worked out again. Emits one `insplan.updated` without a number.
 
-Operation: `changeInsPlansFeeSched` · since 1.0 · permission: `InsPlanEdit`
+Operation: `changeInsPlansFeeSched` · since 1.0 · permission: `InsPlanEdit` · can answer with `listInsPlansShown` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): object
 
@@ -4098,11 +4138,12 @@ Request body (`application/json`): object
 
 Check Insurance Plan Fees' other change, on every plan of `PlanNums` that has another type. From a percentage type to `f` (flat copay) or `c` (capitation) the plan's percentages above 0 are deleted first, which those types do not use. The plan uses the Blue Book after only when it becomes category percentage and the Blue Book is on; else its blue book rows are deleted. Each change is in the plan's edit log. Refused with 409 when a plan is gone. Emits one `insplan.updated` without a number.
 
-Operation: `changeInsPlansPlanType` · since 1.0 · permission: `InsPlanEdit`
+Operation: `changeInsPlansPlanType` · since 1.0 · permission: `InsPlanEdit` · can answer with `listInsPlansShown` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): object
 
@@ -4146,13 +4187,14 @@ Request body (`application/json`): object
 
 **Hide the insurance plans nobody is subscribed to.**
 
-Hides every plan without a subscription. Each is in the plan's edit log. Emits one `insplan.updated` without a number.
+Hides every plan without a subscription. Each is in the plan's edit log. Emits one `insplan.updated` without a number. How many there are now: `countUnusedInsPlans`.
 
-Operation: `hideUnusedInsPlans` · since 1.0 · permission: `InsPlanEdit`
+Operation: `hideUnusedInsPlans` · since 1.0 · permission: `InsPlanEdit` · can answer with `listInsPlansShown` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 | Response | Meaning |
 |---|---|
@@ -4252,7 +4294,7 @@ The carrier, the employer and, with Legacy Blue Book, a new plan's out-of-networ
 
 **Send an `Idempotency-Key`.** Nothing rolls back: a save that fails after its first write answers `save_stopped` (500, or 503 with the database away), and the same request sent again with the same key goes on from the step it reached, writing nothing twice. Without a key it cannot be finished: the next request is a save of its own, checked against what is there then (412 with the old `ETag` when the plan changed). Either way the problem's `stopped` says what was written: `Finished` (the steps done: `Made`, `Assignment`, `Coverage`, `Opened`, `Plan`, `Benefits`, `Links`, `Subscription`, `References`, `Logs`, `Estimates`, `Appointments`), `Failed` (the step that failed, which may be done in part; `null` when all is saved and only the answer failed), `CarrierNum`, `EmployerNum` and `FeeSchedNum` (made by it), `PlanNum` with `IsNewPlan` and `BenefitsAdded`, `DeletedPlanNum`, `InsSubNum` and `PatPlanNum`; `null` for what it had not come to.
 
-Operation: `saveInsPlanEdit` · since 1.0 · permission: any signed-in user · can answer with `getFamilyModule` (`Openpms-Screen`)
+Operation: `saveInsPlanEdit` · since 1.0 · permission: any signed-in user · can answer with `getFamilyModule` or `listInsPlansShown` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -4297,6 +4339,65 @@ Request body (`application/json`): object
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `GET /insplans/Shown`
+
+**Get the insurance plans with their carrier, employer and number of subscribers.**
+
+What the program's lists of insurance plans show, in one answer: Insurance Plans, the list to pick a plan from, the plans with a procedure code's billing override (`CodeNum`), and Check Insurance Plan Fees (`FeeSchedType` and what is beside it). A plan without a carrier is not here. What is asked for as a text may stand anywhere in the field, and case is ignored; a `%` stands for any text and a `_` for any one character, as in the windows; `\%` and `\_` are the characters themselves.
+
+**The order** is fixed, so that no row is lost or stands twice between two pages: by carrier, employer, group number and `PlanNum`; with `OrderBy` `Employer` by employer first, plans without one last. `Count` is the number of rows on all pages.
+
+Operation: `listInsPlansShown` · since 1.0 · permission: any signed-in user
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `CarrierName` | query | string, at most 255 characters | Only plans with this in their carrier's name. |
+| `CarrierNameNot` | query | string, at most 255 characters | Only plans without this in their carrier's name. |
+| `EmpName` | query | string, at most 255 characters | Only plans with this in their employer's name. |
+| `GroupName` | query | string, at most 50 characters | Only plans with this in their group name. |
+| `GroupNum` | query | string, at most 50 characters | Only plans with this in their group number. |
+| `PlanNumHas` | query | string, at most 20 characters | Only plans with these digits in their `PlanNum`. |
+| `TrojanID` | query | string, at most 100 characters | Only plans with this in their Trojan ID. |
+| `WithHidden` | query | boolean | Also the hidden ones. |
+| `PlanType` | query | one of `CategoryPercentage`, `PpoPercentage`, `FlatCopay`, `Capitation` | Only plans of this type. |
+| `FeeSchedType` | query | [FeeScheduleType](enums.md#feescheduletype) | Which of a plan's fee schedules `FeeSchedNum` and `FeeSchedNumNot` compare, as `changeInsPlansFeeSched` has it: the plan's own, left out too; for `OutNetwork` the allowed one; for `CoPay` and `FixedBenefit` the copay one; for `ManualBlueBook` the manual one. |
+| `FeeSchedNum` | query | integer (int64) | Only plans with this fee schedule. |
+| `FeeSchedNumNot` | query | integer (int64) | Only plans with another fee schedule or none. |
+| `CodeNum` | query | integer (int64) | A procedure code: each row says how the plan bills it (`NoBillIns`). |
+| `OrderBy` | query | one of `Carrier`, `Employer` | What the rows are ordered by first. |
+| `Offset` | query | integer | Number of rows to skip. |
+| `Limit` | query | integer | Maximum number of rows to return; 0 for the count alone. |
+
+| May have changed after | Which |
+|---|---|
+| `insplan.*`, `carrier.*`, `employer.*`, `inssub.*`, `insplanpreference.*`, `system.screens_changed` | any |
+
+| Response | Meaning |
+|---|---|
+| `200` | The plans. (application/json: [InsPlansShown](#insplansshown)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+
+### `GET /insplans/Unused`
+
+**Count the insurance plans nobody is subscribed to.**
+
+How many plans `hideUnusedInsPlans` would hide now: those without a subscription that are not hidden yet, plans without a carrier too. For the question before it.
+
+Operation: `countUnusedInsPlans` · since 1.0 · permission: `InsPlanEdit`
+
+| Response | Meaning |
+|---|---|
+| `200` | How many there are. (application/json: [InsPlanCount](#insplancount)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
 ### `GET /insplans/{PlanNum}`
@@ -4370,6 +4471,35 @@ Operation: `deleteInsPlan` · since 1.0 · permission: `InsPlanEdit` · can answ
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
+### `GET /insplans/{PlanNum}/Changes`
+
+**Get what was changed on an insurance plan, its carriers, its employer and its benefits.**
+
+What the program's window for the history of an insurance plan shows: the changes of the plan and its benefits, of the carriers it has and had, and of its employer; of a plan that was merged or a carrier that was combined, also those before that day under the former number; and each time the benefits were verified, as a change of `DateLastVerified`. By time, then the plan's, the carriers', the employer's and the benefits', then by key, the key's own field first, then by number. `Count` is the number of rows on all pages. A plan that was deleted still has its changes.
+
+Operation: `listInsPlanChanges` · since 1.0 · permission: `FamilyModule` or `ClaimView` or `TPModule`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `PlanNum` | path | integer (int64) | **required** ·  |
+| `DateFrom` | query | string (date) | Only changes on or after this day. |
+| `DateTo` | query | string (date) | Only changes on or before this day. |
+| `Offset` | query | integer | Number of rows to skip. |
+| `Limit` | query | integer | Maximum number of rows to return; 0 for the count alone. |
+
+| May have changed after | Which |
+|---|---|
+| `insplan.*`, `benefit.*`, `carrier.*`, `employer.*`, `insverify.*`, `system.screens_changed` | any |
+
+| Response | Meaning |
+|---|---|
+| `200` | The changes. (application/json: [InsPlanChanges](#insplanchanges)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+
 ### `GET /insplans/{PlanNum}/Edit`
 
 **Read an insurance plan as its window edits it.**
@@ -4398,12 +4528,13 @@ Operation: `getInsPlanEdit` · since 1.0 · permission: `FamilyModule` or `Claim
 
 What refers to the plans in `PlanNums` (subscriptions, appointments, claims, procedures' estimates, transaction history, payment plans, blue book rows, billing overrides this plan has none of its own for) refers to this plan after, and those plans are deleted with their benefits and substitutions. This plan's own benefits count from then on. The plans are merged, and named by the log entry, in the order of `PlanNums`. Only one merge runs at a time. Question `blue_book_rows_deleted`: with the Blue Book on and a plan kept that is not eligible for it, the merged plans' blue book rows are deleted. Estimates are not worked out again. A merge that stopped keeps what it merged; sending it again does the rest. Emits `insplan.updated` for this plan and `insplan.deleted` for each merged one.
 
-Operation: `mergeInsPlans` · since 1.0 · permission: `InsPlanMerge`
+Operation: `mergeInsPlans` · since 1.0 · permission: `InsPlanMerge` · can answer with `listInsPlansShown` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `PlanNum` | path | integer (int64) | **required** ·  |
 | `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): object
 
@@ -4695,11 +4826,12 @@ Operation: `listInsVerifies` · since 1.0 · permission: `InsuranceVerification`
 
 Each field sent is written to every record of `InsVerifyNums`, and `DateLastAssigned` becomes now. All must exist (409 otherwise, nothing written). Emits `insverify.updated` for each.
 
-Operation: `assignInsVerifies` · since 1.0 · permission: `InsuranceVerification`
+Operation: `assignInsVerifies` · since 1.0 · permission: `InsuranceVerification` · can answer with `listInsVerifyWorklist` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): object
 
@@ -4720,11 +4852,12 @@ Request body (`application/json`): object
 
 As opening the verification list does: the user, status, note and assignment date of every record assigned more than 30 whole days ago go, unless a patient it concerns has a scheduled or complete appointment between today and the end of the list's days. Emits one `insverify.updated` without a number when any was cleared.
 
-Operation: `clearExpiredInsVerifies` · since 1.0 · permission: `InsuranceVerification`
+Operation: `clearExpiredInsVerifies` · since 1.0 · permission: `InsuranceVerification` · can answer with `listInsVerifyWorklist` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 | Response | Meaning |
 |---|---|
@@ -4743,6 +4876,14 @@ Operation: `clearExpiredInsVerifies` · since 1.0 · permission: `InsuranceVerif
 
 The verification list: for each scheduled appointment in the window, the patient's coverage and plan whose last verification is older than the practice's limits (days since the benefits were verified, days since the enrollment was verified) or that were never verified, with the appointment and the carrier. Sorted by appointment time.
 
+**A row** is one verification, or, as in the program's window, both of a coverage and its plan (`PlanInsVerify`) when both are due with the same note and status. Each stands once, with the earliest appointment it is due for; a complete appointment counts as a scheduled one. Plans that the practice hides from the list, clinics it leaves out and patients' clones, if it leaves those out, are not here.
+
+**Days:** plans of the filing codes in `InsVerifyMedicaidFilingCodes` have limits and days of their own (`…Medicaid`). What is left out is the practice's setting; the days are counted from today. `PastDue` asks for the days before today that the practice looks back on (`InsVerifyDaysFromPastDueAppt`, and the same for Medicaid), in place of the days ahead.
+
+**Clinics:** `ClinicNums` compares the appointment's. Left out, all that the caller may see: a user who is limited to clinics gets the rows of theirs and those without a clinic. A client that asks for one it may not see gets 403 `clinic_restricted`.
+
+Each row has what the window shows beside the list for the one that is chosen. `SubscriberSSN` and both birth dates are masked as `SSN` and `Birthdate` are in `getFamilyModule`.
+
 Operation: `listInsVerifyWorklist` · since 1.0 · permission: `InsuranceVerification` or `InsPlanVerifyList`
 
 | Parameter | In | Type | Notes |
@@ -4753,6 +4894,25 @@ Operation: `listInsVerifyWorklist` · since 1.0 · permission: `InsuranceVerific
 | `UserNum` | query | integer (int64) | Only verifications assigned to this user (0 for unassigned). |
 | `VerifyType` | query | [VerifyTypes](enums.md#verifytypes) | Only items whose VerifyType is this value. |
 | `DefNum` | query | integer (int64) | Only items whose DefNum is this value. |
+| `ClinicNums` | query | array of integer (int64) | Only verifications for appointments of these clinics (0 for none). Not with `ClinicNum`. |
+| `Regions` | query | array of integer (int64) | Only verifications for appointments of clinics in these regions. |
+| `CarrierNums` | query | array of integer (int64) | Only verifications of plans of these carriers. |
+| `Filing` | query | one of `Standard`, `Medicaid` | Only plans with a filing code of Medicaid, or only the others. |
+| `PastDue` | query | boolean | true: the days before today that the practice looks back on, in place of `DateFrom` to `DateTo`. |
+| `DateFromMedicaid` | query | string (date) | As `DateFrom`, for plans with a filing code of Medicaid. |
+| `DateToMedicaid` | query | string (date) | As `DateTo`, for plans with a filing code of Medicaid. |
+| `PatientEnrollmentDays` | query | integer | The days a coverage's verification holds. |
+| `BenefitEligibilityDays` | query | integer | The days a plan's verification holds. |
+| `PatientEnrollmentDaysMedicaid` | query | integer | As `PatientEnrollmentDays`, for plans with a filing code of Medicaid. |
+| `BenefitEligibilityDaysMedicaid` | query | integer | As `BenefitEligibilityDays`, for plans with a filing code of Medicaid. |
+
+| May have changed after | Which |
+|---|---|
+| `insverify.*`, `appointment.*`, `patplan.*`, `inssub.*`, `insplan.*`, `carrier.*`, `employer.*`, `clinic.*`, `insfilingcode.*`, `patientlink.*` | any |
+| `patient.updated`, `patient.deleted`, `system.screens_changed` | of a patient in `Covers.PatNums` |
+| without an event of its own | the caller's permissions or clinics changed |
+| without an event of its own | a preference changed: `EasyNoClinics`, `InsVerifyAppointmentScheduledDays`, `InsVerifyAppointmentScheduledDaysMedicaid`, `InsVerifyBenefitEligibilityDays`, `InsVerifyBenefitEligibilityDaysMedicaid`, `InsVerifyDaysFromPastDueAppt`, `InsVerifyDaysFromPastDueApptMedicaid`, `InsVerifyExcludePatVerify`, `InsVerifyExcludePatientClones`, `InsVerifyFutureDateBenefitYear`, `InsVerifyFutureDatePatEnrollmentYear`, `InsVerifyMedicaidFilingCodes`, `InsVerifyPatientEnrollmentDays`, `InsVerifyPatientEnrollmentDaysMedicaid`, `PatientDOBMasked`, `PatientSSNMasked`, `ShowFeaturePatientClone` |
+| without an event of its own | it changes with time by itself |
 
 | Response | Meaning |
 |---|---|
@@ -4813,12 +4973,13 @@ Request body (`application/json`): [InsVerifyUpdate](#insverifyupdate)
 
 Writes a history row to `insverifyhists` with who had it, the status and the note (those sent, else the record's), then clears the assignment, status and note and sets `DateLastVerified`: `DateLastVerified` when sent, today otherwise, or the appointment's day when the practice dates verifications ahead (`InsVerifyFutureDateBenefitYear` for a plan, `InsVerifyFutureDatePatEnrollmentYear` for a coverage). `AptNum` is the appointment it was due for: with it the hours that were available to verify are recorded. Used by staff after a call or a check on the payer's site.
 
-Operation: `verifyInsVerify` · since 1.0 · permission: `InsuranceVerification`
+Operation: `verifyInsVerify` · since 1.0 · permission: `InsuranceVerification` · can answer with `listInsVerifyWorklist` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `InsVerifyNum` | path | integer (int64) | **required** ·  |
 | `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): object
 
@@ -5034,6 +5195,44 @@ Request body (`application/json`): object
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
+### `GET /patplans/OrthoDue`
+
+**Get the coverages whose next periodic orthodontic claim is due.**
+
+What the program's window for automatic orthodontic claims shows: each primary and secondary coverage with a next claim date (`OrthoAutoNextClaimDate`) of today or before, under a plan that pays orthodontics with an initial payment and then periodically, with what the claim is made from. A coverage has one row, whatever the number of dates that are past. By last name, first name, `PatNum` and `Ordinal`. `Count` is the number of rows on all pages.
+
+Before a claim is made, ask again for its row alone (`PatPlanNums`): `HasClaim` says that the claim of that date was made already, and `ProcNum` is a procedure that an earlier try left without its claim, to go on with.
+
+**Clinics:** `ClinicNums` compares the clinic of the banding. Left out, all that the caller may see: a user who is limited to clinics gets the rows of theirs and those without a clinic.
+
+Nothing here is an opening of a patient's record.
+
+Operation: `listOrthoAutoClaims` · since 1.0 · permission: `ClaimView`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `ClinicNums` | query | array of integer (int64) | Only rows of these clinics (0 for none). |
+| `PatPlanNums` | query | array of integer (int64) | Only these coverages. |
+| `Offset` | query | integer | Number of rows to skip. |
+| `Limit` | query | integer | Maximum number of rows to return; 0 for the count alone. |
+
+| May have changed after | Which |
+|---|---|
+| `patplan.*`, `insplan.*`, `inssub.*`, `carrier.*`, `procedure.*`, `claim.*`, `claimproc.*`, `procedurecode.*`, `clinic.*` | any |
+| `patient.updated`, `patient.deleted`, `system.screens_changed` | of a patient in `Covers.PatNums` |
+| without an event of its own | the caller's permissions or clinics changed |
+| without an event of its own | a preference changed: `EasyNoClinics`, `OrthoAutoProcCodeNum`, `OrthoBandingCodes`, `OrthoDefaultMonthsTreat` |
+| without an event of its own | it changes with time by itself |
+
+| Response | Meaning |
+|---|---|
+| `200` | The coverages. (application/json: [OrthoAutoClaims](#orthoautoclaims)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+
 ### `GET /patplans/Summary`
 
 **Summarize a patient's coverage, with benefits used and remaining.**
@@ -5153,6 +5352,35 @@ Request body (`application/json`): object
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `GET /patplans/{PatPlanNum}/Changes`
+
+**Get what was changed on a patient's coverage and its subscription.**
+
+What the program's window for the history of a patient's insurance shows: the changes of the coverage, of its subscription and of the adjustments to insurance benefits, and each time the coverage was verified, as a change of `DateLastVerified`. By time, then by `LogType`, key, field and number. `Count` is the number of rows on all pages. A coverage that is gone still has its own changes, without the subscription's.
+
+Operation: `listPatPlanChanges` · since 1.0 · permission: `FamilyModule` or `ClaimView` or `TPModule`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `PatPlanNum` | path | integer (int64) | **required** ·  |
+| `DateFrom` | query | string (date) | Only changes on or after this day. |
+| `DateTo` | query | string (date) | Only changes on or before this day. |
+| `Offset` | query | integer | Number of rows to skip. |
+| `Limit` | query | integer | Maximum number of rows to return; 0 for the count alone. |
+
+| May have changed after | Which |
+|---|---|
+| `patplan.*`, `inssub.*`, `claimproc.*`, `insverify.*`, `system.screens_changed` | any |
+
+| Response | Meaning |
+|---|---|
+| `200` | The changes. (application/json: [PatPlanChanges](#patplanchanges)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
 ### `GET /substitutionlinks`
@@ -5462,6 +5690,36 @@ The Carrier fields to change; fields left out keep their value.
 | `OrthoInsPayConsolidate` | [EnumOrthoInsPayConsolidate](enums.md#enumorthoinspayconsolidate) | Global (0) by default. Determines how this carrier requires payments made to ortho claims made by the Auto Ortho Tool. This will override the OrthoInsPayConsolidated preference when not set to Global |
 | `PaySuiteTransSup` | [EnumPaySuiteTransTypes](enums.md#enumpaysuitetranstypes) | Added in Open Dental 25.4. Enum:EnumPaySuiteTransTypes None (0) by default. Which PaySuite transactions this Canadian carrier supports. Schema and data compatibility; the PaySuite integration is a separate vendor package |
 | `PreAuthCodes` | string, at most 65,535 bytes | Added in Open Dental 26.1. Procedure codes and code ranges this carrier requires a preauthorization for: commas between items, a hyphen inside a range, no spaces. Empty when none |
+
+### CarriersShown
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [CarrierShown](#carriershown) | **required** |
+| `Count` | integer | **required** · How many rows all pages have. |
+| `Next` | [NextLink](#nextlink) | **required** |
+| `Covers` | [Covers](#covers) | **required** |
+| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
+
+### CarrierShown
+
+A row of the carriers.
+
+| Field | Type | Notes |
+|---|---|---|
+| `CarrierNum` | integer (int64) | **required** |
+| `ETag` | string | **required** · The `ETag` of `getCarrier`, for `If-Match` without reading it again. |
+| `CarrierName` | string | **required** |
+| `Phone` | string | **required** |
+| `Address` | string | **required** |
+| `Address2` | string | **required** |
+| `City` | string | **required** |
+| `State` | string | **required** |
+| `Zip` | string | **required** |
+| `ElectID` | string | **required** |
+| `IsHidden` | boolean | **required** |
+| `IsCDA` | boolean | **required** |
+| `PlanCount` | integer | **required** · Its insurance plans, hidden ones too. |
 
 ### Claim
 
@@ -7202,11 +7460,40 @@ Subscribers can share insplans by using the InsSub table. The patplan table dete
 | `PerVisitPatAmount` | number, money | The per visit patient copay amount. 0 by default. When an appt is scheduled or set complete, a new proc gets created with code specified in pref.PerVisitPatAmountProcCode |
 | `PerVisitInsAmount` | number, money | The per visit amount to bill insurance. 0 by default. When an appt is scheduled or set complete, a new proc gets created with code specified in pref.PerVisitInsAmountProcCode |
 
+### InsPlanChanges
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [InsPlanChange](#insplanchange) | **required** |
+| `Count` | integer | **required** · How many rows all pages have. |
+| `Next` | [NextLink](#nextlink) | **required** |
+| `Covers` | [Covers](#covers) | **required** |
+| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
+
+### InsPlanChange
+
+One change of a field.
+
+| Field | Type | Notes |
+|---|---|---|
+| `InsEditLogNum` | integer (int64), or null | **required** · null for a verification. |
+| `DateTStamp` | string (date-time), or null | **required** |
+| `UserNum` | integer (int64), or null | **required** |
+| `LogType` | [InsEditLogType](enums.md#inseditlogtype) | **required** |
+| `FKey` | integer (int64) | **required** · The plan, carrier, employer or benefit, by `LogType`. |
+| `ParentKey` | integer (int64) | **required** · The plan of a benefit. |
+| `Description` | string | **required** |
+| `FieldName` | string | **required** · `DateLastVerified` for a verification. |
+| `OldValue` | string | **required** · Whole, however long it is. `NEW` where there was none; of the first verification too. |
+| `NewValue` | string | **required** · Whole, however long it is. `DELETED` for what is gone. A day is `YYYY-MM-DD` in a verification. |
+| `OldName` | string | Only for `CarrierNum` and `EmployerNum` of a plan: the name of the one in `OldValue`, as it is now. |
+| `NewName` | string | As `OldName`, for `NewValue`. |
+
 ### InsPlanCount
 
 | Field | Type | Notes |
 |---|---|---|
-| `Count` | integer | **required** · How many insurance plans (or subscriptions) changed. |
+| `Count` | integer | **required** · How many insurance plans (or subscriptions) changed; of `countUnusedInsPlans`, how many would. |
 
 ### InsPlanCreate
 
@@ -7420,6 +7707,49 @@ The InsPlan fields to change; fields left out keep their value.
 | `PerVisitPatAmount` | number, money | The per visit patient copay amount. 0 by default. When an appt is scheduled or set complete, a new proc gets created with code specified in pref.PerVisitPatAmountProcCode |
 | `PerVisitInsAmount` | number, money | The per visit amount to bill insurance. 0 by default. When an appt is scheduled or set complete, a new proc gets created with code specified in pref.PerVisitInsAmountProcCode |
 
+### InsPlansShown
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [InsPlanShown](#insplanshown) | **required** |
+| `Count` | integer | **required** · How many rows all pages have. |
+| `Next` | [NextLink](#nextlink) | **required** |
+| `Covers` | [Covers](#covers) | **required** |
+| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
+
+### InsPlanShown
+
+A row of the insurance plans.
+
+| Field | Type | Notes |
+|---|---|---|
+| `PlanNum` | integer (int64) | **required** |
+| `ETag` | string | **required** · The `ETag` of `getInsPlan`, for `If-Match` without reading it again. |
+| `CarrierNum` | integer (int64) | **required** |
+| `CarrierName` | string | **required** |
+| `Phone` | string | **required** · The carrier's. |
+| `Address` | string | **required** · The carrier's. |
+| `City` | string | **required** · The carrier's. |
+| `State` | string | **required** · The carrier's. |
+| `Zip` | string | **required** · The carrier's. |
+| `ElectID` | string | **required** · The carrier's. |
+| `NoSendElect` | [NoSendElectType](enums.md#nosendelecttype) | **required** |
+| `IsCDA` | boolean | **required** · The carrier's. |
+| `EmployerNum` | integer (int64), or null | **required** |
+| `EmpName` | string, or null | **required** · null for a plan without an employer. |
+| `GroupNum` | string | **required** |
+| `GroupName` | string | **required** |
+| `PlanType` | string | **required** · As on the plan: empty, `p`, `f` or `c`. |
+| `IsHidden` | boolean | **required** |
+| `TrojanID` | string | **required** |
+| `FeeSched` | integer (int64), or null | **required** |
+| `CopayFeeSched` | integer (int64), or null | **required** |
+| `AllowedFeeSched` | integer (int64), or null | **required** |
+| `ManualFeeSchedNum` | integer (int64), or null | **required** |
+| `IsBlueBookEnabled` | boolean | **required** |
+| `SubscriberCount` | integer | **required** · How many people are its subscribers. |
+| `NoBillIns` | string, or null | Only with `CodeNum`: the plan's override for that code (`ValueString` of `insplanpreferences`); null without one. |
+
 ### InsSub
 
 Multiple subscribers can have the same insurance plan. But the patplan table is still what determines coverage for individual patients.
@@ -7568,6 +7898,7 @@ The InsVerify fields to change; fields left out keep their value.
 | Field | Type | Notes |
 |---|---|---|
 | `Items` | array of [InsVerifyWorklistItem](#insverifyworklistitem) | **required** |
+| `Covers` | [Covers](#covers) |  |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
 
 ### InsVerifyWorklistItem
@@ -7586,6 +7917,28 @@ A verification that is due, with the appointment that makes it due.
 | `PlanNum` | integer (int64) |  |
 | `CarrierNum` | integer (int64) |  |
 | `CarrierName` | string |  |
+| `ETag` | string | Of `InsVerify`: the `ETag` of `getInsVerify`, for `If-Match` without reading it again. |
+| `PlanInsVerify` | [InsVerify](#insverify) or null | The verification of the plan's benefits, where it stands in the same row; `InsVerify` is then the coverage's. |
+| `PlanInsVerifyETag` | string, or null | As `ETag`. |
+| `IsMedicaid` | boolean | The plan has a filing code of Medicaid. |
+| `LName` | string | The patient's. |
+| `FName` | string |  |
+| `MiddleI` | string |  |
+| `Preferred` | string |  |
+| `Birthdate` | string | The patient's, as `YYYY-MM-DD` or masked; empty when it is not known. |
+| `Subscriber` | integer (int64), or null |  |
+| `SubscriberID` | string |  |
+| `SubscriberLName` | string |  |
+| `SubscriberFName` | string |  |
+| `SubscriberMiddleI` | string |  |
+| `SubscriberPreferred` | string |  |
+| `SubscriberBirthdate` | string | As `Birthdate`. |
+| `SubscriberSSN` | string |  |
+| `GroupName` | string |  |
+| `GroupNum` | string |  |
+| `PlanNote` | string |  |
+| `EmpName` | string |  |
+| `CarrierPhone` | string |  |
 
 ### InsuranceMaintenanceCheckResult
 
@@ -7677,6 +8030,45 @@ What the window for a claim procedure shows beside the row, which the client has
 
 The URL of the next page, or null on the last page.
 
+### OrthoAutoClaims
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [OrthoAutoClaim](#orthoautoclaim) | **required** |
+| `Count` | integer | **required** · How many rows all pages have. |
+| `Next` | [NextLink](#nextlink) | **required** |
+| `Covers` | [Covers](#covers) | **required** |
+| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
+
+### OrthoAutoClaim
+
+A coverage whose periodic orthodontic claim is due.
+
+| Field | Type | Notes |
+|---|---|---|
+| `PatPlanNum` | integer (int64) | **required** |
+| `ETag` | string | **required** · The `ETag` of `getPatPlan`, for `If-Match` without reading it again. |
+| `PatNum` | integer (int64) | **required** |
+| `LName` | string | **required** |
+| `FName` | string | **required** |
+| `MiddleI` | string | **required** |
+| `Preferred` | string | **required** |
+| `Ordinal` | integer | **required** |
+| `InsSubNum` | integer (int64) | **required** |
+| `PlanNum` | integer (int64) | **required** |
+| `CarrierName` | string | **required** |
+| `OrthoAutoNextClaimDate` | string (date) | **required** · The day the claim is due for. |
+| `MonthsTreat` | integer | **required** · The months of treatment: the patient's own, or the practice's. |
+| `CodeNum` | integer (int64), or null | **required** · The procedure code of the claim: the plan's own, or the practice's. |
+| `DateBanding` | string (date), or null | **required** · The first completed banding of the patient, by the practice's codes for it. |
+| `ProvNum` | integer (int64), or null | **required** · The provider of the banding; without one no claim can be made. |
+| `ClinicNum` | integer (int64), or null | **required** · The clinic of the banding. |
+| `SentCount` | integer | **required** · How many claims with that code were sent for this subscription. |
+| `DateLastSent` | string (date), or null | **required** · When the last of them was sent. |
+| `FeeBilled` | number, money | **required** · The fee of the claim: the coverage's own, or the plan's. |
+| `HasClaim` | boolean | **required** · A claim for this subscription has the procedure of that day. |
+| `ProcNum` | integer (int64), or null | **required** · A completed procedure of that code and day, without a fee, that is on no claim. |
+
 ### OutstandingClaimList
 
 | Field | Type | Notes |
@@ -7703,6 +8095,33 @@ Each row represents the linking of one insplan to one patient for current covera
 | `SecDateTEntry` | string (date-time), or null | read-only · Timestamp automatically generated and user not allowed to change. The actual date of entry |
 | `SecDateTEdit` | string (date-time), or null | read-only · Automatically updated by MySQL every time a row is added or changed. Could be changed due to user editing, custom queries or program updates. Not user editable with the UI |
 | `Warnings` | array of string | read-only · Only in the answer of `createPatPlan`, and only when the coverage was added but something after it failed: what was left undone, in words to show (the estimates not worked out again, a discount plan not dropped). |
+
+### PatPlanChanges
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [PatPlanChange](#patplanchange) | **required** |
+| `Count` | integer | **required** · How many rows all pages have. |
+| `Next` | [NextLink](#nextlink) | **required** |
+| `Covers` | [Covers](#covers) | **required** |
+| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
+
+### PatPlanChange
+
+One change of a field.
+
+| Field | Type | Notes |
+|---|---|---|
+| `InsEditPatLogNum` | integer (int64), or null | **required** · null for a verification. |
+| `DateTStamp` | string (date-time), or null | **required** |
+| `UserNum` | integer (int64), or null | **required** |
+| `LogType` | [InsEditPatLogType](enums.md#inseditpatlogtype) | **required** |
+| `FKey` | integer (int64) | **required** · The coverage, subscription or adjustment, by `LogType`. |
+| `ParentKey` | integer (int64) | **required** · The subscription of an adjustment. |
+| `Description` | string | **required** |
+| `FieldName` | string | **required** · `DateLastVerified` for a verification. |
+| `OldValue` | string | **required** · Whole, however long it is. `NEW` where there was none; of the first verification too. |
+| `NewValue` | string | **required** · Whole, however long it is. A day is `YYYY-MM-DD` in a verification. |
 
 ### PatPlanCreate
 

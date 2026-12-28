@@ -3239,6 +3239,11 @@ Operation: `listSheets` · since 1.0 · permission: `FamilyModule` or `ChartModu
 | `DateFrom` | query | string (date-time) | Only sheets dated on or after this time. No index: use it beside another filter. |
 | `DateTo` | query | string (date-time) | Only sheets dated on or before this time. No index: use it beside another filter. |
 | `SheetNums` | query | array of integer (int64) | Only items whose SheetNum is one of these (at most 1000). |
+| `ImageDocNum` | query | integer (int64) | Only sheets that show this image: in one of their image fields, or as the document of a referral letter (`DocNum`). |
+| `ImageMountNum` | query | integer (int64) | Only sheets that show this mount in one of their image fields. |
+| `LabCaseNum` | query | integer (int64) | Only lab slips of this lab case. |
+| `ReferralNum` | query | integer (int64) | Only referral slips to this referral. |
+| `RxNum` | query | integer (int64) | Only the prescriptions of this one. |
 
 | Response | Meaning |
 |---|---|
