@@ -163,6 +163,7 @@ domains:
               this very save has written. Until then the settings count as not checked.
             permission: [Setup]
             if_match: true
+            keyed: true
             request:
               type: object
               required: [Items, LogText]

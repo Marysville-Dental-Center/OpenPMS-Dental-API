@@ -55061,6 +55061,7 @@ paths:
           type: integer
           format: int64
           minimum: 1
+      - $ref: common.yaml#/components/parameters/IdempotencyKey
       - $ref: common.yaml#/components/parameters/IfMatch
       requestBody:
         required: true

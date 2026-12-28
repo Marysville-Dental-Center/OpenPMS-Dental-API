@@ -55696,6 +55696,7 @@ paths:
           type: integer
           format: int64
           minimum: 1
+      - $ref: '#/components/parameters/IdempotencyKey'
       - $ref: '#/components/parameters/IfMatch'
       requestBody:
         required: true
