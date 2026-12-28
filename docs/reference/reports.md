@@ -342,7 +342,7 @@ In the order of `Date`, `ProcNum`, `ClaimProcNum`.
 | `Carrier` | Text |  | Its name. |
 | `SubscriberPatNum` | Patient |  | The subscriber. |
 | `Subscriber` | Text |  | The subscriber's name (last name, first name). |
-| `SubscriberSSN` | Text |  | The subscriber's Social Security number, masked for who may not see it. |
+| `SubscriberSSN` | Text |  | The subscriber's Social Security number. For who may not see it, it is masked as in the patient's own fields: all but the last four characters are `x` (`xxx-xx-1234`), and `IsMasked` is true. |
 | `PatNum` | Patient |  | The patient. |
 | `Patient` | Text |  | Their name (last name, first name). |
 | `PatientBirthdate` | Date |  | Their birth date, masked for who may not see it. |
@@ -2934,6 +2934,7 @@ own provider, and `403` for another. A user who is limited to clinics gets the r
 list goes by, so that nothing chosen is missing. A report that goes by another clinic says so. Accounts, referrals, screenings and fees have none, so everybody sees
 them. A report that can only be of the whole practice says so in its `Description`; for such a user it is `403` `clinic_restricted`. `Used` says whose rows are there (`ProvNums`, `ClinicNums`). A
 birth date or a Social Security number that the user may not see is null in every row, and `IsMasked` is true at its column.
+Where a report answers the masked number instead of null, its column says so.
 
 **The audit trail** has a line for a report whose definition says so (`IsLogged`), written before anything is read. When it can't be written, the answer is `503`
 `audit_unavailable` and nothing was run. The line stands for the opening of the report: when the same user runs the same report again within an hour of its last line, for example with
@@ -3186,7 +3187,7 @@ The choices of a run. The report's definition says which ones it takes; another 
 | `Kind` | [ReportColumnKind](enums.md#reportcolumnkind) | **required** |
 | `IsList` | boolean | **required** · Whether each value is a list of values of this kind, which may be empty. It is never null then. |
 | `IsSum` | boolean | **required** · Whether `Sums` has the column. |
-| `IsMasked` | boolean | **required** · Whether the values are null because the user may not see them. |
+| `IsMasked` | boolean | **required** · Whether the values are null, or masked where the column says so, because the user may not see them. |
 
 ### ReportGroup
 

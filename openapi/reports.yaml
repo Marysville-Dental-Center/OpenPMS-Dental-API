@@ -66,6 +66,7 @@ paths:
         list goes by, so that nothing chosen is missing. A report that goes by another clinic says so. Accounts, referrals, screenings and fees have none, so everybody sees
         them. A report that can only be of the whole practice says so in its `Description`; for such a user it is `403` `clinic_restricted`. `Used` says whose rows are there (`ProvNums`, `ClinicNums`). A
         birth date or a Social Security number that the user may not see is null in every row, and `IsMasked` is true at its column.
+        Where a report answers the masked number instead of null, its column says so.
 
         **The audit trail** has a line for a report whose definition says so (`IsLogged`), written before anything is read. When it can't be written, the answer is `503`
         `audit_unavailable` and nothing was run. The line stands for the opening of the report: when the same user runs the same report again within an hour of its last line, for example with
@@ -350,7 +351,7 @@ components:
         Kind: {$ref: '#/components/schemas/ReportColumnKind'}
         IsList: {type: boolean, description: 'Whether each value is a list of values of this kind, which may be empty. It is never null then.'}
         IsSum: {type: boolean, description: Whether `Sums` has the column.}
-        IsMasked: {type: boolean, description: 'Whether the values are null because the user may not see them.'}
+        IsMasked: {type: boolean, description: 'Whether the values are null, or masked where the column says so, because the user may not see them.'}
     ReportValue:
       description: >-
         A value of a row: a text, a number, true or false, a list of these (`IsList`), or null for one that is empty. The column's `Kind` says which. It has no type of its own here.
