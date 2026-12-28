@@ -3398,6 +3398,8 @@ What somebody chooses an image for; `getImagesToChoose` says who may.
 | `Sheet` |  |
 | `Email` |  |
 | `Task` |  |
+| `Claim` |  |
+| `Medications` |  |
 
 ## ImageDrawType
 
