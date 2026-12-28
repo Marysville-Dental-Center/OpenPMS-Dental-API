@@ -149101,7 +149101,8 @@ paths:
             IsList: false
             IsSum: false
             When: null
-            Description: The subscriber's Social Security number, masked for who may not see it.
+            Description: 'The subscriber''s Social Security number. For who may not see it, it is masked as in the patient''s
+              own fields: all but the last four characters are `x` (`xxx-xx-1234`), and `IsMasked` is true.'
           - Key: PatNum
             Kind: Patient
             IsList: false
@@ -159459,6 +159460,8 @@ paths:
 
         birth date or a Social Security number that the user may not see is null in every row, and `IsMasked` is true at its
         column.
+
+        Where a report answers the masked number instead of null, its column says so.
 
 
         **The audit trail** has a line for a report whose definition says so (`IsLogged`), written before anything is read.
@@ -258017,7 +258020,7 @@ components:
           description: Whether `Sums` has the column.
         IsMasked:
           type: boolean
-          description: Whether the values are null because the user may not see them.
+          description: Whether the values are null, or masked where the column says so, because the user may not see them.
     ReportColumnKind:
       type: string
       enum:
