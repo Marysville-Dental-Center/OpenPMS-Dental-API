@@ -1,11 +1,11 @@
 Report: Graph.InsurancePayments
 Description: >-
-  What insurance paid, for the graph of income: what is on a check or other payment.
+  What insurance paid, for the graph of income: the received, supplemental and capitation claim procedures that are on a check or another payment.
 Permissions: [GraphicalReports]
 AllProviders: ReportProdIncAllProviders
 Fields:
   - {Name: DateFrom, Default: Today-1Y, Description: 'The first day of the payments (`DateCP`).'}
-  - {Name: DateTo, Default: Today, Description: The last day.}
+  - {Name: DateTo, Default: Today, Description: 'The last day. The period may be far longer than the practice''s data: a day without anything has no row, so the first and the last row say from when to when there is something.'}
   - {Name: ClinicNums, Description: 'The clinic of the claim procedure.'}
   - {Name: ProvNums, Description: 'The provider of the claim procedure.'}
 Tables:

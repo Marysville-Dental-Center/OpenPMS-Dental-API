@@ -58,7 +58,7 @@ paths:
         for one of the report's `Entries` that the administrator has not hidden. An entry may allow fewer choices than the report takes (its `Only`); a user with that entry alone gets `403` for any other.
 
         **Who sees what.** A user without the one in `AllProviders` gets only the rows of their
-        own provider, and `403` for another. A user who is limited to clinics gets the rows of those, and `403` for another. `Used` says which ones they were. A
+        own provider, and `403` for another. For a clinic that the user may not choose it is `403` too. `Used` says whose rows are there (`ProvNums`, `ClinicNums`). A
         birth date or a Social Security number that the user may not see is null in every row, and `IsMasked` is true at its column.
 
         **The audit trail** has a line for a report whose definition says so (`IsLogged`), written before anything is read. When it can't be written, the answer is `503`
@@ -183,6 +183,23 @@ paths:
         "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
         "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
         default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /graphs/AccountsReceivable/Reset:
+    post:
+      operationId: resetAccountsReceivableMonths
+      summary: Empty the kept months of the graph of accounts receivable.
+      description: >-
+        The report `Graph.AccountsReceivable` has the months that have ended as the server kept them, so what was entered later for one of their days isn't in them. This empties
+        them, for the whole practice. The next run of the report works them out again and can take long; the server keeps them again in the following nights. It may be sent again.
+      tags: [Reports]
+      x-since: "1.0"
+      x-permission: [GraphicalReportSetup]
+      x-no-body: true
+      x-no-idempotency: true
+      responses:
+        "204": {description: No month is kept.}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
 components:
   parameters:
     ReportName:
@@ -290,7 +307,7 @@ components:
           type: [array, 'null']
           items: {type: integer, format: int64}
           description: The clinics whose rows are in the report, 0 for rows without a clinic. Null in a practice without clinics.
-        IsAllClinics: {type: boolean, description: 'Whether nothing was left out for its clinic. It is false for a user who is limited to clinics.'}
+        IsAllClinics: {type: boolean, description: 'Whether nothing was left out for its clinic.'}
         ProvNums:
           type: [array, 'null']
           items: {type: integer, format: int64}

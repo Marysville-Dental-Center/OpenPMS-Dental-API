@@ -723,7 +723,7 @@ Cut into groups by `AccountNum`. In the order of `AccountOrder`, `AccountNum`, `
 
 #### Graph.AccountsReceivable
 
-What is owed to the whole practice at the end of each month, for the graph of accounts receivable. The server keeps the months that have ended, so what was entered later for one of their days may be missing. The month that hasn't ended is as of now. The first month is that of the practice's first entry, however early the period begins.
+What is owed to the whole practice at the end of each month, for the graph of accounts receivable. The server keeps the months that have ended, so what was entered later for one of their days may be missing. The month that hasn't ended is worked out each time, and as of its last day too: what is dated later in the month counts already. The first month is that of the practice's first entry, however early the period begins.
 
 Permission: `GraphicalReports` · read by family · no line in the audit trail
 
@@ -751,7 +751,7 @@ Permission: `GraphicalReports`; without `ReportProdIncAllProviders` only the own
 | Choice | Kind | Left out | Notes |
 |---|---|---|---|
 | `DateFrom` | | `Today-1Y` | The first day of the adjustments (`AdjDate`). |
-| `DateTo` | | `Today` | The last day. |
+| `DateTo` | | `Today` | The last day. The period may be far longer than the practice's data: a day without anything has no row, so the first and the last row say from when to when there is something. |
 | `ClinicNums` | | all | The clinic of the adjustment. |
 | `ProvNums` | | all | The provider of the adjustment. |
 
@@ -775,7 +775,7 @@ Permission: `GraphicalReports`; without `ReportProdIncAllProviders` only the own
 | Choice | Kind | Left out | Notes |
 |---|---|---|---|
 | `DateFrom` | | `Today-1Y` | The first day of the adjustments (`AdjDate`). |
-| `DateTo` | | `Today` | The last day. |
+| `DateTo` | | `Today` | The last day. The period may be far longer than the practice's data: a day without anything has no row, so the first and the last row say from when to when there is something. |
 | `ClinicNums` | | all | The clinic of the adjustment. |
 | `ProvNums` | | all | The provider of the adjustment. |
 
@@ -801,7 +801,7 @@ Permission: `GraphicalReports`; without `ReportProdIncAllProviders` only the own
 | Choice | Kind | Left out | Notes |
 |---|---|---|---|
 | `DateFrom` | | `Today-1Y` | The first day of the appointments. |
-| `DateTo` | | `Today` | The last day. |
+| `DateTo` | | `Today` | The last day. The period may be far longer than the practice's data: a day without anything has no row, so the first and the last row say from when to when there is something. |
 | `ClinicNums` | | all | The clinic of the appointment. |
 | `ProvNums` | | all | The provider of the appointment. |
 
@@ -825,7 +825,7 @@ Permission: `GraphicalReports`; without `ReportProdIncAllProviders` only the own
 | Choice | Kind | Left out | Notes |
 |---|---|---|---|
 | `DateFrom` | | `Today-1Y` | The first day of the procedures. |
-| `DateTo` | | `Today` | The last day. |
+| `DateTo` | | `Today` | The last day. The period may be far longer than the practice's data: a day without anything has no row, so the first and the last row say from when to when there is something. |
 | `ClinicNums` | | all | The clinic of the procedure. |
 | `ProvNums` | | all | The provider of the procedure. |
 
@@ -839,7 +839,7 @@ In the order of `Date`, `ProvNum`, `ClinicNum`, `ProcCode`.
 | `ProvNum` | Provider |  | The provider, or null for none. |
 | `ClinicNum` | Clinic |  | The clinic, or null for none. (The practice has clinics.) |
 | `ProcCode` | Text |  | The procedure code, D9986 or D9987. |
-| `Amount` | Money | yes | Their fees. |
+| `Amount` | Money | yes | Their fees, each for one unit. |
 | `Count` | Count | yes | How many procedures. |
 
 #### Graph.CompletedProcs
@@ -851,7 +851,7 @@ Permission: `GraphicalReports`; without `ReportProdIncAllProviders` only the own
 | Choice | Kind | Left out | Notes |
 |---|---|---|---|
 | `DateFrom` | | `Today-1Y` | The first day of the procedures. |
-| `DateTo` | | `Today` | The last day. |
+| `DateTo` | | `Today` | The last day. The period may be far longer than the practice's data: a day without anything has no row, so the first and the last row say from when to when there is something. |
 | `ClinicNums` | | all | The clinic of the procedure. |
 | `ProvNums` | | all | The provider of the procedure. |
 
@@ -869,14 +869,14 @@ In the order of `Date`, `ProvNum`, `ClinicNum`.
 
 #### Graph.InsurancePayments
 
-What insurance paid, for the graph of income: what is on a check or other payment.
+What insurance paid, for the graph of income: the received, supplemental and capitation claim procedures that are on a check or another payment.
 
 Permission: `GraphicalReports`; without `ReportProdIncAllProviders` only the own provider's rows · read by day · no line in the audit trail
 
 | Choice | Kind | Left out | Notes |
 |---|---|---|---|
 | `DateFrom` | | `Today-1Y` | The first day of the payments (`DateCP`). |
-| `DateTo` | | `Today` | The last day. |
+| `DateTo` | | `Today` | The last day. The period may be far longer than the practice's data: a day without anything has no row, so the first and the last row say from when to when there is something. |
 | `ClinicNums` | | all | The clinic of the claim procedure. |
 | `ProvNums` | | all | The provider of the claim procedure. |
 
@@ -893,16 +893,16 @@ In the order of `Date`, `ProvNum`, `ClinicNum`.
 
 #### Graph.NewPatients
 
-The new patients, for their graph. A patient is new on the day of the first completed procedure; D9986 and D9987 don't count.
+The new patients, for their graph. A patient is new on the day of the first completed procedure; D9986 and D9987 don't count. The first one is looked for in the whole history; the period, the clinics and the providers choose among the patients found, so the sum over all providers is the practice's number.
 
 Permission: `GraphicalReports`; without `ReportProdIncAllProviders` only the own provider's rows · read by day · no line in the audit trail
 
 | Choice | Kind | Left out | Notes |
 |---|---|---|---|
 | `DateFrom` | | `Today-1Y` | The first day on which they were new. |
-| `DateTo` | | `Today` | The last day. |
+| `DateTo` | | `Today` | The last day. The period may be far longer than the practice's data: a day without anything has no row, so the first and the last row say from when to when there is something. |
 | `ClinicNums` | | all | The clinic of that first procedure. |
-| `ProvNums` | | all | The provider of that first procedure. With this, or for a user who sees only the own provider's rows, a patient is new with the first procedure of these providers. |
+| `ProvNums` | | all | The provider of that first procedure. |
 
 **Table `Days`.** A row for each day, provider and clinic that has any.
 
@@ -917,14 +917,14 @@ In the order of `Date`, `ProvNum`, `ClinicNum`.
 
 #### Graph.PatientPayments
 
-What patients paid, for the graph of income. Prepayments and what was paid to payment plans count too, but not the prepayments of a type that the account doesn't show.
+What patients paid, for the graph of income. Prepayments and what was paid to payment plans count too, but neither splits that are discounts nor prepayments of a type that the account doesn't show.
 
 Permission: `GraphicalReports`; without `ReportProdIncAllProviders` only the own provider's rows · read by day · no line in the audit trail
 
 | Choice | Kind | Left out | Notes |
 |---|---|---|---|
 | `DateFrom` | | `Today-1Y` | The first day of the splits (`DatePay`). |
-| `DateTo` | | `Today` | The last day. |
+| `DateTo` | | `Today` | The last day. The period may be far longer than the practice's data: a day without anything has no row, so the first and the last row say from when to when there is something. |
 | `ClinicNums` | | all | The clinic of the split. |
 | `ProvNums` | | all | The provider of the split. |
 
@@ -941,14 +941,14 @@ In the order of `Date`, `ProvNum`, `ClinicNum`.
 
 #### Graph.WriteOffs
 
-What insurance has written off or is expected to, for the graph of production.
+The write-offs of insurance as they stand now, for the graph of production: of claim procedures that are received, supplemental, not received or finished capitation. Estimates for procedures without a claim don't count.
 
 Permission: `GraphicalReports`; without `ReportProdIncAllProviders` only the own provider's rows · read by day · no line in the audit trail
 
 | Choice | Kind | Left out | Notes |
 |---|---|---|---|
 | `DateFrom` | | `Today-1Y` | The first day of the procedures (`ProcDate`). |
-| `DateTo` | | `Today` | The last day. |
+| `DateTo` | | `Today` | The last day. The period may be far longer than the practice's data: a day without anything has no row, so the first and the last row say from when to when there is something. |
 | `ClinicNums` | | all | The clinic of the claim procedure. |
 | `ProvNums` | | all | The provider of the claim procedure. |
 
@@ -1541,7 +1541,7 @@ Permission: `Reports` and `UserQuery` for `ODPatientsRaw` · read at once · a l
 | `Options.Fields` | several of `LName`, `FName`, `MiddleI`, `Preferred`, `Salutation`, `Address`, `Address2`, `City`, `State`, `Zip`, `HmPhone`, `WkPhone`, `WirelessPhone`, `PatientBirthdate`, `Email`, `SSN`, `Gender`, `PatStatus`, `Position`, `CreditType`, `BillingType`, `ChartNumber`, `PriProv`, `SecProv`, `FeeSched`, `ApptModNote`, `AddrNote`, `EstBalance`, `FamFinUrgNote`, `Guarantor`, `ImageFolder`, `MedUrgNote`, `RecallStatus`, `SchoolName`, `StudentStatus`, `MedicaidID`, `Bal0To30`, `Bal31To60`, `Bal61To90`, `BalOver90`, `InsEst`, `BalTotal`, `EmployerNum`, `County`, `GradeLevel`, `Urgency`, `DateFirstVisit`, `ClinicNum`, `HasIns`, `TrophyFolder`, `Ward`, `AdmitDate`, `Title`, `PayPlanDue`, `SiteNum`, `DateTStamp`, `ResponsParty`, `FirstCompleteProc`, `LastCompleteProc` | none | The columns of the patient, in this order. `400` when nothing is chosen here nor in `ReferralFields`. |
 | `Options.ReferralFields` | several of `ReferralLName`, `ReferralFName`, `ReferralMName`, `ReferralTitle`, `ReferralAddress`, `ReferralAddress2`, `ReferralCity`, `ReferralST`, `ReferralZip`, `ReferralTelephone`, `ReferralPhone2`, `ReferralEmail`, `ReferralIsHidden`, `ReferralNotPerson`, `ReferralPatNum`, `ReferralNum`, `ReferralSpecialty`, `ReferralSSN`, `ReferralUsingTIN`, `ReferralNote` | none | The columns of the referral, which come after those of the patient. Left out, none. |
 | `Options.ReferralTypes` | several of `RefTo`, `RefFrom`, `RefCustom` | all | Which referrals count, by their `RefType`. It matters only with `ReferralFields` or a condition on a referral. |
-| `Options.Where` | Conditions | none | Which rows are in it: at most 20 conditions, and all must hold. |
+| `Options.Where` | Conditions | none | Which rows are in it: at most 20 conditions, and all must hold. A procedure without a date counts for none of `FirstVisit`, `LastVisit`, `FirstCompleteProc` and `LastCompleteProc`, here and in the columns, and a patient without such a day meets no condition on it. |
 
 A condition of `Options.Where` compares one of these:
 
@@ -1552,9 +1552,9 @@ A condition of `Options.Where` compares one of these:
 | `Age` | Number | Their age today. A patient without a birth date is never in it. |
 | `ApptModNote` | Text |  |
 | `BillingType` | Definition of `BillingTypes` |  |
-| `PatientBirthdate` | Date | Their birth date. It needs `PatientDOBView`, otherwise `403`. |
-| `Birthday` | Text | Month and day of their birth, `12-31`. `Contains` is `400` for it. It needs `PatientDOBView`, otherwise `403`. |
-| `BirthMonth` | Number | The month of their birth, 1 to 12. It needs `PatientDOBView`, otherwise `403`. |
+| `PatientBirthdate` | Date | Their birth date. A patient without one is never in it, except that `Equals` with `0001-01-01` finds exactly these. It needs `PatientDOBView`, otherwise `403`. |
+| `Birthday` | Text | Month and day of their birth, `12-31`. `Contains` is `400` for it. A patient without a birth date is never in it. It needs `PatientDOBView`, otherwise `403`. |
+| `BirthMonth` | Number | The month of their birth, 1 to 12. A patient without a birth date is never in it. It needs `PatientDOBView`, otherwise `403`. |
 | `City` | Text |  |
 | `ChartNumber` | Text |  |
 | `CreditType` | Text |  |
@@ -2926,7 +2926,7 @@ portion and not in another, for example when a payment is moved to another day. 
 for one of the report's `Entries` that the administrator has not hidden. An entry may allow fewer choices than the report takes (its `Only`); a user with that entry alone gets `403` for any other.
 
 **Who sees what.** A user without the one in `AllProviders` gets only the rows of their
-own provider, and `403` for another. A user who is limited to clinics gets the rows of those, and `403` for another. `Used` says which ones they were. A
+own provider, and `403` for another. For a clinic that the user may not choose it is `403` too. `Used` says whose rows are there (`ProvNums`, `ClinicNums`). A
 birth date or a Social Security number that the user may not see is null in every row, and `IsMasked` is true at its column.
 
 **The audit trail** has a line for a report whose definition says so (`IsLogged`), written before anything is read. When it can't be written, the answer is `503`
@@ -3027,6 +3027,21 @@ Operation: `cancelReportRun` · since 1.0 · permission: any signed-in user
 | Response | Meaning |
 |---|---|
 | `204` | The run has ended and its result is gone. |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `default` | An error. |
+
+### `POST /graphs/AccountsReceivable/Reset`
+
+**Empty the kept months of the graph of accounts receivable.**
+
+The report `Graph.AccountsReceivable` has the months that have ended as the server kept them, so what was entered later for one of their days isn't in them. This empties them, for the whole practice. The next run of the report works them out again and can take long; the server keeps them again in the following nights. It may be sent again.
+
+Operation: `resetAccountsReceivableMonths` · since 1.0 · permission: `GraphicalReportSetup`
+
+| Response | Meaning |
+|---|---|
+| `204` | No month is kept. |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `default` | An error. |
@@ -3219,7 +3234,7 @@ The choices the run was made with, the defaults filled in. A choice that the rep
 | `DateTo` | string (date), or null | **required** |
 | `AsOf` | string (date), or null | **required** |
 | `ClinicNums` | array of integer (int64), or null | **required** · The clinics whose rows are in the report, 0 for rows without a clinic. Null in a practice without clinics. |
-| `IsAllClinics` | boolean | **required** · Whether nothing was left out for its clinic. It is false for a user who is limited to clinics. |
+| `IsAllClinics` | boolean | **required** · Whether nothing was left out for its clinic. |
 | `ProvNums` | array of integer (int64), or null | **required** · The providers whose rows are in the report, 0 for rows without one; null when `IsAllProviders`. |
 | `IsAllProviders` | boolean | **required** · Whether nothing was left out for its provider. |
 | `PatNums` | array of integer (int64), or null | **required** |
