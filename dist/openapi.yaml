@@ -4301,7 +4301,11 @@ paths:
         \ while `UserNum` `0` and `LogSource` `None` are the lines without a user and\nwithout a source. With `PatNum`, lines\
         \ of patients who were merged into that patient come too. The lines are those of every clinic, as in the window.\n\
         New lines don't shift a page: `After` goes on from the last line that the client has, as far as there are lines.\n\
-        \n**Never kept.** The answer has `Cache-Control: no-store`. The lines go into no log, no trace, no event and no idempotency\
+        \n**Masks:** a line that says from what to what a birth date was changed has an `x` for each digit of both dates (`x/xx/xxxx`)\
+        \ for a caller without `PatientDOBView`. For one without\n`PatientSSNView`, all but the last four characters of both\
+        \ values of a changed Social Security number are `x`. Everything else in the text stays, and so does a line of `UserQuery`.\n\
+        The permissions alone decide; the preferences `PatientDOBMasked` and `PatientSSNMasked` don't count here.\n\n**Never\
+        \ kept.** The answer has `Cache-Control: no-store`. The lines go into no log, no trace, no event and no idempotency\
         \ store.\n\n**The reading is recorded, in two places, and a client writes nothing itself:**\n\n- Every request has\
         \ an entry in the service's own audit events, with the filters and without what was read. It is written first.\n-\
         \ Opening the window has its line in the security log (`AuditTrail`, \"Audit Trail\", without a patient), one for\
@@ -4424,6 +4428,9 @@ paths:
 
         A record without a line is an empty list. There is no limit but the page: a client goes on with `After` to the last
         line.
+
+
+        Birth dates and Social Security numbers in a text are masked as for `getAuditTrail`.
 
 
         The answer is never kept, and each request has its entry in the service''s own audit events first, as for `getAuditTrail`;
@@ -169154,7 +169161,8 @@ components:
           description: An `EnumPermType` name. A client must accept one that it does not know.
         LogText:
           type: string
-          description: What was done.
+          description: What was done. A changed birth date or Social Security number is masked for a caller who may not see
+            it.
         UserNum:
           type:
           - integer

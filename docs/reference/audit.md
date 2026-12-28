@@ -65,6 +65,10 @@ A filter that is left out filters nothing: "all users" and "all sources" are the
 without a source. With `PatNum`, lines of patients who were merged into that patient come too. The lines are those of every clinic, as in the window.
 New lines don't shift a page: `After` goes on from the last line that the client has, as far as there are lines.
 
+**Masks:** a line that says from what to what a birth date was changed has an `x` for each digit of both dates (`x/xx/xxxx`) for a caller without `PatientDOBView`. For one without
+`PatientSSNView`, all but the last four characters of both values of a changed Social Security number are `x`. Everything else in the text stays, and so does a line of `UserQuery`.
+The permissions alone decide; the preferences `PatientDOBMasked` and `PatientSSNMasked` don't count here.
+
 **Never kept.** The answer has `Cache-Control: no-store`. The lines go into no log, no trace, no event and no idempotency store.
 
 **The reading is recorded, in two places, and a client writes nothing itself:**
@@ -119,6 +123,8 @@ The rights are those of the ways to that window; any one of them is enough.
 
 `400` for a parameter that the kind needs and doesn't get, and for one that it doesn't have. `Document` and `ProcedureCode` take no `PatNum`: a client leaves it out, also as `0`. With `PatNum`, lines of patients who were merged into that patient come too.
 A record without a line is an empty list. There is no limit but the page: a client goes on with `After` to the last line.
+
+Birth dates and Social Security numbers in a text are masked as for `getAuditTrail`.
 
 The answer is never kept, and each request has its entry in the service's own audit events first, as for `getAuditTrail`; it adds no line to the security log.
 
@@ -370,7 +376,7 @@ Operation: `getAuditExportFile` · since 1.0 · permission: `AuditTrail`
 | `SecurityLogNum` | integer (int64) | **required** |
 | `LogDateTime` | string (date-time), or null | **required** |
 | `PermType` | string | **required** · An `EnumPermType` name. A client must accept one that it does not know. |
-| `LogText` | string | **required** · What was done. |
+| `LogText` | string | **required** · What was done. A changed birth date or Social Security number is masked for a caller who may not see it. |
 | `UserNum` | integer (int64), or null | **required** · Null for no user. |
 | `UserName` | string, or null | **required** · Null for no user and for one that is no longer there. |
 | `PatNum` | integer (int64), or null | **required** · Null for no patient. |
