@@ -674,7 +674,7 @@ domains:
             summary: Show the token under which X-Charge holds a card.
             description: >-
               For the check in Database Maintenance, one card at a time: the X-Charge program on the user's computer is asked for the card by its token, and the client compares the last four digits and the expiration. Only for a card with the source `XServer` or `XServerPayConnect` (409 `other_source`).
-              Each look is an entry in the security log (`Setup`, with the patient, "Card #<CreditCardNum>: X-Charge token shown."), which is written before the token is answered: when it cannot be written, there is no token in the answer (503 `audit_unavailable`).
+              Each look is an entry in the security log (`Setup`, with the patient and the card, "X-Charge token shown: <CCNumberMasked>."), which is written before the token is answered: when it cannot be written, there is no token in the answer (503 `audit_unavailable`).
               Refused with 409 `no_token` when X-Charge holds the card under none, without an entry. The answer has `Cache-Control: no-store` and is not kept for its `Idempotency-Key` either: the same request sent again is another look, with its own entry. The token is in no log, trace or event. A client hands it to the X-Charge program, and neither shows nor keeps it.
             permission: [Setup]
             request: none
