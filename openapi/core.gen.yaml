@@ -36952,6 +36952,12 @@ paths:
         `SheetNum`.
 
 
+        **With `For` and `PatNum`**, to choose an image: a document in the list of `getImagesToChoose` or in a mount there,
+        for whoever may choose for that, and with `SheetNum` or `TaskNum` as the list was asked. Without the permission to
+        choose it is 403, and any other image is 404, to a caller who may not open it without `For` either. Not together with
+        `SheetDefNum`.
+
+
         **The images the chart shows**, as the program''s Chart does: a document whose category is an image category marked
         for the chart (`X` in the `ItemValue` of the definition) and not hidden, and a document in a mount of such a category.
         The kind of file does not matter. None while the practice keeps its images in the database (`Kind` of `getDocumentStore`),
@@ -36986,7 +36992,20 @@ paths:
           minimum: 1
       - name: PatNum
         in: query
-        description: 'With `SheetDefNum`: the patient that the new sheet is of.'
+        description: 'With `SheetDefNum`: the patient that the new sheet is of. With `For`: the patient that the image is
+          of.'
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - name: For
+        in: query
+        description: To choose the image from the list of `getImagesToChoose`, with `PatNum`.
+        schema:
+          $ref: '#/components/schemas/ImageChosenFor'
+      - name: TaskNum
+        in: query
+        description: 'With `For` = `Task`: the stored task.'
         schema:
           type: integer
           format: int64
@@ -37358,11 +37377,40 @@ paths:
 
 
         Without `ImagingModule`: with `ChartModule` that of an image the chart shows (`getDocumentFile` says which), and with
-        the permission of any module that of the patient''s picture (`Picture` of `getFamilyModule`). Another is 403.'
+        the permission of any module that of the patient''s picture (`Picture` of `getFamilyModule`). Another is 403.
+
+
+        With `For` and `PatNum` also that of an image that somebody chooses, as in `getDocumentFile`.'
       parameters:
       - name: DocNum
         in: path
         required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - name: For
+        in: query
+        description: To choose the image from the list of `getImagesToChoose`, with `PatNum`.
+        schema:
+          $ref: '#/components/schemas/ImageChosenFor'
+      - name: PatNum
+        in: query
+        description: 'With `For`: the patient that the image is of. An image of another is 404.'
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - name: SheetNum
+        in: query
+        description: 'With `For` = `Sheet`: the stored sheet.'
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - name: TaskNum
+        in: query
+        description: 'With `For` = `Task`: the stored task.'
         schema:
           type: integer
           format: int64
@@ -37487,10 +37535,10 @@ paths:
         Reading changes nothing and is no entry in the security log: the opening of the patient''s images is that of `getImagesModule`.
         With `ChartModule` alone only an image the chart shows (`getDocumentFile` says which; 403 for another). With `SheetNum`,
         or `SheetDefNum` and `PatNum`, also a picture on that sheet, with the right to the sheet, as in `getDocumentFile`;
-        without `ImagingModule` and `ChartModule` only that. A caller who may open it only with the sheet gets what decides
-        how it looks and nothing that somebody wrote about it but its description: `Note`, `Signature` and `SigIsTopaz` of
-        the `Document` are left out, `Pair`, `Analysis` and `Place` are `null`, and a `Finding` has no `Details`. 404 for
-        a document that is gone.'
+        with `For` and `PatNum` also an image that somebody chooses, as there; without `ImagingModule` and `ChartModule` only
+        these. A caller who may open it only in one of these ways gets what decides how it looks and nothing that somebody
+        wrote about it but its description: `Note`, `Signature` and `SigIsTopaz` of the `Document` are left out, `Pair`, `Analysis`
+        and `Place` are `null`, and a `Finding` has no `Details`. 404 for a document that is gone.'
       parameters:
       - name: DocNum
         in: path
@@ -37515,7 +37563,20 @@ paths:
           minimum: 1
       - name: PatNum
         in: query
-        description: 'With `SheetDefNum`: the patient that the new sheet is of.'
+        description: 'With `SheetDefNum`: the patient that the new sheet is of. With `For`: the patient that the image is
+          of.'
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - name: For
+        in: query
+        description: To choose the image from the list of `getImagesToChoose`, with `PatNum`.
+        schema:
+          $ref: '#/components/schemas/ImageChosenFor'
+      - name: TaskNum
+        in: query
+        description: 'With `For` = `Task`: the stored task.'
         schema:
           type: integer
           format: int64
@@ -69711,11 +69772,38 @@ paths:
       - ImagingModule
       - ChartModule
       description: As `getDocumentThumbnail`. Any change of the mount, its images or its drawings takes it away. With `ChartModule`
-        alone that of a mount the chart shows, by its category as in `getDocumentFile` (403 for another).
+        alone that of a mount the chart shows, by its category as in `getDocumentFile` (403 for another). With `For` and `PatNum`
+        also that of a mount in the list of `getImagesToChoose`, for whoever may choose for that.
       parameters:
       - name: MountNum
         in: path
         required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - name: For
+        in: query
+        description: To choose the image from the list of `getImagesToChoose`, with `PatNum`.
+        schema:
+          $ref: '#/components/schemas/ImageChosenFor'
+      - name: PatNum
+        in: query
+        description: 'With `For`: the patient that the image is of. An image of another is 404.'
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - name: SheetNum
+        in: query
+        description: 'With `For` = `Sheet`: the stored sheet.'
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - name: TaskNum
+        in: query
+        description: 'With `For` = `Task`: the stored task.'
         schema:
           type: integer
           format: int64
@@ -69829,8 +69917,9 @@ paths:
         Reading changes nothing and is no entry in the security log, as with `getDocumentView`. With `ChartModule` alone only
         a mount of a category the chart shows (`getDocumentFile` says which; 403 for another). With `SheetNum`, or `SheetDefNum`
         and `PatNum`, also a mount that a `PatImage` field of that sheet names, with the right to the sheet, as in `getDocumentFile`;
-        without `ImagingModule` and `ChartModule` only that. For a caller who may open it only with the sheet, the `Note`
-        of the `Mount` is left out, and of its images what `getDocumentView` leaves out. 404 for a mount that is gone.'
+        with `For` and `PatNum` also a mount in the list of `getImagesToChoose`, for whoever may choose for that; without
+        `ImagingModule` and `ChartModule` only these. For a caller who may open it only in one of these ways, the `Note` of
+        the `Mount` is left out, and of its images what `getDocumentView` leaves out. 404 for a mount that is gone.'
       parameters:
       - name: MountNum
         in: path
@@ -69855,7 +69944,20 @@ paths:
           minimum: 1
       - name: PatNum
         in: query
-        description: 'With `SheetDefNum`: the patient that the new sheet is of.'
+        description: 'With `SheetDefNum`: the patient that the new sheet is of. With `For`: the patient that the image is
+          of.'
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - name: For
+        in: query
+        description: To choose the image from the list of `getImagesToChoose`, with `PatNum`.
+        schema:
+          $ref: '#/components/schemas/ImageChosenFor'
+      - name: TaskNum
+        in: query
+        description: 'With `For` = `Task`: the stored task.'
         schema:
           type: integer
           format: int64
@@ -77408,6 +77510,119 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+  /patients/{PatNum}/ImagesToChoose:
+    get:
+      operationId: getImagesToChoose
+      summary: Get the images of a patient that somebody can choose from for a sheet, an e-mail or a task.
+      tags:
+      - Patients
+      x-since: '1.0'
+      x-permission:
+      - AppointmentsModule
+      - FamilyModule
+      - AccountModule
+      - TPModule
+      - ChartModule
+      - ImagingModule
+      - ManageModule
+      - SheetEdit
+      - EmailSend
+      description: 'For a window in which somebody picks one of the patient''s images, without the images screen: one row
+        for each document that is not in a mount and for each mount. All rows, without pages. Left out are chart letters,
+        what is in an image category that is hidden, and a mount whose category is no image category any more; a document
+        of such a category is there.
+
+
+        **`For` says what the image is chosen for, and that decides who may choose.** Exactly this:
+
+        - `Sheet` with `SheetNum`: a `PatImage` field of a stored sheet. Whoever may save this sheet now: `SheetEdit` with
+        its date limit, or the user who made the sheet within the hour, as in `saveSheet`. 404 when the sheet is of another
+        patient or is gone.
+
+        - `Sheet` without `SheetNum`: a new sheet that is not saved yet. The permission of any module, as for `fillSheet`.
+
+        - `Email`: an attachment of an e-mail. `EmailSend`.
+
+        - `Task`: an attachment of a task. The permission of any module. With `TaskNum`, a stored task: 404 when it is not
+        about this patient.
+
+
+        Without it the answer is 403, and nothing says then which numbers are patients, sheets or tasks.
+
+
+        **The images themselves** open with the same words: `For` and `PatNum`, with `SheetNum` or `TaskNum` where the list
+        was asked with it, in `getDocumentThumbnail`, `getMountThumbnail`, `getDocumentView`, `getMountView` and `getDocumentFile`.
+        They open what this list has at that moment and what lies in its mounts, and nothing else. Listing, changing and exporting
+        images elsewhere ask for their own permission as before.
+
+
+        Reading is no entry in the security log. 404 for a number that is no patient. An archived patient is refused to a
+        caller without `ArchivedPatientSelect` (403 `patient_archived`). A deleted or merged patient is answered, as is one
+        of another clinic, as in `getImagesModule`.
+
+        '
+      parameters:
+      - name: PatNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - name: For
+        in: query
+        description: What the image is chosen for.
+        schema:
+          $ref: '#/components/schemas/ImageChosenFor'
+        required: true
+      - name: SheetNum
+        in: query
+        description: 'With `Sheet`: the stored sheet. Not with another (400).'
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - name: TaskNum
+        in: query
+        description: 'With `Task`: the stored task. Not with another (400).'
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      responses:
+        '200':
+          description: The patient's images.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ImagesToChoose'
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        default:
+          $ref: common.yaml#/components/responses/Problem
+      x-changed-by:
+        Events:
+        - Types:
+          - document.*
+          - mount.*
+          - sheet.*
+          - task.*
+          By: PatNum
+        - Types:
+          - definition.*
+          By: All
+        - Types:
+          - system.screens_changed
+          By: PatNum
+        Also:
+        - Date
+        - Rights
   /patients/{PatNum}/ImportForm:
     post:
       operationId: importPatientForm
@@ -158727,6 +158942,14 @@ components:
           maxLength: 1000
           description: 'When only an 8-bit copy of a 16-bit capture could be filed: that, and where the original is kept.'
       x-core: true
+    ImageChosenFor:
+      type: string
+      enum:
+      - Sheet
+      - Email
+      - Task
+      description: What somebody chooses an image for; `getImagesToChoose` says who may.
+      x-core: true
     ImageDraw:
       type: object
       description: 'A line, text, polygon or measuring scale drawn on one image (`DocNum`) or one mount (`MountNum`), in the
@@ -159280,6 +159503,25 @@ components:
           type: integer
           format: int32
           description: Old files that could not be removed yet; the API removes them later.
+      x-core: true
+    ImagesToChoose:
+      type: object
+      required:
+      - PatNum
+      - Images
+      - Covers
+      properties:
+        PatNum:
+          type: integer
+          format: int64
+        Images:
+          type: array
+          description: By `DateCreated`, the oldest first; at the same time documents before mounts, then by number. `IsSigned`
+            is always left out.
+          items:
+            $ref: '#/components/schemas/ImagesModuleRow'
+        Covers:
+          $ref: common.yaml#/components/schemas/Covers
       x-core: true
     ImagingDevice:
       type: object

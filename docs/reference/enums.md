@@ -3389,6 +3389,16 @@ Stored as string. Sorted and displayed in the order they are present in this enu
 | `ErrorProcessing` |  |
 | `NoResults` |  |
 
+## ImageChosenFor
+
+What somebody chooses an image for; `getImagesToChoose` says who may.
+
+| Value | Stored as |
+|---|---|
+| `Sheet` |  |
+| `Email` |  |
+| `Task` |  |
+
 ## ImageDrawType
 
 
