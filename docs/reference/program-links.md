@@ -120,6 +120,66 @@ Request body (`application/json`): [ProgramCreate](#programcreate)
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
+### `POST /programs/AddressCheck`
+
+**Have the postal service check one address.**
+
+For the windows that save or import a patient: the link `USPSAddresses`, with the practice's own account there. The street, the unit, the city, the state and the ZIP code go out and nothing else: no name, and nothing that says whose address it is. One address at a time, as somebody saves it: the postal service forbids to check a list of them, and each check may cost the practice something.
+
+**What goes out** is what the postal service takes: the street cut to 50 characters, the state only as one of its two-letter codes, the ZIP code only with 5 or 9 digits. Without a street, or without both the city with the state and the ZIP code, nothing is sent (`NotEnough`).
+
+**A save never waits for it to succeed.** The client shows what came of it, the refusals below too, and lets staff save the address as they typed it. While the practice has it switched off, 409 `address_check_off` (the link is off, or the preference `AddressVerifyWithUSPS`), a client doesn't ask.
+
+Refused with 409 `not_configured` (the key or the secret is missing or can't be read); 502 `address_check_refused` (the postal service refuses the account, or the account may not check addresses), `address_check_unreachable` (no answer within 15 seconds for each of its two calls, or none that can be read); 503 `address_check_busy` with `Retry-After`, when the account is over its limit: for two minutes the server asks for nobody. A client says so once and saves without the check until then. No error, log or event has a part of the address. The answer has `Cache-Control: no-store` and is not kept for its `Idempotency-Key`: the same request sent again is another check.
+
+For any signed-in member of the staff (403 `staff_only`).
+
+Operation: `checkPostalAddress` · since 1.0 · permission: any signed-in user
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | What the postal service said. (application/json: [PostalAddressCheck](#postaladdresscheck)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /programs/AddressCheckTest`
+
+**Test the practice's account at the postal service.**
+
+For the setup window, before its values are saved: a member that is left out means the stored one. The server signs in anew and has one fixed, public address checked, nobody's; that counts as one check and may cost something. Nothing is stored. Also while the link is off. What is sent is in no log, error or event, and is not kept for the `Idempotency-Key`. A test that passes ends the wait after a refused account or a limit.
+
+Refused with 409 `not_configured` when the key or the secret is missing; 502 `address_check_unreachable` and 503 `address_check_busy` as `checkPostalAddress`.
+
+Operation: `testPostalAddressCheck` · since 1.0 · permission: `Setup`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | What came of it. (application/json: [PostalAddressCheckTested](#postaladdresschecktested)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
 ### `POST /programs/CopyToClinics`
 
 **Give clinics without settings of a payment link a copy of the practice's.**
@@ -333,6 +393,36 @@ Request body (`application/json`): object
 | Response | Meaning |
 |---|---|
 | `204` | Set. |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /programs/{ProgramNum}/Token`
+
+**Get a short-lived token with which a program link opens the other program signed in.**
+
+`XVWeb` alone has one, and any other link is refused (409 `no_token`). The server signs in there with the link's user name and password and answers only the token, which is good for a few minutes; the client puts it in the address that it opens. A token that was asked for before is answered again until 10 seconds before its end.
+
+**A link starts without it too:** the other program then asks for its own sign-in. So after any refusal below, or no answer, the client opens the link without a token.
+
+For any signed-in member of the staff who may start the link, by the rule of `getPatientForProgramLink` (403 `staff_only`; 409 `link_off`). Each answer has an entry in the audit log before it; when that can't be done, it is 503 `audit_unavailable`. It has `Cache-Control: no-store`, is not kept for its `Idempotency-Key`, and is in no log, trace or event. A client keeps it nowhere and asks each time.
+
+Refused with 409 `not_configured` when the link has no address, user name or password that can be read, or when its address is not one of `https`: the password goes out encrypted or not at all. 502 `link_refused` when the other side answers with anything but a token, and `link_unreachable` when it doesn't answer within 15 seconds.
+
+Operation: `getProgramLinkToken` · since 1.0 · permission: any signed-in user
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `ProgramNum` | path | integer (int64) | **required** ·  |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+
+| Response | Meaning |
+|---|---|
+| `200` | The token. (application/json: [ProgramLinkToken](#programlinktoken)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
@@ -559,6 +649,32 @@ Operation: `deleteToolButItem` · since 1.0 · permission: `Setup`
 
 ## Schemas
 
+### PostalAddressCheck
+
+| Field | Type | Notes |
+|---|---|---|
+| `Result` | one of `Found`, `NotFound`, `NotReadable`, `NotEnough` | **required** · `Found`: `Address` is as the postal service writes it. `NotFound`: it knows none like this. `NotReadable`: it could not read what was sent. `NotEnough`: too little to check, and nothing was sent. |
+| `Address` | [PostalAddress](#postaladdress) or null | **required** · `null` unless `Found`. |
+| `Confirmation` | one of `Confirmed`, `UnitMissing`, `UnitNotConfirmed`, `NotConfirmed`, `Unknown`, `None`, or null | **required** · Whether mail can be delivered there; `null` unless `Found`. `UnitMissing`: the building is right and needs a unit. `UnitNotConfirmed`: the building is right and the unit that was sent is not known there. `NotConfirmed`: the number in the street is not known. `Unknown`: the postal service didn't say. |
+| `Message` | string, or null | **required** · For staff: the postal service's own words where it found no address, or what is missing; `null` when it was found. It can have a part of the address: a client shows it and writes it nowhere. |
+
+### PostalAddress
+
+| Field | Type | Notes |
+|---|---|---|
+| `Address` | string | **required** |
+| `Address2` | string | **required** · Empty when the unit stands in `Address`, or there is none. |
+| `City` | string | **required** |
+| `State` | string | **required** |
+| `Zip` | string | **required** · With the four digits after a dash, where they are known. |
+
+### PostalAddressCheckTested
+
+| Field | Type | Notes |
+|---|---|---|
+| `IsAccepted` | boolean | **required** · Whether the account was accepted and the address found. |
+| `Reason` | string, or null | **required** · Why not, for staff; `null` when it was. |
+
 ### Program
 
 One link to another program: built in (`ProgName` names the bridge; it cannot change) or added by the practice, with whether it is enabled, the program's path and command line, a note, an optional plugin and button picture, and, for links the practice adds, a file to write before launching.
@@ -594,6 +710,13 @@ Fields for a new Program.
 | `ButtonImage` | string, at most 65,535 bytes | The toolbar button's picture, a base64-encoded 22 by 22 image; empty for none. |
 | `FileTemplate` | string, at most 65,535 bytes | For custom program links only. Stores the template of a file to be generated when launching the program link |
 | `FilePath` | string, at most 255 characters | For custom program links only. Stores the path of a file to be generated when launching the program link |
+
+### ProgramLinkToken
+
+| Field | Type | Notes |
+|---|---|---|
+| `Token` | string | **required** · read-only · As it goes into the address, not encoded yet. |
+| `ExpiresAt` | string (date-time) | **required** · read-only |
 
 ### ProgramLinksEnsured
 

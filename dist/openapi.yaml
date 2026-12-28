@@ -94174,6 +94174,153 @@ paths:
         default:
           $ref: '#/components/responses/Problem'
       description: Adds a link of the practice's own; built-in links already exist and are enabled with an update.
+  /programs/AddressCheck:
+    post:
+      operationId: checkPostalAddress
+      summary: Have the postal service check one address.
+      tags:
+      - Program Links
+      x-since: '1.0'
+      x-permission: []
+      description: 'For the windows that save or import a patient: the link `USPSAddresses`, with the practice''s own account
+        there. The street, the unit, the city, the state and the ZIP code go out and nothing else: no name, and nothing that
+        says whose address it is. One address at a time, as somebody saves it: the postal service forbids to check a list
+        of them, and each check may cost the practice something.
+
+
+        **What goes out** is what the postal service takes: the street cut to 50 characters, the state only as one of its
+        two-letter codes, the ZIP code only with 5 or 9 digits. Without a street, or without both the city with the state
+        and the ZIP code, nothing is sent (`NotEnough`).
+
+
+        **A save never waits for it to succeed.** The client shows what came of it, the refusals below too, and lets staff
+        save the address as they typed it. While the practice has it switched off, 409 `address_check_off` (the link is off,
+        or the preference `AddressVerifyWithUSPS`), a client doesn''t ask.
+
+
+        Refused with 409 `not_configured` (the key or the secret is missing or can''t be read); 502 `address_check_refused`
+        (the postal service refuses the account, or the account may not check addresses), `address_check_unreachable` (no
+        answer within 15 seconds for each of its two calls, or none that can be read); 503 `address_check_busy` with `Retry-After`,
+        when the account is over its limit: for two minutes the server asks for nobody. A client says so once and saves without
+        the check until then. No error, log or event has a part of the address. The answer has `Cache-Control: no-store` and
+        is not kept for its `Idempotency-Key`: the same request sent again is another check.
+
+
+        For any signed-in member of the staff (403 `staff_only`).'
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - Address
+              description: As in the patient's record.
+              properties:
+                Address:
+                  type: string
+                  maxLength: 255
+                  description: The street.
+                Address2:
+                  type: string
+                  maxLength: 255
+                  description: The unit.
+                City:
+                  type: string
+                  maxLength: 255
+                State:
+                  type: string
+                  maxLength: 255
+                  description: 'The two letters. A name that is written out is not sent: the client asks staff for the code
+                    first, or finds it.'
+                Zip:
+                  type: string
+                  maxLength: 255
+      responses:
+        '200':
+          description: What the postal service said.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PostalAddressCheck'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
+  /programs/AddressCheckTest:
+    post:
+      operationId: testPostalAddressCheck
+      summary: Test the practice's account at the postal service.
+      tags:
+      - Program Links
+      x-since: '1.0'
+      x-permission:
+      - Setup
+      description: 'For the setup window, before its values are saved: a member that is left out means the stored one. The
+        server signs in anew and has one fixed, public address checked, nobody''s; that counts as one check and may cost something.
+        Nothing is stored. Also while the link is off. What is sent is in no log, error or event, and is not kept for the
+        `Idempotency-Key`. A test that passes ends the wait after a refused account or a limit.
+
+
+        Refused with 409 `not_configured` when the key or the secret is missing; 502 `address_check_unreachable` and 503 `address_check_busy`
+        as `checkPostalAddress`.'
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                ConsumerKey:
+                  type: string
+                  minLength: 1
+                  maxLength: 1000
+                ConsumerSecret:
+                  type: string
+                  writeOnly: true
+                  minLength: 1
+                  maxLength: 1000
+                Environment:
+                  type: string
+                  enum:
+                  - Production
+                  - Testing
+                  description: '`Testing` is the test system.'
+      responses:
+        '200':
+          description: What came of it.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PostalAddressCheckTested'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
   /programs/CopyToClinics:
     post:
       operationId: copyProgramPropertiesToClinics
@@ -94715,6 +94862,63 @@ paths:
       responses:
         '204':
           description: Set.
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
+  /programs/{ProgramNum}/Token:
+    post:
+      operationId: getProgramLinkToken
+      summary: Get a short-lived token with which a program link opens the other program signed in.
+      tags:
+      - Program Links
+      x-since: '1.0'
+      x-permission: []
+      description: '`XVWeb` alone has one, and any other link is refused (409 `no_token`). The server signs in there with
+        the link''s user name and password and answers only the token, which is good for a few minutes; the client puts it
+        in the address that it opens. A token that was asked for before is answered again until 10 seconds before its end.
+
+
+        **A link starts without it too:** the other program then asks for its own sign-in. So after any refusal below, or
+        no answer, the client opens the link without a token.
+
+
+        For any signed-in member of the staff who may start the link, by the rule of `getPatientForProgramLink` (403 `staff_only`;
+        409 `link_off`). Each answer has an entry in the audit log before it; when that can''t be done, it is 503 `audit_unavailable`.
+        It has `Cache-Control: no-store`, is not kept for its `Idempotency-Key`, and is in no log, trace or event. A client
+        keeps it nowhere and asks each time.
+
+
+        Refused with 409 `not_configured` when the link has no address, user name or password that can be read, or when its
+        address is not one of `https`: the password goes out encrypted or not at all. 502 `link_refused` when the other side
+        answers with anything but a token, and `link_unreachable` when it doesn''t answer within 15 seconds.'
+      parameters:
+      - name: ProgramNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - $ref: '#/components/parameters/IdempotencyKey'
+      x-no-body: true
+      responses:
+        '200':
+          description: The token.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProgramLinkToken'
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
@@ -245173,6 +245377,86 @@ components:
         Covers:
           $ref: '#/components/schemas/Covers'
       x-core: true
+    PostalAddress:
+      type: object
+      required:
+      - Address
+      - Address2
+      - City
+      - State
+      - Zip
+      properties:
+        Address:
+          type: string
+        Address2:
+          type: string
+          description: Empty when the unit stands in `Address`, or there is none.
+        City:
+          type: string
+        State:
+          type: string
+        Zip:
+          type: string
+          description: With the four digits after a dash, where they are known.
+      x-core: true
+    PostalAddressCheck:
+      type: object
+      required:
+      - Result
+      - Address
+      - Confirmation
+      - Message
+      properties:
+        Result:
+          type: string
+          enum:
+          - Found
+          - NotFound
+          - NotReadable
+          - NotEnough
+          description: '`Found`: `Address` is as the postal service writes it. `NotFound`: it knows none like this. `NotReadable`:
+            it could not read what was sent. `NotEnough`: too little to check, and nothing was sent.'
+        Address:
+          oneOf:
+          - $ref: '#/components/schemas/PostalAddress'
+          - type: 'null'
+          description: '`null` unless `Found`.'
+        Confirmation:
+          type:
+          - string
+          - 'null'
+          enum:
+          - Confirmed
+          - UnitMissing
+          - UnitNotConfirmed
+          - NotConfirmed
+          - Unknown
+          - null
+          description: 'Whether mail can be delivered there; `null` unless `Found`. `UnitMissing`: the building is right and
+            needs a unit. `UnitNotConfirmed`: the building is right and the unit that was sent is not known there. `NotConfirmed`:
+            the number in the street is not known. `Unknown`: the postal service didn''t say.'
+        Message:
+          type:
+          - string
+          - 'null'
+          description: 'For staff: the postal service''s own words where it found no address, or what is missing; `null` when
+            it was found. It can have a part of the address: a client shows it and writes it nowhere.'
+      x-core: true
+    PostalAddressCheckTested:
+      type: object
+      required:
+      - IsAccepted
+      - Reason
+      properties:
+        IsAccepted:
+          type: boolean
+          description: Whether the account was accepted and the address found.
+        Reason:
+          type:
+          - string
+          - 'null'
+          description: Why not, for staff; `null` when it was.
+      x-core: true
     Pref:
       type: object
       description: 'One practice-wide setting, a name (`PrefName`) and a stored value (`ValueString`, whose format depends
@@ -252700,6 +252984,21 @@ components:
           maxLength: 65535
           description: '`eClinicalWorks`: the folder of messages from it. Not empty with the link enabled and no HL7 definition
             enabled, unless `eClinicalWorksMode` is 1 (standalone).'
+      x-core: true
+    ProgramLinkToken:
+      type: object
+      required:
+      - Token
+      - ExpiresAt
+      properties:
+        Token:
+          type: string
+          readOnly: true
+          description: As it goes into the address, not encoded yet.
+        ExpiresAt:
+          type: string
+          format: date-time
+          readOnly: true
       x-core: true
     ProgramLinksEnsured:
       type: object
