@@ -183076,7 +183076,7 @@ components:
         ProcStatus:
           allOf:
           - $ref: '#/components/schemas/ProcStat'
-          description: A copy of the value from procedurelog.ProcStatus, based on ProcNum. Reduces queries and speeds up logic
+          description: A copy of the procedure's `ProcStatus`. Left out in an old row that holds no status.
           readOnly: true
         IsInProcess:
           type: boolean
@@ -184095,7 +184095,10 @@ components:
           type: integer
           format: int64
         ProcStatus:
-          $ref: '#/components/schemas/ProcStat'
+          oneOf:
+          - $ref: '#/components/schemas/ProcStat'
+          - type: 'null'
+          description: 'null: an old row that holds no status.'
         CodeNum:
           type: integer
           format: int64

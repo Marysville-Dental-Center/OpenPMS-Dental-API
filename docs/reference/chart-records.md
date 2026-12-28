@@ -559,7 +559,7 @@ One procedure of a group done over several visits (for example a crown prep and 
 | `ProcMultiVisitNum` | integer (int64) | read-only · Primary key |
 | `GroupProcMultiVisitNum` | integer (int64), or null | read-only · refers to `procmultivisit.ProcMultiVisitNum` · FK to procmultivisit.ProcMultiVisitNum. Groups procmultivisit rows. Set to the ProcMultiVisitNum of the first row in the group |
 | `ProcNum` | integer (int64), or null | read-only · refers to `procedurelog.ProcNum` · FK to procedurelog.ProcNum |
-| `ProcStatus` | [ProcStat](enums.md#procstat) | read-only · A copy of the value from procedurelog.ProcStatus, based on ProcNum. Reduces queries and speeds up logic |
+| `ProcStatus` | [ProcStat](enums.md#procstat) | read-only · A copy of the procedure's `ProcStatus`. Left out in an old row that holds no status. |
 | `IsInProcess` | boolean | read-only · A pseudo-status, calculated for the entire group and based on ProcStatuses of all procedures in the group. This will be true for all rows in an In Process group |
 | `SecDateTEntry` | string (date-time), or null | read-only · Timestamp automatically generated and user not allowed to change. The actual date of entry |
 | `SecDateTEdit` | string (date-time), or null | read-only · Automatically updated by MySQL every time a row is added or changed. Could be changed due to user editing, custom queries or program updates. Not user editable with the UI |

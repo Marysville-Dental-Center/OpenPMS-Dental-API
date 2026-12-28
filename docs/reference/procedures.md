@@ -3763,7 +3763,7 @@ Never returned: `OldCode`.
 | Field | Type | Notes |
 |---|---|---|
 | `ProcNum` | integer (int64) | **required** |
-| `ProcStatus` | [ProcStat](enums.md#procstat) | **required** |
+| `ProcStatus` | [ProcStat](enums.md#procstat) or null | **required** · null: an old row that holds no status. |
 | `CodeNum` | integer (int64) | **required** |
 | `ProcCode` | string | **required** |
 | `Descript` | string | **required** |
