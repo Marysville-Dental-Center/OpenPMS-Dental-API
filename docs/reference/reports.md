@@ -231,14 +231,16 @@ portion and not in another, for example when a payment is moved to another day. 
 `Used.IsCopy` says that the report was read from a copy of the database, which can be some seconds behind.
 
 **Who may run it.** The report's definition says so, and nothing else does: the user needs all of its `Permissions`. `Reports` is asked only where the definition names it, and then
-for one of the report's `Entries`. An entry may allow fewer choices than the report takes (its `Only`); a user with that entry alone gets `403` for any other.
+for one of the report's `Entries` that the administrator has not hidden. An entry may allow fewer choices than the report takes (its `Only`); a user with that entry alone gets `403` for any other.
 
 **Who sees what.** A user without the one in `AllProviders` gets only the rows of their
 own provider, and `403` for another. A user who is limited to clinics gets the rows of those, and `403` for another. `Used` says which ones they were. A
 birth date that the user may not see is null in every row, and `IsMasked` is true at its column.
 
-**The audit trail** has a line for each run of a report whose definition says so (`IsLogged`), written before anything is read. When it can't be written, the answer is `503`
-`audit_unavailable` and nothing was run. A run with `PatNums`, which reads rows of a list again, writes none, and a request that joins a run writes no second one.
+**The audit trail** has a line for a report whose definition says so (`IsLogged`), written before anything is read. When it can't be written, the answer is `503`
+`audit_unavailable` and nothing was run. The line stands for the opening of the report: when the same user runs the same report again within an hour of its last line, for example with
+another filter, none is written. The hour is a setting of the server. A run with `PatNums`, which reads rows of a list again, writes none, and neither does a request that joins a run.
+For a report with fields and conditions of the user's own choice each run has its line, and its definition's `Description` says so.
 
 **Sent again.** While a run goes on, the same question of the same user joins it. So a client that got no answer sends the request again. After it has ended,
 the same question runs the report anew. A run that nobody has asked about for two minutes is ended.
@@ -353,8 +355,8 @@ Operation: `cancelReportRun` · since 1.0 · permission: any signed-in user
 | `Report` | string | **required** |
 | `Description` | string | **required** |
 | `Permissions` | array of string | **required** · The permissions a user needs, all of them. `Reports` is needed for one of `Entries`. |
-| `Entries` | array of [ReportEntry](#reportentry) | **required** · The report's entries in `listDisplayReports`. `Reports` for any of them is enough (the `FKey` of `/grouppermissions` is the entry's `DisplayReportNum`, or 0 for all). Empty for a report without `Reports` in `Permissions`. |
-| `IsLogged` | boolean | **required** · Whether each run has a line in the audit trail, but for one with `PatNums`. |
+| `Entries` | array of [ReportEntry](#reportentry) | **required** · The report's entries in `listDisplayReports`. `Reports` for any of them that is not hidden (`IsHidden`) is enough (the `FKey` of `/grouppermissions` is the entry's `DisplayReportNum`, or 0 for all). Empty for a report without `Reports` in `Permissions`. |
+| `IsLogged` | boolean | **required** · Whether running it has a line in the audit trail (`runReport` says when). |
 | `AllProviders` | string, or null | **required** · The permission without which a user gets only the rows of their own provider and of those with the same first and last name. A user without it and without a provider of their own can't run the report (`403`). Null when the report is not limited so. |
 | `Fields` | array of [ReportField](#reportfield) | **required** · Which of the common choices the report takes. |
 | `Options` | array of [ReportOption](#reportoption) | **required** |

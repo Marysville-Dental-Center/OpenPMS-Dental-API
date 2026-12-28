@@ -38067,9 +38067,9 @@ paths:
 
 
         **With `For` and `PatNum`**, to choose an image: a document in the list of `getImagesToChoose` or in a mount there,
-        for whoever may choose for that, and with `SheetNum` or `TaskNum` as the list was asked. Without the permission to
-        choose it is 403, and any other image is 404, to a caller who may not open it without `For` either. Not together with
-        `SheetDefNum`.
+        for whoever may choose for that, and with `SheetNum`, `TaskNum` or `ClaimNum` as the list was asked. Without the permission
+        to choose it is 403, and any other image is 404, to a caller who may not open it without `For` either. Not together
+        with `SheetDefNum`.
 
 
         **The images the chart shows**, as the program''s Chart does: a document whose category is an image category marked
@@ -38120,6 +38120,13 @@ paths:
       - name: TaskNum
         in: query
         description: 'With `For` = `Task`: the stored task.'
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - name: ClaimNum
+        in: query
+        description: 'With `For` = `Claim`: the stored claim.'
         schema:
           type: integer
           format: int64
@@ -38533,6 +38540,13 @@ paths:
           type: integer
           format: int64
           minimum: 1
+      - name: ClaimNum
+        in: query
+        description: 'With `For` = `Claim`: the stored claim.'
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
       - name: Range
         in: header
         schema:
@@ -38699,6 +38713,13 @@ paths:
       - name: TaskNum
         in: query
         description: 'With `For` = `Task`: the stored task.'
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - name: ClaimNum
+        in: query
+        description: 'With `For` = `Claim`: the stored claim.'
         schema:
           type: integer
           format: int64
@@ -71712,6 +71733,13 @@ paths:
           type: integer
           format: int64
           minimum: 1
+      - name: ClaimNum
+        in: query
+        description: 'With `For` = `Claim`: the stored claim.'
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
       - name: Range
         in: header
         schema:
@@ -71866,6 +71894,13 @@ paths:
       - name: TaskNum
         in: query
         description: 'With `For` = `Task`: the stored task.'
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - name: ClaimNum
+        in: query
+        description: 'With `For` = `Claim`: the stored claim.'
         schema:
           type: integer
           format: int64
@@ -79473,7 +79508,7 @@ paths:
   /patients/{PatNum}/ImagesToChoose:
     get:
       operationId: getImagesToChoose
-      summary: Get the images of a patient that somebody can choose from for a sheet, an e-mail or a task.
+      summary: Get the images of a patient that somebody can choose from for a sheet, an e-mail, a task, a claim or the medications.
       tags:
       - Patients
       x-since: '1.0'
@@ -79487,10 +79522,15 @@ paths:
       - ManageModule
       - SheetEdit
       - EmailSend
+      - ClaimView
       description: 'For a window in which somebody picks one of the patient''s images, without the images screen: one row
-        for each document that is not in a mount and for each mount. All rows, without pages. Left out are chart letters,
-        what is in an image category that is hidden, and a mount whose category is no image category any more; a document
-        of such a category is there.
+        for each document that is not in a mount and for each mount. All rows, without pages. It is the list `Images` of `getImagesModule`:
+        chart letters are left out, and a category is its number as it is stored, also one that is hidden or gone.
+
+
+        With `Claim` and `Medications` each document is a row of its own, also one in a mount (`MountItemNum`) and a chart
+        letter (`IsChartLetter`). `Claim` has the mounts besides, and of each document its teeth (`ToothNumbers`); `Medications`
+        has no mounts.
 
 
         **`For` says what the image is chosen for, and that decides who may choose.** Exactly this:
@@ -79506,14 +79546,19 @@ paths:
         - `Task`: an attachment of a task. The permission of any module. With `TaskNum`, a stored task: 404 when it is not
         about this patient.
 
+        - `Claim`: an attachment of a claim or a pre-authorization. `ClaimView`. With `ClaimNum`, a stored one: 404 when it
+        is another patient''s.
 
-        Without it the answer is 403, and nothing says then which numbers are patients, sheets or tasks.
+        - `Medications`: a list of medications to compare with the chart''s. `ChartModule`.
 
 
-        **The images themselves** open with the same words: `For` and `PatNum`, with `SheetNum` or `TaskNum` where the list
-        was asked with it, in `getDocumentThumbnail`, `getMountThumbnail`, `getDocumentView`, `getMountView` and `getDocumentFile`.
-        They open what this list has at that moment and what lies in its mounts, and nothing else. Listing, changing and exporting
-        images elsewhere ask for their own permission as before.
+        Without it the answer is 403, and nothing says then which numbers are patients, sheets, tasks or claims.
+
+
+        **The images themselves** open with the same words: `For` and `PatNum`, with `SheetNum`, `TaskNum` or `ClaimNum` where
+        the list was asked with it, in `getDocumentThumbnail`, `getMountThumbnail`, `getDocumentView`, `getMountView` and
+        `getDocumentFile`. They open what this list has at that moment and what lies in its mounts, and nothing else. Listing,
+        changing and exporting images elsewhere ask for their own permission as before.
 
 
         Reading is no entry in the security log. 404 for a number that is no patient. An archived patient is refused to a
@@ -79549,6 +79594,13 @@ paths:
           type: integer
           format: int64
           minimum: 1
+      - name: ClaimNum
+        in: query
+        description: 'With `Claim`: the stored claim. Not with another (400).'
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
       responses:
         '200':
           description: The patient's images.
@@ -79571,12 +79623,11 @@ paths:
         - Types:
           - document.*
           - mount.*
+          - mountitem.*
           - sheet.*
           - task.*
+          - claim.*
           By: PatNum
-        - Types:
-          - definition.*
-          By: All
         - Types:
           - system.screens_changed
           By: PatNum
@@ -147944,8 +147995,8 @@ paths:
         **Who may run it.** The report''s definition says so, and nothing else does: the user needs all of its `Permissions`.
         `Reports` is asked only where the definition names it, and then
 
-        for one of the report''s `Entries`. An entry may allow fewer choices than the report takes (its `Only`); a user with
-        that entry alone gets `403` for any other.
+        for one of the report''s `Entries` that the administrator has not hidden. An entry may allow fewer choices than the
+        report takes (its `Only`); a user with that entry alone gets `403` for any other.
 
 
         **Who sees what.** A user without the one in `AllProviders` gets only the rows of their
@@ -147956,11 +148007,17 @@ paths:
         birth date that the user may not see is null in every row, and `IsMasked` is true at its column.
 
 
-        **The audit trail** has a line for each run of a report whose definition says so (`IsLogged`), written before anything
-        is read. When it can''t be written, the answer is `503`
+        **The audit trail** has a line for a report whose definition says so (`IsLogged`), written before anything is read.
+        When it can''t be written, the answer is `503`
 
-        `audit_unavailable` and nothing was run. A run with `PatNums`, which reads rows of a list again, writes none, and
-        a request that joins a run writes no second one.
+        `audit_unavailable` and nothing was run. The line stands for the opening of the report: when the same user runs the
+        same report again within an hour of its last line, for example with
+
+        another filter, none is written. The hour is a setting of the server. A run with `PatNums`, which reads rows of a
+        list again, writes none, and neither does a request that joins a run.
+
+        For a report with fields and conditions of the user''s own choice each run has its line, and its definition''s `Description`
+        says so.
 
 
         **Sent again.** While a run goes on, the same question of the same user joins it. So a client that got no answer sends
@@ -205764,6 +205821,8 @@ components:
       - Sheet
       - Email
       - Task
+      - Claim
+      - Medications
       description: What somebody chooses an image for; `getImagesToChoose` says who may.
       x-core: true
     ImageDraw:
@@ -206328,6 +206387,19 @@ components:
         SmallPictureVersion:
           type: string
           description: 'With `HasSmallPicture`: changes with the picture. It is the `ETag` with which that is answered.'
+        MountItemNum:
+          type: integer
+          format: int64
+          description: 'Only in `getImagesToChoose` with `Claim` or `Medications`: the slot in which the document lies; left
+            out for one that is in no mount.'
+        IsChartLetter:
+          type: boolean
+          description: 'Only in `getImagesToChoose` with `Claim` or `Medications`: the document is a chart letter. Left out
+            when it is `false`.'
+        ToothNumbers:
+          type: string
+          description: 'Only in `getImagesToChoose` with `Claim`: the teeth of the document, or those of its slot when it
+            has none of its own; comma-separated, in universal numbering. Left out without any.'
       x-core: true
     ImagesMove:
       type: object
@@ -245868,11 +245940,12 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/ReportEntry'
-          description: The report's entries in `listDisplayReports`. `Reports` for any of them is enough (the `FKey` of `/grouppermissions`
-            is the entry's `DisplayReportNum`, or 0 for all). Empty for a report without `Reports` in `Permissions`.
+          description: The report's entries in `listDisplayReports`. `Reports` for any of them that is not hidden (`IsHidden`)
+            is enough (the `FKey` of `/grouppermissions` is the entry's `DisplayReportNum`, or 0 for all). Empty for a report
+            without `Reports` in `Permissions`.
         IsLogged:
           type: boolean
-          description: Whether each run has a line in the audit trail, but for one with `PatNums`.
+          description: Whether running it has a line in the audit trail (`runReport` says when).
         AllProviders:
           type:
           - string
