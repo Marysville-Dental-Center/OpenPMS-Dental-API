@@ -252816,6 +252816,12 @@ components:
           type: boolean
           description: Is true if the program property is a high security property. False by default
           readOnly: true
+        IsSet:
+          type: boolean
+          description: 'Whether there is a value that is not empty, also where `PropertyValue` is left out: a button that
+            needs a credential is shown by it. From the next version of the server on.'
+          readOnly: true
+          x-computed: true
       x-key: ProgramPropertyNum
     ProgramPropertyCreate:
       type: object
@@ -252896,6 +252902,15 @@ components:
         IsSet:
           type: boolean
           description: Whether there is a value that is not empty.
+        IsSameAsPractice:
+          type:
+          - boolean
+          - 'null'
+          description: 'For a clinic''s credential (`ClinicNum` above 0): whether its value is the practice''s. The values
+            are compared as they are used, not as they are stored; two empty ones are the same, and one that can''t be read
+            is the same only as itself. `null` for a setting of the practice and for one that is not a credential, whose values
+            the client compares itself. With it a setup window that changes the practice''s credential changes it for the
+            clinics that have the same one. From the next version of the server on.'
         IsMasked:
           type: boolean
           description: A credential.

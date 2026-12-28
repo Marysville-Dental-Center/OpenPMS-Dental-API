@@ -636,6 +636,7 @@ One setting of a program link (`PropertyDesc`, fixed by the bridge), practice-wi
 | `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum. This is only used by a few bridges. Set to 0 for most bridges |
 | `IsMasked` | boolean | read-only · Is true if the program property is sensitive information that would need to be masked in the UI. False by default |
 | `IsHighSecurity` | boolean | read-only · Is true if the program property is a high security property. False by default |
+| `IsSet` | boolean | read-only · Whether there is a value that is not empty, also where `PropertyValue` is left out: a button that needs a credential is shown by it. From the next version of the server on. |
 
 ### ProgramPropertyList
 
@@ -690,6 +691,7 @@ All of: [Program](#program), the fields below.
 | `ClinicNum` | integer (int64) | **required** |
 | `Value` | string, or null | **required** · Null for a credential. |
 | `IsSet` | boolean | **required** · Whether there is a value that is not empty. |
+| `IsSameAsPractice` | boolean, or null | For a clinic's credential (`ClinicNum` above 0): whether its value is the practice's. The values are compared as they are used, not as they are stored; two empty ones are the same, and one that can't be read is the same only as itself. `null` for a setting of the practice and for one that is not a credential, whose values the client compares itself. With it a setup window that changes the practice's credential changes it for the clinics that have the same one. From the next version of the server on. |
 | `IsMasked` | boolean | **required** · A credential. |
 | `IsHighSecurity` | boolean | **required** |
 
