@@ -1,5 +1,5 @@
 Report: ProcOverpaid
-Description: The completed procedures of a period for which more was paid and written off than they cost.
+Description: The completed procedures of a period for which more was paid and written off than they cost. A procedure with a negative fee is not in it.
 Permissions: [Reports]
 Entries: [{InternalName: ODProcOverpaid}]
 IsLogged: true

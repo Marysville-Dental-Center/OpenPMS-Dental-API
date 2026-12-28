@@ -9,7 +9,7 @@ Fields:
   - {Name: DateTo, Default: Today, Description: The last day.}
   - {Name: ClinicNums, Description: The procedure's clinic.}
   - {Name: ProvNums, Description: The procedure's provider.}
-  - {Name: Text, Description: Part of the procedure code.}
+  - {Name: Text, Description: 'Part of the procedure code. In it `%` stands for any text and `_` for any one character.'}
 Tables:
   - Key: Procedures
     Description: A row for each procedure.

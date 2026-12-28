@@ -80,7 +80,7 @@ Permission: `Reports` for `ODIncompleteProcNotes` · read at once · a line in t
 | `Options.RowFor` | one of `Procedure`, `Patient`, `PatientAndDay` | `Procedure` | What a row is: a procedure, a patient, or a patient on one day. |
 | `Options.IncludeDaysWithoutNotes` | YesNo | the preference `ReportsIncompleteProcsNoNotes` | Also procedures of a patient's day on which no procedure has a note. With this option or the next, the codes for a broken or cancelled appointment (`D9986`, `D9987`) are in the list only when their note is not finished. |
 | `Options.IncludeWithoutNote` | YesNo | the preference `ReportsIncompleteProcsAllNoNotes` | Also each procedure that has no note of its own and is in no group note that has one, whatever else was noted that day. `IncludeDaysWithoutNotes` says nothing then. |
-| `Options.IncludeUnsigned` | YesNo | the preference `ReportsIncompleteProcsUnsigned` | Also procedures whose last note is not signed. |
+| `Options.IncludeUnsigned` | YesNo | the preference `ReportsIncompleteProcsUnsigned` | Also procedures whose last note has text and no signature. One in either of its two boxes is enough. |
 | `Options.IncludeExcludedCodes` | YesNo | `false` | Whether the codes that the practice keeps out of this list (`ReportsIncompleteProcsExcludeCodes`) are in it too. |
 
 **Table `Procedures`.** A row for each procedure, patient, or patient and day (`RowFor`).
@@ -99,7 +99,7 @@ In the order of `Date`, `LastName`, `FirstName`, `PatNum`, `ProcNum`.
 | `Surf` | Text |  | The surfaces, or the area of the mouth; null for none and when the row is of several procedures. |
 | `IsIncomplete` | YesNo |  | Whether the last note, of one of the procedures, has an empty pair of quotes or an unanswered prompt. |
 | `HasNoNote` | YesNo |  | Whether a note is missing in the sense of the option. (With `IncludeDaysWithoutNotes` or `IncludeWithoutNote`.) |
-| `IsUnsigned` | YesNo |  | Whether the last note, of one of the procedures, is not signed. (With `IncludeUnsigned`.) |
+| `IsUnsigned` | YesNo |  | Whether the last note, of one of the procedures, has text and no signature. (With `IncludeUnsigned`.) |
 | `ProcNum` | Procedure |  | The procedure, or null when the row is of several. |
 
 #### OutstandingInsClaims
@@ -184,10 +184,10 @@ In the order of `Date`, `LastName`, `FirstName`, `ProcCode`, `ProcNum`.
 | `AbbrDesc` | Text |  | The code's short description. |
 | `Fee` | Money | yes | The fee for all units, less the write-offs of a finished capitation procedure. |
 | `PatPortion` | Money | yes | `Fee` less what insurance paid, or is expected to pay while the claim is not received, and less the write-offs. |
-| `Adjustment` | Money | yes | The adjustments of the procedure, less what was paid on the adjustments themselves. In `Procedures` those of the period; in `PriorProcedures` those up to its last day. |
+| `Adjustment` | Money | yes | The adjustments of the procedure, less what was paid on the adjustments themselves. In `Procedures` those whose procedure date (`ProcDate`) is in the period; in `PriorProcedures` those with one up to its last day. The adjustment's own date (`AdjDate`) says nothing here. |
 | `PatPaid` | Money | yes | What the patient paid on the procedure at any time, without prepayments whose unearned type is hidden from the account. |
 | `Uncollected` | Money | yes | `PatPortion` and `Adjustment` less `PatPaid`. |
-| `PayPlanAmount` | Money | yes | What of the procedure is on a patient's payment plan. `Uncollected` has it still. |
+| `PayPlanAmount` | Money | yes | What of the procedure is on payment plans: its credits on a patient's plan, and on a dynamic plan the amount that is set for it there or, where none is set, what is left to pay of the procedure without the plan's own payments. `Uncollected` has it still. |
 | `ProcNum` | Procedure |  | The procedure. |
 
 **Table `PriorProcedures`.** With `IncludePrior`. The procedures from before the period, in the chosen clinics, that are not paid, of every patient who has a completed procedure in the period there.
@@ -203,21 +203,21 @@ In the order of `Date`, `LastName`, `FirstName`, `ProcCode`, `ProcNum`.
 | `AbbrDesc` | Text |  | The code's short description. |
 | `Fee` | Money | yes | The fee for all units, less the write-offs of a finished capitation procedure. |
 | `PatPortion` | Money | yes | `Fee` less what insurance paid, or is expected to pay while the claim is not received, and less the write-offs. |
-| `Adjustment` | Money | yes | The adjustments of the procedure, less what was paid on the adjustments themselves. In `Procedures` those of the period; in `PriorProcedures` those up to its last day. |
+| `Adjustment` | Money | yes | The adjustments of the procedure, less what was paid on the adjustments themselves. In `Procedures` those whose procedure date (`ProcDate`) is in the period; in `PriorProcedures` those with one up to its last day. The adjustment's own date (`AdjDate`) says nothing here. |
 | `PatPaid` | Money | yes | What the patient paid on the procedure at any time, without prepayments whose unearned type is hidden from the account. |
 | `Uncollected` | Money | yes | `PatPortion` and `Adjustment` less `PatPaid`. |
-| `PayPlanAmount` | Money | yes | What of the procedure is on a patient's payment plan. `Uncollected` has it still. |
+| `PayPlanAmount` | Money | yes | What of the procedure is on payment plans: its credits on a patient's plan, and on a dynamic plan the amount that is set for it there or, where none is set, what is left to pay of the procedure without the plan's own payments. `Uncollected` has it still. |
 | `ProcNum` | Procedure |  | The procedure. |
 
 #### PatientNotes
 
-The patients in whose notes a text is found: the address note, the family's urgent financial note, the medical urgent note, the appointment note or the employment note.
+The patients in whose notes a text is found: the address note, the family's urgent financial note, the medical urgent note, the appointment note or the employment note. Patients of every status are in it, deleted ones too.
 
 Permission: `Reports` and `UserQuery` for `ODPatientNotes` · read at once · a line in the audit trail
 
 | Choice | Kind | Left out | Notes |
 |---|---|---|---|
-| `Text` | | no limit | Part of one of the notes. `400` without it. |
+| `Text` | | no limit | Part of one of the notes. `400` without it. In it `%` stands for any text and `_` for any one character. |
 
 **Table `Patients`.** A row for each patient.
 
@@ -339,7 +339,7 @@ Permission: `Reports` for `ODPrescriptions` · read at once · a line in the aud
 
 | Choice | Kind | Left out | Notes |
 |---|---|---|---|
-| `Text` | | no limit | What the patient's last name begins with, or with `By` `Drug` the name of the drug. |
+| `Text` | | no limit | What the patient's last name begins with, or with `By` `Drug` the name of the drug. In it `%` stands for any text and `_` for any one character. |
 | `Options.By` | one of `Patient`, `Drug` | `Patient` | What `Text` compares and how the rows are sorted. |
 
 **Table `ByPatient`.** With `By` `Patient`. A row for each prescription.
@@ -354,7 +354,7 @@ In the order of `LastName`, `FirstName`, `Date`, `RxNum`.
 | `Drug` | Text |  | The drug. |
 | `Sig` | Text |  | The directions. |
 | `Disp` | Text |  | How much is dispensed. |
-| `ProvNum` | Provider |  | The provider. |
+| `ProvNum` | Provider |  | The provider, or null when the database has none of this number. |
 | `RxNum` | Number |  | The prescription's number. |
 
 **Table `ByDrug`.** With `By` `Drug`. A row for each prescription.
@@ -369,7 +369,7 @@ In the order of `LastName`, `Drug`, `Date`, `RxNum`.
 | `Drug` | Text |  | The drug. |
 | `Sig` | Text |  | The directions. |
 | `Disp` | Text |  | How much is dispensed. |
-| `ProvNum` | Provider |  | The provider. |
+| `ProvNum` | Provider |  | The provider, or null when the database has none of this number. |
 | `RxNum` | Number |  | The prescription's number. |
 
 #### PresentedTreatmentProd
@@ -385,7 +385,7 @@ Permission: `Reports` for `ODPresentedTreatmentProd` · read by day · a line in
 | `ClinicNums` | | all | The procedure's clinic. |
 | `Options.Users` | Users | all | Only plans of these users; 0 is a plan without one. |
 | `Options.UserIs` | one of `Presenter`, `EnteredBy` | `Presenter` | Whose plan it is: the user who presented it, or the one who made it. |
-| `Options.TreatPlan` | one of `First`, `Last` | `First` | Which plan counts for a procedure that is in several, by their dates. |
+| `Options.TreatPlan` | one of `First`, `Last` | `First` | Which plan counts for a procedure that is in several, by their dates. Of plans of the same date, `First` is the one with the lowest `TreatPlanNum` and `Last` the one with the highest. |
 | `Options.Detailed` | YesNo | `true` | Whether there is a row for each procedure, and not one for each user. |
 
 **Table `Procedures`.** With `Detailed`. A row for each procedure.
@@ -423,7 +423,7 @@ In the order of `UserName`, `UserNum`.
 
 #### ProcOverpaid
 
-The completed procedures of a period for which more was paid and written off than they cost.
+The completed procedures of a period for which more was paid and written off than they cost. A procedure with a negative fee is not in it.
 
 Permission: `Reports` for `ODProcOverpaid` · read by day · a line in the audit trail
 
@@ -465,7 +465,7 @@ Permission: `Reports` for `ODProcedureCodes` · read at once · a line in the au
 | Choice | Kind | Left out | Notes |
 |---|---|---|---|
 | `Options.FeeSchedNum` | Number | all | The fee schedule. Left out, the first one in the list that is not hidden. |
-| `Options.FeeClinicNum` | Number | `0` | The clinic whose own fees are shown; 0 is the fees that are for no clinic. Only these are shown, and none takes the place of a missing one. |
+| `Options.FeeClinicNum` | Number | `0` | The clinic whose own fees are shown; 0 is the fees that are for no clinic, which are open to everyone. A user who is limited to clinics gets `403` `clinic_restricted` for another one. Only these are shown, and none takes the place of a missing one. |
 | `Options.FeeProvNum` | Number | `0` | The provider whose own fees are shown; 0 is the fees that are for no provider. |
 | `Options.ByCategory` | YesNo | `false` | Whether the codes are sorted by category. Codes of a hidden category are left out then. |
 | `Options.IncludeWithoutFee` | YesNo | `false` | Whether codes without a fee are in the list too. |
@@ -485,7 +485,7 @@ In the order of `ProcCode`, `CodeNum`.
 
 **Table `CodesByCategory`.** With `ByCategory`. A row for each code, by category.
 
-Cut into groups by `CategoryDefNum`. In the order of `CategoryDefNum`, `ProcCode`, `CodeNum`.
+Cut into groups by `CategoryDefNum`. In the order of `CategoryOrder`, `CategoryDefNum`, `ProcCode`, `CodeNum`.
 
 | Column | Kind | Sum | Notes |
 |---|---|---|---|
@@ -508,7 +508,7 @@ Permission: `Reports` for `ODProcedures` or `ODProceduresIndividual`; without `R
 | `DateTo` | | `Today` | The last day. |
 | `ClinicNums` | | all | The procedure's clinic. |
 | `ProvNums` | | all | The procedure's provider. |
-| `Text` | | no limit | Part of the procedure code. |
+| `Text` | | no limit | Part of the procedure code. In it `%` stands for any text and `_` for any one character. |
 
 **Table `Procedures`.** A row for each procedure.
 
@@ -530,7 +530,7 @@ In the order of `Date`, `LastName`, `FirstName`, `ProcCode`, `ToothNum`, `ProcNu
 
 #### ProcsNotBilled
 
-The completed procedures of insured patients that have a fee and are on no claim of one of the patient's plans. Staff make claims from its rows (`createClaimsFromProcedures`).
+The completed procedures of insured patients that have a fee and are on no claim of one of the patient's plans. Staff make claims from its rows (`createClaimsFromProcedures`). In a Canadian practice (the preference `LanguageAndRegion`) lab procedures are not in it.
 
 Permission: `Reports` for `ODProcsNotBilled` · read at once · a line in the audit trail
 
@@ -579,7 +579,7 @@ Permission: `Reports` for `ODProductionByProcedure`; without `ReportDailyAllProv
 | `DateTo` | | `Today` | The last day. |
 | `ClinicNums` | | all | The procedure's clinic. |
 | `ProvNums` | | all | The procedure's provider. |
-| `Text` | | no limit | Part of the procedure code. |
+| `Text` | | no limit | Part of the procedure code. In it `%` stands for any text and `_` for any one character. |
 
 **Table `Codes`.** A row for each procedure code that was used.
 
@@ -597,7 +597,7 @@ In the order of `CategoryOrder`, `CategoryDefNum`, `ProcCode`.
 
 #### TreatmentFinder
 
-The patients with treatment that was planned in a period and is not done, with what their insurance still has for them this benefit year. Staff write letters and labels from its rows.
+The patients with treatment that was planned in a period and is not done, with what their insurance still has for them this benefit year. Only patients with the status `Patient` are in it, and only when the fees of their planned treatment come to more than 0. Staff write letters and labels from its rows.
 
 Permission: `Reports` for `ODTreatmentFinder` · read at once · a line in the audit trail
 
@@ -612,7 +612,7 @@ Permission: `Reports` for `ODTreatmentFinder` · read at once · a line in the a
 | `Options.BenefitMonth` | Number | `0` | The month in which the benefit year begins, 1 to 12, or 0 for the calendar year. Only patients whose primary plan begins its year then are in the list, unless `IncludeAllCoverages`. What was used and what is pending is counted in this year. |
 | `Options.IncludeAllCoverages` | YesNo | `false` | Whether patients without insurance are in the list too, and each of a patient's plans has a row, whatever month it begins in. |
 | `Options.IncludeWithAppointment` | YesNo | `false` | Whether patients with a scheduled appointment today or later are in the list too. |
-| `Options.RemainingOver` | Number | `0` | Only where the annual maximum less what is used is more than this amount (it may have cents), that of the patient and that of the family. A plan without a maximum is always in the list. 0 is no limit. |
+| `Options.RemainingOver` | Number | `0` | Only where the annual maximum less what is used is more than this amount (it may have cents; what is pending is not taken off), that of the patient and that of the family. A plan without a maximum is always in the list. 0 is no limit. |
 | `Options.BillingTypes` | Definitions of `BillingTypes` | all | The patient's billing type. |
 | `Options.ProcCodeFrom` | Text | all | Only planned procedures from this code on. Left out, all. |
 | `Options.ProcCodeTo` | Text | all | Only planned procedures up to this code. Left out, that of `ProcCodeFrom`. `400` without `ProcCodeFrom`. |
@@ -665,7 +665,7 @@ Permission: `Reports` for `ODTreatmentPresentationStats` · read at once · a li
 | `ClinicNums` | | all | The procedure's clinic. |
 | `Options.Users` | Users | all | Only plans of these users; 0 is a plan without one. |
 | `Options.UserIs` | one of `Presenter`, `EnteredBy` | `Presenter` | Whose plan it is: the user who presented it, or the one who made it. |
-| `Options.TreatPlan` | one of `First`, `Last` | `First` | Which plan of the period counts for a procedure that is in several of them. |
+| `Options.TreatPlan` | one of `First`, `Last` | `First` | Which plan of the period counts for a procedure that is in several of them, by their dates. Of plans of the same date, `First` is the one with the lowest `TreatPlanNum` and `Last` the one with the highest. |
 | `Options.Net` | YesNo | `false` | Whether the amounts are net: with the adjustments, and less the write-offs, which are the estimated ones for a procedure that is not done. |
 
 **Table `Users`.** A row for each user. It counts the procedures of the plans that are still planned or are done, each once.
