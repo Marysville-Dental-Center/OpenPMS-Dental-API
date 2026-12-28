@@ -871,7 +871,7 @@ domains:
               FName: {type: string}
               DateService: {type: string, format: date}
               ClaimStatus: {type: string, description: As on the claim.}
-              ClaimFee: {type: number, format: double}
+              ClaimFee: {type: number, x-money: true}
               ClinicNum: {type: [integer, 'null'], format: int64}
               CarrierName: {type: string}
           ProviderOpenClaims:

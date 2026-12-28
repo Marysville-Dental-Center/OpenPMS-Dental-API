@@ -262,6 +262,16 @@ domains:
             Refused with 409 (`in_use`) while a claim, a procedure's claim record, an appointment that is complete, broken or a
             note, or a payment plan refers to the plan, and while it has more than one subscriber.
         actions:
+          - name: Unused
+            scope: collection
+            method: GET
+            operationId: countUnusedInsPlans
+            summary: Count the insurance plans nobody is subscribed to.
+            description: >-
+              How many plans `hideUnusedInsPlans` would hide now: those without a subscription that are not hidden yet, plans without a carrier too. For the question before it.
+            permission: [InsPlanEdit]
+            response: InsPlanCount
+            response_description: How many there are.
           - name: Shown
             scope: collection
             method: GET
@@ -572,14 +582,9 @@ domains:
             summary: Hide the insurance plans nobody is subscribed to.
             description: >-
               Hides every plan without a subscription. Each is in the plan's edit log. Emits one `insplan.updated` without a number.
-              `CountOnly` answers how many there are and writes nothing, for the question before it.
+              How many there are now: `countUnusedInsPlans`.
             permission: [InsPlanEdit]
             event: insplan.updated
-            request_optional: true
-            request:
-              type: object
-              properties:
-                CountOnly: {type: boolean, default: false}
             response: InsPlanCount
           - name: ImportMember
             scope: collection
@@ -820,7 +825,7 @@ domains:
             type: object
             required: [Count]
             properties:
-              Count: {type: integer, description: 'How many insurance plans (or subscriptions) changed.'}
+              Count: {type: integer, description: 'How many insurance plans (or subscriptions) changed; of `countUnusedInsPlans`, how many would.'}
           InsPlanMergeResult:
             type: object
             required: [PlanNum, MergedPlanNums, Refused]
@@ -1257,7 +1262,7 @@ domains:
               ClinicNum: {type: [integer, 'null'], format: int64, description: The clinic of the banding.}
               SentCount: {type: integer, minimum: 0, x-computed: true, description: How many claims with that code were sent for this subscription.}
               DateLastSent: {type: [string, 'null'], format: date, x-computed: true, description: When the last of them was sent.}
-              FeeBilled: {type: number, format: double, x-computed: true, description: 'The fee of the claim: the coverage''s own, or the plan''s.'}
+              FeeBilled: {type: number, x-money: true, x-computed: true, description: 'The fee of the claim: the coverage''s own, or the plan''s.'}
               HasClaim: {type: boolean, x-computed: true, description: 'A claim for this subscription has the procedure of that day.'}
               ProcNum: {type: [integer, 'null'], format: int64, x-computed: true, description: 'A completed procedure of that code and day, without a fee, that is on no claim.'}
           OrthoAutoClaims:

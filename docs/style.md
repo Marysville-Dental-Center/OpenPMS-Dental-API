@@ -92,6 +92,8 @@ serves the same list.
 - **An operation given up** (2026-12-23): `v1` changes only by addition, so an operation that was published and is not going to be served
   stays, `deprecated: true` and `x-not-served: true`, and its description says why. The catalog entry's `retired:` gives the reason for its
   `create`, `update` or `delete`. An operation that was never published is simply left out.
+- **A question never goes into an operation that writes** (2026-12-27): an operation without a body never gets a member or a parameter that keeps it from writing (`PreviewOnly`, `CountOnly`), nor one that narrows what it writes: a version that does not know it would write.
+  The question is a read of its own, which an older version answers with 404. Where an operation has a body, such a member's description says from which version it holds, unless every version that serves the operation refuses members it does not know.
 - **An update sent again** (2026-12-22): a `PUT` that lists `Idempotency-Key` (catalog `keyed_update: true`, and every list
   saved whole) answers a retry with the first response in place of a `412` for the client's own change. In these operations a
   field sent as it is served is no change: it is neither checked nor written.
