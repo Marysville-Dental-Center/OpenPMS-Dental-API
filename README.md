@@ -27,28 +27,28 @@ since by additions only; the counts below are as of 2026-12-25.
 
 | | |
 |---|---|
-| Paths / operations | 1,720 / 2,601 |
-| Schemas | 2,774 |
-| Event types | 1,006 |
+| Paths / operations | 1,750 / 2,637 |
+| Schemas | 2,843 |
+| Event types | 1,008 |
 | Open PMS - Dental tables | 464: 349 served by PMS core, 113 left out with a reason, 2 not yet decided ([coverage](docs/coverage.md)) |
 
 ## What it covers
 
 | Part | Paths | Operations | Serves |
 |---|---:|---:|---|
-| PMS core | 1,373 | 2,163 | The practice management data in Open Dental's shape: patients and families, appointments and schedules, insurance and claims, the ledger, procedures and treatment plans, clinical records, documents and sheets, tasks and notes, users and security, setup, EHR, and the rest of the program's tables |
+| PMS core | 1,396 | 2,187 | The practice management data in Open Dental's shape: patients and families, appointments and schedules, insurance and claims, the ledger, procedures and treatment plans, clinical records, documents and sheets, tasks and notes, users and security, setup, EHR, and the rest of the program's tables |
 | Scheduling | 37 | 50 | Booking rules as data, open times, bookings, requests staff confirm, the waitlist, one-time booking links |
 | Forms | 10 | 17 | Which forms and consents are due, filling and signing them, archived signed PDFs |
 | Patient | 32 | 39 | A patient's own self-service (under a patient token), and intake of new patients and referrals |
-| Front desk | 24 | 27 | Shared devices and their short sessions, check-in, the day's schedule, the time clock |
-| Communication | 53 | 69 | Contacts and prospects, notes, the follow-up inbox, calls, recordings and voicemail, texts, email, fax, opt-outs, softphone settings |
+| Front desk | 29 | 34 | Shared devices and their short sessions, check-in, the day's schedule, the time clock |
+| Communication | 54 | 73 | Contacts and prospects, notes, the follow-up inbox, calls, recordings and voicemail, texts, email, fax, opt-outs, softphone settings |
 | Clearinghouse | 40 | 49 | Claims and replies as X12, eligibility, claim status, attachments, routing electronic → fax → mail, payers, evidence |
 | Workflow | 51 | 60 | Reminders, recalls, follow-ups and other scheduled work, configured from the client; runs with reasons; alerts staff see |
 | Speech | 21 | 26 | Dictation jobs and the transcription queue, live phrases, structured drafts from transcripts (off until turned on), consent to record a conversation |
 | Identity and audit | 26 | 34 | Certificate-bound sessions and tokens, permissions, who viewed or changed what |
 | Payments | 18 | 25 | Processor-neutral payments: hosted card fields, tokens only |
 | Analytics | 10 | 13 | Business metrics as defined measures (104 so far), with groupings and filters, the practice's target for a metric, and the patients behind a number as a separate, audited permission; never SQL |
-| System | 24 | 28 | Health, capabilities, the event stream, webhooks, the settings catalog |
+| System | 25 | 29 | Health, capabilities, the event stream, webhooks, the settings catalog |
 
 151 operations are **billing writes** (they change the ledger or insurance); see the proposal, section 8.
 

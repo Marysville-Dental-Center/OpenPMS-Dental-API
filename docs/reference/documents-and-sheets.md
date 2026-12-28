@@ -1780,6 +1780,28 @@ Request body (`application/json`): [EFormCreate](#eformcreate)
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
+### `POST /eforms/Fill`
+
+**Fill a new eForm from the records, without saving it.**
+
+For a window that shows a new form and may be left without a trace. `saveEForm` stores what the user made of it. The form is one of the practice's (`EFormDefNum`) or a built-in one (`BuiltIn`), exactly one of the two.
+
+Filled are the fields linked to the records (`DbLink`), those linked to the practice's patient fields, and the words in brackets in labels. A field with `PrefillFromGuar` that the patient has no value for starts with the guarantor's. An insurance pick starts with the coverage the patient has, and the fields under it empty: they describe a new one. The form is in the patient's language.
+Social Security numbers and birth dates are whole, as they are printed.
+
+Operation: `fillEForm` · since 1.0 · permission: `FamilyModule` or `ChartModule` · only reads, so it may be sent again
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The filled form; nothing is stored. (application/json: [EFormFilled](#eformfilled)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
 ### `POST /eforms/Save`
 
 **Save a filled eForm with its answers and signatures, in one save.**
@@ -3216,11 +3238,53 @@ Request body (`application/json`): object
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
+### `POST /sheets/Fill`
+
+**Fill a new sheet or label from the records, without saving it.**
+
+For a window that shows a new sheet and may be left without a trace, and for labels, which are printed and never kept. `saveSheet` stores what the user made of it. The layout is one of the practice's (`SheetDefNum`) or a built-in one (`BuiltIn`), exactly one of the two.
+
+**What is filled:** the fields that the layout's kind knows, the words in brackets in static texts (`[nameFL]`; a word that is not known stays as it is written), and of each `PatImage` the newest picture of its category, as its `DocNum` or `MountNum:` and the number. A label is in the practice's language, every other sheet in the patient's where the layout has it.
+Social Security numbers and birth dates are whole, as they are printed.
+
+**Which records a kind needs** (422 `required` with the member that is missing, 422 `unknown` for a record that does not exist, 422 `other_patient` for one of another patient than `PatNum`):
+
+| Kind | |
+|---|---|
+| `LabelCarrier` | `CarrierNum` |
+| `LabelReferral` | `ReferralNum` |
+| `LabelAppointment`, `RoutingSlip` | `AptNum` |
+| `Rx`, `RxInstruction`, `RxMulti` | `RxNums`: one, or as many as the layout has places |
+| `LabSlip` | `LabCaseNum` |
+| `MedLabResults` | `MedLabNum` |
+| `Screening` | `ScreenGroupNum`; `PatNum` and `ProvNum` where they are known |
+| `ReferralSlip`, `ReferralLetter` | `PatNum`, `ReferralNum` |
+| all others | `PatNum` |
+
+Statements, treatment plans, payment plans, deposit slips, checks and ERAs come from their own operations (422 `not_filled_here`).
+
+**From an earlier sheet** (`FromSheetNum`, of the same patient): what the records leave empty is taken from the same field of that sheet, except static texts, insurance and signatures. Its allergies, problems and medications count only where the chart has none of that list.
+
+The answer has no keys yet. Heights are the layout's: a client measures its texts itself. A tooth chart (`Special`) is drawn by the client.
+
+Operation: `fillSheet` · since 1.0 · permission: `FamilyModule` or `ChartModule` or `AppointmentsModule` or `AccountModule` or `TPModule` or `ImagingModule` · only reads, so it may be sent again
+
+Request body (`application/json`): [SheetFill](#sheetfill)
+
+| Response | Meaning |
+|---|---|
+| `200` | The filled sheet; nothing is stored. (application/json: [SheetFilled](#sheetfilled)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
 ### `POST /sheets/FromDef`
 
 **Create a patient's sheet from a sheet definition, filled from their records.**
 
-Lays out the definition's fields (in the patient's language when the definition has a translation), fills the output fields from the patient's records as the client does, and saves the sheet with its fields. Consent forms, letters, patient forms, medical histories and exam sheets can be made this way; sheets that need a context the client supplies (statements, claims, prescriptions) are made in the client.
+Makes the sheet that `fillSheet` answers with, and saves it with its fields. Consent forms, letters, patient forms, medical histories and exam sheets can be made this way; a kind that needs more than the patient is filled with `fillSheet` and saved with `saveSheet`.
 
 Operation: `createSheetFromDef` · since 1.0 · permission: `SheetEdit`
 
@@ -4180,6 +4244,13 @@ The EFormField fields to change; fields left out keep their value.
 | `ValueLabelEnglish` | string, at most 65,535 bytes | Added in Open Dental 25.2: English copy of ValueLabel, kept when the form is translated so conditional logic can find the field in any language |
 | `PickListVisEnglish` | string, at most 65,535 bytes | Added in Open Dental 25.2 (widened to text in 25.3): English copy of PickListVis for translated forms, used by conditional logic and import |
 | `DateTimeSig` | string (date-time), or null | Added in Open Dental 26.1: when the signature in this field was made. MinValue when unsigned or for other field types |
+
+### EFormFilled
+
+| Field | Type | Notes |
+|---|---|---|
+| `EForm` | [EForm](#eform) | **required** · As a new one starts; without `EFormNum`. |
+| `Fields` | array of [EFormField](#eformfield) | **required** · In `ItemOrder`; without `EFormFieldNum` and `EFormNum`. |
 
 ### EFormList
 
@@ -5368,6 +5439,45 @@ The SheetField fields to change; fields left out keep their value.
 | `IsSigProvRestricted` | boolean | When true, only allows the signature box to be signed by a provider |
 | `UserSigned` | integer (int64), or null | refers to `userod.UserNum` · FK to userod.UserNum. Added in Open Dental 25.2: for signature boxes signed by a logged-in provider user, the user who signed. 0 otherwise |
 
+### SheetFill
+
+Which layout, and which records it is filled from.
+
+| Field | Type | Notes |
+|---|---|---|
+| `SheetDefNum` | integer (int64) |  |
+| `BuiltIn` | one of `LabelPatientMail`, `LabelPatientLFAddress`, `LabelPatientLFChartNumber`, `LabelPatientLFPatNum`, `LabelPatientRadiograph`, `LabelText`, `LabelCarrier`, `LabelReferral`, `LabelAppointment`, `ReferralSlip`, `ReferralLetter`, `Rx`, `RxMulti`, `RxInstruction`, `Consent`, `PatientLetter`, `PatientLetterTxFinder`, `PatientRegistration`, `FinancialAgreement`, `HIPAA`, `COVID19`, `RoutingSlip`, `MedicalHist`, `LabSlip`, `ExamSheet`, `Screening`, `MedLabResults` | A layout that every practice has. |
+| `PatNum` | integer (int64) |  |
+| `AptNum` | integer (int64) | Also for a letter whose texts name an appointment. |
+| `ProcNums` | array of integer (int64) | The procedures chosen for the grids `ProcsWithFee` and `ProcsNoFee`. |
+| `ReferralNum` | integer (int64) |  |
+| `ProvNum` | integer (int64) | Of a referral slip the provider of the referral, in place of the patient's; of a screening who does it. |
+| `RxNums` | array of integer (int64) | In the order of the places. More than the layout has: 422 `too_many`. |
+| `LabCaseNum` | integer (int64) |  |
+| `CarrierNum` | integer (int64) |  |
+| `ScreenGroupNum` | integer (int64) |  |
+| `MedLabNum` | integer (int64) |  |
+| `Text` | string, at most 4,000 characters | The text of a text label. Left out: the patient's name and address. |
+| `ClinicNum` | integer (int64), or null | The clinic the user works in, for the texts that name it. `null`, 0 or left out: the practice. |
+| `FromSheetNum` | integer (int64) | An earlier sheet whose answers fill what the records leave empty. |
+
+### SheetFilled
+
+| Field | Type | Notes |
+|---|---|---|
+| `Sheet` | [Sheet](#sheet) | **required** · As a new one starts; without `SheetNum`. |
+| `Fields` | array of [SheetField](#sheetfield) | **required** · In the order in which `saveSheet` takes them, parameters first; without `SheetFieldNum` and `SheetNum`. |
+| `Grids` | array of [SheetGrid](#sheetgrid) | **required** |
+
+### SheetGrid
+
+The rows of a grid of procedures. They are not kept with the sheet but read whenever it is shown.
+
+| Field | Type | Notes |
+|---|---|---|
+| `FieldName` | one of `ProcsWithFee`, `ProcsNoFee`, `ReferralLetterProceduresCompleted` | **required** · The grid's field. |
+| `Rows` | array of object | **required** · The chosen procedures; for `ReferralLetterProceduresCompleted` those completed on the sheet's day. |
+
 ### SheetList
 
 | Field | Type | Notes |
@@ -5434,6 +5544,7 @@ The Sheet fields to change; fields left out keep their value.
 | `Sheet` | [Sheet](#sheet) | **required** |
 | `Fields` | array of [SheetField](#sheetfield) | **required** · In the order of `SheetFieldNum`, parameters among them. |
 | `Signatures` | array of [SheetSignatureState](#sheetsignaturestate) | **required** · One for each signature box. |
+| `Grids` | array of [SheetGrid](#sheetgrid) | The rows of its grids of chosen procedures, as these are now. Left out when it has none. |
 
 ### SheetSignatureState
 
