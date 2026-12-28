@@ -1610,7 +1610,7 @@ Operation: `getNewPaymentEdit` · since 1.0 · permission: `AccountModule` or `P
 
 | May have changed after | Which |
 |---|---|
-| `payment.*`, `paysplit.*`, `procedure.*`, `claimproc.*`, `adjustment.*`, `payplan.*`, `payplancharge.*`, `payplanlink.*`, `patient.*`, `patientlink.*`, `creditcard.*`, `cardtransaction.*` | of a patient in `Covers.PatNums` |
+| `payment.*`, `paysplit.*`, `procedure.*`, `claimproc.*`, `adjustment.*`, `payplan.*`, `payplancharge.*`, `payplanlink.*`, `patient.*`, `patientlink.*`, `creditcard.*`, `cardtransaction.*`, `carecredit.response.updated` | of a patient in `Covers.PatNums` |
 | `deposit.*`, `reconcile.*`, `transaction.*`, `journalentry.*`, `account.*`, `recurringcharge.*`, `insplan.*`, `carrier.*`, `clinic.*`, `procedurecode.*`, `definition.*` | any |
 | `system.screens_changed` | of a patient in `Covers.PatNums` |
 | without an event of its own | another day has begun |
@@ -1837,7 +1837,7 @@ Operation: `getPaymentEdit` · since 1.0 · permission: `AccountModule` or `Paym
 
 | May have changed after | Which |
 |---|---|
-| `payment.*`, `paysplit.*`, `procedure.*`, `claimproc.*`, `adjustment.*`, `payplan.*`, `payplancharge.*`, `payplanlink.*`, `patient.*`, `patientlink.*`, `creditcard.*`, `cardtransaction.*` | of a patient in `Covers.PatNums` |
+| `payment.*`, `paysplit.*`, `procedure.*`, `claimproc.*`, `adjustment.*`, `payplan.*`, `payplancharge.*`, `payplanlink.*`, `patient.*`, `patientlink.*`, `creditcard.*`, `cardtransaction.*`, `carecredit.response.updated` | of a patient in `Covers.PatNums` |
 | `deposit.*`, `reconcile.*`, `transaction.*`, `journalentry.*`, `account.*`, `recurringcharge.*`, `insplan.*`, `carrier.*`, `clinic.*`, `procedurecode.*`, `definition.*` | any |
 | `system.screens_changed` | of a patient in `Covers.PatNums` |
 | without an event of its own | another day has begun |

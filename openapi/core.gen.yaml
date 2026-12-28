@@ -81309,6 +81309,7 @@ paths:
           - patientlink.*
           - creditcard.*
           - cardtransaction.*
+          - carecredit.response.updated
           By: PatNum
         - Types:
           - deposit.*

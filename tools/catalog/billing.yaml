@@ -116,7 +116,7 @@ domains:
               - {name: Scope, description: 'Whose charges come. Left out, the family''s, or the super family''s when a split of the payment is on a member outside the family.', schema: {type: string, enum: [Family, SuperFamily]}}
             changed_by: &paymentEditChanges
               Events:
-                - Types: [payment.*, paysplit.*, procedure.*, claimproc.*, adjustment.*, payplan.*, payplancharge.*, payplanlink.*, patient.*, patientlink.*, creditcard.*, cardtransaction.*]
+                - Types: [payment.*, paysplit.*, procedure.*, claimproc.*, adjustment.*, payplan.*, payplancharge.*, payplanlink.*, patient.*, patientlink.*, creditcard.*, cardtransaction.*, carecredit.response.updated]
                   By: PatNum
                 - {Types: [deposit.*, reconcile.*, transaction.*, journalentry.*, account.*, recurringcharge.*, insplan.*, carrier.*, clinic.*, procedurecode.*, definition.*], By: All}
                 - {Types: [system.screens_changed], By: PatNum}
