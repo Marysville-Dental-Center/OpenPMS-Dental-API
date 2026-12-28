@@ -1259,8 +1259,10 @@ domains:
                     PatNum: {type: integer, format: int64}
                     Reason:
                       type: string
-                      enum: [no_recall_due, recall_scheduled, patient_restricted, patient_status]
-                      description: As `createRecallAppointment` refuses it. `recall_scheduled` when either recall, prophy or perio, has its day already.
+                      enum: [no_recall_due, recall_scheduled, patient_restricted, patient_status, failed]
+                      description: >-
+                        As `createRecallAppointment` refuses it. `no_recall_due` when one of the two recalls, prophy or perio, is disabled, `recall_scheduled` when one of them has its day
+                        already. `failed`: the server could not make it, though it made another before; `createRecallAppointment` makes it when it is asked again.
           AppointmentPlaced:
             type: object
             required: [Appointment, Placement, PlacementReason, DeletedAptNums, ProcNumsCompleted, ProcNumsScheduled, ProcNumsElsewhere, Warnings]
