@@ -18,7 +18,7 @@ Tables:
       - {Key: Carrier, Kind: Text, Description: Its name.}
       - {Key: SubscriberPatNum, Kind: Patient, Description: The subscriber.}
       - {Key: Subscriber, Kind: Text, Description: 'The subscriber''s name (last name, first name).'}
-      - {Key: SubscriberSSN, Kind: Text, Description: 'The subscriber''s Social Security number. For who may not see it, it is masked as in the patient''s own fields: all but the last four characters are `x` (`xxx-xx-1234`), and `IsMasked` is true.'}
+      - {Key: SubscriberSSN, Kind: Text, Description: 'The subscriber''s Social Security number. Without `PatientSSNView` all but its last four characters are `x`, in the form in which it is stored (`xxxxx1234`, or `xxx-xx-1234` where it has dashes), and `IsMasked` is true.'}
       - {Key: PatNum, Kind: Patient, Description: The patient.}
       - {Key: Patient, Kind: Text, Description: 'Their name (last name, first name).'}
       - {Key: PatientBirthdate, Kind: Date, Description: 'Their birth date, masked for who may not see it.'}

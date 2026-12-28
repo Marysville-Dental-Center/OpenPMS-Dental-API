@@ -342,7 +342,7 @@ In the order of `Date`, `ProcNum`, `ClaimProcNum`.
 | `Carrier` | Text |  | Its name. |
 | `SubscriberPatNum` | Patient |  | The subscriber. |
 | `Subscriber` | Text |  | The subscriber's name (last name, first name). |
-| `SubscriberSSN` | Text |  | The subscriber's Social Security number. For who may not see it, it is masked as in the patient's own fields: all but the last four characters are `x` (`xxx-xx-1234`), and `IsMasked` is true. |
+| `SubscriberSSN` | Text |  | The subscriber's Social Security number. Without `PatientSSNView` all but its last four characters are `x`, in the form in which it is stored (`xxxxx1234`, or `xxx-xx-1234` where it has dashes), and `IsMasked` is true. |
 | `PatNum` | Patient |  | The patient. |
 | `Patient` | Text |  | Their name (last name, first name). |
 | `PatientBirthdate` | Date |  | Their birth date, masked for who may not see it. |
@@ -2935,6 +2935,7 @@ list goes by, so that nothing chosen is missing. A report that goes by another c
 them. A report that can only be of the whole practice says so in its `Description`; for such a user it is `403` `clinic_restricted`. `Used` says whose rows are there (`ProvNums`, `ClinicNums`). A
 birth date or a Social Security number that the user may not see is null in every row, and `IsMasked` is true at its column.
 Where a report answers the masked number instead of null, its column says so.
+A report has no View, so for a patient's number `PatientSSNView` alone decides: whoever has it gets the whole number, also while the practice masks it on its screens (`PatientSSNMasked`).
 
 **The audit trail** has a line for a report whose definition says so (`IsLogged`), written before anything is read. When it can't be written, the answer is `503`
 `audit_unavailable` and nothing was run. The line stands for the opening of the report: when the same user runs the same report again within an hour of its last line, for example with
