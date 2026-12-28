@@ -285,6 +285,10 @@ domains:
         also_emits: [created, updated]
         filters: [HqClearinghouseNum, Eformat]
         exclude: [LoginID, CommBridge, ClientProgram, EnableXConnect, ModemPort]
+        computed:
+          CommBridge:
+            allOf: [{$ref: '#/components/schemas/ClearinghouseBridge'}]
+            description: How the claims reach the clearinghouse. Written by `saveClearinghouse`.
         field_descriptions:
           ISA08: Receiver ID, also used in GS03, as the clearinghouse gives it.
           SenderTelephone: 'Sender''s phone in the 1000A PER segment, 10 digits or blank (blank: the practice''s phone, when `SenderTIN` is blank). A clinic row may override it.'

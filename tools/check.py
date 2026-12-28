@@ -63,6 +63,9 @@ def fields_of(doc, schema):
 # Preferences of the practice's database that the program's own list does not have, as only a service writes them.
 WRITTEN_ELSEWHERE = {"FamilyBalancerDateLastRun", "OpenDentalServiceHeartbeat", "RecurringChargesAutomatedLastDateTime", "SignalLastClearedDate"}
 
+# Old credentials that the list of preferences has all the same, said as 1 or 0 and never as stored: its `Rows` names them.
+ONLY_WHETHER = {"DistributorKey"}
+
 def check_lists(doc, op, w, E):
     """`x-lists` of getReferenceData: each list's row, fields, order and events exist, and every signed-in user hears its events."""
     schemas = doc["components"]["schemas"]
@@ -93,7 +96,9 @@ def check_lists(doc, op, w, E):
             both = [o["Name"] for o in op["x-lists"] if o is not l and o["Row"] == l["Row"] and not set(only) <= set(o.get("WithoutRows", []))]
             if both: E(f"{at}: its rows are in {both} too")
         elif l["Row"] in ("Pref", "ClinicPref"):
-            if missing := sorted(credentials - set(gone)): E(f"{at}: WithoutRows lacks credentials: {missing}")
+            whether = ONLY_WHETHER if l["Name"] == "Prefs" else set()
+            if unsaid := sorted(n for n in whether if n in gone or f"`{n}`" not in l.get("Rows", "")): E(f"{at}: Rows doesn't say how these are answered, or WithoutRows has them: {unsaid}")
+            if missing := sorted(credentials - set(gone) - whether): E(f"{at}: WithoutRows lacks credentials: {missing}")
             if strange := sorted(set(gone) - credentials - prefs - WRITTEN_ELSEWHERE): E(f"{at}: WithoutRows names no preference: {strange}")
         for t in l.get("Events") or [None]:
             hit = [e for e in events if t and (e == t or t.endswith(".*") and e.startswith(t[:-1]))]

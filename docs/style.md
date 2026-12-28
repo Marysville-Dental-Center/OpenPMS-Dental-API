@@ -157,7 +157,7 @@ serves the same list.
 - **Lists in memory** (2026-12-27): `x-lists` on `getReferenceData` is the table of the lists a client keeps: `Name` (also in
   `ReferenceListName`, in the same order), `Row` (the schema of a row), `Order`, `Without` or `Fields` (fields left out, or the only ones), `Rows`
   (which rows, in words), `WithoutRows` (the rows left out by name, for a client to read) or `OnlyRows` (the only ones), `PerUser` (depends on who asks) and `Events`. `WithoutRows` of the
-  preferences has every credential of `tools/catalog/preferences`. A list holds no secret, and a field that only a few windows need is left out; all its events
+  preferences has every credential of `tools/catalog/preferences`, but for one of which `Prefs` says only whether it is switched on (`ONLY_WHETHER` in `tools/check.py`). A list holds no secret, and a field that only a few windows need is left out; all its events
   are for every signed-in user; one whose own events are not has a type `referencedata.<list>.changed`, which names no row. `tools/check.py` checks all of it.
 - **A read by POST** (2026-12-27): `x-reads-only: true` (catalog `reads_only: true`) on a POST that only reads and is no GET because what it is asked is
   personal (a name, a phone number, a birth date): a URL is kept in the logs of servers and proxies, in traces and in error reports, a body is not. It is a read in

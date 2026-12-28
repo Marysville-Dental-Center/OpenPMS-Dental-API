@@ -142294,8 +142294,10 @@ paths:
         - pharmacy.*
       - Name: Prefs
         Row: Pref
-        Rows: Without preferences that hold a credential, as in `listPreferences`, without `PracticeBankNumber`, without `OpenDentalServiceHeartbeat`,
-          which is renewed every few minutes, and without those of `PrefsOfJobs`.
+        Rows: 'Without preferences that hold a credential, as in `listPreferences`, without `PracticeBankNumber`, without
+          `OpenDentalServiceHeartbeat`, which is renewed every few minutes, and without those of `PrefsOfJobs`. The `ValueString`
+          of `DistributorKey` is only `1` or `0`, never the stored text: `0` where that is blank, `0` or `false`, else `1`;
+          its `Comments` is blank.'
         WithoutRows:
         - AgingBeginDateTime
         - ArchiveKey
@@ -142309,7 +142311,6 @@ paths:
         - ClaimReportReceiveLastDateTime
         - CustomersHQMySqlPassHash
         - DateLastAging
-        - DistributorKey
         - DynamicPayPlanLastDateTime
         - DynamicPayPlanStartDateTime
         - EHREmailPassword
@@ -162382,6 +162383,12 @@ components:
           type: string
           maxLength: 255
           description: An identifier the clearinghouse gave the practice, if it uses one.
+        CommBridge:
+          allOf:
+          - $ref: '#/components/schemas/ClearinghouseBridge'
+          description: How the claims reach the clearinghouse. Written by `saveClearinghouse`.
+          readOnly: true
+          x-computed: true
       x-key: ClearinghouseNum
       x-excluded-fields:
       - ClientProgram
@@ -256414,6 +256421,12 @@ components:
         Description:
           type: string
           maxLength: 255
+        IsFromCentralManager:
+          type: boolean
+          description: Whether the Central Manager keeps this group (`UserGroupNumCEMT` is not 0). Computed when read, and
+            not written.
+          readOnly: true
+          x-computed: true
       x-key: UserGroupNum
       x-excluded-fields:
       - UserGroupNumCEMT
@@ -256940,6 +256953,11 @@ components:
           type: string
           description: 'The name the program shows for the user: the linked employee''s first and last name, else the user
             name. Computed when read; not a column, and not written.'
+          readOnly: true
+          x-computed: true
+        IsFromCentralManager:
+          type: boolean
+          description: Whether the Central Manager keeps this user (`UserNumCEMT` is not 0). Computed when read, and not written.
           readOnly: true
           x-computed: true
       x-key: UserNum

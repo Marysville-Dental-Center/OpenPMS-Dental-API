@@ -129,7 +129,7 @@ Operation: `getReferenceData` · since 1.0 · permission: any signed-in user
 | `PatFieldPickItems` | [PatFieldPickItem](#patfieldpickitem) |  |  | `patfielddef.*` |
 | `PayPeriods` | [PayPeriod](#payperiod) | `DateStart` |  | `payperiod.*` |
 | `Pharmacies` | [Pharmacy](#pharmacy) | `StoreName` |  | `pharmacy.*` |
-| `Prefs` | [Pref](#pref) |  | Without preferences that hold a credential, as in `listPreferences`, without `PracticeBankNumber`, without `OpenDentalServiceHeartbeat`, which is renewed every few minutes, and without those of `PrefsOfJobs`. Without the rows `AgingBeginDateTime`, `ArchiveKey`, `ArchivePassHash`, `BillingElectPassword`, `BroadcasterErrorAlertEmailSecret`, `CanadaODAMemberPass`, `CentralManagerPassHash`, `CentralManagerPassSalt`, `CentralManagerSyncCode`, `ClaimReportReceiveLastDateTime`, `CustomersHQMySqlPassHash`, `DateLastAging`, `DistributorKey`, `DynamicPayPlanLastDateTime`, `DynamicPayPlanStartDateTime`, `EHREmailPassword`, `EmailPassword`, `FamilyBalancerDateLastRun`, `GlobalUpdateWriteOffLastClinicCompleted`, `HQVideoToken`, `HelpKey`, `InsPlanMergeInProgress`, `MassEmailSecret`, `NewCropPassword`, `OpenDentalServiceHeartbeat`, `PracticeBankNumber`, `ReadOnlyServerMySqlPassHash`, `RecurringChargesAutomatedLastDateTime`, `RecurringChargesBeginDateTime`, `RegistrationKey`, `RepeatingChargesBeginDateTime`, `RepeatingChargesLastDateTime`, `ReportingServerMySqlPassHash`, `ServicesHqMySqpPasswordObf`, `SignalLastClearedDate`, `TerminalClosePassword`, `TrojanExpressCollectPassword`, `UpdateStreamLinePassword`, `UpdateWebProxyPassword`, `VoiceMailSMB2Password`. | `preference.*` |
+| `Prefs` | [Pref](#pref) |  | Without preferences that hold a credential, as in `listPreferences`, without `PracticeBankNumber`, without `OpenDentalServiceHeartbeat`, which is renewed every few minutes, and without those of `PrefsOfJobs`. The `ValueString` of `DistributorKey` is only `1` or `0`, never the stored text: `0` where that is blank, `0` or `false`, else `1`; its `Comments` is blank. Without the rows `AgingBeginDateTime`, `ArchiveKey`, `ArchivePassHash`, `BillingElectPassword`, `BroadcasterErrorAlertEmailSecret`, `CanadaODAMemberPass`, `CentralManagerPassHash`, `CentralManagerPassSalt`, `CentralManagerSyncCode`, `ClaimReportReceiveLastDateTime`, `CustomersHQMySqlPassHash`, `DateLastAging`, `DynamicPayPlanLastDateTime`, `DynamicPayPlanStartDateTime`, `EHREmailPassword`, `EmailPassword`, `FamilyBalancerDateLastRun`, `GlobalUpdateWriteOffLastClinicCompleted`, `HQVideoToken`, `HelpKey`, `InsPlanMergeInProgress`, `MassEmailSecret`, `NewCropPassword`, `OpenDentalServiceHeartbeat`, `PracticeBankNumber`, `ReadOnlyServerMySqlPassHash`, `RecurringChargesAutomatedLastDateTime`, `RecurringChargesBeginDateTime`, `RegistrationKey`, `RepeatingChargesBeginDateTime`, `RepeatingChargesLastDateTime`, `ReportingServerMySqlPassHash`, `ServicesHqMySqpPasswordObf`, `SignalLastClearedDate`, `TerminalClosePassword`, `TrojanExpressCollectPassword`, `UpdateStreamLinePassword`, `UpdateWebProxyPassword`, `VoiceMailSMB2Password`. | `preference.*` |
 | `PrefsOfJobs` | [Pref](#pref) |  | The preferences that only the practice's jobs write: when each ran last, that it is running, how far it is. A list of its own, as they change every night and the others seldom. Only the rows `AgingBeginDateTime`, `ClaimReportReceiveLastDateTime`, `DateLastAging`, `DynamicPayPlanLastDateTime`, `DynamicPayPlanStartDateTime`, `FamilyBalancerDateLastRun`, `GlobalUpdateWriteOffLastClinicCompleted`, `InsPlanMergeInProgress`, `RecurringChargesAutomatedLastDateTime`, `RecurringChargesBeginDateTime`, `RepeatingChargesBeginDateTime`, `RepeatingChargesLastDateTime`, `SignalLastClearedDate`. | `preference.*` |
 | `Printers` | [Printer](#printer) |  |  | `printer.*` |
 | `ProcApptColors` | [ProcApptColor](#procapptcolor) | `CodeRange` |  | `procapptcolor.*` |
@@ -531,6 +531,7 @@ A connection the client sends electronic claims and eligibility requests through
 | `IsClaimExportAllowed` | boolean | True by default. This flag is implemented individually within each clearinghouse. Can be overridden by clinic-level clearinghouses |
 | `IsAttachmentSendAllowed` | boolean | Whether claim attachments are sent electronically through this clearinghouse. |
 | `LocationID` | string, at most 255 characters | An identifier the clearinghouse gave the practice, if it uses one. |
+| `CommBridge` | [ClearinghouseBridge](enums.md#clearinghousebridge) | read-only · How the claims reach the clearinghouse. Written by `saveClearinghouse`. |
 
 Never returned: `ClientProgram`, `CommBridge`, `EnableXConnect`, `LoginID`, `ModemPort`, `Password`.
 
@@ -1952,6 +1953,7 @@ A group of users with a set of permissions (`grouppermissions`). A group with us
 |---|---|---|
 | `UserGroupNum` | integer (int64) | read-only · Primary key |
 | `Description` | string, at most 255 characters |  |
+| `IsFromCentralManager` | boolean | read-only · Whether the Central Manager keeps this group (`UserGroupNumCEMT` is not 0). Computed when read, and not written. |
 
 Never returned: `UserGroupNumCEMT`.
 
@@ -2002,6 +2004,7 @@ A person (or program) who signs in. A user may be linked to an employee (for tim
 | `IsPasswordResetRequired` | boolean | Whether the user must change the password at the next sign-in. In an answer: only for a caller with `SecurityAdmin`, or for their own user; otherwise left out. |
 | `DateTLastLogin` | string (date-time), or null | read-only · Minimum date if last login date and time is unknown. Otherwise contians the last date and time this user successfully logged in |
 | `DisplayName` | string | read-only · The name the program shows for the user: the linked employee's first and last name, else the user name. Computed when read; not a column, and not written. |
+| `IsFromCentralManager` | boolean | read-only · Whether the Central Manager keeps this user (`UserNumCEMT` is not 0). Computed when read, and not written. |
 
 Never returned: `BadgeId`, `EClipboardClinicalPin`, `MobileWebPin`, `MobileWebPinFailedAttempts`, `Password`, `UserGroupNum`, `UserNumCEMT`.
 

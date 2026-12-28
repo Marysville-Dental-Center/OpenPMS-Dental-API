@@ -133897,6 +133897,12 @@ components:
           type: string
           maxLength: 255
           description: An identifier the clearinghouse gave the practice, if it uses one.
+        CommBridge:
+          allOf:
+          - $ref: '#/components/schemas/ClearinghouseBridge'
+          description: How the claims reach the clearinghouse. Written by `saveClearinghouse`.
+          readOnly: true
+          x-computed: true
       x-key: ClearinghouseNum
       x-excluded-fields:
       - ClientProgram
@@ -191704,6 +191710,12 @@ components:
         Description: &id3323
           type: string
           maxLength: 255
+        IsFromCentralManager:
+          type: boolean
+          description: Whether the Central Manager keeps this group (`UserGroupNumCEMT` is not 0). Computed when read, and
+            not written.
+          readOnly: true
+          x-computed: true
       x-key: UserGroupNum
       x-excluded-fields:
       - UserGroupNumCEMT
@@ -192120,6 +192132,11 @@ components:
           type: string
           description: 'The name the program shows for the user: the linked employee''s first and last name, else the user
             name. Computed when read; not a column, and not written.'
+          readOnly: true
+          x-computed: true
+        IsFromCentralManager:
+          type: boolean
+          description: Whether the Central Manager keeps this user (`UserNumCEMT` is not 0). Computed when read, and not written.
           readOnly: true
           x-computed: true
       x-key: UserNum
