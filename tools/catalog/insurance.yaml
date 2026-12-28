@@ -1682,14 +1682,18 @@ domains:
               **What a claim is missing** is not in it: `validateClaims` checks a claim. A client that keeps its result drops it when the claim's `SecDateTEdit` is another one.
 
 
+              **What is new** in the list comes when it is opened or refreshed, which always asks the server: whoever has it open is told of changes to its own rows only.
+              A `claim.created` of a patient who is not in `Covers` may be a newer claim for this list.
+
+
               It changes nothing and fetches nothing from a clearinghouse.
             permission: [ClaimSend]
             changed_by:
               Events:
-                - Types: [claim.*, claimproc.*, procedure.*, patient.*, patplan.*, insplan.*, carrier.*, procedurecode.*, clearinghouse.created, clearinghouse.updated, clearinghouse.deleted]
-                  By: All
-                - {Types: [system.screens_changed], By: All}
-              Also: [Rights]
+                - {Types: [claim.*, claimproc.*, procedure.*, patient.*, patplan.*], By: PatNum}
+                - {Types: [insplan.*, carrier.*, clearinghouse.created, clearinghouse.updated, clearinghouse.deleted], By: All}
+                - {Types: [system.screens_changed], By: PatNum}
+              Also: [Rights, NewRows]
             response: ClaimsToSend
             response_description: The claims that wait.
           - name: History
@@ -1720,7 +1724,7 @@ domains:
               - {name: ItemsBefore, description: 'The older transactions: those of the days before this one. `ItemsNext` of the answer before.', schema: {type: string, format: date}}
             changed_by:
               Events:
-                - {Types: [etrans.*, patient.*, carrier.*, clearinghouse.created, clearinghouse.updated, clearinghouse.deleted], By: All}
+                - {Types: [etrans.*, clearinghouse.created, clearinghouse.updated, clearinghouse.deleted], By: All}
                 - {Types: [system.screens_changed], By: All}
               Also: [Rights]
             response: ClaimHistory
@@ -1743,6 +1747,10 @@ domains:
               then asks with `PatName` or `ClaimIdentifier` instead of looking in what it has.
 
 
+              **What is new** in the list comes when it is opened or refreshed, which always asks the server: whoever has it open is told of changes to its own rows only.
+              A `claim.sent` or `claim.received` of a patient who is not in `Covers` may be a newer claim for this list.
+
+
               It is of all clinics, as in the program: a payment can be for claims of several.
             permission: [InsPayCreate, InsPayEdit]
             query:
@@ -1752,9 +1760,10 @@ domains:
               - {name: ItemsBefore, description: 'The older claims: those with a day of service before this one. `ItemsNext` of the answer before.', schema: {type: string, format: date}}
             changed_by:
               Events:
-                - {Types: [claim.*, claimproc.*, claimpayment.*, patient.*, insplan.*, carrier.*], By: All}
-                - {Types: [system.screens_changed], By: All}
-              Also: [Rights, Preferences]
+                - {Types: [claim.*, claimproc.*, claimpayment.*, patient.*], By: PatNum}
+                - {Types: [insplan.*, carrier.*], By: All}
+                - {Types: [system.screens_changed], By: PatNum}
+              Also: [Rights, NewRows, Preferences]
               Preferences: [ClaimPaymentNoShowZeroDate]
             response: OutstandingClaimList
             response_description: The claims.
@@ -1766,12 +1775,16 @@ domains:
             description: >-
               What the program's tool Insurance Payment Fix lists (`Claims.GetInsPayNotAttachedForFixTool`): the claims with received, supplemental or capitation rows that have an amount and
               are on no insurance payment; transfers do not count. By patient, then by the claim's number. `fixInsurancePayments` makes a payment for each.
+
+
+              **What is new** in the list comes when it is opened or refreshed, which always asks the server: whoever has it open is told of changes to its own rows only.
             permission: [Setup]
             changed_by:
               Events:
-                - {Types: [claim.*, claimproc.*, claimpayment.*, patient.*, insplan.*, carrier.*], By: All}
-                - {Types: [system.screens_changed], By: All}
-              Also: [Rights]
+                - {Types: [claim.*, claimproc.*, claimpayment.*, patient.*], By: PatNum}
+                - {Types: [insplan.*, carrier.*], By: All}
+                - {Types: [system.screens_changed], By: PatNum}
+              Also: [Rights, NewRows]
             response: ClaimPaySplitList
             response_description: The claims.
           - name: Validate
@@ -2753,7 +2766,7 @@ domains:
           ClaimEditSending:
             type: object
             description: Where and how the claim would go if it were sent now.
-            required: [ClearinghouseNum, HqClearinghouseNum, CommBridge, Eformat, IsAttachmentSendAllowed, NoSendElect, Ordinal, CanSendElect, Warning]
+            required: [ClearinghouseNum, HqClearinghouseNum, CommBridge, Eformat, IsAttachmentSendAllowed, NoSendElect, Ordinal, CanSendElect, UnconfirmedSend]
             properties:
               ClearinghouseNum: {type: [integer, 'null'], format: int64, description: 'The clearinghouse with the settings of the claim''s clinic; null when the practice has none for it.'}
               HqClearinghouseNum: {type: [integer, 'null'], format: int64, description: 'The same for the whole practice, as `getReferenceData` lists it.'}
@@ -2767,16 +2780,17 @@ domains:
               NoSendElect: {$ref: '#/components/schemas/NoSendElectType'}
               Ordinal: {type: integer, minimum: 0, description: 'The place of the claim''s coverage among the patient''s; 0 when it is none of them any more.'}
               CanSendElect: {type: boolean, description: 'The carrier takes this claim electronically, by `NoSendElect` and `Ordinal`.'}
-              Warning: {type: string, description: 'Why nobody knows whether an earlier send of the program went; empty when there is none.'}
+              UnconfirmedSend: {type: [string, 'null'], format: date-time, description: 'When the program last tried to send it without learning whether it went, as its history says (a note that begins with "May have been sent"); null when there is no such doubt, and for a claim that does not wait to be sent.'}
           ClaimsToSend:
             type: object
-            required: [Items]
+            required: [Items, Covers]
             properties:
               Items: {type: array, items: {$ref: '#/components/schemas/ClaimToSend'}}
+              Covers: {$ref: '#/components/schemas/Covers'}
           ClaimToSend:
             type: object
             description: One claim that waits to be sent.
-            required: [ClaimNum, PatNum, PatName, ClaimStatus, DateService, CarrierName, ClinicNum, ProvTreat, MedType, ClearinghouseNum, NoSendElect, Ordinal, CanSendElect, ProcCodes, CustomTracking, HasIcd9, Warning, SecDateTEdit]
+            required: [ClaimNum, PatNum, PatName, ClaimStatus, DateService, CarrierName, ClinicNum, ProvTreat, MedType, ClearinghouseNum, NoSendElect, Ordinal, CanSendElect, ProcCodes, CustomTracking, HasIcd9, UnconfirmedSend, LegacySend, SecDateTEdit]
             properties:
               ClaimNum: {type: integer, format: int64}
               PatNum: {type: [integer, 'null'], format: int64, description: 'null when the claim''s patient does not exist any more.'}
@@ -2794,7 +2808,10 @@ domains:
               ProcCodes: {type: array, items: {type: string}, description: 'The codes of its procedures, one for each row of the claim.'}
               CustomTracking: {type: [integer, 'null'], format: int64, description: A definition.}
               HasIcd9: {type: boolean, description: 'A procedure on it has a diagnosis of the old list.'}
-              Warning: {type: string, description: 'Why nobody knows whether an earlier send of the program went; empty when there is none.'}
+              UnconfirmedSend: {type: [string, 'null'], format: date-time, description: 'When the program last tried to send it without learning whether it went, as its history says (a note that begins with "May have been sent"); null when there is no such doubt, and for a claim that does not wait to be sent.'}
+              LegacySend:
+                description: 'As in `Claim`: while its `State` is `Sending` or `Unknown` the claim is not sent.'
+                oneOf: [{$ref: '#/components/schemas/ClaimLegacySend'}, {type: 'null'}]
               SecDateTEdit: {type: [string, 'null'], format: date-time, description: The claim's last change.}
           ClaimHistory:
             type: object
@@ -2839,14 +2856,16 @@ domains:
               InsPayAmt: {type: number, x-money: true, description: 'The sum of the rows that the list counts.'}
           ClaimPaySplitList:
             type: object
-            required: [Items]
+            required: [Items, Covers]
             properties:
               Items: {type: array, items: {$ref: '#/components/schemas/ClaimPaySplit'}}
+              Covers: {$ref: '#/components/schemas/Covers'}
           OutstandingClaimList:
             type: object
-            required: [Items, ItemsNext]
+            required: [Items, ItemsNext, Covers]
             properties:
               Items: {type: array, items: {$ref: '#/components/schemas/ClaimPaySplit'}}
+              Covers: {$ref: '#/components/schemas/Covers'}
               ItemsNext: {type: [string, 'null'], format: date, description: 'The day of service from which on all claims are there, for `ItemsBefore`; `null` when nothing older is left.'}
           ClaimWithProcs:
             description: A new claim and the procedures it bills.
@@ -4284,7 +4303,7 @@ domains:
           ClaimPaymentEditData:
             type: object
             description: What the windows for an insurance payment show.
-            required: [ClaimPaymentNum, ClaimPayment, HasEob, Deposit, Claims, TotalAttached]
+            required: [ClaimPaymentNum, ClaimPayment, HasEob, Deposit, Claims, TotalAttached, Covers]
             properties:
               ClaimPaymentNum: {type: integer, format: int64}
               ClaimPayment:
@@ -4320,6 +4339,7 @@ domains:
                       properties:
                         PaymentRow: {type: integer, minimum: 1, description: 'Its place, from 1, without a gap.'}
               TotalAttached: {type: number, x-money: true, description: 'The sum of the claims'' amounts. The payment is complete when it equals `CheckAmt`.'}
+              Covers: {$ref: '#/components/schemas/Covers'}
               SecondaryClaims:
                 type: array
                 description: With `Parts` `SecondaryClaims`. One entry for each patient and day, by patient and day.
@@ -4396,8 +4416,10 @@ domains:
                   items: {$ref: '#/components/schemas/ClaimPaymentEditPart'}
             changed_by:
               Events:
-                - {Types: [claimpayment.*, eobattach.*, deposit.*, claimproc.*, claim.*, patient.*, insplan.*, carrier.*], By: All}
-                - {Types: [system.screens_changed], By: All}
+                - {Types: [claimpayment.*], By: Key}
+                - {Types: [claimproc.*, claim.*, patient.*], By: PatNum}
+                - {Types: [eobattach.*, deposit.*, insplan.*, carrier.*], By: All}
+                - {Types: [system.screens_changed], By: PatNum}
               Also: [Rights, Preferences]
               Preferences: [ShowAutoDeposit]
             response: ClaimPaymentEditData
@@ -4412,6 +4434,9 @@ domains:
 
 
               **How many:** the newest 1,000, counted back by whole days. `ItemsNext` says that there are older ones; they come with `ItemsBefore`.
+
+
+              A `claimpayment.created` may be a newer payment for this list.
 
 
               Without `ClinicNum` it is of all clinics, as in the program.

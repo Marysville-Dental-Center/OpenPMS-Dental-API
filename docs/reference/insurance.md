@@ -574,6 +574,8 @@ The payments of the days asked by date and number (`ClaimPayments.GetForDateRang
 
 **How many:** the newest 1,000, counted back by whole days. `ItemsNext` says that there are older ones; they come with `ItemsBefore`.
 
+A `claimpayment.created` may be a newer payment for this list.
+
 Without `ClinicNum` it is of all clinics, as in the program.
 
 Operation: `listInsurancePayments` · since 1.0 · permission: `InsPayCreate` or `InsPayEdit`
@@ -782,8 +784,10 @@ Operation: `getClaimPaymentEdit` · since 1.0 · permission: `InsPayCreate` or `
 
 | May have changed after | Which |
 |---|---|
-| `claimpayment.*`, `eobattach.*`, `deposit.*`, `claimproc.*`, `claim.*`, `patient.*`, `insplan.*`, `carrier.*` | any |
-| `system.screens_changed` | any |
+| `claimpayment.*` | of this record |
+| `claimproc.*`, `claim.*`, `patient.*` | of a patient in `Covers` |
+| `eobattach.*`, `deposit.*`, `insplan.*`, `carrier.*` | any |
+| `system.screens_changed` | of a patient in `Covers` |
 | without an event of its own | the caller's permissions or clinics changed |
 | without an event of its own | a preference changed: `ShowAutoDeposit` |
 
@@ -1504,7 +1508,7 @@ Operation: `getClaimHistory` · since 1.0 · permission: `ClaimSend`
 
 | May have changed after | Which |
 |---|---|
-| `etrans.*`, `patient.*`, `carrier.*`, `clearinghouse.created`, `clearinghouse.updated`, `clearinghouse.deleted` | any |
+| `etrans.*`, `clearinghouse.created`, `clearinghouse.updated`, `clearinghouse.deleted` | any |
 | `system.screens_changed` | any |
 | without an event of its own | the caller's permissions or clinics changed |
 
@@ -1723,6 +1727,8 @@ The lower list of the program's window for an insurance payment (`Claims.GetOuts
 
 **How many:** the 1,000 with the latest day of service, counted back by whole days. `ItemsNext` says that there are older ones. They come with `ItemsBefore`; a client that looks for one patient or one claim then asks with `PatName` or `ClaimIdentifier` instead of looking in what it has.
 
+**What is new** in the list comes when it is opened or refreshed, which always asks the server: whoever has it open is told of changes to its own rows only. A `claim.sent` or `claim.received` of a patient who is not in `Covers` may be a newer claim for this list.
+
 It is of all clinics, as in the program: a payment can be for claims of several.
 
 Operation: `listOutstandingClaims` · since 1.0 · permission: `InsPayCreate` or `InsPayEdit`
@@ -1736,9 +1742,11 @@ Operation: `listOutstandingClaims` · since 1.0 · permission: `InsPayCreate` or
 
 | May have changed after | Which |
 |---|---|
-| `claim.*`, `claimproc.*`, `claimpayment.*`, `patient.*`, `insplan.*`, `carrier.*` | any |
-| `system.screens_changed` | any |
+| `claim.*`, `claimproc.*`, `claimpayment.*`, `patient.*` | of a patient in `Covers` |
+| `insplan.*`, `carrier.*` | any |
+| `system.screens_changed` | of a patient in `Covers` |
 | without an event of its own | the caller's permissions or clinics changed |
+| without an event of its own | somebody newly belongs in the list: ask whenever it is opened or refreshed |
 | without an event of its own | a preference changed: `ClaimPaymentNoShowZeroDate` |
 
 | Response | Meaning |
@@ -1904,15 +1912,19 @@ Every claim that is waiting to be sent (`W`) or probably sent (`P`), of all clin
 
 **What a claim is missing** is not in it: `validateClaims` checks a claim. A client that keeps its result drops it when the claim's `SecDateTEdit` is another one.
 
+**What is new** in the list comes when it is opened or refreshed, which always asks the server: whoever has it open is told of changes to its own rows only. A `claim.created` of a patient who is not in `Covers` may be a newer claim for this list.
+
 It changes nothing and fetches nothing from a clearinghouse.
 
 Operation: `getClaimsToSend` · since 1.0 · permission: `ClaimSend`
 
 | May have changed after | Which |
 |---|---|
-| `claim.*`, `claimproc.*`, `procedure.*`, `patient.*`, `patplan.*`, `insplan.*`, `carrier.*`, `procedurecode.*`, `clearinghouse.created`, `clearinghouse.updated`, `clearinghouse.deleted` | any |
-| `system.screens_changed` | any |
+| `claim.*`, `claimproc.*`, `procedure.*`, `patient.*`, `patplan.*` | of a patient in `Covers` |
+| `insplan.*`, `carrier.*`, `clearinghouse.created`, `clearinghouse.updated`, `clearinghouse.deleted` | any |
+| `system.screens_changed` | of a patient in `Covers` |
 | without an event of its own | the caller's permissions or clinics changed |
+| without an event of its own | somebody newly belongs in the list: ask whenever it is opened or refreshed |
 
 | Response | Meaning |
 |---|---|
@@ -1929,13 +1941,17 @@ Operation: `getClaimsToSend` · since 1.0 · permission: `ClaimSend`
 
 What the program's tool Insurance Payment Fix lists (`Claims.GetInsPayNotAttachedForFixTool`): the claims with received, supplemental or capitation rows that have an amount and are on no insurance payment; transfers do not count. By patient, then by the claim's number. `fixInsurancePayments` makes a payment for each.
 
+**What is new** in the list comes when it is opened or refreshed, which always asks the server: whoever has it open is told of changes to its own rows only.
+
 Operation: `listClaimsWithUnattachedPayments` · since 1.0 · permission: `Setup`
 
 | May have changed after | Which |
 |---|---|
-| `claim.*`, `claimproc.*`, `claimpayment.*`, `patient.*`, `insplan.*`, `carrier.*` | any |
-| `system.screens_changed` | any |
+| `claim.*`, `claimproc.*`, `claimpayment.*`, `patient.*` | of a patient in `Covers` |
+| `insplan.*`, `carrier.*` | any |
+| `system.screens_changed` | of a patient in `Covers` |
 | without an event of its own | the caller's permissions or clinics changed |
+| without an event of its own | somebody newly belongs in the list: ask whenever it is opened or refreshed |
 
 | Response | Meaning |
 |---|---|
@@ -5458,7 +5474,7 @@ Where and how the claim would go if it were sent now.
 | `NoSendElect` | [NoSendElectType](enums.md#nosendelecttype) | **required** |
 | `Ordinal` | integer | **required** · The place of the claim's coverage among the patient's; 0 when it is none of them any more. |
 | `CanSendElect` | boolean | **required** · The carrier takes this claim electronically, by `NoSendElect` and `Ordinal`. |
-| `Warning` | string | **required** · Why nobody knows whether an earlier send of the program went; empty when there is none. |
+| `UnconfirmedSend` | string (date-time), or null | **required** · When the program last tried to send it without learning whether it went, as its history says (a note that begins with "May have been sent"); null when there is no such doubt, and for a claim that does not wait to be sent. |
 
 ### ClaimEditTotals
 
@@ -5646,6 +5662,7 @@ A claim's latest send by the program. Feature `ClaimsLegacySending` (decision 20
 | Field | Type | Notes |
 |---|---|---|
 | `Items` | array of [ClaimPaySplit](#claimpaysplit) | **required** |
+| `Covers` | [Covers](#covers) | **required** |
 
 ### ClaimPaySplit
 
@@ -5700,6 +5717,7 @@ What the windows for an insurance payment show.
 | `Deposit` | object or null | **required** · The deposit it is on; null when it is on none. |
 | `Claims` | array of [ClaimPaySplit](#claimpaysplit) and object | **required** · The claims it pays, in their order. |
 | `TotalAttached` | number, money | **required** · The sum of the claims' amounts. The payment is complete when it equals `CheckAmt`. |
+| `Covers` | [Covers](#covers) | **required** |
 | `SecondaryClaims` | array of object | With `Parts` `SecondaryClaims`. One entry for each patient and day, by patient and day. |
 
 ### ClaimPaymentEntry
@@ -6249,6 +6267,7 @@ Fields for a new Claim.
 | Field | Type | Notes |
 |---|---|---|
 | `Items` | array of [ClaimToSend](#claimtosend) | **required** |
+| `Covers` | [Covers](#covers) | **required** |
 
 ### ClaimToSend
 
@@ -6272,7 +6291,8 @@ One claim that waits to be sent.
 | `ProcCodes` | array of string | **required** · The codes of its procedures, one for each row of the claim. |
 | `CustomTracking` | integer (int64), or null | **required** · A definition. |
 | `HasIcd9` | boolean | **required** · A procedure on it has a diagnosis of the old list. |
-| `Warning` | string | **required** · Why nobody knows whether an earlier send of the program went; empty when there is none. |
+| `UnconfirmedSend` | string (date-time), or null | **required** · When the program last tried to send it without learning whether it went, as its history says (a note that begins with "May have been sent"); null when there is no such doubt, and for a claim that does not wait to be sent. |
+| `LegacySend` | [ClaimLegacySend](#claimlegacysend) or null | **required** · As in `Claim`: while its `State` is `Sending` or `Unknown` the claim is not sent. |
 | `SecDateTEdit` | string (date-time), or null | **required** · The claim's last change. |
 
 ### ClearinghouseDelivery
@@ -7187,6 +7207,7 @@ The URL of the next page, or null on the last page.
 | Field | Type | Notes |
 |---|---|---|
 | `Items` | array of [ClaimPaySplit](#claimpaysplit) | **required** |
+| `Covers` | [Covers](#covers) | **required** |
 | `ItemsNext` | string (date), or null | **required** · The day of service from which on all claims are there, for `ItemsBefore`; `null` when nothing older is left. |
 
 ### PatPlan

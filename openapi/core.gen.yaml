@@ -17868,6 +17868,9 @@ paths:
         with `ItemsBefore`.
 
 
+        A `claimpayment.created` may be a newer payment for this list.
+
+
         Without `ClinicNum` it is of all clinics, as in the program.'
       parameters:
       - name: DateFrom
@@ -18340,17 +18343,21 @@ paths:
         Events:
         - Types:
           - claimpayment.*
-          - eobattach.*
-          - deposit.*
+          By: Key
+        - Types:
           - claimproc.*
           - claim.*
           - patient.*
+          By: PatNum
+        - Types:
+          - eobattach.*
+          - deposit.*
           - insplan.*
           - carrier.*
           By: All
         - Types:
           - system.screens_changed
-          By: All
+          By: PatNum
         Also:
         - Rights
         - Preferences
@@ -20990,8 +20997,6 @@ paths:
         Events:
         - Types:
           - etrans.*
-          - patient.*
-          - carrier.*
           - clearinghouse.created
           - clearinghouse.updated
           - clearinghouse.deleted
@@ -21642,6 +21647,11 @@ paths:
         or `ClaimIdentifier` instead of looking in what it has.
 
 
+        **What is new** in the list comes when it is opened or refreshed, which always asks the server: whoever has it open
+        is told of changes to its own rows only. A `claim.sent` or `claim.received` of a patient who is not in `Covers` may
+        be a newer claim for this list.
+
+
         It is of all clinics, as in the program: a payment can be for claims of several.'
       parameters:
       - name: CarrierName
@@ -21692,14 +21702,17 @@ paths:
           - claimproc.*
           - claimpayment.*
           - patient.*
+          By: PatNum
+        - Types:
           - insplan.*
           - carrier.*
           By: All
         - Types:
           - system.screens_changed
-          By: All
+          By: PatNum
         Also:
         - Rights
+        - NewRows
         - Preferences
         Preferences:
         - ClaimPaymentNoShowZeroDate
@@ -22169,6 +22182,11 @@ paths:
         when the claim''s `SecDateTEdit` is another one.
 
 
+        **What is new** in the list comes when it is opened or refreshed, which always asks the server: whoever has it open
+        is told of changes to its own rows only. A `claim.created` of a patient who is not in `Covers` may be a newer claim
+        for this list.
+
+
         It changes nothing and fetches nothing from a clearinghouse.'
       responses:
         '200':
@@ -22195,18 +22213,20 @@ paths:
           - procedure.*
           - patient.*
           - patplan.*
+          By: PatNum
+        - Types:
           - insplan.*
           - carrier.*
-          - procedurecode.*
           - clearinghouse.created
           - clearinghouse.updated
           - clearinghouse.deleted
           By: All
         - Types:
           - system.screens_changed
-          By: All
+          By: PatNum
         Also:
         - Rights
+        - NewRows
   /claims/UnattachedPayments:
     get:
       operationId: listClaimsWithUnattachedPayments
@@ -22218,7 +22238,11 @@ paths:
       - Setup
       description: 'What the program''s tool Insurance Payment Fix lists (`Claims.GetInsPayNotAttachedForFixTool`): the claims
         with received, supplemental or capitation rows that have an amount and are on no insurance payment; transfers do not
-        count. By patient, then by the claim''s number. `fixInsurancePayments` makes a payment for each.'
+        count. By patient, then by the claim''s number. `fixInsurancePayments` makes a payment for each.
+
+
+        **What is new** in the list comes when it is opened or refreshed, which always asks the server: whoever has it open
+        is told of changes to its own rows only.'
       responses:
         '200':
           description: The claims.
@@ -22243,14 +22267,17 @@ paths:
           - claimproc.*
           - claimpayment.*
           - patient.*
+          By: PatNum
+        - Types:
           - insplan.*
           - carrier.*
           By: All
         - Types:
           - system.screens_changed
-          By: All
+          By: PatNum
         Also:
         - Rights
+        - NewRows
   /claims/Validate:
     post:
       operationId: validateClaims
@@ -127607,7 +127634,7 @@ components:
       - NoSendElect
       - Ordinal
       - CanSendElect
-      - Warning
+      - UnconfirmedSend
       properties:
         ClearinghouseNum:
           type:
@@ -127642,9 +127669,14 @@ components:
         CanSendElect:
           type: boolean
           description: The carrier takes this claim electronically, by `NoSendElect` and `Ordinal`.
-        Warning:
-          type: string
-          description: Why nobody knows whether an earlier send of the program went; empty when there is none.
+        UnconfirmedSend:
+          type:
+          - string
+          - 'null'
+          format: date-time
+          description: When the program last tried to send it without learning whether it went, as its history says (a note
+            that begins with "May have been sent"); null when there is no such doubt, and for a claim that does not wait to
+            be sent.
       x-core: true
     ClaimEditTotals:
       type: object
@@ -128284,11 +128316,14 @@ components:
       type: object
       required:
       - Items
+      - Covers
       properties:
         Items:
           type: array
           items:
             $ref: '#/components/schemas/ClaimPaySplit'
+        Covers:
+          $ref: '#/components/schemas/Covers'
       x-core: true
     ClaimPayment:
       type: object
@@ -128438,6 +128473,7 @@ components:
       - Deposit
       - Claims
       - TotalAttached
+      - Covers
       properties:
         ClaimPaymentNum:
           type: integer
@@ -128509,6 +128545,8 @@ components:
           type: number
           x-money: true
           description: The sum of the claims' amounts. The payment is complete when it equals `CheckAmt`.
+        Covers:
+          $ref: '#/components/schemas/Covers'
         SecondaryClaims:
           type: array
           description: With `Parts` `SecondaryClaims`. One entry for each patient and day, by patient and day.
@@ -129750,7 +129788,8 @@ components:
       - ProcCodes
       - CustomTracking
       - HasIcd9
-      - Warning
+      - UnconfirmedSend
+      - LegacySend
       - SecDateTEdit
       properties:
         ClaimNum:
@@ -129818,9 +129857,19 @@ components:
         HasIcd9:
           type: boolean
           description: A procedure on it has a diagnosis of the old list.
-        Warning:
-          type: string
-          description: Why nobody knows whether an earlier send of the program went; empty when there is none.
+        UnconfirmedSend:
+          type:
+          - string
+          - 'null'
+          format: date-time
+          description: When the program last tried to send it without learning whether it went, as its history says (a note
+            that begins with "May have been sent"); null when there is no such doubt, and for a claim that does not wait to
+            be sent.
+        LegacySend:
+          description: 'As in `Claim`: while its `State` is `Sending` or `Unknown` the claim is not sent.'
+          oneOf:
+          - $ref: '#/components/schemas/ClaimLegacySend'
+          - type: 'null'
         SecDateTEdit:
           type:
           - string
@@ -130251,11 +130300,14 @@ components:
       type: object
       required:
       - Items
+      - Covers
       properties:
         Items:
           type: array
           items:
             $ref: '#/components/schemas/ClaimToSend'
+        Covers:
+          $ref: '#/components/schemas/Covers'
       x-core: true
     Clearinghouse:
       type: object
@@ -159197,11 +159249,14 @@ components:
       required:
       - Items
       - ItemsNext
+      - Covers
       properties:
         Items:
           type: array
           items:
             $ref: '#/components/schemas/ClaimPaySplit'
+        Covers:
+          $ref: '#/components/schemas/Covers'
         ItemsNext:
           type:
           - string
