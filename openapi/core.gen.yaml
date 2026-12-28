@@ -22290,6 +22290,7 @@ paths:
         - Types:
           - claim.*
           - claimproc.*
+          - etrans.*
           - procedure.*
           - patient.*
           - patplan.*
@@ -22300,6 +22301,7 @@ paths:
           - clearinghouse.created
           - clearinghouse.updated
           - clearinghouse.deleted
+          - procedurecode.*
           By: All
         - Types:
           - system.screens_changed
@@ -22818,6 +22820,7 @@ paths:
           - clearinghouse.updated
           - clearinghouse.deleted
           - substitutionlink.*
+          - procedurecode.*
           By: All
         - Types:
           - system.screens_changed

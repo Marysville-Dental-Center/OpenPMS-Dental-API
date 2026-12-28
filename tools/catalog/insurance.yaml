@@ -1664,7 +1664,7 @@ domains:
               Events:
                 - Types: [claim.*, claimproc.*, claimpayment.*, claimattach.*, claimtracking.*, claimcondcodelog.*, claimvalcodelog.*, etrans.*, etrans835attach.*, eobattach.*, procedure.*, patplan.*, inssub.*, toothinitial.*, payplan.*, patient.*, clearinghouse.delivery.*]
                   By: PatNum
-                - {Types: [insplan.*, carrier.*, clearinghouse.created, clearinghouse.updated, clearinghouse.deleted, substitutionlink.*], By: All}
+                - {Types: [insplan.*, carrier.*, clearinghouse.created, clearinghouse.updated, clearinghouse.deleted, substitutionlink.*, procedurecode.*], By: All}
                 - {Types: [system.screens_changed], By: PatNum}
               Also: [Rights, Preferences]
               Preferences: [LanguageAndRegion, ClearinghouseDefaultDent, ClearinghouseDefaultMed, AllowedFeeSchedsAutomate, OrthoPlacementProcsList]
@@ -1691,8 +1691,8 @@ domains:
             permission: [ClaimSend]
             changed_by:
               Events:
-                - {Types: [claim.*, claimproc.*, procedure.*, patient.*, patplan.*], By: PatNum}
-                - {Types: [insplan.*, carrier.*, clearinghouse.created, clearinghouse.updated, clearinghouse.deleted], By: All}
+                - {Types: [claim.*, claimproc.*, etrans.*, procedure.*, patient.*, patplan.*], By: PatNum}
+                - {Types: [insplan.*, carrier.*, clearinghouse.created, clearinghouse.updated, clearinghouse.deleted, procedurecode.*], By: All}
                 - {Types: [system.screens_changed], By: PatNum}
               Also: [Rights, NewRows, Preferences]
               Preferences: [EasyNoClinics, ClearinghouseDefaultDent, ClearinghouseDefaultMed]

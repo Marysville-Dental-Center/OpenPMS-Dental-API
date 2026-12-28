@@ -1923,8 +1923,8 @@ Operation: `getClaimsToSend` · since 1.0 · permission: `ClaimSend`
 
 | May have changed after | Which |
 |---|---|
-| `claim.*`, `claimproc.*`, `procedure.*`, `patient.*`, `patplan.*` | of a patient in `Covers` |
-| `insplan.*`, `carrier.*`, `clearinghouse.created`, `clearinghouse.updated`, `clearinghouse.deleted` | any |
+| `claim.*`, `claimproc.*`, `etrans.*`, `procedure.*`, `patient.*`, `patplan.*` | of a patient in `Covers` |
+| `insplan.*`, `carrier.*`, `clearinghouse.created`, `clearinghouse.updated`, `clearinghouse.deleted`, `procedurecode.*` | any |
 | `system.screens_changed` | of a patient in `Covers` |
 | without an event of its own | the caller's permissions or clinics changed |
 | without an event of its own | somebody newly belongs in the list: ask whenever it is opened or refreshed |
@@ -2171,7 +2171,7 @@ Operation: `getClaimEdit` · since 1.0 · permission: `ClaimView`
 | May have changed after | Which |
 |---|---|
 | `claim.*`, `claimproc.*`, `claimpayment.*`, `claimattach.*`, `claimtracking.*`, `claimcondcodelog.*`, `claimvalcodelog.*`, `etrans.*`, `etrans835attach.*`, `eobattach.*`, `procedure.*`, `patplan.*`, `inssub.*`, `toothinitial.*`, `payplan.*`, `patient.*`, `clearinghouse.delivery.*` | of a patient in `Covers` |
-| `insplan.*`, `carrier.*`, `clearinghouse.created`, `clearinghouse.updated`, `clearinghouse.deleted`, `substitutionlink.*` | any |
+| `insplan.*`, `carrier.*`, `clearinghouse.created`, `clearinghouse.updated`, `clearinghouse.deleted`, `substitutionlink.*`, `procedurecode.*` | any |
 | `system.screens_changed` | of a patient in `Covers` |
 | without an event of its own | the caller's permissions or clinics changed |
 | without an event of its own | a preference changed: `LanguageAndRegion`, `ClearinghouseDefaultDent`, `ClearinghouseDefaultMed`, `AllowedFeeSchedsAutomate`, `OrthoPlacementProcsList` |
