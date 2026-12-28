@@ -2012,7 +2012,7 @@ With `Claim` and `Medications` each document is a row of its own, also one in a 
 - `Email`: an attachment of an e-mail. `EmailSend`.
 - `Task`: an attachment of a task. The permission of any module. With `TaskNum`, a stored task: 404 when it is not about this patient.
 - `Claim`: an attachment of a claim or a pre-authorization. `ClaimView`. With `ClaimNum`, a stored one: 404 when it is another patient's.
-- `Medications`: a list of medications to compare with the chart's. `ChartModule`.
+- `Medications`: a list of medications to compare with the chart's, or an image of a laboratory order (`setEhrLabImages`). `ChartModule`.
 
 Without it the answer is 403, and nothing says then which numbers are patients, sheets, tasks or claims.
 

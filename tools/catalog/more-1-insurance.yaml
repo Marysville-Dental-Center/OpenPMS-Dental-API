@@ -49,7 +49,48 @@ domains:
             case, as the program checks them** (the listed permissions are the ones some case needs; the operation checks
             the case's, `403` otherwise): `ClaimEdit`, as published; with `MedicalEob`, `ClaimSend`, the permission the
             program asks the medical EOB questions under (the attach itself checks none).
+        actions:
+          - name: Files
+            scope: collection
+            method: POST
+            operationId: uploadClaimAttach
+            summary: Give the API a file to attach to a claim.
+            description: >-
+              `multipart/form-data` with an `Attach` JSON part and a `File` part. The file gets a name as `uploadEmailAttach` gives it one, in the same folder: claims and e-mails share it. The API writes the file, reads it back and compares it before it has its name. 422 `hash_mismatch` when the bytes that came are not those of `Sha256`, `empty_file` without any, `file_too_large` above `MaxFileBytes` (`getDocumentStore`); 503 `store_unavailable`, with `Retry-After`, when the store does not answer; 409 `files_not_accepted` while `AcceptsFiles` is false. Name it then in `createClaimAttach` or in the `Attachments` of
+              `saveClaimEdit` (`ActualFileName`).
+
+
+              `FileKey` makes the call safe to repeat: the same key and content of the same user are answered with the same name (409 `file_key_used` for anything else). A file given here that no claim, no message and no template names 7 days after it
+              was given is removed; no other file ever is. It needs what attaching to this claim needs (`createClaimAttach`): nothing more for a claim that is not sent yet, `ClaimSentEdit` or `PreAuthSentEdit` for its `DateSent` for one that is. 404 for a claim
+              that does not exist; 409 `store_not_folder` where the practice keeps its files in the database.
+            permission: []
+            store: true
+            multipart: {part: Attach, types: '*/*'}
+            request: ClaimAttachFileNew
+            response: EmailAttachFileStored
+          - name: File
+            scope: item
+            method: GET
+            operationId: getClaimAttachFile
+            summary: Get the file of a claim's attachment.
+            description: >-
+              For whoever opens it from the claim, exports it, or sends it with the claim in a format that the API does not send (the attachments of a Canadian claim). The bytes as stored, wherever the practice keeps its files. With `If-None-Match` a client that keeps files is answered `304` when it has the current one. 404 `file_missing` when it is not in the store; 503 `store_unavailable` when the store does not answer; 409 `files_not_accepted` while `AcceptsFiles` (`getDocumentStore`) is false. Never cached by anything between (`Cache-Control: private, no-cache`).
+            permission: [ClaimView]
+            file: true
+            store: true
+            query:
+              - {name: Attachment, description: 'true: answered as a file to be saved, under its displayed name.', schema: {type: boolean, default: false}}
+            response: none
+            response_description: The file.
         schemas:
+          ClaimAttachFileNew:
+            type: object
+            required: [ClaimNum, DisplayedFileName, FileKey, Sha256]
+            properties:
+              ClaimNum: {type: integer, format: int64, minimum: 1, description: 'The claim that it will be attached to.'}
+              DisplayedFileName: {type: string, minLength: 1, maxLength: 255, description: 'The name that shows on the claim; its extension is the file''s.'}
+              FileKey: {type: string, format: uuid, description: 'Made by the client once for this file, and sent again with it.'}
+              Sha256: {type: string, pattern: '^[0-9a-f]{64}$'}
           ClaimAttachCreateRequest:
             description: A new claim attachment, and whether it is a medical EOB the user picked.
             allOf:

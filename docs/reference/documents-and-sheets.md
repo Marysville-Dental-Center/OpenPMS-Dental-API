@@ -1104,6 +1104,8 @@ Without `ImagingModule`: the patient's picture (`Picture` of `getFamilyModule`),
 
 **The images the chart shows**, as the program's Chart does: a document whose category is an image category marked for the chart (`X` in the `ItemValue` of the definition) and not hidden, and a document in a mount of such a category. The kind of file does not matter. None while the practice keeps its images in the database (`Kind` of `getDocumentStore`), where the program's chart shows none.
 
+**A file that came with a laboratory's result** which is attached to no patient yet (`DocNum` of a `medlabresults` row): with `ChartModule`, from the version on that serves `getMedLabMessage`. Its document has no patient.
+
 Operation: `getDocumentFile` · since 1.0 · permission: `ImagingModule` or `ChartModule` or `FamilyModule` or `AppointmentsModule` or `AccountModule` or `TPModule` or `ManageModule`
 
 | Parameter | In | Type | Notes |
@@ -2796,6 +2798,97 @@ Operation: `getMountWhole` · since 1.0 · permission: `ImagingModule`
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
+
+### `GET /practicefiles`
+
+**List the pictures or letter templates that somebody can choose from.**
+
+The files that lie in the folder itself, by name: those in folders below it are left out, but can be asked for by their name (`getPracticeFile`). Of the pictures' folders the pictures alone, by their extension: `.jpg`, `.jpeg`, `.tga`, `.bmp`, `.tif`, `.tiff`, `.gif`, `.emf`, `.exif`, `.ico`, `.png`, `.wmf` and `.tig`. All of them, without pages. A folder that nobody made yet has none.
+
+For any signed-in member of the staff (403 `staff_only`). The backgrounds of claim forms have no list: their folder is the store's root, with every patient's folder in it.
+
+503 `store_unavailable` when the store does not answer; 409 `files_not_accepted` while `AcceptsFiles` (`getDocumentStore`) is false, `store_not_folder` where the practice keeps its files in the database, `folder_not_served` for letter templates that are kept outside the store (`PracticeFolder`).
+
+Operation: `listPracticeFiles` · since 1.0 · permission: any signed-in user
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Folder` | query | [PracticeFolder](enums.md#practicefolder) | **required** · Which files. `ClaimForms` is 400. |
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [PracticeFileList](#practicefilelist)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+| `503` | A dependency is down (the database, the file store, an outside party). |
+
+### `GET /practicefiles/File`
+
+**Get a picture or a letter template by its name.**
+
+The bytes as stored, wherever the practice keeps its files. With `If-None-Match` a client that keeps files is answered `304` when it has the current one. 404 `file_missing` when it is not in the store; 503 `store_unavailable` when the store does not answer; 409 `files_not_accepted` while `AcceptsFiles` (`getDocumentStore`) is false. Never cached by anything between (`Cache-Control: private, no-cache`). 409 `store_not_folder` where the practice keeps its files in the database, `folder_not_served` for letter templates that are kept outside the store (`PracticeFolder`).
+
+**The name** is the one that a record has: a field of a sheet or a layout, an item of a claim form, the text of an e-mail or a wiki page, a letter. It can have folders of its own before it (`logos/north.png`). Each part is the plain name of a file or a folder: with `..`, a drive, a share or a separator at its start it leads nowhere, and the answer is 404 `file_missing`, as for a file that is not there. A file whose name differs only in capitals is found when it is the only one.
+
+**Who may read:** any signed-in member of the staff (403 `staff_only`). Of `ClaimForms` they get what an item of a stored claim form names (`ImageFileName`); a name that no stored item has yet needs `Setup` (403). No name leads to a patient's folder, or to a folder that has an operation or a `Folder` of its own (attachments, EOBs, amendments, laboratory files, maintenance): 404 `file_missing`.
+
+A picture that a program has built in is not here. Never here either: a page's link to a file or a folder of the practice's network (`[[file:…]]`), which the client opens itself.
+
+Operation: `getPracticeFile` · since 1.0 · permission: any signed-in user
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Folder` | query | [PracticeFolder](enums.md#practicefolder) | **required** · Which files. |
+| `Name` | query | string, at most 1,000 characters | **required** · The name as the record has it. |
+| `ClinicNum` | query | integer (int64) | With `SheetImages`: the clinic's own picture of this name when it has one (in the folder with the clinic's number), else the practice's. 400 with another folder. |
+| `Attachment` | query | boolean | true: answered as a file to be saved, under its own name. |
+| `Range` | header | string | A part of the file, for a video. |
+
+| Response | Meaning |
+|---|---|
+| `200` | The file. (application/octet-stream: string) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+| `206` | The part of the file asked for with `Range`. (application/octet-stream: string) |
+| `503` | A dependency is down (the database, the file store, an outside party). |
+
+### `POST /practicefiles/Files`
+
+**Put a picture or a letter template into its folder.**
+
+`multipart/form-data` with an `About` JSON part and a `File` part. The API writes the file, reads it back and compares it before it has its name. 422 `hash_mismatch` when the bytes that came are not those of `Sha256`, `empty_file` without any, `file_too_large` above `MaxFileBytes` (`getDocumentStore`); 503 `store_unavailable`, with `Retry-After`, when the store does not answer; 409 `files_not_accepted` while `AcceptsFiles` is false.
+
+The file keeps the name that is sent, a plain one, because records name it so. The same name with the same content is answered as stored already, which makes the call safe to repeat; with another content it is 409 `name_in_use`, also when the two names differ only in capitals. 422 `not_this_type` for a file that is no picture by its extension (`listPracticeFiles` says which are), and for a letter template that is no `.docx`, `.docm`, `.dotx`, `.dotm`, `.doc`, `.dot`, `.rtf` or `.odt`.
+
+**A letter template that was changed** goes over the stored one with `Replaces`, the `Sha256` of the file that the change began with: 409 `file_changed` when the stored one is another by now, and nothing is written. A picture is never replaced: sheets and messages that were sent show it.
+
+**Who may write:** `SheetImages`: `Setup`. `EmailImages`: `EmailSend`, `Setup` or `Billing`. `Wiki` and `LetterTemplates`: any signed-in member of the staff. `ClaimForms` is 400: the program puts no file there. Nothing here deletes a file. No entry in the security log.
+
+Operation: `uploadPracticeFile` · since 1.0 · permission: any signed-in user
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+
+Request body (`multipart/form-data`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The file as stored. (application/json: [PracticeFile](#practicefile)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+| `503` | A dependency is down (the database, the file store, an outside party). |
 
 ### `GET /sheetdefs`
 
@@ -5171,6 +5264,20 @@ A patient as a picker shows them, from the patient table.
 | `PriProv` | integer (int64), or null |  |
 | `ClinicNum` | integer (int64), or null |  |
 | `TxtMsgOk` | [YN](enums.md#yn) |  |
+
+### PracticeFile
+
+| Field | Type | Notes |
+|---|---|---|
+| `Name` | string | **required** · The file's name, as records name it. |
+| `Size` | integer (int64) | **required** |
+| `ModifiedAt` | string (date-time), or null | **required** · When it was last written, as far as the store says it. |
+
+### PracticeFileList
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [PracticeFile](#practicefile) | **required** |
 
 ### ServerDateTime
 

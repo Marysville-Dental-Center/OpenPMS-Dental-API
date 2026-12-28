@@ -323,6 +323,28 @@ Operation: `deleteMedLabReport` · since 1.0 · permission: `ChartModule`
 | `default` | An error. |
 | `503` | A dependency is down (the database, the file store, an outside party). |
 
+### `GET /medlabs/{MedLabNum}/Message`
+
+**Get the laboratory's message that an order came in.**
+
+The archived HL7 message (`FileName`) as text, as the program's window for an order shows it. Several orders can have come in one message; the client asks once for each `FileName`. It has a patient's name, birth date and results, so the answer has `Cache-Control: no-store`. 404 `file_missing` when the message is not in the store any more, or its stored name leads out of it; 503 `store_unavailable` when the store does not answer; 409 `files_not_accepted` while `AcceptsFiles` (`getDocumentStore`) is false. Reading is no entry in the security log. The files in a message are documents of their own (`DocNum` of `medlabresults`, `getDocumentFile`).
+
+Operation: `getMedLabMessage` · since 1.0 · permission: `ChartModule`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `MedLabNum` | path | integer (int64) | **required** ·  |
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [MedLabMessage](#medlabmessage)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+| `503` | A dependency is down (the database, the file store, an outside party). |
+
 ### `POST /medlabs/{MedLabNum}/Patient`
 
 **Attach a lab order and its related orders to a patient.**
@@ -511,6 +533,13 @@ A lab facility that performed tests, with its address, phone and director, as re
 | `Items` | array of [MedLab](#medlab) | **required** |
 | `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
+
+### MedLabMessage
+
+| Field | Type | Notes |
+|---|---|---|
+| `Text` | string | **required** · The message as it is stored; what is no UTF-8 in it is the replacement character. |
+| `ModifiedAt` | string (date-time), or null | **required** · When the file was last written, as far as the store says it. |
 
 ### MedLabOrders
 

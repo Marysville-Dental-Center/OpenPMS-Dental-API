@@ -408,6 +408,7 @@ Every event type the server emits, on `GET /events` and to webhook subscriptions
 | `hl7procattach.created` | `/hl7procattaches` | A procedure sent by HL7 was created. | `Setup` |
 | `hl7procattach.deleted` | `/hl7procattaches` | A procedure sent by HL7 was deleted. | `Setup` |
 | `claimattach.created` | `/claimattaches` | A claim attachment was created. | `ClaimView` |
+| `claimattach.updated` | `/claimattaches` | A claim attachment was updated. | `ClaimView` |
 | `claimattach.deleted` | `/claimattaches` | A claim attachment was deleted. | `ClaimView` |
 | `claimcondcodelog.created` | `/claimcondcodelogs` | A claim condition code set was created. | `ClaimView` |
 | `claimcondcodelog.updated` | `/claimcondcodelogs` | A claim condition code set was updated. | `ClaimView` |
@@ -651,6 +652,7 @@ Every event type the server emits, on `GET /events` and to webhook subscriptions
 | `maintfield.deleted` | `/maintfields` | A maintenance result field was deleted. | any signed-in user |
 | `maintrecord.created` | `/maintrecords` | A maintenance completion was created. | any signed-in user |
 | `maintrecord.updated` | `/maintrecords` | A maintenance completion was updated. | any signed-in user |
+| `maintrecordvalue.updated` | `/maintrecordvalues` | A maintenance completion value was updated. | any signed-in user |
 | `orthocase.created` | `/orthocases` | A ortho case was created. | `AccountModule`, `ChartModule` |
 | `orthocase.updated` | `/orthocases` | A ortho case was updated. | `AccountModule`, `ChartModule` |
 | `orthocase.deleted` | `/orthocases` | A ortho case was deleted. | `AccountModule`, `ChartModule` |

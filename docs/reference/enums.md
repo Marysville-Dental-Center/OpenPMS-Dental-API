@@ -4307,6 +4307,18 @@ Mimics .NET enum PlatformID.
 | `Unix` | 4 |
 | `MacOSX` | 6 |
 
+## PracticeFolder
+
+Files of the practice that belong to no patient. `SheetImages`: the pictures of sheets and their layouts. `ClaimForms`: the backgrounds of claim forms. `EmailImages`: the pictures in e-mails and e-mail templates. `Wiki`: the pictures of the wiki's pages. `LetterTemplates`: the templates of letter merges, in the folder of the preference `LetterMergePath`. That one can be anywhere on the practice's network; the API has it only when it is inside the store (below one of the `Roots` of `getDocumentStore`), and is 409 `folder_not_served` otherwise: the client then opens it itself.
+
+| Value | Stored as |
+|---|---|
+| `SheetImages` |  |
+| `ClaimForms` |  |
+| `EmailImages` |  |
+| `Wiki` |  |
+| `LetterTemplates` |  |
+
 ## PrefName
 
 Because this enum is stored in the database as strings rather than as numbers, we can do the order alphabetically. Deprecated preferences will start with "Deprecated" in the summary section. Preferences that are missing in general will start with "Missing in general" in the summary section. A deprecated preference is marked [Obsolete(...,false)], never with IsError true: PrefName travels through the Middle Tier's XmlSerializer, which on .NET 10 throws while it builds a serializer for a member marked that way. NoHqTests/ObsoletePrefNamesTests.cs checks both rules: no member with IsError true, and no code outside this file naming one of the 25 that were errors (docs/port-notes/S3a-9.md, section 4).

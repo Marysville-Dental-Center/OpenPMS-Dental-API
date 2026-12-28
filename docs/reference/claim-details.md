@@ -54,6 +54,34 @@ Request body (`application/json`): [ClaimAttachCreateRequest](#claimattachcreate
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
+### `POST /claimattaches/Files`
+
+**Give the API a file to attach to a claim.**
+
+`multipart/form-data` with an `Attach` JSON part and a `File` part. The file gets a name as `uploadEmailAttach` gives it one, in the same folder: claims and e-mails share it. The API writes the file, reads it back and compares it before it has its name. 422 `hash_mismatch` when the bytes that came are not those of `Sha256`, `empty_file` without any, `file_too_large` above `MaxFileBytes` (`getDocumentStore`); 503 `store_unavailable`, with `Retry-After`, when the store does not answer; 409 `files_not_accepted` while `AcceptsFiles` is false. Name it then in `createClaimAttach` or in the `Attachments` of `saveClaimEdit` (`ActualFileName`).
+
+`FileKey` makes the call safe to repeat: the same key and content of the same user are answered with the same name (409 `file_key_used` for anything else). A file given here that no claim, no message and no template names 7 days after it was given is removed; no other file ever is. It needs what attaching to this claim needs (`createClaimAttach`): nothing more for a claim that is not sent yet, `ClaimSentEdit` or `PreAuthSentEdit` for its `DateSent` for one that is. 404 for a claim that does not exist; 409 `store_not_folder` where the practice keeps its files in the database.
+
+Operation: `uploadClaimAttach` · since 1.0 · permission: any signed-in user
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+
+Request body (`multipart/form-data`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [EmailAttachFileStored](#emailattachfilestored)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+| `503` | A dependency is down (the database, the file store, an outside party). |
+
 ### `GET /claimattaches/{ClaimAttachNum}`
 
 **Get one claim attachment.**
@@ -95,6 +123,31 @@ Operation: `deleteClaimAttach` · since 1.0 · permission: `ClaimEdit` · can an
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
+
+### `GET /claimattaches/{ClaimAttachNum}/File`
+
+**Get the file of a claim's attachment.**
+
+For whoever opens it from the claim, exports it, or sends it with the claim in a format that the API does not send (the attachments of a Canadian claim). The bytes as stored, wherever the practice keeps its files. With `If-None-Match` a client that keeps files is answered `304` when it has the current one. 404 `file_missing` when it is not in the store; 503 `store_unavailable` when the store does not answer; 409 `files_not_accepted` while `AcceptsFiles` (`getDocumentStore`) is false. Never cached by anything between (`Cache-Control: private, no-cache`).
+
+Operation: `getClaimAttachFile` · since 1.0 · permission: `ClaimView`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `ClaimAttachNum` | path | integer (int64) | **required** ·  |
+| `Attachment` | query | boolean | true: answered as a file to be saved, under its displayed name. |
+| `Range` | header | string | A part of the file, for a video. |
+
+| Response | Meaning |
+|---|---|
+| `200` | The file. (application/octet-stream: string) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+| `206` | The part of the file asked for with `Range`. (application/octet-stream: string) |
+| `503` | A dependency is down (the database, the file store, an outside party). |
 
 ### `GET /claimcondcodelogs`
 
@@ -752,6 +805,25 @@ The ClaimValCodeLog fields to change; fields left out keep their value.
 | `ValCode` | string, at most 2 characters | Value Code. 2 char |
 | `ValAmount` | number, money | Value Code Amount |
 | `Ordinal` | integer (int32) | Order of Value Code |
+
+### EmailAttachFileStored
+
+Where the file is. `ActualFileName` goes into `Attachments`.
+
+All of: [EmailAttachAllocation](#emailattachallocation), the fields below.
+
+| Field | Type | Notes |
+|---|---|---|
+| `FileKey` | string (uuid) | **required** |
+| `Size` | integer (int64) | **required** |
+| `Sha256` | string | **required** |
+
+### EmailAttachAllocation
+
+| Field | Type | Notes |
+|---|---|---|
+| `ActualFileName` | string | **required** · Relative to the email attachments folder, for example `Out/20261212_1234_ab12_Statement.pdf`. |
+| `Path` | string | **required** · Relative to the file store's root, with `/` separators (`EmailAttachments/Out/...`). |
 
 ### EraAutoProcessedReport
 
