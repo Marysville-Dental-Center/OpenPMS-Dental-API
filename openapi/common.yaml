@@ -84,7 +84,8 @@ components:
       in: header
       description: >-
         The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example
-        `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`. The answer then has a member
+        `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of
+        its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member
         `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that
         otherwise answers 204 answers 200 with `Screen` alone.
 
@@ -95,7 +96,7 @@ components:
 
 
         The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422
-        `validation_failed` for a parameter that the GET does not have or a value of the wrong form. Whether the caller may see the screen
+        `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen
         does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no
         `Screen`: then the client asks for the screen itself.
       schema: {type: string, maxLength: 4000}

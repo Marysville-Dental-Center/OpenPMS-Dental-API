@@ -150,10 +150,11 @@ serves the same list.
   screen's, by `system.screens_changed`, which then stands in the list, `By: PatNum` where the screen compares patients. An event's permission is never widened
   for a screen, as its type tells something already. A type too many costs a request, one too few leaves an old screen: in doubt it goes in. Such a GET always answers with
   `Openpms-As-Of` (503 where the server can't tell the number), so it has no `x-as-of: none`. A row, or a list of one table's rows, has none: its events are those of its resource. The lists in memory have theirs in `x-lists`.
-- **A save that answers with its screen** (2026-12-27): `x-screens` on a save lists the GETs it can answer with (`operationId`s; catalog `screens` on an action, or by
+- **A save that answers with its screen** (2026-12-27): `x-screens` on a save lists the GETs it can answer with (`operationId`s, a POST with `x-reads-only` among them; catalog `screens` on an action, or by
   `create`, `update`, `delete` and `save` (of a record with its rows) on a resource; `changed_by` is a screen's `x-changed-by`). The save then takes the
   parameter `Openpms-Screen` (`common.yaml`, `Screen`), answers an object or 204, and lists `422`. Its answer may have a member `Screen`
-  (`ScreenResult`), sent only when a screen was asked for; where it answers 204 it also lists `200` for that. `tools/check.py` checks it, and that such a save has no `x-as-of: none`.
+  (`ScreenResult`), sent only when a screen was asked for; where it answers 204 it also lists `200` for that. `tools/check.py` checks it, and that such a save has no `x-as-of: none`. Of a read by POST
+  the header takes the members of the body, but none with `x-personal: true`: a free text is one, as a header may be logged where a body is not.
 - **Lists in memory** (2026-12-27): `x-lists` on `getReferenceData` is the table of the lists a client keeps: `Name` (also in
   `ReferenceListName`, in the same order), `Row` (the schema of a row), `Order`, `Without` or `Fields` (fields left out, or the only ones), `Rows`
   (which rows, in words), `WithoutRows` (the rows left out by name, for a client to read) or `OnlyRows` (the only ones), `PerUser` (depends on who asks) and `Events`. `WithoutRows` of the
@@ -167,7 +168,7 @@ serves the same list.
   the next page could not hold the body. `tools/check.py` checks that it has nothing of a save.
 - **Nothing personal in a URL** (2026-12-27): `x-personal: true` on a query parameter that takes something personal of a patient or another person: a name, a phone
   number, an address, an e-mail address, a birth date, a Social Security number, a member ID, a file name, free text. `tools/personal.txt` decides it, by the parameter's name and the column its
-  filter compares, so nobody decides it at each operation; the generator sets it in the core, a hand-written part writes it. **A GET gets no new one:** the operation is a read by
+  filter compares, so nobody decides it at each operation; the generator sets it in the core, a hand-written part writes it. On a member of the body of a read by POST it says that `Openpms-Screen` doesn't take it. **A GET gets no new one:** the operation is a read by
   POST. The published ones stay in `v1` and are listed in `tools/personal-in-url.txt`; a client's generator should leave these parameters out and use a read by POST.
   IDs, a patient's number among them, are not personal in this sense.
 - **What a filter compares** (2026-12-27): `x-filter` on each filter of the core's lists, so that a client can make its queries from the specification:

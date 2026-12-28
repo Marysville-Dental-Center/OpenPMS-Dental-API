@@ -491,6 +491,14 @@ domains:
           - PatNumSubj
         create_required: [SentOrReceived]
         create_request: EmailMessageWithAttachments
+        screens: {update: [searchEmailMessages], delete: [searchEmailMessages]}
+        op_query:
+          get:
+            - name: WithRaw
+              description: >-
+                false: `RawEmailIn`, the message as it came, is empty in the answer. It can be many megabytes and is needed only for the pictures inside a message and
+                to show it as it came. The `ETag` is the same with and without it, so an answer kept from one is no answer to the other.
+              schema: {type: boolean, default: true}
         read_only: [SecDateTEntry, SecDateTEdit, RawEmailIn]
         exclude: [ProvNumWebMail]
         field_descriptions:
@@ -532,11 +540,13 @@ domains:
 
 
               *The mailbox* is that of `EmailAddressNum`, one of the mailboxes the inbox shows the caller; any other is refused, `403`
-              `another_mailbox`. In it are the messages received for the address (`RecipientAddress` is its `EmailUsername`; not web
+              `another_mailbox`. Left out or null, it is the first of them, so a client opens the inbox with one call. The answer says which one
+              it is (`EmailAddressNum`) and names them all (`EmailAddressNums`); without any, both are empty and so is the page. In it are the messages received for the address (`RecipientAddress` is its `EmailUsername`; not web
               mail) and those sent from it, with those whose sending failed (`FromAddress` is its `EmailUsername` or its
               `SenderAddress`). Addresses are compared whole, without the name before them and without regard to case. Drafts and
               acknowledgements are in no mailbox. With nothing searched for, the answer is the mailbox itself. `Box` asks for one of its two
-              lists, what was received or what was sent; without it `SentOrReceived` says to which of them a row belongs.
+              lists, what was received or what was sent; without it `SentOrReceived` says to which of them a row belongs. `WithoutHidden`,
+              `WithoutFailed` and `MsgTypes` leave out what the window leaves out by its boxes; left out, they leave out nothing.
 
 
               Texts are compared as they are sent: blanks at the ends count, a `%` stands for any text and a `_` for any one
@@ -549,6 +559,9 @@ domains:
 
               A row has the `ETag` of `getEmailMessage`, so a client marks, files or hides a message without reading it first. `Signature`
               says whether the message is signed and whether its sender is trusted, by the rule of `checkEmailTrust`.
+
+
+              A save that changes a message can answer with this list (`Openpms-Screen`), but not with one searched by `Text` or `Address`.
             permission: []
             changed_by:
               Events:
@@ -581,6 +594,7 @@ domains:
             scope: collection
             method: POST
             operationId: sendEmailMessage
+            screens: [searchEmailMessages]
             store: true
             summary: Send an email from one of the practice's addresses, and record it.
             description: |
@@ -707,6 +721,7 @@ domains:
             scope: collection
             method: POST
             operationId: receiveEmailMessages
+            screens: [searchEmailMessages]
             summary: Download an address's new mail now.
             description: |
               What the program's Email Inbox asks on opening and on Refresh (feature `EmailArea`); the workflow job
@@ -748,6 +763,7 @@ domains:
             scope: item
             method: POST
             operationId: setEmailMessageRead
+            screens: [searchEmailMessages]
             summary: Mark a received message read or unread.
             description: >-
               As the program's Inbox does on opening a message and with Mark Read and Mark Unread
@@ -766,6 +782,7 @@ domains:
             scope: item
             method: POST
             operationId: setEmailMessagePatient
+            screens: [searchEmailMessages]
             summary: File a message under another patient.
             description: >-
               The program's Inbox "Change Patient": sets `PatNum`, and the patient of each summary of care (CCD)
@@ -799,6 +816,7 @@ domains:
             scope: item
             method: POST
             operationId: decryptEmailMessage
+            screens: [searchEmailMessages]
             summary: Decrypt a received encrypted (Direct) message.
             description: >-
               The program's Decrypt button: for a `ReceivedEncrypted` message, the server decrypts its raw message
@@ -817,6 +835,7 @@ domains:
             scope: item
             method: POST
             operationId: reprocessEmailMessage
+            screens: [searchEmailMessages]
             summary: Read a received message again from its raw message.
             description: >-
               The program's Refresh in the email window: the message's fields are read again from `RawEmailIn` as on
@@ -903,16 +922,23 @@ domains:
               DocNum: {type: [integer, 'null'], format: int64, minimum: 1}
           EmailMessageSearch:
             type: object
-            required: [EmailAddressNum]
             properties:
-              EmailAddressNum: {type: integer, format: int64, minimum: 1, description: 'The address whose mailbox is searched.'}
+              EmailAddressNum: {type: [integer, 'null'], format: int64, minimum: 1, description: 'The address whose mailbox is searched. Left out or null, the first of the caller''s mailboxes.'}
               Box: {type: [string, 'null'], enum: [Inbox, Sent, null], description: '`Inbox`: only what was received; `Sent`: only what was sent from the address, with what could not be sent. Left out or null, both.'}
-              Text: {type: [string, 'null'], maxLength: 1000, description: 'In the subject or in the body as it is stored.'}
-              Address: {type: [string, 'null'], maxLength: 255, description: 'In `FromAddress`, `ToAddress`, `RecipientAddress`, `CcAddress` or `BccAddress`.'}
+              Text: {type: [string, 'null'], maxLength: 1000, x-personal: true, description: 'In the subject or in the body as it is stored.'}
+              Address: {type: [string, 'null'], maxLength: 255, x-personal: true, description: 'In `FromAddress`, `ToAddress`, `RecipientAddress`, `CcAddress` or `BccAddress`.'}
               PatNum: {type: [integer, 'null'], format: int64, minimum: 1, description: 'The patient the message is filed under.'}
               DateStart: {type: [string, 'null'], format: date, description: 'On or after this day (`MsgDateTime`, on the practice''s clock).'}
               DateEnd: {type: [string, 'null'], format: date, description: 'On or before this day.'}
               HasAttachments: {type: [boolean, 'null'], description: 'True: only messages with an attachment.'}
+              WithoutHidden: {type: [boolean, 'null'], description: 'True: without the messages hidden from the inbox (`HideIn` has `EmailInbox`), received or sent.'}
+              WithoutFailed: {type: [boolean, 'null'], description: 'True: without those that could not be sent (`SentOrReceived` `SendFailed`).'}
+              MsgTypes:
+                type: [array, 'null']
+                minItems: 1
+                maxItems: 100
+                items: {$ref: '#/components/schemas/EmailMessageSource'}
+                description: Of what was sent only messages of these types. What was received is not compared, as in the window. Left out or null, every type.
               Offset: {type: [integer, 'null'], minimum: 0, default: 0}
               Limit: {type: [integer, 'null'], minimum: 1, maximum: 1000, default: 100}
           EmailMessageSearchRow:
@@ -954,8 +980,13 @@ domains:
           EmailMessageSearchResult:
             type: object
             x-table: emailmessage
-            required: [Items, HasMore, Covers, ServerDateTime]
+            required: [EmailAddressNum, EmailAddressNums, Items, HasMore, Covers, ServerDateTime]
             properties:
+              EmailAddressNum: {type: [integer, 'null'], format: int64, description: The address whose mailbox this is; null when the caller has none.}
+              EmailAddressNums:
+                type: array
+                items: {type: integer, format: int64}
+                description: 'The addresses whose mailboxes the inbox shows the caller, in the order in which the window offers them. Their names are in the list `EmailAddresses` of `getReferenceData`.'
               Items: {type: array, items: {$ref: '#/components/schemas/EmailMessageSearchRow'}}
               HasMore: {type: boolean, description: 'More messages match after these.'}
               Covers: {$ref: 'common.yaml#/components/schemas/Covers'}

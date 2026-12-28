@@ -968,11 +968,12 @@ download already running for the address is joined, not repeated. Emits `emailme
 `emailmessage.created`) for each new message. 409 `address_not_receiving` for an address that is not
 downloaded.
 
-Operation: `receiveEmailMessages` · since 1.0 · permission: `EmailSend` or `ChartModule`
+Operation: `receiveEmailMessages` · since 1.0 · permission: `EmailSend` or `ChartModule` · can answer with `searchEmailMessages` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): object
 
@@ -993,13 +994,15 @@ Request body (`application/json`): object
 
 The lists and the search of the program's Email Inbox, as short rows. What is searched for stands in the body, as a URL is kept in logs. All that is sent must match, and case is ignored; an empty text, null, and `HasAttachments` false are as left out. A search that matches nothing is no error.
 
-*The mailbox* is that of `EmailAddressNum`, one of the mailboxes the inbox shows the caller; any other is refused, `403` `another_mailbox`. In it are the messages received for the address (`RecipientAddress` is its `EmailUsername`; not web mail) and those sent from it, with those whose sending failed (`FromAddress` is its `EmailUsername` or its `SenderAddress`). Addresses are compared whole, without the name before them and without regard to case. Drafts and acknowledgements are in no mailbox. With nothing searched for, the answer is the mailbox itself. `Box` asks for one of its two lists, what was received or what was sent; without it `SentOrReceived` says to which of them a row belongs.
+*The mailbox* is that of `EmailAddressNum`, one of the mailboxes the inbox shows the caller; any other is refused, `403` `another_mailbox`. Left out or null, it is the first of them, so a client opens the inbox with one call. The answer says which one it is (`EmailAddressNum`) and names them all (`EmailAddressNums`); without any, both are empty and so is the page. In it are the messages received for the address (`RecipientAddress` is its `EmailUsername`; not web mail) and those sent from it, with those whose sending failed (`FromAddress` is its `EmailUsername` or its `SenderAddress`). Addresses are compared whole, without the name before them and without regard to case. Drafts and acknowledgements are in no mailbox. With nothing searched for, the answer is the mailbox itself. `Box` asks for one of its two lists, what was received or what was sent; without it `SentOrReceived` says to which of them a row belongs. `WithoutHidden`, `WithoutFailed` and `MsgTypes` leave out what the window leaves out by its boxes; left out, they leave out nothing.
 
 Texts are compared as they are sent: blanks at the ends count, a `%` stands for any text and a `_` for any one character, as in the window; `\%` and `\_` are the characters themselves.
 
 The newest come first (`MsgDateTime`, then `EmailMessageNum`). The next page is the same request with `Offset` moved on by the rows received; `HasMore` says whether there is one.
 
 A row has the `ETag` of `getEmailMessage`, so a client marks, files or hides a message without reading it first. `Signature` says whether the message is signed and whether its sender is trusted, by the rule of `checkEmailTrust`.
+
+A save that changes a message can answer with this list (`Openpms-Screen`), but not with one searched by `Text` or `Address`.
 
 Operation: `searchEmailMessages` · since 1.0 · permission: any signed-in user · only reads, so it may be sent again
 
@@ -1111,11 +1114,12 @@ was never written (decision 2026-12-27). Emits
 `emailmessage.sent` for a sent message and `emailmessage.created` or `emailmessage.updated` for the
 record.
 
-Operation: `sendEmailMessage` · since 1.0 · permission: `EmailSend`
+Operation: `sendEmailMessage` · since 1.0 · permission: `EmailSend` · can answer with `searchEmailMessages` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): [EmailMessageSend](#emailmessagesend)
 
@@ -1128,8 +1132,8 @@ Request body (`application/json`): [EmailMessageSend](#emailmessagesend)
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
 | `503` | A dependency is down (the database, the file store, an outside party). |
+| `default` | An error. |
 
 ### `GET /emailmessages/{EmailMessageNum}`
 
@@ -1140,6 +1144,7 @@ Operation: `getEmailMessage` · since 1.0 · permission: `EmailSend` or `ChartMo
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `EmailMessageNum` | path | integer (int64) | **required** ·  |
+| `WithRaw` | query | boolean | false: `RawEmailIn`, the message as it came, is empty in the answer. It can be many megabytes and is needed only for the pictures inside a message and to show it as it came. The `ETag` is the same with and without it, so an answer kept from one is no answer to the other. |
 
 | Response | Meaning |
 |---|---|
@@ -1155,12 +1160,13 @@ Operation: `getEmailMessage` · since 1.0 · permission: `EmailSend` or `ChartMo
 
 Only the fields sent change (a draft's text and addresses, `HideIn`, `PatNum`); attachments are changed with `setEmailMessageAttachments`. With `EmailArea`, a sent or received message's addresses, subject, body and `SentOrReceived` are read only (422 `message_not_editable`; reading it is `setEmailMessageRead`). Emits `emailmessage.updated`.
 
-Operation: `updateEmailMessage` · since 1.0 · permission: `EmailSend`
+Operation: `updateEmailMessage` · since 1.0 · permission: `EmailSend` · can answer with `searchEmailMessages` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `EmailMessageNum` | path | integer (int64) | **required** ·  |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): [EmailMessageUpdate](#emailmessageupdate)
 
@@ -1181,21 +1187,24 @@ Request body (`application/json`): [EmailMessageUpdate](#emailmessageupdate)
 
 Deletes the message; its attachment records (`emailattach`) and the attached files stay, as in the program. With `EmailArea`, deleting a web mail message is entered in the security log (`WebMailDelete`, "Webmail deleted. Message #N, <date>, patient #P.": the patient it is about, else the one it is filed under; never an address or a word of it). That is so from the version that serves the reading screens; before it the line has the addresses, the subject and the start of the text. A message filed under a patient is normally hidden from the Inbox instead (`HideIn`), as the program does. Emits `emailmessage.deleted`.
 
-Operation: `deleteEmailMessage` · since 1.0 · permission: `EmailSend`
+Operation: `deleteEmailMessage` · since 1.0 · permission: `EmailSend` · can answer with `searchEmailMessages` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `EmailMessageNum` | path | integer (int64) | **required** ·  |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 | Response | Meaning |
 |---|---|
+| `200` | Done, as with `204`, when `Openpms-Screen` asked for a screen. The answer is that screen alone. (application/json: object) |
 | `204` | Deleted. |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
 ### `POST /emailmessages/{EmailMessageNum}/Attachments`
@@ -1231,12 +1240,13 @@ Request body (`application/json`): object
 
 The program's Decrypt button: for a `ReceivedEncrypted` message, the server decrypts its raw message with the receiving address's certificate, as on receipt; with `TrustSender` true it first trusts the sender as `trustEmailCorrespondent` does by address. Decrypted, the message becomes `ReceivedDirect` (its read state kept), its attachments and summary of care are recorded, and the acknowledgement is queued and sent. 422 `cannot_decrypt` with the reason (`sender_not_trusted`, `no_certificate`, `invalid_encryption`) when it still cannot be. Emits `emailmessage.updated`. Feature `EmailArea`.
 
-Operation: `decryptEmailMessage` · since 1.0 · permission: `EmailSend`
+Operation: `decryptEmailMessage` · since 1.0 · permission: `EmailSend` · can answer with `searchEmailMessages` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `EmailMessageNum` | path | integer (int64) | **required** ·  |
 | `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): object
 
@@ -1257,12 +1267,13 @@ Request body (`application/json`): object
 
 The program's Inbox "Change Patient": sets `PatNum`, and the patient of each summary of care (CCD) recorded from the message's attachments (`ehrsummaryccd`), as `EmailMessages.UpdatePatNum` does. `PatNum` 0 files it under none. Emits `emailmessage.updated`. Feature `EmailArea`.
 
-Operation: `setEmailMessagePatient` · since 1.0 · permission: `EmailSend`
+Operation: `setEmailMessagePatient` · since 1.0 · permission: `EmailSend` · can answer with `searchEmailMessages` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `EmailMessageNum` | path | integer (int64) | **required** ·  |
 | `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): object
 
@@ -1283,12 +1294,13 @@ Request body (`application/json`): object
 
 As the program's Inbox does on opening a message and with Mark Read and Mark Unread (`UpdateSentOrReceivedRead`, `...Unread`): `Received` and `Read`, `WebMailReceived` and `WebMailRecdRead`, `ReceivedDirect` and `ReadDirect`, `SecureEmailReceivedUnread` and `SecureEmailReceivedRead` switch; any other value is left as it is. Only `SentOrReceived` changes. Emits `emailmessage.updated` when it changed. Feature `EmailArea`.
 
-Operation: `setEmailMessageRead` · since 1.0 · permission: `EmailSend` or `ChartModule`
+Operation: `setEmailMessageRead` · since 1.0 · permission: `EmailSend` or `ChartModule` · can answer with `searchEmailMessages` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `EmailMessageNum` | path | integer (int64) | **required** ·  |
 | `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): object
 
@@ -1309,12 +1321,13 @@ Request body (`application/json`): object
 
 The program's Refresh in the email window: the message's fields are read again from `RawEmailIn` as on receipt, keeping its read state, its attachments when they were already taken out, and sending no acknowledgement. 409 `no_raw_message` when it has none. Emits `emailmessage.updated`. Feature `EmailArea`.
 
-Operation: `reprocessEmailMessage` · since 1.0 · permission: `EmailSend`
+Operation: `reprocessEmailMessage` · since 1.0 · permission: `EmailSend` · can answer with `searchEmailMessages` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `EmailMessageNum` | path | integer (int64) | **required** ·  |
 | `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 | Response | Meaning |
 |---|---|
@@ -1679,7 +1692,7 @@ Never returned: `ProvNumWebMail`.
 
 | Field | Type | Notes |
 |---|---|---|
-| `EmailAddressNum` | integer (int64) | **required** · The address whose mailbox is searched. |
+| `EmailAddressNum` | integer (int64), or null | The address whose mailbox is searched. Left out or null, the first of the caller's mailboxes. |
 | `Box` | one of `Inbox`, `Sent`, `None`, or null | `Inbox`: only what was received; `Sent`: only what was sent from the address, with what could not be sent. Left out or null, both. |
 | `Text` | string, at most 1,000 characters, or null | In the subject or in the body as it is stored. |
 | `Address` | string, at most 255 characters, or null | In `FromAddress`, `ToAddress`, `RecipientAddress`, `CcAddress` or `BccAddress`. |
@@ -1687,6 +1700,9 @@ Never returned: `ProvNumWebMail`.
 | `DateStart` | string (date), or null | On or after this day (`MsgDateTime`, on the practice's clock). |
 | `DateEnd` | string (date), or null | On or before this day. |
 | `HasAttachments` | boolean, or null | True: only messages with an attachment. |
+| `WithoutHidden` | boolean, or null | True: without the messages hidden from the inbox (`HideIn` has `EmailInbox`), received or sent. |
+| `WithoutFailed` | boolean, or null | True: without those that could not be sent (`SentOrReceived` `SendFailed`). |
+| `MsgTypes` | array of [EmailMessageSource](enums.md#emailmessagesource), or null | Of what was sent only messages of these types. What was received is not compared, as in the window. Left out or null, every type. |
 | `Offset` | integer, or null |  |
 | `Limit` | integer, or null |  |
 
@@ -1694,6 +1710,8 @@ Never returned: `ProvNumWebMail`.
 
 | Field | Type | Notes |
 |---|---|---|
+| `EmailAddressNum` | integer (int64), or null | **required** · The address whose mailbox this is; null when the caller has none. |
+| `EmailAddressNums` | array of integer (int64) | **required** · The addresses whose mailboxes the inbox shows the caller, in the order in which the window offers them. Their names are in the list `EmailAddresses` of `getReferenceData`. |
 | `Items` | array of [EmailMessageSearchRow](#emailmessagesearchrow) | **required** |
 | `HasMore` | boolean | **required** · More messages match after these. |
 | `Covers` | [Covers](#covers) | **required** |

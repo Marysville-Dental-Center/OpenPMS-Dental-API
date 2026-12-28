@@ -68,6 +68,23 @@ domains:
             permission: [Accounting]
             etag: true
             response: TransactionWhole
+          - name: Edit
+            scope: item
+            method: GET
+            operationId: getTransactionEdit
+            summary: Get an accounting transaction with all its edit window shows.
+            description: >-
+              What the program's Edit Transaction window shows of one transaction, in one answer: the transaction, its entries with their accounts, who entered and last changed it, when its entries were reconciled, and the deposit, the payment or the document it belongs to. `WholeETag` is what `saveTransaction` and `deleteTransaction`
+              take, so a client sends it as `If-Match` without reading again; the answer's own `ETag` is the whole window's. The document itself is `getTransactionInvoice`'s.
+            permission: [Accounting]
+            changed_by:
+              Events:
+                - {Types: [transaction.*], By: Key}
+                - {Types: [journalentry.*, account.*, reconcile.*, transactioninvoice.*, deposit.*, userod.*], By: All}
+                - {Types: [payment.*, patient.updated, patient.deleted, system.screens_changed], By: PatNum}
+              Also: [Rights]
+            response: TransactionEditWindow
+            response_description: The transaction's window.
           - name: Save
             scope: collection
             operationId: saveTransaction
@@ -166,6 +183,50 @@ domains:
               FileName: {type: string, minLength: 1, maxLength: 255}
               InvoiceData: {type: string, contentEncoding: base64, maxLength: 16777215, description: 'The document.'}
               FilePath: {type: string, maxLength: 255, description: 'Where the document is.'}
+          TransactionEditWindow:
+            type: object
+            required: [Transaction, WholeETag, Entries, UserName, UserNameEdit, IsReconciled, DateReconcile, Deposit, Payment, InvoiceFileName, Covers]
+            properties:
+              Transaction: {$ref: '#/components/schemas/Transaction'}
+              WholeETag: {type: string, description: 'The `ETag` of `getTransactionWhole`.'}
+              Entries:
+                type: array
+                description: In the order they were made.
+                items:
+                  allOf:
+                    - {$ref: '#/components/schemas/JournalEntry'}
+                    - type: object
+                      required: [AccountDescription, AcctType]
+                      properties:
+                        AccountDescription: {type: string, description: Empty when the account is gone.}
+                        AcctType: {anyOf: [{$ref: '#/components/schemas/AccountType'}, {type: 'null'}], description: 'Of the account; `null` when it is gone.'}
+              UserName: {type: [string, 'null'], description: 'Who entered it; `null` when nobody is stored, and when the user is gone.'}
+              UserNameEdit: {type: [string, 'null'], description: Who last changed it.}
+              IsReconciled: {type: boolean, description: One of its entries is on a reconciliation.}
+              DateReconcile: {type: [string, 'null'], format: date, description: 'The date of the first of these reconciliations, in the order of the entries, that is still there.'}
+              Deposit:
+                type: [object, 'null']
+                description: 'The deposit of `DepositNum`; `null` without one, and when it is gone.'
+                required: [DepositNum, DateDeposit, Amount]
+                properties:
+                  DepositNum: {type: integer, format: int64}
+                  DateDeposit: {type: [string, 'null'], format: date}
+                  Amount: {type: number, x-money: true}
+              Payment:
+                type: [object, 'null']
+                description: 'The payment of `PayNum`, with its patient''s name; `null` without one, and when it is gone.'
+                required: [PayNum, PatNum, PayDate, PayAmt, LName, FName, Preferred, MiddleI]
+                properties:
+                  PayNum: {type: integer, format: int64}
+                  PatNum: {type: integer, format: int64}
+                  PayDate: {type: [string, 'null'], format: date}
+                  PayAmt: {type: number, x-money: true}
+                  LName: {type: string, description: Empty when the patient is gone.}
+                  FName: {type: string}
+                  Preferred: {type: string}
+                  MiddleI: {type: string}
+              InvoiceFileName: {type: [string, 'null'], description: 'The name of its document; `null` without one.'}
+              Covers: {$ref: 'common.yaml#/components/schemas/Covers'}
           TransactionWhole:
             type: object
             required: [Transaction, Entries, InvoiceFileName]
@@ -269,7 +330,7 @@ domains:
         filters: [AccountNum, IsLocked]
         create_required: [AccountNum, DateReconcile]
         read_only: [AccountNum]
-        screens: {delete: [getAccountRegister, listAccountChoices]}
+        screens: {delete: [listReconcilesShown, getAccountRegister, listAccountChoices]}
         permissions: {read: [Accounting], create: [AccountingEdit], update: [AccountingEdit], delete: [AccountingEdit]}
         descriptions:
           delete: >-
@@ -284,6 +345,45 @@ domains:
             permission: [Accounting]
             etag: true
             response: ReconcileWhole
+          - name: Shown
+            scope: collection
+            method: GET
+            operationId: listReconcilesShown
+            summary: List an account's bank reconciliations by date.
+            description: What the program's Reconciles window shows of one account, by the date of the reconciliation, then by number. With `Last` the last page, so the newest, comes without asking for the count before.
+            permission: [Accounting]
+            query:
+              - {name: AccountNum, required: true, description: The account., schema: {type: integer, format: int64, minimum: 1}}
+              - {name: Last, description: 'true: the last page; without `Offset`. `Offset` of the answer says how many rows come before.', schema: {type: boolean, default: false}}
+              - {name: Offset, description: Number of rows to skip., schema: {type: integer, minimum: 0, default: 0}}
+              - {name: Limit, description: 'Maximum number of rows to return; 0 for the count alone.', schema: {type: integer, minimum: 0, maximum: 1000, default: 1000}}
+            changed_by:
+              Events:
+                - {Types: [reconcile.*], By: All}
+              Also: [Rights]
+            response: ReconcilesShown
+            response_description: The reconciliations.
+          - name: Edit
+            scope: collection
+            method: GET
+            operationId: getReconcileEdit
+            summary: Get a bank reconciliation, or a new one, with the entries it can clear.
+            description: >-
+              What the program's Edit Reconcile window shows: the reconciliation, and by date, then by number, the entries it clears and those of the account that are still free (`ReconcileNum` `null`). While it is locked, only its own; `Unlocked` brings the free ones too, when the user takes the lock off before anything is saved.
+              With `AccountNum` instead of `ReconcileNum` it is a new one: `Reconcile` is `null`, and all free entries of the account come. `WholeETag` is what `saveReconcile` takes, so a client sends it as `If-Match` without reading again.
+            permission: [Accounting]
+            query:
+              - {name: ReconcileNum, description: 'A stored reconciliation. One of this and `AccountNum` (400).', schema: {type: integer, format: int64, minimum: 1}}
+              - {name: AccountNum, description: 'The account of a new one.', schema: {type: integer, format: int64, minimum: 1}}
+              - {name: Unlocked, description: 'true: the free entries also of one that is locked.', schema: {type: boolean, default: false}}
+              - {name: Offset, description: Number of rows to skip., schema: {type: integer, minimum: 0, default: 0}}
+              - {name: Limit, description: 'Maximum number of rows to return; 0 for the count alone.', schema: {type: integer, minimum: 0, maximum: 1000, default: 1000}}
+            changed_by:
+              Events:
+                - {Types: [reconcile.*, journalentry.*, transaction.*, account.*], By: All}
+              Also: [Rights]
+            response: ReconcileEditWindow
+            response_description: The reconciliation's window.
           - name: Save
             scope: collection
             operationId: saveReconcile
@@ -300,7 +400,7 @@ domains:
 
               **Written, in this order:** the reconciliation, not locked yet; the entries it clears now; those it held and does not any more are detached; the lock; the security log. The entries are attached only while they are free, so of two saves at the same moment only one gets an entry: the other takes back what it attached, a new reconciliation too, and
               answers 409 `entry_taken`. An entry that was changed or deleted since the check is 409 `record_changed`, with its number, and the save is taken back in the same way. Entered in the security log (`AccountingEdit`, without a patient) only when the lock changed: "Reconcile #<ReconcileNum> of <date>, account <description>: locked.", or "unlocked."; both when it was taken off, something was changed, and it was locked again (`Unlock`). *A stop* leaves a reconciliation, not locked, without some of its entries, or a changed lock without its entry in the log; the same request with the same `Idempotency-Key` finishes it, and never makes a second one.
-            screens: [getAccountRegister, listAccountChoices]
+            screens: [listReconcilesShown, getAccountRegister, listAccountChoices]
             permission: [AccountingEdit]
             if_match: optional
             etag: true
@@ -332,6 +432,24 @@ domains:
               IsLocked: {type: boolean}
               Unlock: {type: boolean, default: false, description: 'The user took the lock off before the changes, and it is locked again by this save.'}
               JournalEntryNums: {type: array, uniqueItems: true, maxItems: 10000, items: {type: integer, format: int64, minimum: 1}, description: 'All the entries it clears.'}
+          ReconcilesShown:
+            type: object
+            required: [Items, Count, Offset, Next]
+            properties:
+              Items: {type: array, items: {$ref: '#/components/schemas/Reconcile'}}
+              Count: {type: integer, minimum: 0, description: How many rows all pages have.}
+              Offset: {type: integer, minimum: 0, description: How many rows come before the first of `Items`.}
+              Next: {$ref: 'common.yaml#/components/schemas/NextLink'}
+          ReconcileEditWindow:
+            type: object
+            required: [Reconcile, WholeETag, Account, Items, Count, Next]
+            properties:
+              Reconcile: {anyOf: [{$ref: '#/components/schemas/Reconcile'}, {type: 'null'}], description: '`null` for a new one.'}
+              WholeETag: {type: [string, 'null'], description: 'The `ETag` of `getReconcileWhole`; `null` for a new one.'}
+              Account: {$ref: '#/components/schemas/Account'}
+              Items: {type: array, items: {$ref: '#/components/schemas/JournalEntry'}}
+              Count: {type: integer, minimum: 0, description: How many rows all pages have.}
+              Next: {$ref: 'common.yaml#/components/schemas/NextLink'}
           ReconcileWhole:
             type: object
             required: [Reconcile, JournalEntryNums]
