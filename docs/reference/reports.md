@@ -396,7 +396,7 @@ Permission: `UserQuery` · read at once · a line in the audit trail
 | `Options.AptNums` | Numbers | none | The `AptNum` of the rows. `400` without any. A client with more than 1,000 sends several runs and puts their rows together. |
 | `Options.Fields` | several of `LName`, `FName`, `MiddleI`, `Preferred`, `Salutation`, `Address`, `Address2`, `City`, `State`, `Zip`, `HmPhone`, `WkPhone`, `WirelessPhone`, `PatientBirthdate`, `AptDateTime`, `BillingType`, `CreditType`, `SSN`, `ChartNumber`, `FeeSched`, `Position`, `Gender`, `PatStatus`, `Email`, `EstBalance`, `AddrNote`, `FamFinUrgNote`, `MedUrgNote`, `ApptModNote`, `StudentStatus`, `SchoolName`, `PriProv`, `SecProv`, `Guarantor`, `ImageFolder`, `PriCarrier`, `PriRelationship`, `SecCarrier`, `SecRelationship` | `LName, FName, MiddleI, Preferred, Salutation, Address, Address2, City, State, Zip, HmPhone, WkPhone, WirelessPhone, PatientBirthdate, AptDateTime` | The columns, in this order. |
 
-**Table `Appointments`.** A row for each of these that is still there and that the user may see, by the clinic of the patient. `AptNum` and `PatNum` are always the first columns, and so `PatNum` isn't one of `Fields`.
+**Table `Appointments`.** A row for each of these that is still there and that the user may see, by the clinic of the appointment, as in `listConfirmations`. `AptNum` and `PatNum` are always the first columns, and so `PatNum` isn't one of `Fields`.
 
 In the order of `LastName`, `FirstName`, `PatNum`, `AptNum`.
 
@@ -2402,7 +2402,7 @@ Permission: `UserQuery` · read at once · a line in the audit trail
 | `Options.RecallNums` | Numbers | none | The `RecallNum` of the rows. `400` without any. A client with more than 1,000 sends several runs and puts their rows together. |
 | `Options.Fields` | several of `LName`, `FName`, `MiddleI`, `Preferred`, `Salutation`, `Address`, `Address2`, `City`, `State`, `Zip`, `HmPhone`, `WkPhone`, `WirelessPhone`, `PatientBirthdate`, `RecallStatus`, `DateDue`, `BillingType`, `CreditType`, `SSN`, `ChartNumber`, `FeeSched`, `Position`, `Gender`, `PatStatus`, `Email`, `EstBalance`, `AddrNote`, `FamFinUrgNote`, `MedUrgNote`, `ApptModNote`, `RecallInterval`, `StudentStatus`, `SchoolName`, `PriProv`, `SecProv`, `Guarantor`, `ImageFolder` | `LName, FName, MiddleI, Preferred, Salutation, Address, Address2, City, State, Zip, HmPhone, WkPhone, WirelessPhone, PatientBirthdate, RecallStatus, DateDue` | The columns, in this order. |
 
-**Table `Recalls`.** A row for each of these that is still there and that the user may see. `RecallNum` and `PatNum` are always the first columns, and so `PatNum` isn't one of `Fields`.
+**Table `Recalls`.** A row for each of these that is still there and that the user may see, by the clinic of the patient, as in `listRecallList`. `RecallNum` and `PatNum` are always the first columns, and so `PatNum` isn't one of `Fields`.
 
 In the order of `LastName`, `FirstName`, `PatNum`, `RecallNum`.
 
@@ -2930,7 +2930,8 @@ to one who is hidden, deleted or not in the database any more. So a client with 
 
 **Who sees what.** A user without the one in `AllProviders` gets only the rows of their
 own provider, and `403` for another. A user who is limited to clinics gets the rows of these and those without a clinic, also in a report that takes no `ClinicNums`, and `403`
-`clinic_not_allowed` for another. A row goes by its own clinic, and one that has none but is of a patient by the patient's. A report that goes by another clinic says so. Accounts, referrals, screenings and fees have none, so everybody sees
+`clinic_not_allowed` for another. A row goes by its own clinic, and one that has none but is of a patient by the patient's. A report over rows that were chosen in a list goes by the clinic that the
+list goes by, so that nothing chosen is missing. A report that goes by another clinic says so. Accounts, referrals, screenings and fees have none, so everybody sees
 them. A report that can only be of the whole practice says so in its `Description`; for such a user it is `403` `clinic_restricted`. `Used` says whose rows are there (`ProvNums`, `ClinicNums`). A
 birth date or a Social Security number that the user may not see is null in every row, and `IsMasked` is true at its column.
 

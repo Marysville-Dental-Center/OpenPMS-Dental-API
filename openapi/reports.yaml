@@ -62,7 +62,8 @@ paths:
 
         **Who sees what.** A user without the one in `AllProviders` gets only the rows of their
         own provider, and `403` for another. A user who is limited to clinics gets the rows of these and those without a clinic, also in a report that takes no `ClinicNums`, and `403`
-        `clinic_not_allowed` for another. A row goes by its own clinic, and one that has none but is of a patient by the patient's. A report that goes by another clinic says so. Accounts, referrals, screenings and fees have none, so everybody sees
+        `clinic_not_allowed` for another. A row goes by its own clinic, and one that has none but is of a patient by the patient's. A report over rows that were chosen in a list goes by the clinic that the
+        list goes by, so that nothing chosen is missing. A report that goes by another clinic says so. Accounts, referrals, screenings and fees have none, so everybody sees
         them. A report that can only be of the whole practice says so in its `Description`; for such a user it is `403` `clinic_restricted`. `Used` says whose rows are there (`ProvNums`, `ClinicNums`). A
         birth date or a Social Security number that the user may not see is null in every row, and `IsMasked` is true at its column.
 

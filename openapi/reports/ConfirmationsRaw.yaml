@@ -12,7 +12,7 @@ Options:
     Description: The columns, in this order.
 Tables:
   - Key: Appointments
-    Description: 'A row for each of these that is still there and that the user may see, by the clinic of the patient. `AptNum` and `PatNum` are always the first columns, and so `PatNum` isn''t one of `Fields`.'
+    Description: 'A row for each of these that is still there and that the user may see, by the clinic of the appointment, as in `listConfirmations`. `AptNum` and `PatNum` are always the first columns, and so `PatNum` isn''t one of `Fields`.'
     Order: [LastName, FirstName, PatNum, AptNum]
     Columns:
       - {Key: AptNum, Kind: Appointment, Description: The appointment.}

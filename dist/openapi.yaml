@@ -149253,8 +149253,8 @@ paths:
         Tables:
         - Key: Appointments
           When: null
-          Description: A row for each of these that is still there and that the user may see, by the clinic of the patient.
-            `AptNum` and `PatNum` are always the first columns, and so `PatNum` isn't one of `Fields`.
+          Description: A row for each of these that is still there and that the user may see, by the clinic of the appointment,
+            as in `listConfirmations`. `AptNum` and `PatNum` are always the first columns, and so `PatNum` isn't one of `Fields`.
           Columns:
           - Key: AptNum
             Kind: Appointment
@@ -157255,8 +157255,8 @@ paths:
         Tables:
         - Key: Recalls
           When: null
-          Description: A row for each of these that is still there and that the user may see. `RecallNum` and `PatNum` are
-            always the first columns, and so `PatNum` isn't one of `Fields`.
+          Description: A row for each of these that is still there and that the user may see, by the clinic of the patient,
+            as in `listRecallList`. `RecallNum` and `PatNum` are always the first columns, and so `PatNum` isn't one of `Fields`.
           Columns:
           - Key: RecallNum
             Kind: Recall
@@ -159337,7 +159337,10 @@ paths:
         also in a report that takes no `ClinicNums`, and `403`
 
         `clinic_not_allowed` for another. A row goes by its own clinic, and one that has none but is of a patient by the patient''s.
-        A report that goes by another clinic says so. Accounts, referrals, screenings and fees have none, so everybody sees
+        A report over rows that were chosen in a list goes by the clinic that the
+
+        list goes by, so that nothing chosen is missing. A report that goes by another clinic says so. Accounts, referrals,
+        screenings and fees have none, so everybody sees
 
         them. A report that can only be of the whole practice says so in its `Description`; for such a user it is `403` `clinic_restricted`.
         `Used` says whose rows are there (`ProvNums`, `ClinicNums`). A
