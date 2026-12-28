@@ -342,7 +342,7 @@ In the order of `Date`, `ProcNum`, `ClaimProcNum`.
 | `Carrier` | Text |  | Its name. |
 | `SubscriberPatNum` | Patient |  | The subscriber. |
 | `Subscriber` | Text |  | The subscriber's name (last name, first name). |
-| `SubscriberSSN` | Text |  | The subscriber's Social Security number. Without `PatientSSNView` all but its last four characters are `x`, in the form in which it is stored (`xxxxx1234`, or `xxx-xx-1234` where it has dashes), and `IsMasked` is true. |
+| `SubscriberSSN` | Text |  | The subscriber's Social Security number. Without `PatientSSNView` all but its last four characters are `x`, in the form in which it is stored (`xxxxx1234`, or `xxx-xx-1234` where it has dashes; one of four characters or fewer is `x` throughout), and `IsMasked` is true. |
 | `PatNum` | Patient |  | The patient. |
 | `Patient` | Text |  | Their name (last name, first name). |
 | `PatientBirthdate` | Date |  | Their birth date, masked for who may not see it. |
