@@ -1,0 +1,53 @@
+Report: InsuranceAging
+Description: >-
+  What insurance is expected to pay as of a day, by the age of the procedures, beside what is left for the patients. Or only the outstanding claims,
+  by carrier and group. The balances are those of `AgingAR` with `AgeWriteOffs`.
+Permissions: [Reports]
+Entries: [{InternalName: ODInsAging}]
+IsLogged: true
+Fields:
+  - {Name: AsOf, Default: Today, Description: 'The day. Of insurance, what counts is for procedures up to it and wasn''t received by then.'}
+  - {Name: ClinicNums, Description: The clinic of the guarantor; without `ByFamily` that of the patient.}
+  - {Name: ProvNums, Description: The primary provider of the guarantor; without `ByFamily` that of the patient.}
+Options:
+  - {Name: ByFamily, Kind: YesNo, Default: true, Description: 'Whether a row is a family, under its guarantor, or one patient.'}
+  - {Name: Age, Kind: Choice, Values: [Any, Over30, Over60, Over90], Default: Any, Description: 'Only who owes something of this age: any, or older than 30, 60 or 90 days. Who has a credit, or owes nothing in any age and expects something from insurance, is always there. With `OutstandingClaims` it is the age of what insurance is expected to pay.'}
+  - {Name: BillingTypes, Kind: Definitions, Category: BillingTypes, Description: Only these billing types.}
+  - {Name: OutstandingClaims, Kind: YesNo, Default: false, Description: 'Whether only the outstanding claims are shown, by carrier and group, without what patients owe.'}
+  - {Name: Carrier, Kind: Text, Description: 'Part of the carrier''s name. What has no carrier is there too. `400` without `OutstandingClaims`.'}
+  - {Name: GroupName, Kind: Text, Description: 'Part of the name of the plan''s group. What has no plan is there too. `400` without `OutstandingClaims`.'}
+Tables:
+  - Key: Balances
+    When: Without `OutstandingClaims`.
+    Description: A row for each family or patient that the choices take.
+    Order: [LastName, FirstName, PatNum]
+    Columns:
+      - &pat {Key: PatNum, Kind: Patient, Description: The guarantor; without `ByFamily` the patient.}
+      - &name {Key: Patient, Kind: Text, Description: 'Their name (last name, first name, middle initial).'}
+      - &e0 {Key: InsPayEst0To30, Kind: Money, IsSum: true, Description: 'What insurance is expected to pay for procedures at most 30 days old.'}
+      - &e31 {Key: InsPayEst31To60, Kind: Money, IsSum: true, Description: The same for procedures 31 to 60 days old.}
+      - &e61 {Key: InsPayEst61To90, Kind: Money, IsSum: true, Description: The same for procedures 61 to 90 days old.}
+      - &e90 {Key: InsPayEstOver90, Kind: Money, IsSum: true, Description: The same for procedures older than 90 days.}
+      - &et {Key: InsPayEstTotal, Kind: Money, IsSum: true, Description: The four together.}
+      - {Key: PatBal0To30, Kind: Money, IsSum: true, Description: 'What is owed and at most 30 days old, less `InsPayEst0To30`.'}
+      - {Key: PatBal31To60, Kind: Money, IsSum: true, Description: '31 to 60 days old, less `InsPayEst31To60`.'}
+      - {Key: PatBal61To90, Kind: Money, IsSum: true, Description: '61 to 90 days old, less `InsPayEst61To90`.'}
+      - {Key: PatBalOver90, Kind: Money, IsSum: true, Description: 'Older than 90 days, less `InsPayEstOver90`.'}
+      - {Key: PatBalTotal, Kind: Money, IsSum: true, Description: 'The balance less `InsPayEstTotal`.'}
+      - {Key: InsWriteOffEst, Kind: Money, IsSum: true, Description: 'What has changed in the expected write-offs since the claims were made. What was expected then is off the balance already.'}
+      - {Key: PatientPortion, Kind: Money, IsSum: true, Description: '`PatBalTotal` less `InsWriteOffEst`.'}
+  - Key: Claims
+    When: With `OutstandingClaims`.
+    Description: 'A row for each family or patient, and for each carrier''s and group''s name among their claims.'
+    Order: [LastName, FirstName, PatNum, Carrier, GroupName]
+    Columns:
+      - *pat
+      - *name
+      - {Key: Carrier, Kind: Text, Description: 'The carrier''s name, or null without a carrier.'}
+      - {Key: GroupName, Kind: Text, Description: 'The name of the plan''s group, or null without a plan.'}
+      - *e0
+      - *e31
+      - *e61
+      - *e90
+      - *et
+Cut: Family

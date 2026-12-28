@@ -20,7 +20,7 @@ Tables:
     Columns:
       - &date {Key: Date, Kind: Date, Description: The day.}
       - &production {Key: Production, Kind: Money, IsSum: true, Description: 'The fees of the finished procedures for all units, less the write-offs of finished capitation procedures.'}
-      - &goal {Key: Goal, Kind: Money, IsSum: true, Description: 'The hours for which the providers are scheduled, each times the provider''s goal for an hour (`HourlyProdGoalAmt`). Hours that a provider has in several operatories of a clinic at the same time count once.'}
+      - &goal {Key: Goal, Kind: Money, IsSum: true, Description: 'The hours for which the providers are scheduled, each times the provider''s goal for an hour (`HourlyProdGoalAmt`). Hours that a provider has at the same time in several operatories count once, in `DaysByClinic` once for each clinic. A schedule without an operatory counts in the clinics of the operatories where the provider is the default one. So the goals of the clinics together can be more than the practice''s in `Days`.'}
       - &scheduled {Key: Scheduled, Kind: Money, IsSum: true, Description: 'The fees of the planned procedures on scheduled appointments, less what is expected to be written off: for a capitation plan always, for others only where the practice wants it so (`ReportPandIschedProdSubtractsWO`). By the clinic of the procedure.'}
       - &adjustment {Key: Adjustment, Kind: Money, IsSum: true, Description: 'The adjustments, and the discounts of what is scheduled.'}
       - &writeoff {Key: WriteOff, Kind: Money, IsSum: true, When: '`WriteOffsBy` is not `ClaimPayDate`.', Description: 'The write-offs of insurance, as a negative amount.'}

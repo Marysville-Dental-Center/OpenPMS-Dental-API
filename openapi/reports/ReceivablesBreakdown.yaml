@@ -1,5 +1,8 @@
 Report: ReceivablesBreakdown
-Description: 'How what is owed to the practice changed from day to day, from the first of a month on.'
+Description: >-
+  How what is owed to the practice changed from day to day, from the first of a month on. With payment plans the balance isn't that of `AgingAR`.
+  When the preference `PayPlansVersion` is 1, what a plan took over isn't taken off here. When it is 2, the payment plans that insurance pays
+  count here and not there.
 Permissions: [Reports]
 Entries: [{InternalName: ODReceivablesBreakdown}]
 IsLogged: true
@@ -15,7 +18,7 @@ Tables:
     Columns:
       - {Key: Date, Kind: Date, Description: The day.}
       - {Key: Production, Kind: Money, IsSum: true, Description: 'The fees of the finished procedures for all units.'}
-      - {Key: PayPlanProduction, Kind: Money, IsSum: true, When: 'The preference `PayPlansVersion` is 2.', Description: 'What payment plans took over, on the day of the credit, or, for a dynamic plan, of the procedure or adjustment.'}
+      - {Key: PayPlanProduction, Kind: Money, IsSum: true, When: 'The preference `PayPlansVersion` is 2.', Description: 'What payment plans took over, on the day of the credit, or, for a dynamic plan, of the finished procedure or the adjustment.'}
       - {Key: ProductionLessPayPlans, Kind: Money, IsSum: true, When: 'The preference `PayPlansVersion` is 2.', Description: '`Production` less `PayPlanProduction`.'}
       - {Key: PayPlanCharges, Kind: Money, IsSum: true, When: 'The preference `PayPlansVersion` is 2.', Description: 'The charges of payment plans that came due, with their interest.'}
       - {Key: Adjustment, Kind: Money, IsSum: true, Description: 'The adjustments. When the aging goes by procedure (`AgingProcLifo`), a negative one for a procedure is on the procedure''s day, as in the aging.'}

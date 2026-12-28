@@ -444,6 +444,42 @@ In the order of `LastName`, `FirstName`, `PatNum`, `AptNum`.
 | `SecCarrier` | Text |  | That of the secondary insurance. (With it in `Fields`.) |
 | `SecRelationship` | Text |  | That of the secondary insurance. (With it in `Fields`.) |
 
+#### CustomAging
+
+What families, or patients, owe as of a day, by its age, from the kinds of entries that are chosen. Nothing of the stored aging changes.
+
+Permission: `Reports` for `ODCustomAging` · read by family · a line in the audit trail
+
+| Choice | Kind | Left out | Notes |
+|---|---|---|---|
+| `AsOf` | | `Today` | The day. Only what is dated up to it counts. |
+| `ClinicNums` | | all | The clinic of the guarantor; without `ByFamily` that of the patient. |
+| `ProvNums` | | all | The primary provider of the guarantor; without `ByFamily` that of the patient. |
+| `Options.Include` | several of `Procedures`, `Adjustments`, `PayPlanCharges`, `PayPlanProduction`, `PatientPayments`, `InsurancePayments`, `InsuranceEstimates`, `WriteOffs`, `WriteOffEstimates` | all | What counts, at least one. `PayPlanProduction` is what payment plans took over, and is taken off. `PatientPayments` has the payments to payment plans only with `PayPlanCharges` and `PayPlanProduction`. The two estimates are what is expected on claims that aren't received. Left out, all but the two estimates, and `PayPlanCharges` only when the preference `PayPlansVersion` is 2. |
+| `Options.WriteOffsBy` | one of `InsPayDate`, `ProcDate`, `ClaimPayDate` | the preference `ReportsPPOwriteoffDefaultToProcDate` | The day on which a write-off counts: that of the insurance payment, that of the procedure, or, for what was expected when the claim was made, that of the procedure and, for the difference, that of the payment. The preference is 0, 1 or 2 for them. |
+| `Options.ByFamily` | YesNo | `true` | Whether a row is a family, under its guarantor, or one patient. |
+| `Options.AgeCredits` | YesNo | `false` | Whether credits stay in the age that they have. Otherwise they pay the oldest charges first. |
+| `Options.Age` | one of `Any`, `Over30`, `Over60`, `Over90` | `Any` | Only who has something of this age: any, or older than 30, 60 or 90 days. For a credit it counts only with `AgeCredits`. |
+| `Options.Credits` | one of `Exclude`, `Include`, `Only` | `Exclude` | Whose balance is a credit: not taken, also taken, or only they. |
+| `Options.ExcludeInactive` | YesNo | `false` | Not who is inactive. |
+| `Options.ExcludeArchived` | YesNo | `false` | Not who is archived. |
+| `Options.ExcludeBadAddress` | YesNo | `false` | Not who has no zip code. |
+| `Options.BillingTypes` | Definitions of `BillingTypes` | all | Only these billing types. |
+
+**Table `Balances`.** A row for each family or patient that the choices take.
+
+In the order of `LastName`, `FirstName`, `PatNum`.
+
+| Column | Kind | Sum | Notes |
+|---|---|---|---|
+| `PatNum` | Patient |  | The guarantor; without `ByFamily` the patient. |
+| `Patient` | Text |  | Their name (last name, first name). |
+| `Bal0To30` | Money | yes | What is owed and at most 30 days old. |
+| `Bal31To60` | Money | yes | 31 to 60 days old. |
+| `Bal61To90` | Money | yes | 61 to 90 days old. |
+| `BalOver90` | Money | yes | Older than 90 days. |
+| `BalTotal` | Money | yes | The balance, a credit as a negative amount. |
+
 #### DentalSealantMeasure
 
 The dental sealant measure of public health centers for one year: how many children of 6 to 9 years with a moderate or high risk of caries got a sealant on a first permanent molar.
@@ -787,6 +823,61 @@ In the order of `Date`, `LastName`, `FirstName`, `ClaimProcNum`.
 | `DateSent` | Date |  | The day when the claim was sent, or null. |
 | `Amount` | Money | yes | The amount (`InsEstTotalOverride`), negative for what insurance gets back. |
 
+#### InsuranceAging
+
+What insurance is expected to pay as of a day, by the age of the procedures, beside what is left for the patients. Or only the outstanding claims, by carrier and group. The balances are those of `AgingAR` with `AgeWriteOffs`.
+
+Permission: `Reports` for `ODInsAging` · read by family · a line in the audit trail
+
+| Choice | Kind | Left out | Notes |
+|---|---|---|---|
+| `AsOf` | | `Today` | The day. Of insurance, what counts is for procedures up to it and wasn't received by then. |
+| `ClinicNums` | | all | The clinic of the guarantor; without `ByFamily` that of the patient. |
+| `ProvNums` | | all | The primary provider of the guarantor; without `ByFamily` that of the patient. |
+| `Options.ByFamily` | YesNo | `true` | Whether a row is a family, under its guarantor, or one patient. |
+| `Options.Age` | one of `Any`, `Over30`, `Over60`, `Over90` | `Any` | Only who owes something of this age: any, or older than 30, 60 or 90 days. Who has a credit, or owes nothing in any age and expects something from insurance, is always there. With `OutstandingClaims` it is the age of what insurance is expected to pay. |
+| `Options.BillingTypes` | Definitions of `BillingTypes` | all | Only these billing types. |
+| `Options.OutstandingClaims` | YesNo | `false` | Whether only the outstanding claims are shown, by carrier and group, without what patients owe. |
+| `Options.Carrier` | Text | all | Part of the carrier's name. What has no carrier is there too. `400` without `OutstandingClaims`. |
+| `Options.GroupName` | Text | all | Part of the name of the plan's group. What has no plan is there too. `400` without `OutstandingClaims`. |
+
+**Table `Balances`.** Without `OutstandingClaims`. A row for each family or patient that the choices take.
+
+In the order of `LastName`, `FirstName`, `PatNum`.
+
+| Column | Kind | Sum | Notes |
+|---|---|---|---|
+| `PatNum` | Patient |  | The guarantor; without `ByFamily` the patient. |
+| `Patient` | Text |  | Their name (last name, first name, middle initial). |
+| `InsPayEst0To30` | Money | yes | What insurance is expected to pay for procedures at most 30 days old. |
+| `InsPayEst31To60` | Money | yes | The same for procedures 31 to 60 days old. |
+| `InsPayEst61To90` | Money | yes | The same for procedures 61 to 90 days old. |
+| `InsPayEstOver90` | Money | yes | The same for procedures older than 90 days. |
+| `InsPayEstTotal` | Money | yes | The four together. |
+| `PatBal0To30` | Money | yes | What is owed and at most 30 days old, less `InsPayEst0To30`. |
+| `PatBal31To60` | Money | yes | 31 to 60 days old, less `InsPayEst31To60`. |
+| `PatBal61To90` | Money | yes | 61 to 90 days old, less `InsPayEst61To90`. |
+| `PatBalOver90` | Money | yes | Older than 90 days, less `InsPayEstOver90`. |
+| `PatBalTotal` | Money | yes | The balance less `InsPayEstTotal`. |
+| `InsWriteOffEst` | Money | yes | What has changed in the expected write-offs since the claims were made. What was expected then is off the balance already. |
+| `PatientPortion` | Money | yes | `PatBalTotal` less `InsWriteOffEst`. |
+
+**Table `Claims`.** With `OutstandingClaims`. A row for each family or patient, and for each carrier's and group's name among their claims.
+
+In the order of `LastName`, `FirstName`, `PatNum`, `Carrier`, `GroupName`.
+
+| Column | Kind | Sum | Notes |
+|---|---|---|---|
+| `PatNum` | Patient |  | The guarantor; without `ByFamily` the patient. |
+| `Patient` | Text |  | Their name (last name, first name, middle initial). |
+| `Carrier` | Text |  | The carrier's name, or null without a carrier. |
+| `GroupName` | Text |  | The name of the plan's group, or null without a plan. |
+| `InsPayEst0To30` | Money | yes | What insurance is expected to pay for procedures at most 30 days old. |
+| `InsPayEst31To60` | Money | yes | The same for procedures 31 to 60 days old. |
+| `InsPayEst61To90` | Money | yes | The same for procedures 61 to 90 days old. |
+| `InsPayEstOver90` | Money | yes | The same for procedures older than 90 days. |
+| `InsPayEstTotal` | Money | yes | The four together. |
+
 #### InsuranceOverpaid
 
 The completed procedures of a period for which insurance paid and wrote off more than their fee. A procedure with a negative fee is not in it.
@@ -902,7 +993,7 @@ In the order of `Date`.
 |---|---|---|---|
 | `Date` | Date |  | The day. |
 | `Production` | Money | yes | The fees of the finished procedures for all units, less the write-offs of finished capitation procedures. |
-| `Goal` | Money | yes | The hours for which the providers are scheduled, each times the provider's goal for an hour (`HourlyProdGoalAmt`). Hours that a provider has in several operatories of a clinic at the same time count once. |
+| `Goal` | Money | yes | The hours for which the providers are scheduled, each times the provider's goal for an hour (`HourlyProdGoalAmt`). Hours that a provider has at the same time in several operatories count once, in `DaysByClinic` once for each clinic. A schedule without an operatory counts in the clinics of the operatories where the provider is the default one. So the goals of the clinics together can be more than the practice's in `Days`. |
 | `Scheduled` | Money | yes | The fees of the planned procedures on scheduled appointments, less what is expected to be written off: for a capitation plan always, for others only where the practice wants it so (`ReportPandIschedProdSubtractsWO`). By the clinic of the procedure. |
 | `Adjustment` | Money | yes | The adjustments, and the discounts of what is scheduled. |
 | `WriteOff` | Money | yes | The write-offs of insurance, as a negative amount. (`WriteOffsBy` is not `ClaimPayDate`.) |
@@ -919,7 +1010,7 @@ Cut into groups by `ClinicNum`. In the order of `ClinicOrder`, `ClinicNum`, `Dat
 | `ClinicNum` | Clinic |  | The clinic, or null for none. |
 | `Date` | Date |  | The day. |
 | `Production` | Money | yes | The fees of the finished procedures for all units, less the write-offs of finished capitation procedures. |
-| `Goal` | Money | yes | The hours for which the providers are scheduled, each times the provider's goal for an hour (`HourlyProdGoalAmt`). Hours that a provider has in several operatories of a clinic at the same time count once. |
+| `Goal` | Money | yes | The hours for which the providers are scheduled, each times the provider's goal for an hour (`HourlyProdGoalAmt`). Hours that a provider has at the same time in several operatories count once, in `DaysByClinic` once for each clinic. A schedule without an operatory counts in the clinics of the operatories where the provider is the default one. So the goals of the clinics together can be more than the practice's in `Days`. |
 | `Scheduled` | Money | yes | The fees of the planned procedures on scheduled appointments, less what is expected to be written off: for a capitation plan always, for others only where the practice wants it so (`ReportPandIschedProdSubtractsWO`). By the clinic of the procedure. |
 | `Adjustment` | Money | yes | The adjustments, and the discounts of what is scheduled. |
 | `WriteOff` | Money | yes | The write-offs of insurance, as a negative amount. (`WriteOffsBy` is not `ClaimPayDate`.) |
@@ -2116,7 +2207,7 @@ In the order of `LastName`, `FirstName`, `PatNum`, `RecallNum`.
 
 #### ReceivablesBreakdown
 
-How what is owed to the practice changed from day to day, from the first of a month on.
+How what is owed to the practice changed from day to day, from the first of a month on. With payment plans the balance isn't that of `AgingAR`. When the preference `PayPlansVersion` is 1, what a plan took over isn't taken off here. When it is 2, the payment plans that insurance pays count here and not there.
 
 Permission: `Reports` for `ODReceivablesBreakdown` · read at once · a line in the audit trail
 
@@ -2134,7 +2225,7 @@ In the order of `Date`.
 |---|---|---|---|
 | `Date` | Date |  | The day. |
 | `Production` | Money | yes | The fees of the finished procedures for all units. |
-| `PayPlanProduction` | Money | yes | What payment plans took over, on the day of the credit, or, for a dynamic plan, of the procedure or adjustment. (The preference `PayPlansVersion` is 2.) |
+| `PayPlanProduction` | Money | yes | What payment plans took over, on the day of the credit, or, for a dynamic plan, of the finished procedure or the adjustment. (The preference `PayPlansVersion` is 2.) |
 | `ProductionLessPayPlans` | Money | yes | `Production` less `PayPlanProduction`. (The preference `PayPlansVersion` is 2.) |
 | `PayPlanCharges` | Money | yes | The charges of payment plans that came due, with their interest. (The preference `PayPlansVersion` is 2.) |
 | `Adjustment` | Money | yes | The adjustments. When the aging goes by procedure (`AgingProcLifo`), a negative one for a procedure is on the procedure's day, as in the aging. |

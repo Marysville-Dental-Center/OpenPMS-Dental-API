@@ -1,0 +1,40 @@
+Report: CustomAging
+Description: >-
+  What families, or patients, owe as of a day, by its age, from the kinds of entries that are chosen. Nothing of the stored aging changes.
+Permissions: [Reports]
+Entries: [{InternalName: ODCustomAging}]
+IsLogged: true
+Fields:
+  - {Name: AsOf, Default: Today, Description: 'The day. Only what is dated up to it counts.'}
+  - {Name: ClinicNums, Description: The clinic of the guarantor; without `ByFamily` that of the patient.}
+  - {Name: ProvNums, Description: The primary provider of the guarantor; without `ByFamily` that of the patient.}
+Options:
+  - Name: Include
+    Kind: Choices
+    Values: [Procedures, Adjustments, PayPlanCharges, PayPlanProduction, PatientPayments, InsurancePayments, InsuranceEstimates, WriteOffs, WriteOffEstimates]
+    Description: >-
+      What counts, at least one. `PayPlanProduction` is what payment plans took over, and is taken off. `PatientPayments` has the payments to payment
+      plans only with `PayPlanCharges` and `PayPlanProduction`. The two estimates are what is expected on claims that aren't received. Left out, all but
+      the two estimates, and `PayPlanCharges` only when the preference `PayPlansVersion` is 2.
+  - {Name: WriteOffsBy, Kind: Choice, Values: [InsPayDate, ProcDate, ClaimPayDate], Default: ClaimPayDate, DefaultPreference: ReportsPPOwriteoffDefaultToProcDate, Description: 'The day on which a write-off counts: that of the insurance payment, that of the procedure, or, for what was expected when the claim was made, that of the procedure and, for the difference, that of the payment. The preference is 0, 1 or 2 for them.'}
+  - {Name: ByFamily, Kind: YesNo, Default: true, Description: 'Whether a row is a family, under its guarantor, or one patient.'}
+  - {Name: AgeCredits, Kind: YesNo, Default: false, Description: 'Whether credits stay in the age that they have. Otherwise they pay the oldest charges first.'}
+  - {Name: Age, Kind: Choice, Values: [Any, Over30, Over60, Over90], Default: Any, Description: 'Only who has something of this age: any, or older than 30, 60 or 90 days. For a credit it counts only with `AgeCredits`.'}
+  - {Name: Credits, Kind: Choice, Values: [Exclude, Include, Only], Default: Exclude, Description: 'Whose balance is a credit: not taken, also taken, or only they.'}
+  - {Name: ExcludeInactive, Kind: YesNo, Default: false, Description: Not who is inactive.}
+  - {Name: ExcludeArchived, Kind: YesNo, Default: false, Description: Not who is archived.}
+  - {Name: ExcludeBadAddress, Kind: YesNo, Default: false, Description: Not who has no zip code.}
+  - {Name: BillingTypes, Kind: Definitions, Category: BillingTypes, Description: Only these billing types.}
+Tables:
+  - Key: Balances
+    Description: A row for each family or patient that the choices take.
+    Order: [LastName, FirstName, PatNum]
+    Columns:
+      - {Key: PatNum, Kind: Patient, Description: The guarantor; without `ByFamily` the patient.}
+      - {Key: Patient, Kind: Text, Description: 'Their name (last name, first name).'}
+      - {Key: Bal0To30, Kind: Money, IsSum: true, Description: What is owed and at most 30 days old.}
+      - {Key: Bal31To60, Kind: Money, IsSum: true, Description: 31 to 60 days old.}
+      - {Key: Bal61To90, Kind: Money, IsSum: true, Description: 61 to 90 days old.}
+      - {Key: BalOver90, Kind: Money, IsSum: true, Description: Older than 90 days.}
+      - {Key: BalTotal, Kind: Money, IsSum: true, Description: 'The balance, a credit as a negative amount.'}
+Cut: Family
