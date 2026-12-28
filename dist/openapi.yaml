@@ -5104,6 +5104,155 @@ paths:
           $ref: '#/components/responses/Problem'
       x-screens:
       - getAccountModule
+  /accountmodules/{PatNum}/Charges:
+    get:
+      operationId: getAccountCharges
+      summary: Get what is owed on an account, charge by charge.
+      tags:
+      - Account
+      x-since: '1.0'
+      x-permission:
+      - AccountModule
+      - PaymentCreate
+      - PaymentEdit
+      - SplitCreatePastLockDate
+      - AdjustmentCreate
+      - PayPlanEdit
+      description: 'Every procedure, adjustment and payment plan charge of a patient, a family or a super family, with what
+        is left on it. For the windows in which staff choose what a payment, an adjustment or a payment plan is for. `getAccountModule`
+        has the entries as an account shows them; here is what is still open.
+
+
+        **One rule.** It is the rule by which `createIncomeTransfer` moves money, and nothing is worked out here a second
+        time. What is attached to a charge (insurance, adjustments, payments, payment plans) counts on that charge first:
+        `LeftAttached`. What is attached to nothing, or is more than its charge, then pays the open charges: those of the
+        same patient, provider and clinic first, the oldest first: `Left`.
+
+
+        **`Transfer`** gives the account as an income transfer sees it: payment splits are entries of their own, planned procedures
+        and the money that is kept for them are out, and only what is attached counts, so `Left` is `null`. `Problems` then
+        says why no transfer can be made for these patients, and `CanTransfer` and `CanTransferFifo` whether one would move
+        anything.
+
+
+        **A payment on the screen.** With `ExceptPayNum` the splits of that payment don''t count: the client puts those of
+        its screen on the charges itself, first the attached ones, then the rest, for which it needs `Credits`. So it asks
+        nothing while staff work.
+
+
+        **All charges come,** settled ones too, and `SettledLeftOut` is 0. A later version may leave out charges that are
+        settled by what is attached to them, with the credits that did it, and say here how many: a client adds nothing up
+        over the whole list that needs them.
+
+
+        Of a patient outside the asked group only the charges of a plan are there that somebody of the group guarantees. It
+        changes nothing and is no opening of the patient''s record.'
+      parameters:
+      - name: PatNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - name: Scope
+        in: query
+        description: Whose charges come.
+        schema:
+          type: string
+          enum:
+          - Patient
+          - Family
+          - SuperFamily
+          default: Family
+      - name: Transfer
+        in: query
+        description: As an income transfer sees the account.
+        schema:
+          type: boolean
+          default: false
+      - name: AsOf
+        in: query
+        description: 'With `Transfer`: only what is dated on or before this day. Left out, today.'
+        schema:
+          type: string
+          format: date
+      - name: Planned
+        in: query
+        description: With planned procedures. Left out, as the preference `PrePayAllowedForTpProcs` says, and with `Transfer`
+          without them.
+        schema:
+          type: boolean
+      - name: ExceptPayNum
+        in: query
+        description: Without the splits of this payment.
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - name: Offsetting
+        in: query
+        description: 'false: adjustments on the same procedure, or without one, do not settle each other.'
+        schema:
+          type: boolean
+          default: true
+      - name: InsuranceOverpaid
+        in: query
+        description: 'true: a procedure on which insurance paid too much has less than 0 left, in place of 0.'
+        schema:
+          type: boolean
+          default: false
+      - name: Unattached
+        in: query
+        description: 'true: only procedures and adjustments that are on no payment plan and that have something left, and
+          no adjustment below 0. For choosing what a new plan is for.'
+        schema:
+          type: boolean
+          default: false
+      responses:
+        '200':
+          description: The charges with what is left on them.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountCharges'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        default:
+          $ref: '#/components/responses/Problem'
+      x-changed-by:
+        Events:
+        - Types:
+          - payment.*
+          - paysplit.*
+          - procedure.*
+          - claimproc.*
+          - adjustment.*
+          - payplan.*
+          - payplancharge.*
+          - payplanlink.*
+          - patient.*
+          By: PatNum
+        - Types:
+          - definition.*
+          - procedurecode.*
+          By: All
+        - Types:
+          - system.screens_changed
+          By: PatNum
+        Also:
+        - Date
+        - Rights
+        - Preferences
+        Preferences:
+        - PrePayAllowedForTpProcs
+        - PayPlansVersion
   /accountmodules/{PatNum}/Ledger:
     get:
       operationId: getAccountLedger
@@ -5865,6 +6014,14 @@ paths:
           Column: ProcNum
           Compare: In
           Key: ProcNum
+      - name: Unattached
+        in: query
+        description: 'true: only adjustments that no payment split is on and that are on no payment plan. false or left out:
+          all of them.'
+        schema:
+          type: boolean
+          default: false
+        x-filter: Special
       responses:
         '200':
           description: A page of items.
@@ -6050,6 +6207,73 @@ paths:
           $ref: '#/components/responses/Problem'
       x-screens:
       - getAccountModule
+  /adjustments/NewEdit:
+    get:
+      operationId: getNewAdjustmentEdit
+      summary: Get what the edit window shows for a new adjustment.
+      tags:
+      - Account
+      x-since: '1.0'
+      x-permission:
+      - AccountModule
+      - ChartModule
+      - TPModule
+      - AppointmentsModule
+      description: As `getAdjustmentEdit`, for an adjustment of the patient that is not stored yet. `Adjustment` and `RowETag`
+        are `null`, `Splits` and `PayPlanNums` empty. The new adjustment's own values are the client's.
+      parameters:
+      - name: PatNum
+        in: query
+        description: The patient.
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+        required: true
+      - name: ProcNum
+        in: query
+        description: The procedure of the patient that it is to be attached to.
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      responses:
+        '200':
+          description: The new adjustment's window.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdjustmentEditWindow'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        default:
+          $ref: '#/components/responses/Problem'
+      x-changed-by:
+        Events:
+        - Types:
+          - adjustment.*
+          - procedure.*
+          - claimproc.*
+          - paysplit.*
+          - payplan.*
+          - payplancharge.*
+          - payplanlink.*
+          - patient.*
+          By: PatNum
+        - Types:
+          - definition.*
+          By: All
+        - Types:
+          - system.screens_changed
+          By: PatNum
+        Also:
+        - Rights
   /adjustments/SalesTax:
     post:
       operationId: createSalesTaxAdjustments
@@ -6265,6 +6489,75 @@ paths:
         type: integer
         format: int64
         minimum: 1
+  /adjustments/{AdjNum}/Edit:
+    get:
+      operationId: getAdjustmentEdit
+      summary: Get an adjustment with all its edit window shows.
+      tags:
+      - Account
+      x-since: '1.0'
+      x-permission:
+      - AccountModule
+      - ChartModule
+      - TPModule
+      - AppointmentsModule
+      description: 'What the program''s Edit Adjustment window shows, in one answer: the adjustment, the figures of the procedure
+        it is attached to, and what keeps it there. `RowETag` is what `updateAdjustment` and `deleteAdjustment` take, so a
+        client sends it as `If-Match` without reading again; the answer''s own `ETag` is the whole window''s. It changes nothing
+        and is no opening of the patient''s record. One that is not stored yet has `getNewAdjustmentEdit`.'
+      parameters:
+      - name: AdjNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - name: ProcNum
+        in: query
+        description: The figures of this procedure of the patient, which the window is to attach it to, in place of the stored
+          one's.
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      responses:
+        '200':
+          description: The adjustment's window.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdjustmentEditWindow'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        default:
+          $ref: '#/components/responses/Problem'
+      x-changed-by:
+        Events:
+        - Types:
+          - adjustment.*
+          - procedure.*
+          - claimproc.*
+          - paysplit.*
+          - payplan.*
+          - payplancharge.*
+          - payplanlink.*
+          - patient.*
+          By: PatNum
+        - Types:
+          - definition.*
+          By: All
+        - Types:
+          - system.screens_changed
+          By: PatNum
+        Also:
+        - Rights
   /alertcategories:
     get:
       operationId: listAlertCategories
@@ -80223,6 +80516,92 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+  /payments/NewEdit:
+    get:
+      operationId: getNewPaymentEdit
+      summary: Get what the edit window shows for a new payment.
+      tags:
+      - Account
+      x-since: '1.0'
+      x-permission:
+      - AccountModule
+      - PaymentCreate
+      - PaymentEdit
+      - SplitCreatePastLockDate
+      description: As `getPaymentEdit`, for a payment of the patient that is not stored yet, by the same rules. `Payment`
+        and `WholeETag` are `null`, and what hangs on a stored payment is empty. The new payment's own values are the client's,
+        as are the splits it proposes.
+      parameters:
+      - name: PatNum
+        in: query
+        description: The patient who pays.
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+        required: true
+      - name: Scope
+        in: query
+        description: Whose charges come.
+        schema:
+          type: string
+          enum:
+          - Family
+          - SuperFamily
+          default: Family
+      - name: IsTransfer
+        in: query
+        description: 'It is to be an income transfer: `AccountCharges` comes as with `Transfer` of `getAccountCharges`.'
+        schema:
+          type: boolean
+          default: false
+      responses:
+        '200':
+          description: The new payment's window.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaymentEditWindow'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        default:
+          $ref: '#/components/responses/Problem'
+      x-changed-by:
+        Events:
+        - Types:
+          - payment.*
+          - paysplit.*
+          - procedure.*
+          - claimproc.*
+          - adjustment.*
+          - payplan.*
+          - payplancharge.*
+          - payplanlink.*
+          - patient.*
+          By: PatNum
+        - Types:
+          - deposit.*
+          - reconcile.*
+          - definition.*
+          By: All
+        - Types:
+          - system.screens_changed
+          By: PatNum
+        Also:
+        - Date
+        - Rights
+        - Preferences
+        Preferences:
+        - PrePayAllowedForTpProcs
+        - BalancesDontSubtractIns
+        - AdjustmentsOffsetEachOther
+        - PayPlansVersion
   /payments/Save:
     post:
       operationId: savePayment
@@ -80245,52 +80624,55 @@ paths:
         \ not both a procedure and an adjustment; no unearned type of planned treatment with a payment plan; a plan's prepayment\
         \ names no\n  procedure or adjustment. Where the practice enforces it (`RigorousAccounting`, Enforce Fully), a procedure,\
         \ adjustment, plan or unearned type, and no unearned type on\n  a completed procedure unless it was edited with Edit\
-        \ Anyway.\n- Questions: `overpaid_procedure`, `negative_unearned` (the family's unearned money would fall below 0),\
-        \ `transfer_from_unpaid_procedure`, `plan_overpaid` (answered in\n  `PlanOverpayment`).\n- An income transfer takes\
-        \ no more from a source than the practice's limit allows (`IncomeTransfersLimitToPatPayments`).\n- The permission:\
-        \ `PaymentCreate` on the date of a new payment; `PaymentEdit` on the stored date and on the new one of a stored one.\
-        \ With `SplitCreatePastLockDate` alone,\n  splits may be added to a stored payment and nothing else changes.\n- The\
-        \ splits add up to the amount. On a deposit the amount can't change.\n- The accounting transaction, where payments\
-        \ are linked to accounting: it is not made, changed or removed in the locked time, and its amount is not changed when\
-        \ it is\n  reconciled or more than 48 hours old (409 `accounting_locked`). A new payment type gives its asset entry\
-        \ the account of that type, or takes the transaction away when the type has none;\n  that, and the choice of another\
-        \ account, is also refused when an entry is on a locked reconciliation (409 `reconcile_locked`), but not for its age.\
-        \ It must have its two entries (409 `accounting_entries_differ`). A `DepositAccountNum` that is not one of the payment\n\
-        \  type's is 422 `account_not_offered`. A new date leaves the entries at theirs. An income transfer has none and changes\
-        \ none.\n\n**The first save after a card charge.** Sent with the `CardTransactionNum`, by the user who started it,\
-        \ within a day of the approval, and with the day the payment was recorded with, it is\nnot refused for that day or\
-        \ for accounting: the money has moved. An accounting transaction that can't be made or changed is left out, with\n\
-        `AccountingTransactionSkipped` and the alert a card transaction has. With another day, or later, it is checked like\
-        \ any other. A `CardTransactionNum` that is not an approved\ntransaction of this payment is 422; an approved authorization\
-        \ that has no payment yet becomes this one's, and a payment that has a charge already is 409 `payment_charged`.\n\n\
-        **Every approved charge or refund is a payment of its own.** No save puts the amount or the answer of another one\
-        \ on a payment that has one.\n\n**A card number in `PayNote`** is masked, all but its last four digits, by the rule\
-        \ of `recordCardTransactionResult`, \"What is kept\". A processor's number in the note, by which a payment is voided,\
-        \ is not one,\nwhere it has 14 digits or more and is the whole number there: one that the payment's own records hold\
-        \ (`ExternalId`, its card transactions, the processor's answers), and one that stood behind the same label in the\n\
-        note as it is stored (`Ref Number`, `Transaction ID` and the like, also in the user's language; `NAME=value` and the\
-        \ field names of a terminal's answer, but its account number). One newly typed behind\nsuch a label is masked like\
-        \ any other. Reading a payment hides nothing of its note.\n\n**What a card transaction owns** does not change here:\
-        \ source, processor's number, completed mark, receipt, processing state, and the merchant fee of a card payment. Sent\
-        \ as they are\nserved they are no change; another value is 400. `IsProcessed` is\ntaken only while the stored payment\
-        \ came from online and is not the office's own.\n\n**Written, in this order:** a new payment, then its splits; for\
-        \ a stored one its splits first, then the payment. Then the row of a recurring charge, the accounting transaction,\
-        \ what\na plan's overpayment becomes (a transfer of its own), the transfer of money paid ahead that is given back\
-        \ (below), the collection agency's record, the security log (one entry for the payment, one for each split added,\
-        \ changed or\ndeleted); then the aging of every family with a split, before or after. This is a ledger save: `Idempotency-Key`\
-        \ is required.\n*A stop* leaves a new payment without all its splits, a stored one with new splits that don't add\
-        \ up to its old amount, or either without its accounting transaction, log entry or new\naging. The same request sent\
-        \ again finishes it; no split and no accounting transaction is ever there twice. A change by someone else since the\
-        \ `ETag` is 412, and nothing is written.\n\n**Money paid ahead that is given back.** When planned work is completed,\
-        \ an automatic transfer takes the money that was paid ahead for it out of its hidden unearned type and puts it on\
-        \ the procedure. Once that\nmoney is given back (a refund, a void, a payment that is deleted or made smaller), the\
-        \ work is owed again: `savePayment`, `refundPayment`, `deletePayment` and `recordCardTransactionResult` write one\
-        \ more payment of 0, dated the\nday of the refund, void, change or delete, whose splits take back those of the transfer,\
-        \ each naming its own in `FSplitNum`. At most what still stands on the procedure comes off it, the rest off unearned\
-        \ money. A\nrefund that is voided puts it on the work again. Money that no work has used is given back without one.\
-        \ It never refuses a void or a refund to a card, nor the first save after a card charge; a stored payment is not changed\
-        \ or\ndeleted (403 `date_locked`) when it would need such a transfer and the practice's lock date closes today. Its\
-        \ number is in `TransferPayNums` of this operation; the other answers don't have it, and the account shows it.\n"
+        \ Anyway.\n- Questions: `overpaid_procedure` (a split that is new or changed leaves its procedure with less than 0,\
+        \ on the account as it is at the moment of the save, with what others entered meanwhile; from the version that serves\
+        \ `getPaymentEdit` also an\n  adjustment or a payment plan's charge, and `References` names what is overpaid), `negative_unearned`\
+        \ (the family's unearned money would fall below 0), `transfer_from_unpaid_procedure`, `plan_overpaid` (answered in\n\
+        \  `PlanOverpayment`).\n- An income transfer takes no more from a source than the practice's limit allows (`IncomeTransfersLimitToPatPayments`).\n\
+        - The permission: `PaymentCreate` on the date of a new payment; `PaymentEdit` on the stored date and on the new one\
+        \ of a stored one. With `SplitCreatePastLockDate` alone,\n  splits may be added to a stored payment and nothing else\
+        \ changes.\n- The splits add up to the amount. On a deposit the amount can't change.\n- The accounting transaction,\
+        \ where payments are linked to accounting: it is not made, changed or removed in the locked time, and its amount is\
+        \ not changed when it is\n  reconciled or more than 48 hours old (409 `accounting_locked`). A new payment type gives\
+        \ its asset entry the account of that type, or takes the transaction away when the type has none;\n  that, and the\
+        \ choice of another account, is also refused when an entry is on a locked reconciliation (409 `reconcile_locked`),\
+        \ but not for its age. It must have its two entries (409 `accounting_entries_differ`). A `DepositAccountNum` that\
+        \ is not one of the payment\n  type's is 422 `account_not_offered`. A new date leaves the entries at theirs. An income\
+        \ transfer has none and changes none.\n\n**The first save after a card charge.** Sent with the `CardTransactionNum`,\
+        \ by the user who started it, within a day of the approval, and with the day the payment was recorded with, it is\n\
+        not refused for that day or for accounting: the money has moved. An accounting transaction that can't be made or changed\
+        \ is left out, with\n`AccountingTransactionSkipped` and the alert a card transaction has. With another day, or later,\
+        \ it is checked like any other. A `CardTransactionNum` that is not an approved\ntransaction of this payment is 422;\
+        \ an approved authorization that has no payment yet becomes this one's, and a payment that has a charge already is\
+        \ 409 `payment_charged`.\n\n**Every approved charge or refund is a payment of its own.** No save puts the amount or\
+        \ the answer of another one on a payment that has one.\n\n**A card number in `PayNote`** is masked, all but its last\
+        \ four digits, by the rule of `recordCardTransactionResult`, \"What is kept\". A processor's number in the note, by\
+        \ which a payment is voided, is not one,\nwhere it has 14 digits or more and is the whole number there: one that the\
+        \ payment's own records hold (`ExternalId`, its card transactions, the processor's answers), and one that stood behind\
+        \ the same label in the\nnote as it is stored (`Ref Number`, `Transaction ID` and the like, also in the user's language;\
+        \ `NAME=value` and the field names of a terminal's answer, but its account number). One newly typed behind\nsuch a\
+        \ label is masked like any other. Reading a payment hides nothing of its note.\n\n**What a card transaction owns**\
+        \ does not change here: source, processor's number, completed mark, receipt, processing state, and the merchant fee\
+        \ of a card payment. Sent as they are\nserved they are no change; another value is 400. `IsProcessed` is\ntaken only\
+        \ while the stored payment came from online and is not the office's own.\n\n**Written, in this order:** a new payment,\
+        \ then its splits; for a stored one its splits first, then the payment. Then the row of a recurring charge, the accounting\
+        \ transaction, what\na plan's overpayment becomes (a transfer of its own), the transfer of money paid ahead that is\
+        \ given back (below), the collection agency's record, the security log (one entry for the payment, one for each split\
+        \ added, changed or\ndeleted); then the aging of every family with a split, before or after. This is a ledger save:\
+        \ `Idempotency-Key` is required.\n*A stop* leaves a new payment without all its splits, a stored one with new splits\
+        \ that don't add up to its old amount, or either without its accounting transaction, log entry or new\naging. The\
+        \ same request sent again finishes it; no split and no accounting transaction is ever there twice. A change by someone\
+        \ else since the `ETag` is 412, and nothing is written.\n\n**Money paid ahead that is given back.** When planned work\
+        \ is completed, an automatic transfer takes the money that was paid ahead for it out of its hidden unearned type and\
+        \ puts it on the procedure. Once that\nmoney is given back (a refund, a void, a payment that is deleted or made smaller),\
+        \ the work is owed again: `savePayment`, `refundPayment`, `deletePayment` and `recordCardTransactionResult` write\
+        \ one more payment of 0, dated the\nday of the refund, void, change or delete, whose splits take back those of the\
+        \ transfer, each naming its own in `FSplitNum`. At most what still stands on the procedure comes off it, the rest\
+        \ off unearned money. A\nrefund that is voided puts it on the work again. Money that no work has used is given back\
+        \ without one. It never refuses a void or a refund to a card, nor the first save after a card charge; a stored payment\
+        \ is not changed or\ndeleted (403 `date_locked`) when it would need such a transfer and the practice's lock date closes\
+        \ today. Its number is in `TransferPayNums` of this operation; the other answers don't have it, and the account shows\
+        \ it.\n"
       x-billing-write: true
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
@@ -80471,6 +80853,113 @@ paths:
         type: integer
         format: int64
         minimum: 1
+  /payments/{PayNum}/Edit:
+    get:
+      operationId: getPaymentEdit
+      summary: Get a payment with all its edit window shows.
+      tags:
+      - Account
+      x-since: '1.0'
+      x-permission:
+      - AccountModule
+      - PaymentCreate
+      - PaymentEdit
+      - SplitCreatePastLockDate
+      description: 'What the program''s Edit Payment window shows, in one answer: the payment and its splits, its card transactions,
+        its deposit and accounting transaction, the patients, the payment plans it may be put on, the saved cards, and what
+        the family owes. Facts, not words: a name that stands in a list of `getReferenceData` (types, providers, clinics,
+        codes, accounts) is its number here. A payment that is not stored yet has `getNewPaymentEdit`.
+
+
+        **Two versions.** `WholeETag` is what `savePayment`, `refundPayment` and `deletePayment` take, so a client sends it
+        as `If-Match` without reading again. The answer''s own `ETag` is the whole window''s: a charge that somebody else
+        pays meanwhile changes the second and not the first, and does not stop a save. `savePayment` looks at what is owed
+        again and asks (`overpaid_procedure`).
+
+
+        **What is owed** is `AccountCharges`, as `getAccountCharges` has it with this payment in `ExceptPayNum`: the account
+        as it is without the payment. The client puts the splits on its screen on those charges itself, and asks nothing when
+        a split is added, changed or taken away. It asks `getAccountCharges` again for another `Scope`, for a payment that
+        becomes an income transfer or is none any more, and for a patient outside `Patients`.
+
+
+        **Cards.** A number is masked, never whole, and no token is in the answer. `listOpenCardApprovals` stays a question
+        of its own: it is asked right before a card is run.
+
+
+        It changes nothing and is no opening of the patient''s record. The payment is answered whatever its clinic.'
+      parameters:
+      - name: PayNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - name: PatNum
+        in: query
+        description: 'The patient whose account it is opened from: their family is the one whose charges, plans and cards
+          are shown. Left out, the patient who paid.'
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - name: Scope
+        in: query
+        description: Whose charges come. Left out, the family's, or the super family's when a split of the payment is on a
+          member outside the family.
+        schema:
+          type: string
+          enum:
+          - Family
+          - SuperFamily
+      responses:
+        '200':
+          description: The payment's window.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaymentEditWindow'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        default:
+          $ref: '#/components/responses/Problem'
+      x-changed-by:
+        Events:
+        - Types:
+          - payment.*
+          - paysplit.*
+          - procedure.*
+          - claimproc.*
+          - adjustment.*
+          - payplan.*
+          - payplancharge.*
+          - payplanlink.*
+          - patient.*
+          By: PatNum
+        - Types:
+          - deposit.*
+          - reconcile.*
+          - definition.*
+          By: All
+        - Types:
+          - system.screens_changed
+          By: PatNum
+        Also:
+        - Date
+        - Rights
+        - Preferences
+        Preferences:
+        - PrePayAllowedForTpProcs
+        - BalancesDontSubtractIns
+        - AdjustmentsOffsetEachOther
+        - PayPlansVersion
   /payments/{PayNum}/Reallocate:
     post:
       operationId: reallocatePayment
@@ -82331,6 +82820,58 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+  /payplans/NewEdit:
+    get:
+      operationId: getNewPayPlanEdit
+      summary: Get what the window shows for a new payment plan.
+      tags:
+      - Account
+      x-since: '1.0'
+      x-permission:
+      - AccountModule
+      description: 'As `getPayPlanEdit`, for a plan of the patient that is not stored yet: the patient and the guarantor with
+        their clinics and providers, and whether the family is with the collection agency. `PayPlan`, `WholeETag` and `Figures`
+        are `null`, and the lists of the plan empty. `listPayPlanTemplates` has the templates. What can be put on it is `getAccountCharges`
+        with `Transfer`, `Planned`, `Unattached` and without `Offsetting`.'
+      parameters:
+      - name: PatNum
+        in: query
+        description: The patient.
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+        required: true
+      responses:
+        '200':
+          description: The new plan's window.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PayPlanEditWindow'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        default:
+          $ref: '#/components/responses/Problem'
+      x-changed-by:
+        Events:
+        - Types:
+          - patient.*
+          By: PatNum
+        - Types:
+          - definition.*
+          By: All
+        - Types:
+          - system.screens_changed
+          By: PatNum
+        Also:
+        - Rights
   /payplans/OffsetOvercharged:
     post:
       operationId: offsetOverchargedPayPlans
@@ -82785,6 +83326,89 @@ paths:
           $ref: '#/components/responses/Problem'
       x-screens:
       - getAccountModule
+  /payplans/{PayPlanNum}/Edit:
+    get:
+      operationId: getPayPlanEdit
+      summary: Get a payment plan with all its edit window shows.
+      tags:
+      - Account
+      x-since: '1.0'
+      x-permission:
+      - AccountModule
+      description: 'What the program''s windows for payment plans show, for an older patient plan, an insurance plan and a
+        dynamic one, in one answer: the plan with its charges, its figures, the payments on it, the production of a dynamic
+        plan with the charges to come, and the signature''s state. Facts, not words: a name that stands in a list of `getReferenceData`
+        is its number here. A plan that is not stored yet has `getNewPayPlanEdit`.
+
+
+        **Two versions.** `WholeETag` is what the plan''s saves take, so a client sends it as `If-Match` without reading again;
+        the answer''s own `ETag` is the whole window''s.
+
+
+        **It issues nothing.** `ChargesDue` says that a dynamic plan has charges due that are not issued yet, or a prepayment
+        to move onto them: then a client whose window opens sends `issueDynamicPayPlanCharges`. On most days the nightly run
+        has done so.
+
+
+        **The figures** are those of `getAccountModule`, by one rule. The running balance of a schedule is the client''s subtraction,
+        as staff may hide the rows of the past. It changes nothing and is no opening of the patient''s record.'
+      parameters:
+      - name: PayPlanNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      responses:
+        '200':
+          description: The plan's window.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PayPlanEditWindow'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        default:
+          $ref: '#/components/responses/Problem'
+      x-changed-by:
+        Events:
+        - Types:
+          - payplan.*
+          - payplancharge.*
+          - payplanlink.*
+          - paysplit.*
+          - payment.*
+          - claimproc.*
+          - claimpayment.*
+          - procedure.*
+          - adjustment.*
+          - orthoplanlink.*
+          - inssub.*
+          - patient.*
+          By: PatNum
+        - Types:
+          - insplan.*
+          - carrier.*
+          - procedurecode.*
+          - definition.*
+          By: All
+        - Types:
+          - system.screens_changed
+          By: PatNum
+        Also:
+        - Date
+        - Rights
+        - Preferences
+        Preferences:
+        - PayPlanItemDateShowProc
+        - PayPlansVersion
   /payplans/{PayPlanNum}/IssueCharges:
     post:
       operationId: issueDynamicPayPlanCharges
@@ -145078,6 +145702,297 @@ components:
           type: boolean
           description: Whether it is the retained earnings account. Never changes.
       x-key: AccountNum
+    AccountCharge:
+      type: object
+      description: A procedure, an adjustment or a payment plan's charge; with `Transfer` a payment split too. A plan's charge
+        has its principal and its interest as entries of their own.
+      required:
+      - Type
+      - Date
+      - PatNum
+      - ProvNum
+      - ClinicNum
+      - AmountOriginal
+      - AmountAvailable
+      - LeftAttached
+      - Left
+      - Splits
+      - OnPlans
+      properties:
+        Type:
+          type: string
+          enum:
+          - Procedure
+          - Adjustment
+          - PayPlanCharge
+          - PaySplit
+        ProcNum:
+          type: integer
+          format: int64
+          description: Of a procedure, and of what is attached to one.
+        AdjNum:
+          type: integer
+          format: int64
+        PayPlanNum:
+          type: integer
+          format: int64
+          description: The plan of a plan's charge or of a split on one.
+        PayPlanChargeNum:
+          type: integer
+          format: int64
+        SplitNum:
+          type: integer
+          format: int64
+          description: Of a split.
+        PayNum:
+          type: integer
+          format: int64
+          description: Of a split.
+        UnearnedType:
+          type: integer
+          format: int64
+          description: Of a split of unearned money.
+        Date:
+          type:
+          - string
+          - 'null'
+          format: date
+        PatNum:
+          type: integer
+          format: int64
+        ProvNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+        ClinicNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+        AmountOriginal:
+          type: number
+          x-money: true
+          description: What was charged.
+        AmountAvailable:
+          type: number
+          x-money: true
+          description: 'What of it a credit can reach: without what a payment plan charges in its place.'
+        LeftAttached:
+          type: number
+          x-money: true
+          description: What is left after what is attached to it.
+        Left:
+          type:
+          - number
+          - 'null'
+          x-money: true
+          description: What is left after all credits of the account. `null` with `Transfer`.
+        Splits:
+          type: array
+          items:
+            $ref: '#/components/schemas/AccountChargeSplit'
+          description: The payment splits attached to it.
+        OnPlans:
+          type: array
+          description: The payment plans that it is on, with the principal that each took from it.
+          items:
+            type: object
+            required:
+            - PayPlanNum
+            - Principal
+            properties:
+              PayPlanNum:
+                type: integer
+                format: int64
+              Principal:
+                type: number
+                x-money: true
+        Procedure:
+          type: object
+          description: Of a procedure.
+          required:
+          - ProcStatus
+          - CodeNum
+          - ToothNum
+          - Surf
+          - Descript
+          - Fee
+          - Tax
+          - WriteOff
+          - InsPaid
+          - InsEst
+          - Adjusted
+          - PatientPaid
+          properties:
+            ProcStatus:
+              $ref: '#/components/schemas/ProcStat'
+            CodeNum:
+              type: integer
+              format: int64
+            ToothNum:
+              type: string
+            Surf:
+              type: string
+            Descript:
+              type: string
+            Fee:
+              type: number
+              x-money: true
+              description: Its fee times its units.
+            Tax:
+              type: number
+              x-money: true
+            WriteOff:
+              type: number
+              x-money: true
+            InsPaid:
+              type: number
+              x-money: true
+            InsEst:
+              type: number
+              x-money: true
+            Adjusted:
+              type: number
+              x-money: true
+              description: The adjustments on it, with their sign.
+            PatientPaid:
+              type: number
+              x-money: true
+              description: The splits on it.
+        AdjType:
+          type: integer
+          format: int64
+          description: Of an adjustment.
+        PlanPart:
+          type: string
+          enum:
+          - Principal
+          - Interest
+          description: Of a plan's charge.
+        IsOffset:
+          type: boolean
+          description: Of a plan's charge that takes back what was charged too much.
+      x-core: true
+    AccountChargeSplit:
+      type: object
+      required:
+      - SplitNum
+      - PayNum
+      - Amount
+      properties:
+        SplitNum:
+          type: integer
+          format: int64
+        PayNum:
+          type: integer
+          format: int64
+        Amount:
+          type: number
+          x-money: true
+      x-core: true
+    AccountCharges:
+      type: object
+      x-table: patient
+      description: What is owed, charge by charge.
+      required:
+      - PatNum
+      - Scope
+      - IsTransfer
+      - Charges
+      - SettledLeftOut
+      - Credits
+      - Unearned
+      - Problems
+      - CanTransfer
+      - CanTransferFifo
+      - Patients
+      - Covers
+      properties:
+        PatNum:
+          type: integer
+          format: int64
+        Scope:
+          type: string
+          enum:
+          - Patient
+          - Family
+          - SuperFamily
+        IsTransfer:
+          type: boolean
+          description: As with `Transfer`.
+        Charges:
+          type: array
+          items:
+            $ref: '#/components/schemas/AccountCharge'
+          description: In the order of the rule, the oldest first.
+        SettledLeftOut:
+          type: integer
+          description: How many settled charges are not in `Charges`; 0 for now.
+        Credits:
+          type: array
+          items:
+            $ref: '#/components/schemas/AccountCredit'
+          description: 'The payment splits and the insurance payments by total that paid, with what each still has. With `Transfer`
+            empty: the splits are entries of `Charges`.'
+        Unearned:
+          type: array
+          description: The family's money that is on no procedure, by its type; the splits of `ExceptPayNum` are out here
+            too.
+          items:
+            type: object
+            required:
+            - UnearnedType
+            - IsHidden
+            - Amount
+            properties:
+              UnearnedType:
+                type: integer
+                format: int64
+              IsHidden:
+                type: boolean
+                description: 'The account doesn''t show it: a prepayment for planned work.'
+              Amount:
+                type: number
+                x-money: true
+        Problems:
+          type: array
+          description: 'With `Transfer`: why no income transfer can be made, as `createIncomeTransfer` would refuse it. Empty
+            when nothing hinders it.'
+          items:
+            type: object
+            required:
+            - Code
+            - Detail
+            - References
+            properties:
+              Code:
+                type: string
+                description: The code of the refusal.
+              Detail:
+                type: string
+              References:
+                type: array
+                items:
+                  $ref: '#/components/schemas/RecordReference'
+        CanTransfer:
+          type:
+          - boolean
+          - 'null'
+          description: A transfer to the charges that the money belongs to would move something. `null` without `Transfer`.
+        CanTransferFifo:
+          type:
+          - boolean
+          - 'null'
+          description: A transfer to the oldest charges would move something. `null` without `Transfer`.
+        Patients:
+          type: array
+          items:
+            $ref: '#/components/schemas/AccountPerson'
+          description: Everybody in `Charges` and `Credits`, and the whole group that was asked for.
+        Covers:
+          $ref: '#/components/schemas/Covers'
+      x-core: true
     AccountChoice:
       allOf:
       - $ref: '#/components/schemas/Account'
@@ -145182,6 +146097,79 @@ components:
       required:
       - Description
       - AcctType
+    AccountCredit:
+      type: object
+      description: A stored credit, and what it still has when the charges took theirs.
+      required:
+      - Type
+      - Date
+      - PatNum
+      - ProvNum
+      - ClinicNum
+      - Amount
+      - LeftAttached
+      - Left
+      properties:
+        Type:
+          type: string
+          enum:
+          - PaySplit
+          - ClaimPayAsTotal
+        SplitNum:
+          type: integer
+          format: int64
+        PayNum:
+          type: integer
+          format: int64
+        ClaimProcNum:
+          type: integer
+          format: int64
+          description: Of an insurance payment by total.
+        ProcNum:
+          type: integer
+          format: int64
+        AdjNum:
+          type: integer
+          format: int64
+        PayPlanNum:
+          type: integer
+          format: int64
+        PayPlanChargeNum:
+          type: integer
+          format: int64
+        UnearnedType:
+          type: integer
+          format: int64
+        Date:
+          type:
+          - string
+          - 'null'
+          format: date
+        PatNum:
+          type: integer
+          format: int64
+        ProvNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+        ClinicNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+        Amount:
+          type: number
+          x-money: true
+        LeftAttached:
+          type: number
+          x-money: true
+          description: After the charge that it is attached to.
+        Left:
+          type: number
+          x-money: true
+          description: After all charges of the account.
+      x-core: true
     AccountEntry:
       type: object
       description: 'A row of the account. The member with the name of its kind has what only that kind has (a `PayPlanCharge`
@@ -146612,6 +147600,41 @@ components:
           type: boolean
           description: More was charged than the plan's procedures and adjustments come to (`offsetOverchargedPayPlans`).
       x-core: true
+    AccountPerson:
+      description: A patient whom a window of the account names.
+      allOf:
+      - $ref: '#/components/schemas/PatientNames'
+      - type: object
+        required:
+        - Guarantor
+        - PriProv
+        - ClinicNum
+        - PatStatus
+        - IsInFamily
+        - IsMerged
+        properties:
+          Guarantor:
+            type: integer
+            format: int64
+          PriProv:
+            type:
+            - integer
+            - 'null'
+            format: int64
+          ClinicNum:
+            type:
+            - integer
+            - 'null'
+            format: int64
+          PatStatus:
+            $ref: '#/components/schemas/PatientStatus'
+          IsInFamily:
+            type: boolean
+            description: Of the family of `PatNum`, not only of its super family or of a plan.
+          IsMerged:
+            type: boolean
+            description: 'Merged into another patient: not to be chosen for a split.'
+      x-core: true
     AccountRegister:
       type: object
       required:
@@ -146896,6 +147919,80 @@ components:
         Delete: 4
         ShowItemValue: 8
       description: The possible actions that can be taken on this alert. Multiple actions can be available for one alert.
+    AdjustedProcedure:
+      type: object
+      description: A procedure with its figures but for the one adjustment. What is left of it for the patient is `PatientPortion`,
+        and with the adjustment on the screen that much more or less.
+      required:
+      - ProcNum
+      - ProcDate
+      - ProcStatus
+      - ProvNum
+      - ClinicNum
+      - CodeNum
+      - ToothNum
+      - Surf
+      - Fee
+      - WriteOff
+      - InsPaid
+      - InsEst
+      - Adjusted
+      - PatientPaid
+      - PatientPortion
+      properties:
+        ProcNum:
+          type: integer
+          format: int64
+        ProcDate:
+          type:
+          - string
+          - 'null'
+          format: date
+        ProcStatus:
+          $ref: '#/components/schemas/ProcStat'
+        ProvNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+        ClinicNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+        CodeNum:
+          type: integer
+          format: int64
+        ToothNum:
+          type: string
+        Surf:
+          type: string
+        Fee:
+          type: number
+          x-money: true
+          description: Its fee times its units.
+        WriteOff:
+          type: number
+          x-money: true
+        InsPaid:
+          type: number
+          x-money: true
+        InsEst:
+          type: number
+          x-money: true
+          description: What insurance is expected to pay and has not paid.
+        Adjusted:
+          type: number
+          x-money: true
+          description: The other adjustments on it, with their sign.
+        PatientPaid:
+          type: number
+          x-money: true
+        PatientPortion:
+          type: number
+          x-money: true
+          description: The fee less write-offs, insurance and patient payments, with the other adjustments.
+      x-core: true
     Adjustment:
       type: object
       description: An adjustment in the patient account. Usually, adjustments are very simple, just being assigned to one
@@ -147083,6 +148180,63 @@ components:
       - AdjType
       - AdjAmt
       - AdjDate
+    AdjustmentEditWindow:
+      type: object
+      x-table: adjustment
+      description: What the window of one adjustment shows.
+      required:
+      - PatNum
+      - Adjustment
+      - RowETag
+      - Procedure
+      - Splits
+      - PayPlanNums
+      - IsGuarantorInCollections
+      - Patients
+      - Covers
+      properties:
+        PatNum:
+          type: integer
+          format: int64
+        Adjustment:
+          oneOf:
+          - $ref: '#/components/schemas/Adjustment'
+          - type: 'null'
+          description: '`null` for a new one.'
+        RowETag:
+          type:
+          - string
+          - 'null'
+          description: The `ETag` of `getAdjustment`; `null` for a new one.
+        Procedure:
+          oneOf:
+          - $ref: '#/components/schemas/AdjustedProcedure'
+          - type: 'null'
+          description: The procedure it is attached to, or that of `ProcNum`; `null` without one.
+        Splits:
+          type: array
+          description: The payment splits on it. With one, or on a payment plan, it stays with its procedure and can't be
+            deleted.
+          items:
+            $ref: '#/components/schemas/AccountChargeSplit'
+        PayPlanNums:
+          type: array
+          items:
+            type: integer
+            format: int64
+          description: The payment plans it is on.
+        IsGuarantorInCollections:
+          type: boolean
+          description: The practice sends accounts to the collection agency and the family is with it, so the save asks (`collections_excluded`,
+            `collections_synched`).
+        Patients:
+          type: array
+          items:
+            $ref: '#/components/schemas/AccountPerson'
+          description: The patient and their guarantor, by whose clinic the types are told that the agency does not count.
+        Covers:
+          $ref: '#/components/schemas/Covers'
+      x-core: true
     AdjustmentList:
       type: object
       required:
@@ -222559,6 +223713,233 @@ components:
             - 'No'
           description: The questions answered, by code.
       x-core: true
+    PayPlanEditWindow:
+      type: object
+      x-table: payplan
+      description: What the window of one payment plan shows.
+      required:
+      - PatNum
+      - Type
+      - PayPlan
+      - WholeETag
+      - Charges
+      - Links
+      - IsUnfinished
+      - Figures
+      - Splits
+      - Payments
+      - InsurancePayments
+      - InsurancePlan
+      - Production
+      - Projected
+      - ChargesDue
+      - OrthoCaseNum
+      - Signature
+      - ProvNum
+      - ClinicNum
+      - IsGuarantorInCollections
+      - Patients
+      - Covers
+      properties:
+        PatNum:
+          type: integer
+          format: int64
+        Type:
+          type:
+          - string
+          - 'null'
+          enum:
+          - Patient
+          - Dynamic
+          - Insurance
+          - null
+          description: '`null` for a new one.'
+        PayPlan:
+          oneOf:
+          - $ref: '#/components/schemas/PayPlan'
+          - type: 'null'
+          description: '`null` for a new one.'
+        WholeETag:
+          type:
+          - string
+          - 'null'
+          description: The `ETag` of `getPayPlanWhole`; `null` for a new one.
+        Charges:
+          type: array
+          items:
+            $ref: '#/components/schemas/PayPlanCharge'
+          description: What is stored, by date, then number.
+        Links:
+          type: array
+          items:
+            $ref: '#/components/schemas/PayPlanLink'
+        IsUnfinished:
+          type: boolean
+          description: As in `getPayPlanWhole`.
+        Figures:
+          oneOf:
+          - $ref: '#/components/schemas/AccountPayPlan'
+          - type: 'null'
+          description: As in `PayPlans` of `getAccountModule`; `null` for a new one.
+        Splits:
+          type: array
+          items:
+            $ref: '#/components/schemas/PaySplit'
+          description: The patients' payments on it, by date, then number. One without a `PayPlanChargeNum` stays after the
+            charges were cleared or worked out again.
+        Payments:
+          type: array
+          description: The payments of `Splits`, by number.
+          items:
+            type: object
+            required:
+            - PayNum
+            - PayType
+            - CheckNum
+            - PayAmt
+            properties:
+              PayNum:
+                type: integer
+                format: int64
+              PayType:
+                type:
+                - integer
+                - 'null'
+                format: int64
+                description: '`null` for an income transfer.'
+              CheckNum:
+                type: string
+              PayAmt:
+                type: number
+                x-money: true
+        InsurancePayments:
+          type: array
+          description: 'What insurance paid on an insurance plan: one for each claim, day, check and provider, by date.'
+          items:
+            type: object
+            required:
+            - ClaimNum
+            - ClaimPaymentNum
+            - DateCP
+            - ProvNum
+            - InsPayAmt
+            - PayType
+            - CheckNum
+            - CheckAmt
+            properties:
+              ClaimNum:
+                type: integer
+                format: int64
+              ClaimPaymentNum:
+                type:
+                - integer
+                - 'null'
+                format: int64
+                description: '`null` while it is on no check, and then the check''s members are too.'
+              DateCP:
+                type:
+                - string
+                - 'null'
+                format: date
+              ProvNum:
+                type:
+                - integer
+                - 'null'
+                format: int64
+              InsPayAmt:
+                type: number
+                x-money: true
+              PayType:
+                type:
+                - integer
+                - 'null'
+                format: int64
+              CheckNum:
+                type:
+                - string
+                - 'null'
+              CheckAmt:
+                type:
+                - number
+                - 'null'
+                x-money: true
+        InsurancePlan:
+          type:
+          - object
+          - 'null'
+          description: The insurance that an insurance plan expects its money from; `null` for the others, and when the insurance
+            plan or the subscription is gone.
+          required:
+          - PlanNum
+          - InsSubNum
+          - CarrierNum
+          - CarrierName
+          - Subscriber
+          properties:
+            PlanNum:
+              type: integer
+              format: int64
+            InsSubNum:
+              type: integer
+              format: int64
+            CarrierNum:
+              type: integer
+              format: int64
+            CarrierName:
+              type: string
+            Subscriber:
+              type: integer
+              format: int64
+              description: Named in `Patients`.
+        Production:
+          type: array
+          items:
+            $ref: '#/components/schemas/PayPlanProduction'
+          description: What a dynamic plan is for, in the program's order.
+        Projected:
+          type: array
+          items:
+            $ref: '#/components/schemas/PayPlanCharge'
+          description: A dynamic plan's charges to come, as `listProjectedPayPlanCharges` has them. Empty for the others and
+            for a closed one.
+        ChargesDue:
+          type: boolean
+          description: '`issueDynamicPayPlanCharges` has something to do.'
+        OrthoCaseNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: The ortho case it belongs to; `null` without one.
+        Signature:
+          oneOf:
+          - $ref: '#/components/schemas/PayPlanSignatureState'
+          - type: 'null'
+          description: As `getPayPlanSignature` has it; `null` for a new one.
+        ProvNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: Of the first charge; without one the patient's primary provider.
+        ClinicNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: Of the first charge; without one the patient's.
+        IsGuarantorInCollections:
+          type: boolean
+          description: The practice sends accounts to the collection agency and the family is with it.
+        Patients:
+          type: array
+          items:
+            $ref: '#/components/schemas/AccountPerson'
+          description: The patient, the plan's guarantor, the patients of its splits, the subscriber, and the patient's family,
+            from whom a guarantor may be chosen.
+        Covers:
+          $ref: '#/components/schemas/Covers'
+      x-core: true
     PayPlanFrequency:
       type: string
       enum:
@@ -222719,6 +224100,100 @@ components:
           $ref: '#/components/schemas/NextLink'
         ServerDateTime:
           $ref: '#/components/schemas/ServerDateTime'
+    PayPlanProduction:
+      type: object
+      description: A procedure or an adjustment on a dynamic plan.
+      required:
+      - PayPlanLinkNum
+      - LinkType
+      - FKey
+      - PatNum
+      - DateCredit
+      - DateProduction
+      - ProvNum
+      - ClinicNum
+      - CodeNum
+      - ToothNum
+      - Descript
+      - AdjType
+      - Amount
+      - AmountOverride
+      - Charged
+      - Paid
+      properties:
+        PayPlanLinkNum:
+          type: integer
+          format: int64
+        LinkType:
+          type: string
+          enum:
+          - Adjustment
+          - Procedure
+        FKey:
+          type: integer
+          format: int64
+          description: The adjustment's or procedure's number.
+        PatNum:
+          type: integer
+          format: int64
+        DateCredit:
+          type:
+          - string
+          - 'null'
+          format: date
+          description: When it counts for the plan. The window shows this one, or `DateProduction` with the preference `PayPlanItemDateShowProc`.
+        DateProduction:
+          type:
+          - string
+          - 'null'
+          format: date
+        ProvNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+        ClinicNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+        CodeNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: Of a procedure.
+        ToothNum:
+          type: string
+          description: Of a procedure; empty for an adjustment.
+        Descript:
+          type: string
+          description: The procedure's description; empty for an adjustment, which is told by its type.
+        AdjType:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: Of an adjustment.
+        Amount:
+          type: number
+          x-money: true
+          description: What of it could be on the plan.
+        AmountOverride:
+          type:
+          - number
+          - 'null'
+          x-money: true
+          description: Only this much of it is; `null` for all of it.
+        Charged:
+          type: number
+          x-money: true
+          description: Principal and interest of the charges issued for it.
+        Paid:
+          type: number
+          x-money: true
+          description: Paid on those charges.
+      x-core: true
     PayPlanProductionRemoved:
       allOf:
       - $ref: '#/components/schemas/PayPlanWhole'
@@ -224216,6 +225691,149 @@ components:
           description: 'Staff edited it with Edit Anyway: a split with an unearned type may then have a completed procedure,
             and the log entry says so.'
       x-core: true
+    PaymentEditWindow:
+      type: object
+      x-table: payment
+      description: What the window of one payment shows.
+      required:
+      - PatNum
+      - Payment
+      - WholeETag
+      - Splits
+      - CardTransactions
+      - OnlineTransaction
+      - RecurringChargeNum
+      - Deposit
+      - Accounting
+      - Patients
+      - HasSuperFamily
+      - PayPlans
+      - CreditCards
+      - AccountCharges
+      - Covers
+      properties:
+        PatNum:
+          type: integer
+          format: int64
+          description: The patient whose family is shown.
+        Payment:
+          oneOf:
+          - $ref: '#/components/schemas/Payment'
+          - type: 'null'
+          description: '`null` for a new one.'
+        WholeETag:
+          type:
+          - string
+          - 'null'
+          description: The `ETag` of `getPaymentWhole`; `null` for a new one.
+        Splits:
+          type: array
+          items:
+            $ref: '#/components/schemas/PaySplit'
+          description: In the order they were made.
+        CardTransactions:
+          type: array
+          items:
+            $ref: '#/components/schemas/CardTransaction'
+          description: Its card transactions, newest first, void included.
+        OnlineTransaction:
+          oneOf:
+          - $ref: '#/components/schemas/PaymentOnlineTransaction'
+          - type: 'null'
+          description: What was run for it on a processor's page, at the desk or by the patient; `null` without one. It is
+            no card transaction.
+        RecurringChargeNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: The recurring charge that made it; `null` without one.
+        Deposit:
+          type:
+          - object
+          - 'null'
+          description: 'The deposit it is on: then its amount can''t change. `null` when it is on none, and when that one
+            is gone.'
+          required:
+          - DepositNum
+          - DateDeposit
+          - Amount
+          properties:
+            DepositNum:
+              type: integer
+              format: int64
+            DateDeposit:
+              type:
+              - string
+              - 'null'
+              format: date
+            Amount:
+              type: number
+              x-money: true
+        Accounting:
+          type:
+          - object
+          - 'null'
+          description: Its accounting transaction; `null` without one.
+          required:
+          - TransactionNum
+          - AccountNum
+          - DateDisplayed
+          - Amount
+          - IsReconciled
+          - IsPast48Hours
+          properties:
+            TransactionNum:
+              type: integer
+              format: int64
+            AccountNum:
+              type:
+              - integer
+              - 'null'
+              format: int64
+              description: The account of its first entry on an asset account; `null` when it has none, and then `DateDisplayed`
+                is `null` and `Amount` 0.
+            DateDisplayed:
+              type:
+              - string
+              - 'null'
+              format: date
+            Amount:
+              type: number
+              x-money: true
+              description: The debit of that entry, or its credit below 0.
+            IsReconciled:
+              type: boolean
+              description: An entry of it is on a reconciliation.
+            IsPast48Hours:
+              type: boolean
+              description: It was entered more than 48 hours ago. With either, its amount and the payment's deletion are refused
+                (409 `accounting_locked`).
+        Patients:
+          type: array
+          items:
+            $ref: '#/components/schemas/AccountPerson'
+          description: 'Everybody the window can name: the family, with the super family when `Scope` is that; who has or
+            pays a plan of theirs; whoever a split of the payment is on.'
+        HasSuperFamily:
+          type: boolean
+          description: The patient is in a super family, so `Scope` has a choice.
+        PayPlans:
+          type: array
+          items:
+            $ref: '#/components/schemas/AccountPayPlan'
+          description: 'The plans a split may be put on, by date: open, not of an insurance, and with the patient as guarantor;
+            when there are none, the open ones of the family''s patients. Figures as in `getAccountModule`.'
+        CreditCards:
+          type: array
+          items:
+            $ref: '#/components/schemas/SavedCard'
+          description: The patient's saved cards, as `listCreditCards` has them.
+        AccountCharges:
+          $ref: '#/components/schemas/AccountCharges'
+        Covers:
+          $ref: '#/components/schemas/Covers'
+      x-core: true
     PaymentList:
       type: object
       required:
@@ -224231,6 +225849,52 @@ components:
           $ref: '#/components/schemas/NextLink'
         ServerDateTime:
           $ref: '#/components/schemas/ServerDateTime'
+    PaymentOnlineTransaction:
+      type: object
+      description: The newest transaction of a payment on a processor's page. The rest of the processor's answer is not in
+        it.
+      required:
+      - Processor
+      - Number
+      - TransType
+      - Amount
+      - DateTimeEntry
+      - IsFromPortal
+      - ClinicNum
+      properties:
+        Processor:
+          type: string
+          enum:
+          - XWeb
+          - PayConnect
+          - CareCredit
+        Number:
+          type: integer
+          format: int64
+          description: The number of the server's row for it, by which it is voided or refunded.
+        TransType:
+          type: string
+          description: 'What was done, in the program''s word for it: a sale, a return, a void.'
+        Amount:
+          type: number
+          x-money: true
+        DateTimeEntry:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        ReferenceNumber:
+          type: string
+          description: The processor's number of it.
+        IsFromPortal:
+          type: boolean
+          description: The patient paid on the portal.
+        ClinicNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+      x-core: true
     PaymentSave:
       description: A payment as it is to be.
       allOf:

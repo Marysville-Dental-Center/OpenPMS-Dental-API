@@ -7,6 +7,7 @@ Adjustment	AdjNums	In	AdjNum
 Adjustment	PatNums	In	PatNum
 Adjustment	ProcNums	In	ProcNum
 Adjustment	SecDateTEdit	From	SecDateTEdit
+Adjustment	Unattached	Special
 AlertItem	ForUserNum	Special
 AlertItem	Types	In	Type
 AlertRead	AlertItemNums	In	AlertItemNum
