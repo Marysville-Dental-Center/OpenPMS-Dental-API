@@ -330,7 +330,7 @@ Permission: `Reports` for `ODCapitation` · read by day · a line in the audit t
 | `DateTo` | | `ThisMonthLast` | The last day of the procedures. |
 | `Text` | | no limit | Part of the carrier's name. `400` without it. In it `%` stands for any text and `_` for any one character. |
 
-**Table `Procedures`.** A row for each procedure and capitation plan. One that is not to be billed to insurance is not in it. One whose plan is not in the database any more is in it, without a carrier.
+**Table `Procedures`.** A row for each procedure and capitation plan. One that is not to be billed to insurance is not in it.
 
 In the order of `Date`, `ProcNum`, `ClaimProcNum`.
 
@@ -338,7 +338,7 @@ In the order of `Date`, `ProcNum`, `ClaimProcNum`.
 |---|---|---|---|
 | `ProcNum` | Procedure |  | The procedure. |
 | `ClaimProcNum` | Number |  | The number of the claim procedure that ties it to the plan. |
-| `CarrierNum` | Carrier |  | The carrier, or null for none. |
+| `CarrierNum` | Carrier |  | The carrier. |
 | `Carrier` | Text |  | Its name. |
 | `SubscriberPatNum` | Patient |  | The subscriber. |
 | `Subscriber` | Text |  | The subscriber's name (last name, first name). |
