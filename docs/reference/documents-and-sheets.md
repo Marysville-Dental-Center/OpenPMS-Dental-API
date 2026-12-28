@@ -1096,7 +1096,7 @@ The bytes as stored, with the media type of the file's extension, wherever the p
 
 Without `ImagingModule`: the patient's picture (`Picture` of `getFamilyModule`), which every module shows, with the permission of any module; and with `ChartModule` a chart letter's file and that of an image the chart shows. Another is 403.
 
-**With `SheetNum`**, from the version on that serves `getSheetWhole`: also a picture on this sheet, for whoever may open the sheet there. The document is named by a `PatImage` field of the sheet as it is stored, or lies in a mount that such a field names, is of the sheet's patient, and is a picture (no letter and no PDF). Also the PDF that the sheet itself is kept as (the sheet's own `DocNum`), when it is of the sheet's patient. When it is neither, and the caller may not open it without the sheet either, the answer is 404, the same as for a document that does not exist.
+**With `SheetNum`**, from the version on that serves `getSheetWhole`: also a picture on this sheet, for whoever may open the sheet there. The document is named by a `PatImage` field of the sheet as it is stored, or lies in a mount that such a field names, and is a picture (no letter and no PDF). It may be another patient's: a sheet that was moved to another patient keeps the pictures it was filled with, and a signed form shows what was signed. `saveSheet` and `createSheets` put only images of the sheet's own patient into a field. Also the PDF that the sheet itself is kept as (the sheet's own `DocNum`), when it is of the sheet's patient. When it is neither, and the caller may not open it without the sheet either, the answer is 404, the same as for a document that does not exist.
 
 **With `SheetDefNum` and `PatNum`**, for a new sheet that is not saved yet: the pictures that `fillSheet` would put on it now, for whoever may fill it: of each `PatImage` of this layout the newest picture of its category that this patient has, and the images in it when that is a mount. Any other is 404, a picture that was the newest when the sheet was filled and is not any more too: the client fills the sheet anew. Both are needed (400), and not together with `SheetNum`.
 
@@ -1315,7 +1315,7 @@ The document, what is drawn on it, its display filters, the other image of its p
 
 Not in it: whether a signature is valid, because that needs the whole file (`getDocumentSignature`); the tasks it is attached to (`listTaskAttachments`); and what stands against a delete, which `deleteDocument` says.
 
-Reading changes nothing and is no entry in the security log: the opening of the patient's images is that of `getImagesModule`. With `ChartModule` alone only an image the chart shows (`getDocumentFile` says which; 403 for another). With `SheetNum`, or `SheetDefNum` and `PatNum`, also a picture on that sheet, with the right to the sheet, as in `getDocumentFile`; without `ImagingModule` and `ChartModule` only that. A caller who may open it only with the sheet gets what decides how it looks and nothing that somebody wrote about it: `Note`, `Description`, `Signature` and `SigIsTopaz` of the `Document` are left out, `Pair`, `Analysis` and `Place` are `null`, and a `Finding` has no `Details`. 404 for a document that is gone.
+Reading changes nothing and is no entry in the security log: the opening of the patient's images is that of `getImagesModule`. With `ChartModule` alone only an image the chart shows (`getDocumentFile` says which; 403 for another). With `SheetNum`, or `SheetDefNum` and `PatNum`, also a picture on that sheet, with the right to the sheet, as in `getDocumentFile`; without `ImagingModule` and `ChartModule` only that. A caller who may open it only with the sheet gets what decides how it looks and nothing that somebody wrote about it but its description: `Note`, `Signature` and `SigIsTopaz` of the `Document` are left out, `Pair`, `Analysis` and `Place` are `null`, and a `Finding` has no `Details`. 404 for a document that is gone.
 
 Operation: `getDocumentView` · since 1.0 · permission: `AppointmentsModule` or `FamilyModule` or `AccountModule` or `TPModule` or `ChartModule` or `ImagingModule` or `ManageModule`
 
@@ -2728,7 +2728,7 @@ Request body (`application/json`): object
 
 The mount, its slots with their camera guides, the images in them with their filters, and the drawings on the mount, in one answer. It is the `Mount` of `Chosen` in `getImagesModule`. The images' files are asked for one by one (`getDocumentFile`). `getMountWhole` has the mount and its slots alone, for the window that changes the layout.
 
-Reading changes nothing and is no entry in the security log, as with `getDocumentView`. With `ChartModule` alone only a mount of a category the chart shows (`getDocumentFile` says which; 403 for another). With `SheetNum`, or `SheetDefNum` and `PatNum`, also a mount that a `PatImage` field of that sheet names and that is of its patient, with the right to the sheet, as in `getDocumentFile`; without `ImagingModule` and `ChartModule` only that. For a caller who may open it only with the sheet, `Note` and `Description` of the `Mount` are left out, and of its images what `getDocumentView` leaves out. 404 for a mount that is gone.
+Reading changes nothing and is no entry in the security log, as with `getDocumentView`. With `ChartModule` alone only a mount of a category the chart shows (`getDocumentFile` says which; 403 for another). With `SheetNum`, or `SheetDefNum` and `PatNum`, also a mount that a `PatImage` field of that sheet names, with the right to the sheet, as in `getDocumentFile`; without `ImagingModule` and `ChartModule` only that. For a caller who may open it only with the sheet, the `Note` of the `Mount` is left out, and of its images what `getDocumentView` leaves out. 404 for a mount that is gone.
 
 Operation: `getMountView` · since 1.0 · permission: `AppointmentsModule` or `FamilyModule` or `AccountModule` or `TPModule` or `ChartModule` or `ImagingModule` or `ManageModule`
 
@@ -3565,6 +3565,8 @@ The `ETag` is what `saveSheet` takes.
 - `FamilyModule` or `ChartModule`: every sheet, a deleted one too.
 - `AccountModule`: every sheet that is not deleted, except a prescription (`Rx`).
 - The permission of any module: a sheet that is not deleted and is a `PatientForm`, a `MedicalHistory`, a `LabSlip`, a `ReferralSlip`, a `Screening`, a `Consent` while the preference `PatientFormsShowConsent` is on, or of any kind while it waits on the shared device (`ShowInTerminal` above 0).
+
+Also without any of these: the user who made the sheet with `saveSheet` within the hour, while nobody else has changed it since, the same exception as that of `saveSheet`. So a window that saved a new sheet can print it, send it and go on with it.
 
 Whoever may open the sheet may open the pictures on it (`Pictures`): `getDocumentFile`, `getDocumentView` and `getMountView` with its `SheetNum`.
 
@@ -5630,7 +5632,7 @@ The Sheet fields to change; fields left out keep their value.
 | `Fields` | array of [SheetField](#sheetfield) | **required** · In the order of `SheetFieldNum`, parameters among them. |
 | `Signatures` | array of [SheetSignatureState](#sheetsignaturestate) | **required** · One for each signature box. |
 | `Grids` | array of [SheetGrid](#sheetgrid) | The rows of its grids of chosen procedures, as these are now. Left out when it has none. |
-| `Pictures` | array of object | The pictures of its `PatImage` fields that are of its patient and still there, each opened with its `SheetNum`, so that a client loads them all at the same time. Left out when it has none. Not part of the `ETag`. |
+| `Pictures` | array of object | The pictures that its `PatImage` fields name and that are still there, each opened with its `SheetNum`, so that a client loads them all at the same time. Left out when it has none. Not part of the `ETag`. |
 
 ### SheetSignatureState
 

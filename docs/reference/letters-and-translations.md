@@ -499,12 +499,12 @@ Operation: `deleteLetterMerge` · since 1.0 · permission: any signed-in user
 
 One value for each field of the layout, for a client that writes the data file or fills the template. **Facts, not words:** a value is what the record's own GET answers under that name: a date as a date, an amount as a number, a definition, a provider or a fee schedule by its number, an enumeration by its name. How it is written in the letter is the client's.
 
-A name without a prefix is a field of the patient (`Patient`), one with `referral.` a field of the referral that the patient came from (`Referral`): the first one by `ItemOrder` of `refattaches`. These are of the letter itself:
+A name without a prefix is a field of the patient (`Patient`), one with `referral.` a field of the referral that the patient came from (`Referral`): the first one by `ItemOrder` of `refattaches`. Names are taken without regard to case (`referral.Email` is `EMail` of the referral), and answered as the layout has them. These are of the letter itself:
 
 - `Guarantor`: the guarantor's first and last name; `Race`: the races and ethnicities in words, with commas; `Age`: the birth date, from which the client counts; `NextAptNum`: the planned appointment that comes first.
 - `SiteDescription`, `GradeSchool`: the name of the patient's site.
-- `DateOfLastSavedTP`: the date of the newest treatment plan; `TPResponsPartyNameFL`, `TPResponsPartyAddress`, `TPResponsPartyCityStZip`: who is responsible for that plan.
-- `DateRecallDue`: when the prophylaxis or perio recall is due; `NextSchedAppt`: the next scheduled appointment.
+- `DateOfLastSavedTP`: the date of the newest treatment plan, of several of that date the one that names a responsible person, then the one with the highest number; `TPResponsPartyNameFL`, `TPResponsPartyAddress`, `TPResponsPartyCityStZip`: who is responsible for that plan.
+- `DateRecallDue`: when the prophylaxis or perio recall is due, the later date when the patient has both; `NextSchedAppt`: the next scheduled appointment.
 - `CarrierName`, `CarrierAddress`, `CarrierAddress2`, `CarrierCityStZip`, `SubscriberNameFL`, `SubscriberID`: of the primary coverage.
 
 All of a person or a carrier is of one record. What there is no record for is `null`.
