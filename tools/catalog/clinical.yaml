@@ -380,7 +380,7 @@ domains:
             screens: [getChartModule, getTreatPlanModule, getAccountModule]
             summary: Give planned procedures of a patient a percent discount.
             description: >-
-              As the Treatment Plan module's Discount: `Percent` of each fee; 0 clears it. Needs `AdjustmentCreate` today, and
+              As the Treatment Plan module's Discount: `Percent` of each fee as the plan shows it, for all units; 0 clears it. Needs `AdjustmentCreate` today, and
               the practice's treatment plan discount type open to the user. Procedures of an ortho case are skipped, with
               their number in `Warnings`. `409` `question` `discount_exists` when one has a discount already.
             permission: [TPModule]
@@ -1777,7 +1777,7 @@ domains:
               properties:
                 PatNum: {type: integer, format: int64, minimum: 1}
                 StoreEstimates: {type: boolean, default: false, description: 'Also store the active plan''s estimates.'}
-                SortByTooth: {type: [boolean, 'null'], description: 'With `StoreEstimates`: the order, as in `getTreatPlanModule`. Left out, the preference `TreatPlanSortByTooth`.'}
+                SortByTooth: {type: [boolean, 'null'], deprecated: true, description: 'Changes nothing: what is stored follows the practice''s order (`TreatPlanSortByTooth`).'}
             response: TreatPlansInStep
           - name: Edit
             scope: item
@@ -2131,7 +2131,7 @@ domains:
             permission: [TPModule]
             query:
               - {name: AsOf, description: 'The day as of which everything is shown. It counts only while the preference `InsChecksFrequency` is on, as the program has its box for the day only then. Today when left out.', schema: {type: string, format: date}}
-              - {name: SortByTooth, description: 'Within a priority, the rows by tooth. It is part of the amounts, as the order is. Left out, the preference `TreatPlanSortByTooth`.', schema: {type: boolean}}
+              - {name: SortByTooth, description: 'Deprecated, and changes nothing: the order in which benefits are used is the practice''s (`TreatPlanSortByTooth`), and a client that shows the rows in another order moves them itself.', schema: {type: boolean, deprecated: true}}
               - {name: TreatPlanNum, description: 'The rows of this plan alone, whatever its status; the others are listed with `IsRowsLeftOut`. 404 when it is no plan of the patient.', schema: {type: integer, format: int64, minimum: 1}}
               - name: Parts
                 description: What the answer has beside the plans and the rows of the active and inactive ones. Left out, it is as said above.
@@ -2177,7 +2177,7 @@ domains:
               PatNum: {type: integer, format: int64}
               Patient: {$ref: '#/components/schemas/Patient'}
               AsOf: {type: string, format: date, description: The day as of which this is.}
-              IsSortedByTooth: {type: boolean}
+              IsSortedByTooth: {type: boolean, description: 'The preference `TreatPlanSortByTooth`: within a priority the rows come by tooth.'}
               IsInStep: {type: boolean, description: 'The plans are in step with the procedures and, with `AsOf` today, the active plan''s stored estimates are those shown here.'}
               PatPlans:
                 type: array
