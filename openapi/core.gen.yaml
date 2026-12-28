@@ -54746,7 +54746,7 @@ paths:
         `other_computer`).
 
 
-        Checked before the first write: every device is there (404), and every item is complete (422). Sent again with the
+        Checked before the first write: every device is there (404), and every item is complete (400). Sent again with the
         same `Idempotency-Key`, a call that was cut off is brought to its end, each entry once. What isn''t kept counts as
         not checked, and nothing is captured with it.'
       parameters:
@@ -54783,7 +54783,7 @@ paths:
                         type: string
                         maxLength: 60000
                         description: 'The record for the log: `Capture settings saved (` or `Capture verification record (`,
-                          with `Device=` this device (422).'
+                          with `Device=` this device (400).'
       responses:
         '200':
           description: The result.
@@ -74653,7 +74653,7 @@ paths:
         it when all else is saved, also when nothing was changed: with the form alone, or with its last values. It is entered
         in the security log under the form, after everything this call saves. Sent again with the same `Idempotency-Key` it
         is one entry; a form that is imported once more gets another, and counts as imported since then. After 409 `save_in_doubt`
-        the client looks whether the form counts as imported before it sends it again.
+        the client looks whether the form counts as imported before it sends it again. Emits `sheet.updated` or `eform.updated`.
 
 
         The import window has one line in the security log for all it imports. So the medical history can come with the patient

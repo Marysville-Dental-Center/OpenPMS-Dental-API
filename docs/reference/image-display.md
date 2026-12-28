@@ -436,7 +436,7 @@ For the settings that each computer keeps in a file of its own, after the file w
 
 It takes the place of what was there for the device, and for `SettingsSaved` for the device and the computer. A test takes the place of an earlier one also when it did not come out well: a failed one replaces a good one. `LogText` is entered in the security log (`Setup`), unchanged and under the device. A computer says this only of itself (403 `other_computer`).
 
-Checked before the first write: every device is there (404), and every item is complete (422). Sent again with the same `Idempotency-Key`, a call that was cut off is brought to its end, each entry once. What isn't kept counts as not checked, and nothing is captured with it.
+Checked before the first write: every device is there (404), and every item is complete (400). Sent again with the same `Idempotency-Key`, a call that was cut off is brought to its end, each entry once. What isn't kept counts as not checked, and nothing is captured with it.
 
 Operation: `saveCaptureChecks` · since 1.0 · permission: `Setup`
 

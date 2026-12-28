@@ -924,7 +924,7 @@ domains:
 
               **The form counts as imported** with `IsImported`, and the patient's list of forms then says so. The client sends it when all else is saved, also when nothing was changed: with the form alone, or with its last values. It is
               entered in the security log under the form, after everything this call saves. Sent again with the same `Idempotency-Key` it is one entry; a form that is imported once more gets another, and counts as imported since then. After 409
-              `save_in_doubt` the client looks whether the form counts as imported before it sends it again.
+              `save_in_doubt` the client looks whether the form counts as imported before it sends it again. Emits `sheet.updated` or `eform.updated`.
 
 
               The import window has one line in the security log for all it imports. So the medical history can come with the patient (`Health`, saved
