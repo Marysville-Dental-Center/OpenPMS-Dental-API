@@ -121,9 +121,11 @@ domains:
 
               - `SettingsSaved`: the settings file of this computer has the hash that was saved for this device and this computer. Else, or with none, no session starts.
 
-              - `DeviceSettingsSaved`: the settings of this answer have the hash that was saved for this device. Else, or with none, the device isn't opened.
+              - `DeviceSettingsSaved`, only for a device that has `Stored` = `1` among its `Items`: the settings of this answer have the hash that was saved for this device. Else, or with none, the device isn't opened; nor is it when the `Items`
+                can't be read as settings. **Without `Stored` = `1` the device has no shared settings**: each computer uses its own file, `DeviceSettingsSaved` is `null`, and the device is opened.
 
-              - `Test`: the test capture was made with this source, this version of its driver, these image settings and these device settings, and was found good for the depth that is asked for. Else, or with none, 8 bits.
+              - `Test`: the test capture was made with this source, this version of its driver, these image settings and these device settings, and was found good for the depth that is asked for. Else, or with none, 8 bits. Its
+                `Polarity` `Invert` too is used only when the test matches and was found good.
 
 
               **The hashes decide, never that something was saved.** In a copied or restored database there may be a record of settings that aren't there; then a hash differs, and they count as not checked. A test is compared by all that it names.
@@ -150,6 +152,11 @@ domains:
 
               What `LogText` says was saved (the hash, the computer, the values, and which keys are each computer's own) is kept in the same save as `DeviceSettingsSaved` of `getImagingDeviceSettings`. When the text doesn't say it, there is
               none afterwards, and the settings count as not checked.
+
+
+              After its beginning (`Capture device settings saved (capture-device-settings/1): `) the text is read as pairs `Key=Value`, separated by `; `, each split at its first `=`; the case of a key doesn't matter, and of two alike the last
+              counts. In a value `%25`, `%3B`, `%3D`, `%0D` and `%0A` stand for `%`, `;`, `=`, a carriage return and a line feed. `Device`, `DeviceSettingsHash`, `Computer`, `PerComputerKeys` (separated by `|`, or empty) and every
+              `Value.<key>` are kept; what else it says is only in the log.
 
 
               **Sent again with the same `Idempotency-Key`**, a save that was cut off is brought to its end: the settings, what they are checked against, and the entry are then all there, the entry once, and `If-Match` is not compared with what
@@ -182,7 +189,7 @@ domains:
               are compared with too: all of them in one call.
 
 
-              It takes the place of what was there for the device, and for `SettingsSaved` for the device and the computer. A test takes the place of an earlier one also when it did not come out well. `LogText` is entered in the security log (`Setup`),
+              It takes the place of what was there for the device, and for `SettingsSaved` for the device and the computer. A test takes the place of an earlier one also when it did not come out well: a failed one replaces a good one. `LogText` is entered in the security log (`Setup`),
               unchanged and under the device. A computer says this only of itself (403 `other_computer`).
 
 
@@ -221,7 +228,7 @@ domains:
                     - {$ref: '#/components/schemas/CaptureSettingsSaved'}
                     - {$ref: '#/components/schemas/CaptureCheckEntry'}
               DeviceSettingsSaved:
-                description: '`null`: never saved, or not known.'
+                description: '`null`: the device has no shared settings (no `Stored` = `1` among its `Items`), and is opened with each computer''s own; or they were never saved or it isn''t known, and then it isn''t opened.'
                 oneOf:
                   - allOf:
                       - {$ref: '#/components/schemas/CaptureDeviceSettingsSaved'}
@@ -258,7 +265,9 @@ domains:
               Values:
                 type: array
                 maxItems: 200
-                description: 'Those settings as they were saved, by section and key (`Twain.AllowedSources`), so that a client can say which were changed since.'
+                description: >-
+                  Those settings as they were saved, so that a client can say which were changed since: by section and key as in the file (`Session.Enabled`, `Twain.AllowedSources`, `Device.Bits`, `Device.Source.<Section>.<Key>`), without the
+                  `Gated.` of the log's text and without the device's number. A value is kept as it is, in its own case and only trimmed. An empty one is sent too: for `Twain.RestrictSources` empty is something else than missing.
                 items: {$ref: '#/components/schemas/CaptureSettingValue'}
           CaptureDeviceSettingsSaved:
             type: object
@@ -270,6 +279,7 @@ domains:
               Values:
                 type: array
                 maxItems: 200
+                description: 'By key (`Bits`, `Source.<Section>.<Key>`), without the `Value.` of the log''s text. A value is as it was saved, in its own case and only trimmed; none is empty.'
                 items: {$ref: '#/components/schemas/CaptureSettingValue'}
               PerComputerKeys:
                 type: array
@@ -297,7 +307,7 @@ domains:
               TransferMechanism: {type: string, maxLength: 20, description: '`Memory` or `Native`.'}
               ByteOrderCheck: {type: string, maxLength: 20, description: '`LooksRight`, `LooksSwapped`, `Inconclusive`, or `n/a` for an image of 8 bits.'}
               IsByteOrderConfirmed: {type: boolean}
-              Polarity: {type: string, maxLength: 20, description: '`AsDelivered` or `Invert`.'}
+              Polarity: {type: string, maxLength: 20, description: '`AsDelivered` or `Invert`; used only when the test matches and was found good.'}
               PixelFlavor: {type: string, maxLength: 20, description: '`Chocolate` or `Vanilla`.'}
               IsPolarityConfirmed: {type: boolean}
               MaxValue: {type: [integer, 'null'], description: The largest sample that was measured.}
