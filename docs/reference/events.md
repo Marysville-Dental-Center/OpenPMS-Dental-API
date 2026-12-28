@@ -532,6 +532,9 @@ Every event type the server emits, on `GET /events` and to webhook subscriptions
 | `xchargetransaction.updated` | `/xchargetransactions` | A transaction of X-Charge's report was updated. | any signed-in user |
 | `statementprod.updated` | `/statementprods` | A statement production item was updated. | `AccountModule` |
 | `cardtransaction.recorded` | `/cardtransactions` | The result of a card transaction was recorded, or changed later. | `AccountModule` |
+| `creditcard.created` | `/creditcards` | A saved card was added. | `AccountModule` |
+| `creditcard.updated` | `/creditcards` | A saved card changed, or its recurring charge, its patient or its place in their order. | `AccountModule` |
+| `creditcard.deleted` | `/creditcards` | A saved card was deleted. | `AccountModule` |
 | `procbutton.created` | `/procbuttons` | A procedure button was created. | any signed-in user |
 | `procbutton.updated` | `/procbuttons` | A procedure button was updated. | any signed-in user |
 | `procbutton.deleted` | `/procbuttons` | A procedure button was deleted. | any signed-in user |
@@ -976,6 +979,9 @@ Every event type the server emits, on `GET /events` and to webhook subscriptions
 | `workflow.predetermination.updated` | `/workflow/predeterminations` | A procedure's predetermination changed: decided, sent, answered or lapsed. The event names the procedure and its patient. | `TPModule`, `AppointmentsModule` |
 | `workflow.frequencycheck.updated` | `/workflow/frequencychecks` | An appointment's frequency check changed: asked, read, or its lines or amounts changed. The event names the appointment and its patient. | `TPModule`, `AppointmentsModule` |
 | `claim.held` | `/claims` | A claim waiting to send was not sent, with its reason: missing data, attachments a procedure's provider has not completed, or a refused send. Feature `ClaimsArea` (decision 2026-12-16). | `ClaimView` |
+| `recurringcharge.created` | `/workflow/billingcharges/RecurringChargeHistory` | A recurring charge was sent, or a payment was entered as the one that pays it. The event names the row and its patient. | `AccountModule` |
+| `recurringcharge.updated` | `/workflow/billingcharges/RecurringChargeHistory` | A recurring charge got its outcome, was settled by a person, or lost its payment. | `AccountModule` |
+| `recurringcharge.deleted` | `/workflow/billingcharges/RecurringChargeHistory` | A recurring charge that was never sent was deleted. | `AccountModule` |
 | `workflow.statementmailing.created` | `/workflow/statementmailings` | A print batch of mail statements is ready to print. | `Billing` |
 | `workflow.statementmailing.updated` | `/workflow/statementmailings` | A print batch was printed, mailed or cancelled. | `Billing` |
 | `speech.job.queued` | `/speech/jobs` | A job is waiting for the transcription service: created, retried, or its lease lapsed. Only to the job's reviewers and the transcription service; no PatNum. | `SpeechReviewers`, `SpeechTranscriber` |

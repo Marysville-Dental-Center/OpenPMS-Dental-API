@@ -5137,7 +5137,8 @@ paths:
 
         **A payment on the screen.** With `ExceptPayNum` the splits of that payment don''t count: the client puts those of
         its screen on the charges itself, first the attached ones, then the rest, for which it needs `Credits`. So it asks
-        nothing while staff work.
+        nothing while staff work. What the stored splits of that payment are on is always in `Charges`: also a planned procedure
+        without `Planned`, and a charge of a patient outside the group.
 
 
         **All charges come,** settled ones too, and `SettledLeftOut` is 0. A later version may leave out charges that are
@@ -5145,8 +5146,8 @@ paths:
         over the whole list that needs them.
 
 
-        Of a patient outside the asked group only the charges of a plan are there that somebody of the group guarantees. It
-        changes nothing and is no opening of the patient''s record.'
+        Of a patient outside the asked group only the charges of a plan are there that somebody of the group guarantees, and
+        with `ExceptPayNum` what that payment is on. It changes nothing and is no opening of the patient''s record.'
       parameters:
       - name: PatNum
         in: path
@@ -5173,7 +5174,8 @@ paths:
           default: false
       - name: AsOf
         in: query
-        description: 'With `Transfer`: only what is dated on or before this day. Left out, today.'
+        description: 'With `Transfer`: only what is dated on or before this day. Left out, there is no limit, and what is
+          dated later counts too.'
         schema:
           type: string
           format: date
@@ -5198,14 +5200,15 @@ paths:
           default: true
       - name: InsuranceOverpaid
         in: query
-        description: 'true: a procedure on which insurance paid too much has less than 0 left, in place of 0.'
+        description: 'true: a procedure on which insurance paid too much is below 0 by all of it. false: only by what the
+          patient paid on it, at most by what is paid too much, since only that can go to another charge.'
         schema:
           type: boolean
           default: false
       - name: Unattached
         in: query
-        description: 'true: only procedures and adjustments that are on no payment plan and that have something left, and
-          no adjustment below 0. For choosing what a new plan is for.'
+        description: 'true: only the procedures and adjustments of `PatNum` that are on no payment plan and don''t come to
+          0, and no adjustment below 0 that is on no procedure. For choosing what a payment plan is for.'
         schema:
           type: boolean
           default: false
@@ -5253,6 +5256,8 @@ paths:
         Preferences:
         - PrePayAllowedForTpProcs
         - PayPlansVersion
+        - BalancesDontSubtractIns
+        - AdjustmentsOffsetEachOther
   /accountmodules/{PatNum}/Ledger:
     get:
       operationId: getAccountLedger
@@ -6114,6 +6119,7 @@ paths:
         never a second adjustment.'
       x-billing-write: true
       x-screens:
+      - getAccountModule
       - getProcedureEditData
   /adjustments/Many:
     post:
@@ -6274,6 +6280,9 @@ paths:
           By: PatNum
         Also:
         - Rights
+        - Preferences
+        Preferences:
+        - BalancesDontSubtractIns
   /adjustments/SalesTax:
     post:
       operationId: createSalesTaxAdjustments
@@ -6437,6 +6446,7 @@ paths:
         someone else since the `ETag` was read is 412, and nothing is written.'
       x-billing-write: true
       x-screens:
+      - getAccountModule
       - getProcedureEditData
     delete:
       operationId: deleteAdjustment
@@ -6480,6 +6490,7 @@ paths:
         same request with the same `If-Match` finishes it and answers 204, also when the adjustment itself is gone already.'
       x-billing-write: true
       x-screens:
+      - getAccountModule
       - getProcedureEditData
     parameters:
     - name: AdjNum
@@ -6558,6 +6569,9 @@ paths:
           By: PatNum
         Also:
         - Rights
+        - Preferences
+        Preferences:
+        - BalancesDontSubtractIns
   /alertcategories:
     get:
       operationId: listAlertCategories
@@ -15245,6 +15259,20 @@ paths:
           $ref: '#/components/responses/NotFound'
         default:
           $ref: '#/components/responses/Problem'
+      x-changed-by:
+        Events:
+        - Types:
+          - cardtransaction.*
+          - recurringcharge.*
+          By: All
+        - Types:
+          - payment.*
+          - adjustment.*
+          - patient.updated
+          - patient.deleted
+          By: PatNum
+        Also:
+        - Rights
   /cardtransactions/OpenApprovals:
     get:
       operationId: listOpenCardApprovals
@@ -15305,6 +15333,102 @@ paths:
           $ref: '#/components/responses/NotFound'
         default:
           $ref: '#/components/responses/Problem'
+  /cardtransactions/Portal:
+    get:
+      operationId: listPortalPayments
+      summary: List what patients paid by card on the patient portal.
+      tags:
+      - Card Transactions
+      x-since: '1.0'
+      x-permission:
+      - AccountModule
+      description: 'The card payments, returns and voids by X-Web and PayConnect that did not begin at the desk, and that
+        are no card transactions, for the program''s Card Transactions window: approved ones, and those of X-Web that the
+        card company declined. By time, name and number, both days of the range whole. A payment that was run at the desk
+        through a web page may be here too and in `listCardTransactions`: a client leaves out here those whose `PayNum` it
+        has there.
+
+
+        "All clinics" are those that the caller may see, and a row without a clinic is everybody''s; for PayConnect it is
+        the payment''s. No token and no whole card number is ever in it: a void or a return is an operation of its own that
+        finds the card by the row. An open list compares its rows alone: whoever opens or refreshes it asks the server.'
+      parameters:
+      - name: DateFrom
+        in: query
+        description: On or after this day.
+        schema:
+          type: string
+          format: date
+        required: true
+      - name: DateTo
+        in: query
+        description: On or before this day.
+        schema:
+          type: string
+          format: date
+        required: true
+      - name: PatNum
+        in: query
+        description: Only this patient's.
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - name: ClinicNums
+        in: query
+        description: Only those of these clinics, 0 for none.
+        schema:
+          type: array
+          maxItems: 500
+          items:
+            type: integer
+            format: int64
+            minimum: 0
+        style: form
+        explode: false
+      - name: Offset
+        in: query
+        description: Number of rows to skip.
+        schema:
+          type: integer
+          minimum: 0
+          default: 0
+      - name: Limit
+        in: query
+        description: At most this many rows; 0 for the count alone.
+        schema:
+          type: integer
+          minimum: 0
+          maximum: 1000
+          default: 1000
+      responses:
+        '200':
+          description: The portal's payments.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PortalPaymentList'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        default:
+          $ref: '#/components/responses/Problem'
+      x-changed-by:
+        Events:
+        - Types:
+          - payment.*
+          - creditcard.*
+          - patient.updated
+          - patient.deleted
+          By: PatNum
+        Also:
+        - NewRows
+        - Rights
   /cardtransactions/Start:
     post:
       operationId: startCardTransaction
@@ -15887,6 +16011,7 @@ paths:
           $ref: '#/components/responses/Problem'
       x-screens:
       - getAccountModule
+      - listCardTransactions
   /carriers:
     get:
       operationId: listCarriers
@@ -21292,6 +21417,7 @@ paths:
           $ref: '#/components/responses/Problem'
       x-screens:
       - getAccountModule
+      - getAccountCharges
   /claimprocs/{ClaimProcNum}:
     get:
       operationId: getClaimProc
@@ -29865,6 +29991,12 @@ paths:
           format: int64
           minimum: 1
         required: true
+      - name: WithPayPlans
+        in: query
+        description: With `PayPlans` and `Patients`, for the window in which a card gets its recurring charge.
+        schema:
+          type: boolean
+          default: false
       responses:
         '200':
           description: The result.
@@ -29882,6 +30014,27 @@ paths:
           $ref: '#/components/responses/NotFound'
         default:
           $ref: '#/components/responses/Problem'
+      x-changed-by:
+        Events:
+        - Types:
+          - creditcard.*
+          - cardtransaction.*
+          - patient.*
+          - system.screens_changed
+          By: PatNum
+        - Types:
+          - payplan.*
+          - payplancharge.*
+          - payplanlink.*
+          - paysplit.*
+          - procedure.*
+          - adjustment.*
+          By: PatNum
+          When:
+          - WithPayPlans
+        Also:
+        - Date
+        - Rights
     post:
       operationId: createCreditCard
       summary: Add a card to a patient by hand, or a card once more for another recurring charge.
@@ -29897,6 +30050,7 @@ paths:
         whoever has the Account module, and in the security log (`CreditCardEdit`).'
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -29935,6 +30089,8 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - listCreditCards
   /creditcards/DefaultProcedures:
     post:
       operationId: setDefaultCardProcedures
@@ -30148,6 +30304,7 @@ paths:
           minimum: 1
       - $ref: '#/components/parameters/IdempotencyKey'
       - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -30174,12 +30331,14 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
-        '422':
-          $ref: '#/components/responses/UnprocessableEntity'
         '412':
           $ref: '#/components/responses/PreconditionFailed'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - listCreditCards
     delete:
       operationId: deleteCreditCard
       summary: Delete a saved card.
@@ -30211,7 +30370,10 @@ paths:
           format: int64
           minimum: 1
       - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/Screen'
       responses:
+        '200':
+          $ref: '#/components/responses/ScreenAlone'
         '204':
           description: Done.
         '400':
@@ -30224,8 +30386,12 @@ paths:
           $ref: '#/components/responses/NotFound'
         '412':
           $ref: '#/components/responses/PreconditionFailed'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - listCreditCards
   /creditcards/{CreditCardNum}/Move:
     post:
       operationId: moveCreditCard
@@ -30248,6 +30414,7 @@ paths:
           minimum: 1
       - $ref: '#/components/parameters/IdempotencyKey'
       - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -30282,12 +30449,14 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
-        '422':
-          $ref: '#/components/responses/UnprocessableEntity'
         '412':
           $ref: '#/components/responses/PreconditionFailed'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - listCreditCards
   /cvxs:
     get:
       operationId: listCvxs
@@ -80549,6 +80718,14 @@ paths:
                 PreviewOnly:
                   type: boolean
                   default: false
+                ExceptPayNum:
+                  type:
+                  - integer
+                  - 'null'
+                  format: int64
+                  minimum: 1
+                  description: 'Only with `PreviewOnly` (422 without): the account as it is without the splits of this payment,
+                    for a stored one that is to become a transfer again. From the version that serves `getPaymentEdit`.'
                 Basis:
                   type: string
                   maxLength: 100
@@ -80575,6 +80752,7 @@ paths:
           $ref: '#/components/responses/Problem'
       x-screens:
       - getAccountModule
+      - getAccountCharges
   /payments/MaintenanceCheck:
     post:
       operationId: runLedgerMaintenanceCheck
@@ -80820,6 +80998,113 @@ paths:
         - BalancesDontSubtractIns
         - AdjustmentsOffsetEachOther
         - PayPlansVersion
+  /payments/Online:
+    get:
+      operationId: listOnlinePayments
+      summary: List the payments that patients made online, with their names.
+      tags:
+      - Account
+      x-since: '1.0'
+      x-permission:
+      - AccountModule
+      description: 'What the program''s Online Payments window shows: the payments of a range of days that came from a patient
+        portal or a payment page, so that staff look at each and mark it as processed. By clinic (those without one first,
+        then by abbreviation), date, name and number; a page at a time.
+
+
+        "All clinics" are those that the caller may see, and a payment without a clinic is everybody''s. An open list compares
+        its rows alone: whoever opens or refreshes it asks the server.'
+      parameters:
+      - name: DateFrom
+        in: query
+        description: Dated on or after this day. The window proposes 30 days.
+        schema:
+          type: string
+          format: date
+        required: true
+      - name: DateTo
+        in: query
+        description: Dated on or before this day. Left out, without an end.
+        schema:
+          type: string
+          format: date
+      - name: ProcessStatuses
+        in: query
+        description: Only those in these states; left out, in any.
+        schema:
+          type: array
+          maxItems: 10
+          items:
+            $ref: '#/components/schemas/ProcessStat'
+        style: form
+        explode: false
+      - name: Sources
+        in: query
+        description: Only those of these ways. Left out, all by which patients pay online.
+        schema:
+          type: array
+          maxItems: 50
+          items:
+            $ref: '#/components/schemas/CreditCardSource'
+        style: form
+        explode: false
+      - name: ClinicNums
+        in: query
+        description: Only those of these clinics, 0 for none.
+        schema:
+          type: array
+          maxItems: 500
+          items:
+            type: integer
+            format: int64
+            minimum: 0
+        style: form
+        explode: false
+      - name: Offset
+        in: query
+        description: Number of rows to skip.
+        schema:
+          type: integer
+          minimum: 0
+          default: 0
+      - name: Limit
+        in: query
+        description: At most this many rows; 0 for the count alone.
+        schema:
+          type: integer
+          minimum: 0
+          maximum: 1000
+          default: 1000
+      responses:
+        '200':
+          description: The payments.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OnlinePaymentList'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        default:
+          $ref: '#/components/responses/Problem'
+      x-changed-by:
+        Events:
+        - Types:
+          - payment.*
+          - patient.updated
+          - patient.deleted
+          By: PatNum
+        - Types:
+          - clinic.*
+          By: All
+        Also:
+        - NewRows
+        - Rights
   /payments/Save:
     post:
       operationId: savePayment
@@ -82190,6 +82475,7 @@ paths:
       x-billing-write: true
       x-screens:
       - getAccountModule
+      - getPayPlanEdit
   /payplancharges/Delete:
     post:
       operationId: deletePayPlanCharges
@@ -82254,6 +82540,7 @@ paths:
           $ref: '#/components/responses/Problem'
       x-screens:
       - getAccountModule
+      - getPayPlanEdit
   /payplancharges/Projected:
     get:
       operationId: listProjectedPayPlanCharges
@@ -82364,6 +82651,7 @@ paths:
           $ref: '#/components/responses/Problem'
       x-screens:
       - getAccountModule
+      - getPayPlanEdit
   /payplancharges/{PayPlanChargeNum}:
     get:
       operationId: getPayPlanCharge
@@ -82447,6 +82735,7 @@ paths:
       x-billing-write: true
       x-screens:
       - getAccountModule
+      - getPayPlanEdit
     delete:
       operationId: deletePayPlanCharge
       summary: Delete a payment plan charge.
@@ -82481,6 +82770,7 @@ paths:
       x-billing-write: true
       x-screens:
       - getAccountModule
+      - getPayPlanEdit
     parameters:
     - name: PayPlanChargeNum
       in: path
@@ -82626,6 +82916,7 @@ paths:
       x-billing-write: true
       x-screens:
       - getAccountModule
+      - getPayPlanEdit
   /payplanlinks/{PayPlanLinkNum}:
     get:
       operationId: getPayPlanLink
@@ -82698,6 +82989,7 @@ paths:
       x-billing-write: true
       x-screens:
       - getAccountModule
+      - getPayPlanEdit
     delete:
       operationId: deletePayPlanLink
       summary: Delete a payment plan production link.
@@ -82731,6 +83023,7 @@ paths:
       x-billing-write: true
       x-screens:
       - getAccountModule
+      - getPayPlanEdit
     parameters:
     - name: PayPlanLinkNum
       in: path
@@ -82945,6 +83238,7 @@ paths:
       x-billing-write: true
       x-screens:
       - getAccountModule
+      - getPayPlanEdit
   /payplans/ClosePaid:
     post:
       operationId: closePaidPayPlans
@@ -83131,6 +83425,7 @@ paths:
       x-billing-write: true
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -83168,6 +83463,9 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - getAccountModule
+      - getPayPlanEdit
   /payplans/SaveDynamic:
     post:
       operationId: saveDynamicPayPlan
@@ -83250,6 +83548,7 @@ paths:
           $ref: '#/components/responses/Problem'
       x-screens:
       - getAccountModule
+      - getPayPlanEdit
   /payplans/SaveStatic:
     post:
       operationId: saveStaticPayPlan
@@ -83334,6 +83633,7 @@ paths:
           $ref: '#/components/responses/Problem'
       x-screens:
       - getAccountModule
+      - getPayPlanEdit
   /payplans/{PayPlanNum}:
     get:
       operationId: getPayPlan
@@ -83408,6 +83708,7 @@ paths:
       x-billing-write: true
       x-screens:
       - getAccountModule
+      - getPayPlanEdit
     delete:
       operationId: deletePayPlan
       summary: Delete a payment plan.
@@ -83544,6 +83845,7 @@ paths:
           $ref: '#/components/responses/Problem'
       x-screens:
       - getAccountModule
+      - getPayPlanEdit
   /payplans/{PayPlanNum}/Edit:
     get:
       operationId: getPayPlanEdit
@@ -83682,6 +83984,7 @@ paths:
           $ref: '#/components/responses/Problem'
       x-screens:
       - getAccountModule
+      - getPayPlanEdit
   /payplans/{PayPlanNum}/IssueNextCharge:
     post:
       operationId: issueNextPayPlanCharge
@@ -83768,6 +84071,7 @@ paths:
           $ref: '#/components/responses/Problem'
       x-screens:
       - getAccountModule
+      - getPayPlanEdit
   /payplans/{PayPlanNum}/RemoveProduction:
     post:
       operationId: removePayPlanProduction
@@ -83844,6 +84148,7 @@ paths:
           $ref: '#/components/responses/Problem'
       x-screens:
       - getAccountModule
+      - getPayPlanEdit
   /payplans/{PayPlanNum}/Sign:
     post:
       operationId: signPayPlan
@@ -83911,6 +84216,7 @@ paths:
           $ref: '#/components/responses/Problem'
       x-screens:
       - getAccountModule
+      - getPayPlanEdit
   /payplans/{PayPlanNum}/Signature:
     get:
       operationId: getPayPlanSignature
@@ -98773,6 +99079,11 @@ paths:
         *A stop* leaves charges with the new amount and without their commlog or log line; the same request sent again adds
         what is missing, never one twice, and gives the whole list.
 
+
+        **`PreviewOnly`** writes nothing: the answer has the charges that would change, with the patients'' names, so that
+        staff see how many and whose before they are asked. `LedgerSaveNum` is 0. It reserves nothing: the change itself takes
+        what fits by then, and its answer says what was changed.
+
         '
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
@@ -98820,6 +99131,9 @@ paths:
                   - Disabled
                   - Both
                   default: Enabled
+                PreviewOnly:
+                  type: boolean
+                  default: false
       responses:
         '200':
           description: The result.
@@ -140470,12 +140784,43 @@ paths:
         due now and the amount the `RecurringCharges` job would charge, computed as "The billing charges" in `listWorkflowJobTypes`
         says, for the clinics asked (none: all the user may see), nothing written. A card in doubt is listed with `InDoubtRecurringChargeNum`
         and is not charged until `resolveRecurringChargeInDoubt` settles it. A card whose processor the API cannot use is
-        listed with `Processor` usable false. Feature `RecurringCharges` on `/workflow/jobs`.'
+        listed with `Processor` usable false. Feature `RecurringCharges` on `/workflow/jobs`. An open list compares its rows
+        alone (`x-changed-by`): whoever opens or refreshes it, and before Send, asks the server. `PatientName` and `Covers`
+        come from the version that serves `listRecurringChargeHistory`.'
       tags:
       - Workflow billing charges
       x-since: '1.0'
       x-permission:
       - AccountModule
+      x-changed-by:
+        Events:
+        - Types:
+          - recurringcharge.*
+          - creditcard.*
+          - programproperty.*
+          By: All
+        - Types:
+          - payment.*
+          - paysplit.*
+          - procedure.*
+          - claimproc.*
+          - adjustment.*
+          - payplan.*
+          - payplancharge.*
+          - patient.*
+          By: PatNum
+        - Types:
+          - system.screens_changed
+          By: All
+        Also:
+        - Date
+        - Rights
+        - NewRows
+        - Preferences
+        Preferences:
+        - RecurringChargesAllowedWhenNoPatBal
+        - RecurringChargesUsePriProv
+        - RecurringChargesUseTransDate
       parameters:
       - name: ClinicNums
         in: query
@@ -140502,6 +140847,100 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/WorkflowRecurringChargeDueList'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        default:
+          $ref: '#/components/responses/Problem'
+  /workflow/billingcharges/RecurringChargeHistory:
+    get:
+      operationId: listRecurringChargeHistory
+      summary: List the recurring charges of a range of days, with what became of them.
+      description: 'The Open PMS program''s Recurring Charges History: every recurring charge that was tried in the range,
+        automatic or by a person, and what was owed then. By time, then number, a page at a time. "All clinics" are those
+        that the user may see, and a charge without a clinic is everybody''s. No token and no card number is in it.'
+      tags:
+      - Workflow billing charges
+      x-since: '1.0'
+      x-permission:
+      - AccountModule
+      x-changed-by:
+        Events:
+        - Types:
+          - recurringcharge.*
+          By: All
+        - Types:
+          - patient.updated
+          - patient.deleted
+          By: PatNum
+        Also:
+        - Rights
+      parameters:
+      - name: DateFrom
+        in: query
+        required: true
+        description: On or after this day. The window proposes a month.
+        schema:
+          type: string
+          format: date
+      - name: DateTo
+        in: query
+        required: true
+        description: On or before this day.
+        schema:
+          type: string
+          format: date
+      - name: ClinicNums
+        in: query
+        description: The clinics (0 for the unassigned clinic); none for all the user may see.
+        style: form
+        explode: false
+        schema:
+          type: array
+          items:
+            type: integer
+            format: int64
+            minimum: 0
+          maxItems: 500
+      - name: Statuses
+        in: query
+        description: Only those in these states; none for all.
+        style: form
+        explode: false
+        schema:
+          type: array
+          maxItems: 4
+          items:
+            type: string
+            enum:
+            - NotYetCharged
+            - ChargeSuccessful
+            - ChargeFailed
+            - ChargeDeclined
+      - name: IsAutomated
+        in: query
+        description: 'true: only those of the automatic run; false: only those sent by a person.'
+        schema:
+          type: boolean
+      - $ref: '#/components/parameters/Offset'
+      - name: Limit
+        in: query
+        description: At most this many rows; 0 for the count alone.
+        schema:
+          type: integer
+          minimum: 0
+          maximum: 1000
+          default: 1000
+      responses:
+        '200':
+          description: The recurring charges.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkflowRecurringChargeHistory'
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
@@ -140605,8 +141044,13 @@ paths:
       - PaymentCreate
       x-billing-write: true
       x-billing-write-when: when settled as charged
+      x-screens:
+      - listDueRecurringCharges
+      - listRecurringChargeHistory
+      - listCardTransactions
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -140954,10 +141398,15 @@ paths:
       x-permission:
       - PaymentCreate
       x-billing-write: true
+      x-screens:
+      - listRecurringChargeHistory
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/Screen'
       x-no-body: true
       responses:
+        '200':
+          $ref: '#/components/responses/ScreenAlone'
         '204':
           description: Deleted.
         '401':
@@ -140968,6 +141417,8 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
   /workflow/billingchargeruns/{RunNum}:
@@ -145967,10 +146418,22 @@ components:
           type: integer
           format: int64
           description: Of a split.
+        PayPlanDebitType:
+          $ref: '#/components/schemas/PayPlanDebitTypes'
+          description: Of a split on a payment plan.
         UnearnedType:
           type: integer
           format: int64
           description: Of a split of unearned money.
+        Guarantor:
+          type: integer
+          format: int64
+          description: 'Of a plan''s charge: who pays the plan. A payment''s split on the charge is theirs, and stored splits
+            are found by them and not by `PatNum`; but with 4 in the preference `PayPlansVersion` both go by `PatNum`.'
+        IsPlanned:
+          type: boolean
+          description: 'Of a plan''s charge: the procedure that it is for is still planned. No credit pays such a charge by
+            itself, only what is attached to it. The procedure is in `Charges` with `Planned`.'
         Date:
           type:
           - string
@@ -145996,7 +146459,8 @@ components:
         AmountAvailable:
           type: number
           x-money: true
-          description: 'What of it a credit can reach: without what a payment plan charges in its place.'
+          description: What was charged with the adjustments on it, less the splits of other payments than `ExceptPayNum`;
+            of a planned procedure less its discount too.
         LeftAttached:
           type: number
           x-money: true
@@ -146039,6 +146503,7 @@ components:
           - Fee
           - Tax
           - WriteOff
+          - WriteOffEst
           - InsPaid
           - InsEst
           - Adjusted
@@ -146062,9 +146527,14 @@ components:
             Tax:
               type: number
               x-money: true
+              description: Of a planned procedure it is estimated and in no other amount; of a completed one it is an adjustment.
             WriteOff:
               type: number
               x-money: true
+            WriteOffEst:
+              type: number
+              x-money: true
+              description: The write-off that is estimated and not made yet.
             InsPaid:
               type: number
               x-money: true
@@ -146098,6 +146568,8 @@ components:
       required:
       - SplitNum
       - PayNum
+      - DatePay
+      - ProvNum
       - Amount
       properties:
         SplitNum:
@@ -146105,6 +146577,17 @@ components:
           format: int64
         PayNum:
           type: integer
+          format: int64
+        DatePay:
+          type:
+          - string
+          - 'null'
+          format: date
+          description: The payment's date.
+        ProvNum:
+          type:
+          - integer
+          - 'null'
           format: int64
         Amount:
           type: number
@@ -146152,8 +146635,11 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/AccountCredit'
-          description: 'The payment splits and the insurance payments by total that paid, with what each still has. With `Transfer`
-            empty: the splits are entries of `Charges`.'
+          description: 'The insurance payments by total and the payment splits, with what each still has. **Their order is
+            a part of the rule** and decides which charge is paid: this is the one in which they pay what they are not attached
+            to. First the insurance payments, by the number of their first row; then the splits, by patient, then by their
+            own number; last those of a payment plan that are of nobody in the group, by date, plan and number. With `Transfer`
+            it is empty: the splits are entries of `Charges`.'
         Unearned:
           type: array
           description: The family's money that is on no procedure, by its type; the splits of `ExceptPayNum` are out here
@@ -146318,7 +146804,9 @@ components:
       - AcctType
     AccountCredit:
       type: object
-      description: A stored credit, and what it still has when the charges took theirs.
+      description: A stored credit, and what it still has when the charges took theirs. A payment split; or what insurance
+        paid by total for one claim, patient, provider and clinic, added up. A claim whose payments by total come to 0 or
+        less pays nothing, and none of them is here.
       required:
       - Type
       - Date
@@ -146343,7 +146831,11 @@ components:
         ClaimProcNum:
           type: integer
           format: int64
-          description: Of an insurance payment by total.
+          description: 'Of insurance payments by total: the first of the rows added up here.'
+        ClaimNum:
+          type: integer
+          format: int64
+          description: Of insurance payments by total.
         ProcNum:
           type: integer
           format: int64
@@ -146356,6 +146848,9 @@ components:
         PayPlanChargeNum:
           type: integer
           format: int64
+        PayPlanDebitType:
+          $ref: '#/components/schemas/PayPlanDebitTypes'
+          description: Of a split on a payment plan. Splits of a plan that take each other back are paired by it.
         UnearnedType:
           type: integer
           format: int64
@@ -148193,6 +148688,7 @@ components:
         WriteOff:
           type: number
           x-money: true
+          description: Of the claims that were sent, received or not.
         InsPaid:
           type: number
           x-money: true
@@ -148210,7 +148706,8 @@ components:
         PatientPortion:
           type: number
           x-money: true
-          description: The fee less write-offs, insurance and patient payments, with the other adjustments.
+          description: The fee less insurance payments, write-offs and patient payments, with the other adjustments; and less
+            what insurance is still expected to pay and to write off, unless the preference `BalancesDontSubtractIns` is on.
       x-core: true
     Adjustment:
       type: object
@@ -157959,6 +158456,62 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/RecurringChargeInDoubt'
+        Patients:
+          type: array
+          items:
+            $ref: '#/components/schemas/PatientNames'
+          description: The patients of this page by name, those of recurring charges and unallocated splits too. This and
+            the next three from the version that serves `listPortalPayments`.
+        Payments:
+          type: array
+          description: The payments of this page, a `PossiblePayNum` too. One that isn't here was deleted.
+          items:
+            type: object
+            required:
+            - PayNum
+            - PayDate
+            - PayAmt
+            properties:
+              PayNum:
+                type: integer
+                format: int64
+              PayDate:
+                type:
+                - string
+                - 'null'
+                format: date
+              PayAmt:
+                type: number
+                x-money: true
+        Adjustments:
+          type: array
+          description: The adjustments of `KeptAdjNums` on this page.
+          items:
+            type: object
+            required:
+            - AdjNum
+            - AdjDate
+            - AdjType
+            - AdjAmt
+            properties:
+              AdjNum:
+                type: integer
+                format: int64
+              AdjDate:
+                type:
+                - string
+                - 'null'
+                format: date
+              AdjType:
+                type:
+                - integer
+                - 'null'
+                format: int64
+              AdjAmt:
+                type: number
+                x-money: true
+        Covers:
+          $ref: '#/components/schemas/Covers'
         UnfinishedSaveCount:
           type:
           - integer
@@ -208810,6 +209363,11 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/LedgerSave'
+        Patients:
+          type: array
+          items:
+            $ref: '#/components/schemas/PatientNames'
+          description: Whose saves they are; from the version that serves `listOnlinePayments`.
       x-core: true
     LedgerSaveStep:
       type: string
@@ -214503,6 +215061,80 @@ components:
         IsDone:
           type: boolean
           description: No entry of `DateTo` or before is left.
+      x-core: true
+    OnlinePayment:
+      type: object
+      required:
+      - PayNum
+      - PatNum
+      - PatientName
+      - ClinicNum
+      - PayDate
+      - PayAmt
+      - PayType
+      - PayNote
+      - PaymentSource
+      - ProcessStatus
+      properties:
+        PayNum:
+          type: integer
+          format: int64
+        PatNum:
+          type: integer
+          format: int64
+        PatientName:
+          oneOf:
+          - $ref: '#/components/schemas/PatientNames'
+          - type: 'null'
+          description: '`null` when they are gone.'
+        ClinicNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+        PayDate:
+          type:
+          - string
+          - 'null'
+          format: date
+        PayAmt:
+          type: number
+          x-money: true
+        PayType:
+          type:
+          - integer
+          - 'null'
+          format: int64
+        PayNote:
+          type: string
+        PaymentSource:
+          $ref: '#/components/schemas/CreditCardSource'
+        ProcessStatus:
+          $ref: '#/components/schemas/ProcessStat'
+      x-core: true
+    OnlinePaymentList:
+      type: object
+      x-table: payment
+      required:
+      - Items
+      - Count
+      - Offset
+      - Next
+      - Covers
+      properties:
+        Items:
+          type: array
+          items:
+            $ref: '#/components/schemas/OnlinePayment'
+        Count:
+          type: integer
+          description: All rows that fit, whatever the page.
+        Offset:
+          type: integer
+        Next:
+          $ref: '#/components/schemas/NextLink'
+        Covers:
+          $ref: '#/components/schemas/Covers'
       x-core: true
     OpenCardApprovals:
       type: object
@@ -226069,7 +226701,8 @@ components:
           items:
             $ref: '#/components/schemas/AccountPayPlan'
           description: 'The plans a split may be put on, by date: open, not of an insurance, and with the patient as guarantor;
-            when there are none, the open ones of the family''s patients. Figures as in `getAccountModule`.'
+            when there are none, the open ones of the family''s patients. And always every plan that a split of the payment
+            is on, closed ones and those of others too. Figures as in `getAccountModule`.'
         CreditCards:
           type: array
           items:
@@ -228281,6 +228914,115 @@ components:
           type: boolean
           description: Indicates that this is not the most current popup and that it is an archive. True for any archived
             or "deleted" popups
+    PortalPayment:
+      type: object
+      required:
+      - Processor
+      - Number
+      - PatNum
+      - PatientName
+      - DateTime
+      - Type
+      - IsPartial
+      - IsDeclined
+      - Amount
+      - CardNumberMasked
+      - CardExpiration
+      - ClinicNum
+      - TransactionID
+      - PayNum
+      - PaymentExists
+      - CanVoid
+      properties:
+        Processor:
+          type: string
+          enum:
+          - XWeb
+          - PayConnect
+        Number:
+          type: integer
+          format: int64
+          description: The number of the server's row for it, in that processor's table.
+        PatNum:
+          type: integer
+          format: int64
+        PatientName:
+          $ref: '#/components/schemas/PatientNames'
+        DateTime:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        Type:
+          type: string
+          enum:
+          - Payment
+          - Return
+          - Void
+          description: A return or a void is a row of its own.
+        IsPartial:
+          type: boolean
+          description: Only a part of the amount was approved.
+        IsDeclined:
+          type: boolean
+        Amount:
+          type: number
+          x-money: true
+        CardNumberMasked:
+          type:
+          - string
+          - 'null'
+          description: '`null` for a PayConnect card that was not saved.'
+        CardExpiration:
+          type:
+          - string
+          - 'null'
+          format: date
+          description: Month and year count.
+        ClinicNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+        TransactionID:
+          type: string
+          description: The processor's number of it.
+        PayNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+        PaymentExists:
+          type: boolean
+          description: '`false` with a `PayNum`: the payment was deleted.'
+        CanVoid:
+          type: boolean
+          description: It can be voided or given back.
+      x-core: true
+    PortalPaymentList:
+      type: object
+      x-table: payment
+      required:
+      - Items
+      - Count
+      - Offset
+      - Next
+      - Covers
+      properties:
+        Items:
+          type: array
+          items:
+            $ref: '#/components/schemas/PortalPayment'
+        Count:
+          type: integer
+          description: All rows that fit, whatever the page.
+        Offset:
+          type: integer
+        Next:
+          $ref: '#/components/schemas/NextLink'
+        Covers:
+          $ref: '#/components/schemas/Covers'
+      x-core: true
     Pref:
       type: object
       description: 'One practice-wide setting, a name (`PrefName`) and a stored value (`ValueString`, whose format depends
@@ -240727,6 +241469,11 @@ components:
                 format: int64
               IsEnabled:
                 type: boolean
+              PatientName:
+                oneOf:
+                - $ref: '#/components/schemas/PatientNames'
+                - type: 'null'
+                description: From the version that knows `PreviewOnly`; `null` when they are gone.
         LedgerSaveNum:
           type: integer
           format: int64
@@ -242886,6 +243633,20 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/SavedCard'
+        PayPlans:
+          type: array
+          items:
+            $ref: '#/components/schemas/AccountPayPlan'
+          description: 'With `WithPayPlans`: the plans that a recurring charge may pay, by date: open, not of an insurance,
+            and with the patient as guarantor; and every plan that a card of the list pays now, whatever became of it. Figures
+            as in `getAccountModule`.'
+        Patients:
+          type: array
+          items:
+            $ref: '#/components/schemas/PatientNames'
+          description: 'With `WithPayPlans`: the patients of the plans.'
+        Covers:
+          $ref: '#/components/schemas/Covers'
       x-core: true
     SavedCardUpdate:
       description: The fields to change; fields left out keep their value.
@@ -267527,6 +268288,23 @@ components:
           description: The records that `Reason` names.
           items:
             $ref: '#/components/schemas/RecordReference'
+    WorkflowPatientName:
+      type: object
+      description: A patient's name, for a list that staff read.
+      required:
+      - LName
+      - FName
+      - MiddleI
+      - Preferred
+      properties:
+        LName:
+          type: string
+        FName:
+          type: string
+        MiddleI:
+          type: string
+        Preferred:
+          type: string
     WorkflowPredetermination:
       type: object
       required:
@@ -268058,6 +268836,8 @@ components:
         PatNum:
           type: integer
           format: int64
+        PatientName:
+          $ref: '#/components/schemas/WorkflowPatientName'
         Guarantor:
           type: integer
           format: int64
@@ -268133,10 +268913,124 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/WorkflowRecurringChargeDue'
+        Covers:
+          $ref: '#/components/schemas/Covers'
         Next:
           $ref: '#/components/schemas/NextLink'
         ServerDateTime:
           $ref: '#/components/schemas/ServerDateTime'
+    WorkflowRecurringChargeHistory:
+      type: object
+      required:
+      - Items
+      - Count
+      - Offset
+      - Next
+      - ServerDateTime
+      - Covers
+      properties:
+        Items:
+          type: array
+          items:
+            $ref: '#/components/schemas/WorkflowRecurringChargeHistoryRow'
+        Count:
+          type: integer
+          description: All rows that fit, whatever the page.
+        Offset:
+          type: integer
+        Next:
+          $ref: '#/components/schemas/NextLink'
+        ServerDateTime:
+          $ref: '#/components/schemas/ServerDateTime'
+        Covers:
+          $ref: '#/components/schemas/Covers'
+    WorkflowRecurringChargeHistoryRow:
+      type: object
+      required:
+      - RecurringChargeNum
+      - CreditCardNum
+      - PatNum
+      - PatientName
+      - ClinicNum
+      - DateTimeCharge
+      - ChargeStatus
+      - InDoubt
+      - UserNum
+      - FamBal
+      - PayPlanDue
+      - TotalDue
+      - RepeatAmt
+      - ChargeAmt
+      - PayNum
+      - PaymentExists
+      - ErrorMsg
+      properties:
+        RecurringChargeNum:
+          type: integer
+          format: int64
+        CreditCardNum:
+          type: integer
+          format: int64
+        PatNum:
+          type: integer
+          format: int64
+        PatientName:
+          oneOf:
+          - $ref: '#/components/schemas/WorkflowPatientName'
+          - type: 'null'
+          description: '`null` when they are gone.'
+        ClinicNum:
+          type: integer
+          format: int64
+          description: 0 for none.
+        DateTimeCharge:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        ChargeStatus:
+          type: string
+          enum:
+          - NotYetCharged
+          - ChargeSuccessful
+          - ChargeFailed
+          - ChargeDeclined
+        InDoubt:
+          type: boolean
+          description: Its outcome is not known (`resolveRecurringChargeInDoubt`).
+        UserNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: Who sent it; `null` for the automatic run.
+        FamBal:
+          type: number
+          x-money: true
+          description: What the family owed then.
+        PayPlanDue:
+          type: number
+          x-money: true
+        TotalDue:
+          type: number
+          x-money: true
+        RepeatAmt:
+          type: number
+          x-money: true
+        ChargeAmt:
+          type: number
+          x-money: true
+        PayNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+        PaymentExists:
+          type: boolean
+          description: '`false` with a `PayNum`: the payment was deleted.'
+        ErrorMsg:
+          type: string
+          description: Why it failed or was declined; empty otherwise. Card numbers in it are masked.
     WorkflowRun:
       type: object
       required:
@@ -273032,6 +273926,21 @@ x-events:
   Description: The result of a card transaction was recorded, or changed later.
   Permission:
   - AccountModule
+- Type: creditcard.created
+  Resource: /creditcards
+  Description: A saved card was added.
+  Permission:
+  - AccountModule
+- Type: creditcard.updated
+  Resource: /creditcards
+  Description: A saved card changed, or its recurring charge, its patient or its place in their order.
+  Permission:
+  - AccountModule
+- Type: creditcard.deleted
+  Resource: /creditcards
+  Description: A saved card was deleted.
+  Permission:
+  - AccountModule
 - Type: procbutton.created
   Resource: /procbuttons
   Description: A procedure button was created.
@@ -275068,6 +275977,22 @@ x-events:
     not completed, or a refused send. Feature `ClaimsArea` (decision 2026-12-16).'
   Permission:
   - ClaimView
+- Type: recurringcharge.created
+  Resource: /workflow/billingcharges/RecurringChargeHistory
+  Description: A recurring charge was sent, or a payment was entered as the one that pays it. The event names the row and
+    its patient.
+  Permission:
+  - AccountModule
+- Type: recurringcharge.updated
+  Resource: /workflow/billingcharges/RecurringChargeHistory
+  Description: A recurring charge got its outcome, was settled by a person, or lost its payment.
+  Permission:
+  - AccountModule
+- Type: recurringcharge.deleted
+  Resource: /workflow/billingcharges/RecurringChargeHistory
+  Description: A recurring charge that was never sent was deleted.
+  Permission:
+  - AccountModule
 - Type: workflow.statementmailing.created
   Resource: /workflow/statementmailings
   Description: A print batch of mail statements is ready to print.

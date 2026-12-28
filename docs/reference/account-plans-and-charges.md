@@ -402,6 +402,8 @@ The program's Edit Multiple Repeating Charges, a tool of Database Maintenance: e
 **Written, in this order:** the amounts, each only while it is still the old one, so a charge that somebody changes at the same moment is left out; then for each a commlog of the financial type with the code and both amounts, and the security log (`RepeatChargeUpdate`). This is a ledger save: `Idempotency-Key` is required.
 *A stop* leaves charges with the new amount and without their commlog or log line; the same request sent again adds what is missing, never one twice, and gives the whole list.
 
+**`PreviewOnly`** writes nothing: the answer has the charges that would change, with the patients' names, so that staff see how many and whose before they are asked. `LedgerSaveNum` is 0. It reserves nothing: the change itself takes what fits by then, and its answer says what was changed.
+
 Operation: `updateRepeatChargeAmounts` · since 1.0 · permission: `RepeatChargeTool`
 
 | Parameter | In | Type | Notes |
