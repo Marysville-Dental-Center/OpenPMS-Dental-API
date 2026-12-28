@@ -971,14 +971,14 @@ domains:
             summary: Record that staff looked at a masked number.
             description: >-
               The security log's line when staff show a patient's masked Social Security number or birth date. Needs `PatientSSNView` for the one
-              and `PatientDOBView` for the other.
+              and `PatientDOBView` for the other. `ReferralEdit` shows only `SSN` and `ScreeningEdit` only `Birthdate` (400 for the other).
             permission: []
             request:
               type: object
               required: [Field, Place]
               properties:
                 Field: {type: string, enum: [SSN, Birthdate]}
-                Place: {type: string, enum: [PatientEdit, FamilyModule, ChartModule, PatientSelect], description: The screen it was shown on.}
+                Place: {type: string, enum: [PatientEdit, FamilyModule, ChartModule, PatientSelect, AppointmentEdit, InsVerificationList, FormImport, OutstandingInsClaims, AdvertisingPatientList, MedLabEdit, Infobutton, ScreeningEdit, CloneAdd, ReferralEdit, PatientEmailShared, PatientStatusTool, EhrPatientList], description: The screen it was shown on.}
             response: none
           - name: ShowField
             scope: item
@@ -990,13 +990,20 @@ domains:
               cannot be written, there is no value in the answer. Refused with 409 `nothing_stored` when the patient has none, without an entry. The answer has
               `Cache-Control: no-store` and is not kept for its `Idempotency-Key` either: the same request sent again is another look, with its own entry. No log
               line, event or error has the value. A client shows it and does not keep it. `logPatientFieldView` stays for a client that has the value already.
+
+
+              **Two windows show a value of their own, not the patient's:** a referral source that is a patient keeps its `SSN`, a screening its `Birthdate`, and either can differ from the
+              patient's. So `ReferralEdit` takes only `SSN`, with `ReferralNum`, and `ScreeningEdit` only `Birthdate`, with `ScreenNum`; the answer is what that record has. The record must be of the
+              patient in the path; one that is gone, or is another patient's or nobody's, answers 404, without an entry. No other place takes the two numbers (400).
             permission: []
             request:
               type: object
               required: [Field, Place]
               properties:
                 Field: {type: string, enum: [SSN, Birthdate]}
-                Place: {type: string, enum: [PatientEdit, FamilyModule, ChartModule, PatientSelect], description: The screen it is shown on.}
+                Place: {type: string, enum: [PatientEdit, FamilyModule, ChartModule, PatientSelect, AppointmentEdit, InsVerificationList, FormImport, OutstandingInsClaims, AdvertisingPatientList, MedLabEdit, Infobutton, ScreeningEdit, CloneAdd, ReferralEdit, PatientEmailShared, PatientStatusTool, EhrPatientList], description: The screen it is shown on.}
+                ReferralNum: {type: integer, format: int64, minimum: 1, description: 'The referral source whose own number is shown. Required with `Place` `ReferralEdit`, and only there.'}
+                ScreenNum: {type: integer, format: int64, minimum: 1, description: 'The screening whose own birth date is shown. Required with `Place` `ScreeningEdit`, and only there.'}
             response: PatientFieldShown
             response_description: The value asked for.
           - name: ForProgramLink
@@ -1425,8 +1432,8 @@ domains:
             x-table: patient
             description: The one value that `showPatientField` was asked for; the other member is left out.
             properties:
-              SSN: {type: string, readOnly: true, description: As stored.}
-              Birthdate: {type: string, format: date, readOnly: true}
+              SSN: {type: string, readOnly: true, description: 'As stored, of the patient or of the referral source.'}
+              Birthdate: {type: string, format: date, readOnly: true, description: Of the patient or of the screening.}
           PatientSearch:
             type: object
             x-table: patient

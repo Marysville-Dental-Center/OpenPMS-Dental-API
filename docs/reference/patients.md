@@ -1883,7 +1883,7 @@ Request body (`application/json`): [PatientFormImport](#patientformimport)
 
 **Record that staff looked at a masked number.**
 
-The security log's line when staff show a patient's masked Social Security number or birth date. Needs `PatientSSNView` for the one and `PatientDOBView` for the other.
+The security log's line when staff show a patient's masked Social Security number or birth date. Needs `PatientSSNView` for the one and `PatientDOBView` for the other. `ReferralEdit` shows only `SSN` and `ScreeningEdit` only `Birthdate` (400 for the other).
 
 Operation: `logPatientFieldView` · since 1.0 · permission: any signed-in user
 
@@ -2118,6 +2118,8 @@ Request body (`application/json`): object
 **Show a patient's masked Social Security number or birth date.**
 
 The View of a screen that masks them, for one field of one patient at a time. Needs `PatientSSNView` for the one and `PatientDOBView` for the other. Each look is an entry in the security log, the same as `logPatientFieldView` writes, and it is written before the value is answered: when it cannot be written, there is no value in the answer. Refused with 409 `nothing_stored` when the patient has none, without an entry. The answer has `Cache-Control: no-store` and is not kept for its `Idempotency-Key` either: the same request sent again is another look, with its own entry. No log line, event or error has the value. A client shows it and does not keep it. `logPatientFieldView` stays for a client that has the value already.
+
+**Two windows show a value of their own, not the patient's:** a referral source that is a patient keeps its `SSN`, a screening its `Birthdate`, and either can differ from the patient's. So `ReferralEdit` takes only `SSN`, with `ReferralNum`, and `ScreeningEdit` only `Birthdate`, with `ScreenNum`; the answer is what that record has. The record must be of the patient in the path; one that is gone, or is another patient's or nobody's, answers 404, without an entry. No other place takes the two numbers (400).
 
 Operation: `showPatientField` · since 1.0 · permission: any signed-in user
 
@@ -2992,8 +2994,8 @@ The one value that `showPatientField` was asked for; the other member is left ou
 
 | Field | Type | Notes |
 |---|---|---|
-| `SSN` | string | read-only · As stored. |
-| `Birthdate` | string (date) | read-only |
+| `SSN` | string | read-only · As stored, of the patient or of the referral source. |
+| `Birthdate` | string (date) | read-only · Of the patient or of the screening. |
 
 ### PatientForProgramLink
 
