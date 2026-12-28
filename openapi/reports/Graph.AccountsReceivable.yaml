@@ -1,7 +1,7 @@
 Report: Graph.AccountsReceivable
 Description: >-
   What is owed to the whole practice at the end of each month, for the graph of accounts receivable.
-  The server keeps the months that have ended, so what was entered later for one of their days may be missing. The month that hasn't ended is as of now. The first month is that of the practice's first entry, however early the period begins.
+  The server keeps the months that have ended, so what was entered later for one of their days may be missing. The month that hasn't ended is worked out each time, and as of its last day too: what is dated later in the month counts already. The first month is that of the practice's first entry, however early the period begins.
 Permissions: [GraphicalReports]
 Fields:
   - {Name: DateFrom, Default: Today-1Y, Description: 'A day of the first month.'}

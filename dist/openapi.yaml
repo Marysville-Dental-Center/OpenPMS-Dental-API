@@ -149951,10 +149951,10 @@ paths:
         Notes: []
         Cut: None
       - Report: Graph.AccountsReceivable
-        Description: What is owed to the whole practice at the end of each month, for the graph of accounts receivable. The
+        Description: 'What is owed to the whole practice at the end of each month, for the graph of accounts receivable. The
           server keeps the months that have ended, so what was entered later for one of their days may be missing. The month
-          that hasn't ended is as of now. The first month is that of the practice's first entry, however early the period
-          begins.
+          that hasn''t ended is worked out each time, and as of its last day too: what is dated later in the month counts
+          already. The first month is that of the practice''s first entry, however early the period begins.'
         Permissions:
         - GraphicalReports
         Entries: []
@@ -150010,7 +150010,8 @@ paths:
           Description: The first day of the adjustments (`AdjDate`).
         - Name: DateTo
           Default: Today
-          Description: The last day.
+          Description: 'The last day. The period may be far longer than the practice''s data: a day without anything has no
+            row, so the first and the last row say from when to when there is something.'
         - Name: ClinicNums
           Default: null
           Description: The clinic of the adjustment.
@@ -150069,7 +150070,8 @@ paths:
           Description: The first day of the adjustments (`AdjDate`).
         - Name: DateTo
           Default: Today
-          Description: The last day.
+          Description: 'The last day. The period may be far longer than the practice''s data: a day without anything has no
+            row, so the first and the last row say from when to when there is something.'
         - Name: ClinicNums
           Default: null
           Description: The clinic of the adjustment.
@@ -150140,7 +150142,8 @@ paths:
           Description: The first day of the appointments.
         - Name: DateTo
           Default: Today
-          Description: The last day.
+          Description: 'The last day. The period may be far longer than the practice''s data: a day without anything has no
+            row, so the first and the last row say from when to when there is something.'
         - Name: ClinicNums
           Default: null
           Description: The clinic of the appointment.
@@ -150198,7 +150201,8 @@ paths:
           Description: The first day of the procedures.
         - Name: DateTo
           Default: Today
-          Description: The last day.
+          Description: 'The last day. The period may be far longer than the practice''s data: a day without anything has no
+            row, so the first and the last row say from when to when there is something.'
         - Name: ClinicNums
           Default: null
           Description: The clinic of the procedure.
@@ -150240,7 +150244,7 @@ paths:
             IsList: false
             IsSum: true
             When: null
-            Description: Their fees.
+            Description: Their fees, each for one unit.
           - Key: Count
             Kind: Count
             IsList: false
@@ -150269,7 +150273,8 @@ paths:
           Description: The first day of the procedures.
         - Name: DateTo
           Default: Today
-          Description: The last day.
+          Description: 'The last day. The period may be far longer than the practice''s data: a day without anything has no
+            row, so the first and the last row say from when to when there is something.'
         - Name: ClinicNums
           Default: null
           Description: The clinic of the procedure.
@@ -150321,7 +150326,8 @@ paths:
         Notes: []
         Cut: Day
       - Report: Graph.InsurancePayments
-        Description: 'What insurance paid, for the graph of income: what is on a check or other payment.'
+        Description: 'What insurance paid, for the graph of income: the received, supplemental and capitation claim procedures
+          that are on a check or another payment.'
         Permissions:
         - GraphicalReports
         Entries: []
@@ -150333,7 +150339,8 @@ paths:
           Description: The first day of the payments (`DateCP`).
         - Name: DateTo
           Default: Today
-          Description: The last day.
+          Description: 'The last day. The period may be far longer than the practice''s data: a day without anything has no
+            row, so the first and the last row say from when to when there is something.'
         - Name: ClinicNums
           Default: null
           Description: The clinic of the claim procedure.
@@ -150380,7 +150387,8 @@ paths:
         Cut: Day
       - Report: Graph.NewPatients
         Description: The new patients, for their graph. A patient is new on the day of the first completed procedure; D9986
-          and D9987 don't count.
+          and D9987 don't count. The first one is looked for in the whole history; the period, the clinics and the providers
+          choose among the patients found, so the sum over all providers is the practice's number.
         Permissions:
         - GraphicalReports
         Entries: []
@@ -150392,14 +150400,14 @@ paths:
           Description: The first day on which they were new.
         - Name: DateTo
           Default: Today
-          Description: The last day.
+          Description: 'The last day. The period may be far longer than the practice''s data: a day without anything has no
+            row, so the first and the last row say from when to when there is something.'
         - Name: ClinicNums
           Default: null
           Description: The clinic of that first procedure.
         - Name: ProvNums
           Default: null
-          Description: The provider of that first procedure. With this, or for a user who sees only the own provider's rows,
-            a patient is new with the first procedure of these providers.
+          Description: The provider of that first procedure.
         Options: []
         Tables:
         - Key: Days
@@ -150440,7 +150448,7 @@ paths:
         Cut: Day
       - Report: Graph.PatientPayments
         Description: What patients paid, for the graph of income. Prepayments and what was paid to payment plans count too,
-          but not the prepayments of a type that the account doesn't show.
+          but neither splits that are discounts nor prepayments of a type that the account doesn't show.
         Permissions:
         - GraphicalReports
         Entries: []
@@ -150452,7 +150460,8 @@ paths:
           Description: The first day of the splits (`DatePay`).
         - Name: DateTo
           Default: Today
-          Description: The last day.
+          Description: 'The last day. The period may be far longer than the practice''s data: a day without anything has no
+            row, so the first and the last row say from when to when there is something.'
         - Name: ClinicNums
           Default: null
           Description: The clinic of the split.
@@ -150498,7 +150507,9 @@ paths:
         Notes: []
         Cut: Day
       - Report: Graph.WriteOffs
-        Description: What insurance has written off or is expected to, for the graph of production.
+        Description: 'The write-offs of insurance as they stand now, for the graph of production: of claim procedures that
+          are received, supplemental, not received or finished capitation. Estimates for procedures without a claim don''t
+          count.'
         Permissions:
         - GraphicalReports
         Entries: []
@@ -150510,7 +150521,8 @@ paths:
           Description: The first day of the procedures (`ProcDate`).
         - Name: DateTo
           Default: Today
-          Description: The last day.
+          Description: 'The last day. The period may be far longer than the practice''s data: a day without anything has no
+            row, so the first and the last row say from when to when there is something.'
         - Name: ClinicNums
           Default: null
           Description: The clinic of the claim procedure.
@@ -152933,18 +152945,20 @@ paths:
             Kind: Date
             Values: null
             Category: null
-            Description: Their birth date. It needs `PatientDOBView`, otherwise `403`.
+            Description: Their birth date. A patient without one is never in it, except that `Equals` with `0001-01-01` finds
+              exactly these. It needs `PatientDOBView`, otherwise `403`.
           - Field: Birthday
             Kind: Text
             Values: null
             Category: null
-            Description: Month and day of their birth, `12-31`. `Contains` is `400` for it. It needs `PatientDOBView`, otherwise
-              `403`.
+            Description: Month and day of their birth, `12-31`. `Contains` is `400` for it. A patient without a birth date
+              is never in it. It needs `PatientDOBView`, otherwise `403`.
           - Field: BirthMonth
             Kind: Number
             Values: null
             Category: null
-            Description: The month of their birth, 1 to 12. It needs `PatientDOBView`, otherwise `403`.
+            Description: The month of their birth, 1 to 12. A patient without a birth date is never in it. It needs `PatientDOBView`,
+              otherwise `403`.
           - Field: City
             Kind: Text
             Values: null
@@ -153139,7 +153153,9 @@ paths:
           Default: null
           DefaultPreference: null
           MayBeEmpty: false
-          Description: 'Which rows are in it: at most 20 conditions, and all must hold.'
+          Description: 'Which rows are in it: at most 20 conditions, and all must hold. A procedure without a date counts
+            for none of `FirstVisit`, `LastVisit`, `FirstCompleteProc` and `LastCompleteProc`, here and in the columns, and
+            a patient without such a day meets no condition on it.'
         Tables:
         - Key: Patients
           When: null
@@ -158705,8 +158721,8 @@ paths:
 
         **Who sees what.** A user without the one in `AllProviders` gets only the rows of their
 
-        own provider, and `403` for another. A user who is limited to clinics gets the rows of those, and `403` for another.
-        `Used` says which ones they were. A
+        own provider, and `403` for another. For a clinic that the user may not choose it is `403` too. `Used` says whose
+        rows are there (`ProvNums`, `ClinicNums`). A
 
         birth date or a Social Security number that the user may not see is null in every row, and `IsMasked` is true at its
         column.
@@ -158900,6 +158916,30 @@ paths:
       responses:
         '204':
           description: The run has ended and its result is gone.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        default:
+          $ref: '#/components/responses/Problem'
+  /graphs/AccountsReceivable/Reset:
+    post:
+      operationId: resetAccountsReceivableMonths
+      summary: Empty the kept months of the graph of accounts receivable.
+      description: The report `Graph.AccountsReceivable` has the months that have ended as the server kept them, so what was
+        entered later for one of their days isn't in them. This empties them, for the whole practice. The next run of the
+        report works them out again and can take long; the server keeps them again in the following nights. It may be sent
+        again.
+      tags:
+      - Reports
+      x-since: '1.0'
+      x-permission:
+      - GraphicalReportSetup
+      x-no-body: true
+      x-no-idempotency: true
+      responses:
+        '204':
+          description: No month is kept.
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -257676,7 +257716,7 @@ components:
           description: The clinics whose rows are in the report, 0 for rows without a clinic. Null in a practice without clinics.
         IsAllClinics:
           type: boolean
-          description: Whether nothing was left out for its clinic. It is false for a user who is limited to clinics.
+          description: Whether nothing was left out for its clinic.
         ProvNums:
           type:
           - array

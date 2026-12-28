@@ -1,11 +1,11 @@
 Report: Graph.WriteOffs
 Description: >-
-  What insurance has written off or is expected to, for the graph of production.
+  The write-offs of insurance as they stand now, for the graph of production: of claim procedures that are received, supplemental, not received or finished capitation. Estimates for procedures without a claim don't count.
 Permissions: [GraphicalReports]
 AllProviders: ReportProdIncAllProviders
 Fields:
   - {Name: DateFrom, Default: Today-1Y, Description: 'The first day of the procedures (`ProcDate`).'}
-  - {Name: DateTo, Default: Today, Description: The last day.}
+  - {Name: DateTo, Default: Today, Description: 'The last day. The period may be far longer than the practice''s data: a day without anything has no row, so the first and the last row say from when to when there is something.'}
   - {Name: ClinicNums, Description: 'The clinic of the claim procedure.'}
   - {Name: ProvNums, Description: 'The provider of the claim procedure.'}
 Tables:

@@ -10,16 +10,16 @@ Options:
   - {Name: ReferralTypes, Kind: Choices, Values: [RefTo, RefFrom, RefCustom], Description: 'Which referrals count, by their `RefType`. It matters only with `ReferralFields` or a condition on a referral.'}
   - Name: Where
     Kind: Conditions
-    Description: 'Which rows are in it: at most 20 conditions, and all must hold.'
+    Description: 'Which rows are in it: at most 20 conditions, and all must hold. A procedure without a date counts for none of `FirstVisit`, `LastVisit`, `FirstCompleteProc` and `LastCompleteProc`, here and in the columns, and a patient without such a day meets no condition on it.'
     Conditions:
       - {Field: Address, Kind: Text}
       - {Field: Address2, Kind: Text}
       - {Field: Age, Kind: Number, Description: Their age today. A patient without a birth date is never in it.}
       - {Field: ApptModNote, Kind: Text}
       - {Field: BillingType, Kind: Definition, Category: BillingTypes}
-      - {Field: PatientBirthdate, Kind: Date, Description: 'Their birth date. It needs `PatientDOBView`, otherwise `403`.'}
-      - {Field: Birthday, Kind: Text, Description: 'Month and day of their birth, `12-31`. `Contains` is `400` for it. It needs `PatientDOBView`, otherwise `403`.'}
-      - {Field: BirthMonth, Kind: Number, Description: 'The month of their birth, 1 to 12. It needs `PatientDOBView`, otherwise `403`.'}
+      - {Field: PatientBirthdate, Kind: Date, Description: 'Their birth date. A patient without one is never in it, except that `Equals` with `0001-01-01` finds exactly these. It needs `PatientDOBView`, otherwise `403`.'}
+      - {Field: Birthday, Kind: Text, Description: 'Month and day of their birth, `12-31`. `Contains` is `400` for it. A patient without a birth date is never in it. It needs `PatientDOBView`, otherwise `403`.'}
+      - {Field: BirthMonth, Kind: Number, Description: 'The month of their birth, 1 to 12. A patient without a birth date is never in it. It needs `PatientDOBView`, otherwise `403`.'}
       - {Field: City, Kind: Text}
       - {Field: ChartNumber, Kind: Text}
       - {Field: CreditType, Kind: Text}
