@@ -147968,7 +147968,7 @@ paths:
           Description: The last day of the procedures.
         - Name: Text
           Default: null
-          Description: Part of the carrier's name. `400` without it.
+          Description: Part of the carrier's name. `400` without it. In it `%` stands for any text and `_` for any one character.
         Options: []
         Tables:
         - Key: Procedures
@@ -149231,7 +149231,8 @@ paths:
         Notes: []
         Cut: None
       - Report: InsuranceOverpaid
-        Description: The completed procedures of a period for which insurance paid and wrote off more than their fee.
+        Description: The completed procedures of a period for which insurance paid and wrote off more than their fee. A procedure
+          with a negative fee is not in it.
         Permissions:
         - Reports
         Entries:
@@ -149706,7 +149707,7 @@ paths:
           Description: The last day.
         - Name: Text
           Default: null
-          Description: Part of the carrier's name.
+          Description: Part of the carrier's name. In it `%` stands for any text and `_` for any one character.
         Options:
         - Name: ByCarrier
           Kind: YesNo
@@ -153074,7 +153075,8 @@ paths:
           Description: The patients, to read their claims and payments again after one was finished.
         - Name: Text
           Default: null
-          Description: Part of the carrier's name.
+          Description: Part of the carrier's name; spaces at its ends don't count. In it `%` stands for any text and `_` for
+            any one character.
         Options:
         - Name: Payments
           Kind: Choice
@@ -153168,7 +153170,7 @@ paths:
         Notes: []
         Cut: None
       - Report: Writeoffs
-        Description: What was written off for insurance in a period.
+        Description: What was written off for insurance in a period. An amount of 0 is not in it, nor an estimate below 0.
         Permissions:
         - Reports
         Entries:

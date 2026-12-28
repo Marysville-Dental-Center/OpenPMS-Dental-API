@@ -1,5 +1,5 @@
 Report: InsuranceOverpaid
-Description: The completed procedures of a period for which insurance paid and wrote off more than their fee.
+Description: The completed procedures of a period for which insurance paid and wrote off more than their fee. A procedure with a negative fee is not in it.
 Permissions: [Reports]
 Entries: [{InternalName: ODInsuranceOverpaid}]
 IsLogged: true

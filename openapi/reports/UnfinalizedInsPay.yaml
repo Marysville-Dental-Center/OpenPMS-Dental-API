@@ -8,7 +8,7 @@ IsLogged: true
 Fields:
   - {Name: ClinicNums, Description: The clinic of the payment or of the claim's procedures.}
   - {Name: PatNums, Description: 'The patients, to read their claims and payments again after one was finished.'}
-  - {Name: Text, Description: Part of the carrier's name.}
+  - {Name: Text, Description: 'Part of the carrier''s name; spaces at its ends don''t count. In it `%` stands for any text and `_` for any one character.'}
 Options:
   - {Name: Payments, Kind: Choice, Values: [All, PartialPayment, UnfinalizedPayment], Default: All, Description: 'Which rows, by their `Type`.'}
 Tables:

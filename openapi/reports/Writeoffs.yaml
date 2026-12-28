@@ -1,5 +1,5 @@
 Report: Writeoffs
-Description: What was written off for insurance in a period.
+Description: 'What was written off for insurance in a period. An amount of 0 is not in it, nor an estimate below 0.'
 Permissions: [Reports]
 Entries: [{InternalName: ODWriteoffs}]
 IsLogged: true

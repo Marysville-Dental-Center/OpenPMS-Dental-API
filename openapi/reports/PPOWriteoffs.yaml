@@ -6,7 +6,7 @@ IsLogged: true
 Fields:
   - {Name: DateFrom, Default: LastMonthFirst, Description: 'The first day; `WriteoffBy` says of what.'}
   - {Name: DateTo, Default: LastMonthLast, Description: The last day.}
-  - {Name: Text, Description: Part of the carrier's name.}
+  - {Name: Text, Description: 'Part of the carrier''s name. In it `%` stands for any text and `_` for any one character.'}
 Options:
   - {Name: ByCarrier, Kind: YesNo, Default: false, Description: 'Whether a row is a carrier, and not one claim.'}
   - Name: WriteoffBy

@@ -221,7 +221,7 @@ Permission: `Reports` for `ODCapitation` · read by day · a line in the audit t
 |---|---|---|---|
 | `DateFrom` | | `ThisMonthFirst` | The first day of the procedures. |
 | `DateTo` | | `ThisMonthLast` | The last day of the procedures. |
-| `Text` | | no limit | Part of the carrier's name. `400` without it. |
+| `Text` | | no limit | Part of the carrier's name. `400` without it. In it `%` stands for any text and `_` for any one character. |
 
 **Table `Procedures`.** A row for each procedure and capitation plan. One that is not to be billed to insurance is not in it.
 
@@ -566,7 +566,7 @@ In the order of `Date`, `LastName`, `FirstName`, `ClaimProcNum`.
 
 #### InsuranceOverpaid
 
-The completed procedures of a period for which insurance paid and wrote off more than their fee.
+The completed procedures of a period for which insurance paid and wrote off more than their fee. A procedure with a negative fee is not in it.
 
 Permission: `Reports` for `ODInsuranceOverpaid` · read by family · a line in the audit trail
 
@@ -696,7 +696,7 @@ Permission: `Reports` for `ODPPOWriteoffs` · read by day · a line in the audit
 |---|---|---|---|
 | `DateFrom` | | `LastMonthFirst` | The first day; `WriteoffBy` says of what. |
 | `DateTo` | | `LastMonthLast` | The last day. |
-| `Text` | | no limit | Part of the carrier's name. |
+| `Text` | | no limit | Part of the carrier's name. In it `%` stands for any text and `_` for any one character. |
 | `Options.ByCarrier` | YesNo | `false` | Whether a row is a carrier, and not one claim. |
 | `Options.WriteoffBy` | one of `InsPayDate`, `ProcDate`, `ClaimPayDate` | the preference `ReportsPPOwriteoffDefaultToProcDate` | On which day a procedure of a claim counts. `InsPayDate`: when insurance paid, only what is received. `ProcDate`: on its own day, received or not. `ClaimPayDate`: on the day when the claim was made (its snapshot), received or not, and only with a snapshot. The preference is 0 for `InsPayDate`, 1 for `ProcDate`, and any other value for `ClaimPayDate`. |
 
@@ -1556,7 +1556,7 @@ Permission: `Reports` for `ODUnfinalizedInsPay` · read at once · a line in the
 |---|---|---|---|
 | `ClinicNums` | | all | The clinic of the payment or of the claim's procedures. |
 | `PatNums` | | all | The patients, to read their claims and payments again after one was finished. |
-| `Text` | | no limit | Part of the carrier's name. |
+| `Text` | | no limit | Part of the carrier's name; spaces at its ends don't count. In it `%` stands for any text and `_` for any one character. |
 | `Options.Payments` | one of `All`, `PartialPayment`, `UnfinalizedPayment` | `All` | Which rows, by their `Type`. |
 
 **Table `Payments`.** A row for each payment that is partial (`IsPartial`) and for each claim with amounts without a payment. Transfers are not such amounts.
@@ -1579,7 +1579,7 @@ In the order of `Type`, `ClaimPaymentNum`, `ClaimNum`.
 
 #### Writeoffs
 
-What was written off for insurance in a period.
+What was written off for insurance in a period. An amount of 0 is not in it, nor an estimate below 0.
 
 Permission: `Reports` for `ODWriteoffs`; without `ReportDailyAllProviders` only the own provider's rows · read by day · a line in the audit trail
 
