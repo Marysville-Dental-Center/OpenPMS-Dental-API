@@ -493,6 +493,42 @@ Operation: `deleteLetterMerge` · since 1.0 · permission: any signed-in user
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `default` | An error. |
 
+### `GET /lettermerges/{LetterMergeNum}/Data`
+
+**Get what a letter merge says of one patient.**
+
+One value for each field of the layout, for a client that writes the data file or fills the template. **Facts, not words:** a value is what the record's own GET answers under that name: a date as a date, an amount as a number, a definition, a provider or a fee schedule by its number, an enumeration by its name. How it is written in the letter is the client's.
+
+A name without a prefix is a field of the patient (`Patient`), one with `referral.` a field of the referral that the patient came from (`Referral`): the first one by `ItemOrder` of `refattaches`. These are of the letter itself:
+
+- `Guarantor`: the guarantor's first and last name; `Race`: the races and ethnicities in words, with commas; `Age`: the birth date, from which the client counts; `NextAptNum`: the planned appointment that comes first.
+- `SiteDescription`, `GradeSchool`: the name of the patient's site.
+- `DateOfLastSavedTP`: the date of the newest treatment plan; `TPResponsPartyNameFL`, `TPResponsPartyAddress`, `TPResponsPartyCityStZip`: who is responsible for that plan.
+- `DateRecallDue`: when the prophylaxis or perio recall is due; `NextSchedAppt`: the next scheduled appointment.
+- `CarrierName`, `CarrierAddress`, `CarrierAddress2`, `CarrierCityStZip`, `SubscriberNameFL`, `SubscriberID`: of the primary coverage.
+
+All of a person or a carrier is of one record. What there is no record for is `null`.
+
+**In full:** a letter is paper, so a Social Security number and a birth date come unmasked, as in `fillSheet`. Reading is no entry in the security log.
+
+404 for a layout or a patient that does not exist, and 422 `unknown_field`, with the name, for a field that no letter can have.
+
+Operation: `getLetterMergeData` · since 1.0 · permission: `AppointmentsModule` or `FamilyModule` or `AccountModule` or `TPModule` or `ChartModule` or `ImagingModule` or `ManageModule`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `LetterMergeNum` | path | integer (int64) | **required** ·  |
+| `PatNum` | query | integer (int64) | **required** · Whom the letter is about. |
+
+| Response | Meaning |
+|---|---|
+| `200` | The values of the layout's fields. (application/json: [LetterMergeData](#lettermergedata)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+
 ### `GET /lettermerges/{LetterMergeNum}/Whole`
 
 **Get one letter merge template with its rows.**
@@ -775,6 +811,14 @@ A letter merge: the word processor template and the data file it merges from, in
 | `Category` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum |
 | `ImageFolder` | integer (int64), or null | refers to `definition.DefNum` · The image category (a definition) the merged letter is saved to as a patient document; null for none. |
 
+### LetterMergeData
+
+| Field | Type | Notes |
+|---|---|---|
+| `LetterMergeNum` | integer (int64) | **required** |
+| `PatNum` | integer (int64) | **required** |
+| `Values` | array of [LetterMergeValue](#lettermergevalue) | **required** · In the order of the layout's fields, by `FieldNum`. |
+
 ### LetterMergeField
 
 One field a letter merge writes to its data file. Written with its letter merge (`saveLetterMerge`).
@@ -823,6 +867,13 @@ One row of `Fields` as it is to be. A field left out keeps its value; on a new r
 |---|---|---|
 | `FieldNum` | integer (int64), or null | The row's key; left out, `null` or 0 for a new one. |
 | `FieldName` | string, at most 255 characters | One of the preset available field names |
+
+### LetterMergeValue
+
+| Field | Type | Notes |
+|---|---|---|
+| `FieldName` | string | **required** · As in `lettermergefields`, `referral.` with it. |
+| `Value` | string, or null | **required** |
 
 ### LetterMergeWhole
 

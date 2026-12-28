@@ -26,6 +26,12 @@ domains:
           A questionnaire a patient filled out with the program's old questionnaire feature, dated; its answers
           are question records. New forms are sheets and eForms; these remain viewable and can be deleted.
         ops: [list, get, delete]
+        computed:
+          Questions:
+            type: array
+            items: {$ref: '#/components/schemas/Question'}
+            description: 'The questions with their answers, by `ItemOrder`, then by number.'
         permissions: {read: [ChartModule, AccountModule], delete: [ChartModule, AccountModule]}
         descriptions:
+          get: With its `Questions`, as in the list. An answer is changed with `updateQuestion`.
           delete: Deletes the questionnaire and its answers.

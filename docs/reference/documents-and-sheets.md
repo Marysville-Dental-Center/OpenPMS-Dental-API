@@ -363,7 +363,9 @@ Request body (`application/json`): object
 
 For a computer that kept images it could not file, or does not know whether it did: up to 500 at once. `fileCapture` says it too, but only when it is asked to file. Nothing is filed or changed here.
 
-A capture is found by its `CaptureKey`, which every image filed with `fileCapture` or `addCaptureOriginal` has. One that an older version of the program filed has none. For an image that may be one of those, name its patient: with `PatNum` it is also looked for among this patient's documents, by `CaptureId` in the pairs of 16-bit images, and by `DateCreated`, within a second. An image without a pair whose date was changed since is not found by either. So nothing found is then `Unknown` and not `NotFiled`: **a person looks at the patient's images before it is filed**, and a client never files it by itself.
+A capture is found by its `CaptureKey`, which every image filed with `fileCapture` or `addCaptureOriginal` has. One that an older version of the program filed has none. For an image that may be one of those, name its patient: with `PatNum` it is also looked for among this patient's documents, by `CaptureId` in the pairs of 16-bit images, and by `DateCreated`: compared in whole seconds, and one second either way is the same. An image without a pair whose date was changed since is not found by either. So nothing found is then `Unknown` and not `NotFiled`: **a person looks at the patient's images before it is filed**, and a client never files it by itself. `CandidateDocNums` says which images to look at first: the X-rays and photos of this patient whose date was changed since they came in, and that came in between one minute before and five minutes after this one was taken.
+
+The same `CaptureKey` may stand twice, with a different `PatNum` each, as when a kept image is to be given to another patient: each item is answered by itself.
 
 Operation: `findCaptures` · since 1.0 · permission: `ImagingModule` or `ImageCreate` or `ImageEdit` · only reads, so it may be sent again
 
@@ -1094,6 +1096,8 @@ The bytes as stored, with the media type of the file's extension, wherever the p
 
 Without `ImagingModule`: the patient's picture (`Picture` of `getFamilyModule`), which every module shows, with the permission of any module; and with `ChartModule` a chart letter's file and that of an image the chart shows. Another is 403.
 
+**With `SheetNum`**, from the version on that serves `getSheetWhole`: also a picture on this sheet, for whoever may open the sheet there. The document is named by a `PatImage` field of the sheet as it is stored, or lies in a mount that such a field names, is of the sheet's patient, and is a picture (no letter and no PDF). When it is not, and the caller may not open it without the sheet either, the answer is 404, the same as for a document that does not exist.
+
 **The images the chart shows**, as the program's Chart does: a document whose category is an image category marked for the chart (`X` in the `ItemValue` of the definition) and not hidden, and a document in a mount of such a category. The kind of file does not matter. None while the practice keeps its images in the database (`Kind` of `getDocumentStore`), where the program's chart shows none.
 
 Operation: `getDocumentFile` · since 1.0 · permission: `ImagingModule` or `ChartModule` or `FamilyModule` or `AppointmentsModule` or `AccountModule` or `TPModule` or `ManageModule`
@@ -1102,6 +1106,7 @@ Operation: `getDocumentFile` · since 1.0 · permission: `ImagingModule` or `Cha
 |---|---|---|---|
 | `DocNum` | path | integer (int64) | **required** ·  |
 | `Attachment` | query | boolean | true: answered as a file to be saved, under its own name. |
+| `SheetNum` | query | integer (int64) | The sheet that the picture is on, for a caller who opens it with the sheet. |
 | `Range` | header | string | A part of the file, for a video. |
 
 | Response | Meaning |
@@ -1306,13 +1311,14 @@ The document, what is drawn on it, its display filters, the other image of its p
 
 Not in it: whether a signature is valid, because that needs the whole file (`getDocumentSignature`); the tasks it is attached to (`listTaskAttachments`); and what stands against a delete, which `deleteDocument` says.
 
-Reading changes nothing and is no entry in the security log: the opening of the patient's images is that of `getImagesModule`. With `ChartModule` alone only an image the chart shows (`getDocumentFile` says which; 403 for another). 404 for a document that is gone.
+Reading changes nothing and is no entry in the security log: the opening of the patient's images is that of `getImagesModule`. With `ChartModule` alone only an image the chart shows (`getDocumentFile` says which; 403 for another). With `SheetNum` also a picture on that sheet, with the right to the sheet, as in `getDocumentFile`; without `ImagingModule` and `ChartModule` only that. 404 for a document that is gone.
 
-Operation: `getDocumentView` · since 1.0 · permission: `ImagingModule` or `ChartModule`
+Operation: `getDocumentView` · since 1.0 · permission: `AppointmentsModule` or `FamilyModule` or `AccountModule` or `TPModule` or `ChartModule` or `ImagingModule` or `ManageModule`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `DocNum` | path | integer (int64) | **required** ·  |
+| `SheetNum` | query | integer (int64) | The sheet that the picture is on. |
 
 | May have changed after | Which |
 |---|---|
@@ -1858,7 +1864,7 @@ that is new, and empty for one that is cleared.
 Entered in the security log (`EFormEdit`), once for a save that changed something, with a word when signatures were cleared; a change of patient in both charts. With `IsAutoImportDue` in the answer, the client takes the answers that import by themselves over into the chart (`importPatientForm`,
 `EFormAuto`): only the save that makes the form says so. The copy of the form in Images is the client's (`createDocument`).
 
-Operation: `saveEForm` · since 1.0 · permission: any signed-in user · can answer with `getChartModule` (`Openpms-Screen`)
+Operation: `saveEForm` · since 1.0 · permission: any signed-in user · can answer with `getChartModule` or `getPatientForms` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -1931,7 +1937,7 @@ Request body (`application/json`): [EFormUpdate](#eformupdate)
 
 Deletes the form and its fields for good, signed or not. Documents made of it stay. Needs `EFormDelete` with its date limit against `DateTimeShown`; a form without a patient needs no permission. Entered in the security log, with the form's date and when it was submitted; one without a patient is not.
 
-Operation: `deleteEForm` · since 1.0 · permission: any signed-in user · can answer with `getChartModule` (`Openpms-Screen`)
+Operation: `deleteEForm` · since 1.0 · permission: any signed-in user · can answer with `getChartModule` or `getPatientForms` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -1955,9 +1961,9 @@ Operation: `deleteEForm` · since 1.0 · permission: any signed-in user · can a
 
 **Get one eForm with its fields and the state of its signatures.**
 
-The `ETag` is what `saveEForm` takes.
+The `ETag` is what `saveEForm` takes. The permission of any module opens every eForm, as the list of the patient's forms does (`getPatientForms`).
 
-Operation: `getEFormWhole` · since 1.0 · permission: `FamilyModule` or `ChartModule`
+Operation: `getEFormWhole` · since 1.0 · permission: `AppointmentsModule` or `FamilyModule` or `AccountModule` or `TPModule` or `ChartModule` or `ImagingModule` or `ManageModule`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -2716,13 +2722,14 @@ Request body (`application/json`): object
 
 The mount, its slots with their camera guides, the images in them with their filters, and the drawings on the mount, in one answer. It is the `Mount` of `Chosen` in `getImagesModule`. The images' files are asked for one by one (`getDocumentFile`). `getMountWhole` has the mount and its slots alone, for the window that changes the layout.
 
-Reading changes nothing and is no entry in the security log, as with `getDocumentView`. With `ChartModule` alone only a mount of a category the chart shows (`getDocumentFile` says which; 403 for another). 404 for a mount that is gone.
+Reading changes nothing and is no entry in the security log, as with `getDocumentView`. With `ChartModule` alone only a mount of a category the chart shows (`getDocumentFile` says which; 403 for another). With `SheetNum` also a mount that a `PatImage` field of that sheet names and that is of its patient, with the right to the sheet, as in `getDocumentFile`; without `ImagingModule` and `ChartModule` only that. 404 for a mount that is gone.
 
-Operation: `getMountView` · since 1.0 · permission: `ImagingModule` or `ChartModule`
+Operation: `getMountView` · since 1.0 · permission: `AppointmentsModule` or `FamilyModule` or `AccountModule` or `TPModule` or `ChartModule` or `ImagingModule` or `ManageModule`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `MountNum` | path | integer (int64) | **required** ·  |
+| `SheetNum` | query | integer (int64) | The sheet that the mount is on. |
 
 | May have changed after | Which |
 |---|---|
@@ -3421,7 +3428,7 @@ box names its own in `SignerUserNum`. `UserSigned` keeps that person when they a
 
 Entered in the security log (`SheetEdit`), once for a save that changed something; a change of patient in both charts. The copy of the sheet in Images is the client's (`createDocument`).
 
-Operation: `saveSheet` · since 1.0 · permission: any signed-in user · can answer with `getChartModule` (`Openpms-Screen`)
+Operation: `saveSheet` · since 1.0 · permission: any signed-in user · can answer with `getChartModule` or `getPatientForms` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -3520,7 +3527,7 @@ Request body (`application/json`): [SheetUpdate](#sheetupdate)
 
 Marks the sheet deleted (`IsDeleted`), signed or not; the row and its fields are kept, and `saveSheet` can restore it. It leaves the shared device's queue, and those of the patient behind it move up. The screening made from a screening sheet is deleted with it. Needs `SheetDelete` with its date limit against `DateTimeSheet`, unless the layout passes the limit (`BypassGlobalLock`); a sheet without a patient needs no permission, nor does one that the same user made with `saveSheet` within the hour and nobody else has changed since. The PDF that a referral letter is kept as (`DocNum`) is deleted with it, file and record, without a permission of its own, and that is entered in the security log too. When it cannot be deleted, because another sheet shows it or its file is in use, the letter is deleted all the same and the PDF stays: a client reads the document afterwards, and tells the user. Entered in the security log of the patient it is stored under.
 
-Operation: `deleteSheet` · since 1.0 · permission: any signed-in user · can answer with `getChartModule` (`Openpms-Screen`)
+Operation: `deleteSheet` · since 1.0 · permission: any signed-in user · can answer with `getChartModule` or `getPatientForms` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -3546,7 +3553,14 @@ Operation: `deleteSheet` · since 1.0 · permission: any signed-in user · can a
 
 The `ETag` is what `saveSheet` takes.
 
-Operation: `getSheetWhole` · since 1.0 · permission: `FamilyModule` or `ChartModule`
+**Whose permission opens which sheet:** each kind with those of the windows that lead to it (403 for another).
+- `FamilyModule` or `ChartModule`: every sheet, a deleted one too.
+- `AccountModule`: every sheet that is not deleted, except a prescription (`Rx`).
+- The permission of any module: a sheet that is not deleted and is a `PatientForm`, a `MedicalHistory`, a `LabSlip`, a `ReferralSlip`, a `Screening`, a `Consent` while the preference `PatientFormsShowConsent` is on, or of any kind while it waits on the shared device (`ShowInTerminal` above 0).
+
+Whoever may open the sheet may open the pictures on it (`Pictures`): `getDocumentFile`, `getDocumentView` and `getMountView` with its `SheetNum`.
+
+Operation: `getSheetWhole` · since 1.0 · permission: `AppointmentsModule` or `FamilyModule` or `AccountModule` or `TPModule` or `ChartModule` or `ImagingModule` or `ManageModule`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -5608,6 +5622,7 @@ The Sheet fields to change; fields left out keep their value.
 | `Fields` | array of [SheetField](#sheetfield) | **required** · In the order of `SheetFieldNum`, parameters among them. |
 | `Signatures` | array of [SheetSignatureState](#sheetsignaturestate) | **required** · One for each signature box. |
 | `Grids` | array of [SheetGrid](#sheetgrid) | The rows of its grids of chosen procedures, as these are now. Left out when it has none. |
+| `Pictures` | array of object | The pictures of its `PatImage` fields that are of its patient and still there, each opened with its `SheetNum`, so that a client loads them all at the same time. Left out when it has none. Not part of the `ETag`. |
 
 ### SheetSignatureState
 

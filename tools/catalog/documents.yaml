@@ -160,6 +160,10 @@ domains:
               the chart shows. Another is 403.
 
 
+              **With `SheetNum`**, from the version on that serves `getSheetWhole`: also a picture on this sheet, for whoever may open the sheet there. The document is named by a `PatImage` field of the sheet as it is stored, or lies in a mount that such a field names, is of the
+              sheet's patient, and is a picture (no letter and no PDF). When it is not, and the caller may not open it without the sheet either, the answer is 404, the same as for a document that does not exist.
+
+
               **The images the chart shows**, as the program's Chart does: a document whose category is an image category marked for the chart (`X` in the `ItemValue` of the definition) and not hidden, and a document
               in a mount of such a category. The kind of file does not matter. None while the practice keeps its images in the database (`Kind` of `getDocumentStore`), where the program's chart shows none.
             permission: [ImagingModule, ChartModule, FamilyModule, AppointmentsModule, AccountModule, TPModule, ManageModule]
@@ -167,6 +171,7 @@ domains:
             store: true
             query:
               - {name: Attachment, description: 'true: answered as a file to be saved, under its own name.', schema: {type: boolean, default: false}}
+              - {name: SheetNum, description: 'The sheet that the picture is on, for a caller who opens it with the sheet.', schema: {type: integer, format: int64, minimum: 1}}
             response: none
             response_description: The file.
           - name: View
@@ -182,8 +187,10 @@ domains:
               Not in it: whether a signature is valid, because that needs the whole file (`getDocumentSignature`); the tasks it is attached to (`listTaskAttachments`); and what stands against a delete, which `deleteDocument` says.
 
 
-              Reading changes nothing and is no entry in the security log: the opening of the patient's images is that of `getImagesModule`. With `ChartModule` alone only an image the chart shows (`getDocumentFile` says which; 403 for another). 404 for a document that is gone.
-            permission: [ImagingModule, ChartModule]
+              Reading changes nothing and is no entry in the security log: the opening of the patient's images is that of `getImagesModule`. With `ChartModule` alone only an image the chart shows (`getDocumentFile` says which; 403 for another). With `SheetNum` also a picture on that sheet, with the right to the sheet, as in `getDocumentFile`; without `ImagingModule` and `ChartModule` only that. 404 for a document that is gone.
+            permission: [AppointmentsModule, FamilyModule, AccountModule, TPModule, ChartModule, ImagingModule, ManageModule]
+            query:
+              - {name: SheetNum, description: 'The sheet that the picture is on.', schema: {type: integer, format: int64, minimum: 1}}
             changed_by:
               Events:
                 - {Types: [document.*, imagedraw.*, documentadjust.*, mount.*, mountitem.*], By: PatNum}
@@ -753,8 +760,12 @@ domains:
 
 
               A capture is found by its `CaptureKey`, which every image filed with `fileCapture` or `addCaptureOriginal` has. One that an older version of the program filed has none. For an image that may be one of
-              those, name its patient: with `PatNum` it is also looked for among this patient's documents, by `CaptureId` in the pairs of 16-bit images, and by `DateCreated`, within a second. An image without a pair whose
+              those, name its patient: with `PatNum` it is also looked for among this patient's documents, by `CaptureId` in the pairs of 16-bit images, and by `DateCreated`: compared in whole seconds, and one second either way is the same. An image without a pair whose
               date was changed since is not found by either. So nothing found is then `Unknown` and not `NotFiled`: **a person looks at the patient's images before it is filed**, and a client never files it by itself.
+              `CandidateDocNums` says which images to look at first: the X-rays and photos of this patient whose date was changed since they came in, and that came in between one minute before and five minutes after this one was taken.
+
+
+              The same `CaptureKey` may stand twice, with a different `PatNum` each, as when a kept image is to be given to another patient: each item is answered by itself.
             permission: [ImagingModule, ImageCreate, ImageEdit]
             reads_only: true
             request:
@@ -1056,6 +1067,7 @@ domains:
                     DocNum: {type: integer, format: int64, description: 'With `Filed`: the document. Of a pair the display image.'}
                     DocNumOriginal: {type: integer, format: int64, description: 'With `Filed`: the 16-bit original of a pair.'}
                     MountItemNum: {type: integer, format: int64, description: 'With `Filed`: where the document is now, when it is in a mount.'}
+                    CandidateDocNums: {type: array, items: {type: integer, format: int64}, description: 'With `Unknown`, when there are any: documents of this patient that it may have been filed as, the likeliest first. Never sure: a person compares the pictures.'}
           CaptureOriginalAdded:
             type: object
             required: [CaptureKey, Document, DocumentOriginal, IsRepeated]
@@ -2007,8 +2019,10 @@ domains:
               asked for one by one (`getDocumentFile`). `getMountWhole` has the mount and its slots alone, for the window that changes the layout.
 
 
-              Reading changes nothing and is no entry in the security log, as with `getDocumentView`. With `ChartModule` alone only a mount of a category the chart shows (`getDocumentFile` says which; 403 for another). 404 for a mount that is gone.
-            permission: [ImagingModule, ChartModule]
+              Reading changes nothing and is no entry in the security log, as with `getDocumentView`. With `ChartModule` alone only a mount of a category the chart shows (`getDocumentFile` says which; 403 for another). With `SheetNum` also a mount that a `PatImage` field of that sheet names and that is of its patient, with the right to the sheet, as in `getDocumentFile`; without `ImagingModule` and `ChartModule` only that. 404 for a mount that is gone.
+            permission: [AppointmentsModule, FamilyModule, AccountModule, TPModule, ChartModule, ImagingModule, ManageModule]
+            query:
+              - {name: SheetNum, description: 'The sheet that the mount is on.', schema: {type: integer, format: int64, minimum: 1}}
             changed_by:
               Events:
                 - {Types: [mount.*, mountitem.*, document.*, imagedraw.*, documentadjust.*], By: PatNum}
@@ -2187,7 +2201,7 @@ domains:
 
       # ------------------------------------------------------------------ sheets
       - path: sheets
-        screens: {create: [getChartModule], update: [getChartModule], delete: [getChartModule]}
+        screens: {create: [getChartModule], update: [getChartModule], delete: [getChartModule, getPatientForms]}
         table: Sheet
         key: SheetNum
         noun: Sheet
@@ -2223,8 +2237,16 @@ domains:
             method: GET
             operationId: getSheetWhole
             summary: Get one sheet with its fields and the state of its signatures.
-            description: The `ETag` is what `saveSheet` takes.
-            permission: [FamilyModule, ChartModule]
+            description: |
+              The `ETag` is what `saveSheet` takes.
+
+              **Whose permission opens which sheet:** each kind with those of the windows that lead to it (403 for another).
+              - `FamilyModule` or `ChartModule`: every sheet, a deleted one too.
+              - `AccountModule`: every sheet that is not deleted, except a prescription (`Rx`).
+              - The permission of any module: a sheet that is not deleted and is a `PatientForm`, a `MedicalHistory`, a `LabSlip`, a `ReferralSlip`, a `Screening`, a `Consent` while the preference `PatientFormsShowConsent` is on, or of any kind while it waits on the shared device (`ShowInTerminal` above 0).
+
+              Whoever may open the sheet may open the pictures on it (`Pictures`): `getDocumentFile`, `getDocumentView` and `getMountView` with its `SheetNum`.
+            permission: [AppointmentsModule, FamilyModule, AccountModule, TPModule, ChartModule, ImagingModule, ManageModule]
             response: SheetWhole
             etag: true
           - name: Fill
@@ -2288,7 +2310,7 @@ domains:
             scope: collection
             method: POST
             operationId: saveSheet
-            screens: [getChartModule]
+            screens: [getChartModule, getPatientForms]
             summary: Save a filled sheet with its fields and signatures, in one save.
             description: |
               `SheetNum` left out makes a new sheet, which any signed-in user may. An existing one needs `SheetEdit`, with its date limit against the date that is stored, unless the layout passes the limit
@@ -2479,6 +2501,17 @@ domains:
               Fields: {type: array, items: {$ref: '#/components/schemas/SheetField'}, description: 'In the order of `SheetFieldNum`, parameters among them.'}
               Signatures: {type: array, items: {$ref: '#/components/schemas/SheetSignatureState'}, description: 'One for each signature box.'}
               Grids: {type: array, items: {$ref: '#/components/schemas/SheetGrid'}, description: 'The rows of its grids of chosen procedures, as these are now. Left out when it has none.'}
+              Pictures:
+                type: array
+                description: 'The pictures of its `PatImage` fields that are of its patient and still there, each opened with its `SheetNum`, so that a client loads them all at the same time. Left out when it has none. Not part of the `ETag`.'
+                items:
+                  type: object
+                  required: [SheetFieldNum]
+                  properties:
+                    SheetFieldNum: {type: integer, format: int64}
+                    DocNum: {type: integer, format: int64, description: Of a document; left out for a mount.}
+                    MountNum: {type: integer, format: int64, description: Of a mount; left out for a document.}
+                    Version: {type: string, description: 'With `DocNum`: the `ETag` with which `getDocumentFile` answers the file now, so that a client that keeps files asks only for one that it does not have. Left out when the store does not say it at once.'}
           SheetFill:
             type: object
             description: Which layout, and which records it is filled from.
@@ -2702,7 +2735,7 @@ domains:
 
       # ------------------------------------------------------------------ eForms, as data
       - path: eforms
-        screens: {create: [getChartModule], update: [getChartModule], delete: [getChartModule]}
+        screens: {create: [getChartModule], update: [getChartModule], delete: [getChartModule, getPatientForms]}
         table: EForm
         key: EFormNum
         noun: EForm
@@ -2734,8 +2767,8 @@ domains:
             method: GET
             operationId: getEFormWhole
             summary: Get one eForm with its fields and the state of its signatures.
-            description: The `ETag` is what `saveEForm` takes.
-            permission: [FamilyModule, ChartModule]
+            description: The `ETag` is what `saveEForm` takes. The permission of any module opens every eForm, as the list of the patient's forms does (`getPatientForms`).
+            permission: [AppointmentsModule, FamilyModule, AccountModule, TPModule, ChartModule, ImagingModule, ManageModule]
             response: EFormWhole
             etag: true
           - name: Fill
@@ -2764,7 +2797,7 @@ domains:
             scope: collection
             method: POST
             operationId: saveEForm
-            screens: [getChartModule]
+            screens: [getChartModule, getPatientForms]
             summary: Save a filled eForm with its answers and signatures, in one save.
             description: |
               `EFormNum` left out makes a new form, which any signed-in user may. An existing one needs `EFormEdit`, with its date limit against the `DateTimeShown` that is stored, and `If-Match`: the `ETag` of `getEFormWhole` or of the last save.

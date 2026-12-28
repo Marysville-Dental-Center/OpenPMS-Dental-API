@@ -1829,6 +1829,37 @@ Request body (`application/json`): object
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
+### `GET /patients/{PatNum}/Forms`
+
+**Get the list of a patient's forms.**
+
+What the program's window Patient Forms lists: the patient's sheets of the kinds `PatientForm` and `MedicalHistory` that are not deleted, and consent forms too with the preference `PatientFormsShowConsent`; all eForms; and the documents in the image categories for forms (`F` in the `ItemValue` of the definition). All rows, without pages. Facts, not words: what a row's status is called is the client's.
+
+Any module's permission is enough, as the program opens this window from every one of them. A row says that a document is there; the document itself asks for the permission of `getDocumentView` and `getDocumentFile`. Reading is no entry in the security log. 404 for a number that is no patient.
+
+Operation: `getPatientForms` · since 1.0 · permission: `AppointmentsModule` or `FamilyModule` or `AccountModule` or `TPModule` or `ChartModule` or `ImagingModule` or `ManageModule`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `PatNum` | path | integer (int64) | **required** ·  |
+
+| May have changed after | Which |
+|---|---|
+| `sheet.*`, `eform.*`, `document.*` | of a patient in `Covers.PatNums` |
+| `definition.*` | any |
+| `system.screens_changed` | of a patient in `Covers.PatNums` |
+| without an event of its own | the caller's permissions or clinics changed |
+| without an event of its own | a preference changed: `PatientFormsShowConsent` |
+
+| Response | Meaning |
+|---|---|
+| `200` | The patient's forms. (application/json: [PatientForms](#patientforms)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+
 ### `POST /patients/{PatNum}/ImageFolder`
 
 **Name the patient's image folder when the chart has none.**
@@ -1865,12 +1896,13 @@ The import window has one line in the security log for all it imports. So the me
 
 A field sent as it is on the chart is no change. `IsAddressSameForFamily` copies the address and home phone to the family, as the box of the edit patient screen does. A patient field with an empty value is removed. `ReferralNum` is attached as the source the patient was referred from; `EFormAuto` attaches it only to a patient who has none. An `Email` another chart holds is refused with 409 `email_taken` before anything is saved; `EFormAuto` leaves it out and saves the rest (`IsEmailLeftOut`). A deleted patient is refused with 409 `patient_deleted`. Needs no permission of its own, as in the program: who may fill or import the form is asked there. Entered in the security log, a Social Security number only as changed. Emits `patient.updated`, `patientnote.updated`, `refattache.created` and `patfield.created`, `.updated` or `.deleted`.
 
-Operation: `importPatientForm` · since 1.0 · permission: any signed-in user
+Operation: `importPatientForm` · since 1.0 · permission: any signed-in user · can answer with `getPatientForms` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `PatNum` | path | integer (int64) | **required** ·  |
 | `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): [PatientFormImport](#patientformimport)
 
@@ -3063,6 +3095,43 @@ What a form changed.
 | `Result` | one of `Added`, `Stopped`, `Reactivated`, `NoteSet`, `Updated`, `AlreadyThere`, `LeftOut` | **required** |
 | `Key` | integer (int64), or null | The patient's row. |
 
+### PatientForms
+
+| Field | Type | Notes |
+|---|---|---|
+| `PatNum` | integer (int64) | **required** |
+| `Forms` | array of [PatientFormRow](#patientformrow) | **required** · By `DateTime`, the oldest first; at the same time sheets before eForms before documents, then by number. |
+| `Covers` | [Covers](#covers) | **required** |
+
+### Covers
+
+Whose data the answer shows or depends on, as the member `Covers` of a GET whose `x-changed-by` compares patients: only the server knows it. An event with one of these numbers as its `PatNum` may have changed the answer. Only `getFamilyModule` has a list of the numbers as its `Covers` instead of this object; every other operation has the object.
+
+| Field | Type | Notes |
+|---|---|---|
+| `PatNums` | array of integer (int64) | **required** · Each patient once, in the order of their numbers. |
+
+### PatientFormRow
+
+A sheet, an eForm or a document: exactly one of `SheetNum`, `EFormNum` and `DocNum` is there. A yes-or-no is left out when it is `false`.
+
+| Field | Type | Notes |
+|---|---|---|
+| `SheetNum` | integer (int64) |  |
+| `EFormNum` | integer (int64) |  |
+| `DocNum` | integer (int64) |  |
+| `DateTime` | string (date-time), or null | **required** · `DateTimeSheet` of a sheet, `DateTimeShown` of an eForm, `DateCreated` of a document. |
+| `Description` | string | **required** |
+| `DateTEdited` | string (date-time), or null | **required** · When it was last changed: `DateTSheetEdited`, `DateTEdited`, or `DateTStamp` of a document. |
+| `DateTimeSubmitted` | string (date-time), or null | Of a sheet or an eForm. |
+| `SheetType` | [SheetTypeEnum](enums.md#sheettypeenum) | Of a sheet. |
+| `ShowInTerminal` | integer (int32) | Of a sheet: its place in the patient's queue on a shared device; 0 when it is not in the queue. |
+| `IsWebForm` | boolean | Of a sheet: it was submitted online. |
+| `Status` | [EnumEFormStatus](enums.md#enumeformstatus) | Of an eForm. |
+| `IsImported` | boolean | Of a sheet or an eForm: somebody took its values over into the chart (`IsImported` of `importPatientForm`). |
+| `DocCategory` | integer (int64), or null | Of a document. |
+| `IsSigned` | boolean | Of a document: it has a signature. Whether it is valid is asked when somebody opens it (`getDocumentSignature`). |
+
 ### PatientHl7Import
 
 The patient of an inbound HL7 message, as the sender read it.
@@ -3540,14 +3609,6 @@ What the window for perio charting shows.
 | `ImplantTeeth` | array of integer | **required** · The teeth with an implant, completed or existing, whose graphics are not hidden (hidden, it was removed). |
 | `CrownTeeth` | array of integer | **required** · The teeth with a crown, completed or existing. |
 | `Covers` | [Covers](#covers) | **required** |
-
-### Covers
-
-Whose data the answer shows or depends on, as the member `Covers` of a GET whose `x-changed-by` compares patients: only the server knows it. An event with one of these numbers as its `PatNum` may have changed the answer. Only `getFamilyModule` has a list of the numbers as its `Covers` instead of this object; every other operation has the object.
-
-| Field | Type | Notes |
-|---|---|---|
-| `PatNums` | array of integer (int64) | **required** · Each patient once, in the order of their numbers. |
 
 ### PerioExamWhole
 
