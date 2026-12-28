@@ -148775,7 +148775,7 @@ paths:
           When: null
           Description: A row for each patient with the `PatStatus` `Patient` and a birth date after 1880-01-01 whose month
             and day are in the period, from its first day on. In a year without 29 February, whoever was born on that day
-            counts on 28 February. For a user who may not see birth dates the rows come by name alone.
+            counts on 28 February.
           Columns:
           - Key: PatNum
             Kind: Patient
@@ -148836,14 +148836,13 @@ paths:
             IsList: false
             IsSum: false
             When: null
-            Description: Their birth date, masked for who may not see it.
+            Description: Their birth date, whole for whoever may run the report.
           - Key: Age
             Kind: Age
             IsList: false
             IsSum: false
             When: null
-            Description: 'Their age on the last day of the period, masked with the birth date: with the day it would tell
-              the year.'
+            Description: Their age on the last day of the period.
           GroupBy: null
           Order:
           - Birthday
@@ -149188,7 +149187,7 @@ paths:
             IsList: false
             IsSum: false
             When: null
-            Description: Their birth date, masked for who may not see it.
+            Description: Their birth date, whole for whoever may run the report.
           - Key: ProcCode
             Kind: Text
             IsList: false
@@ -152936,7 +152935,7 @@ paths:
             IsList: false
             IsSum: false
             When: null
-            Description: Their birth date, masked for who may not see it.
+            Description: Their birth date, whole for whoever may run the report.
           - Key: ClinicNum
             Kind: Clinic
             IsList: false
@@ -153015,7 +153014,7 @@ paths:
             IsList: false
             IsSum: false
             When: null
-            Description: The subscriber's birth date, masked for who may not see it.
+            Description: The subscriber's birth date, whole for whoever may run the report.
           - Key: SubscriberID
             Kind: Text
             IsList: false
@@ -157140,7 +157139,7 @@ paths:
             IsList: false
             IsSum: false
             When: null
-            Description: Their birth date, masked for who may not see it.
+            Description: Their birth date, whole for whoever may run the report.
           - Key: Races
             Kind: Text
             IsList: true
@@ -157291,7 +157290,7 @@ paths:
             IsList: false
             IsSum: false
             When: null
-            Description: Their birth date, masked for who may not see it.
+            Description: Their birth date, whole for whoever may run the report.
           - Key: RaceOld
             Kind: Text
             IsList: false

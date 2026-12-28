@@ -239,7 +239,7 @@ Permission: `Reports` for `ODBirthdays` · read at once · a line in the audit t
 | `DateFrom` | | `NextMonthFirst` | The first day. |
 | `DateTo` | | `NextMonthLast` | The last day. The period may go over the turn of the year, and must be shorter than a year (`400`). |
 
-**Table `Patients`.** A row for each patient with the `PatStatus` `Patient` and a birth date after 1880-01-01 whose month and day are in the period, from its first day on. In a year without 29 February, whoever was born on that day counts on 28 February. For a user who may not see birth dates the rows come by name alone.
+**Table `Patients`.** A row for each patient with the `PatStatus` `Patient` and a birth date after 1880-01-01 whose month and day are in the period, from its first day on. In a year without 29 February, whoever was born on that day counts on 28 February.
 
 In the order of `Birthday`, `LastName`, `FirstName`, `PatNum`.
 
@@ -254,8 +254,8 @@ In the order of `Birthday`, `LastName`, `FirstName`, `PatNum`.
 | `City` | Text |  | The city. |
 | `State` | Text |  | The state. |
 | `Zip` | Text |  | The zip code. |
-| `PatientBirthdate` | Date |  | Their birth date, masked for who may not see it. |
-| `Age` | Age |  | Their age on the last day of the period, masked with the birth date: with the day it would tell the year. |
+| `PatientBirthdate` | Date |  | Their birth date, whole for whoever may run the report. |
+| `Age` | Age |  | Their age on the last day of the period. |
 
 #### BrokenAppointments
 
@@ -345,7 +345,7 @@ In the order of `Date`, `ProcNum`, `ClaimProcNum`.
 | `SubscriberSSN` | Text |  | The subscriber's Social Security number. Without `PatientSSNView` all but its last four characters are `x`, in the form in which it is stored (`xxxxx1234`, or `xxx-xx-1234` where it has dashes; one of four characters or fewer is `x` throughout), and `IsMasked` is true. |
 | `PatNum` | Patient |  | The patient. |
 | `Patient` | Text |  | Their name (last name, first name). |
-| `PatientBirthdate` | Date |  | Their birth date, masked for who may not see it. |
+| `PatientBirthdate` | Date |  | Their birth date, whole for whoever may run the report. |
 | `ProcCode` | Text |  | The procedure code. |
 | `Descript` | Text |  | The code's description. |
 | `ToothNum` | Text |  | The tooth as it is stored, `1` to `32` or `A` to `T`, or null for none. |
@@ -1374,7 +1374,7 @@ In the order of `Carrier`, `DateService`, `LastName`, `FirstName`, `ClaimType`, 
 | `UserNum` | User |  | Who the claim is assigned to, or null for nobody. |
 | `PatNum` | Patient |  | The patient. |
 | `Patient` | Text |  | Their name (last name, first name, middle initial). |
-| `PatientBirthdate` | Date |  | Their birth date, masked for who may not see it. |
+| `PatientBirthdate` | Date |  | Their birth date, whole for whoever may run the report. |
 | `ClinicNum` | Clinic |  | The claim's clinic, or null for none. (The practice has clinics.) |
 | `DateService` | Date |  | The date of service. |
 | `DateSent` | Date |  | When the claim was last sent. |
@@ -1387,7 +1387,7 @@ In the order of `Carrier`, `DateService`, `LastName`, `FirstName`, `ClaimType`, 
 | `GroupNum` | Text |  | The number of the plan's group. |
 | `GroupName` | Text |  | The name of the plan's group. |
 | `Subscriber` | Text |  | The subscriber's name (last name, first name). |
-| `SubscriberBirthdate` | Date |  | The subscriber's birth date, masked for who may not see it. |
+| `SubscriberBirthdate` | Date |  | The subscriber's birth date, whole for whoever may run the report. |
 | `SubscriberID` | Text |  | The subscriber's ID with the carrier. |
 
 | Note | Meaning |
@@ -2342,7 +2342,7 @@ In the order of `Date`, `PatNum`.
 | `School` | Text |  | The patient's site (grade school). |
 | `SchoolCode` | Text |  | The site's note, where its code stands. |
 | `GradeLevel` | Text |  | The patient's `GradeLevel`. |
-| `PatientBirthdate` | Date |  | Their birth date, masked for who may not see it. |
+| `PatientBirthdate` | Date |  | Their birth date, whole for whoever may run the report. |
 | `Races` | list of Text |  | Their races and ethnicities in words. |
 | `RaceCodes` | list of Text |  | The codes of these, in the same order. |
 | `Gender` | Text |  | The patient's `Gender`. |
@@ -2380,7 +2380,7 @@ In the order of `Date`, `ScreenGroupNum`, `ScreenGroupOrder`, `ScreenNum`.
 | `PlaceService` | Text |  | The site's place of service. |
 | `GradeLevel` | Text |  | The person's grade. |
 | `Age` | Age |  | Their age as it was written down, or null. |
-| `PatientBirthdate` | Date |  | Their birth date, masked for who may not see it. |
+| `PatientBirthdate` | Date |  | Their birth date, whole for whoever may run the report. |
 | `RaceOld` | Text |  | The race as it was written down (`RaceOld`). |
 | `Gender` | Text |  | Their `Gender`. |
 | `Urgency` | Text |  | How soon they need care (`Urgency`). |

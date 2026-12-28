@@ -30,7 +30,7 @@ Tables:
       - {Key: UserNum, Kind: User, Description: 'Who the claim is assigned to, or null for nobody.'}
       - {Key: PatNum, Kind: Patient, Description: The patient.}
       - {Key: Patient, Kind: Text, Description: 'Their name (last name, first name, middle initial).'}
-      - {Key: PatientBirthdate, Kind: Date, Description: 'Their birth date, masked for who may not see it.'}
+      - {Key: PatientBirthdate, Kind: Date, Description: 'Their birth date, whole for whoever may run the report.'}
       - {Key: ClinicNum, Kind: Clinic, When: The practice has clinics., Description: 'The claim''s clinic, or null for none.'}
       - {Key: DateService, Kind: Date, Description: The date of service.}
       - {Key: DateSent, Kind: Date, Description: When the claim was last sent.}
@@ -43,7 +43,7 @@ Tables:
       - {Key: GroupNum, Kind: Text, Description: The number of the plan's group.}
       - {Key: GroupName, Kind: Text, Description: The name of the plan's group.}
       - {Key: Subscriber, Kind: Text, Description: 'The subscriber''s name (last name, first name).'}
-      - {Key: SubscriberBirthdate, Kind: Date, Description: 'The subscriber''s birth date, masked for who may not see it.'}
+      - {Key: SubscriberBirthdate, Kind: Date, Description: 'The subscriber''s birth date, whole for whoever may run the report.'}
       - {Key: SubscriberID, Kind: Text, Description: The subscriber's ID with the carrier.}
 Notes:
   - {Code: HasTracking, Description: 'At least one claim that the other choices take has a tracking status, also one that `IncludeSuppressed` leaves out.'}

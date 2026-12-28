@@ -21,7 +21,7 @@ Tables:
       - {Key: SubscriberSSN, Kind: Text, Description: 'The subscriber''s Social Security number. Without `PatientSSNView` all but its last four characters are `x`, in the form in which it is stored (`xxxxx1234`, or `xxx-xx-1234` where it has dashes; one of four characters or fewer is `x` throughout), and `IsMasked` is true.'}
       - {Key: PatNum, Kind: Patient, Description: The patient.}
       - {Key: Patient, Kind: Text, Description: 'Their name (last name, first name).'}
-      - {Key: PatientBirthdate, Kind: Date, Description: 'Their birth date, masked for who may not see it.'}
+      - {Key: PatientBirthdate, Kind: Date, Description: 'Their birth date, whole for whoever may run the report.'}
       - {Key: ProcCode, Kind: Text, Description: The procedure code.}
       - {Key: Descript, Kind: Text, Description: The code's description.}
       - {Key: ToothNum, Kind: Text, Description: 'The tooth as it is stored, `1` to `32` or `A` to `T`, or null for none.'}
