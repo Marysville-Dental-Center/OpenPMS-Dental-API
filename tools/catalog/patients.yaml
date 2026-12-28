@@ -938,7 +938,7 @@ domains:
             summary: Get the list of a patient's forms.
             description: >-
               What the program's window Patient Forms lists: the patient's sheets of the kinds `PatientForm` and `MedicalHistory` that are not deleted, and consent forms too with the preference `PatientFormsShowConsent`; all eForms; and the documents in the
-              image categories for forms (`F` in the `ItemValue` of the definition). All rows, without pages. Facts, not words: what a row's status is called is the client's.
+              image categories for forms (`F` in the `ItemValue` of the definition), a hidden category too. All rows, without pages. Facts, not words: what a row's status is called is the client's.
 
 
               Any module's permission is enough, as the program opens this window from every one of them. A row says that a document is there; the document itself asks for the permission of `getDocumentView` and `getDocumentFile`. Reading is no entry in the security log.
