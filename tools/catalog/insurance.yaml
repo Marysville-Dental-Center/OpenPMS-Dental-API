@@ -1637,8 +1637,8 @@ domains:
               for asking whether anything in it changed. A new status entry, a payment or a delivery changes the second and not the first, so it does not stop a save.
 
 
-              **The rows** in `ClaimProcs` are in the window's order: by `LineNumber`, so those without one (0, as the rows by total) come first. A transfer (`IsTransfer`) stands directly behind the row of its procedure,
-              or first when it has none. A lab procedure's row (Canada) stands behind the row of its procedure that has the same `Status` and `IsOverpay` and, for a supplemental payment,
+              **The rows** in `ClaimProcs` are in the window's order: by `LineNumber`, so those without one (0, as the rows by total) come first. A transfer (`IsTransfer`) stands directly behind the first row of its
+              procedure, or first of all when the claim has none; so of several transfers of one procedure, and of several without a procedure, the one read last stands first. A lab procedure's row (Canada) stands behind the row of its procedure that has the same `Status` and `IsOverpay` and, for a supplemental payment,
               the same `DateCP`. Rows that are typed and not saved are the client's to add up; `Totals` is of what is stored.
 
 
@@ -1662,7 +1662,7 @@ domains:
                   items: {$ref: '#/components/schemas/ClaimEditPart'}
             changed_by:
               Events:
-                - Types: [claim.*, claimproc.*, claimpayment.*, claimattach.*, claimtracking.*, claimcondcodelog.*, claimvalcodelog.*, etrans.*, etrans835attach.*, eobattach.*, procedure.*, patplan.*, inssub.*, toothinitial.*, payplan.*, patient.*, clearinghouse.delivery.*]
+                - Types: [claim.*, claimproc.*, claimpayment.*, claimattach.*, claimtracking.*, claimcondcodelog.*, claimvalcodelog.*, etrans.*, etrans835attach.*, eobattach.*, procedure.*, patplan.*, inssub.*, toothinitial.*, payplan.*, patient.*, clearinghouse.delivery.*, clearinghouse.mailing.*]
                   By: PatNum
                 - {Types: [insplan.*, carrier.*, clearinghouse.created, clearinghouse.updated, clearinghouse.deleted, substitutionlink.*, procedurecode.*], By: All}
                 - {Types: [system.screens_changed], By: PatNum}
@@ -2691,15 +2691,7 @@ domains:
               People:
                 type: array
                 description: The patient first, then the subscribers of the coverages in the answer, for the words that name a plan.
-                items:
-                  type: object
-                  required: [PatNum, LName, FName, MiddleI, Preferred]
-                  properties:
-                    PatNum: {type: integer, format: int64}
-                    LName: {type: string}
-                    FName: {type: string}
-                    MiddleI: {type: string}
-                    Preferred: {type: string}
+                items: {$ref: '#/components/schemas/ClaimWindowPerson'}
               PatPlans: {type: array, items: {$ref: '#/components/schemas/PatPlan'}, description: 'The patient''s coverages now, by `Ordinal`. The claim''s own may be none of them any more.'}
               InvalidPatPlans: {type: array, items: {$ref: '#/components/schemas/PatPlanInvalid'}, description: As in `getFamilyModule`.}
               InsSubs: {type: array, items: {$ref: '#/components/schemas/InsSub'}, description: 'The subscriptions of the claim, of its second insurance, of its rows and of `PatPlans`, by number.'}
@@ -2731,7 +2723,7 @@ domains:
                 oneOf: [{$ref: '#/components/schemas/ClearinghouseDelivery'}, {type: 'null'}]
               EraEtransNums: {type: array, items: {type: integer, format: int64}, description: 'The ERAs that were matched with this claim, by number. That there is none does not say that no ERA names it.'}
               HasPreAuthEob: {type: boolean, description: 'A pre-authorization with an EOB of its own.'}
-              MissingTeeth: {type: array, items: {type: string}, description: 'The teeth that the patient''s chart marks as missing. Only for a practice in Canada; empty elsewhere.'}
+              MissingTeeth: {type: array, items: {type: string}, description: 'The teeth that the patient''s chart marks as missing or hidden, primary ones by their letter, supernumerary ones left out; each once, in the order they were marked. Only for a practice in Canada; empty elsewhere.'}
               ExtractedTeeth:
                 type: array
                 description: The patient's teeth that were extracted, for a claim of a prosthesis. Only for a practice in Canada; empty elsewhere.
@@ -2755,6 +2747,16 @@ domains:
                 properties:
                   ClaimNum: {type: [integer, 'null'], format: int64, description: 'The newest received ortho claim of the same plan with a banding procedure (`Claims.GetOrthoBandingClaim`); null when there is none.'}
               Covers: {$ref: '#/components/schemas/Covers'}
+          ClaimWindowPerson:
+            type: object
+            description: A person whom a claim's window names.
+            required: [PatNum, LName, FName, MiddleI, Preferred]
+            properties:
+              PatNum: {type: integer, format: int64}
+              LName: {type: string}
+              FName: {type: string}
+              MiddleI: {type: string}
+              Preferred: {type: string}
           ClaimEditTotals:
             type: object
             description: The sums of the rows as they are stored. A capitation claim's estimate and payment are 0.
@@ -2853,7 +2855,7 @@ domains:
               CarrierName: {type: string}
               DateService: {type: [string, 'null'], format: date}
               ProvTreat: {type: [integer, 'null'], format: int64}
-              ClinicNum: {type: [integer, 'null'], format: int64}
+              ClinicNum: {type: [integer, 'null'], format: int64, description: 'The claim''s clinic, in every list. No sum goes by it.'}
               ClaimStatus: {type: string}
               ClaimIdentifier: {type: string}
               FeeBilled: {type: number, x-money: true, description: 'The claim''s fee; in `listClaimsWithUnattachedPayments`, that of the rows counted.'}
@@ -4070,7 +4072,7 @@ domains:
           ClaimProcEditData:
             type: object
             description: What the window for a claim procedure shows.
-            required: [ClaimProcNum, PatNum, ClaimProc, Claim, Procedure, PatPlans, InsSubs, InsPlans, Benefits, SubstitutionLinks, Fees, OtherInsurance, PayPlans, InsBlueBookLogs, NextInsBlueBookLog, IsOrthoLinked, Covers]
+            required: [ClaimProcNum, PatNum, ClaimProc, Claim, Procedure, OtherClaimProcsOfClaim, People, PatPlans, InsSubs, InsPlans, Benefits, SubstitutionLinks, Fees, OtherInsurance, PayPlans, InsBlueBookLogs, NextInsBlueBookLog, IsOrthoLinked, Covers]
             properties:
               ClaimProcNum: {type: integer, format: int64}
               PatNum: {type: integer, format: int64}
@@ -4088,6 +4090,8 @@ domains:
               Procedure:
                 description: Its procedure; null for a row by total.
                 oneOf: [{$ref: '#/components/schemas/Procedure'}, {type: 'null'}]
+              OtherClaimProcsOfClaim: {type: array, items: {$ref: '#/components/schemas/ClaimProc'}, description: 'The other rows of the same claim, whatever their procedure, by number; empty for an estimate that is on no claim. Those of lab procedures (Canada) are among them.'}
+              People: {type: array, items: {$ref: '#/components/schemas/ClaimWindowPerson'}, description: 'The patient first, then the subscribers of the coverages in the answer, for the words that name a plan.'}
               PatPlans: {type: array, items: {$ref: '#/components/schemas/PatPlan'}, description: 'The patient''s coverages, by `Ordinal`.'}
               InsSubs: {type: array, items: {$ref: '#/components/schemas/InsSub'}, description: 'The subscriptions of the row and of `PatPlans`, by number.'}
               InsPlans: {type: array, items: {$ref: '#/components/schemas/InsPlan'}, description: 'The plans of those subscriptions and of the row, by number.'}
@@ -4593,6 +4597,10 @@ domains:
             description: >-
               `FormInsPayFix`: for each claim with received procedure rows attached to no insurance payment, one
               payment for them, as the tool makes it. Answers with how many were made. Feature `ClaimsArea` on `/claims`.
+
+
+              From the version that serves `listClaimsWithUnattachedPayments`, it makes payments for the claims that this list shows the same caller, and for no others. `FutureDated` names those
+              of them that got none.
             permission: [Setup]
             billing_write: true
             response:
@@ -4600,6 +4608,19 @@ domains:
               required: [PaymentsCreated]
               properties:
                 PaymentsCreated: {type: integer, minimum: 0}
+                FutureDated:
+                  type: array
+                  description: >-
+                    The claims that got no payment because they were received on a future day and neither `AllowFutureInsPayments` nor `FutureTransDatesAllowed` is on; in the list's order. Always there from
+                    the version that serves `listClaimsWithUnattachedPayments`.
+                  items:
+                    type: object
+                    required: [ClaimNum, PatNum, PatName, DateService]
+                    properties:
+                      ClaimNum: {type: integer, format: int64}
+                      PatNum: {type: integer, format: int64}
+                      PatName: {type: string, description: '`last name, first name`.'}
+                      DateService: {type: [string, 'null'], format: date}
           - name: PaymentRows
             scope: item
             method: POST
