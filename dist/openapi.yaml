@@ -4410,7 +4410,7 @@ paths:
         |
 
         | `Document` | `Key` (`DocNum`) | `ImageCreate`, `ImageEdit`, `ImageDelete`, `ImageExport`, `ImageSignatureCreate`,
-        `SignedImageEdit` | `ImagingModule` |
+        `SignedImageEdit` | `ImagingModule`, `ChartModule` |
 
         | `ProcedureCode` | `Key` (`CodeNum`) | `ProcFeeEdit` | `ProcCodeEdit` |
 
@@ -4418,8 +4418,9 @@ paths:
         |
 
 
-        `400` for a parameter that the kind needs and doesn''t get, and for one that it doesn''t have. With `PatNum`, lines
-        of patients who were merged into that patient come too.
+        `400` for a parameter that the kind needs and doesn''t get, and for one that it doesn''t have. `Document` and `ProcedureCode`
+        take no `PatNum`: a client leaves it out, also as `0`. With `PatNum`, lines of patients who were merged into that
+        patient come too.
 
         A record without a line is an empty list. There is no limit but the page: a client goes on with `After` to the last
         line.
@@ -103260,6 +103261,244 @@ paths:
         and the same request can be sent again. Enters the security log.'
       x-screens:
       - getChartModule
+  /rxpats/ErxClinic:
+    post:
+      operationId: registerErxClinic
+      summary: Register another clinic of the practice with DoseSpot.
+      tags:
+      - Clinical
+      x-since: '1.0'
+      x-permission:
+      - Setup
+      description: 'With the ID and key of a clinic that is registered already, the first by number, and the caller''s DoseSpot
+        user, whom DoseSpot adds to the new one. The ID and key that DoseSpot gives are stored in the eRx link, the key encrypted;
+        the answer has neither. It is sent once and never again by the server: when the answer was lost (502 `erx_unreachable`),
+        look at DoseSpot before trying again. 409 `registered` when the clinic has an ID and a key, `no_registered_clinic`
+        when none has; the other refusals are those of `openErxPage`. Entered in the security log; emits `programproperty.updated`.'
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - ClinicNum
+              properties:
+                ClinicNum:
+                  type: integer
+                  format: int64
+                  minimum: 0
+                  description: 0 for the practice without clinics, or its headquarters.
+      responses:
+        '204':
+          description: Done.
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
+  /rxpats/ErxClinicTest:
+    post:
+      operationId: testErxClinic
+      summary: Test the keys of DoseSpot for one clinic.
+      tags:
+      - Clinical
+      x-since: '1.0'
+      x-permission:
+      - Setup
+      description: 'Signs in to DoseSpot as the caller''s DoseSpot user and says whether it was accepted. Nothing is stored
+        and nothing of a patient is sent. For the setup window, before its values are saved: a member that is left out means
+        the stored one. **A stored key is never sent to another environment than the stored one:** with another `Environment`
+        both keys are required (400). Also while the eRx link or its property `DoseSpot Through Service` is off.
+
+
+        The keys sent are treated as stored ones: they are in no log, error or event, and are not kept for the `Idempotency-Key`.
+        Refused with 409 `not_configured` when a key or the clinic''s ID is missing, and `no_erx_user` when the caller has
+        no DoseSpot ID; with 502 `erx_unreachable` and 503 `erx_busy` as `openErxPage`.'
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - ClinicNum
+              properties:
+                ClinicNum:
+                  type: integer
+                  format: int64
+                  minimum: 0
+                  description: 0 for the practice without clinics, or its headquarters.
+                Environment:
+                  type: string
+                  enum:
+                  - Production
+                  - Staging
+                  description: '`Staging` is the test system.'
+                SubscriptionKey:
+                  type: string
+                  writeOnly: true
+                  minLength: 1
+                  maxLength: 1000
+                  description: The practice's.
+                ClinicId:
+                  type: string
+                  minLength: 1
+                  maxLength: 255
+                ClinicKey:
+                  type: string
+                  writeOnly: true
+                  minLength: 1
+                  maxLength: 1000
+      responses:
+        '200':
+          description: What DoseSpot said.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErxClinicTested'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
+  /rxpats/ErxConsent:
+    post:
+      operationId: shareErxMedicationHistory
+      summary: Tell DoseSpot that a patient lets it share their medication history.
+      tags:
+      - Clinical
+      x-since: '1.0'
+      x-permission:
+      - PatientEdit
+      description: When the box is ticked in Edit Patient. The patient is added to DoseSpot or brought up to date there with
+        the data as they are stored, so a client saves those first, and `PatientNote.Consent` only after this succeeded; `refreshErx`
+        renews it from then on. The refusals are those of `openErxPage`, and its checks of the clinic and the patient.
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - PatNum
+              - ClinicNum
+              properties:
+                PatNum:
+                  type: integer
+                  format: int64
+                  minimum: 1
+                ClinicNum:
+                  type: integer
+                  format: int64
+                  minimum: 0
+                  description: The clinic the user works in; 0 for none.
+      responses:
+        '204':
+          description: Done.
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
+  /rxpats/ErxCredentials:
+    post:
+      operationId: showErxCredentials
+      summary: Get what a client needs to reach the electronic prescribing service for one clinic.
+      tags:
+      - Clinical
+      x-since: '1.0'
+      x-permission:
+      - RxCreate
+      description: 'For the client that calls the prescribing service and opens its page itself: the credentials of one service
+        for one clinic, from the program''s eRx link. Each answer is an entry in the security log (`RxCreate`, "eRx credentials
+        read: DoseSpot, ClinicNum <ClinicNum>."), which is written before the credentials are answered: when it cannot be
+        written, the answer is 503 and has none. The answer has `Cache-Control: no-store` and is not kept for its `Idempotency-Key`
+        either: the same request sent again has its own entry. No log, event or other answer has them. A client keeps them
+        in memory only, no longer than it is signed in, and writes them nowhere.
+
+
+        Refused with 409: `erx_off` when the eRx link is off, or its option is not this service; `not_configured` when one
+        of the credentials is missing or can''t be read, with their names in the message. Both without an entry. A clinic
+        has its own with `DoseSpot`, and none is taken from another clinic; `NewCrop` has one for the practice, whatever the
+        clinic.
+
+
+        **It ends for `DoseSpot`** when the server asks that service itself: a client should have one place that calls it,
+        so that it can go. With the link''s property `DoseSpot Through Service` at `1`, `DoseSpot` is refused with 409 `by_server`.'
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - Service
+              - ClinicNum
+              properties:
+                Service:
+                  $ref: '#/components/schemas/ErxService'
+                ClinicNum:
+                  type: integer
+                  format: int64
+                  minimum: 0
+                  description: The clinic it is used for; 0 for none.
+      responses:
+        '200':
+          description: The credentials.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErxCredentials'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
   /rxpats/ErxGuids:
     post:
       operationId: setErxGuids
@@ -103379,6 +103618,94 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+  /rxpats/ErxPage:
+    post:
+      operationId: openErxPage
+      summary: Get the address of DoseSpot's own page for a patient, signed in.
+      tags:
+      - Clinical
+      x-since: '1.0'
+      x-permission:
+      - RxCreate
+      description: 'The address that opens DoseSpot''s page as the caller''s DoseSpot user, for the program''s window of it.
+        `Patient` opens the patient''s prescriptions: the patient is added to DoseSpot first, or brought up to date there.
+        `RefillsErrors` opens the list of refill requests and transmission errors; nothing of the patient is sent, who is
+        only named in the record of the opening. The clinic is that of `refreshErx`; for `RefillsErrors` always `ClinicNum`.
+
+
+        Checked first, and refused at the first that fails: the practice''s keys; that the user is a provider or an employee;
+        the address and telephone number of the clinic or practice; the user''s DoseSpot ID. Then, of a user who prescribes,
+        their own provider: not past the last day, not hidden, eRx enabled and what DoseSpot asks of a prescriber. Of an employee,
+        with `Patient`, `ProvNum`: the last day and hidden; that one user of that provider, and only one, has a DoseSpot ID;
+        then what DoseSpot asks of a prescriber. Last, with `Patient`, the patient''s name, birthdate, address and telephone
+        number, and under 18 a height and weight. `RefillsErrors` checks neither the patient nor, for an employee, a provider.
+
+
+        **The address is a sign-in.** Each answer is recorded first, as `recordErxOpened` does (the address without its codes,
+        and "eRx DoseSpot entry made for provider ..." in the security log); when that can''t be written, the answer is 503
+        and has no address. `Cache-Control: no-store`; it is not kept for its `Idempotency-Key`: the same request sent again
+        makes a new one. A client opens it at once, once, and keeps or logs it nowhere.
+
+
+        Refused with 409: `erx_off`, `not_by_server` as `refreshErx`; `not_configured` (the practice''s key, or the clinic''s
+        ID and key), `no_erx_user` (the user is neither a provider nor an employee, or has no DoseSpot ID), `no_prescriber_user`
+        (no user of `ProvNum` has one), `several_prescriber_users` (more than one has); with 422 `erx_incomplete`, what is
+        missing of the prescriber, the clinic or the patient, each in `errors`; with 502 `erx_refused`, DoseSpot''s own words,
+        and `erx_unreachable`; with 503 `erx_busy` and `Retry-After`.'
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - PatNum
+              - ClinicNum
+              - Page
+              properties:
+                PatNum:
+                  type: integer
+                  format: int64
+                  minimum: 1
+                ClinicNum:
+                  type: integer
+                  format: int64
+                  minimum: 0
+                  description: The clinic the user works in; 0 for none.
+                Page:
+                  type: string
+                  enum:
+                  - Patient
+                  - RefillsErrors
+                ProvNum:
+                  type: integer
+                  format: int64
+                  minimum: 1
+                  description: 'With `Patient`, required of a user who is an employee and no prescriber, refused of a prescriber
+                    (400): whom they act for.'
+      responses:
+        '200':
+          description: The address.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErxPageAddress'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
   /rxpats/ErxPatientId:
     post:
       operationId: setOidExternal
@@ -103413,6 +103740,83 @@ paths:
       responses:
         '204':
           description: Done.
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
+  /rxpats/ErxRefresh:
+    post:
+      operationId: refreshErx
+      summary: Bring the counts and a patient's prescriptions of the DoseSpot service up to date.
+      tags:
+      - Clinical
+      x-since: '1.0'
+      x-permission:
+      - ChartModule
+      description: 'For a client that shows the chart: sent after the chart is on the screen, without waiting for it, and
+        again when the service''s page was closed or staff ask for it (`IsForced`). The server asks DoseSpot, in this order,
+        only for what is due, for the whole practice together: the counts of the caller''s own DoseSpot user, at most every
+        2 minutes for a user and clinic; the renewal of the patient''s consent to share the medication history, where `PatientNote.Consent`
+        has it, at most once a day; and the patient''s prescriptions and reported medications, at most every 10 minutes. It
+        matches and stores them as `syncErxPrescriptions` does, with the same events. `IsForced` asks for the counts and the
+        prescriptions whatever the time; after DoseSpot asked for a pause nothing is asked before it is over, not even then.
+        A renewal that failed is tried again with the next call, and the prescriptions are asked for after it succeeded. **Nothing
+        of a patient who is not known at DoseSpot is sent there.**
+
+
+        A client shows the chart anew only where `IsChanged` is true.
+
+
+        **What DoseSpot answers never fails this call:** each half has its own status, and the counts asked last stay in the
+        answer. Two calls for the same at the same time ask once. The clinic is `ClinicNum` where the preference `ElectronicRxClinicUseSelected`
+        is on, else the patient''s; 0 without clinics.
+
+
+        Refused with 409: `erx_off` when the eRx link is off or doesn''t use DoseSpot; `not_by_server` while the link''s property
+        `DoseSpot Through Service` is not `1` (it is not until the practice turns it on). A client that gets `not_by_server`
+        asks DoseSpot itself, with `showErxCredentials`: so prescribing goes on from the workstation when the property is
+        turned off again, with nothing else to change.'
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - PatNum
+              - ClinicNum
+              properties:
+                PatNum:
+                  type: integer
+                  format: int64
+                  minimum: 1
+                ClinicNum:
+                  type: integer
+                  format: int64
+                  minimum: 0
+                  description: The clinic the user works in; 0 for none.
+                IsForced:
+                  type: boolean
+                  default: false
+      responses:
+        '200':
+          description: What is known now.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErxRefreshed'
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
@@ -207845,6 +208249,91 @@ components:
               Note:
                 type: string
       x-core: true
+    ErxAsked:
+      type: string
+      enum:
+      - Asked
+      - NotDue
+      - NotConfigured
+      - NotAllowed
+      - Paused
+      - Incomplete
+      - Rejected
+      - Unreachable
+      - Failed
+      description: '`Asked`: DoseSpot answered now. `NotDue`: it was asked a short while ago, or is being asked, or the patient
+        is not known there. `NotConfigured`: the practice, the clinic or the user has no key or ID. `NotAllowed`: DoseSpot
+        doesn''t let this user. `Paused`: it asked for a pause. `Incomplete`: the consent could not be renewed, since the
+        patient lacks something that DoseSpot asks for. `Rejected`: it refused the keys or the user''s ID. `Unreachable`:
+        no answer. `Failed`: any other answer. Only the last four are something to show.'
+      x-core: true
+    ErxClinicTested:
+      type: object
+      required:
+      - IsAccepted
+      - Reason
+      properties:
+        IsAccepted:
+          type: boolean
+        Reason:
+          type:
+          - string
+          - 'null'
+          description: Why not, for the user to read; `null` when it was accepted.
+      x-core: true
+    ErxCredentials:
+      type: object
+      description: Those of the service that was asked for; the other's members are left out.
+      required:
+      - Service
+      - Environment
+      properties:
+        Service:
+          $ref: '#/components/schemas/ErxService'
+        Environment:
+          type: string
+          enum:
+          - Production
+          - Staging
+          - Preproduction
+          description: '`Staging` is the test system of `DoseSpot`, `Preproduction` that of `NewCrop`.'
+        SubscriptionKey:
+          type: string
+          readOnly: true
+          description: '`DoseSpot`: the practice''s.'
+        ClinicId:
+          type: string
+          readOnly: true
+          description: '`DoseSpot`: the clinic''s ID there.'
+        ClinicKey:
+          type: string
+          readOnly: true
+          description: '`DoseSpot`: the clinic''s.'
+        PartnerName:
+          type: string
+          readOnly: true
+          description: '`NewCrop`.'
+        AccountName:
+          type: string
+          readOnly: true
+          description: '`NewCrop`.'
+        Password:
+          type: string
+          readOnly: true
+          description: '`NewCrop`: the account''s.'
+        AccountId:
+          type: string
+          readOnly: true
+          description: '`NewCrop`.'
+        SiteId:
+          type: string
+          readOnly: true
+          description: '`NewCrop`.'
+        ProductName:
+          type: string
+          readOnly: true
+          description: '`NewCrop`.'
+      x-core: true
     ErxEnabledStatus:
       type: string
       enum:
@@ -207867,6 +208356,16 @@ components:
         DoseSpotWithNewCrop: 2
       description: This Enumeration should match the enumeration in WebServiceCustomerUpdates.ProviderErx. Any changes made
         to this enum need to also be changed there.
+    ErxPageAddress:
+      type: object
+      required:
+      - Url
+      properties:
+        Url:
+          type: string
+          readOnly: true
+          description: With the sign-in in it.
+      x-core: true
     ErxPrescription:
       type: object
       required:
@@ -207992,6 +208491,57 @@ components:
           default: false
           description: A provider ordered it, not staff for them.
       x-core: true
+    ErxRefreshed:
+      type: object
+      required:
+      - IsChanged
+      - CountsStatus
+      - Counts
+      - PatientStatus
+      - Prescriptions
+      properties:
+        IsChanged:
+          type: boolean
+          description: A prescription or medication of the patient was changed by this call.
+        CountsStatus:
+          $ref: '#/components/schemas/ErxAsked'
+        Counts:
+          type:
+          - object
+          - 'null'
+          description: Those that DoseSpot told last for this user and clinic, since the server started; `null` when none
+            are known.
+          required:
+          - RefillRequests
+          - TransactionErrors
+          - PendingPrescriptions
+          - AsOf
+          properties:
+            RefillRequests:
+              type: integer
+              minimum: 0
+            TransactionErrors:
+              type: integer
+              minimum: 0
+            PendingPrescriptions:
+              type: integer
+              minimum: 0
+            AsOf:
+              type: string
+              format: date-time
+        PatientStatus:
+          $ref: '#/components/schemas/ErxAsked'
+        Prescriptions:
+          anyOf:
+          - $ref: '#/components/schemas/ErxSynced'
+          - type: 'null'
+          description: What asking for them changed. `New` is what the client starts its automations with. `null` when they
+            were not asked for or not told.
+        RetryAfter:
+          type: integer
+          minimum: 1
+          description: 'With `Paused`: seconds until DoseSpot may be asked again.'
+      x-core: true
     ErxService:
       type: string
       enum:
@@ -208060,6 +208610,9 @@ components:
               MedicationPatNum:
                 type: integer
                 format: int64
+              IsControlled:
+                type: boolean
+                description: Only in the answer of `refreshErx`.
         DeletedRxNums:
           type: array
           items:

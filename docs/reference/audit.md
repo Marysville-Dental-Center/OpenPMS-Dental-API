@@ -113,11 +113,11 @@ The rights are those of the ways to that window; any one of them is enough.
 | `Prescription` | `PatNum`, `Key` (`RxNum`) | `RxCreate`, `RxEdit` | `ChartModule` |
 | `ChartLetter` | `PatNum`, `Key` (`DocNum`) | `ImageCreate`, `ImageEdit`, `ImageDelete` | `ChartModule` |
 | `OrthoChart` | `PatNum` | all `OrthoChartEditFull` and `PatientFieldEdit` of the patient | `ChartModule`, `AppointmentsModule` |
-| `Document` | `Key` (`DocNum`) | `ImageCreate`, `ImageEdit`, `ImageDelete`, `ImageExport`, `ImageSignatureCreate`, `SignedImageEdit` | `ImagingModule` |
+| `Document` | `Key` (`DocNum`) | `ImageCreate`, `ImageEdit`, `ImageDelete`, `ImageExport`, `ImageSignatureCreate`, `SignedImageEdit` | `ImagingModule`, `ChartModule` |
 | `ProcedureCode` | `Key` (`CodeNum`) | `ProcFeeEdit` | `ProcCodeEdit` |
 | `EhrMeasureEvent` | nothing | all `EhrMeasureEventEdit` that name no record, whatever the event or patient | `EhrMeasureEventEdit` |
 
-`400` for a parameter that the kind needs and doesn't get, and for one that it doesn't have. With `PatNum`, lines of patients who were merged into that patient come too.
+`400` for a parameter that the kind needs and doesn't get, and for one that it doesn't have. `Document` and `ProcedureCode` take no `PatNum`: a client leaves it out, also as `0`. With `PatNum`, lines of patients who were merged into that patient come too.
 A record without a line is an empty list. There is no limit but the page: a client goes on with `After` to the last line.
 
 The answer is never kept, and each request has its entry in the service's own audit events first, as for `getAuditTrail`; it adds no line to the security log.

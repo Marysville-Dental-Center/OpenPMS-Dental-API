@@ -2692,6 +2692,22 @@ Whether a claim of an ERA has a claim of the practice. `Found`: the server's gue
 | `Attached` |  |
 | `Detached` |  |
 
+## ErxAsked
+
+`Asked`: DoseSpot answered now. `NotDue`: it was asked a short while ago, or is being asked, or the patient is not known there. `NotConfigured`: the practice, the clinic or the user has no key or ID. `NotAllowed`: DoseSpot doesn't let this user. `Paused`: it asked for a pause. `Incomplete`: the consent could not be renewed, since the patient lacks something that DoseSpot asks for. `Rejected`: it refused the keys or the user's ID. `Unreachable`: no answer. `Failed`: any other answer. Only the last four are something to show.
+
+| Value | Stored as |
+|---|---|
+| `Asked` |  |
+| `NotDue` |  |
+| `NotConfigured` |  |
+| `NotAllowed` |  |
+| `Paused` |  |
+| `Incomplete` |  |
+| `Rejected` |  |
+| `Unreachable` |  |
+| `Failed` |  |
+
 ## ErxEnabledStatus
 
 
@@ -2711,6 +2727,15 @@ This Enumeration should match the enumeration in WebServiceCustomerUpdates.Provi
 | `NewCrop` | 0 |
 | `DoseSpot` | 1 |
 | `DoseSpotWithNewCrop` | 2 |
+
+## ErxService
+
+The electronic prescribing service of the program's eRx link.
+
+| Value | Stored as |
+|---|---|
+| `NewCrop` |  |
+| `DoseSpot` |  |
 
 ## ErxStatus
 
