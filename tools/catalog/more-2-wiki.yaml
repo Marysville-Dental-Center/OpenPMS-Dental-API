@@ -229,7 +229,7 @@ domains:
         filters: [ListName, UserNum]
         permissions: {read: []}
         descriptions:
-          list: Versions newest first. `ListHeaders` and `ListContent` are left out of the list (null); get a version for them.
+          list: Versions newest first. `ListHeaders` and `ListContent` are left out of the list; get a version for them.
         actions:
           - name: Revert
             operationId: revertWikiListHist
