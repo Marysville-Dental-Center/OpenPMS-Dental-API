@@ -62519,6 +62519,9 @@ paths:
           By: PatNum
         Also:
         - Rights
+        - Preferences
+        Preferences:
+        - EasyNoClinics
   /labcases/Save:
     post:
       operationId: saveLabCase
@@ -102037,6 +102040,7 @@ paths:
         Events:
         - Types:
           - schedule.*
+          - scheduleop.*
           - provider.*
           - employee.*
           - operatory.*
