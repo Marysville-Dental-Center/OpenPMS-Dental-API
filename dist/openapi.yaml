@@ -51618,11 +51618,12 @@ paths:
         is found for are `Found` in this answer. `attachEraClaim` stores each that is wanted.
 
 
-        **What can''t be read:** a date is `null` where it belongs; an amount has the value 0 and is named in `UnknownAmounts`
-        of its object, and so is every sum with it. `Unreadable` has each with a sentence for staff; the rest of the payment
-        is read. A segment that has no place where it stands is stepped over, and the reading goes on behind it. What is in
-        the part of a claim leaves this claim to a person in `autoProcessEra`, while the others are posted; what is the payment''s
-        own leaves all of it to a person. `NotRead` has everything of the message that no other member has.
+        **What can''t be read:** a date is `null` where it belongs; an amount is named in `UnknownAmounts` of its object,
+        and its value is null where the member may be null, otherwise 0, and so is every sum with it. `Unreadable` has each
+        with a sentence for staff; the rest of the payment is read. A segment that has no place where it stands is stepped
+        over, and the reading goes on behind it. What is in the part of a claim leaves this claim to a person in `autoProcessEra`,
+        while the others are posted; what is the payment''s own leaves all of it to a person. `NotRead` has everything of
+        the message that no other member has.
 
 
         **A Social Security number** that the message names as one is masked as the patient''s own in `getFamilyModule`: in
@@ -195263,7 +195264,8 @@ components:
           items:
             type: string
           description: The names of the members of this object whose value isn't known, because something in the message can't
-            be read; sums included. Empty when all are known.
+            be read; sums included. The value of such a member is null where the member may be null, otherwise 0. Empty when
+            all are known.
       x-core: true
     EraAmount:
       type: object
@@ -195285,7 +195287,8 @@ components:
           items:
             type: string
           description: The names of the members of this object whose value isn't known, because something in the message can't
-            be read; sums included. Empty when all are known.
+            be read; sums included. The value of such a member is null where the member may be null, otherwise 0. Empty when
+            all are known.
       x-core: true
     EraAutoProcessedReport:
       type: object
@@ -195451,8 +195454,8 @@ components:
           description: What the payer says about how the claim was decided.
           items:
             type: object
-            description: A client shows no text for `Value` when `UnknownAmounts` names it. It is empty then, as the amount
-              in the message can't be read.
+            description: A client shows no text for `Value` when `UnknownAmounts` names it. It is an empty text then, as the
+              amount in the message can't be read.
             required:
             - Name
             - Value
@@ -195568,7 +195571,8 @@ components:
           items:
             type: string
           description: The names of the members of this object whose value isn't known, because something in the message can't
-            be read; sums included. Empty when all are known.
+            be read; sums included. The value of such a member is null where the member may be null, otherwise 0. Empty when
+            all are known.
       x-core: true
     EraClaimChoices:
       type: object
@@ -195668,7 +195672,8 @@ components:
           items:
             type: string
           description: The names of the members of this object whose value isn't known, because something in the message can't
-            be read; sums included. Empty when all are known. There from the version that serves `getEraEdit`.
+            be read; sums included. The value of such a member is null where the member may be null, otherwise 0. Empty when
+            all are known. There from the version that serves `getEraEdit`.
         IsSupplemental:
           type: boolean
           description: 'The claim is received: the ERA''s lines go on new supplemental rows.'
@@ -195730,8 +195735,11 @@ components:
           type: array
           items:
             type: object
-            description: 'A client leaves a cell blank that `UnknownAmounts` names, and works out nothing with it: the row
-              begins with 0 there, as the ERA''s amount for it can''t be read.'
+            description: 'A client leaves a cell blank that `UnknownAmounts` names, and works out nothing with it: the ERA''s
+              amount for it can''t be read. The value is null where the member may be null, otherwise 0. So `AllowedOverride`
+              is null there: a 0 sent back would be stored as an allowed amount of 0, and null or nothing is stored as blank.
+              `DedApplied`, `InsPayAmt`, `InsPayEst` and `WriteOff` have no blank: what is left blank is stored as 0, as the
+              program''s window does it, and an `InsPayAmt` of 0 says that nothing was paid.'
             required:
             - RowKey
             - ClaimProcNum
@@ -195743,7 +195751,8 @@ components:
                 items:
                   type: string
                 description: The names of the members of this object whose value isn't known, because something in the message
-                  can't be read; sums included. Empty when all are known. There from the version that serves `getEraEdit`.
+                  can't be read; sums included. The value of such a member is null where the member may be null, otherwise
+                  0. Empty when all are known. There from the version that serves `getEraEdit`.
               RowKey:
                 type: string
                 maxLength: 100
@@ -195986,7 +195995,8 @@ components:
                 items:
                   type: string
                 description: The names of the members of this object whose value isn't known, because something in the message
-                  can't be read; sums included. Empty when all are known.
+                  can't be read; sums included. The value of such a member is null where the member may be null, otherwise
+                  0. Empty when all are known.
               TransactionSet:
                 type: string
               PayerName:
@@ -196111,7 +196121,8 @@ components:
           items:
             type: string
           description: The names of the members of this object whose value isn't known, because something in the message can't
-            be read; sums included. Empty when all are known.
+            be read; sums included. The value of such a member is null where the member may be null, otherwise 0. Empty when
+            all are known.
       x-core: true
     EraListData:
       type: object
@@ -196362,7 +196373,8 @@ components:
                 items:
                   type: string
                 description: The names of the members of this object whose value isn't known, because something in the message
-                  can't be read; sums included. Empty when all are known.
+                  can't be read; sums included. The value of such a member is null where the member may be null, otherwise
+                  0. Empty when all are known.
               Npi:
                 type: string
               DateFiscalPeriod:
@@ -196404,7 +196416,8 @@ components:
           items:
             type: string
           description: The names of the members of this object whose value isn't known, because something in the message can't
-            be read; sums included. Empty when all are known.
+            be read; sums included. The value of such a member is null where the member may be null, otherwise 0. Empty when
+            all are known.
       x-core: true
     EraName:
       type: object
@@ -196599,7 +196612,8 @@ components:
           items:
             type: string
           description: The names of the members of this object whose value isn't known, because something in the message can't
-            be read; sums included. Empty when all are known.
+            be read; sums included. The value of such a member is null where the member may be null, otherwise 0. Empty when
+            all are known.
       x-core: true
     EraSummary:
       description: 'A client shows no number for a member that `UnknownAmounts` names, and works out nothing with it: it can''t
@@ -196615,7 +196629,8 @@ components:
             items:
               type: string
             description: The names of the members of this object whose value isn't known, because something in the message
-              can't be read; sums included. Empty when all are known.
+              can't be read; sums included. The value of such a member is null where the member may be null, otherwise 0.
+              Empty when all are known.
       x-core: true
     EraSums:
       type: object

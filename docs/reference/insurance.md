@@ -3822,7 +3822,7 @@ What is in the payer's message (X12 835) of one transaction, the claim that each
 
 **Find Claim Match** for claims whose match somebody undid: they are asked for in `FindFor`, and those that a claim is found for are `Found` in this answer. `attachEraClaim` stores each that is wanted.
 
-**What can't be read:** a date is `null` where it belongs; an amount has the value 0 and is named in `UnknownAmounts` of its object, and so is every sum with it. `Unreadable` has each with a sentence for staff; the rest of the payment is read. A segment that has no place where it stands is stepped over, and the reading goes on behind it. What is in the part of a claim leaves this claim to a person in `autoProcessEra`, while the others are posted; what is the payment's own leaves all of it to a person. `NotRead` has everything of the message that no other member has.
+**What can't be read:** a date is `null` where it belongs; an amount is named in `UnknownAmounts` of its object, and its value is null where the member may be null, otherwise 0, and so is every sum with it. `Unreadable` has each with a sentence for staff; the rest of the payment is read. A segment that has no place where it stands is stepped over, and the reading goes on behind it. What is in the part of a claim leaves this claim to a person in `autoProcessEra`, while the others are posted; what is the payment's own leaves all of it to a person. `NotRead` has everything of the message that no other member has.
 
 **A Social Security number** that the message names as one is masked as the patient's own in `getFamilyModule`: in the names of its persons, in `Summary` and in `NotRead`. `getEtransMessageText` is the message itself. What is printed has the numbers in full: with `Parts=Print` they are whole. A client asks for it when it prints, for nothing but the paper, and does not keep it; that answer has `Cache-Control: no-store`.
 
@@ -7110,7 +7110,7 @@ A client shows no number for a member that `UnknownAmounts` names, and works out
 
 | Field | Type | Notes |
 |---|---|---|
-| `UnknownAmounts` | array of string | The names of the members of this object whose value isn't known, because something in the message can't be read; sums included. Empty when all are known. There from the version that serves `getEraEdit`. |
+| `UnknownAmounts` | array of string | The names of the members of this object whose value isn't known, because something in the message can't be read; sums included. The value of such a member is null where the member may be null, otherwise 0. Empty when all are known. There from the version that serves `getEraEdit`. |
 | `IsSupplemental` | boolean | **required** · The claim is received: the ERA's lines go on new supplemental rows. |
 | `InsPayPlanNum` | integer (int64), or null | The insurance payment plan the rows it makes take, as the program chose it or the answer gave it; null for none. |
 | `Patient` | [ClaimWindowPerson](#claimwindowperson) |  |
@@ -7153,7 +7153,7 @@ A client shows no number for a member that `UnknownAmounts` names, and works out
 | `Fee` | number, money | **required** |
 | `Paid` | number, money | **required** |
 | `Reason` | one of `Received`, `OnSplitOffClaim`, `Unclear`, `NoProcedure` | **required** · `Received`: it names a procedure of the claim that has its payment already. `OnSplitOffClaim`: it is for one on a claim that was split off from this one, by its number, or by its code and fee, which no other here has. `Unclear`: it names none, and may be for one here or for one on such a claim. `NoProcedure`: none that waits for payment fits it; only what this one pays is in the total row (see `WithoutRowPaid`). |
-| `UnknownAmounts` | array of string | **required** · The names of the members of this object whose value isn't known, because something in the message can't be read; sums included. Empty when all are known. |
+| `UnknownAmounts` | array of string | **required** · The names of the members of this object whose value isn't known, because something in the message can't be read; sums included. The value of such a member is null where the member may be null, otherwise 0. Empty when all are known. |
 
 ### EraMatchedClaim
 
@@ -7194,7 +7194,7 @@ A client shows no number for a member that `UnknownAmounts` names, and works out
 | `Difference` | number, money | **required** · The amount with its sign, less the claims' sum and plus the adjustments'. Not 0: the message does not add up, and the client says so. |
 | `NotRead` | array of [EraNotRead](#eranotread) | **required** · In the message's order. |
 | `Unreadable` | array of [EraUnreadable](#eraunreadable) | **required** · In the message's order; empty when all of it can be read. |
-| `UnknownAmounts` | array of string | **required** · The names of the members of this object whose value isn't known, because something in the message can't be read; sums included. Empty when all are known. |
+| `UnknownAmounts` | array of string | **required** · The names of the members of this object whose value isn't known, because something in the message can't be read; sums included. The value of such a member is null where the member may be null, otherwise 0. Empty when all are known. |
 
 ### EraClaim
 
@@ -7237,7 +7237,7 @@ A client shows no number for a member that `UnknownAmounts` names, and works out
 | `CarcHolds` | array of object | **required** · The adjustments for which the practice lets a person look before the claim is posted (`EraNoAutoProcessCarcCodes`); empty for none. |
 | `Sums` | [EraSums](#erasums) or null | Only with `Parts` `Sums`; null without a claim. |
 | `UnsentClaims` | array of object | Only with `Parts` `Sums`: the claims for the same procedures that are not sent yet, by number. |
-| `UnknownAmounts` | array of string | **required** · The names of the members of this object whose value isn't known, because something in the message can't be read; sums included. Empty when all are known. |
+| `UnknownAmounts` | array of string | **required** · The names of the members of this object whose value isn't known, because something in the message can't be read; sums included. The value of such a member is null where the member may be null, otherwise 0. Empty when all are known. |
 
 ### EraAdjustment
 
@@ -7249,7 +7249,7 @@ A client shows no number for a member that `UnknownAmounts` names, and works out
 | `Reason` | [EraCode](#eracode) or null | **required** · The claim adjustment reason code; null where the message has none. |
 | `Amount` | number, money | **required** |
 | `IsDeductible` | boolean | **required** |
-| `UnknownAmounts` | array of string | **required** · The names of the members of this object whose value isn't known, because something in the message can't be read; sums included. Empty when all are known. |
+| `UnknownAmounts` | array of string | **required** · The names of the members of this object whose value isn't known, because something in the message can't be read; sums included. The value of such a member is null where the member may be null, otherwise 0. Empty when all are known. |
 
 ### EraAmount
 
@@ -7259,7 +7259,7 @@ A client shows no number for a member that `UnknownAmounts` names, and works out
 |---|---|---|
 | `Name` | string | **required** · What it is, in words. |
 | `Amount` | number, money | **required** |
-| `UnknownAmounts` | array of string | **required** · The names of the members of this object whose value isn't known, because something in the message can't be read; sums included. Empty when all are known. |
+| `UnknownAmounts` | array of string | **required** · The names of the members of this object whose value isn't known, because something in the message can't be read; sums included. The value of such a member is null where the member may be null, otherwise 0. Empty when all are known. |
 
 ### EraCode
 
@@ -7321,7 +7321,7 @@ A client shows no number for a member that `UnknownAmounts` names, and works out
 | `Adjustments` | array of [EraAdjustment](#eraadjustment) | **required** |
 | `Remarks` | array of [EraCode](#eracode) | **required** |
 | `Supplemental` | array of [EraAmount](#eraamount) | **required** |
-| `UnknownAmounts` | array of string | **required** · The names of the members of this object whose value isn't known, because something in the message can't be read; sums included. Empty when all are known. |
+| `UnknownAmounts` | array of string | **required** · The names of the members of this object whose value isn't known, because something in the message can't be read; sums included. The value of such a member is null where the member may be null, otherwise 0. Empty when all are known. |
 
 ### EraSummary
 
@@ -7331,7 +7331,7 @@ All of: [Etrans835](#etrans835), the fields below.
 
 | Field | Type | Notes |
 |---|---|---|
-| `UnknownAmounts` | array of string | **required** · The names of the members of this object whose value isn't known, because something in the message can't be read; sums included. Empty when all are known. |
+| `UnknownAmounts` | array of string | **required** · The names of the members of this object whose value isn't known, because something in the message can't be read; sums included. The value of such a member is null where the member may be null, otherwise 0. Empty when all are known. |
 
 ### EraSums
 

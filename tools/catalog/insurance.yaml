@@ -3689,7 +3689,7 @@ domains:
               Reason: {description: 'The claim adjustment reason code; null where the message has none.', oneOf: [{$ref: '#/components/schemas/EraCode'}, {type: 'null'}]}
               Amount: {type: number, x-money: true}
               IsDeductible: {type: boolean}
-              UnknownAmounts: {type: array, items: {type: string}, description: 'The names of the members of this object whose value isn''t known, because something in the message can''t be read; sums included. Empty when all are known.'}
+              UnknownAmounts: {type: array, items: {type: string}, description: 'The names of the members of this object whose value isn''t known, because something in the message can''t be read; sums included. The value of such a member is null where the member may be null, otherwise 0. Empty when all are known.'}
           EraNotRead:
             type: object
             description: Something of the message that no other member has.
@@ -3756,7 +3756,7 @@ domains:
               Adjustments: {type: array, items: {$ref: '#/components/schemas/EraAdjustment'}}
               Remarks: {type: array, items: {$ref: '#/components/schemas/EraCode'}}
               Supplemental: {type: array, items: {$ref: '#/components/schemas/EraAmount'}}
-              UnknownAmounts: {type: array, items: {type: string}, description: 'The names of the members of this object whose value isn''t known, because something in the message can''t be read; sums included. Empty when all are known.'}
+              UnknownAmounts: {type: array, items: {type: string}, description: 'The names of the members of this object whose value isn''t known, because something in the message can''t be read; sums included. The value of such a member is null where the member may be null, otherwise 0. Empty when all are known.'}
           EraAmount:
             type: object
             description: >-
@@ -3766,7 +3766,7 @@ domains:
             properties:
               Name: {type: string, description: 'What it is, in words.'}
               Amount: {type: number, x-money: true}
-              UnknownAmounts: {type: array, items: {type: string}, description: 'The names of the members of this object whose value isn''t known, because something in the message can''t be read; sums included. Empty when all are known.'}
+              UnknownAmounts: {type: array, items: {type: string}, description: 'The names of the members of this object whose value isn''t known, because something in the message can''t be read; sums included. The value of such a member is null where the member may be null, otherwise 0. Empty when all are known.'}
           EraMatchKind:
             type: string
             enum: [None, Found, Attached, Detached]
@@ -3818,7 +3818,7 @@ domains:
                 description: What the payer says about how the claim was decided.
                 items:
                   type: object
-                  description: A client shows no text for `Value` when `UnknownAmounts` names it. It is empty then, as the amount in the message can't be read.
+                  description: A client shows no text for `Value` when `UnknownAmounts` names it. It is an empty text then, as the amount in the message can't be read.
                   required: [Name, Value, IsRemark, UnknownAmounts]
                   properties:
                     Name: {type: string}
@@ -3862,7 +3862,7 @@ domains:
                     ClaimNum: {type: integer, format: int64}
                     ClaimStatus: {type: string}
                     PlanNum: {type: integer, format: int64}
-              UnknownAmounts: {type: array, items: {type: string}, description: 'The names of the members of this object whose value isn''t known, because something in the message can''t be read; sums included. Empty when all are known.'}
+              UnknownAmounts: {type: array, items: {type: string}, description: 'The names of the members of this object whose value isn''t known, because something in the message can''t be read; sums included. The value of such a member is null where the member may be null, otherwise 0. Empty when all are known.'}
           EraSums:
             type: object
             description: What was estimated and what was entered on the matched claims. The differences are the client's to take.
@@ -3922,7 +3922,7 @@ domains:
                   description: 'A client shows no number for a member that `UnknownAmounts` names, and works out nothing with it: it can''t be read in the message, and the 0 there says nothing.'
                   required: [Npi, DateFiscalPeriod, Reason, Reference, Amount, UnknownAmounts]
                   properties:
-                    UnknownAmounts: {type: array, items: {type: string}, description: 'The names of the members of this object whose value isn''t known, because something in the message can''t be read; sums included. Empty when all are known.'}
+                    UnknownAmounts: {type: array, items: {type: string}, description: 'The names of the members of this object whose value isn''t known, because something in the message can''t be read; sums included. The value of such a member is null where the member may be null, otherwise 0. Empty when all are known.'}
                     Npi: {type: string}
                     DateFiscalPeriod: {type: [string, "null"], format: date}
                     Reason: {$ref: '#/components/schemas/EraCode'}
@@ -3933,7 +3933,7 @@ domains:
               Difference: {type: number, x-money: true, description: 'The amount with its sign, less the claims'' sum and plus the adjustments''. Not 0: the message does not add up, and the client says so.'}
               NotRead: {type: array, items: {$ref: '#/components/schemas/EraNotRead'}, description: 'In the message''s order.'}
               Unreadable: {type: array, items: {$ref: '#/components/schemas/EraUnreadable'}, description: 'In the message''s order; empty when all of it can be read.'}
-              UnknownAmounts: {type: array, items: {type: string}, description: 'The names of the members of this object whose value isn''t known, because something in the message can''t be read; sums included. Empty when all are known.'}
+              UnknownAmounts: {type: array, items: {type: string}, description: 'The names of the members of this object whose value isn''t known, because something in the message can''t be read; sums included. The value of such a member is null where the member may be null, otherwise 0. Empty when all are known.'}
           EraEditData:
             type: object
             required: [Etrans, Summary, Choices, ChoicesReason, ChoicesWords, Message, DeleteRefusal, AutoProcessRefusal, BatchRefusal, People, Covers]
@@ -3955,7 +3955,7 @@ domains:
                   description: 'A client shows no number for a member that `UnknownAmounts` names, and works out nothing with it: it can''t be read in the message, and the 0 there says nothing.'
                   required: [TransactionSet, PayerName, PayeeName, Amount, IsCredit, TraceNumber, Patients, UnknownAmounts]
                   properties:
-                    UnknownAmounts: {type: array, items: {type: string}, description: 'The names of the members of this object whose value isn''t known, because something in the message can''t be read; sums included. Empty when all are known.'}
+                    UnknownAmounts: {type: array, items: {type: string}, description: 'The names of the members of this object whose value isn''t known, because something in the message can''t be read; sums included. The value of such a member is null where the member may be null, otherwise 0. Empty when all are known.'}
                     TransactionSet: {type: string}
                     PayerName: {type: string}
                     PayeeName: {type: string}
@@ -4038,7 +4038,7 @@ domains:
               - type: object
                 required: [UnknownAmounts]
                 properties:
-                  UnknownAmounts: {type: array, items: {type: string}, description: 'The names of the members of this object whose value isn''t known, because something in the message can''t be read; sums included. Empty when all are known.'}
+                  UnknownAmounts: {type: array, items: {type: string}, description: 'The names of the members of this object whose value isn''t known, because something in the message can''t be read; sums included. The value of such a member is null where the member may be null, otherwise 0. Empty when all are known.'}
           EraListItem:
             description: A client shows no number for `InsPaid` when `UnknownAmounts` names it. An ERA in a list. `PatientName` has the number that the payer sent with the name; a Social Security number in it is masked as in `getEraEdit`.
             allOf:
@@ -4084,7 +4084,7 @@ domains:
               The rows of the ERA claim payment window for one claim of an ERA (`previewEraClaim`); nothing is written.
             required: [IsSupplemental, Rows]
             properties:
-              UnknownAmounts: {type: array, items: {type: string}, description: 'The names of the members of this object whose value isn''t known, because something in the message can''t be read; sums included. Empty when all are known. There from the version that serves `getEraEdit`.'}
+              UnknownAmounts: {type: array, items: {type: string}, description: 'The names of the members of this object whose value isn''t known, because something in the message can''t be read; sums included. The value of such a member is null where the member may be null, otherwise 0. Empty when all are known. There from the version that serves `getEraEdit`.'}
               IsSupplemental: {type: boolean, description: 'The claim is received: the ERA''s lines go on new supplemental rows.'}
               InsPayPlanNum: {type: [integer, "null"], format: int64, description: 'The insurance payment plan the rows it makes take, as the program chose it or the answer gave it; null for none.'}
               Patient: {$ref: '#/components/schemas/ClaimWindowPerson'}
@@ -4109,10 +4109,12 @@ domains:
                 items:
                   type: object
                   description: >-
-                    A client leaves a cell blank that `UnknownAmounts` names, and works out nothing with it: the row begins with 0 there, as the ERA's amount for it can't be read.
+                    A client leaves a cell blank that `UnknownAmounts` names, and works out nothing with it: the ERA's amount for it can't be read. The value is null where the member may be null, otherwise 0. So
+                    `AllowedOverride` is null there: a 0 sent back would be stored as an allowed amount of 0, and null or nothing is stored as blank. `DedApplied`, `InsPayAmt`, `InsPayEst` and `WriteOff` have no blank: what is
+                    left blank is stored as 0, as the program's window does it, and an `InsPayAmt` of 0 says that nothing was paid.
                   required: [RowKey, ClaimProcNum, ProcNum, Status]
                   properties:
-                    UnknownAmounts: {type: array, items: {type: string}, description: 'The names of the members of this object whose value isn''t known, because something in the message can''t be read; sums included. Empty when all are known. There from the version that serves `getEraEdit`.'}
+                    UnknownAmounts: {type: array, items: {type: string}, description: 'The names of the members of this object whose value isn''t known, because something in the message can''t be read; sums included. The value of such a member is null where the member may be null, otherwise 0. Empty when all are known. There from the version that serves `getEraEdit`.'}
                     RowKey: {type: string, maxLength: 100, description: 'The row''s key, stable while the ERA claim and the claim do not change; `receiveEraClaim` names a new row by it.'}
                     ClaimProcNum: {type: integer, format: int64, description: '0 for a row the preview makes (a supplemental or the total row).'}
                     ProcNum: {type: integer, format: int64, description: '0 for the total row.'}
@@ -4180,7 +4182,7 @@ domains:
                 description: >-
                   `Received`: it names a procedure of the claim that has its payment already. `OnSplitOffClaim`: it is for one on a claim that was split off from this one, by its number, or by its code and fee, which no other here has.
                   `Unclear`: it names none, and may be for one here or for one on such a claim. `NoProcedure`: none that waits for payment fits it; only what this one pays is in the total row (see `WithoutRowPaid`).
-              UnknownAmounts: {type: array, items: {type: string}, description: 'The names of the members of this object whose value isn''t known, because something in the message can''t be read; sums included. Empty when all are known.'}
+              UnknownAmounts: {type: array, items: {type: string}, description: 'The names of the members of this object whose value isn''t known, because something in the message can''t be read; sums included. The value of such a member is null where the member may be null, otherwise 0. Empty when all are known.'}
           ClaimsOwner:
             type: object
             required: [LegacyProgram, PreferenceExists, InFlight]
@@ -5958,7 +5960,7 @@ domains:
               **Find Claim Match** for claims whose match somebody undid: they are asked for in `FindFor`, and those that a claim is found for are `Found` in this answer. `attachEraClaim` stores each that is wanted.
 
 
-              **What can't be read:** a date is `null` where it belongs; an amount has the value 0 and is named in `UnknownAmounts` of its object, and so is every sum with it. `Unreadable` has each with a sentence for staff; the rest of the
+              **What can't be read:** a date is `null` where it belongs; an amount is named in `UnknownAmounts` of its object, and its value is null where the member may be null, otherwise 0, and so is every sum with it. `Unreadable` has each with a sentence for staff; the rest of the
               payment is read. A segment that has no place where it stands is stepped over, and the
               reading goes on behind it. What is in the part of a claim leaves this claim to a person in `autoProcessEra`, while the others are posted; what is the payment's own leaves all of it to a person. `NotRead` has everything
               of the message that no other member has.

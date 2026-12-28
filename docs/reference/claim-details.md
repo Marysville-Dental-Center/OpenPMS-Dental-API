@@ -788,7 +788,7 @@ All of: [Etrans835](#etrans835), the fields below.
 
 | Field | Type | Notes |
 |---|---|---|
-| `UnknownAmounts` | array of string | **required** · The names of the members of this object whose value isn't known, because something in the message can't be read; sums included. Empty when all are known. |
+| `UnknownAmounts` | array of string | **required** · The names of the members of this object whose value isn't known, because something in the message can't be read; sums included. The value of such a member is null where the member may be null, otherwise 0. Empty when all are known. |
 
 ### Etrans835
 
