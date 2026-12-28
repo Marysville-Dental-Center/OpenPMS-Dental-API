@@ -77,7 +77,7 @@ asks for a new sign-in). No password is ever sent; only the salted hash of a new
 - The access token lives 15 minutes and the refresh token 12 hours, or less when the practice's
   log-off-after-inactivity setting is shorter (the session then ends after that much inactivity).
 - A client may name the clinic the user works in (`ClinicNum`); it must be one of the user's
-  clinics, and becomes the default clinic for the session's writes.
+  clinics (`userclinics` for one who is restricted), and becomes the default clinic for the session's writes.
 
 Operation: `createAuthSession` · since 1.0 · client certificate only, no token
 

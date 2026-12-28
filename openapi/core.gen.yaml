@@ -122373,26 +122373,26 @@ paths:
         \ takes the place\nof every clinic.\n\n**Checked, in this order,** all before the first write:\n1. A new user has\
         \ a `PasswordHash` (see the member for its refusals) and a `UserName`, which does not end with white space.\n2. In\
         \ a practice with clinics a new user's `ClinicNum` is sent, `null` for none.\n3. At least one of `UserGroupNums`.\n\
-        4. `LogOffAfterMinutes` is not below 0.\n5. When `ClinicNum` or `ClinicNums` is sent: the default clinic of a user\
-        \ with clinics of their own is one of them.\n6. A new user in a group with `SecurityAdmin` is not hidden (`409` `admin_hidden`).\n\
-        7. The name of a user who is not hidden is nobody else's, hidden users counted, compared without case (`409` `user_name_in_use`).\n\
-        8. A change leaves an administrator: the user, or another one who is not hidden (`409` `last_admin`), counted as by\
-        \ `setUserGroupPermissions`.\n9. A user in a group with `SecurityAdmin` is not hidden (`409` `admin_hidden`), but\
-        \ for one of the Central Manager's.\n10. `BadgeId` as in `setUserodBadgeId` (`409` `badge_in_use`), also when a hidden\
-        \ user is shown again.\n11. Questions, `409` `confirm_required` with a `Reason`; the same request with that `Reason`\
-        \ in `Confirm` goes on. `erx_ids_in_use`: other users, named in `references`, have one of the user's `ErxUserIds`,\
-        \ which\n    is taken from them. `acts_for_client`: the user to be hidden is the one that clients of the API (`AuthClient.UserNum`)\
-        \ or the front desk's shared\n    devices (`DevicesActAsUserNum`) work as, whose names are in `Clients`; once the\
-        \ user is hidden, they work as nobody.\n\n**Written, in this order:** a new user whole, then the groups and clinics;\
-        \ of a change the groups and clinics added, the user's own fields, the groups and clinics taken away (so the end of\
-        \ a restriction comes before its clinics go). Then the former provider is no longer an\ninstructor, when the user's\
-        \ `ProvNum` changed; the eRx IDs taken from others and the user's own; the log-off time; the alert subscriptions.\
-        \ *A stop* never leaves a right too few on a change, and leaves a\nnew user with too few rights; the same request,\
-        \ with the user as it is then, finishes it.\n\nA user who is hidden, and one whose password is sent, loses their other\
-        \ sessions with the API; the session that saves stays. Entered in the security log as the program enters it: under\
-        \ `AddNewUser` a new user; under `SecurityAdmin` the\ngroups added and taken away, a user hidden or shown again, a\
-        \ password that is sent, and eRx IDs taken from others. Waits for another change of users and groups, at most ten\
-        \ seconds (`409` `record_busy`).\n"
+        4. `LogOffAfterMinutes` is not below 0.\n5. When `ClinicNum` or `ClinicNums` is sent, or `ClinicIsRestricted` true,\
+        \ in a practice with clinics: the default clinic of a user with clinics of their own is one of them.\n6. A new user\
+        \ in a group with `SecurityAdmin` is not hidden (`409` `admin_hidden`).\n7. The name of a user who is not hidden is\
+        \ nobody else's, hidden users counted, compared without case (`409` `user_name_in_use`).\n8. A change leaves an administrator:\
+        \ the user, or another one who is not hidden (`409` `last_admin`), counted as by `setUserGroupPermissions`.\n9. A\
+        \ user in a group with `SecurityAdmin` is not hidden (`409` `admin_hidden`), but for one of the Central Manager's.\n\
+        10. `BadgeId` as in `setUserodBadgeId` (`409` `badge_in_use`), also when a hidden user is shown again.\n11. Questions,\
+        \ `409` `confirm_required` with a `Reason`; the same request with that `Reason` in `Confirm` goes on. `erx_ids_in_use`:\
+        \ other users, named in `references`, have one of the user's `ErxUserIds`, which\n    is taken from them. `acts_for_client`:\
+        \ the user to be hidden is the one that clients of the API (`AuthClient.UserNum`) or the front desk's shared\n   \
+        \ devices (`DevicesActAsUserNum`) work as, whose names are in `Clients`; once the user is hidden, they work as nobody.\n\
+        \n**Written, in this order:** a new user whole, then the groups and clinics; of a change the groups and clinics added,\
+        \ the user's own fields, the groups and clinics taken away (so the end of a restriction comes before its clinics go).\
+        \ Then the former provider is no longer an\ninstructor, when the user's `ProvNum` changed; the eRx IDs taken from\
+        \ others and the user's own; the log-off time; the alert subscriptions. *A stop* never leaves a right too few on a\
+        \ change, and leaves a\nnew user with too few rights; the same request, with the user as it is then, finishes it.\n\
+        \nA user who is hidden, and one whose password is sent, loses their other sessions with the API; the session that\
+        \ saves stays. Entered in the security log as the program enters it: under `AddNewUser` a new user; under `SecurityAdmin`\
+        \ the\ngroups added and taken away, a user hidden or shown again, a password that is sent, and eRx IDs taken from\
+        \ others. Waits for another change of users and groups, at most ten seconds (`409` `record_busy`).\n"
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
       - name: If-Match
@@ -201976,7 +201976,8 @@ components:
     UserClinic:
       type: object
       description: A clinic a user may use. A user whose `ClinicIsRestricted` is set sees and changes only the records of
-        their clinics; the server enforces it.
+        their clinics; the server enforces it. Their clinics are these rows alone, whatever their default clinic is (`Userod.ClinicNum`),
+        and with none of them they have no clinic. In a practice without clinics nobody is restricted.
       x-table: userclinic
       properties:
         UserClinicNum:

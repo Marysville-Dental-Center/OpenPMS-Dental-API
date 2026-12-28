@@ -1937,7 +1937,7 @@ A button that launches a program link from one of the client's toolbars (`ToolBa
 
 ### UserClinic
 
-A clinic a user may use. A user whose `ClinicIsRestricted` is set sees and changes only the records of their clinics; the server enforces it.
+A clinic a user may use. A user whose `ClinicIsRestricted` is set sees and changes only the records of their clinics; the server enforces it. Their clinics are these rows alone, whatever their default clinic is (`Userod.ClinicNum`), and with none of them they have no clinic. In a practice without clinics nobody is restricted.
 
 | Field | Type | Notes |
 |---|---|---|
