@@ -204,6 +204,54 @@ Operation: `updateAccountAging` · since 1.0 · permission: `AccountModule` or `
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
+### `GET /accountmodules/{PatNum}/Charges`
+
+**Get what is owed on an account, charge by charge.**
+
+Every procedure, adjustment and payment plan charge of a patient, a family or a super family, with what is left on it. For the windows in which staff choose what a payment, an adjustment or a payment plan is for. `getAccountModule` has the entries as an account shows them; here is what is still open.
+
+**One rule.** It is the rule by which `createIncomeTransfer` moves money, and nothing is worked out here a second time. What is attached to a charge (insurance, adjustments, payments, payment plans) counts on that charge first: `LeftAttached`. What is attached to nothing, or is more than its charge, then pays the open charges: those of the same patient, provider and clinic first, the oldest first: `Left`.
+
+**`Transfer`** gives the account as an income transfer sees it: payment splits are entries of their own, planned procedures and the money that is kept for them are out, and only what is attached counts, so `Left` is `null`. `Problems` then says why no transfer can be made for these patients, and `CanTransfer` and `CanTransferFifo` whether one would move anything.
+
+**A payment on the screen.** With `ExceptPayNum` the splits of that payment don't count: the client puts those of its screen on the charges itself, first the attached ones, then the rest, for which it needs `Credits`. So it asks nothing while staff work.
+
+**All charges come,** settled ones too, and `SettledLeftOut` is 0. A later version may leave out charges that are settled by what is attached to them, with the credits that did it, and say here how many: a client adds nothing up over the whole list that needs them.
+
+Of a patient outside the asked group only the charges of a plan are there that somebody of the group guarantees. It changes nothing and is no opening of the patient's record.
+
+Operation: `getAccountCharges` · since 1.0 · permission: `AccountModule` or `PaymentCreate` or `PaymentEdit` or `SplitCreatePastLockDate` or `AdjustmentCreate` or `PayPlanEdit`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `PatNum` | path | integer (int64) | **required** ·  |
+| `Scope` | query | one of `Patient`, `Family`, `SuperFamily` | Whose charges come. |
+| `Transfer` | query | boolean | As an income transfer sees the account. |
+| `AsOf` | query | string (date) | With `Transfer`: only what is dated on or before this day. Left out, today. |
+| `Planned` | query | boolean | With planned procedures. Left out, as the preference `PrePayAllowedForTpProcs` says, and with `Transfer` without them. |
+| `ExceptPayNum` | query | integer (int64) | Without the splits of this payment. |
+| `Offsetting` | query | boolean | false: adjustments on the same procedure, or without one, do not settle each other. |
+| `InsuranceOverpaid` | query | boolean | true: a procedure on which insurance paid too much has less than 0 left, in place of 0. |
+| `Unattached` | query | boolean | true: only procedures and adjustments that are on no payment plan and that have something left, and no adjustment below 0. For choosing what a new plan is for. |
+
+| May have changed after | Which |
+|---|---|
+| `payment.*`, `paysplit.*`, `procedure.*`, `claimproc.*`, `adjustment.*`, `payplan.*`, `payplancharge.*`, `payplanlink.*`, `patient.*` | of a patient in `Covers.PatNums` |
+| `definition.*`, `procedurecode.*` | any |
+| `system.screens_changed` | of a patient in `Covers.PatNums` |
+| without an event of its own | another day has begun |
+| without an event of its own | the caller's permissions or clinics changed |
+| without an event of its own | a preference changed: `PrePayAllowedForTpProcs`, `PayPlansVersion` |
+
+| Response | Meaning |
+|---|---|
+| `200` | The charges with what is left on them. (application/json: [AccountCharges](#accountcharges)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+
 ### `GET /accountmodules/{PatNum}/Ledger`
 
 **Get the account ledger, a page at a time.**
@@ -296,6 +344,7 @@ Operation: `listAdjustments` · since 1.0 · permission: `AccountModule`
 | `AdjNums` | query | array of integer (int64) | Only items whose AdjNum is one of these (at most 1000). |
 | `PatNums` | query | array of integer (int64) | Only items whose PatNum is one of these (at most 1000). |
 | `ProcNums` | query | array of integer (int64) | Only items whose ProcNum is one of these (at most 1000). |
+| `Unattached` | query | boolean | true: only adjustments that no payment split is on and that are on no payment plan. false or left out: all of them. |
 
 | Response | Meaning |
 |---|---|
@@ -370,6 +419,35 @@ Request body (`application/json`): object
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `GET /adjustments/NewEdit`
+
+**Get what the edit window shows for a new adjustment.**
+
+As `getAdjustmentEdit`, for an adjustment of the patient that is not stored yet. `Adjustment` and `RowETag` are `null`, `Splits` and `PayPlanNums` empty. The new adjustment's own values are the client's.
+
+Operation: `getNewAdjustmentEdit` · since 1.0 · permission: `AccountModule` or `ChartModule` or `TPModule` or `AppointmentsModule`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `PatNum` | query | integer (int64) | **required** · The patient. |
+| `ProcNum` | query | integer (int64) | The procedure of the patient that it is to be attached to. |
+
+| May have changed after | Which |
+|---|---|
+| `adjustment.*`, `procedure.*`, `claimproc.*`, `paysplit.*`, `payplan.*`, `payplancharge.*`, `payplanlink.*`, `patient.*` | of a patient in `Covers.PatNums` |
+| `definition.*` | any |
+| `system.screens_changed` | of a patient in `Covers.PatNums` |
+| without an event of its own | the caller's permissions or clinics changed |
+
+| Response | Meaning |
+|---|---|
+| `200` | The new adjustment's window. (application/json: [AdjustmentEditWindow](#adjustmenteditwindow)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
 ### `POST /adjustments/SalesTax`
@@ -481,6 +559,35 @@ Operation: `deleteAdjustment` · since 1.0 · permission: `AdjustmentEdit` or `A
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `GET /adjustments/{AdjNum}/Edit`
+
+**Get an adjustment with all its edit window shows.**
+
+What the program's Edit Adjustment window shows, in one answer: the adjustment, the figures of the procedure it is attached to, and what keeps it there. `RowETag` is what `updateAdjustment` and `deleteAdjustment` take, so a client sends it as `If-Match` without reading again; the answer's own `ETag` is the whole window's. It changes nothing and is no opening of the patient's record. One that is not stored yet has `getNewAdjustmentEdit`.
+
+Operation: `getAdjustmentEdit` · since 1.0 · permission: `AccountModule` or `ChartModule` or `TPModule` or `AppointmentsModule`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `AdjNum` | path | integer (int64) | **required** ·  |
+| `ProcNum` | query | integer (int64) | The figures of this procedure of the patient, which the window is to attach it to, in place of the stored one's. |
+
+| May have changed after | Which |
+|---|---|
+| `adjustment.*`, `procedure.*`, `claimproc.*`, `paysplit.*`, `payplan.*`, `payplancharge.*`, `payplanlink.*`, `patient.*` | of a patient in `Covers.PatNums` |
+| `definition.*` | any |
+| `system.screens_changed` | of a patient in `Covers.PatNums` |
+| without an event of its own | the caller's permissions or clinics changed |
+
+| Response | Meaning |
+|---|---|
+| `200` | The adjustment's window. (application/json: [AdjustmentEditWindow](#adjustmenteditwindow)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
 ### `GET /deposits`
@@ -1484,6 +1591,38 @@ Request body (`application/json`): object
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
+### `GET /payments/NewEdit`
+
+**Get what the edit window shows for a new payment.**
+
+As `getPaymentEdit`, for a payment of the patient that is not stored yet, by the same rules. `Payment` and `WholeETag` are `null`, and what hangs on a stored payment is empty. The new payment's own values are the client's, as are the splits it proposes.
+
+Operation: `getNewPaymentEdit` · since 1.0 · permission: `AccountModule` or `PaymentCreate` or `PaymentEdit` or `SplitCreatePastLockDate`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `PatNum` | query | integer (int64) | **required** · The patient who pays. |
+| `Scope` | query | one of `Family`, `SuperFamily` | Whose charges come. |
+| `IsTransfer` | query | boolean | It is to be an income transfer: `AccountCharges` comes as with `Transfer` of `getAccountCharges`. |
+
+| May have changed after | Which |
+|---|---|
+| `payment.*`, `paysplit.*`, `procedure.*`, `claimproc.*`, `adjustment.*`, `payplan.*`, `payplancharge.*`, `payplanlink.*`, `patient.*` | of a patient in `Covers.PatNums` |
+| `deposit.*`, `reconcile.*`, `definition.*` | any |
+| `system.screens_changed` | of a patient in `Covers.PatNums` |
+| without an event of its own | another day has begun |
+| without an event of its own | the caller's permissions or clinics changed |
+| without an event of its own | a preference changed: `PrePayAllowedForTpProcs`, `BalancesDontSubtractIns`, `AdjustmentsOffsetEachOther`, `PayPlansVersion` |
+
+| Response | Meaning |
+|---|---|
+| `200` | The new payment's window. (application/json: [PaymentEditWindow](#paymenteditwindow)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+
 ### `POST /payments/Save`
 
 **Save a payment with its splits.**
@@ -1497,7 +1636,8 @@ another provider. There is no payment before it is saved: a window that is close
 - Each split: an unearned type or a provider, where it is on no procedure, adjustment or plan (one that is may lack both, as the program's own refunds, voids and splits of an adjustment without a provider do); not both a procedure and an adjustment; no unearned type of planned treatment with a payment plan; a plan's prepayment names no
   procedure or adjustment. Where the practice enforces it (`RigorousAccounting`, Enforce Fully), a procedure, adjustment, plan or unearned type, and no unearned type on
   a completed procedure unless it was edited with Edit Anyway.
-- Questions: `overpaid_procedure`, `negative_unearned` (the family's unearned money would fall below 0), `transfer_from_unpaid_procedure`, `plan_overpaid` (answered in
+- Questions: `overpaid_procedure` (a split that is new or changed leaves its procedure with less than 0, on the account as it is at the moment of the save, with what others entered meanwhile; from the version that serves `getPaymentEdit` also an
+  adjustment or a payment plan's charge, and `References` names what is overpaid), `negative_unearned` (the family's unearned money would fall below 0), `transfer_from_unpaid_procedure`, `plan_overpaid` (answered in
   `PlanOverpayment`).
 - An income transfer takes no more from a source than the practice's limit allows (`IncomeTransfersLimitToPatPayments`).
 - The permission: `PaymentCreate` on the date of a new payment; `PaymentEdit` on the stored date and on the new one of a stored one. With `SplitCreatePastLockDate` alone,
@@ -1632,6 +1772,46 @@ Operation: `deletePayment` · since 1.0 · permission: `PaymentEdit` · can answ
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `GET /payments/{PayNum}/Edit`
+
+**Get a payment with all its edit window shows.**
+
+What the program's Edit Payment window shows, in one answer: the payment and its splits, its card transactions, its deposit and accounting transaction, the patients, the payment plans it may be put on, the saved cards, and what the family owes. Facts, not words: a name that stands in a list of `getReferenceData` (types, providers, clinics, codes, accounts) is its number here. A payment that is not stored yet has `getNewPaymentEdit`.
+
+**Two versions.** `WholeETag` is what `savePayment`, `refundPayment` and `deletePayment` take, so a client sends it as `If-Match` without reading again. The answer's own `ETag` is the whole window's: a charge that somebody else pays meanwhile changes the second and not the first, and does not stop a save. `savePayment` looks at what is owed again and asks (`overpaid_procedure`).
+
+**What is owed** is `AccountCharges`, as `getAccountCharges` has it with this payment in `ExceptPayNum`: the account as it is without the payment. The client puts the splits on its screen on those charges itself, and asks nothing when a split is added, changed or taken away. It asks `getAccountCharges` again for another `Scope`, for a payment that becomes an income transfer or is none any more, and for a patient outside `Patients`.
+
+**Cards.** A number is masked, never whole, and no token is in the answer. `listOpenCardApprovals` stays a question of its own: it is asked right before a card is run.
+
+It changes nothing and is no opening of the patient's record. The payment is answered whatever its clinic.
+
+Operation: `getPaymentEdit` · since 1.0 · permission: `AccountModule` or `PaymentCreate` or `PaymentEdit` or `SplitCreatePastLockDate`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `PayNum` | path | integer (int64) | **required** ·  |
+| `PatNum` | query | integer (int64) | The patient whose account it is opened from: their family is the one whose charges, plans and cards are shown. Left out, the patient who paid. |
+| `Scope` | query | one of `Family`, `SuperFamily` | Whose charges come. Left out, the family's, or the super family's when a split of the payment is on a member outside the family. |
+
+| May have changed after | Which |
+|---|---|
+| `payment.*`, `paysplit.*`, `procedure.*`, `claimproc.*`, `adjustment.*`, `payplan.*`, `payplancharge.*`, `payplanlink.*`, `patient.*` | of a patient in `Covers.PatNums` |
+| `deposit.*`, `reconcile.*`, `definition.*` | any |
+| `system.screens_changed` | of a patient in `Covers.PatNums` |
+| without an event of its own | another day has begun |
+| without an event of its own | the caller's permissions or clinics changed |
+| without an event of its own | a preference changed: `PrePayAllowedForTpProcs`, `BalancesDontSubtractIns`, `AdjustmentsOffsetEachOther`, `PayPlansVersion` |
+
+| Response | Meaning |
+|---|---|
+| `200` | The payment's window. (application/json: [PaymentEditWindow](#paymenteditwindow)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
 ### `POST /payments/{PayNum}/Reallocate`
@@ -2138,6 +2318,34 @@ Request body (`application/json`): object
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
+### `GET /payplans/NewEdit`
+
+**Get what the window shows for a new payment plan.**
+
+As `getPayPlanEdit`, for a plan of the patient that is not stored yet: the patient and the guarantor with their clinics and providers, and whether the family is with the collection agency. `PayPlan`, `WholeETag` and `Figures` are `null`, and the lists of the plan empty. `listPayPlanTemplates` has the templates. What can be put on it is `getAccountCharges` with `Transfer`, `Planned`, `Unattached` and without `Offsetting`.
+
+Operation: `getNewPayPlanEdit` · since 1.0 · permission: `AccountModule`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `PatNum` | query | integer (int64) | **required** · The patient. |
+
+| May have changed after | Which |
+|---|---|
+| `patient.*` | of a patient in `Covers.PatNums` |
+| `definition.*` | any |
+| `system.screens_changed` | of a patient in `Covers.PatNums` |
+| without an event of its own | the caller's permissions or clinics changed |
+
+| Response | Meaning |
+|---|---|
+| `200` | The new plan's window. (application/json: [PayPlanEditWindow](#payplaneditwindow)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+
 ### `POST /payplans/OffsetOvercharged`
 
 **Take back what dynamic payment plans charged too much.**
@@ -2384,6 +2592,42 @@ Operation: `closePayPlan` · since 1.0 · permission: `PayPlanEdit` · can answe
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `GET /payplans/{PayPlanNum}/Edit`
+
+**Get a payment plan with all its edit window shows.**
+
+What the program's windows for payment plans show, for an older patient plan, an insurance plan and a dynamic one, in one answer: the plan with its charges, its figures, the payments on it, the production of a dynamic plan with the charges to come, and the signature's state. Facts, not words: a name that stands in a list of `getReferenceData` is its number here. A plan that is not stored yet has `getNewPayPlanEdit`.
+
+**Two versions.** `WholeETag` is what the plan's saves take, so a client sends it as `If-Match` without reading again; the answer's own `ETag` is the whole window's.
+
+**It issues nothing.** `ChargesDue` says that a dynamic plan has charges due that are not issued yet, or a prepayment to move onto them: then a client whose window opens sends `issueDynamicPayPlanCharges`. On most days the nightly run has done so.
+
+**The figures** are those of `getAccountModule`, by one rule. The running balance of a schedule is the client's subtraction, as staff may hide the rows of the past. It changes nothing and is no opening of the patient's record.
+
+Operation: `getPayPlanEdit` · since 1.0 · permission: `AccountModule`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `PayPlanNum` | path | integer (int64) | **required** ·  |
+
+| May have changed after | Which |
+|---|---|
+| `payplan.*`, `payplancharge.*`, `payplanlink.*`, `paysplit.*`, `payment.*`, `claimproc.*`, `claimpayment.*`, `procedure.*`, `adjustment.*`, `orthoplanlink.*`, `inssub.*`, `patient.*` | of a patient in `Covers.PatNums` |
+| `insplan.*`, `carrier.*`, `procedurecode.*`, `definition.*` | any |
+| `system.screens_changed` | of a patient in `Covers.PatNums` |
+| without an event of its own | another day has begun |
+| without an event of its own | the caller's permissions or clinics changed |
+| without an event of its own | a preference changed: `PayPlanItemDateShowProc`, `PayPlansVersion` |
+
+| Response | Meaning |
+|---|---|
+| `200` | The plan's window. (application/json: [PayPlanEditWindow](#payplaneditwindow)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
 ### `POST /payplans/{PayPlanNum}/IssueCharges`
@@ -3072,6 +3316,85 @@ Operation: `previewStatementEmail` · since 1.0 · permission: `AccountModule` o
 
 ## Schemas
 
+### AccountCharges
+
+What is owed, charge by charge.
+
+| Field | Type | Notes |
+|---|---|---|
+| `PatNum` | integer (int64) | **required** |
+| `Scope` | one of `Patient`, `Family`, `SuperFamily` | **required** |
+| `IsTransfer` | boolean | **required** · As with `Transfer`. |
+| `Charges` | array of [AccountCharge](#accountcharge) | **required** · In the order of the rule, the oldest first. |
+| `SettledLeftOut` | integer | **required** · How many settled charges are not in `Charges`; 0 for now. |
+| `Credits` | array of [AccountCredit](#accountcredit) | **required** · The payment splits and the insurance payments by total that paid, with what each still has. With `Transfer` empty: the splits are entries of `Charges`. |
+| `Unearned` | array of object | **required** · The family's money that is on no procedure, by its type; the splits of `ExceptPayNum` are out here too. |
+| `Problems` | array of object | **required** · With `Transfer`: why no income transfer can be made, as `createIncomeTransfer` would refuse it. Empty when nothing hinders it. |
+| `CanTransfer` | boolean, or null | **required** · A transfer to the charges that the money belongs to would move something. `null` without `Transfer`. |
+| `CanTransferFifo` | boolean, or null | **required** · A transfer to the oldest charges would move something. `null` without `Transfer`. |
+| `Patients` | array of [AccountPerson](#accountperson) | **required** · Everybody in `Charges` and `Credits`, and the whole group that was asked for. |
+| `Covers` | [Covers](#covers) | **required** |
+
+### AccountCharge
+
+A procedure, an adjustment or a payment plan's charge; with `Transfer` a payment split too. A plan's charge has its principal and its interest as entries of their own.
+
+| Field | Type | Notes |
+|---|---|---|
+| `Type` | one of `Procedure`, `Adjustment`, `PayPlanCharge`, `PaySplit` | **required** |
+| `ProcNum` | integer (int64) | Of a procedure, and of what is attached to one. |
+| `AdjNum` | integer (int64) |  |
+| `PayPlanNum` | integer (int64) | The plan of a plan's charge or of a split on one. |
+| `PayPlanChargeNum` | integer (int64) |  |
+| `SplitNum` | integer (int64) | Of a split. |
+| `PayNum` | integer (int64) | Of a split. |
+| `UnearnedType` | integer (int64) | Of a split of unearned money. |
+| `Date` | string (date), or null | **required** |
+| `PatNum` | integer (int64) | **required** |
+| `ProvNum` | integer (int64), or null | **required** |
+| `ClinicNum` | integer (int64), or null | **required** |
+| `AmountOriginal` | number, money | **required** · What was charged. |
+| `AmountAvailable` | number, money | **required** · What of it a credit can reach: without what a payment plan charges in its place. |
+| `LeftAttached` | number, money | **required** · What is left after what is attached to it. |
+| `Left` | number, money, or null | **required** · What is left after all credits of the account. `null` with `Transfer`. |
+| `Splits` | array of [AccountChargeSplit](#accountchargesplit) | **required** · The payment splits attached to it. |
+| `OnPlans` | array of object | **required** · The payment plans that it is on, with the principal that each took from it. |
+| `Procedure` | object | Of a procedure. |
+| `AdjType` | integer (int64) | Of an adjustment. |
+| `PlanPart` | one of `Principal`, `Interest` | Of a plan's charge. |
+| `IsOffset` | boolean | Of a plan's charge that takes back what was charged too much. |
+
+### AccountChargeSplit
+
+| Field | Type | Notes |
+|---|---|---|
+| `SplitNum` | integer (int64) | **required** |
+| `PayNum` | integer (int64) | **required** |
+| `Amount` | number, money | **required** |
+
+### AccountCredit
+
+A stored credit, and what it still has when the charges took theirs.
+
+| Field | Type | Notes |
+|---|---|---|
+| `Type` | one of `PaySplit`, `ClaimPayAsTotal` | **required** |
+| `SplitNum` | integer (int64) |  |
+| `PayNum` | integer (int64) |  |
+| `ClaimProcNum` | integer (int64) | Of an insurance payment by total. |
+| `ProcNum` | integer (int64) |  |
+| `AdjNum` | integer (int64) |  |
+| `PayPlanNum` | integer (int64) |  |
+| `PayPlanChargeNum` | integer (int64) |  |
+| `UnearnedType` | integer (int64) |  |
+| `Date` | string (date), or null | **required** |
+| `PatNum` | integer (int64) | **required** |
+| `ProvNum` | integer (int64), or null | **required** |
+| `ClinicNum` | integer (int64), or null | **required** |
+| `Amount` | number, money | **required** |
+| `LeftAttached` | number, money | **required** · After the charge that it is attached to. |
+| `Left` | number, money | **required** · After all charges of the account. |
+
 ### AccountModule
 
 What the account screen shows for one patient or family. A part that was not asked for is left out; one that was asked for and has nothing is empty or `null`. With `EntriesBefore` only the required members and `Entries` are there, with `CommLogBefore` only they and `CommLog`, with both the two.
@@ -3266,6 +3589,21 @@ A payment plan with what was paid on it. An `Installment` plan is only an agreem
 | `AccumulatedDue` | number, money | Charged until today, paid or not. |
 | `IsOvercharged` | boolean | More was charged than the plan's procedures and adjustments come to (`offsetOverchargedPayPlans`). |
 
+### AccountPerson
+
+A patient whom a window of the account names.
+
+All of: [PatientNames](#patientnames), the fields below.
+
+| Field | Type | Notes |
+|---|---|---|
+| `Guarantor` | integer (int64) | **required** |
+| `PriProv` | integer (int64), or null | **required** |
+| `ClinicNum` | integer (int64), or null | **required** |
+| `PatStatus` | [PatientStatus](enums.md#patientstatus) | **required** |
+| `IsInFamily` | boolean | **required** · Of the family of `PatNum`, not only of its super family or of a plan. |
+| `IsMerged` | boolean | **required** · Merged into another patient: not to be chosen for a split. |
+
 ### Adjustment
 
 An adjustment in the patient account. Usually, adjustments are very simple, just being assigned to one patient and provider. But they can also be attached to a procedure to represent a discount on that procedure. Attaching adjustments to procedures is not automated, so it is not very common.
@@ -3287,6 +3625,44 @@ An adjustment in the patient account. Usually, adjustments are very simple, just
 | `SecUserNumEntry` | integer (int64), or null | read-only · set on create only · refers to `userod.UserNum` · FK to userod.UserNum. Set to the user logged in when the row was inserted at SecDateEntry date and time |
 | `SecDateTEdit` | string (date-time), or null | read-only · Automatically updated by MySQL every time a row is added or changed. Could be changed due to user editing, custom queries or program updates. Not user editable with the UI |
 | `TaxTransID` | integer (int64) | (Deprecated) Holds the Avalara transaction ID associated with this adjustment so that we can track reported adjustments. Not editable in the UI |
+
+### AdjustmentEditWindow
+
+What the window of one adjustment shows.
+
+| Field | Type | Notes |
+|---|---|---|
+| `PatNum` | integer (int64) | **required** |
+| `Adjustment` | [Adjustment](#adjustment) or null | **required** · `null` for a new one. |
+| `RowETag` | string, or null | **required** · The `ETag` of `getAdjustment`; `null` for a new one. |
+| `Procedure` | [AdjustedProcedure](#adjustedprocedure) or null | **required** · The procedure it is attached to, or that of `ProcNum`; `null` without one. |
+| `Splits` | array of [AccountChargeSplit](#accountchargesplit) | **required** · The payment splits on it. With one, or on a payment plan, it stays with its procedure and can't be deleted. |
+| `PayPlanNums` | array of integer (int64) | **required** · The payment plans it is on. |
+| `IsGuarantorInCollections` | boolean | **required** · The practice sends accounts to the collection agency and the family is with it, so the save asks (`collections_excluded`, `collections_synched`). |
+| `Patients` | array of [AccountPerson](#accountperson) | **required** · The patient and their guarantor, by whose clinic the types are told that the agency does not count. |
+| `Covers` | [Covers](#covers) | **required** |
+
+### AdjustedProcedure
+
+A procedure with its figures but for the one adjustment. What is left of it for the patient is `PatientPortion`, and with the adjustment on the screen that much more or less.
+
+| Field | Type | Notes |
+|---|---|---|
+| `ProcNum` | integer (int64) | **required** |
+| `ProcDate` | string (date), or null | **required** |
+| `ProcStatus` | [ProcStat](enums.md#procstat) | **required** |
+| `ProvNum` | integer (int64), or null | **required** |
+| `ClinicNum` | integer (int64), or null | **required** |
+| `CodeNum` | integer (int64) | **required** |
+| `ToothNum` | string | **required** |
+| `Surf` | string | **required** |
+| `Fee` | number, money | **required** · Its fee times its units. |
+| `WriteOff` | number, money | **required** |
+| `InsPaid` | number, money | **required** |
+| `InsEst` | number, money | **required** · What insurance is expected to pay and has not paid. |
+| `Adjusted` | number, money | **required** · The other adjustments on it, with their sign. |
+| `PatientPaid` | number, money | **required** |
+| `PatientPortion` | number, money | **required** · The fee less write-offs, insurance and patient payments, with the other adjustments. |
 
 ### AdjustmentList
 
@@ -4302,6 +4678,35 @@ Fields for a new PayPlan.
 | `Close` | boolean |  |
 | `Answers` | object | The questions answered, by code. |
 
+### PayPlanEditWindow
+
+What the window of one payment plan shows.
+
+| Field | Type | Notes |
+|---|---|---|
+| `PatNum` | integer (int64) | **required** |
+| `Type` | one of `Patient`, `Dynamic`, `Insurance`, `None`, or null | **required** · `null` for a new one. |
+| `PayPlan` | [PayPlan](#payplan) or null | **required** · `null` for a new one. |
+| `WholeETag` | string, or null | **required** · The `ETag` of `getPayPlanWhole`; `null` for a new one. |
+| `Charges` | array of [PayPlanCharge](#payplancharge) | **required** · What is stored, by date, then number. |
+| `Links` | array of [PayPlanLink](#payplanlink) | **required** |
+| `IsUnfinished` | boolean | **required** · As in `getPayPlanWhole`. |
+| `Figures` | [AccountPayPlan](#accountpayplan) or null | **required** · As in `PayPlans` of `getAccountModule`; `null` for a new one. |
+| `Splits` | array of [PaySplit](#paysplit) | **required** · The patients' payments on it, by date, then number. One without a `PayPlanChargeNum` stays after the charges were cleared or worked out again. |
+| `Payments` | array of object | **required** · The payments of `Splits`, by number. |
+| `InsurancePayments` | array of object | **required** · What insurance paid on an insurance plan: one for each claim, day, check and provider, by date. |
+| `InsurancePlan` | object, or null | **required** · The insurance that an insurance plan expects its money from; `null` for the others, and when the insurance plan or the subscription is gone. |
+| `Production` | array of [PayPlanProduction](#payplanproduction) | **required** · What a dynamic plan is for, in the program's order. |
+| `Projected` | array of [PayPlanCharge](#payplancharge) | **required** · A dynamic plan's charges to come, as `listProjectedPayPlanCharges` has them. Empty for the others and for a closed one. |
+| `ChargesDue` | boolean | **required** · `issueDynamicPayPlanCharges` has something to do. |
+| `OrthoCaseNum` | integer (int64), or null | **required** · The ortho case it belongs to; `null` without one. |
+| `Signature` | [PayPlanSignatureState](#payplansignaturestate) or null | **required** · As `getPayPlanSignature` has it; `null` for a new one. |
+| `ProvNum` | integer (int64), or null | **required** · Of the first charge; without one the patient's primary provider. |
+| `ClinicNum` | integer (int64), or null | **required** · Of the first charge; without one the patient's. |
+| `IsGuarantorInCollections` | boolean | **required** · The practice sends accounts to the collection agency and the family is with it. |
+| `Patients` | array of [AccountPerson](#accountperson) | **required** · The patient, the plan's guarantor, the patients of its splits, the subscriber, and the patient's family, from whom a guarantor may be chosen. |
+| `Covers` | [Covers](#covers) | **required** |
+
 ### PayPlanLink
 
 Each row represents a Procedure, Adjustment, or OrthoCase on a (Dynamic) Payment Plan. The sum of these is the total of the payment plan.
@@ -4349,6 +4754,29 @@ The PayPlanLink fields to change; fields left out keep their value.
 | `Items` | array of [PayPlan](#payplan) | **required** |
 | `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
+
+### PayPlanProduction
+
+A procedure or an adjustment on a dynamic plan.
+
+| Field | Type | Notes |
+|---|---|---|
+| `PayPlanLinkNum` | integer (int64) | **required** |
+| `LinkType` | one of `Adjustment`, `Procedure` | **required** |
+| `FKey` | integer (int64) | **required** · The adjustment's or procedure's number. |
+| `PatNum` | integer (int64) | **required** |
+| `DateCredit` | string (date), or null | **required** · When it counts for the plan. The window shows this one, or `DateProduction` with the preference `PayPlanItemDateShowProc`. |
+| `DateProduction` | string (date), or null | **required** |
+| `ProvNum` | integer (int64), or null | **required** |
+| `ClinicNum` | integer (int64), or null | **required** |
+| `CodeNum` | integer (int64), or null | **required** · Of a procedure. |
+| `ToothNum` | string | **required** · Of a procedure; empty for an adjustment. |
+| `Descript` | string | **required** · The procedure's description; empty for an adjustment, which is told by its type. |
+| `AdjType` | integer (int64), or null | **required** · Of an adjustment. |
+| `Amount` | number, money | **required** · What of it could be on the plan. |
+| `AmountOverride` | number, money, or null | **required** · Only this much of it is; `null` for all of it. |
+| `Charged` | number, money | **required** · Principal and interest of the charges issued for it. |
+| `Paid` | number, money | **required** · Paid on those charges. |
 
 ### PayPlanProductionRemoved
 
@@ -4607,6 +5035,78 @@ A patient payment. Always has at least one split.
 | `UnearnedType` | integer (int64), or null |  |
 | `IsEditAnyway` | boolean | Staff edited it with Edit Anyway: a split with an unearned type may then have a completed procedure, and the log entry says so. |
 
+### PaymentEditWindow
+
+What the window of one payment shows.
+
+| Field | Type | Notes |
+|---|---|---|
+| `PatNum` | integer (int64) | **required** · The patient whose family is shown. |
+| `Payment` | [Payment](#payment) or null | **required** · `null` for a new one. |
+| `WholeETag` | string, or null | **required** · The `ETag` of `getPaymentWhole`; `null` for a new one. |
+| `Splits` | array of [PaySplit](#paysplit) | **required** · In the order they were made. |
+| `CardTransactions` | array of [CardTransaction](#cardtransaction) | **required** · Its card transactions, newest first, void included. |
+| `OnlineTransaction` | [PaymentOnlineTransaction](#paymentonlinetransaction) or null | **required** · What was run for it on a processor's page, at the desk or by the patient; `null` without one. It is no card transaction. |
+| `RecurringChargeNum` | integer (int64), or null | **required** · The recurring charge that made it; `null` without one. |
+| `Deposit` | object, or null | **required** · The deposit it is on: then its amount can't change. `null` when it is on none, and when that one is gone. |
+| `Accounting` | object, or null | **required** · Its accounting transaction; `null` without one. |
+| `Patients` | array of [AccountPerson](#accountperson) | **required** · Everybody the window can name: the family, with the super family when `Scope` is that; who has or pays a plan of theirs; whoever a split of the payment is on. |
+| `HasSuperFamily` | boolean | **required** · The patient is in a super family, so `Scope` has a choice. |
+| `PayPlans` | array of [AccountPayPlan](#accountpayplan) | **required** · The plans a split may be put on, by date: open, not of an insurance, and with the patient as guarantor; when there are none, the open ones of the family's patients. Figures as in `getAccountModule`. |
+| `CreditCards` | array of [SavedCard](#savedcard) | **required** · The patient's saved cards, as `listCreditCards` has them. |
+| `AccountCharges` | [AccountCharges](#accountcharges) | **required** |
+| `Covers` | [Covers](#covers) | **required** |
+
+### CardTransaction
+
+One try to charge, refund, void or save a card at the desk. No token and no card number.
+
+| Field | Type | Notes |
+|---|---|---|
+| `CardTransactionNum` | integer (int64) | **required** |
+| `Reference` | string, at most 20 characters | **required** · What the client gives the processor as its order, invoice or reference number, never used twice. |
+| `ProcessorReference` | string | Another number the processor was given for it, as `sendCardTransaction` brought it. Only to search by at the processor. |
+| `Kind` | [CardTransactionKind](enums.md#cardtransactionkind) | **required** |
+| `Source` | [CardTransactionSource](enums.md#cardtransactionsource) | **required** |
+| `State` | [CardTransactionState](enums.md#cardtransactionstate) | **required** |
+| `AccountState` | [CardTransactionAccountState](enums.md#cardtransactionaccountstate) | **required** |
+| `ActionReasons` | array of [CardTransactionActionReason](enums.md#cardtransactionactionreason) | Why somebody has to act on it, every reason; empty when nobody has to. |
+| `PatNum` | integer (int64), or null |  |
+| `ClinicNum` | integer (int64) | **required** |
+| `Amount` | number, money, or null | What was asked for. |
+| `AmountApproved` | number, money, or null |  |
+| `IsPartial` | boolean | Approved for less than was asked; the splits were cut. |
+| `MerchantFee` | number, money, or null |  |
+| `TransactionID` | string |  |
+| `AuthCode` | string |  |
+| `CardBrand` | string |  |
+| `CardLast4` | string |  |
+| `TerminalID` | string |  |
+| `ComputerName` | string | **required** |
+| `ClaimPaymentCarrier` | string |  |
+| `UserNum` | integer (int64), or null | **required** · Who started it. |
+| `DateTimeStarted` | string (date-time) | **required** |
+| `DateTimeSent` | string (date-time), or null |  |
+| `DateTimeResult` | string (date-time), or null |  |
+| `ReportedByUserNum` | integer (int64), or null | Who reported the result; `null` when the server asked the processor itself. |
+| `SettledByUserNum` | integer (int64), or null | Who settled it, where a person did. |
+| `PayNum` | integer (int64), or null | The payment it made, or was linked to. |
+| `PossiblePayNum` | integer (int64), or null | With `NeedsPerson`: the payment that may be this one. `listOpenCardApprovals` also looks for one that names the processor's number. |
+| `CreditCardNum` | integer (int64), or null | The saved card charged, or made. |
+| `IsCardSaved` | boolean |  |
+| `OriginalTransactionNum` | integer (int64), or null |  |
+| `VoidedByTransactionNum` | integer (int64), or null | The approved void of it. |
+| `IsSecondCharge` | boolean | The card was charged twice for one payment, as far as the server can tell. |
+| `AccountingTransactionSkipped` | boolean |  |
+| `AccountingSkipReason` | one of `Locked`, `EntriesDiffer`, `AccountInactive`, `None`, or null |  |
+| `DepositAmountKept` | boolean | The payment is on a deposit and kept its amount, though another was approved. |
+| `DeletedAdjNums` | array of integer (int64) | Of the `Void` of a refund: the adjustments of that refund that it took off. |
+| `KeptAdjNums` | array of integer (int64) | Of the `Void` of a refund: those that stayed, because they were not entered today, or were changed, paid, put on a plan or locked since. |
+| `UnallocatedSplits` | array of [UnallocatedSplit](#unallocatedsplit) | The splits that became unallocated when the payment was written, because what they were on was gone by then; empty otherwise. |
+| `NoteText` | string | The processor's answer in the words of the program's payment note. |
+| `LedgerSaveNum` | integer (int64), or null | The ledger save that writes it. |
+| `DateNextDue` | string (date), or null | Only in the answer to `NotCharged` for a recurring charge: as in `resolveRecurringChargeInDoubt`. |
+
 ### PaymentList
 
 | Field | Type | Notes |
@@ -4614,6 +5114,21 @@ A patient payment. Always has at least one split.
 | `Items` | array of [Payment](#payment) | **required** |
 | `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
+
+### PaymentOnlineTransaction
+
+The newest transaction of a payment on a processor's page. The rest of the processor's answer is not in it.
+
+| Field | Type | Notes |
+|---|---|---|
+| `Processor` | one of `XWeb`, `PayConnect`, `CareCredit` | **required** |
+| `Number` | integer (int64) | **required** · The number of the server's row for it, by which it is voided or refunded. |
+| `TransType` | string | **required** · What was done, in the program's word for it: a sale, a return, a void. |
+| `Amount` | number, money | **required** |
+| `DateTimeEntry` | string (date-time), or null | **required** |
+| `ReferenceNumber` | string | The processor's number of it. |
+| `IsFromPortal` | boolean | **required** · The patient paid on the portal. |
+| `ClinicNum` | integer (int64), or null | **required** |
 
 ### PaymentSave
 
@@ -4864,6 +5379,46 @@ A charge added to a patient's account on a schedule (monthly by default) between
 | `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
 
+### SavedCard
+
+A card saved for a patient. Never its token, only whether there is one.
+
+All of: [SavedCardFields](#savedcardfields), the fields below.
+
+| Field | Type | Notes |
+|---|---|---|
+| `CreditCardNum` | integer (int64) | **required** |
+| `PatNum` | integer (int64) | **required** |
+| `ClinicNum` | integer (int64), or null |  |
+| `ItemOrder` | integer | **required** |
+| `CCSource` | [CreditCardSource](enums.md#creditcardsource) | **required** |
+| `HasToken` | boolean | **required** |
+| `TokensFor` | array of one of `XCharge`, `GlobalPaymentsV1`, `GlobalPaymentsV2`, `XWeb`, `PayConnect`, `PaySimple` | The processors that have a token for it. |
+| `IsTokenShared` | boolean | Another saved card has the same token. |
+| `IsRecurring` | boolean | It has a start date, an amount and a frequency. |
+
+### SavedCardFields
+
+| Field | Type | Notes |
+|---|---|---|
+| `CCNumberMasked` | string, at most 19 characters | The number with all but its last four digits replaced; a whole one is refused, and never answered. |
+| `CCExpiration` | string (date), or null | Month and year count. |
+| `CardHolderName` | string, at most 255 characters |  |
+| `Address` | string, at most 255 characters |  |
+| `Zip` | string, at most 255 characters |  |
+| `Note` | string, at most 255 characters | A card number typed into it is masked, all but the last four digits, before it is stored, and when it is read, and the security code beside it; by the rule of `recordCardTransactionResult`, "What is kept". |
+| `PaymentType` | integer (int64), or null | The payment type of its recurring charges; `null` for the default. |
+| `ChargeAmt` | number, money | The recurring charge; 0 for none. |
+| `DateStart` | string (date), or null |  |
+| `DateStop` | string (date), or null |  |
+| `PayPlanNum` | integer (int64), or null | The payment plan the recurring charge pays. |
+| `ChargeFrequency` | object, or null | When it is charged; one of the two. |
+| `Procedures` | array of string | The codes of the procedures charged to it. |
+| `ExcludeProcSync` | boolean | Left out when the default procedures are put on every card. |
+| `CanChargeWhenNoBal` | boolean | Charge it also when the patient owes nothing, where the practice allows that. |
+| `IsRecurringActive` | boolean |  |
+| `Answers` | object | The questions answered, by code. |
+
 ### ServerDateTime
 
 The server's time when the response was produced; use it as the next `DateTStamp`.
@@ -5043,3 +5598,16 @@ The Statement fields to change; fields left out keep their value.
 ### TreatPlanStrokes
 
 The pen strokes, each a list of points in the box given.
+
+### UnallocatedSplit
+
+A split of a card's payment that was moved, with what it was to be on. The numbers may be of rows that are gone.
+
+| Field | Type | Notes |
+|---|---|---|
+| `PatNum` | integer (int64) | **required** · The patient whose account it is on. |
+| `SplitAmt` | number, money | **required** |
+| `ProcNum` | integer (int64), or null |  |
+| `AdjNum` | integer (int64), or null |  |
+| `PayPlanNum` | integer (int64), or null |  |
+| `PayPlanChargeNum` | integer (int64), or null |  |

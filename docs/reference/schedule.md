@@ -2162,7 +2162,7 @@ Operation: `getScheduleMonth` · since 1.0 · permission: any signed-in user
 
 | May have changed after | Which |
 |---|---|
-| `schedule.*`, `provider.*`, `employee.*`, `operatory.*`, `system.screens_changed` | any |
+| `schedule.*`, `scheduleop.*`, `provider.*`, `employee.*`, `operatory.*`, `system.screens_changed` | any |
 
 | Response | Meaning |
 |---|---|
