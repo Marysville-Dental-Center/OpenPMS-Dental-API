@@ -19,7 +19,7 @@ Tables:
       - *name
       - &credit {Key: Amount, Kind: Money, IsSum: true, Description: The credits less the debits.}
   - Key: Equity
-    Description: 'The equity accounts in the same way. The last row is the net income of the year up to the day, which belongs to no account yet.'
+    Description: 'The equity accounts in the same way, but the account of the retained earnings has its row also without an entry, when there were earlier years. The last row is the net income of the year up to the day, which belongs to no account yet.'
     Order: [IsNetIncome, Description, AccountNum]
     Columns:
       - {Key: AccountNum, Kind: Account, Description: 'The account, or null in the row of the net income.'}

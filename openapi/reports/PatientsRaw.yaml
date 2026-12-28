@@ -17,9 +17,9 @@ Options:
       - {Field: Age, Kind: Number, Description: Their age today. A patient without a birth date is never in it.}
       - {Field: ApptModNote, Kind: Text}
       - {Field: BillingType, Kind: Definition, Category: BillingTypes}
-      - {Field: PatientBirthdate, Kind: Date}
-      - {Field: Birthday, Kind: Text, Description: 'Month and day of their birth, `12-31`. `Contains` is `400` for it.'}
-      - {Field: BirthMonth, Kind: Number, Description: 'The month of their birth, 1 to 12.'}
+      - {Field: PatientBirthdate, Kind: Date, Description: 'Their birth date. It needs `PatientDOBView`, otherwise `403`.'}
+      - {Field: Birthday, Kind: Text, Description: 'Month and day of their birth, `12-31`. `Contains` is `400` for it. It needs `PatientDOBView`, otherwise `403`.'}
+      - {Field: BirthMonth, Kind: Number, Description: 'The month of their birth, 1 to 12. It needs `PatientDOBView`, otherwise `403`.'}
       - {Field: City, Kind: Text}
       - {Field: ChartNumber, Kind: Text}
       - {Field: CreditType, Kind: Text}
@@ -49,7 +49,7 @@ Options:
       - {Field: Salutation, Kind: Text}
       - {Field: SecProv, Kind: Provider}
       - {Field: SchoolName, Kind: Text}
-      - {Field: SSN, Kind: Text}
+      - {Field: SSN, Kind: Text, Description: 'The Social Security number, only its digits. It needs `PatientSSNView`, otherwise `403`.'}
       - {Field: State, Kind: Text}
       - {Field: StudentStatus, Kind: Text}
       - {Field: WirelessPhone, Kind: Text}
@@ -141,7 +141,7 @@ Tables:
       - {Key: ReferralPatNum, Kind: Patient, When: 'With it in `ReferralFields`.', Description: 'The patient that the referral is, or null for none.'}
       - {Key: ReferralNum, Kind: Referral, When: 'With it in `ReferralFields`.', Description: The referral.}
       - {Key: ReferralSpecialty, Kind: Definition, When: 'With it in `ReferralFields`.', Description: 'The specialty (`ProviderSpecialties`), or null for none.'}
-      - {Key: ReferralSSN, Kind: Text, When: 'With it in `ReferralFields`.', Description: 'The Social Security number or tax ID, masked for who may not see it.'}
+      - {Key: ReferralSSN, Kind: Text, When: 'With it in `ReferralFields`.', Description: 'The Social Security number or tax ID, masked without `ReferralEdit` and `PatientSSNView`.'}
       - {Key: ReferralUsingTIN, Kind: YesNo, When: 'With it in `ReferralFields`.', Description: Whether that number is a tax ID.}
       - {Key: ReferralNote, Kind: Text, When: 'With it in `ReferralFields`.', Description: The note.}
 Cut: None
