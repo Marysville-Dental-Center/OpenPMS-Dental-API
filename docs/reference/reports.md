@@ -255,7 +255,7 @@ In the order of `Birthday`, `LastName`, `FirstName`, `PatNum`.
 | `State` | Text |  | The state. |
 | `Zip` | Text |  | The zip code. |
 | `PatientBirthdate` | Date |  | Their birth date, masked for who may not see it. |
-| `Age` | Age |  | Their age on the last day of the period. |
+| `Age` | Age |  | Their age on the last day of the period, masked with the birth date: with the day it would tell the year. |
 
 #### BrokenAppointments
 

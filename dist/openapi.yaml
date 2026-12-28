@@ -148060,7 +148060,8 @@ paths:
             IsList: false
             IsSum: false
             When: null
-            Description: Their age on the last day of the period.
+            Description: 'Their age on the last day of the period, masked with the birth date: with the day it would tell
+              the year.'
           GroupBy: null
           Order:
           - Birthday
