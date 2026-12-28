@@ -15,7 +15,7 @@ Tables:
       - {Key: Preferred, Kind: Text, Description: The name they prefer.}
       - {Key: PatStatus, Kind: Text, Description: 'The patient''s `PatStatus`.'}
       - {Key: Gender, Kind: Text, Description: 'The patient''s `Gender`.'}
-      - {Key: PatientBirthdate, Kind: Date, Description: 'Their birth date, masked for who may not see it.'}
+      - {Key: PatientBirthdate, Kind: Date, Description: 'Their birth date, whole for whoever may run the report.'}
       - {Key: Address, Kind: Text, Description: The address.}
       - {Key: Address2, Kind: Text, Description: Its second line.}
       - {Key: City, Kind: Text, Description: The city.}
