@@ -1,0 +1,32 @@
+Report: ProcOverpaid
+Description: The completed procedures of a period for which more was paid and written off than they cost.
+Permissions: [Reports]
+Entries: [{InternalName: ODProcOverpaid}]
+IsLogged: true
+Fields:
+  - {Name: DateFrom, Default: Today-1M, Description: The first day of the procedures.}
+  - {Name: DateTo, Default: Today, Description: The last day of the procedures.}
+  - {Name: ClinicNums, Description: The procedure's clinic.}
+  - {Name: ProvNums, Description: The procedure's provider.}
+  - {Name: PatNums, Description: The patients.}
+Options:
+  - {Name: ExcludeWithoutInsurance, Kind: YesNo, Default: false, Description: Not a procedure for which insurance neither paid nor wrote off anything.}
+Tables:
+  - Key: Procedures
+    Description: A row for each procedure.
+    Order: [Date, LastName, FirstName, ProcCode, ProcNum]
+    Columns:
+      - {Key: PatNum, Kind: Patient, Description: The patient.}
+      - {Key: Patient, Kind: Text, Description: 'Their name (last name, first name, middle initial).'}
+      - {Key: Date, Kind: Date, Description: The day of the procedure.}
+      - {Key: ProcCode, Kind: Text, Description: The procedure code.}
+      - {Key: ToothNum, Kind: Text, Description: 'The tooth as it is stored, `1` to `32` or `A` to `T`, or null for none.'}
+      - {Key: ProvNum, Kind: Provider, Description: The provider.}
+      - {Key: Fee, Kind: Money, IsSum: true, Description: The fee for all units.}
+      - {Key: InsPaid, Kind: Money, IsSum: true, Description: 'What insurance paid. Neither this nor `WriteOff` has anything of capitation, or of a procedure for which the two come to nothing or less.'}
+      - {Key: WriteOff, Kind: Money, IsSum: true, Description: 'What was written off, on claims that are not received yet too.'}
+      - {Key: PatPaid, Kind: Money, IsSum: true, Description: 'What the patient paid, without prepayments whose unearned type is hidden from the account.'}
+      - {Key: Adjustment, Kind: Money, IsSum: true, Description: The adjustments of the procedure.}
+      - {Key: Overpaid, Kind: Money, IsSum: true, Description: '`Fee` and `Adjustment` less the three amounts before it: what was paid too much, as a negative amount.'}
+      - {Key: ProcNum, Kind: Procedure, Description: The procedure.}
+Cut: Day

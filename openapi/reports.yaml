@@ -63,7 +63,7 @@ paths:
 
         **The audit trail** has a line for a report whose definition says so (`IsLogged`), written before anything is read. When it can't be written, the answer is `503`
         `audit_unavailable` and nothing was run. The line stands for the opening of the report: when the same user runs the same report again within an hour of its last line, for example with
-        another filter, none is written. The hour is a setting of the server. A run with `PatNums`, which reads rows of a list again, writes none, and neither does a request that joins a run.
+        another filter, none is written. The hour is a setting of the server. A request that joins a run writes none.
         For a report with fields and conditions of the user's own choice each run has its line, and its definition's `Description` says so.
 
         **Sent again.** While a run goes on, the same question of the same user joins it. So a client that got no answer sends the request again. After it has ended,
@@ -229,7 +229,7 @@ components:
           maxItems: 1000
           items: {type: integer, format: int64, minimum: 1}
           description: Only rows of these patients. For the reports that staff work down row by row, to read the rows of one patient again after a save.
-        Text: {type: string, maxLength: 255, description: 'Only rows that contain this text, in the column that the report''s definition names. Spaces around it don''t count.'}
+        Text: {type: string, maxLength: 255, description: 'Only rows that contain this text, or begin with it, in the column that the report''s definition names. Spaces around it don''t count.'}
         Options:
           type: object
           additionalProperties: true
@@ -441,7 +441,7 @@ components:
           type: string
           enum: [DateFrom, DateTo, AsOf, ClinicNums, ProvNums, PatNums, Text]
           description: The member of `ReportRunRequest`. A client must accept one that it does not know.
-        Default: {type: [string, 'null'], description: 'When it is left out: `Today`, `Today-30` (30 days before), or null for no limit.'}
+        Default: {type: [string, 'null'], description: 'When it is left out: `Today`; a day before it, `Today-30` (30 days), `Today-1M` (a month) or `Today-1Y` (a year); `LastMonthFirst` or `LastMonthLast`, the first and the last day of last month; or null for no limit.'}
         Description: {type: string}
     ReportOption:
       type: object
@@ -456,7 +456,7 @@ components:
             |---|---|
             | `YesNo` | true or false |
             | `Choice` | one of `Values` |
-            | `Number` | a whole number |
+            | `Number` | a whole number; with decimals where the option's description says so |
             | `Text` | a text |
             | `Definition` | a `DefNum` of `Category`; 0 where the option's description says what it means |
             | `Definitions`, `Users` | a list of numbers (`DefNum` of `Category`, `UserNum`), at most 1,000. Left out, all of them |
@@ -465,7 +465,7 @@ components:
         Values: {type: [array, 'null'], items: {type: string}}
         Category: {type: [string, 'null'], description: The category of the definitions.}
         Default: {description: 'The value when it is left out; null for a list that is not limited, and with `DefaultPreference`.'}
-        DefaultPreference: {type: [string, 'null'], description: The preference of the practice whose value is the default.}
+        DefaultPreference: {type: [string, 'null'], description: 'The preference of the practice, or the program''s own setting (`ForkSettings`), whose value is the default.'}
         MayBeEmpty: {type: boolean, description: 'Whether a list may be sent empty, for none. Otherwise an empty one is `400`.'}
         Description: {type: string}
     ReportTableDefinition:
@@ -488,7 +488,7 @@ components:
               When: {type: [string, 'null'], description: 'In words, when the column is in the answer; null for always.'}
               Description: {type: string}
         GroupBy: {type: [string, 'null']}
-        Order: {type: array, items: {type: string}, description: 'The columns by which the rows are sorted. The last ones make the order the same in every run. `LastName` and `FirstName` are no columns: they are the parts of the patient''s name, which the table has as one text.'}
+        Order: {type: array, items: {type: string}, description: 'The columns by which the rows are sorted. The last ones make the order the same in every run. `LastName`, `FirstName` and `CategoryOrder` are no columns: the parts of the patient''s name, which the table has as one text, and the place of the category in its list.'}
     ReportTotalDefinition:
       type: object
       required: [Key, Kind, When, Description, Of]
