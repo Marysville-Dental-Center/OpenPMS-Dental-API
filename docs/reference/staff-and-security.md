@@ -2682,6 +2682,7 @@ A group of users with a set of permissions (`grouppermissions`). A group with us
 |---|---|---|
 | `UserGroupNum` | integer (int64) | read-only · Primary key |
 | `Description` | string, at most 255 characters |  |
+| `IsFromCentralManager` | boolean | read-only · Whether the Central Manager keeps this group (`UserGroupNumCEMT` is not 0). Computed when read, and not written. |
 
 Never returned: `UserGroupNumCEMT`.
 
@@ -2805,6 +2806,7 @@ A person (or program) who signs in. A user may be linked to an employee (for tim
 | `IsPasswordResetRequired` | boolean | Whether the user must change the password at the next sign-in. In an answer: only for a caller with `SecurityAdmin`, or for their own user; otherwise left out. |
 | `DateTLastLogin` | string (date-time), or null | read-only · Minimum date if last login date and time is unknown. Otherwise contians the last date and time this user successfully logged in |
 | `DisplayName` | string | read-only · The name the program shows for the user: the linked employee's first and last name, else the user name. Computed when read; not a column, and not written. |
+| `IsFromCentralManager` | boolean | read-only · Whether the Central Manager keeps this user (`UserNumCEMT` is not 0). Computed when read, and not written. |
 
 Never returned: `BadgeId`, `EClipboardClinicalPin`, `MobileWebPin`, `MobileWebPinFailedAttempts`, `Password`, `UserGroupNum`, `UserNumCEMT`.
 

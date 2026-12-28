@@ -120,6 +120,7 @@ domains:
           LevelOnHand: The quantity on hand, the sum of the supply's ledger rows; change it through `Adjust`, receipts, uses and counts.
           OrderQty: The quantity to order on the next order, set by the client's ordering list.
           ItemOrder: 'Its place in the category, from 0, hidden supplies among the others. The server keeps the places without gaps at every write.'
+        screens: {update: [listSuppliesShown], delete: [listSuppliesShown]}
         permissions: {read: [], create: [], update: [], delete: []}
         descriptions:
           list: Reading the list writes nothing. Supplies come by category and by their place in it.
@@ -149,6 +150,7 @@ domains:
               *A stop* leaves a supply without its opening stock, settings or place; the same request with the same `Idempotency-Key` writes the rest, and never a second supply.
 
               A movement of stock is no change of the supply for `If-Match`: a delivery received while the window is open refuses nothing.
+            screens: [listSuppliesShown]
             permission: []
             if_match: optional
             etag: true
@@ -162,6 +164,7 @@ domains:
             description: >-
               Up and Down of the supply list: the supplies chosen, next to each other in the list, change places with the one shown above or below them. All are of one category (422 `other_category`), and hidden ones in between keep their order.
               Every place of the category is written again where it changed. A stop leaves some supplies at their old place; the same request with the same `Idempotency-Key` finishes it.
+            screens: [listSuppliesShown]
             permission: []
             event: supply.updated
             request:
@@ -178,8 +181,10 @@ domains:
             description: >-
               On Hand typed in a supply window. Only while inventory tracking is off (409 `tracking_on`). Adds an adjustment row ("On hand edited", without a lot) of what is missing to the ledger's sum as it is now, and an entry in the security log
               (`InventoryAdjust`); nothing when the quantity is the same.
+            screens: [listSuppliesShown]
             permission: []
             event: supplyledger.created
+            event_description: 'A stock movement was recorded: a receipt, a use or what was put back, an adjustment, a count, something dispensed, or a supply''s opening stock.'
             request:
               type: object
               required: [LevelOnHand]
@@ -194,6 +199,7 @@ domains:
               reason, and updates the quantity on hand. Works with inventory tracking on or off. A supply tracked by lot may be adjusted without `SupplyLotNum`: that is its stock without a lot. A lot of another supply is 422, and a blank reason too. Entered in the security log with the reason
               (`InventoryAdjust`). Emits `supply.updated` and
               `supplyledger.created`.
+            screens: [listSuppliesShown]
             permission: [InventoryAdjust]
             event: supplyledger.created
             event_description: A stock movement was recorded for a supply.
@@ -221,6 +227,9 @@ domains:
               **Written, in this order:** the lots, found by their number or made, an expiry date that a lot does not have yet filled in; a receipt row for each line, at the order item's price; the quantities on hand; `DateReceived` of each item that is now received whole, and of the
               order when all its items are; for each order an entry in the security log (`SupplyPurchases`).
               *A stop* leaves some lines received, or dates missing. The same request with the same `Idempotency-Key` receives only the lines that are missing; a date that is missing is also set by the order's next receipt.
+
+              Emits `supplyledger.created`, `supply.updated` and `supplyorder.updated`, and `supplyorderitem.updated` when items get their date. Each lot that it fills is told by `supplylot.updated`.
+            screens: [getSupplyOrderWhole, listSuppliesShown]
             permission: []
             request:
               type: object
@@ -273,11 +282,11 @@ domains:
             operationId: listSuppliesShown
             summary: List supplies as the program's windows show them.
             description: >-
-              What the Supplies window shows, the picker of an order's supplies, and the lists for ordering: by the place of the category among the definitions, then the supply's place in it. A supply whose category is gone is not
-              there. Each has the `ETag` that `saveSupply` and `updateSupply` take.
+              What the Supplies window shows, the picker of an order's supplies, and the lists for ordering: by the place of the category among the definitions, then the supply's place in it, then number. A supply whose category is gone is not
+              there; one of a hidden category is. Each has the `ETag` that `saveSupply` and `updateSupply` take, and `Settings`, so that the window that edits it opens without another call.
 
 
-              A scanned code is looked up with `Scan` of `listSupplies`.
+              A scanned code is looked up with `Scan` of `listSupplies`, among all supplies, hidden ones too: a bar code wins over a catalog number, whichever supply has it, and no row means that nobody has this code.
             permission: []
             query:
               - name: SupplierNums
@@ -301,7 +310,7 @@ domains:
               - {name: Limit, description: 'Maximum number of rows to return; 0 for the count alone.', schema: {type: integer, minimum: 0, maximum: 1000, default: 1000}}
             changed_by:
               Events:
-                - {Types: [supply.*, supplyledger.*, definition.*], By: All}
+                - {Types: [supply.*, supplyledger.*, supplysetting.*, definition.*], By: All}
                 - {Types: [supplier.*], By: All, When: [Parts]}
             response: SuppliesShown
             response_description: The supplies.
@@ -318,9 +327,10 @@ domains:
             allOf:
               - {$ref: '#/components/schemas/Supply'}
               - type: object
-                required: [ETag]
+                required: [ETag, Settings]
                 properties:
                   ETag: {type: string, description: 'The `ETag` that `getSupply` answers with, so a client can send `If-Match` without reading it again.'}
+                  Settings: {anyOf: [{$ref: '#/components/schemas/SupplySetting'}, {type: 'null'}], description: 'Its reorder level, and whether it is tracked by lot and an implant; `null` while all have their defaults.'}
           SuppliesMaintenanceCheckName:
             type: string
             description: The check, by the program's method name.
@@ -592,6 +602,7 @@ domains:
           AmountTotal: 'The sum of the items, or a total typed over it (`updateSupplyOrder`) until an item changes.'
           UserNum: 'Who placed it; nobody while it is not placed. Saved as it is sent, also `null` for nobody; only when an order is placed and it is left out, it is the signed-in user.'
           DateReceived: 'When it was received; `null` before. It moves no stock.'
+        screens: {update: [getSupplyOrderWhole]}
         permissions: {read: [], create: [], update: [], delete: []}
         descriptions:
           create: >-
@@ -627,6 +638,7 @@ domains:
             summary: Add supplies to an order.
             description: >-
               One item for each supply, quantity 1 at the supply's price; a supply that is on the order already is passed over. Then the order's total. A stop leaves some not added: the same request adds the rest.
+            screens: [getSupplyOrderWhole]
             permission: []
             request:
               type: object
@@ -641,19 +653,22 @@ domains:
             summary: Get one supply order with its items, their supplies and what was received of each.
             description: >-
               What the program's Supply Orders window shows of the order chosen, and its Receive window. The items come by the place of the category, then the supply's place in it; those whose supply or category is gone come last. The Supply
-              Orders window leaves these out; the Receive window shows them, as they are still on the order. `Order` and each `Item` have the `ETag` of their own reads.
+              Orders window leaves these out; the Receive window shows them, as they are still on the order. `Order` and each `Item` have the `ETag` of their own reads. With `Supplier` the printed order needs nothing beside this. The items of one place come by number.
             permission: []
             changed_by:
               Events:
                 - {Types: [supplyorder.*], By: Key}
-                - {Types: [supplyorderitem.*, supply.*, supplysetting.*, supplyledger.*, definition.*], By: All}
+                - {Types: [supplyorderitem.*, supply.*, supplysetting.*, supplyledger.*, supplier.*, definition.*], By: All}
             response: SupplyOrderWhole
             response_description: The order with its items.
         schemas:
           SupplyOrderWhole:
             type: object
-            required: [Order, Items]
+            required: [Order, Supplier, Items]
             properties:
+              Supplier:
+                oneOf: [{$ref: '#/components/schemas/Supplier'}, {type: 'null'}]
+                description: The order's supplier; `null` when it is gone.
               Order:
                 allOf:
                   - {$ref: '#/components/schemas/SupplyOrder'}
@@ -707,6 +722,7 @@ domains:
         filters: [SupplyOrderNum, SupplyNum]
         create_required: [SupplyOrderNum, SupplyNum, Qty]
         read_only: [SupplyOrderNum, SupplyNum]
+        screens: {update: [getSupplyOrderWhole], delete: [getSupplyOrderWhole]}
         permissions: {read: [], create: [], update: [], delete: []}
         descriptions:
           update: '`DateReceived` is set by `POST /supplies/Receive`; setting it here only records the date. The order''s total follows. A stop between the two leaves the old total, which the same request, or the next change of an item, puts right.'
@@ -776,6 +792,9 @@ domains:
           **Who writes what, so that nothing is taken twice.** Every operation that completes procedures (`completeAppointment`, `createProcedures`, `changeProcedureStatuses` and the others, and the server's own jobs) puts them on this list and answers which it completed; the client then opens the materials of those that are on it. A
           procedure is put on the list only by the call that changed its status, or when it holds no materials: a completion that is sent again after the materials were confirmed never asks for them again. Only `confirmSupplyMaterials` takes from stock. A procedure that is reopened, invalidated or deleted
           gets back exactly what it still holds, with tracking off too, and leaves the list.
+        more_events:
+          - Type: supplyprocpending.created
+            Description: A procedure was completed and awaits its materials, whoever or whatever completed it. `PatNum` is its patient; it names no record.
         ops: [list, get]
         filters: [ProcNum, UserNum, ProcNums]
         permissions: {read: []}
@@ -807,6 +826,7 @@ domains:
 
               Emits
               `supplyledger.created` and `supplyprocpending.deleted`; for more than 100 rows of the ledger one event for the collection, without a key.
+            screens: [listSupplyProcPendingsShown]
             permission: []
             request:
               type: object
@@ -836,7 +856,7 @@ domains:
             operationId: listSupplyProcPendingsShown
             summary: List the procedures awaiting materials, with their patients and codes.
             description: >-
-              What the program's Awaiting Materials window shows, oldest first, whatever clinic the procedures are of. One whose procedure or code is gone is not there.
+              What the program's Awaiting Materials window shows, oldest first, then by number, whatever clinic the procedures are of. One whose procedure or code is gone is not there; one whose patient is gone is.
             permission: []
             query:
               - {name: Offset, description: Number of rows to skip., schema: {type: integer, minimum: 0, default: 0}}
@@ -860,8 +880,9 @@ domains:
             allOf:
               - {$ref: '#/components/schemas/SupplyProcPending'}
               - type: object
-                required: [ProcDate, ToothNum, Surf, ProcCode, Descript, LName, FName]
+                required: [ProcDate, ToothNum, Surf, CodeNum, ProcCode, Descript, LName, FName]
                 properties:
+                  CodeNum: {type: integer, format: int64}
                   ProcDate: {type: [string, 'null'], format: date}
                   ToothNum: {type: string, description: 'As stored, in the universal numbers.'}
                   Surf: {type: string}

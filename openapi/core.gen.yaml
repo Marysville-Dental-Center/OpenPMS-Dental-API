@@ -2755,7 +2755,8 @@ x-events:
   Permission: *id189
 - Type: supplyledger.created
   Resource: /supplies
-  Description: Set a supply's quantity on hand while tracking is off.
+  Description: 'A stock movement was recorded: a receipt, a use or what was put back, an adjustment, a count, something dispensed,
+    or a supply''s opening stock.'
   Permission: *id189
 - Type: supplysetting.created
   Resource: /supplysettings
@@ -2845,6 +2846,11 @@ x-events:
   Resource: /supplyprocpendings
   Description: A procedure awaiting materials was updated.
   Permission: &id197 []
+- Type: supplyprocpending.created
+  Resource: /supplyprocpendings
+  Description: A procedure was completed and awaits its materials, whoever or whatever completed it. `PatNum` is its patient;
+    it names no record.
+  Permission: *id197
 - Type: supplyprocpending.deleted
   Resource: /supplyprocpendings
   Description: A procedure left the list of those awaiting materials.
@@ -4816,6 +4822,7 @@ paths:
       - AccountingEdit
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
+      - $ref: common.yaml#/components/parameters/Screen
       requestBody:
         required: true
         content:
@@ -4847,6 +4854,8 @@ paths:
         default:
           $ref: common.yaml#/components/responses/Problem
       description: A description is required (422). `IsRetainedEarnings` is refused (400).
+      x-screens:
+      - listAccountChoices
   /accounts/Choices:
     get:
       operationId: listAccountChoices
@@ -4858,7 +4867,7 @@ paths:
       - Accounting
       - AccountingEdit
       description: 'What the program''s Chart of Accounts shows, and its window to pick an account. By type (as in `AccountType`),
-        then description.
+        then description, then number.
 
 
         **With `DateAsOf`** (the Chart of Accounts; needs `Accounting`): an asset, a liability or an equity account has the
@@ -5008,6 +5017,7 @@ paths:
       - AccountingEdit
       parameters:
       - $ref: common.yaml#/components/parameters/IfMatch
+      - $ref: common.yaml#/components/parameters/Screen
       requestBody:
         required: true
         content:
@@ -5044,6 +5054,8 @@ paths:
         anew, as `saveTransaction` makes it. The client tells the user before. **Written, in this order:** the account, then
         the texts. A stop leaves some of them with the old name; the same request finishes them. The event has other computers
         read the list again.'
+      x-screens:
+      - listAccountChoices
     delete:
       operationId: deleteAccount
       summary: Delete a accounting account.
@@ -5054,7 +5066,10 @@ paths:
       - AccountingEdit
       parameters:
       - $ref: common.yaml#/components/parameters/IfMatch
+      - $ref: common.yaml#/components/parameters/Screen
       responses:
+        '200':
+          $ref: common.yaml#/components/responses/ScreenAlone
         '204':
           description: Deleted.
         '401':
@@ -5067,11 +5082,15 @@ paths:
           $ref: common.yaml#/components/responses/Conflict
         '412':
           $ref: common.yaml#/components/responses/PreconditionFailed
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
       description: 'Refused with 409, before anything is written: `account_has_entries` ("Not allowed to delete an account
         with existing journal entries."), `account_in_setup` while the accounting setup uses it ("Account is in use in the
         setup section."), and `retained_earnings`. Make it inactive instead.'
+      x-screens:
+      - listAccountChoices
     parameters:
     - name: AccountNum
       in: path
@@ -5105,7 +5124,13 @@ paths:
 
 
         `Balance` is of all the rows before it, also of earlier pages: a client that searches or filters by amount does it
-        in the rows it has and keeps their balances.'
+        in the rows it has and keeps their balances.
+
+
+        **The newest rows first:** with `Last`, the last page comes without asking for the count before. The rows before it
+        are the answer''s `Offset`; a client fetches them with `Offset` and `Limit` before it searches, prints or exports.
+        A row that was added or deleted in between has moved the others: the events of `x-changed-by` say so, and `Count`
+        differs.'
       parameters:
       - name: AccountNum
         in: path
@@ -5127,6 +5152,13 @@ paths:
         schema:
           type: string
           format: date
+      - name: Last
+        in: query
+        description: 'true: the last page, so the newest rows, as the program''s window opens with them; without `Offset`.
+          `Offset` of the answer says how many rows come before.'
+        schema:
+          type: boolean
+          default: false
       - name: Offset
         in: query
         description: Number of rows to skip.
@@ -33162,6 +33194,7 @@ paths:
       - Setup
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
+      - $ref: common.yaml#/components/parameters/Screen
       requestBody:
         required: true
         content:
@@ -33192,6 +33225,8 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+      x-screens:
+      - listDispSuppliesShown
   /dispsupplies/Shown:
     get:
       operationId: listDispSuppliesShown
@@ -33200,7 +33235,8 @@ paths:
       - Equipment and Dispensary
       x-since: '1.0'
       x-permission: []
-      description: What the program's Dispensary window shows of one provider, by the day it was dispensed, then the description.
+      description: What the program's Dispensary window shows of one provider, by the day it was dispensed, then the description,
+        then number.
       parameters:
       - name: ProvNum
         in: query
@@ -33284,6 +33320,7 @@ paths:
       - Setup
       parameters:
       - $ref: common.yaml#/components/parameters/IfMatch
+      - $ref: common.yaml#/components/parameters/Screen
       requestBody:
         required: true
         content:
@@ -33314,6 +33351,8 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+      x-screens:
+      - listDispSuppliesShown
     delete:
       operationId: deleteDispSupply
       summary: Delete a dispensed supply.
@@ -33324,7 +33363,10 @@ paths:
       - Setup
       parameters:
       - $ref: common.yaml#/components/parameters/IfMatch
+      - $ref: common.yaml#/components/parameters/Screen
       responses:
+        '200':
+          $ref: common.yaml#/components/responses/ScreenAlone
         '204':
           description: Deleted.
         '401':
@@ -33337,8 +33379,12 @@ paths:
           $ref: common.yaml#/components/responses/Conflict
         '412':
           $ref: common.yaml#/components/responses/PreconditionFailed
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+      x-screens:
+      - listDispSuppliesShown
     parameters:
     - name: DispSupplyNum
       in: path
@@ -85889,9 +85935,10 @@ paths:
       x-permission:
       - TPModule
       description: 'As the Treatment Plan module''s Discount: `Percent` of each fee as the plan shows it, for all units, from
-        the version on that serves `getTreatPlanModule`; before it, of one unit''s fee. 0 clears it. Needs `AdjustmentCreate`
-        today, and the practice''s treatment plan discount type open to the user. Procedures of an ortho case are skipped,
-        with their number in `Warnings`. `409` `question` `discount_exists` when one has a discount already.'
+        the version on that serves `getTreatPlanModule`; before it, of one unit''s fee. From the version on that serves `getReferenceData`
+        it is worked out in decimals and rounded to the cent, half a cent up: 10 percent of 33.35 is 3.34. 0 clears it. Needs
+        `AdjustmentCreate` today, and the practice''s treatment plan discount type open to the user. Procedures of an ortho
+        case are skipped, with their number in `Warnings`. `409` `question` `discount_exists` when one has a discount already.'
       x-billing-write: true
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
@@ -94223,6 +94270,7 @@ paths:
           type: string
         description: The `ETag` the record was read with; required unless the request makes a new one. Refused with 412 if
           it has changed since.
+      - $ref: common.yaml#/components/parameters/Screen
       requestBody:
         required: true
         content:
@@ -94249,12 +94297,15 @@ paths:
           $ref: common.yaml#/components/responses/NotFound
         '409':
           $ref: common.yaml#/components/responses/Conflict
-        '422':
-          $ref: common.yaml#/components/responses/UnprocessableEntity
         '412':
           $ref: common.yaml#/components/responses/PreconditionFailed
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+      x-screens:
+      - getAccountRegister
+      - listAccountChoices
   /reconciles/{ReconcileNum}:
     get:
       operationId: getReconcile
@@ -94335,7 +94386,10 @@ paths:
       - AccountingEdit
       parameters:
       - $ref: common.yaml#/components/parameters/IfMatch
+      - $ref: common.yaml#/components/parameters/Screen
       responses:
+        '200':
+          $ref: common.yaml#/components/responses/ScreenAlone
         '204':
           description: Deleted.
         '401':
@@ -94348,11 +94402,16 @@ paths:
           $ref: common.yaml#/components/responses/Conflict
         '412':
           $ref: common.yaml#/components/responses/PreconditionFailed
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
       description: Refused with 409 `reconcile_locked` while it is locked ("Reconcile is locked. Unlock first to delete.").
         Its journal entries are detached first, then it is deleted. A stop leaves it without entries; the same request with
         the same `If-Match`, the `ETag` of `getReconcile` or `getReconcileWhole`, finishes it.
+      x-screens:
+      - getAccountRegister
+      - listAccountChoices
     parameters:
     - name: ReconcileNum
       in: path
@@ -106725,6 +106784,7 @@ paths:
         place; the same request with the same `Idempotency-Key` finishes it.'
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
+      - $ref: common.yaml#/components/parameters/Screen
       requestBody:
         required: true
         content:
@@ -106757,6 +106817,8 @@ paths:
                   description: The supply shown just above (`Up`) or below (`Down`) them, past which they go. The client knows
                     it, because its list may leave hidden ones out.
       responses:
+        '200':
+          $ref: common.yaml#/components/responses/ScreenAlone
         '204':
           description: Done.
         '400':
@@ -106773,6 +106835,8 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+      x-screens:
+      - listSuppliesShown
   /supplies/Receive:
     post:
       operationId: receiveSupplies
@@ -106806,9 +106870,14 @@ paths:
         *A stop* leaves some lines received, or dates missing. The same request with the same `Idempotency-Key` receives only
         the lines that are missing; a date that is missing is also set by the order''s next receipt.
 
+
+        Emits `supplyledger.created`, `supply.updated` and `supplyorder.updated`, and `supplyorderitem.updated` when items
+        get their date. Each lot that it fills is told by `supplylot.updated`.
+
         '
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
+      - $ref: common.yaml#/components/parameters/Screen
       requestBody:
         required: true
         content:
@@ -106872,6 +106941,9 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+      x-screens:
+      - getSupplyOrderWhole
+      - listSuppliesShown
   /supplies/RepairStock:
     post:
       operationId: repairSupplyStock
@@ -106959,6 +107031,7 @@ paths:
           type: string
         description: The `ETag` the record was read with; required unless the request makes a new one. Refused with 412 if
           it has changed since.
+      - $ref: common.yaml#/components/parameters/Screen
       requestBody:
         required: true
         content:
@@ -106985,12 +107058,14 @@ paths:
           $ref: common.yaml#/components/responses/NotFound
         '409':
           $ref: common.yaml#/components/responses/Conflict
-        '422':
-          $ref: common.yaml#/components/responses/UnprocessableEntity
         '412':
           $ref: common.yaml#/components/responses/PreconditionFailed
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+      x-screens:
+      - listSuppliesShown
   /supplies/Shown:
     get:
       operationId: listSuppliesShown
@@ -107000,11 +107075,13 @@ paths:
       x-since: '1.0'
       x-permission: []
       description: 'What the Supplies window shows, the picker of an order''s supplies, and the lists for ordering: by the
-        place of the category among the definitions, then the supply''s place in it. A supply whose category is gone is not
-        there. Each has the `ETag` that `saveSupply` and `updateSupply` take.
+        place of the category among the definitions, then the supply''s place in it, then number. A supply whose category
+        is gone is not there; one of a hidden category is. Each has the `ETag` that `saveSupply` and `updateSupply` take,
+        and `Settings`, so that the window that edits it opens without another call.
 
 
-        A scanned code is looked up with `Scan` of `listSupplies`.'
+        A scanned code is looked up with `Scan` of `listSupplies`, among all supplies, hidden ones too: a bar code wins over
+        a catalog number, whichever supply has it, and no row means that nobody has this code.'
       parameters:
       - name: SupplierNums
         in: query
@@ -107092,6 +107169,7 @@ paths:
         - Types:
           - supply.*
           - supplyledger.*
+          - supplysetting.*
           - definition.*
           By: All
         - Types:
@@ -107134,6 +107212,7 @@ paths:
       x-permission: []
       parameters:
       - $ref: common.yaml#/components/parameters/IfMatch
+      - $ref: common.yaml#/components/parameters/Screen
       requestBody:
         required: true
         content:
@@ -107167,6 +107246,8 @@ paths:
       description: Changes the fields sent and nothing of the stock, for example `OrderQty` from the ordering list. A description
         must stay (422), and a supply keeps its supplier (400 for another). A new category or place moves the others there.
         The window that edits a supply saves with `saveSupply`.
+      x-screens:
+      - listSuppliesShown
     delete:
       operationId: deleteSupply
       summary: Delete a supply.
@@ -107176,7 +107257,10 @@ paths:
       x-permission: []
       parameters:
       - $ref: common.yaml#/components/parameters/IfMatch
+      - $ref: common.yaml#/components/parameters/Screen
       responses:
+        '200':
+          $ref: common.yaml#/components/responses/ScreenAlone
         '204':
           description: Deleted.
         '401':
@@ -107189,6 +107273,8 @@ paths:
           $ref: common.yaml#/components/responses/Conflict
         '412':
           $ref: common.yaml#/components/responses/PreconditionFailed
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
       description: 'Refused with 409 `in_use` while the supply is on an order ("Supply is already in use on an order. Not
@@ -107197,6 +107283,8 @@ paths:
         `SupplyLedger`, and `count` how many there are together. Deletes, in this order: its opening and adjustment rows,
         its lots, its tracking settings, its place among the default materials, the supply; then the others move up. A call
         that stopped part-way is finished by the same call.'
+      x-screens:
+      - listSuppliesShown
     parameters:
     - name: SupplyNum
       in: path
@@ -107227,6 +107315,7 @@ paths:
           format: int64
           minimum: 1
       - $ref: common.yaml#/components/parameters/IdempotencyKey
+      - $ref: common.yaml#/components/parameters/Screen
       requestBody:
         required: true
         content:
@@ -107272,6 +107361,8 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+      x-screens:
+      - listSuppliesShown
   /supplies/{SupplyNum}/SetOnHand:
     post:
       operationId: setSupplyOnHand
@@ -107292,6 +107383,7 @@ paths:
           format: int64
           minimum: 1
       - $ref: common.yaml#/components/parameters/IdempotencyKey
+      - $ref: common.yaml#/components/parameters/Screen
       requestBody:
         required: true
         content:
@@ -107324,6 +107416,8 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+      x-screens:
+      - listSuppliesShown
   /supplycountlines:
     get:
       operationId: listSupplyCountLines
@@ -108574,6 +108668,7 @@ paths:
       x-permission: []
       parameters:
       - $ref: common.yaml#/components/parameters/IfMatch
+      - $ref: common.yaml#/components/parameters/Screen
       requestBody:
         required: true
         content:
@@ -108607,6 +108702,8 @@ paths:
       description: '`DateReceived` is set by `POST /supplies/Receive`; setting it here only records the date. The order''s
         total follows. A stop between the two leaves the old total, which the same request, or the next change of an item,
         puts right.'
+      x-screens:
+      - getSupplyOrderWhole
     delete:
       operationId: deleteSupplyOrderItem
       summary: Delete a supply order item.
@@ -108616,7 +108713,10 @@ paths:
       x-permission: []
       parameters:
       - $ref: common.yaml#/components/parameters/IfMatch
+      - $ref: common.yaml#/components/parameters/Screen
       responses:
+        '200':
+          $ref: common.yaml#/components/responses/ScreenAlone
         '204':
           description: Deleted.
         '401':
@@ -108629,9 +108729,13 @@ paths:
           $ref: common.yaml#/components/responses/Conflict
         '412':
           $ref: common.yaml#/components/responses/PreconditionFailed
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
       description: Deletes the item, then writes the order's total. What was received of it stays in stock.
+      x-screens:
+      - getSupplyOrderWhole
     parameters:
     - name: SupplyOrderItemNum
       in: path
@@ -108832,6 +108936,7 @@ paths:
       x-permission: []
       parameters:
       - $ref: common.yaml#/components/parameters/IfMatch
+      - $ref: common.yaml#/components/parameters/Screen
       requestBody:
         required: true
         content:
@@ -108869,6 +108974,8 @@ paths:
         now, an entry in the security log (`SupplyPurchases`) with the date, the amount, the shipping and the supplier. **It
         moves no stock:** only `receiveSupplies` does. A stop leaves items marked and the order not saved, or no entry; the
         same request with the same `Idempotency-Key` finishes it.'
+      x-screens:
+      - getSupplyOrderWhole
     delete:
       operationId: deleteSupplyOrder
       summary: Delete a supply order.
@@ -108922,6 +109029,7 @@ paths:
           format: int64
           minimum: 1
       - $ref: common.yaml#/components/parameters/IdempotencyKey
+      - $ref: common.yaml#/components/parameters/Screen
       requestBody:
         required: true
         content:
@@ -108961,6 +109069,8 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+      x-screens:
+      - getSupplyOrderWhole
   /supplyorders/{SupplyOrderNum}/Whole:
     get:
       operationId: getSupplyOrderWhole
@@ -108972,7 +109082,8 @@ paths:
       description: What the program's Supply Orders window shows of the order chosen, and its Receive window. The items come
         by the place of the category, then the supply's place in it; those whose supply or category is gone come last. The
         Supply Orders window leaves these out; the Receive window shows them, as they are still on the order. `Order` and
-        each `Item` have the `ETag` of their own reads.
+        each `Item` have the `ETag` of their own reads. With `Supplier` the printed order needs nothing beside this. The items
+        of one place come by number.
       parameters:
       - name: SupplyOrderNum
         in: path
@@ -109008,6 +109119,7 @@ paths:
           - supply.*
           - supplysetting.*
           - supplyledger.*
+          - supplier.*
           - definition.*
           By: All
   /supplyproccodes:
@@ -109426,6 +109538,7 @@ paths:
         '
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
+      - $ref: common.yaml#/components/parameters/Screen
       requestBody:
         required: true
         content:
@@ -109520,6 +109633,8 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+      x-screens:
+      - listSupplyProcPendingsShown
   /supplyprocpendings/Shown:
     get:
       operationId: listSupplyProcPendingsShown
@@ -109528,8 +109643,8 @@ paths:
       - Inventory
       x-since: '1.0'
       x-permission: []
-      description: What the program's Awaiting Materials window shows, oldest first, whatever clinic the procedures are of.
-        One whose procedure or code is gone is not there.
+      description: What the program's Awaiting Materials window shows, oldest first, then by number, whatever clinic the procedures
+        are of. One whose procedure or code is gone is not there; one whose patient is gone is.
       parameters:
       - name: Offset
         in: query
@@ -114135,6 +114250,7 @@ paths:
           type: string
         description: The `ETag` the record was read with; required unless the request makes a new one. Refused with 412 if
           it has changed since.
+      - $ref: common.yaml#/components/parameters/Screen
       requestBody:
         required: true
         content:
@@ -114161,12 +114277,15 @@ paths:
           $ref: common.yaml#/components/responses/NotFound
         '409':
           $ref: common.yaml#/components/responses/Conflict
-        '422':
-          $ref: common.yaml#/components/responses/UnprocessableEntity
         '412':
           $ref: common.yaml#/components/responses/PreconditionFailed
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+      x-screens:
+      - getAccountRegister
+      - listAccountChoices
   /transactions/{TransactionNum}:
     get:
       operationId: getTransaction
@@ -114247,7 +114366,10 @@ paths:
       - AccountingEdit
       parameters:
       - $ref: common.yaml#/components/parameters/IfMatch
+      - $ref: common.yaml#/components/parameters/Screen
       responses:
+        '200':
+          $ref: common.yaml#/components/responses/ScreenAlone
         '204':
           description: Deleted.
         '401':
@@ -114260,6 +114382,8 @@ paths:
           $ref: common.yaml#/components/responses/Conflict
         '412':
           $ref: common.yaml#/components/responses/PreconditionFailed
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
       description: 'Deletes the transaction with its journal entries and its document, also one that was made for a deposit
@@ -114276,6 +114400,9 @@ paths:
         and the `ETag`, that of `getTransaction` or `getTransactionWhole`. A stop leaves a transaction without some of its
         entries or its document; the same request with the same `If-Match` finishes it and answers 204, also when the transaction
         itself is gone already.'
+      x-screens:
+      - getAccountRegister
+      - listAccountChoices
     parameters:
     - name: TransactionNum
       in: path
@@ -120136,7 +120263,11 @@ components:
       - type: object
         required:
         - Balance
+        - ETag
         properties:
+          ETag:
+            type: string
+            description: The `ETag` that `getAccount` answers with, so a client can send `If-Match` without reading it again.
           Balance:
             type:
             - number
@@ -121651,6 +121782,7 @@ components:
       - Account
       - Items
       - Count
+      - Offset
       - Next
       properties:
         Account:
@@ -121663,6 +121795,11 @@ components:
           type: integer
           minimum: 0
           description: How many rows all pages have.
+        Offset:
+          type: integer
+          minimum: 0
+          x-computed: true
+          description: How many rows come before the first one here.
         Next:
           $ref: common.yaml#/components/schemas/NextLink
       x-core: true
@@ -121704,7 +121841,8 @@ components:
           oneOf:
           - $ref: '#/components/schemas/JournalEntry'
           - type: 'null'
-          description: The stored entry; `null` for the other kinds.
+          description: 'The stored entry, whole: its check number, memo, payee, splits, notes, reconciliation, who made and
+            who changed it. `null` for the other kinds.'
       x-core: true
     AccountType:
       type: string
@@ -133998,6 +134136,12 @@ components:
           type: string
           maxLength: 255
           description: An identifier the clearinghouse gave the practice, if it uses one.
+        CommBridge:
+          allOf:
+          - $ref: '#/components/schemas/ClearinghouseBridge'
+          description: How the claims reach the clearinghouse. Written by `saveClearinghouse`.
+          readOnly: true
+          x-computed: true
       x-key: ClearinghouseNum
       x-excluded-fields:
       - ClientProgram
@@ -186893,8 +187037,14 @@ components:
       type: object
       required:
       - Order
+      - Supplier
       - Items
       properties:
+        Supplier:
+          oneOf:
+          - $ref: '#/components/schemas/Supplier'
+          - type: 'null'
+          description: The order's supplier; `null` when it is gone.
         Order:
           allOf:
           - $ref: '#/components/schemas/SupplyOrder'
@@ -187116,11 +187266,15 @@ components:
         - ProcDate
         - ToothNum
         - Surf
+        - CodeNum
         - ProcCode
         - Descript
         - LName
         - FName
         properties:
+          CodeNum:
+            type: integer
+            format: int64
           ProcDate:
             type:
             - string
@@ -187293,10 +187447,16 @@ components:
       - type: object
         required:
         - ETag
+        - Settings
         properties:
           ETag:
             type: string
             description: The `ETag` that `getSupply` answers with, so a client can send `If-Match` without reading it again.
+          Settings:
+            anyOf:
+            - $ref: '#/components/schemas/SupplySetting'
+            - type: 'null'
+            description: Its reorder level, and whether it is tracked by lot and an implant; `null` while all have their defaults.
       x-core: true
     SupplyStockRepaired:
       type: object
@@ -191939,6 +192099,12 @@ components:
         Description: &id3323
           type: string
           maxLength: 255
+        IsFromCentralManager:
+          type: boolean
+          description: Whether the Central Manager keeps this group (`UserGroupNumCEMT` is not 0). Computed when read, and
+            not written.
+          readOnly: true
+          x-computed: true
       x-key: UserGroupNum
       x-excluded-fields:
       - UserGroupNumCEMT
@@ -192355,6 +192521,11 @@ components:
           type: string
           description: 'The name the program shows for the user: the linked employee''s first and last name, else the user
             name. Computed when read; not a column, and not written.'
+          readOnly: true
+          x-computed: true
+        IsFromCentralManager:
+          type: boolean
+          description: Whether the Central Manager keeps this user (`UserNumCEMT` is not 0). Computed when read, and not written.
           readOnly: true
           x-computed: true
       x-key: UserNum

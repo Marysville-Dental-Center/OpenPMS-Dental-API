@@ -21,6 +21,7 @@ domains:
         field_descriptions:
           BankNumber: For an asset account, the bank account number on deposit slips.
           IsRetainedEarnings: Whether it is the retained earnings account. Never changes.
+        screens: {create: [listAccountChoices], update: [listAccountChoices], delete: [listAccountChoices]}
         permissions: {read: [], create: [AccountingEdit], update: [AccountingEdit], delete: [AccountingEdit]}
         descriptions:
           create: A description is required (422). `IsRetainedEarnings` is refused (400).
@@ -56,7 +57,7 @@ domains:
             operationId: listAccountChoices
             summary: List the chart of accounts with each account's balance.
             description: >-
-              What the program's Chart of Accounts shows, and its window to pick an account. By type (as in `AccountType`), then description.
+              What the program's Chart of Accounts shows, and its window to pick an account. By type (as in `AccountType`), then description, then number.
 
 
               **With `DateAsOf`** (the Chart of Accounts; needs `Accounting`): an asset, a liability or an equity account has the balance of all its entries up to and including that day; income and expenses only those of that day's
@@ -95,10 +96,15 @@ domains:
 
 
               `Balance` is of all the rows before it, also of earlier pages: a client that searches or filters by amount does it in the rows it has and keeps their balances.
+
+
+              **The newest rows first:** with `Last`, the last page comes without asking for the count before. The rows before it are the answer's `Offset`; a client fetches them with `Offset` and `Limit` before it searches, prints or exports. A row that was added or deleted
+              in between has moved the others: the events of `x-changed-by` say so, and `Count` differs.
             permission: [Accounting]
             query:
               - {name: DateFrom, description: 'The first day; left out, from the first entry, without a `Starting` row.', schema: {type: string, format: date}}
               - {name: DateTo, description: 'The last day, not before `DateFrom`; left out, to the last entry, and every year with entries has its `Auto` row.', schema: {type: string, format: date}}
+              - {name: Last, description: 'true: the last page, so the newest rows, as the program''s window opens with them; without `Offset`. `Offset` of the answer says how many rows come before.', schema: {type: boolean, default: false}}
               - {name: Offset, description: Number of rows to skip., schema: {type: integer, minimum: 0, default: 0}}
               - {name: Limit, description: 'Maximum number of rows to return; 0 for the count alone.', schema: {type: integer, minimum: 0, maximum: 1000, default: 1000}}
             changed_by:
@@ -117,16 +123,18 @@ domains:
             allOf:
               - {$ref: '#/components/schemas/Account'}
               - type: object
-                required: [Balance]
+                required: [Balance, ETag]
                 properties:
+                  ETag: {type: string, description: 'The `ETag` that `getAccount` answers with, so a client can send `If-Match` without reading it again.'}
                   Balance: {type: [number, 'null'], x-money: true, x-computed: true, description: 'As the operation says; `null` where it answers none.'}
           AccountRegister:
             type: object
-            required: [Account, Items, Count, Next]
+            required: [Account, Items, Count, Offset, Next]
             properties:
               Account: {$ref: '#/components/schemas/Account'}
               Items: {type: array, items: {$ref: '#/components/schemas/AccountRegisterRow'}}
               Count: {type: integer, minimum: 0, description: How many rows all pages have.}
+              Offset: {type: integer, minimum: 0, x-computed: true, description: 'How many rows come before the first one here.'}
               Next: {$ref: 'common.yaml#/components/schemas/NextLink'}
           AccountRegisterRow:
             type: object
@@ -139,7 +147,7 @@ domains:
               Balance: {type: number, x-money: true, x-computed: true, description: 'The account''s balance after this row: debits less credits for an asset or an expense, credits less debits for the rest.'}
               Entry:
                 oneOf: [{$ref: '#/components/schemas/JournalEntry'}, {type: 'null'}]
-                description: The stored entry; `null` for the other kinds.
+                description: 'The stored entry, whole: its check number, memo, payee, splits, notes, reconciliation, who made and who changed it. `null` for the other kinds.'
           AccountingMaintenanceCheckName:
             type: string
             description: The check, by the program's method name where it has one.
@@ -344,6 +352,7 @@ domains:
             description: Only items dispensed on or before this date.
             schema: {type: string, format: date}
         create_required: [SupplyNum, ProvNum, DateDispensed, DispQuantity]
+        screens: {create: [listDispSuppliesShown], update: [listDispSuppliesShown], delete: [listDispSuppliesShown]}
         permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}
         actions:
           - name: Shown
@@ -351,7 +360,7 @@ domains:
             method: GET
             operationId: listDispSuppliesShown
             summary: List what was dispensed to a provider, with the supplies' descriptions.
-            description: What the program's Dispensary window shows of one provider, by the day it was dispensed, then the description.
+            description: What the program's Dispensary window shows of one provider, by the day it was dispensed, then the description, then number.
             permission: []
             query:
               - {name: ProvNum, required: true, description: 'The provider.', schema: {type: integer, format: int64, minimum: 1}}

@@ -611,7 +611,7 @@ Every event type the server emits, on `GET /events` and to webhook subscriptions
 | `supply.created` | `/supplies` | A supply was created. | any signed-in user |
 | `supply.updated` | `/supplies` | A supply was updated. | any signed-in user |
 | `supply.deleted` | `/supplies` | A supply was deleted. | any signed-in user |
-| `supplyledger.created` | `/supplies` | Set a supply's quantity on hand while tracking is off. | any signed-in user |
+| `supplyledger.created` | `/supplies` | A stock movement was recorded: a receipt, a use or what was put back, an adjustment, a count, something dispensed, or a supply's opening stock. | any signed-in user |
 | `supplysetting.created` | `/supplysettings` | A supply tracking settings was created. | any signed-in user |
 | `supplysetting.updated` | `/supplysettings` | A supply tracking settings was updated. | any signed-in user |
 | `supplysetting.deleted` | `/supplysettings` | A supply tracking settings was deleted. | any signed-in user |
@@ -634,6 +634,7 @@ Every event type the server emits, on `GET /events` and to webhook subscriptions
 | `supplyproccode.updated` | `/supplyproccodes` | A procedure code material was updated. | any signed-in user |
 | `supplyproccode.deleted` | `/supplyproccodes` | A procedure code material was deleted. | any signed-in user |
 | `supplyprocpending.updated` | `/supplyprocpendings` | A procedure awaiting materials was updated. | any signed-in user |
+| `supplyprocpending.created` | `/supplyprocpendings` | A procedure was completed and awaits its materials, whoever or whatever completed it. `PatNum` is its patient; it names no record. | any signed-in user |
 | `supplyprocpending.deleted` | `/supplyprocpendings` | A procedure left the list of those awaiting materials. | any signed-in user |
 | `maintitem.created` | `/maintitems` | A maintenance item was created. | any signed-in user |
 | `maintitem.updated` | `/maintitems` | A maintenance item was updated. | any signed-in user |
