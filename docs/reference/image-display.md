@@ -434,7 +434,7 @@ Request body (`application/json`): [ImagingDeviceCreate](#imagingdevicecreate)
 
 For the settings that each computer keeps in a file of its own, after the file was saved, and for the test capture. Each item has either `SettingsSaved` or `Test`. Settings that all devices of a computer share change what the others are compared with too: all of them in one call.
 
-It takes the place of what was there for the device, and for `SettingsSaved` for the device and the computer. A test takes the place of an earlier one also when it did not come out well. `LogText` is entered in the security log (`Setup`), unchanged and under the device. A computer says this only of itself (403 `other_computer`).
+It takes the place of what was there for the device, and for `SettingsSaved` for the device and the computer. A test takes the place of an earlier one also when it did not come out well: a failed one replaces a good one. `LogText` is entered in the security log (`Setup`), unchanged and under the device. A computer says this only of itself (403 `other_computer`).
 
 Checked before the first write: every device is there (404), and every item is complete (422). Sent again with the same `Idempotency-Key`, a call that was cut off is brought to its end, each entry once. What isn't kept counts as not checked, and nothing is captured with it.
 
@@ -555,8 +555,12 @@ The settings every workstation captures with on this device, in the order they w
 **With `Checks`** the answer also has what a client compares before it captures, so that nothing is captured with settings nobody checked. The API keeps it when it is saved, as facts, and answers it to everybody who is signed in, because who takes X-rays seldom has the right to change settings. The client compares:
 
 - `SettingsSaved`: the settings file of this computer has the hash that was saved for this device and this computer. Else, or with none, no session starts.
-- `DeviceSettingsSaved`: the settings of this answer have the hash that was saved for this device. Else, or with none, the device isn't opened.
-- `Test`: the test capture was made with this source, this version of its driver, these image settings and these device settings, and was found good for the depth that is asked for. Else, or with none, 8 bits.
+- `DeviceSettingsSaved`, only for a device that has `Stored` = `1` among its `Items`: the settings of this answer have the hash that was saved for this device. Else, or with none, the device isn't opened; nor is it when the `Items`
+  can't be read as settings. **Without `Stored` = `1` the device has no shared settings**: each computer uses its own file, `DeviceSettingsSaved` is `null`, and the device is opened.
+
+- `Test`: the test capture was made with this source, this version of its driver, these image settings and these device settings, and was found good for the depth that is asked for. Else, or with none, 8 bits. Its
+  `Polarity` `Invert` too is used only when the test matches and was found good.
+
 
 **The hashes decide, never that something was saved.** In a copied or restored database there may be a record of settings that aren't there; then a hash differs, and they count as not checked. A test is compared by all that it names.
 
@@ -588,6 +592,8 @@ Operation: `getImagingDeviceSettings` · since 1.0 · permission: any signed-in 
 Replaces the device's settings under the lock older programs also take, and enters `LogText` in the security log, unchanged and under the device. A setting left out is deleted. `409` `record_busy` while another workstation saves them.
 
 What `LogText` says was saved (the hash, the computer, the values, and which keys are each computer's own) is kept in the same save as `DeviceSettingsSaved` of `getImagingDeviceSettings`. When the text doesn't say it, there is none afterwards, and the settings count as not checked.
+
+After its beginning (`Capture device settings saved (capture-device-settings/1): `) the text is read as pairs `Key=Value`, separated by `; `, each split at its first `=`; the case of a key doesn't matter, and of two alike the last counts. In a value `%25`, `%3B`, `%3D`, `%0D` and `%0A` stand for `%`, `;`, `=`, a carriage return and a line feed. `Device`, `DeviceSettingsHash`, `Computer`, `PerComputerKeys` (separated by `|`, or empty) and every `Value.<key>` are kept; what else it says is only in the log.
 
 **Sent again with the same `Idempotency-Key`**, a save that was cut off is brought to its end: the settings, what they are checked against, and the entry are then all there, the entry once, and `If-Match` is not compared with what this very save has written. Until then the settings count as not checked.
 
@@ -874,7 +880,7 @@ What capturing compares the settings of a device with.
 | Field | Type | Notes |
 |---|---|---|
 | `SettingsSaved` | array of [CaptureSettingsSaved](#capturesettingssaved) and [CaptureCheckEntry](#capturecheckentry) | **required** · One for each computer whose settings for this device were saved, by the computer's name. |
-| `DeviceSettingsSaved` | [CaptureDeviceSettingsSaved](#capturedevicesettingssaved) and [CaptureCheckEntry](#capturecheckentry) or null | **required** · `null`: never saved, or not known. |
+| `DeviceSettingsSaved` | [CaptureDeviceSettingsSaved](#capturedevicesettingssaved) and [CaptureCheckEntry](#capturecheckentry) or null | **required** · `null`: the device has no shared settings (no `Stored` = `1` among its `Items`), and is opened with each computer's own; or they were never saved or it isn't known, and then it isn't opened. |
 | `Test` | [CaptureTest](#capturetest) and [CaptureCheckEntry](#capturecheckentry) or null | **required** · The last one, whatever computer made it. `null`: none, or not known. |
 
 ### CaptureDeviceSettingsSaved
@@ -885,7 +891,7 @@ The settings that all computers share for a device, as they were saved.
 |---|---|---|
 | `ComputerName` | string, at most 100 characters | **required** · Where they were saved. It is not compared. |
 | `DeviceSettingsHash` | string | **required** · As the client reckons it. |
-| `Values` | array of [CaptureSettingValue](#capturesettingvalue) | **required** |
+| `Values` | array of [CaptureSettingValue](#capturesettingvalue) | **required** · By key (`Bits`, `Source.<Section>.<Key>`), without the `Value.` of the log's text. A value is as it was saved, in its own case and only trimmed; none is empty. |
 | `PerComputerKeys` | array of string, at most 255 characters | **required** · The keys that each computer sets for itself. |
 
 ### CaptureSettingValue
@@ -903,7 +909,7 @@ The settings file of one computer, as it was saved for a device.
 |---|---|---|
 | `ComputerName` | string, at most 100 characters | **required** |
 | `SettingsHash` | string | **required** · Of the settings that need a check, as the client reckons it. |
-| `Values` | array of [CaptureSettingValue](#capturesettingvalue) | **required** · Those settings as they were saved, by section and key (`Twain.AllowedSources`), so that a client can say which were changed since. |
+| `Values` | array of [CaptureSettingValue](#capturesettingvalue) | **required** · Those settings as they were saved, so that a client can say which were changed since: by section and key as in the file (`Session.Enabled`, `Twain.AllowedSources`, `Device.Bits`, `Device.Source.<Section>.<Key>`), without the `Gated.` of the log's text and without the device's number. A value is kept as it is, in its own case and only trimmed. An empty one is sent too: for `Twain.RestrictSources` empty is something else than missing. |
 
 ### CaptureTest
 
@@ -924,7 +930,7 @@ A test capture, what was measured and what staff confirmed. It covers every comp
 | `TransferMechanism` | string, at most 20 characters | **required** · `Memory` or `Native`. |
 | `ByteOrderCheck` | string, at most 20 characters | **required** · `LooksRight`, `LooksSwapped`, `Inconclusive`, or `n/a` for an image of 8 bits. |
 | `IsByteOrderConfirmed` | boolean | **required** |
-| `Polarity` | string, at most 20 characters | **required** · `AsDelivered` or `Invert`. |
+| `Polarity` | string, at most 20 characters | **required** · `AsDelivered` or `Invert`; used only when the test matches and was found good. |
 | `PixelFlavor` | string, at most 20 characters | **required** · `Chocolate` or `Vanilla`. |
 | `IsPolarityConfirmed` | boolean | **required** |
 | `MaxValue` | integer, or null | **required** · The largest sample that was measured. |
