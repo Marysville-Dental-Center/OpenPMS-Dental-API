@@ -111748,8 +111748,7 @@ paths:
 
 
         **`IsSinceBalZero`** is worked out for each statement by itself, for its own family or super family, by the rule of
-        `updateStatement`: the client needs no aging and no day of any family. Where an account has no transaction at all,
-        the day becomes today.
+        `updateStatement`: the client needs no aging and no day of any family.
 
 
         No `If-Match`: only what somebody chose is written, over whatever is there, as in the window. **Not all or nothing:**
@@ -270075,7 +270074,7 @@ components:
             default: false
             description: 'The server sets `DateRangeFrom` to the day since when the account owes something: the first transaction
               after its balance was last zero or less, of a super family''s statement the earliest of its families; to today
-              when the account owes nothing. Without any transaction the day stays. Not with `DateRangeFrom` (400).'
+              when the account owes nothing or has no transaction at all. Not with `DateRangeFrom` (400).'
       x-core: true
     StatementCreate:
       type: object
@@ -270443,7 +270442,7 @@ components:
             default: false
             description: 'The server sets `DateRangeFrom` to the day since when the account owes something: the first transaction
               after its balance was last zero or less, of a super family''s statement the earliest of its families; to today
-              when the account owes nothing. Without any transaction the day stays. Not with `DateRangeFrom` (400).'
+              when the account owes nothing or has no transaction at all. Not with `DateRangeFrom` (400).'
       x-core: true
     StatementProd:
       type: object
@@ -270735,8 +270734,8 @@ components:
         IsSinceBalZero:
           type: boolean
           default: false
-          description: '`DateRangeFrom` of each becomes the day since when its account owes something, as in `updateStatement`;
-            without any transaction, today. Not with `DateRangeFrom` (400).'
+          description: '`DateRangeFrom` of each becomes the day since when its account owes something, as in `updateStatement`.
+            Not with `DateRangeFrom` (400).'
       x-core: true
     StatementsUpdated:
       type: object

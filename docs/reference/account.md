@@ -3209,7 +3209,7 @@ Request body (`application/json`): object
 
 What the program's Statement window does when it is opened for many statements of the Billing List: each statement in `StatementNums` gets the fields in `Changes`, by the rules of `updateStatement`, and keeps the others. A field that differs between the statements is left out, and stays as it is in each.
 
-**`IsSinceBalZero`** is worked out for each statement by itself, for its own family or super family, by the rule of `updateStatement`: the client needs no aging and no day of any family. Where an account has no transaction at all, the day becomes today.
+**`IsSinceBalZero`** is worked out for each statement by itself, for its own family or super family, by the rule of `updateStatement`: the client needs no aging and no day of any family.
 
 No `If-Match`: only what somebody chose is written, over whatever is there, as in the window. **Not all or nothing:** the fields are checked before anything is written, then each statement is changed by itself. One that is gone is named in `NotUpdated`, and the others are changed. A call whose answer did not come can be sent again: with its `Idempotency-Key`, or without, as the same fields then change nothing. Documents stay as they are. Emits `statement.updated` for each that changed.
 
@@ -5644,7 +5644,7 @@ All of: [StatementUpdate](#statementupdate), the fields below.
 
 | Field | Type | Notes |
 |---|---|---|
-| `IsSinceBalZero` | boolean | The server sets `DateRangeFrom` to the day since when the account owes something: the first transaction after its balance was last zero or less, of a super family's statement the earliest of its families; to today when the account owes nothing. Without any transaction the day stays. Not with `DateRangeFrom` (400). |
+| `IsSinceBalZero` | boolean | The server sets `DateRangeFrom` to the day since when the account owes something: the first transaction after its balance was last zero or less, of a super family's statement the earliest of its families; to today when the account owes nothing or has no transaction at all. Not with `DateRangeFrom` (400). |
 
 ### StatementDeleteResult
 
@@ -5704,7 +5704,7 @@ All of: [StatementCreate](#statementcreate), the fields below.
 
 | Field | Type | Notes |
 |---|---|---|
-| `IsSinceBalZero` | boolean | The server sets `DateRangeFrom` to the day since when the account owes something: the first transaction after its balance was last zero or less, of a super family's statement the earliest of its families; to today when the account owes nothing. Without any transaction the day stays. Not with `DateRangeFrom` (400). |
+| `IsSinceBalZero` | boolean | The server sets `DateRangeFrom` to the day since when the account owes something: the first transaction after its balance was last zero or less, of a super family's statement the earliest of its families; to today when the account owes nothing or has no transaction at all. Not with `DateRangeFrom` (400). |
 
 ### StatementCreate
 
