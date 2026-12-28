@@ -5,6 +5,9 @@ The root (openapi/openapi.yaml) gives info, servers, security and the order of t
 in openapi/ is a part with `x-tags`, `paths` and `components`. References into `common.yaml` and
 `core.gen.yaml` are rewritten to local ones. A path, an operation or a component name defined twice is an
 error, so the bundle is always unambiguous.
+
+The reports (openapi/reports/<Report>.yaml, one file each) become the list `x-reports` of the operation that has
+`x-reports: true`, in the form in which `listReportDefinitions` answers them: what a file leaves out is filled in.
 """
 import argparse, glob, os, sys
 import yaml
@@ -34,6 +37,30 @@ def rewrite(node, part, errors):
     if isinstance(node, list):
         return [rewrite(x, part, errors) for x in node]
     return node
+
+def filled(entry, defaults):
+    """`entry` with every member of `defaults`, in their order; members it should not have come last, for tools/check.py to name."""
+    out = {k: entry.get(k, v) for k, v in defaults.items()}
+    out.update({k: v for k, v in entry.items() if k not in out})
+    return out
+
+def reports():
+    """The catalogue of reports, by name, each as `ReportDefinition` has it."""
+    out = []
+    for f in sorted(glob.glob(os.path.join(SRC, "reports", "*.yaml"))):
+        r = filled(yaml.safe_load(open(f)), {"Report": None, "Description": None, "Permissions": [], "Entries": [], "IsLogged": False, "AllProviders": None, "Fields": [], "Options": [],
+                                             "Tables": [], "Totals": [], "Notes": [], "Cut": None})
+        r["Entries"] = [filled(x, {"InternalName": None, "Only": None}) for x in r["Entries"]]
+        r["Fields"] = [filled(x, {"Name": None, "Default": None, "Description": None}) for x in r["Fields"]]
+        r["Options"] = [filled(x, {"Name": None, "Kind": None, "Values": None, "Category": None, "Default": None, "DefaultPreference": None,
+                                   "MayBeEmpty": False, "Description": None}) for x in r["Options"]]
+        r["Tables"] = [filled(x, {"Key": None, "When": None, "Description": None, "Columns": [], "GroupBy": None, "Order": []}) for x in r["Tables"]]
+        for t in r["Tables"]:
+            t["Columns"] = [filled(x, {"Key": None, "Kind": None, "IsList": False, "IsSum": False, "When": None, "Description": None}) for x in t["Columns"]]
+        r["Totals"] = [filled(x, {"Key": None, "Kind": "Money", "When": None, "Description": None, "Of": []}) for x in r["Totals"]]
+        r["x-file"] = os.path.basename(f)[:-5]
+        out.append(r)
+    return out
 
 def load_parts(only=None):
     root = yaml.safe_load(open(os.path.join(SRC, "openapi.yaml")))
@@ -75,6 +102,12 @@ def bundle(only=None, core=None):
                 errors.append(f"{f}: event type {ev['Type']} declared twice")
             event_types.add(ev["Type"]); out["x-events"].append(ev)
         for p, item in (part.get("paths") or {}).items():
+            for op in item.values():
+                if isinstance(op, dict) and op.get("x-reports") is True:
+                    op["x-reports"] = reports()
+                    for r in op["x-reports"]:
+                        if r.pop("x-file") != r["Report"]:
+                            errors.append(f"openapi/reports: the file of {r['Report']} has another name")
             if p in out["paths"]:
                 errors.append(f"{f}: path {p} already defined")
             out["paths"][p] = item
