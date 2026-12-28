@@ -3761,6 +3761,17 @@ Known entities that create security logs.
 | `TwoOrMore` | 2 |
 | `All` | 3 |
 
+## MedicalListState
+
+What the chart says of a patient's allergies or problems. `Listed`: the list has the active ones. `None`: the entry that says "none" (preference `AllergiesIndicateNone` or `ProblemsIndicateNone`) is active, and no other is. `NoneActive`: there are entries, and none of them is active. `NotEntered`: nothing was ever entered, so nobody is known to have asked. An active entry beside "none" is listed, and "none" isn't.
+
+| Value | Stored as |
+|---|---|
+| `Listed` |  |
+| `None` |  |
+| `NoneActive` |  |
+| `NotEntered` |  |
+
 ## MedicalOrderType
 
 

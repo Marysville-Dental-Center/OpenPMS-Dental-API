@@ -359,6 +359,41 @@ Operation: `lockAllAppointmentTimes` · since 1.0 · permission: `Setup`
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
+### `POST /appointments/LogScheduleCopyUse`
+
+**Enter in the security log that a computer's own copy of the schedule was opened or printed.**
+
+A client may keep a locked copy of the schedule of today and the next working day (an answer of `getAppointmentPeriod`) on the computer, for the time when the server can't be reached. It notes there when the copy is opened or printed, and hands the notes over here as soon as the server answers again.
+
+**One line for each patient** who is in the copy on the day shown, with the patient's number in its `PatNum`, so that the patient's own audit trail has it (`getAuditTrail` with `PatNum`). A number sent twice in one use counts once. A number that is no patient's gets no line, and the answer doesn't say so. A use without any patient has one line without one, so no use is lost. A line stands under `AppointmentsModule`, has the time at which it is entered, and its text says what was done, the day shown, the time by the computer's clock and when the copy was read. It has no name.
+
+**What is told is entered as told.** A time that lies ahead or long ago is no error, as a clock that is wrong must not lose the line. Only what can't be read is refused (400), and then nothing of the request is entered.
+
+**Whose line it is:** the signed-in user's. `CopyUserNum` says whose copy it was, for a copy that another user of the same computer hands over; the text then says so. It is what the client says and isn't checked, and a number that is no user's is no error.
+
+**What a client puts together:** openings of the same copy and day within 10 minutes are one use; each printing is one by itself.
+
+`Idempotency-Key` is required. The same request sent again under it enters nothing twice, also after it was cut off in the middle: it goes on where it stopped. The client keeps its notes until the answer is 204, and sends them again with the same key until then.
+
+Operation: `logScheduleCopyUse` · since 1.0 · permission: any signed-in user
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `204` | All of them are entered. |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
 ### `POST /appointments/MaintenanceCheck`
 
 **Run one of the program's database maintenance checks that write appointments, schedules, operatories or lab cases, as Database Maintenance runs it.**
@@ -431,7 +466,9 @@ What the program's Appointments module shows for the days, in one answer: the ap
 
 **A user who is limited to clinics** gets what the program shows in one of them: the patients waiting and the lab cases of their operatories, the hours of the employees and providers that belong to them, and the notes and holidays of the practice and of these clinics. The appointments are those of the operatories and providers asked for. For everybody else a client picks by clinic itself.
 
-Nothing here is an opening of a patient's record.
+**The medical alerts** (`MedicalAlerts`) also need `ChartModule` or `FamilyModule`, as the lists of allergies and problems do. For a user with neither, the answer is the same without them, and `MedicalAlertsShown` is false. When they can't be read, the whole request fails: an empty list never stands for something that wasn't read.
+
+Nothing here is an opening of a patient's record. A client that keeps an answer for the time when the server can't be reached tells the use of that copy afterwards (`logScheduleCopyUse`).
 
 Operation: `getAppointmentPeriod` · since 1.0 · permission: `AppointmentsModule`
 
@@ -444,7 +481,7 @@ Operation: `getAppointmentPeriod` · since 1.0 · permission: `AppointmentsModul
 | `OperatoryNums` | query | array of integer (int64) | The operatories of the view shown. |
 | `ProvNums` | query | array of integer (int64) | The providers of the view shown. |
 | `PinnedAptNums` | query | array of integer (int64) | The appointments on the pinboard. |
-| `Parts` | query | array of one of `Appointments`, `Schedules`, `Employees`, `Providers`, `LabCases`, `ProductionGoal`, `VerifyInsurance`, `WaitingRoom`, `PatientPictures` | What the answer has. Left out: `Appointments` and `Schedules`. `VerifyInsurance` adds a mark to the appointments and is refused without them. `PatientPictures` adds `PictureDocNum` to the patients, for a practice whose appointment bubble shows a picture, and is refused without `Appointments` too. |
+| `Parts` | query | array of one of `Appointments`, `Schedules`, `Employees`, `Providers`, `LabCases`, `ProductionGoal`, `VerifyInsurance`, `WaitingRoom`, `PatientPictures`, `MedicalAlerts` | What the answer has. Left out: `Appointments` and `Schedules`. `VerifyInsurance` adds a mark to the appointments and is refused without them. `PatientPictures` adds `PictureDocNum` to the patients, for a practice whose appointment bubble shows a picture, and is refused without `Appointments` too. `MedicalAlerts` adds the names of the allergies and problems, for a copy of the schedule that is read when nothing else can be looked up; refused without `Appointments`. |
 
 | May have changed after | Which |
 |---|---|
@@ -452,7 +489,7 @@ Operation: `getAppointmentPeriod` · since 1.0 · permission: `AppointmentsModul
 | `appointment.*`, `patient.*`, `procedure.*`, `claimproc.*`, `adjustment.*`, `apptfield.*`, `patfield.*`, `patplan.*`, `inssub.*`, `discountplansub.*`, `guardian.*`, `recall.*`, `refattache.*`, `disease.*`, `allergy.*`, `insverify.*`, `patrestriction.*`, `claim.created`, `claim.updated`, `claim.received`, `claim.deleted` | of a patient in `Covers.PatNums` |
 | `labcase.*`, `laboratory.*`, `insplan.*`, `carrier.*`, `discountplan.*`, `procedurecode.*`, `provider.*`, `operatory.*`, `apptview.*`, `apptfielddef.*`, `patfielddef.*`, `clinic.*`, `employee.*`, `providercliniclink.*`, `userod.*`, `userclinic.*`, `referencedata.forksettings.changed` | any |
 | `document.*` | of a patient in `Covers.PatNums`, only with `Parts` |
-| `definition.*` | any, only with `Parts` |
+| `definition.*`, `allergydef.*`, `diseasedef.*` | any, only with `Parts` |
 | `system.screens_changed` | of a patient in `Covers.PatNums` |
 | without an event of its own | another day has begun |
 | without an event of its own | the caller's permissions or clinics changed |
@@ -2142,6 +2179,8 @@ A day or a week of the schedule. A part that was not asked for is left out.
 | `Providers` | array of [AppointmentPeriodHours](#appointmentperiodhours) | The hours and notes on the days of all providers who are not hidden, by day and start time. |
 | `LabCases` | array of object | The lab cases not back yet, neither received nor checked, of the scheduled and complete appointments of the days in the whole practice (for a user limited to clinics, in theirs), counted by operatory. An operatory without one is left out: an empty list says that all are back. |
 | `WaitingRoom` | array of [WaitingPatient](#waitingpatient) | Who is waiting today, as in `getWaitingRoom`. |
+| `MedicalAlertsShown` | boolean | With the part `MedicalAlerts`, else left out. False: the caller may not see them, and `MedicalAlerts` is empty for that reason alone. A client says so wherever it would show them. |
+| `MedicalAlerts` | array of [AppointmentPeriodMedicalAlerts](#appointmentperiodmedicalalerts) | With the part `MedicalAlerts`: each patient of `Appointments` and `WaitingRoom` once, by number, also one without an entry. A patient who isn't here is one of whom nothing is known. |
 | `ProductionGoal` | number, money | What the providers are to produce on the days: the hours each is scheduled, those that overlap counted once, times the goal for an hour. The providers are those of `ProvNums` and the view, or, with the preference `ApptModuleProductionUsesOps`, those scheduled in the operatories asked for. When that list is empty, all providers. |
 | `Covers` | [Covers](#covers) | **required** |
 
@@ -2189,6 +2228,18 @@ One block of a person's hours.
 | `StartTime` | string (duration-hms) | **required** |
 | `StopTime` | string (duration-hms) | **required** |
 | `Note` | string | **required** |
+
+### AppointmentPeriodMedicalAlerts
+
+A patient's active allergies and problems, each list in the order in which the program's Chart shows it in the patient's information: as they were entered. Beside each stands what an empty one means.
+
+| Field | Type | Notes |
+|---|---|---|
+| `PatNum` | integer (int64) | **required** |
+| `AllergiesState` | [MedicalListState](enums.md#medicalliststate) | **required** |
+| `Allergies` | array of object | **required** |
+| `ProblemsState` | [MedicalListState](enums.md#medicalliststate) | **required** |
+| `Problems` | array of object | **required** |
 
 ### AppointmentPeriodPatient
 

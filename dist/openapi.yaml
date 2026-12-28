@@ -9994,6 +9994,78 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+  /appointments/LogScheduleCopyUse:
+    post:
+      operationId: logScheduleCopyUse
+      summary: Enter in the security log that a computer's own copy of the schedule was opened or printed.
+      tags:
+      - Appointments
+      x-since: '1.0'
+      x-permission: []
+      description: 'A client may keep a locked copy of the schedule of today and the next working day (an answer of `getAppointmentPeriod`)
+        on the computer, for the time when the server can''t be reached. It notes there when the copy is opened or printed,
+        and hands the notes over here as soon as the server answers again.
+
+
+        **One line for each patient** who is in the copy on the day shown, with the patient''s number in its `PatNum`, so
+        that the patient''s own audit trail has it (`getAuditTrail` with `PatNum`). A number sent twice in one use counts
+        once. A number that is no patient''s gets no line, and the answer doesn''t say so. A use without any patient has one
+        line without one, so no use is lost. A line stands under `AppointmentsModule`, has the time at which it is entered,
+        and its text says what was done, the day shown, the time by the computer''s clock and when the copy was read. It has
+        no name.
+
+
+        **What is told is entered as told.** A time that lies ahead or long ago is no error, as a clock that is wrong must
+        not lose the line. Only what can''t be read is refused (400), and then nothing of the request is entered.
+
+
+        **Whose line it is:** the signed-in user''s. `CopyUserNum` says whose copy it was, for a copy that another user of
+        the same computer hands over; the text then says so. It is what the client says and isn''t checked, and a number that
+        is no user''s is no error.
+
+
+        **What a client puts together:** openings of the same copy and day within 10 minutes are one use; each printing is
+        one by itself.
+
+
+        `Idempotency-Key` is required. The same request sent again under it enters nothing twice, also after it was cut off
+        in the middle: it goes on where it stopped. The client keeps its notes until the answer is 204, and sends them again
+        with the same key until then.'
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - Uses
+              properties:
+                Uses:
+                  type: array
+                  minItems: 1
+                  maxItems: 50
+                  description: The uses, in the order they happened. Together at most 5,000 numbers in `PatNums`.
+                  items:
+                    $ref: '#/components/schemas/ScheduleCopyUse'
+      responses:
+        '204':
+          description: All of them are entered.
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
   /appointments/MaintenanceCheck:
     post:
       operationId: runAppointmentsMaintenanceCheck
@@ -10204,7 +10276,13 @@ paths:
         else a client picks by clinic itself.
 
 
-        Nothing here is an opening of a patient''s record.'
+        **The medical alerts** (`MedicalAlerts`) also need `ChartModule` or `FamilyModule`, as the lists of allergies and
+        problems do. For a user with neither, the answer is the same without them, and `MedicalAlertsShown` is false. When
+        they can''t be read, the whole request fails: an empty list never stands for something that wasn''t read.
+
+
+        Nothing here is an opening of a patient''s record. A client that keeps an answer for the time when the server can''t
+        be reached tells the use of that copy afterwards (`logScheduleCopyUse`).'
       parameters:
       - name: DateFrom
         in: query
@@ -10276,7 +10354,9 @@ paths:
         in: query
         description: 'What the answer has. Left out: `Appointments` and `Schedules`. `VerifyInsurance` adds a mark to the
           appointments and is refused without them. `PatientPictures` adds `PictureDocNum` to the patients, for a practice
-          whose appointment bubble shows a picture, and is refused without `Appointments` too.'
+          whose appointment bubble shows a picture, and is refused without `Appointments` too. `MedicalAlerts` adds the names
+          of the allergies and problems, for a copy of the schedule that is read when nothing else can be looked up; refused
+          without `Appointments`.'
         schema:
           type: array
           items:
@@ -10291,6 +10371,7 @@ paths:
             - VerifyInsurance
             - WaitingRoom
             - PatientPictures
+            - MedicalAlerts
         style: form
         explode: false
       responses:
@@ -10366,6 +10447,8 @@ paths:
           - Parts
         - Types:
           - definition.*
+          - allergydef.*
+          - diseasedef.*
           By: All
           When:
           - Parts
@@ -166423,6 +166506,16 @@ components:
           items:
             $ref: '#/components/schemas/WaitingPatient'
           description: Who is waiting today, as in `getWaitingRoom`.
+        MedicalAlertsShown:
+          type: boolean
+          description: 'With the part `MedicalAlerts`, else left out. False: the caller may not see them, and `MedicalAlerts`
+            is empty for that reason alone. A client says so wherever it would show them.'
+        MedicalAlerts:
+          type: array
+          items:
+            $ref: '#/components/schemas/AppointmentPeriodMedicalAlerts'
+          description: 'With the part `MedicalAlerts`: each patient of `Appointments` and `WaitingRoom` once, by number, also
+            one without an entry. A patient who isn''t here is one of whom nothing is known.'
         ProductionGoal:
           type: number
           x-money: true
@@ -166482,6 +166575,57 @@ components:
           pattern: ^-?\d{1,3}:\d{2}:\d{2}$
         Note:
           type: string
+      x-core: true
+    AppointmentPeriodMedicalAlerts:
+      type: object
+      description: 'A patient''s active allergies and problems, each list in the order in which the program''s Chart shows
+        it in the patient''s information: as they were entered. Beside each stands what an empty one means.'
+      required:
+      - PatNum
+      - AllergiesState
+      - Allergies
+      - ProblemsState
+      - Problems
+      properties:
+        PatNum:
+          type: integer
+          format: int64
+        AllergiesState:
+          $ref: '#/components/schemas/MedicalListState'
+        Allergies:
+          type: array
+          items:
+            type: object
+            required:
+            - Description
+            - Reaction
+            - IsUnknown
+            properties:
+              Description:
+                type: string
+                description: The name in its definition, also in one that is hidden; empty when `IsUnknown`.
+              Reaction:
+                type: string
+              IsUnknown:
+                type: boolean
+                description: The definition is gone or has no name. A client shows it as an unknown entry, never leaves it
+                  out.
+        ProblemsState:
+          $ref: '#/components/schemas/MedicalListState'
+        Problems:
+          type: array
+          items:
+            type: object
+            required:
+            - DiseaseName
+            - IsUnknown
+            properties:
+              DiseaseName:
+                type: string
+                description: The name in its definition, also in one that is hidden; empty when `IsUnknown`.
+              IsUnknown:
+                type: boolean
+                description: As for an allergy.
       x-core: true
     AppointmentPeriodPatient:
       type: object
@@ -227969,6 +228113,18 @@ components:
           type: string
           x-max-bytes: 65535
           description: The patient segment of the HL7 message, kept to match the patient later.
+    MedicalListState:
+      type: string
+      enum:
+      - Listed
+      - None
+      - NoneActive
+      - NotEntered
+      description: 'What the chart says of a patient''s allergies or problems. `Listed`: the list has the active ones. `None`:
+        the entry that says "none" (preference `AllergiesIndicateNone` or `ProblemsIndicateNone`) is active, and no other
+        is. `NoneActive`: there are entries, and none of them is active. `NotEntered`: nothing was ever entered, so nobody
+        is known to have asked. An active entry beside "none" is listed, and "none" isn''t.'
+      x-core: true
     MedicalOrder:
       type: object
       description: A lab or radiology order for a patient by a provider. Medication orders are medication records (`medicationpats`),
@@ -260572,6 +260728,55 @@ components:
           type: integer
           minimum: 0
           description: How many holidays the target dates have; they and their days are left as they are.
+      x-core: true
+    ScheduleCopyUse:
+      type: object
+      description: One opening or printing of a computer's copy of the schedule.
+      required:
+      - Use
+      - UsedAt
+      - CopiedAt
+      - Date
+      - PatNums
+      properties:
+        Use:
+          type: string
+          enum:
+          - Opened
+          - Printed
+        UsedAt:
+          type: string
+          format: date-time
+          description: When, by the computer's clock.
+        CopiedAt:
+          type: string
+          format: date-time
+          description: When the copy was read from the server.
+        Date:
+          type: string
+          format: date
+          description: The day shown.
+        PatNums:
+          type: array
+          maxItems: 500
+          items:
+            type: integer
+            format: int64
+            minimum: 1
+          description: The patients in the copy on that day; empty for a day without any.
+        ComputerName:
+          type:
+          - string
+          - 'null'
+          description: The computer the copy is on. Control characters are taken out, and what is longer than 255 characters
+            is cut. Without it, the line names what the session's other lines do.
+        CopyUserNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: Whose copy it was, when the signed-in user hands it over for somebody else. Left out, or the signed-in
+            user's own number, the text says nothing of it.
       x-core: true
     ScheduleCreate:
       type: object
