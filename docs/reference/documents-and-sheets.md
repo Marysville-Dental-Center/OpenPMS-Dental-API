@@ -1813,9 +1813,9 @@ Request body (`application/json`): [EFormCreate](#eformcreate)
 For a window that shows a new form and may be left without a trace. `saveEForm` stores what the user made of it. The form is one of the practice's (`EFormDefNum`) or a built-in one (`BuiltIn`), exactly one of the two.
 
 Filled are the fields linked to the records (`DbLink`), those linked to the practice's patient fields, and the words in brackets in labels. A field with `PrefillFromGuar` that the patient has no value for starts with the guarantor's. An insurance pick starts with the coverage the patient has, and the fields under it empty: they describe a new one. The form is in the patient's language.
-Social Security numbers and birth dates are whole, as they are printed.
+Social Security numbers, birth dates and every other date and amount are written as `fillSheet` writes them.
 
-Operation: `fillEForm` · since 1.0 · permission: `FamilyModule` or `ChartModule` · only reads, so it may be sent again
+Operation: `fillEForm` · since 1.0 · permission: `AppointmentsModule` or `FamilyModule` or `AccountModule` or `TPModule` or `ChartModule` or `ImagingModule` or `ManageModule` · only reads, so it may be sent again
 
 Request body (`application/json`): object
 
@@ -3272,7 +3272,9 @@ Request body (`application/json`): object
 For a window that shows a new sheet and may be left without a trace, and for labels, which are printed and never kept. `saveSheet` stores what the user made of it. The layout is one of the practice's (`SheetDefNum`) or a built-in one (`BuiltIn`), exactly one of the two.
 
 **What is filled:** the fields that the layout's kind knows, the words in brackets in static texts (`[nameFL]`; a word that is not known stays as it is written), and of each `PatImage` the newest picture of its category, as its `DocNum` or `MountNum:` and the number. A label, a routing slip and a screening are in the practice's language, every other sheet in the patient's where the layout has it.
-Social Security numbers and birth dates are whole, as they are printed.
+Social Security numbers and birth dates are whole, as they are printed. Dates, times and amounts are written as the session's `LogFormat` has them (`createAuthSession`), else as in `en-US`; months and days have English names. A field for a Social Security number has its dashes (`123-45-6789`) only where the session's `LogCulture` is `en-US` or was not sent.
+
+**Without a patient** (a label of a carrier or a referral, a screening of somebody unknown, a text label) every known word is blank but `dateToday`, `dateTodayLong` and `practiceTitle`. Without `AptNum` the words of an appointment (`apptDateMonthSpelled`, `apptProcs`, `apptProvNameFormal`) are blank.
 
 **Which records a kind needs** (400 with the member and its code: `required` when it is missing, `unknown` for a record that does not exist, `other_patient` for one of another patient than `PatNum`):
 
@@ -3286,21 +3288,48 @@ Social Security numbers and birth dates are whole, as they are printed.
 | `MedLabResults` | `MedLabNum` |
 | `Screening` | `ScreenGroupNum`; `PatNum` and `ProvNum` where they are known |
 | `ReferralSlip`, `ReferralLetter` | `PatNum`, `ReferralNum` |
+| `LabelPatient` | `PatNum`; not needed when `Text` is sent |
 | all others | `PatNum` |
 
-Statements, treatment plans, payment plans, deposit slips, checks and ERAs come from their own operations (422 `not_filled_here`).
+Statements, treatment plans, payment plans, deposit slips, checks and ERAs come from their own operations, and the layouts of the patient dashboard and the Chart are no sheets (422 `not_filled_here`). A prescription or a lab case without a provider: 422 `no_provider`.
 
-**From an earlier sheet** (`FromSheetNum`, of the same patient): what the records leave empty is taken from the same field of that sheet, except static texts, insurance and signatures. Its allergies, problems and medications count only where the chart has none of that list.
+**From an earlier sheet** (`FromSheetNum`, of the same patient). "The same field" is the one with the same `SheetFieldDefNum`. From it comes:
+- what the records leave empty, except static texts, insurance (`ins1…`, `ins2…`) and signatures;
+- of check boxes only `misc`, and allergies and problems where the patient has none at all, inactive ones included; all other boxes are from the records alone;
+- medications where the patient has no active one;
+- a list box always, when the earlier sheet has a value;
+- the procedures of a grid of chosen procedures, when `ProcNums` is left out.
 
 The answer has no keys yet. Heights are the layout's: a client measures its texts itself. A tooth chart (`Special`) is drawn by the client.
 
-Operation: `fillSheet` · since 1.0 · permission: `FamilyModule` or `ChartModule` or `AppointmentsModule` or `AccountModule` or `TPModule` or `ImagingModule` · only reads, so it may be sent again
+Operation: `fillSheet` · since 1.0 · permission: `AppointmentsModule` or `FamilyModule` or `AccountModule` or `TPModule` or `ChartModule` or `ImagingModule` or `ManageModule` · only reads, so it may be sent again
 
 Request body (`application/json`): [SheetFill](#sheetfill)
 
 | Response | Meaning |
 |---|---|
 | `200` | The filled sheet; nothing is stored. (application/json: [SheetFilled](#sheetfilled)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /sheets/FillMany`
+
+**Fill one layout for many appointments, carriers or patients, without saving anything.**
+
+For the labels, routing slips and letters of a whole list: each sheet is what `fillSheet` answers for its record alone, and the layout is read once. The layout is one of the practice's (`SheetDefNum`) or a built-in one (`BuiltIn`), exactly one of the two; the records are exactly one of `AptNums`, `CarrierNums` and `PatNums`, at most 200, and what the layout's kind needs (`AptNums` for `LabelAppointment` and `RoutingSlip`, `CarrierNums` for `LabelCarrier`, `PatNums` for a kind that needs only `PatNum`). Another kind: 422 `not_filled_here`.
+
+A record that no longer exists is left out and named in `LeftOut`; the others are filled. An answer of more than 32 MiB is refused (422 `too_large`): ask for fewer.
+
+Operation: `fillSheets` · since 1.0 · permission: `AppointmentsModule` or `FamilyModule` or `AccountModule` or `TPModule` or `ChartModule` or `ImagingModule` or `ManageModule` · only reads, so it may be sent again
+
+Request body (`application/json`): [SheetsFill](#sheetsfill)
+
+| Response | Meaning |
+|---|---|
+| `200` | The filled sheets; nothing is stored. (application/json: [SheetsFilled](#sheetsfilled)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
@@ -5481,8 +5510,9 @@ Which layout, and which records it is filled from.
 | `SheetDefNum` | integer (int64) |  |
 | `BuiltIn` | one of `LabelPatientMail`, `LabelPatientLFAddress`, `LabelPatientLFChartNumber`, `LabelPatientLFPatNum`, `LabelPatientRadiograph`, `LabelText`, `LabelCarrier`, `LabelReferral`, `LabelAppointment`, `ReferralSlip`, `ReferralLetter`, `Rx`, `RxMulti`, `RxInstruction`, `Consent`, `PatientLetter`, `PatientLetterTxFinder`, `PatientRegistration`, `FinancialAgreement`, `HIPAA`, `COVID19`, `RoutingSlip`, `MedicalHist`, `LabSlip`, `ExamSheet`, `Screening`, `MedLabResults` | A layout that every practice has. |
 | `PatNum` | integer (int64) |  |
-| `AptNum` | integer (int64) | Also for a letter whose texts name an appointment. |
+| `AptNum` | integer (int64) | Also for a letter whose texts name an appointment; for a layout whose texts name none it changes nothing. |
 | `ProcNums` | array of integer (int64) | The procedures chosen for the grids `ProcsWithFee` and `ProcsNoFee`. |
+| `TreatmentPlanProcNums` | array of integer (int64) | The planned procedures that `[treatmentPlanProcs]` and `[treatmentPlanProcsPriority]` list; of these, the ones that are planned for the patient. Left out: all planned ones. |
 | `ReferralNum` | integer (int64) |  |
 | `ProvNum` | integer (int64) | Of a referral slip the provider of the referral, in place of the patient's; of a screening who does it. |
 | `RxNums` | array of integer (int64) | In the order of the places. More than the layout has: 400 `too_many`. |
@@ -5490,7 +5520,7 @@ Which layout, and which records it is filled from.
 | `CarrierNum` | integer (int64) |  |
 | `ScreenGroupNum` | integer (int64) |  |
 | `MedLabNum` | integer (int64) |  |
-| `Text` | string, at most 4,000 characters | The text of a text label. Left out: the patient's name and address. |
+| `Text` | string, at most 4,000 characters | The text of a text label; empty for an empty one. Left out: the patient's name and address. |
 | `ClinicNum` | integer (int64), or null | The clinic the user works in, for the texts that name it. `null`, 0 or left out: the practice. |
 | `FromSheetNum` | integer (int64) | An earlier sheet whose answers fill what the records leave empty. |
 
@@ -5593,6 +5623,26 @@ The Sheet fields to change; fields left out keep their value.
 |---|---|---|
 | `Sheet` | [Sheet](#sheet) | **required** |
 | `Fields` | array of [SheetField](#sheetfield) | **required** |
+
+### SheetsFill
+
+Which layout, and the records it is filled for.
+
+| Field | Type | Notes |
+|---|---|---|
+| `SheetDefNum` | integer (int64) |  |
+| `BuiltIn` | one of `LabelPatientMail`, `LabelPatientLFAddress`, `LabelPatientLFChartNumber`, `LabelPatientLFPatNum`, `LabelPatientRadiograph`, `LabelText`, `LabelCarrier`, `LabelAppointment`, `Consent`, `PatientLetter`, `PatientLetterTxFinder`, `PatientRegistration`, `FinancialAgreement`, `HIPAA`, `COVID19`, `RoutingSlip`, `MedicalHist`, `ExamSheet` | A layout that every practice has. |
+| `AptNums` | array of integer (int64) |  |
+| `CarrierNums` | array of integer (int64) |  |
+| `PatNums` | array of integer (int64) |  |
+| `ClinicNum` | integer (int64), or null | The clinic the user works in, for the texts that name it. `null`, 0 or left out: the practice. |
+
+### SheetsFilled
+
+| Field | Type | Notes |
+|---|---|---|
+| `Sheets` | array of object | **required** · In the order of the request. |
+| `LeftOut` | array of integer (int64) | **required** · The numbers of the request whose record no longer exists. |
 
 ### TreatPlanStrokes
 
