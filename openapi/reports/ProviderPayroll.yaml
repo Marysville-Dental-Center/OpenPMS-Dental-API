@@ -1,0 +1,51 @@
+Report: ProviderPayroll
+Description: >-
+  What providers produced and what was paid for it, by the days on which it was entered: a procedure counts on the day it was set complete (`DateComplete`), an adjustment and a patient's payment on the day it
+  was entered (`DateEntry`), and what insurance paid and wrote off on the day it was received (`DateSuppReceived`). So a day that has been paid out doesn't change later.
+Permissions: [Reports]
+Entries: [{InternalName: ODProviderPayrollSummary}, {InternalName: ODProviderPayrollDetailed}]
+IsLogged: true
+AllProviders: ReportProdIncAllProviders
+Fields:
+  - {Name: DateFrom, Description: The first day. It can't be left out.}
+  - {Name: DateTo, Description: 'The last day. It can''t be left out. With `IsDetailed` it is before today, unless the preference `ProviderPayrollAllowToday` is on; else `400`.'}
+  - {Name: ClinicNums, Description: 'The clinic of the procedure, the adjustment, the split of a patient''s payment, and the claim procedure.'}
+  - {Name: ProvNums, Description: 'The provider of the same; 0 is none. Left out, also what has no provider.'}
+Options:
+  - {Name: IsDetailed, Kind: YesNo, Default: false, Description: 'Whether a row is a patient on a day, and not a day.'}
+Tables:
+  - Key: Days
+    When: Without `IsDetailed`.
+    Description: A row for each day on which there is anything that is not 0.
+    Order: [Date]
+    Columns:
+      - &date {Key: Date, Kind: Date, Description: The day.}
+      - &production {Key: Production, Kind: Money, IsSum: true, Description: 'The fees of the finished procedures for all units, before all write-offs, also those of capitation plans.'}
+      - &estimate {Key: WriteOffEstimate, Kind: Money, IsSum: true, Description: 'What the claims'' snapshots expected to be written off for the procedures set complete on the day, as a negative amount. One snapshot counts for each claim procedure, the first. An estimate also stays when its claim was deleted and not made again.'}
+      - &adjustment {Key: Adjustment, Kind: Money, IsSum: true, Description: 'The adjustments, but for the types of bad debt (`BadDebtAdjustmentTypes`).'}
+      - &change {Key: WriteOffAdjustment, Kind: Money, IsSum: true, Description: 'What the snapshot expected less what was written off when insurance paid, so negative where more was written off. It counts for the provider and the clinic of the claim procedure, and the estimate for those of the procedure. A write-off for a claim as a whole, without a procedure, had no estimate and counts whole.'}
+      - &net {Key: NetProduction, Kind: Money, IsSum: true, Description: 'The four columns before this one together.'}
+      - &allocated {Key: AllocatedPatientIncome, Kind: Money, IsSum: true, Description: 'What patients paid for procedures.'}
+      - &unallocated {Key: UnallocatedPatientIncome, Kind: Money, IsSum: true, Description: 'What patients paid without a procedure, prepayments too, but for those whose type is hidden from the account. It is not in `NetIncome`.'}
+      - &insurance {Key: InsuranceIncome, Kind: Money, IsSum: true, Description: 'What insurance paid by claim procedures that are `Received` or `Supplemental` and on a check. Payments of capitation plans are not in it.'}
+      - &open {Key: InsuranceNotFinalized, Kind: Money, IsSum: true, Description: 'What insurance paid that is on no check yet. It is not in `NetIncome`.'}
+      - &income {Key: NetIncome, Kind: Money, IsSum: true, Description: '`AllocatedPatientIncome` and `InsuranceIncome` together.'}
+  - Key: Patients
+    When: With `IsDetailed`.
+    Description: A row for each patient and day with anything that is not 0.
+    Order: [Date, PatNum]
+    Columns:
+      - *date
+      - {Key: PatNum, Kind: Patient, Description: The patient.}
+      - {Key: Patient, Kind: Text, Description: 'Their name (last name, first name, middle initial).'}
+      - *production
+      - *estimate
+      - *adjustment
+      - *change
+      - *net
+      - *allocated
+      - *unallocated
+      - *insurance
+      - *open
+      - *income
+Cut: Day

@@ -150450,6 +150450,365 @@ paths:
         Totals: []
         Notes: []
         Cut: None
+      - Report: MonthlyProductionGoal
+        Description: The production of each day, as in production and income, beside what the providers are meant to produce
+          in the hours they are scheduled.
+        Permissions:
+        - Reports
+        Entries:
+        - InternalName: ODMonthlyProductionGoal
+          Only: null
+        IsLogged: true
+        AllProviders: ReportProdIncAllProviders
+        Fields:
+        - Name: DateFrom
+          Default: ThisMonthFirst
+          Description: The first day.
+        - Name: DateTo
+          Default: ThisMonthLast
+          Description: The last day.
+        - Name: ClinicNums
+          Default: null
+          Description: The clinic of the procedure, the adjustment, the claim procedure, and the operatory of the schedule.
+        - Name: ProvNums
+          Default: null
+          Description: The provider of the same; 0 is none. Left out, also what has no provider.
+        Options:
+        - Name: WriteOffsBy
+          Kind: Choice
+          Values:
+          - InsPayDate
+          - ProcDate
+          - ClaimPayDate
+          Category: null
+          Conditions: null
+          Default: ClaimPayDate
+          DefaultPreference: ReportsPPOwriteoffDefaultToProcDate
+          MayBeEmpty: false
+          Description: 'The day on which a write-off counts: that of the insurance payment, that of the procedure, or, with
+            `ClaimPayDate`, both the day the claim was made for the expected write-off and that of the payment for the difference.'
+        - Name: ByClinic
+          Kind: YesNo
+          Values: null
+          Category: null
+          Conditions: null
+          Default: null
+          DefaultPreference: ReportPandIhasClinicBreakdown
+          MayBeEmpty: false
+          Description: Whether the days come for each clinic too. It says nothing without clinics.
+        Tables:
+        - Key: Days
+          When: Without `Conflicts`.
+          Description: A row for each day of the period, also where there is nothing.
+          Columns:
+          - Key: Date
+            Kind: Date
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The day.
+          - Key: Production
+            Kind: Money
+            IsList: false
+            IsSum: true
+            When: null
+            Description: The fees of the finished procedures for all units, less the write-offs of finished capitation procedures.
+          - Key: Goal
+            Kind: Money
+            IsList: false
+            IsSum: true
+            When: null
+            Description: The hours for which the providers are scheduled, each times the provider's goal for an hour (`HourlyProdGoalAmt`).
+              Hours that a provider has in several operatories of a clinic at the same time count once.
+          - Key: Scheduled
+            Kind: Money
+            IsList: false
+            IsSum: true
+            When: null
+            Description: 'The fees of the planned procedures on scheduled appointments, less what is expected to be written
+              off: for a capitation plan always, for others only where the practice wants it so (`ReportPandIschedProdSubtractsWO`).
+              By the clinic of the procedure.'
+          - Key: Adjustment
+            Kind: Money
+            IsList: false
+            IsSum: true
+            When: null
+            Description: The adjustments, and the discounts of what is scheduled.
+          - Key: WriteOff
+            Kind: Money
+            IsList: false
+            IsSum: true
+            When: '`WriteOffsBy` is not `ClaimPayDate`.'
+            Description: The write-offs of insurance, as a negative amount.
+          - Key: WriteOffEstimate
+            Kind: Money
+            IsList: false
+            IsSum: true
+            When: '`WriteOffsBy` is `ClaimPayDate`.'
+            Description: The write-offs that were expected when the claims were made, as a negative amount, on the day the
+              claim was made.
+          - Key: WriteOffAdjustment
+            Kind: Money
+            IsList: false
+            IsSum: true
+            When: '`WriteOffsBy` is `ClaimPayDate`.'
+            Description: By how much the write-offs that came with the payments differ from the expected ones, on the day
+              of the payment. More than was expected is negative.
+          - Key: TotalProduction
+            Kind: Money
+            IsList: false
+            IsSum: true
+            When: null
+            Description: All columns before this one together, but for `Goal`.
+          GroupBy: null
+          Order:
+          - Date
+        - Key: DaysByClinic
+          When: With clinics and `ByClinic`, and without `Conflicts`.
+          Description: The same for each clinic of the report, in the order of the practice's list.
+          Columns:
+          - Key: ClinicNum
+            Kind: Clinic
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The clinic, or null for none.
+          - Key: Date
+            Kind: Date
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The day.
+          - Key: Production
+            Kind: Money
+            IsList: false
+            IsSum: true
+            When: null
+            Description: The fees of the finished procedures for all units, less the write-offs of finished capitation procedures.
+          - Key: Goal
+            Kind: Money
+            IsList: false
+            IsSum: true
+            When: null
+            Description: The hours for which the providers are scheduled, each times the provider's goal for an hour (`HourlyProdGoalAmt`).
+              Hours that a provider has in several operatories of a clinic at the same time count once.
+          - Key: Scheduled
+            Kind: Money
+            IsList: false
+            IsSum: true
+            When: null
+            Description: 'The fees of the planned procedures on scheduled appointments, less what is expected to be written
+              off: for a capitation plan always, for others only where the practice wants it so (`ReportPandIschedProdSubtractsWO`).
+              By the clinic of the procedure.'
+          - Key: Adjustment
+            Kind: Money
+            IsList: false
+            IsSum: true
+            When: null
+            Description: The adjustments, and the discounts of what is scheduled.
+          - Key: WriteOff
+            Kind: Money
+            IsList: false
+            IsSum: true
+            When: '`WriteOffsBy` is not `ClaimPayDate`.'
+            Description: The write-offs of insurance, as a negative amount.
+          - Key: WriteOffEstimate
+            Kind: Money
+            IsList: false
+            IsSum: true
+            When: '`WriteOffsBy` is `ClaimPayDate`.'
+            Description: The write-offs that were expected when the claims were made, as a negative amount, on the day the
+              claim was made.
+          - Key: WriteOffAdjustment
+            Kind: Money
+            IsList: false
+            IsSum: true
+            When: '`WriteOffsBy` is `ClaimPayDate`.'
+            Description: By how much the write-offs that came with the payments differ from the expected ones, on the day
+              of the payment. More than was expected is negative.
+          - Key: TotalProduction
+            Kind: Money
+            IsList: false
+            IsSum: true
+            When: null
+            Description: All columns before this one together, but for `Goal`.
+          GroupBy: ClinicNum
+          Order:
+          - ClinicOrder
+          - ClinicNum
+          - Date
+        - Key: Conflicts
+          When: With clinics, when a provider of the report is scheduled in more than one of its clinics at the same time.
+            It is the only table then, for no goal can be worked out for either clinic.
+          Description: A row for each schedule that overlaps one in another clinic.
+          Columns:
+          - Key: Date
+            Kind: Date
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The day.
+          - Key: ProvNum
+            Kind: Provider
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The provider.
+          - Key: ClinicNum
+            Kind: Clinic
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The clinic of the operatory, or null for none.
+          - Key: StartTime
+            Kind: Time
+            IsList: false
+            IsSum: false
+            When: null
+            Description: When it begins.
+          - Key: StopTime
+            Kind: Time
+            IsList: false
+            IsSum: false
+            When: null
+            Description: When it ends.
+          GroupBy: null
+          Order:
+          - Date
+          - StartTime
+          - StopTime
+          - ProvNum
+          - ClinicNum
+        Totals: []
+        Notes: []
+        Cut: Day
+      - Report: NetProductionDetail
+        Description: 'The single entries of the net production in the provider payroll: finished procedures by the day they
+          were set complete (`DateComplete`), adjustments by the day they were entered (`DateEntry`), and write-offs by the
+          day insurance paid (`DateSuppReceived`).'
+        Permissions:
+        - Reports
+        Entries:
+        - InternalName: ODNetProdDetailDaily
+          Only: null
+        IsLogged: true
+        AllProviders: null
+        Fields:
+        - Name: DateFrom
+          Default: Today
+          Description: The first day.
+        - Name: DateTo
+          Default: Today
+          Description: The last day. Unless the preference `NetProdDetailUseSnapshotToday` is on, today can only be asked
+            for alone; else `400`.
+        - Name: ClinicNums
+          Default: null
+          Description: The clinic of the procedure, the adjustment or the claim procedure.
+        - Name: ProvNums
+          Default: null
+          Description: The provider of the same; 0 is none. Left out, also what has no provider.
+        Options: []
+        Tables:
+        - Key: Entries
+          When: null
+          Description: A row for each adjustment and each received claim procedure, and for each finished procedure. A procedure
+            on several claims has a row for each, each with its fee, so that the sum of `Fee` can be higher than the production.
+            What is 0 in every column is left out.
+          Columns:
+          - Key: Type
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: '`ClaimReceived`, `ProcedureCompleted` or `ProductionAdjustment`.'
+          - Key: Date
+            Kind: Date
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The day.
+          - Key: ClinicNum
+            Kind: Clinic
+            IsList: false
+            IsSum: false
+            When: With clinics.
+            Description: The clinic, or null for none.
+          - Key: PatNum
+            Kind: Patient
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The patient.
+          - Key: Patient
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: Their name (last name, first name).
+          - Key: ProcNum
+            Kind: Procedure
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The procedure, or null for an entry without one.
+          - Key: ProcCode
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: Its code, or null.
+          - Key: ProvNum
+            Kind: Provider
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The provider, or null for none.
+          - Key: Fee
+            Kind: Money
+            IsList: false
+            IsSum: true
+            When: null
+            Description: The procedure's fee for all units, before all write-offs, also those of a capitation plan.
+          - Key: WriteOffEstimate
+            Kind: Money
+            IsList: false
+            IsSum: true
+            When: null
+            Description: 'What is expected to be written off for the procedure, as a positive amount that is taken off: from
+              the first snapshot of the claim procedure, or, for today alone and without `NetProdDetailUseSnapshotToday`,
+              the estimate for the primary insurance as it is now.'
+          - Key: WriteOffAdjustment
+            Kind: Money
+            IsList: false
+            IsSum: true
+            When: null
+            Description: What the snapshot expected less what was written off when insurance paid, so negative where more
+              was written off. A write-off for a claim as a whole, without a procedure, had no estimate and counts whole.
+          - Key: Adjustment
+            Kind: Money
+            IsList: false
+            IsSum: true
+            When: null
+            Description: The adjustment. Those of the types of bad debt (`BadDebtAdjustmentTypes`) are not in the report.
+          - Key: NetProduction
+            Kind: Money
+            IsList: false
+            IsSum: true
+            When: null
+            Description: '`Fee` less `WriteOffEstimate`, with `WriteOffAdjustment` and `Adjustment`.'
+          GroupBy: null
+          Order:
+          - Type
+          - Date
+          - PatNum
+          - ProcNum
+          - ProvNum
+          - ClinicNum
+          - NetProduction
+          - Fee
+        Totals: []
+        Notes: []
+        Cut: Day
       - Report: NewPatients
         Description: The patients whose first finished procedure is in a period, with who referred them. A broken or cancelled
           appointment (`D9986`, `D9987`) is no first procedure.
@@ -154009,7 +154368,8 @@ paths:
             IsSum: true
             When: null
             Description: 'The fees of the planned procedures on scheduled appointments, less what is expected to be written
-              off: for a capitation plan always, for others only where the practice wants it so (`ReportPandIschedProdSubtractsWO`).'
+              off: for a capitation plan always, for others only where the practice wants it so (`ReportPandIschedProdSubtractsWO`).
+              By the clinic of the procedure.'
           - Key: Adjustment
             Kind: Money
             IsList: false
@@ -154103,7 +154463,8 @@ paths:
             IsSum: true
             When: null
             Description: 'The fees of the planned procedures on scheduled appointments, less what is expected to be written
-              off: for a capitation plan always, for others only where the practice wants it so (`ReportPandIschedProdSubtractsWO`).'
+              off: for a capitation plan always, for others only where the practice wants it so (`ReportPandIschedProdSubtractsWO`).
+              By the clinic of the procedure.'
           - Key: Adjustment
             Kind: Money
             IsList: false
@@ -154343,8 +154704,9 @@ paths:
           - Month
         - Key: Providers
           When: '`View` is `Provider`.'
-          Description: A row for each provider who has something in the period, in the order of the practice's list. Who is
-            deleted there comes last.
+          Description: A row for each provider who has something in the period, in the order of the practice's list of those
+            who are shown in reports. Who is hidden there or deleted comes after them by abbreviation. The last row, with
+            a null `ProvNum`, is what has no provider, or one who is not in the database any more.
           Columns:
           - Key: ProvNum
             Kind: Provider
@@ -154615,6 +154977,221 @@ paths:
           - Expenses.Amount
         Notes: []
         Cut: None
+      - Report: ProviderPayroll
+        Description: 'What providers produced and what was paid for it, by the days on which it was entered: a procedure counts
+          on the day it was set complete (`DateComplete`), an adjustment and a patient''s payment on the day it was entered
+          (`DateEntry`), and what insurance paid and wrote off on the day it was received (`DateSuppReceived`). So a day that
+          has been paid out doesn''t change later.'
+        Permissions:
+        - Reports
+        Entries:
+        - InternalName: ODProviderPayrollSummary
+          Only: null
+        - InternalName: ODProviderPayrollDetailed
+          Only: null
+        IsLogged: true
+        AllProviders: ReportProdIncAllProviders
+        Fields:
+        - Name: DateFrom
+          Default: null
+          Description: The first day. It can't be left out.
+        - Name: DateTo
+          Default: null
+          Description: The last day. It can't be left out. With `IsDetailed` it is before today, unless the preference `ProviderPayrollAllowToday`
+            is on; else `400`.
+        - Name: ClinicNums
+          Default: null
+          Description: The clinic of the procedure, the adjustment, the split of a patient's payment, and the claim procedure.
+        - Name: ProvNums
+          Default: null
+          Description: The provider of the same; 0 is none. Left out, also what has no provider.
+        Options:
+        - Name: IsDetailed
+          Kind: YesNo
+          Values: null
+          Category: null
+          Conditions: null
+          Default: false
+          DefaultPreference: null
+          MayBeEmpty: false
+          Description: Whether a row is a patient on a day, and not a day.
+        Tables:
+        - Key: Days
+          When: Without `IsDetailed`.
+          Description: A row for each day on which there is anything that is not 0.
+          Columns:
+          - Key: Date
+            Kind: Date
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The day.
+          - Key: Production
+            Kind: Money
+            IsList: false
+            IsSum: true
+            When: null
+            Description: The fees of the finished procedures for all units, before all write-offs, also those of capitation
+              plans.
+          - Key: WriteOffEstimate
+            Kind: Money
+            IsList: false
+            IsSum: true
+            When: null
+            Description: What the claims' snapshots expected to be written off for the procedures set complete on the day,
+              as a negative amount. One snapshot counts for each claim procedure, the first. An estimate also stays when its
+              claim was deleted and not made again.
+          - Key: Adjustment
+            Kind: Money
+            IsList: false
+            IsSum: true
+            When: null
+            Description: The adjustments, but for the types of bad debt (`BadDebtAdjustmentTypes`).
+          - Key: WriteOffAdjustment
+            Kind: Money
+            IsList: false
+            IsSum: true
+            When: null
+            Description: What the snapshot expected less what was written off when insurance paid, so negative where more
+              was written off. It counts for the provider and the clinic of the claim procedure, and the estimate for those
+              of the procedure. A write-off for a claim as a whole, without a procedure, had no estimate and counts whole.
+          - Key: NetProduction
+            Kind: Money
+            IsList: false
+            IsSum: true
+            When: null
+            Description: The four columns before this one together.
+          - Key: AllocatedPatientIncome
+            Kind: Money
+            IsList: false
+            IsSum: true
+            When: null
+            Description: What patients paid for procedures.
+          - Key: UnallocatedPatientIncome
+            Kind: Money
+            IsList: false
+            IsSum: true
+            When: null
+            Description: What patients paid without a procedure, prepayments too, but for those whose type is hidden from
+              the account. It is not in `NetIncome`.
+          - Key: InsuranceIncome
+            Kind: Money
+            IsList: false
+            IsSum: true
+            When: null
+            Description: What insurance paid by claim procedures that are `Received` or `Supplemental` and on a check. Payments
+              of capitation plans are not in it.
+          - Key: InsuranceNotFinalized
+            Kind: Money
+            IsList: false
+            IsSum: true
+            When: null
+            Description: What insurance paid that is on no check yet. It is not in `NetIncome`.
+          - Key: NetIncome
+            Kind: Money
+            IsList: false
+            IsSum: true
+            When: null
+            Description: '`AllocatedPatientIncome` and `InsuranceIncome` together.'
+          GroupBy: null
+          Order:
+          - Date
+        - Key: Patients
+          When: With `IsDetailed`.
+          Description: A row for each patient and day with anything that is not 0.
+          Columns:
+          - Key: Date
+            Kind: Date
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The day.
+          - Key: PatNum
+            Kind: Patient
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The patient.
+          - Key: Patient
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: Their name (last name, first name, middle initial).
+          - Key: Production
+            Kind: Money
+            IsList: false
+            IsSum: true
+            When: null
+            Description: The fees of the finished procedures for all units, before all write-offs, also those of capitation
+              plans.
+          - Key: WriteOffEstimate
+            Kind: Money
+            IsList: false
+            IsSum: true
+            When: null
+            Description: What the claims' snapshots expected to be written off for the procedures set complete on the day,
+              as a negative amount. One snapshot counts for each claim procedure, the first. An estimate also stays when its
+              claim was deleted and not made again.
+          - Key: Adjustment
+            Kind: Money
+            IsList: false
+            IsSum: true
+            When: null
+            Description: The adjustments, but for the types of bad debt (`BadDebtAdjustmentTypes`).
+          - Key: WriteOffAdjustment
+            Kind: Money
+            IsList: false
+            IsSum: true
+            When: null
+            Description: What the snapshot expected less what was written off when insurance paid, so negative where more
+              was written off. It counts for the provider and the clinic of the claim procedure, and the estimate for those
+              of the procedure. A write-off for a claim as a whole, without a procedure, had no estimate and counts whole.
+          - Key: NetProduction
+            Kind: Money
+            IsList: false
+            IsSum: true
+            When: null
+            Description: The four columns before this one together.
+          - Key: AllocatedPatientIncome
+            Kind: Money
+            IsList: false
+            IsSum: true
+            When: null
+            Description: What patients paid for procedures.
+          - Key: UnallocatedPatientIncome
+            Kind: Money
+            IsList: false
+            IsSum: true
+            When: null
+            Description: What patients paid without a procedure, prepayments too, but for those whose type is hidden from
+              the account. It is not in `NetIncome`.
+          - Key: InsuranceIncome
+            Kind: Money
+            IsList: false
+            IsSum: true
+            When: null
+            Description: What insurance paid by claim procedures that are `Received` or `Supplemental` and on a check. Payments
+              of capitation plans are not in it.
+          - Key: InsuranceNotFinalized
+            Kind: Money
+            IsList: false
+            IsSum: true
+            When: null
+            Description: What insurance paid that is on no check yet. It is not in `NetIncome`.
+          - Key: NetIncome
+            Kind: Money
+            IsList: false
+            IsSum: true
+            When: null
+            Description: '`AllocatedPatientIncome` and `InsuranceIncome` together.'
+          GroupBy: null
+          Order:
+          - Date
+          - PatNum
+        Totals: []
+        Notes: []
+        Cut: Day
       - Report: RawPopulationData
         Description: The patients who were treated or broke an appointment in a period, each with the facts that public health
           programs count by. Staff export it.
@@ -155245,6 +155822,120 @@ paths:
           - FirstName
           - PatNum
           - RecallNum
+        Totals: []
+        Notes: []
+        Cut: None
+      - Report: ReceivablesBreakdown
+        Description: How what is owed to the practice changed from day to day, from the first of a month on.
+        Permissions:
+        - Reports
+        Entries:
+        - InternalName: ODReceivablesBreakdown
+          Only: null
+        IsLogged: true
+        AllProviders: null
+        Fields:
+        - Name: AsOf
+          Default: Today
+          Description: The last day. The first is the first of its month.
+        - Name: ProvNums
+          Default: null
+          Description: The provider of the procedure, the adjustment, the split, the claim procedure or the plan's charge;
+            0 is none. Left out, the whole practice.
+        Options:
+        - Name: WriteOffsBy
+          Kind: Choice
+          Values:
+          - InsPayDate
+          - ProcDate
+          Category: null
+          Conditions: null
+          Default: InsPayDate
+          DefaultPreference: null
+          MayBeEmpty: false
+          Description: 'The day on which a write-off counts: that of the insurance payment, only what is received, or that
+            of the procedure, received or not.'
+        Tables:
+        - Key: Days
+          When: null
+          Description: A row for each day, also where there is nothing.
+          Columns:
+          - Key: Date
+            Kind: Date
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The day.
+          - Key: Production
+            Kind: Money
+            IsList: false
+            IsSum: true
+            When: null
+            Description: The fees of the finished procedures for all units.
+          - Key: PayPlanProduction
+            Kind: Money
+            IsList: false
+            IsSum: true
+            When: The preference `PayPlansVersion` is 2.
+            Description: What payment plans took over, on the day of the credit, or, for a dynamic plan, of the procedure
+              or adjustment.
+          - Key: ProductionLessPayPlans
+            Kind: Money
+            IsList: false
+            IsSum: true
+            When: The preference `PayPlansVersion` is 2.
+            Description: '`Production` less `PayPlanProduction`.'
+          - Key: PayPlanCharges
+            Kind: Money
+            IsList: false
+            IsSum: true
+            When: The preference `PayPlansVersion` is 2.
+            Description: The charges of payment plans that came due, with their interest.
+          - Key: Adjustment
+            Kind: Money
+            IsList: false
+            IsSum: true
+            When: null
+            Description: The adjustments. When the aging goes by procedure (`AgingProcLifo`), a negative one for a procedure
+              is on the procedure's day, as in the aging.
+          - Key: WriteOff
+            Kind: Money
+            IsList: false
+            IsSum: true
+            When: null
+            Description: The write-offs of insurance, and those of finished capitation procedures. A positive amount, which
+              is taken off.
+          - Key: PatientIncome
+            Kind: Money
+            IsList: false
+            IsSum: true
+            When: null
+            Description: What patients paid, prepayments too, but for those whose type is hidden from the account. Payments
+              to payment plans are in it only when `PayPlansVersion` is 2.
+          - Key: InsuranceIncome
+            Kind: Money
+            IsList: false
+            IsSum: true
+            When: null
+            Description: What insurance paid, by the date of the payment. What is for a payment plan is in it only when `PayPlansVersion`
+              is 2.
+          - Key: Change
+            Kind: Money
+            IsList: false
+            IsSum: true
+            When: null
+            Description: '`Production`, less `PayPlanProduction`, with `PayPlanCharges` and `Adjustment`, less `WriteOff`,
+              `PatientIncome` and `InsuranceIncome`.'
+          - Key: Balance
+            Kind: Money
+            IsList: false
+            IsSum: false
+            When: null
+            Description: 'What is owed at the end of the day: everything up to it. What was owed before the first day is the
+              first row''s `Balance` less its `Change`.'
+          GroupBy: null
+          Order:
+          - Date
         Totals: []
         Notes: []
         Cut: None
@@ -255837,8 +256528,9 @@ components:
             has as one text, the place of the category, the provider or the clinic in its list, and the provider''s abbreviation
             and the clinic''s name, of which the table has the number. `AccountOrder` is none either: the account''s place
             by its type (assets, liabilities, equity, income, expenses) and then its description; nor is `Birthday`: the month
-            and day of the birth, from the first day of the period on. What is null, such as no clinic, is first. False comes
-            before true. Rows are never sorted by a column that is masked for the user.'
+            and day of the birth, from the first day of the period on. What is null, such as no clinic, is first, but no provider
+            is the last in `ProviderOrder`, after those of the list and then those who are hidden in reports or deleted. False
+            comes before true. Rows are never sorted by a column that is masked for the user.'
     ReportTotal:
       type: object
       required:

@@ -49,7 +49,7 @@ Tables:
     Columns:
       - {Key: Date, Kind: Date, Description: The day.}
       - {Key: Production, Kind: Money, IsSum: true, Description: 'The fees of the completed procedures for all units, less the write-offs of finished capitation procedures.'}
-      - {Key: Scheduled, Kind: Money, IsSum: true, Description: 'The fees of the planned procedures on scheduled appointments, less what is expected to be written off: for a capitation plan always, for others only where the practice wants it so (`ReportPandIschedProdSubtractsWO`).'}
+      - {Key: Scheduled, Kind: Money, IsSum: true, Description: 'The fees of the planned procedures on scheduled appointments, less what is expected to be written off: for a capitation plan always, for others only where the practice wants it so (`ReportPandIschedProdSubtractsWO`). By the clinic of the procedure.'}
       - {Key: Adjustment, Kind: Money, IsSum: true, Description: 'The adjustments, less the discounts of the planned procedures on scheduled appointments.'}
       - {Key: WriteOff, Kind: Money, IsSum: true, When: '`WriteOffsBy` is not `ClaimPayDate`.', Description: 'The write-offs of insurance, as a negative amount.'}
       - {Key: WriteOffEstimate, Kind: Money, IsSum: true, When: '`WriteOffsBy` is `ClaimPayDate`.', Description: 'The write-offs that were expected when the claims were made, as a negative amount, on the day the claim was made.'}
@@ -69,7 +69,7 @@ Tables:
       - {Key: ClinicNum, Kind: Clinic, Description: 'The clinic, or null for none.'}
       - {Key: Date, Kind: Date, Description: The day.}
       - {Key: Production, Kind: Money, IsSum: true, Description: 'The fees of the completed procedures for all units, less the write-offs of finished capitation procedures.'}
-      - {Key: Scheduled, Kind: Money, IsSum: true, Description: 'The fees of the planned procedures on scheduled appointments, less what is expected to be written off: for a capitation plan always, for others only where the practice wants it so (`ReportPandIschedProdSubtractsWO`).'}
+      - {Key: Scheduled, Kind: Money, IsSum: true, Description: 'The fees of the planned procedures on scheduled appointments, less what is expected to be written off: for a capitation plan always, for others only where the practice wants it so (`ReportPandIschedProdSubtractsWO`). By the clinic of the procedure.'}
       - {Key: Adjustment, Kind: Money, IsSum: true, Description: 'The adjustments, less the discounts of the planned procedures on scheduled appointments.'}
       - {Key: WriteOff, Kind: Money, IsSum: true, When: '`WriteOffsBy` is not `ClaimPayDate`.', Description: 'The write-offs of insurance, as a negative amount.'}
       - {Key: WriteOffEstimate, Kind: Money, IsSum: true, When: '`WriteOffsBy` is `ClaimPayDate`.', Description: 'The write-offs that were expected when the claims were made, as a negative amount, on the day the claim was made.'}
@@ -118,7 +118,7 @@ Tables:
       - {Key: TotalIncome, Kind: Money, IsSum: true, Description: '`TotalPatientIncome` and `InsuranceIncome` together.'}
   - Key: Providers
     When: '`View` is `Provider`.'
-    Description: 'A row for each provider who has something in the period, in the order of the practice''s list. Who is deleted there comes last.'
+    Description: 'A row for each provider who has something in the period, in the order of the practice''s list of those who are shown in reports. Who is hidden there or deleted comes after them by abbreviation. The last row, with a null `ProvNum`, is what has no provider, or one who is not in the database any more.'
     Order: [ProviderOrder, ProvNum]
     Columns:
       - {Key: ProvNum, Kind: Provider, Description: 'The provider, or null for none.'}
