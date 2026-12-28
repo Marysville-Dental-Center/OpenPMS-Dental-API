@@ -67,6 +67,7 @@ paths:
         them. A report that can only be of the whole practice says so in its `Description`; for such a user it is `403` `clinic_restricted`. `Used` says whose rows are there (`ProvNums`, `ClinicNums`). A
         birth date or a Social Security number that the user may not see is null in every row, and `IsMasked` is true at its column.
         Where a report answers the masked number instead of null, its column says so.
+        A report has no View, so for a patient's number `PatientSSNView` alone decides: whoever has it gets the whole number, also while the practice masks it on its screens (`PatientSSNMasked`).
 
         **The audit trail** has a line for a report whose definition says so (`IsLogged`), written before anything is read. When it can't be written, the answer is `503`
         `audit_unavailable` and nothing was run. The line stands for the opening of the report: when the same user runs the same report again within an hour of its last line, for example with
