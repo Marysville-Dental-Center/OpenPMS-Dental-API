@@ -6,12 +6,12 @@ Permissions: [Reports]
 Entries: [{InternalName: ODInsAging}]
 IsLogged: true
 Fields:
-  - {Name: AsOf, Default: Today, Description: 'The day. Of insurance, what counts is for procedures up to it and wasn''t received by then.'}
+  - {Name: AsOf, Default: Today, Description: 'The day. Of insurance, what counts is for a completed procedure up to it, or for none, and wasn''t received by then. As of today a claim that is received with a later day of payment is received.'}
   - {Name: ClinicNums, Description: The clinic of the guarantor; without `ByFamily` that of the patient.}
   - {Name: ProvNums, Description: The primary provider of the guarantor; without `ByFamily` that of the patient.}
 Options:
   - {Name: ByFamily, Kind: YesNo, Default: true, Description: 'Whether a row is a family, under its guarantor, or one patient.'}
-  - {Name: Age, Kind: Choice, Values: [Any, Over30, Over60, Over90], Default: Any, Description: 'Only who owes something of this age: any, or older than 30, 60 or 90 days. Who has a credit, or owes nothing in any age and expects something from insurance, is always there. With `OutstandingClaims` it is the age of what insurance is expected to pay.'}
+  - {Name: Age, Kind: Choice, Values: [Any, Over30, Over60, Over90], Default: Any, Description: 'Only who owes something of this age: any, or older than 30, 60 or 90 days. Who has a credit is always there, and who owes nothing in any age and expects something from insurance, if only a change in the expected write-offs (`InsWriteOffEst`). With `OutstandingClaims` it is the age of what insurance is expected to pay.'}
   - {Name: BillingTypes, Kind: Definitions, Category: BillingTypes, Description: Only these billing types.}
   - {Name: OutstandingClaims, Kind: YesNo, Default: false, Description: 'Whether only the outstanding claims are shown, by carrier and group, without what patients owe.'}
   - {Name: Carrier, Kind: Text, Description: 'Part of the carrier''s name. What has no carrier is there too. `400` without `OutstandingClaims`.'}

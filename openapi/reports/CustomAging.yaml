@@ -19,7 +19,7 @@ Options:
   - {Name: WriteOffsBy, Kind: Choice, Values: [InsPayDate, ProcDate, ClaimPayDate], Default: ClaimPayDate, DefaultPreference: ReportsPPOwriteoffDefaultToProcDate, Description: 'The day on which a write-off counts: that of the insurance payment, that of the procedure, or, for what was expected when the claim was made, that of the procedure and, for the difference, that of the payment. The preference is 0, 1 or 2 for them.'}
   - {Name: ByFamily, Kind: YesNo, Default: true, Description: 'Whether a row is a family, under its guarantor, or one patient.'}
   - {Name: AgeCredits, Kind: YesNo, Default: false, Description: 'Whether credits stay in the age that they have. Otherwise they pay the oldest charges first.'}
-  - {Name: Age, Kind: Choice, Values: [Any, Over30, Over60, Over90], Default: Any, Description: 'Only who has something of this age: any, or older than 30, 60 or 90 days. For a credit it counts only with `AgeCredits`.'}
+  - {Name: Age, Kind: Choice, Values: [Any, Over30, Over60, Over90], Default: Any, Description: 'Only who has something of this age: any, or older than 30, 60 or 90 days. With an age chosen, a credit is there only with `AgeCredits`, and when it has something of this age; otherwise credits have no age.'}
   - {Name: Credits, Kind: Choice, Values: [Exclude, Include, Only], Default: Exclude, Description: 'Whose balance is a credit: not taken, also taken, or only they.'}
   - {Name: ExcludeInactive, Kind: YesNo, Default: false, Description: Not who is inactive.}
   - {Name: ExcludeArchived, Kind: YesNo, Default: false, Description: Not who is archived.}

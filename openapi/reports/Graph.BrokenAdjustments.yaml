@@ -1,0 +1,22 @@
+Report: Graph.BrokenAdjustments
+Description: >-
+  The adjustments that add to what is owed, by their type, for the graph of broken appointments: practices charge a missed visit with a type of its own.
+Permissions: [GraphicalReports]
+AllProviders: ReportProdIncAllProviders
+Fields:
+  - {Name: DateFrom, Default: Today-1Y, Description: 'The first day of the adjustments (`AdjDate`).'}
+  - {Name: DateTo, Default: Today, Description: The last day.}
+  - {Name: ClinicNums, Description: 'The clinic of the adjustment.'}
+  - {Name: ProvNums, Description: 'The provider of the adjustment.'}
+Tables:
+  - Key: Days
+    Description: 'A row for each day, provider, clinic and type that has any.'
+    Order: [Date, ProvNum, ClinicNum, AdjType]
+    Columns:
+      - {Key: Date, Kind: Date, Description: The day.}
+      - {Key: ProvNum, Kind: Provider, Description: 'The provider, or null for none.'}
+      - {Key: ClinicNum, Kind: Clinic, When: The practice has clinics., Description: 'The clinic, or null for none.'}
+      - {Key: AdjType, Kind: Definition, Description: The type of the adjustments.}
+      - {Key: Amount, Kind: Money, IsSum: true, Description: 'The adjustments.'}
+      - {Key: Count, Kind: Count, IsSum: true, Description: 'How many adjustments.'}
+Cut: Day
