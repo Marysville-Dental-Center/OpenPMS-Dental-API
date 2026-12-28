@@ -603,6 +603,45 @@ paths:
         "502": {$ref: 'common.yaml#/components/responses/Problem'}
         "503": {$ref: 'common.yaml#/components/responses/ServiceUnavailable'}
         default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /carecredit/responses:
+    get:
+      operationId: listCareCreditResponses
+      summary: List the CareCredit transactions, the batch's QuickScreens or its errors, with the patients' names.
+      description: |
+        The three lists of the program's CareCredit Transactions window, each with its `View`:
+        - `Approved`: purchases and refunds that were completed and are on a payment, by when they were completed. By name.
+        - `BatchScreens`: the QuickScreens that the batch made, by when each reached the state it is in. By the day and time it was made, name and state.
+        - `BatchErrors`: a patient's newest batch error in the range, and no other of theirs; none of a patient who has a result in the range. With `IncludeAcknowledged` also the errors that staff acknowledged in the range. By name.
+
+        Then by number, a page at a time. "All clinics" are those that the user may see, and a row without a clinic is everybody's. An open list compares its rows alone: whoever opens or refreshes it asks the server.
+      tags: [CareCredit]
+      x-since: "1.0"
+      x-permission: [AccountModule]
+      x-changed-by:
+        Events:
+          - {Types: [carecredit.response.updated], By: All}
+          - {Types: [patient.updated, patient.deleted], By: PatNum}
+        Also: [Rights]
+      parameters:
+        - {name: View, in: query, required: true, description: 'Which list.', schema: {type: string, enum: [Approved, BatchScreens, BatchErrors]}}
+        - {name: DateFrom, in: query, required: true, description: 'On or after this day.', schema: {type: string, format: date}}
+        - {name: DateTo, in: query, required: true, description: 'On or before this day, which counts whole.', schema: {type: string, format: date}}
+        - {name: ClinicNums, in: query, description: 'Only those of these clinics (0 for the unassigned clinic); left out, all the user may see.', style: form, explode: false, schema: {type: array, items: {type: integer, format: int64, minimum: 0}, maxItems: 500}}
+        - {name: PatNum, in: query, description: 'Only this patient''s.', schema: {type: integer, format: int64, minimum: 1}}
+        - {name: Statuses, in: query, description: 'With `BatchScreens`: only those in these states (names as in `ProcessingStatus`); left out, all that the batch gives.', style: form, explode: false, schema: {type: array, maxItems: 20, items: {type: string, maxLength: 50}}}
+        - {name: IncludeAcknowledged, in: query, description: 'With `BatchErrors`: also the errors that were acknowledged.', schema: {type: boolean, default: false}}
+        - {$ref: 'common.yaml#/components/parameters/Offset'}
+        - {name: Limit, in: query, description: 'At most this many rows; 0 for the count alone.', schema: {type: integer, minimum: 0, maximum: 1000, default: 1000}}
+      responses:
+        "200":
+          description: The rows.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SystemCareCreditResponseList'}
+        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
   /carecredit/responses/{CareCreditWebResponseNum}:
     parameters:
       - name: CareCreditWebResponseNum
@@ -951,6 +990,66 @@ paths:
         "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
         "409": {$ref: 'common.yaml#/components/responses/Conflict'}
         "422": {$ref: 'common.yaml#/components/responses/UnprocessableEntity'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /transworld/history:
+    get:
+      operationId: listTransworldHistory
+      summary: List what was sent to the collection agency about the accounts, and what was not to be sent.
+      description: >-
+        The program's Transworld History: the rows of a range of days, the newest first, then by number, a page at a time. "All clinics" are those that the user may see. A row without a clinic is of its guarantor's clinic, and one without that is everybody's. The message that was sent is
+        `getTransworldMessage`'s.
+
+
+        An open list compares its rows alone: whoever opens or refreshes it asks the server.
+      tags: [Transworld]
+      x-since: "1.0"
+      x-permission: [Billing]
+      x-changed-by:
+        Events:
+          - {Types: [patient.updated, patient.deleted], By: PatNum}
+          - {Types: [system.screens_changed], By: PatNum}
+        Also: [NewRows, Rights]
+      parameters:
+        - {name: DateFrom, in: query, required: true, description: 'On or after this day.', schema: {type: string, format: date}}
+        - {name: DateTo, in: query, required: true, description: 'On or before this day, which counts whole.', schema: {type: string, format: date}}
+        - {name: ClinicNums, in: query, description: 'Only those of these clinics (0 for the unassigned clinic); left out, all the user may see.', style: form, explode: false, schema: {type: array, items: {type: integer, format: int64, minimum: 0}, maxItems: 500}}
+        - {name: FamilyOf, in: query, description: 'Only the rows of this patient''s family.', schema: {type: integer, format: int64, minimum: 1}}
+        - {name: ClientIds, in: query, description: 'Only those sent under these client numbers of the agency.', style: form, explode: false, schema: {type: array, maxItems: 100, items: {type: string, maxLength: 25}}}
+        - {name: TransTypes, in: query, description: 'Only those of these kinds (names as in `TransType`).', style: form, explode: false, schema: {type: array, maxItems: 20, items: {type: string, maxLength: 20}}}
+        - {name: AccountStatuses, in: query, description: 'Only the rows of accounts that are now so with the agency.', style: form, explode: false, schema: {type: array, maxItems: 3, items: {type: string, enum: [Active, Suspended, Inactive]}}}
+        - {$ref: 'common.yaml#/components/parameters/Offset'}
+        - {name: Limit, in: query, description: 'At most this many rows; 0 for the count alone.', schema: {type: integer, minimum: 0, maximum: 1000, default: 1000}}
+      responses:
+        "200":
+          description: The rows.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SystemTransworldHistory'}
+        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /transworld/history/{TsiTransLogNum}/Message:
+    parameters:
+      - {name: TsiTransLogNum, in: path, required: true, schema: {type: integer, format: int64, minimum: 1}}
+    get:
+      operationId: getTransworldMessage
+      summary: Get the message that was sent to the collection agency for one row.
+      description: >-
+        The line of the file as it went to the agency, field by field, each with its heading. A Social Security number and a birth date are `null` for a user who may not see them, with `IsHidden`. A row that was only kept from being sent has no fields.
+      tags: [Transworld]
+      x-since: "1.0"
+      x-permission: [Billing]
+      responses:
+        "200":
+          description: The message.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SystemTransworldMessage'}
+        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
         default: {$ref: 'common.yaml#/components/responses/Problem'}
   /transworld/accounts/Status:
     post:
@@ -1413,6 +1512,77 @@ components:
         MerchantFee: {type: number, x-money: true, description: 'The merchant fee from the stored response, as a positive number.'}
         ErrorDescription: {type: [string, 'null'], description: 'For an error row, the reason (the vendor''s or the batch''s own).'}
         PulledBack: {type: boolean, description: '`pullbackCareCreditResponse` only: whether the vendor was asked.'}
+    SystemPatientName:
+      type: object
+      description: A patient's name, for a list that staff read.
+      required: [LName, FName, MiddleI, Preferred]
+      properties:
+        LName: {type: string}
+        FName: {type: string}
+        MiddleI: {type: string}
+        Preferred: {type: string}
+    SystemCareCreditResponseList:
+      type: object
+      required: [TotalCount, Items, Covers]
+      properties:
+        TotalCount: {type: integer}
+        Items: {type: array, items: {$ref: '#/components/schemas/SystemCareCreditResponseRow'}}
+        Covers: {$ref: 'common.yaml#/components/schemas/Covers'}
+    SystemCareCreditResponseRow:
+      description: A row as `getCareCreditResponse` has it, with what the window shows beside it.
+      allOf:
+        - {$ref: '#/components/schemas/SystemCareCreditResponse'}
+        - type: object
+          required: [PatientName, DateTimeOfStatus, IsMerchantClosed]
+          properties:
+            PatientName:
+              oneOf: [{$ref: '#/components/schemas/SystemPatientName'}, {type: 'null'}]
+              description: '`null` when the patient is gone.'
+            DateTimeOfStatus: {type: [string, 'null'], format: date-time, description: 'When it reached the state it is in.'}
+            IsMerchantClosed: {type: boolean, description: 'The merchant number is closed: the row can''t be acknowledged.'}
+    SystemTransworldHistory:
+      type: object
+      required: [TotalCount, Items, ClientIds, Covers]
+      properties:
+        TotalCount: {type: integer}
+        Items: {type: array, items: {$ref: '#/components/schemas/SystemTransworldHistoryRow'}}
+        ClientIds: {type: array, items: {type: string}, description: 'Every client number under which something was ever sent, also those no longer in use.'}
+        Covers: {$ref: 'common.yaml#/components/schemas/Covers'}
+    SystemTransworldHistoryRow:
+      type: object
+      required: [TsiTransLogNum, PatNum, PatientName, ClinicNum, UserNum, TransType, TransDateTime, ServiceType, ServiceCode, ClientId, TransAmt, AccountBalance, FKeyType, AggTransLogNum]
+      properties:
+        TsiTransLogNum: {type: integer, format: int64}
+        PatNum: {type: integer, format: int64, description: 'The guarantor.'}
+        PatientName:
+          oneOf: [{$ref: '#/components/schemas/SystemPatientName'}, {type: 'null'}]
+          description: '`null` when the patient is gone.'
+        ClinicNum: {type: [integer, 'null'], format: int64, description: 'The row''s clinic, or its guarantor''s.'}
+        UserNum: {type: [integer, 'null'], format: int64}
+        TransType: {type: string, description: 'The program''s `TsiTransType` name, for example `PL` for a placement, `SS` for a suspension; `None` for what was kept from being sent.'}
+        TransDateTime: {type: [string, 'null'], format: date-time}
+        ServiceType: {type: string, description: 'The program''s `TsiServiceType` name.'}
+        ServiceCode: {type: string, description: 'The program''s `TsiServiceCode` name.'}
+        ClientId: {type: string}
+        TransAmt: {type: number, x-money: true}
+        AccountBalance: {type: number, x-money: true}
+        FKeyType: {type: string, description: 'What it was sent for: the program''s `TsiFKeyType` name.'}
+        AggTransLogNum: {type: [integer, 'null'], format: int64, description: 'The row that adds several up into one message, when this is one of them.'}
+    SystemTransworldMessage:
+      type: object
+      required: [TsiTransLogNum, Fields]
+      properties:
+        TsiTransLogNum: {type: integer, format: int64}
+        Fields:
+          type: array
+          description: In the order of the file.
+          items:
+            type: object
+            required: [Name, Value, IsHidden]
+            properties:
+              Name: {type: string, description: 'The heading of the field in the agency''s file.'}
+              Value: {type: [string, 'null']}
+              IsHidden: {type: boolean}
     SystemCareCreditResponseNums:
       type: object
       required: [CareCreditWebResponseNums]

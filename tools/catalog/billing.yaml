@@ -538,6 +538,10 @@ domains:
               OnlineTransaction:
                 oneOf: [{$ref: '#/components/schemas/PaymentOnlineTransaction'}, {type: 'null'}]
                 description: 'What was run for it on a processor''s page, at the desk or by the patient; `null` without one. It is no card transaction.'
+              NumbersToVoid:
+                type: array
+                items: {type: string}
+                description: 'The processor''s numbers of what was charged for it on a processor''s page and not voided since. A void that finds no number in `CardTransactions` takes the one that is here; with more than one nobody can say which, and a person asks the processor.'
               RecurringChargeNum: {type: [integer, 'null'], format: int64, description: 'The recurring charge that made it; `null` without one.'}
               Deposit:
                 type: [object, 'null']
@@ -1163,6 +1167,22 @@ domains:
             permission: [AccountModule]
             etag: true
             response: PayPlanWhole
+          - name: Figures
+            scope: collection
+            method: GET
+            operationId: listPayPlanFigures
+            summary: Get what chosen payment plans cost and what is due on them.
+            description: >-
+              For choosing one of several plans, as the program's Select Payment Plan shows them: where a payment on a claim may go to more than one plan. By date and number. One that is gone is left out. For a patient's payment the plans are in `getPaymentEdit`.
+            permission: [AccountModule]
+            query:
+              - {name: PayPlanNums, required: true, description: 'The plans.', style: form, explode: false, schema: {type: array, minItems: 1, maxItems: 100, items: {type: integer, format: int64, minimum: 1}}}
+            changed_by:
+              Events:
+                - {Types: [payplan.*, payplancharge.*, payplanlink.*, paysplit.*, procedure.*, adjustment.*, patient.updated, patient.deleted], By: PatNum}
+              Also: [Date, Rights]
+            response: PayPlanFigureList
+            response_description: The plans.
           - name: Edit
             scope: item
             method: GET
@@ -2249,6 +2269,26 @@ domains:
             while a document is attached; delete the document first, or use `deleteStatements`, which the Open PMS
             program uses.
         actions:
+          - name: InvoiceChoices
+            scope: collection
+            method: GET
+            operationId: listInvoiceChoices
+            summary: List what an invoice of a super family can be made of.
+            description: >-
+              What the program shows when somebody makes an invoice for a super family without having chosen entries: the completed procedures, adjustments and payment plan charges of its members that are on no statement yet. Only of the families that are billed with the super family. A payment
+              plan's charge is there while the preference `PayPlansVersion` is 2, until three months from today. The newest first, then by kind and number; a page at a time. `createStatementInvoice` takes what was chosen.
+            permission: [AccountModule]
+            query:
+              - {name: SuperFamily, required: true, description: 'The head of the super family.', schema: {type: integer, format: int64, minimum: 1}}
+              - {name: Offset, description: 'Number of rows to skip.', schema: {type: integer, minimum: 0, default: 0}}
+              - {name: Limit, description: 'At most this many rows; 0 for the count alone.', schema: {type: integer, minimum: 0, maximum: 1000, default: 1000}}
+            changed_by:
+              Events:
+                - {Types: [procedure.*, adjustment.*, payplancharge.*, patient.updated, patient.deleted, patient.family_changed], By: PatNum}
+              Also: [Date, Rights, Preferences]
+              Preferences: [PayPlansVersion]
+            response: InvoiceChoiceList
+            response_description: The entries.
           - name: Invoice
             scope: collection
             operationId: createStatementInvoice
@@ -3161,6 +3201,7 @@ domains:
               - {name: ExceptPayNum, description: 'Without the splits of this payment.', schema: {type: integer, format: int64, minimum: 1}}
               - {name: Offsetting, description: 'false: adjustments on the same procedure, or without one, do not settle each other.', schema: {type: boolean, default: true}}
               - {name: InsuranceOverpaid, description: 'true: a procedure on which insurance paid too much is below 0 by all of it. false: only by what the patient paid on it, at most by what is paid too much, since only that can go to another charge.', schema: {type: boolean, default: false}}
+              - {name: Invoices, description: 'true: with the invoices that the charges are on.', schema: {type: boolean, default: false}}
               - {name: Unattached, description: 'true: only the procedures and adjustments of `PatNum` that are on no payment plan and don''t come to 0, and no adjustment below 0 that is on no procedure. For choosing what a payment plan is for.', schema: {type: boolean, default: false}}
             changed_by:
               Events:
@@ -3783,6 +3824,20 @@ domains:
                     Detail: {type: string}
                     References: {type: array, items: {$ref: 'common.yaml#/components/schemas/RecordReference'}}
               CanTransfer: {type: [boolean, 'null'], description: 'A transfer to the charges that the money belongs to would move something. `null` without `Transfer`.'}
+              Invoices:
+                type: array
+                description: 'With `Invoices`, and always in the windows of a payment: the invoices of the group''s patients and those that hold a charge of theirs, newest first. A client that lists only those with something left finds it in `Charges`.'
+                items:
+                  type: object
+                  required: [StatementNum, PatNum, DateSent, Total, ProcNums, AdjNums, PayPlanChargeNums]
+                  properties:
+                    StatementNum: {type: integer, format: int64}
+                    PatNum: {type: integer, format: int64, description: 'Whose invoice it is.'}
+                    DateSent: {type: [string, 'null'], format: date, description: 'The invoice''s date.'}
+                    Total: {type: number, x-money: true, description: 'What its items were charged with.'}
+                    ProcNums: {type: array, items: {type: integer, format: int64}, description: 'Its procedures, those deleted since left out.'}
+                    AdjNums: {type: array, items: {type: integer, format: int64}}
+                    PayPlanChargeNums: {type: array, items: {type: integer, format: int64}}
               CanTransferFifo: {type: [boolean, 'null'], description: 'A transfer to the oldest charges would move something. `null` without `Transfer`.'}
               Patients: {type: array, items: {$ref: '#/components/schemas/AccountPerson'}, description: 'Everybody in `Charges` and `Credits`, and the whole group that was asked for.'}
               Covers: {$ref: 'common.yaml#/components/schemas/Covers'}
@@ -3802,7 +3857,7 @@ domains:
               PayPlanDebitType: {$ref: '#/components/schemas/PayPlanDebitTypes', description: 'Of a split on a payment plan.'}
               UnearnedType: {type: integer, format: int64, description: 'Of a split of unearned money.'}
               Guarantor: {type: integer, format: int64, description: 'Of a plan''s charge: who pays the plan. A payment''s split on the charge is theirs, and stored splits are found by them and not by `PatNum`; but with 4 in the preference `PayPlansVersion` both go by `PatNum`.'}
-              IsPlanned: {type: boolean, description: 'Of a plan''s charge: the procedure that it is for is still planned. No credit pays such a charge by itself, only what is attached to it. The procedure is in `Charges` with `Planned`.'}
+              IsPlanned: {type: boolean, description: 'Of a plan''s charge: the procedure that it is for is still planned, and planned procedures count here (`Planned`, or the preference `PrePayAllowedForTpProcs`). No credit pays such a charge by itself, only what is attached to it.'}
               Date: {type: [string, 'null'], format: date}
               PatNum: {type: integer, format: int64}
               ProvNum: {type: [integer, 'null'], format: int64}
@@ -3875,6 +3930,51 @@ domains:
               Amount: {type: number, x-money: true}
               LeftAttached: {type: number, x-money: true, description: 'After the charge that it is attached to.'}
               Left: {type: number, x-money: true, description: 'After all charges of the account.'}
+          InvoiceChoiceList:
+            type: object
+            required: [TotalCount, Items, Patients, Covers]
+            properties:
+              TotalCount: {type: integer}
+              Items: {type: array, items: {$ref: '#/components/schemas/InvoiceChoice'}}
+              Patients: {type: array, items: {$ref: '#/components/schemas/PatientNames'}, description: 'The names of those in `Items`.'}
+              Covers: {$ref: 'common.yaml#/components/schemas/Covers'}
+          InvoiceChoice:
+            type: object
+            x-table: procedurelog
+            description: An entry that is on no statement yet.
+            required: [Type, Date, PatNum, ProvNum, Amount]
+            properties:
+              Type: {type: string, enum: [Procedure, Adjustment, PayPlanCharge]}
+              ProcNum: {type: integer, format: int64}
+              AdjNum: {type: integer, format: int64}
+              PayPlanChargeNum: {type: integer, format: int64}
+              Date: {type: [string, 'null'], format: date}
+              PatNum: {type: integer, format: int64}
+              ProvNum: {type: [integer, 'null'], format: int64}
+              CodeNum: {type: integer, format: int64, description: 'Of a procedure.'}
+              ToothNum: {type: string, description: 'Of a procedure.'}
+              AdjType: {type: integer, format: int64, description: 'Of an adjustment.'}
+              Amount: {type: number, x-money: true, description: 'The fee of one unit, the adjustment with its sign, or principal and interest.'}
+          PayPlanFigureList:
+            type: object
+            required: [Items, Covers]
+            properties:
+              Items: {type: array, items: {$ref: '#/components/schemas/PayPlanFigures'}}
+              Covers: {$ref: 'common.yaml#/components/schemas/Covers'}
+          PayPlanFigures:
+            type: object
+            x-table: payplan
+            required: [PayPlanNum, PatNum, PatientName, PayPlanDate, PlanCategory, IsClosed, TotalCost, Balance, Due]
+            properties:
+              PayPlanNum: {type: integer, format: int64}
+              PatNum: {type: integer, format: int64}
+              PatientName: {$ref: '#/components/schemas/PatientNames'}
+              PayPlanDate: {type: [string, 'null'], format: date}
+              PlanCategory: {type: [integer, 'null'], format: int64}
+              IsClosed: {type: boolean}
+              TotalCost: {type: number, x-money: true, description: 'All that was charged, with interest; of a dynamic plan with the charges still to be made.'}
+              Balance: {type: number, x-money: true, description: 'The principal and the interest charged until today, less the payment splits on it.'}
+              Due: {type: number, x-money: true, description: 'What was charged until today, less the payment splits on it.'}
           AccountPayPlan:
             type: object
             description: >-
