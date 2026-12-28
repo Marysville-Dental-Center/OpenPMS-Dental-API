@@ -2770,6 +2770,10 @@ x-events:
   Resource: /supplysettings
   Description: A supply tracking settings was deleted.
   Permission: *id190
+- Type: supplyledger.updated
+  Resource: /supplyledgers
+  Description: A stock movement was updated.
+  Permission: &id381 []
 - Type: supplylot.updated
   Resource: /supplylots
   Description: A supply lot was updated.
@@ -94619,6 +94623,83 @@ paths:
         `v1` because `v1` changes only by addition.'
       deprecated: true
       x-not-served: true
+  /reconciles/Edit:
+    get:
+      operationId: getReconcileEdit
+      summary: Get a bank reconciliation, or a new one, with the entries it can clear.
+      tags:
+      - Accounting
+      x-since: '1.0'
+      x-permission:
+      - Accounting
+      description: 'What the program''s Edit Reconcile window shows: the reconciliation, and by date, then by number, the
+        entries it clears and those of the account that are still free (`ReconcileNum` `null`). While it is locked, only its
+        own; `Unlocked` brings the free ones too, when the user takes the lock off before anything is saved. With `AccountNum`
+        instead of `ReconcileNum` it is a new one: `Reconcile` is `null`, and all free entries of the account come. `WholeETag`
+        is what `saveReconcile` takes, so a client sends it as `If-Match` without reading again.'
+      parameters:
+      - name: ReconcileNum
+        in: query
+        description: A stored reconciliation. One of this and `AccountNum` (400).
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - name: AccountNum
+        in: query
+        description: The account of a new one.
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - name: Unlocked
+        in: query
+        description: 'true: the free entries also of one that is locked.'
+        schema:
+          type: boolean
+          default: false
+      - name: Offset
+        in: query
+        description: Number of rows to skip.
+        schema:
+          type: integer
+          minimum: 0
+          default: 0
+      - name: Limit
+        in: query
+        description: Maximum number of rows to return; 0 for the count alone.
+        schema:
+          type: integer
+          minimum: 0
+          maximum: 1000
+          default: 1000
+      responses:
+        '200':
+          description: The reconciliation's window.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReconcileEditWindow'
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        default:
+          $ref: common.yaml#/components/responses/Problem
+      x-changed-by:
+        Events:
+        - Types:
+          - reconcile.*
+          - journalentry.*
+          - transaction.*
+          - account.*
+          By: All
+        Also:
+        - Rights
   /reconciles/Save:
     post:
       operationId: saveReconcile
@@ -94708,8 +94789,74 @@ paths:
         default:
           $ref: common.yaml#/components/responses/Problem
       x-screens:
+      - listReconcilesShown
       - getAccountRegister
       - listAccountChoices
+  /reconciles/Shown:
+    get:
+      operationId: listReconcilesShown
+      summary: List an account's bank reconciliations by date.
+      tags:
+      - Accounting
+      x-since: '1.0'
+      x-permission:
+      - Accounting
+      description: What the program's Reconciles window shows of one account, by the date of the reconciliation, then by number.
+        With `Last` the last page, so the newest, comes without asking for the count before.
+      parameters:
+      - name: AccountNum
+        in: query
+        description: The account.
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+        required: true
+      - name: Last
+        in: query
+        description: 'true: the last page; without `Offset`. `Offset` of the answer says how many rows come before.'
+        schema:
+          type: boolean
+          default: false
+      - name: Offset
+        in: query
+        description: Number of rows to skip.
+        schema:
+          type: integer
+          minimum: 0
+          default: 0
+      - name: Limit
+        in: query
+        description: Maximum number of rows to return; 0 for the count alone.
+        schema:
+          type: integer
+          minimum: 0
+          maximum: 1000
+          default: 1000
+      responses:
+        '200':
+          description: The reconciliations.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReconcilesShown'
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        default:
+          $ref: common.yaml#/components/responses/Problem
+      x-changed-by:
+        Events:
+        - Types:
+          - reconcile.*
+          By: All
+        Also:
+        - Rights
   /reconciles/{ReconcileNum}:
     get:
       operationId: getReconcile
@@ -94814,6 +94961,7 @@ paths:
         Its journal entries are detached first, then it is deleted. A stop leaves it without entries; the same request with
         the same `If-Match`, the `ETag` of `getReconcile` or `getReconcileWhole`, finishes it.
       x-screens:
+      - listReconcilesShown
       - getAccountRegister
       - listAccountChoices
     parameters:
@@ -107554,9 +107702,9 @@ paths:
       x-since: '1.0'
       x-permission: []
       description: 'What the Supplies window shows, the picker of an order''s supplies, and the lists for ordering: by the
-        place of the category among the definitions, then the supply''s place in it, then number. A supply whose category
-        is gone is not there; one of a hidden category is. Each has the `ETag` that `saveSupply` and `updateSupply` take,
-        and `Settings`, so that the window that edits it opens without another call.
+        place of the category among the definitions, then the category, then the supply''s place in it, then number. A supply
+        whose category is gone is not there; one of a hidden category is. Each has the `ETag` that `saveSupply` and `updateSupply`
+        take, and `Settings`, so that the window that edits it opens without another call.
 
 
         A scanned code is looked up with `Scan` of `listSupplies`, among all supplies, hidden ones too: a bar code wins over
@@ -107841,6 +107989,7 @@ paths:
         default:
           $ref: common.yaml#/components/responses/Problem
       x-screens:
+      - getSupplyStock
       - listSuppliesShown
   /supplies/{SupplyNum}/SetOnHand:
     post:
@@ -107896,7 +108045,88 @@ paths:
         default:
           $ref: common.yaml#/components/responses/Problem
       x-screens:
+      - getSupplyStock
       - listSuppliesShown
+  /supplies/{SupplyNum}/Stock:
+    get:
+      operationId: getSupplyStock
+      summary: Get one supply with its lots and its movements.
+      tags:
+      - Inventory
+      x-since: '1.0'
+      x-permission: []
+      description: 'What the program''s Stock window shows of one supply, and the window that adjusts it: the supply, what
+        it has without a lot, all its lots, also those with nothing left, and its movements by their time, those of one time
+        by number.
+
+
+        **The newest rows first:** with `Last`, the last page of the movements comes without asking for the count before.
+        The rows before it are the answer''s `Offset`; a client fetches them with `Offset` and `Limit`.'
+      parameters:
+      - name: SupplyNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - name: Last
+        in: query
+        description: 'true: the last page, so the newest movements, as the program''s window opens with them; without `Offset`.
+          `Offset` of the answer says how many rows come before.'
+        schema:
+          type: boolean
+          default: false
+      - name: Offset
+        in: query
+        description: Number of rows to skip.
+        schema:
+          type: integer
+          minimum: 0
+          default: 0
+      - name: Limit
+        in: query
+        description: Maximum number of rows to return; 0 for the count alone.
+        schema:
+          type: integer
+          minimum: 0
+          maximum: 1000
+          default: 1000
+      responses:
+        '200':
+          description: The supply's stock.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SupplyStock'
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        default:
+          $ref: common.yaml#/components/responses/Problem
+      x-changed-by:
+        Events:
+        - Types:
+          - supply.*
+          By: Key
+        - Types:
+          - supplysetting.*
+          - supplylot.*
+          - supplyledger.*
+          - supplyorder.*
+          - supplyorderitem.*
+          - userod.*
+          By: All
+        - Types:
+          - patient.updated
+          - patient.deleted
+          - system.screens_changed
+          By: PatNum
   /supplycountlines:
     get:
       operationId: listSupplyCountLines
@@ -108030,6 +108260,7 @@ paths:
         '
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
+      - $ref: common.yaml#/components/parameters/Screen
       requestBody:
         required: true
         content:
@@ -108092,6 +108323,8 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+      x-screens:
+      - getSupplyCountOpen
   /supplycountlines/{SupplyCountLineNum}:
     get:
       operationId: getSupplyCountLine
@@ -108170,7 +108403,10 @@ paths:
       x-permission: []
       parameters:
       - $ref: common.yaml#/components/parameters/IfMatch
+      - $ref: common.yaml#/components/parameters/Screen
       responses:
+        '200':
+          $ref: common.yaml#/components/responses/ScreenAlone
         '204':
           description: Deleted.
         '401':
@@ -108183,10 +108419,14 @@ paths:
           $ref: common.yaml#/components/responses/Conflict
         '412':
           $ref: common.yaml#/components/responses/PreconditionFailed
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
       description: Takes a line out of an open count (409 `count_not_open` for another). A line that is gone already is 404,
         which a client takes as done.
+      x-screens:
+      - getSupplyCountOpen
     parameters:
     - name: SupplyCountLineNum
       in: path
@@ -108297,6 +108537,82 @@ paths:
         is never an empty one. It stays in `v1` because `v1` changes only by addition.'
       deprecated: true
       x-not-served: true
+  /supplycounts/Open:
+    get:
+      operationId: getSupplyCountOpen
+      summary: Get the open stock count, or that there is none.
+      tags:
+      - Inventory
+      x-since: '1.0'
+      x-permission: []
+      description: 'What Supply Inventory says of the count that is open or being posted: who started it, when, and how many
+        lines it has. Without one, `Count` is `null`.
+
+
+        With `Parts=Lines` all that the program''s Stock Count window shows: the lines, and for each supply that has one the
+        rows it is counted in. A supply that was just scanned has no line yet: its number in `SupplyNums` brings its rows
+        too, also while no count is open.
+
+        '
+      parameters:
+      - name: Parts
+        in: query
+        description: '`Lines`: the lines and the supplies, for the window that counts. Left out, without.'
+        schema:
+          type: array
+          items:
+            type: string
+            enum:
+            - Lines
+        style: form
+        explode: false
+      - name: SupplyNums
+        in: query
+        description: 'With `Parts=Lines`: these supplies too.'
+        schema:
+          type: array
+          minItems: 1
+          maxItems: 1000
+          items:
+            type: integer
+            format: int64
+            minimum: 1
+        style: form
+        explode: false
+      responses:
+        '200':
+          description: The open count.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SupplyCountOpen'
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        default:
+          $ref: common.yaml#/components/responses/Problem
+      x-changed-by:
+        Events:
+        - Types:
+          - supplycount.*
+          - supplycountline.*
+          - userod.*
+          By: All
+        - Types:
+          - supply.*
+          - supplysetting.*
+          - supplylot.*
+          - supplyledger.*
+          By: All
+          When:
+          - Parts
+        Also:
+        - Clock
   /supplycounts/{SupplyCountNum}:
     get:
       operationId: getSupplyCount
@@ -108352,6 +108668,7 @@ paths:
           format: int64
           minimum: 1
       - $ref: common.yaml#/components/parameters/IdempotencyKey
+      - $ref: common.yaml#/components/parameters/Screen
       requestBody:
         required: true
         content:
@@ -108385,6 +108702,8 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+      x-screens:
+      - getSupplyCountOpen
   /supplycounts/{SupplyCountNum}/Post:
     post:
       operationId: postSupplyCount
@@ -108430,6 +108749,7 @@ paths:
           format: int64
           minimum: 1
       - $ref: common.yaml#/components/parameters/IdempotencyKey
+      - $ref: common.yaml#/components/parameters/Screen
       requestBody:
         required: true
         content:
@@ -108462,6 +108782,8 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+      x-screens:
+      - getSupplyCountOpen
   /supplycounts/{SupplyCountNum}/Resume:
     post:
       operationId: resumeSupplyCount
@@ -108483,6 +108805,7 @@ paths:
           format: int64
           minimum: 1
       - $ref: common.yaml#/components/parameters/IdempotencyKey
+      - $ref: common.yaml#/components/parameters/Screen
       x-no-body: true
       responses:
         '200':
@@ -108505,6 +108828,8 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+      x-screens:
+      - getSupplyCountOpen
   /supplyledgers:
     get:
       operationId: listSupplyLedgers
@@ -108512,7 +108837,7 @@ paths:
       tags:
       - Inventory
       x-since: '1.0'
-      x-permission: &id381 []
+      x-permission: *id381
       parameters:
       - $ref: common.yaml#/components/parameters/Offset
       - $ref: common.yaml#/components/parameters/Limit
@@ -108653,6 +108978,74 @@ paths:
           $ref: common.yaml#/components/responses/Forbidden
         '400':
           $ref: common.yaml#/components/responses/BadRequest
+        default:
+          $ref: common.yaml#/components/responses/Problem
+  /supplyledgers/UsageReport:
+    get:
+      operationId: getSupplyUsageReport
+      summary: Get what was used of each supply, and what it cost.
+      tags:
+      - Inventory
+      x-since: '1.0'
+      x-permission: []
+      description: 'The program''s Supply Usage report over the movements from `DateFrom` to `DateTo`: what was used of a
+        supply less what was put back, at the cost of each movement. By supply, what was dispensed counts too, in the order
+        of the description; by procedure code, only the materials of procedures, in the order of the code, then of the supply''s
+        description. A supply whose use comes to nothing is left out, and so is one that was deleted.'
+      parameters:
+      - name: DateFrom
+        in: query
+        description: The first day.
+        schema:
+          type: string
+          format: date
+        required: true
+      - name: DateTo
+        in: query
+        description: The last day, not before `DateFrom`.
+        schema:
+          type: string
+          format: date
+        required: true
+      - name: GroupBy
+        in: query
+        description: One row for each supply, or for each procedure code and supply.
+        schema:
+          type: string
+          enum:
+          - Supply
+          - ProcCode
+          default: Supply
+      - name: Offset
+        in: query
+        description: Number of rows to skip.
+        schema:
+          type: integer
+          minimum: 0
+          default: 0
+      - name: Limit
+        in: query
+        description: Maximum number of rows to return; 0 for the count alone.
+        schema:
+          type: integer
+          minimum: 0
+          maximum: 1000
+          default: 1000
+      responses:
+        '200':
+          description: The report.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SupplyUsageReport'
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
         default:
           $ref: common.yaml#/components/responses/Problem
   /supplyledgers/{SupplyLedgerNum}:
@@ -108818,6 +109211,7 @@ paths:
       - InventoryAdjust
       parameters:
       - $ref: common.yaml#/components/parameters/IfMatch
+      - $ref: common.yaml#/components/parameters/Screen
       requestBody:
         required: true
         content:
@@ -108852,6 +109246,8 @@ paths:
         is required (422), and one that another lot of the supply has is 409 `lot_exists` ("This supply already has a lot
         with this number."), capitals and blanks around it aside. Entered in the security log (`InventoryAdjust`) with the
         old and the new values.
+      x-screens:
+      - getSupplyStock
     parameters:
     - name: SupplyLotNum
       in: path
@@ -108895,6 +109291,7 @@ paths:
       x-permission: []
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
+      - $ref: common.yaml#/components/parameters/Screen
       requestBody:
         required: true
         content:
@@ -108926,6 +109323,56 @@ paths:
         default:
           $ref: common.yaml#/components/responses/Problem
       description: '`DateAdded` left out is today; `null` is no date.'
+      x-screens:
+      - listSupplyNeededsShown
+  /supplyneededs/Shown:
+    get:
+      operationId: listSupplyNeededsShown
+      summary: List the needed supplies as Supply Inventory shows them.
+      tags:
+      - Inventory
+      x-since: '1.0'
+      x-permission: []
+      description: By the date they were added, those without one first, then by number. Each has the `ETag` that `updateSupplyNeeded`
+        and `deleteSupplyNeeded` take.
+      parameters:
+      - name: Offset
+        in: query
+        description: Number of rows to skip.
+        schema:
+          type: integer
+          minimum: 0
+          default: 0
+      - name: Limit
+        in: query
+        description: Maximum number of rows to return; 0 for the count alone.
+        schema:
+          type: integer
+          minimum: 0
+          maximum: 1000
+          default: 1000
+      responses:
+        '200':
+          description: The needed supplies.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SupplyNeededsShown'
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        default:
+          $ref: common.yaml#/components/responses/Problem
+      x-changed-by:
+        Events:
+        - Types:
+          - supplyneeded.*
+          By: All
   /supplyneededs/{SupplyNeededNum}:
     get:
       operationId: getSupplyNeeded
@@ -108961,6 +109408,7 @@ paths:
       x-permission: []
       parameters:
       - $ref: common.yaml#/components/parameters/IfMatch
+      - $ref: common.yaml#/components/parameters/Screen
       requestBody:
         required: true
         content:
@@ -108991,6 +109439,8 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+      x-screens:
+      - listSupplyNeededsShown
     delete:
       operationId: deleteSupplyNeeded
       summary: Delete a needed supply.
@@ -109000,7 +109450,10 @@ paths:
       x-permission: []
       parameters:
       - $ref: common.yaml#/components/parameters/IfMatch
+      - $ref: common.yaml#/components/parameters/Screen
       responses:
+        '200':
+          $ref: common.yaml#/components/responses/ScreenAlone
         '204':
           description: Deleted.
         '401':
@@ -109013,8 +109466,12 @@ paths:
           $ref: common.yaml#/components/responses/Conflict
         '412':
           $ref: common.yaml#/components/responses/PreconditionFailed
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+      x-screens:
+      - listSupplyNeededsShown
     parameters:
     - name: SupplyNeededNum
       in: path
@@ -110114,6 +110571,72 @@ paths:
           $ref: common.yaml#/components/responses/Problem
       x-screens:
       - listSupplyProcPendingsShown
+  /supplyprocpendings/Materials:
+    get:
+      operationId: getSupplyMaterials
+      summary: Get what procedures used of the supplies, and what their codes expect.
+      tags:
+      - Inventory
+      x-since: '1.0'
+      x-permission: []
+      description: 'What the program''s Materials Used window opens with: the procedures, what each holds of the supplies
+        (`Held`), what the code of one that awaits its materials expects (`Defaults`), and the supplies of both with all their
+        lots, also those with nothing left. A supply that somebody adds comes from `listSuppliesShown`, its lots from `listSupplyLots`.
+
+
+        `Defaults` are lines as `confirmSupplyMaterials` takes them. An implant is given the lots that expire first and have
+        stock, each quantity to one procedure only, and the rest without a lot (`Lot` `None`); anything else is one line for
+        each material of the code, whose lots the server chooses (`Auto`). They do not look at `Held`: of a supply that a
+        procedure holds already, the program takes the larger of the two.
+
+        '
+      parameters:
+      - name: ProcNums
+        in: query
+        description: The procedures, which are answered in this order. One that is gone is not there.
+        schema:
+          type: array
+          minItems: 1
+          maxItems: 1000
+          items:
+            type: integer
+            format: int64
+            minimum: 1
+        required: true
+        style: form
+        explode: false
+      responses:
+        '200':
+          description: The materials.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SupplyMaterials'
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        default:
+          $ref: common.yaml#/components/responses/Problem
+      x-changed-by:
+        Events:
+        - Types:
+          - supply.*
+          - supplysetting.*
+          - supplylot.*
+          - supplyledger.*
+          - supplyproccode.*
+          - supplyprocpending.*
+          - procedurecode.*
+          By: All
+        - Types:
+          - procedure.*
+          - system.screens_changed
+          By: PatNum
   /supplyprocpendings/Shown:
     get:
       operationId: listSupplyProcPendingsShown
@@ -114897,6 +115420,66 @@ paths:
         type: integer
         format: int64
         minimum: 1
+  /transactions/{TransactionNum}/Edit:
+    get:
+      operationId: getTransactionEdit
+      summary: Get an accounting transaction with all its edit window shows.
+      tags:
+      - Accounting
+      x-since: '1.0'
+      x-permission:
+      - Accounting
+      description: 'What the program''s Edit Transaction window shows of one transaction, in one answer: the transaction,
+        its entries with their accounts, who entered and last changed it, when its entries were reconciled, and the deposit,
+        the payment or the document it belongs to. `WholeETag` is what `saveTransaction` and `deleteTransaction` take, so
+        a client sends it as `If-Match` without reading again; the answer''s own `ETag` is the whole window''s. The document
+        itself is `getTransactionInvoice`''s.'
+      parameters:
+      - name: TransactionNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      responses:
+        '200':
+          description: The transaction's window.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TransactionEditWindow'
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        default:
+          $ref: common.yaml#/components/responses/Problem
+      x-changed-by:
+        Events:
+        - Types:
+          - transaction.*
+          By: Key
+        - Types:
+          - journalentry.*
+          - account.*
+          - reconcile.*
+          - transactioninvoice.*
+          - deposit.*
+          - userod.*
+          By: All
+        - Types:
+          - payment.*
+          - patient.updated
+          - patient.deleted
+          - system.screens_changed
+          By: PatNum
+        Also:
+        - Rights
   /transactions/{TransactionNum}/Entries:
     post:
       operationId: replaceTransactionEntries
@@ -180275,6 +180858,39 @@ components:
       required:
       - AccountNum
       - DateReconcile
+    ReconcileEditWindow:
+      type: object
+      required:
+      - Reconcile
+      - WholeETag
+      - Account
+      - Items
+      - Count
+      - Next
+      properties:
+        Reconcile:
+          anyOf:
+          - $ref: '#/components/schemas/Reconcile'
+          - type: 'null'
+          description: '`null` for a new one.'
+        WholeETag:
+          type:
+          - string
+          - 'null'
+          description: The `ETag` of `getReconcileWhole`; `null` for a new one.
+        Account:
+          $ref: '#/components/schemas/Account'
+        Items:
+          type: array
+          items:
+            $ref: '#/components/schemas/JournalEntry'
+        Count:
+          type: integer
+          minimum: 0
+          description: How many rows all pages have.
+        Next:
+          $ref: common.yaml#/components/schemas/NextLink
+      x-core: true
     ReconcileList:
       type: object
       required:
@@ -180424,6 +181040,29 @@ components:
             type: integer
             format: int64
           description: The keys of the rows stopped.
+      x-core: true
+    ReconcilesShown:
+      type: object
+      required:
+      - Items
+      - Count
+      - Offset
+      - Next
+      properties:
+        Items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Reconcile'
+        Count:
+          type: integer
+          minimum: 0
+          description: How many rows all pages have.
+        Offset:
+          type: integer
+          minimum: 0
+          description: How many rows come before the first of `Items`.
+        Next:
+          $ref: common.yaml#/components/schemas/NextLink
       x-core: true
     RecordUseKind:
       type: string
@@ -187438,6 +188077,49 @@ components:
           $ref: common.yaml#/components/schemas/NextLink
         ServerDateTime:
           $ref: common.yaml#/components/schemas/ServerDateTime
+    SupplyCountOpen:
+      type: object
+      required:
+      - Count
+      - UserName
+      - CountLines
+      - IsPostStopped
+      - Lines
+      - Supplies
+      properties:
+        Count:
+          anyOf:
+          - $ref: '#/components/schemas/SupplyCount'
+          - type: 'null'
+          description: '`null` while no count is open.'
+        UserName:
+          type:
+          - string
+          - 'null'
+          description: Who started it; `null` without a count, and when the user is gone.
+        CountLines:
+          type: integer
+          minimum: 0
+        IsPostStopped:
+          type: boolean
+          description: 'It has been `Posting` for more than 5 minutes: its post did not finish, and `resumeSupplyCount` opens
+            it again. While it is `Posting` and this is false, it is being posted now.'
+        Lines:
+          type:
+          - array
+          - 'null'
+          items:
+            $ref: '#/components/schemas/SupplyCountLine'
+          description: All of them, by number. `null` when not asked for.
+        Supplies:
+          type:
+          - array
+          - 'null'
+          items:
+            $ref: '#/components/schemas/SupplyCountSupply'
+          description: The supplies of the lines and of `SupplyNums`, by number; one that was deleted is not there. `null`
+            when not asked for.
+      x-core: true
     SupplyCountPosted:
       allOf:
       - $ref: '#/components/schemas/SupplyCount'
@@ -187450,6 +188132,31 @@ components:
             minimum: 0
             description: 'The lines whose difference went into stock: all of the count, also those written before a stop that
               was gone on with, or before a post that failed and was sent again.'
+      x-core: true
+    SupplyCountRow:
+      type: object
+      required:
+      - SupplyLotNum
+      - LotNumber
+      - DateExpiry
+      - QtyProgram
+      properties:
+        SupplyLotNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: '`null` for the stock without a lot.'
+        LotNumber:
+          type: string
+        DateExpiry:
+          type:
+          - string
+          - 'null'
+          format: date
+        QtyProgram:
+          type: number
+          description: What its movements come to now. A line that is counted keeps the quantity of when it was counted.
       x-core: true
     SupplyCountStatus:
       type: string
@@ -187465,6 +188172,21 @@ components:
         Discarded: 3
       description: 'The state of a stock count (supplycount.CountStatus). A fork-only enum: Open Dental has no such column,
         so the values start at 0. Stored in the database; never renumber.'
+    SupplyCountSupply:
+      type: object
+      required:
+      - Supply
+      - Rows
+      properties:
+        Supply:
+          $ref: '#/components/schemas/Supply'
+        Rows:
+          type: array
+          items:
+            $ref: '#/components/schemas/SupplyCountRow'
+          description: 'What it is counted in: each lot whose movements do not come to nothing, in the order lots are used,
+            then the stock without a lot, if there is some, if the supply is not tracked by lot, or if there is no other row.'
+      x-core: true
     SupplyCountUpdate:
       type: object
       description: The SupplyCount fields to change; fields left out keep their value.
@@ -187620,6 +188342,58 @@ components:
           $ref: common.yaml#/components/schemas/NextLink
         ServerDateTime:
           $ref: common.yaml#/components/schemas/ServerDateTime
+    SupplyLedgerShown:
+      allOf:
+      - $ref: '#/components/schemas/SupplyLedger'
+      - type: object
+        required:
+        - UserName
+        - Patient
+        - Order
+        properties:
+          UserName:
+            type:
+            - string
+            - 'null'
+            description: '`null` without a user, and when the user is gone.'
+          Patient:
+            type:
+            - object
+            - 'null'
+            description: The patient of `PatNum`; `null` without one, and when the patient is gone.
+            required:
+            - LName
+            - FName
+            - Preferred
+            - MiddleI
+            properties:
+              LName:
+                type: string
+              FName:
+                type: string
+              Preferred:
+                type: string
+              MiddleI:
+                type: string
+          Order:
+            type:
+            - object
+            - 'null'
+            description: The order of `SupplyOrderItemNum`; `null` without one, and when the order or its item is gone.
+            required:
+            - SupplyOrderNum
+            - DatePlaced
+            properties:
+              SupplyOrderNum:
+                type: integer
+                format: int64
+              DatePlaced:
+                type:
+                - string
+                - 'null'
+                format: date
+                description: '`null` for an order that is not placed yet.'
+      x-core: true
     SupplyLedgerType:
       type: string
       enum:
@@ -187743,6 +188517,17 @@ components:
           $ref: common.yaml#/components/schemas/NextLink
         ServerDateTime:
           $ref: common.yaml#/components/schemas/ServerDateTime
+    SupplyLotShown:
+      allOf:
+      - $ref: '#/components/schemas/SupplyLot'
+      - type: object
+        required:
+        - ETag
+        properties:
+          ETag:
+            type: string
+            description: The `ETag` that `getSupplyLot` answers with, so a client can send `If-Match` without reading it again.
+      x-core: true
     SupplyLotUpdate:
       type: object
       description: The SupplyLot fields to change; fields left out keep their value.
@@ -187750,6 +188535,31 @@ components:
       properties:
         LotNumber: *id3175
         DateExpiry: *id3176
+    SupplyMaterials:
+      type: object
+      required:
+      - Procs
+      - Supplies
+      - Lots
+      - Covers
+      properties:
+        Procs:
+          type: array
+          items:
+            $ref: '#/components/schemas/SupplyMaterialsProc'
+        Supplies:
+          type: array
+          items:
+            $ref: '#/components/schemas/SupplyShown'
+          description: The supplies of `Held` and `Defaults`, by number. One that was deleted is not there.
+        Lots:
+          type: array
+          items:
+            $ref: '#/components/schemas/SupplyLot'
+          description: All their lots, by supply, then in the order they are used.
+        Covers:
+          $ref: common.yaml#/components/schemas/Covers
+      x-core: true
     SupplyMaterialsConfirmed:
       allOf:
       - $ref: '#/components/schemas/SupplyLedgerList'
@@ -187763,6 +188573,100 @@ components:
               type: integer
               format: int64
             description: 'Procedures that were not complete: nothing was taken for them.'
+      x-core: true
+    SupplyMaterialsProc:
+      type: object
+      required:
+      - ProcNum
+      - PatNum
+      - ProcDate
+      - ProcStatus
+      - ToothNum
+      - CodeNum
+      - ProcCode
+      - AbbrDesc
+      - IsAwaiting
+      - Held
+      - Defaults
+      properties:
+        ProcNum:
+          type: integer
+          format: int64
+        PatNum:
+          type: integer
+          format: int64
+        ProcDate:
+          type:
+          - string
+          - 'null'
+          format: date
+        ProcStatus:
+          $ref: '#/components/schemas/ProcStat'
+        ToothNum:
+          type: string
+          description: As stored, in the universal numbers.
+        CodeNum:
+          type: integer
+          format: int64
+        ProcCode:
+          type: string
+          description: Empty when the code is gone.
+        AbbrDesc:
+          type: string
+        IsAwaiting:
+          type: boolean
+          description: It is on the list of those awaiting materials.
+        Held:
+          type: array
+          description: What it was given and did not give back, for each supply and lot, without what comes to nothing.
+          items:
+            type: object
+            required:
+            - SupplyNum
+            - SupplyLotNum
+            - Quantity
+            properties:
+              SupplyNum:
+                type: integer
+                format: int64
+              SupplyLotNum:
+                type:
+                - integer
+                - 'null'
+                format: int64
+                description: '`null` for stock without a lot.'
+              Quantity:
+                type: number
+        Defaults:
+          type: array
+          description: Empty for one that is not awaiting materials.
+          items:
+            type: object
+            required:
+            - SupplyNum
+            - SupplyLotNum
+            - Lot
+            - Quantity
+            properties:
+              SupplyNum:
+                type: integer
+                format: int64
+              SupplyLotNum:
+                type:
+                - integer
+                - 'null'
+                format: int64
+              Lot:
+                type:
+                - string
+                - 'null'
+                enum:
+                - Auto
+                - None
+                - null
+                description: '`null` with a `SupplyLotNum`.'
+              Quantity:
+                type: number
       x-core: true
     SupplyNeeded:
       type: object
@@ -187806,6 +188710,18 @@ components:
           $ref: common.yaml#/components/schemas/NextLink
         ServerDateTime:
           $ref: common.yaml#/components/schemas/ServerDateTime
+    SupplyNeededShown:
+      allOf:
+      - $ref: '#/components/schemas/SupplyNeeded'
+      - type: object
+        required:
+        - ETag
+        properties:
+          ETag:
+            type: string
+            description: The `ETag` that `getSupplyNeeded` answers with, so a client can send `If-Match` without reading it
+              again.
+      x-core: true
     SupplyNeededUpdate:
       type: object
       description: The SupplyNeeded fields to change; fields left out keep their value.
@@ -187813,6 +188729,24 @@ components:
       properties:
         Description: *id3177
         DateAdded: *id3178
+    SupplyNeededsShown:
+      type: object
+      required:
+      - Items
+      - Count
+      - Next
+      properties:
+        Items:
+          type: array
+          items:
+            $ref: '#/components/schemas/SupplyNeededShown'
+        Count:
+          type: integer
+          minimum: 0
+          description: How many rows all pages have.
+        Next:
+          $ref: common.yaml#/components/schemas/NextLink
+      x-core: true
     SupplyOrder:
       type: object
       description: One order to one supplier, with its items in `supplyorderitems`. `AmountTotal` is set to the sum of the
@@ -188421,6 +189355,45 @@ components:
             - type: 'null'
             description: Its reorder level, and whether it is tracked by lot and an implant; `null` while all have their defaults.
       x-core: true
+    SupplyStock:
+      type: object
+      required:
+      - Supply
+      - QtyWithoutLot
+      - Lots
+      - Items
+      - Count
+      - Offset
+      - Next
+      - Covers
+      properties:
+        Supply:
+          $ref: '#/components/schemas/SupplyShown'
+        QtyWithoutLot:
+          type: number
+          description: What the movements without a lot come to.
+        Lots:
+          type: array
+          items:
+            $ref: '#/components/schemas/SupplyLotShown'
+          description: 'In the order they are used: by their expiry date, then those without one, each by number.'
+        Items:
+          type: array
+          items:
+            $ref: '#/components/schemas/SupplyLedgerShown'
+        Count:
+          type: integer
+          minimum: 0
+          description: How many movements all pages have.
+        Offset:
+          type: integer
+          minimum: 0
+          description: How many movements come before the first of `Items`.
+        Next:
+          $ref: common.yaml#/components/schemas/NextLink
+        Covers:
+          $ref: common.yaml#/components/schemas/Covers
+      x-core: true
     SupplyStockRepaired:
       type: object
       required:
@@ -188463,6 +189436,76 @@ components:
         DispUnitsCount: *id3159
         DispUnitDesc: *id3160
         OrderQty: *id3161
+    SupplyUsageReport:
+      type: object
+      required:
+      - Items
+      - Count
+      - Next
+      - CostTotal
+      properties:
+        Items:
+          type: array
+          items:
+            $ref: '#/components/schemas/SupplyUsageReportRow'
+        Count:
+          type: integer
+          minimum: 0
+          description: How many rows all pages have.
+        Next:
+          $ref: common.yaml#/components/schemas/NextLink
+        CostTotal:
+          type: number
+          x-money: true
+          description: Of all pages. The costs are added up before they are rounded.
+      x-core: true
+    SupplyUsageReportRow:
+      type: object
+      required:
+      - SupplyNum
+      - Descript
+      - CatalogNumber
+      - QtyUsed
+      - Cost
+      - CodeNum
+      - ProcCode
+      - CodeDescript
+      - CountProcs
+      properties:
+        SupplyNum:
+          type: integer
+          format: int64
+        Descript:
+          type: string
+        CatalogNumber:
+          type: string
+        QtyUsed:
+          type: number
+          description: Below 0 when more was put back in this time than used.
+        Cost:
+          type: number
+          x-money: true
+        CodeNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: This and the next three only by procedure code, else `null`.
+        ProcCode:
+          type:
+          - string
+          - 'null'
+        CodeDescript:
+          type:
+          - string
+          - 'null'
+          description: The code's description.
+        CountProcs:
+          type:
+          - integer
+          - 'null'
+          description: How many procedures of the code it was used for.
+      x-core: true
     Task:
       type: object
       description: A to-do item in a task list (`TaskListNum`), optionally about a patient or an appointment (`ObjectType`,
@@ -191183,6 +192226,131 @@ components:
         PayNum: *id3299
         TransactionInvoiceNum: *id3300
         NeedsReview: *id3301
+    TransactionEditWindow:
+      type: object
+      required:
+      - Transaction
+      - WholeETag
+      - Entries
+      - UserName
+      - UserNameEdit
+      - IsReconciled
+      - DateReconcile
+      - Deposit
+      - Payment
+      - InvoiceFileName
+      - Covers
+      properties:
+        Transaction:
+          $ref: '#/components/schemas/Transaction'
+        WholeETag:
+          type: string
+          description: The `ETag` of `getTransactionWhole`.
+        Entries:
+          type: array
+          description: In the order they were made.
+          items:
+            allOf:
+            - $ref: '#/components/schemas/JournalEntry'
+            - type: object
+              required:
+              - AccountDescription
+              - AcctType
+              properties:
+                AccountDescription:
+                  type: string
+                  description: Empty when the account is gone.
+                AcctType:
+                  anyOf:
+                  - $ref: '#/components/schemas/AccountType'
+                  - type: 'null'
+                  description: Of the account; `null` when it is gone.
+        UserName:
+          type:
+          - string
+          - 'null'
+          description: Who entered it; `null` when nobody is stored, and when the user is gone.
+        UserNameEdit:
+          type:
+          - string
+          - 'null'
+          description: Who last changed it.
+        IsReconciled:
+          type: boolean
+          description: One of its entries is on a reconciliation.
+        DateReconcile:
+          type:
+          - string
+          - 'null'
+          format: date
+          description: The date of the first of these reconciliations, in the order of the entries, that is still there.
+        Deposit:
+          type:
+          - object
+          - 'null'
+          description: The deposit of `DepositNum`; `null` without one, and when it is gone.
+          required:
+          - DepositNum
+          - DateDeposit
+          - Amount
+          properties:
+            DepositNum:
+              type: integer
+              format: int64
+            DateDeposit:
+              type:
+              - string
+              - 'null'
+              format: date
+            Amount:
+              type: number
+              x-money: true
+        Payment:
+          type:
+          - object
+          - 'null'
+          description: The payment of `PayNum`, with its patient's name; `null` without one, and when it is gone.
+          required:
+          - PayNum
+          - PatNum
+          - PayDate
+          - PayAmt
+          - LName
+          - FName
+          - Preferred
+          - MiddleI
+          properties:
+            PayNum:
+              type: integer
+              format: int64
+            PatNum:
+              type: integer
+              format: int64
+            PayDate:
+              type:
+              - string
+              - 'null'
+              format: date
+            PayAmt:
+              type: number
+              x-money: true
+            LName:
+              type: string
+              description: Empty when the patient is gone.
+            FName:
+              type: string
+            Preferred:
+              type: string
+            MiddleI:
+              type: string
+        InvoiceFileName:
+          type:
+          - string
+          - 'null'
+          description: The name of its document; `null` without one.
+        Covers:
+          $ref: common.yaml#/components/schemas/Covers
+      x-core: true
     TransactionInvoice:
       type: object
       description: A document (an invoice or a receipt) attached to an accounting transaction, either stored in the row (`InvoiceData`,
