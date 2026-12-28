@@ -73,6 +73,8 @@ Operation: `listFormPats` · since 1.0 · permission: `ChartModule` or `AccountM
 
 **Get one questionnaire.**
 
+With its `Questions`, as in the list. An answer is changed with `updateQuestion`.
+
 Operation: `getFormPat` · since 1.0 · permission: `ChartModule` or `AccountModule`
 
 | Parameter | In | Type | Notes |
@@ -156,6 +158,7 @@ A questionnaire a patient filled out with the program's old questionnaire featur
 | `FormPatNum` | integer (int64) | read-only · Primary key |
 | `PatNum` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum |
 | `FormDateTime` | string (date-time), or null | The date and time that this questionnaire was filled out |
+| `Questions` | array of [Question](#question) | read-only · The questions with their answers, by `ItemOrder`, then by number. |
 
 ### FormPatList
 
@@ -168,6 +171,19 @@ A questionnaire a patient filled out with the program's old questionnaire featur
 ### NextLink
 
 The URL of the next page, or null on the last page.
+
+### Question
+
+One answered question of a patient's medical history questionnaire, with a copy of the question's text. A patient who never filled in the questionnaire has none.
+
+| Field | Type | Notes |
+|---|---|---|
+| `QuestionNum` | integer (int64) | read-only · Primary key |
+| `PatNum` | integer (int64), or null | read-only · refers to `patient.PatNum` · FK to patient.PatNum |
+| `ItemOrder` | integer (int32) | read-only · The order that this question shows in the list |
+| `Description` | string, at most 65,535 bytes | read-only · The original question |
+| `Answer` | string, at most 65,535 bytes | The answer to the question in text form |
+| `FormPatNum` | integer (int64), or null | read-only · refers to `formpat.FormPatNum` · FK to formpat.FormPatNum |
 
 ### ServerDateTime
 
