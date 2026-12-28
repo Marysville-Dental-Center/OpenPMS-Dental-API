@@ -8188,8 +8188,8 @@ paths:
         has a guarantor that is gone from the database is there all the same; the guarantor is missing in `Patients` then.
 
 
-        **Clinics:** `ClinicNum` is the appointment''s. Left out, all; a user who is limited to clinics gets those of theirs,
-        whatever is asked.
+        **Clinics:** `ClinicNum` is the appointment''s. Left out, all that the caller may see: a user who is limited to clinics
+        gets the appointments of theirs and those without a clinic, and nothing of another clinic.
 
 
         A client that keeps the list open shows that something changed, instead of filling it anew under somebody''s hands.
@@ -9644,8 +9644,8 @@ paths:
         and not otherwise.
 
 
-        **Clinics:** `ClinicNum` is the appointment''s. Left out, all; a user who is limited to clinics gets those of theirs,
-        whatever is asked.
+        **Clinics:** `ClinicNum` is the appointment''s. Left out, all that the caller may see: a user who is limited to clinics
+        gets the appointments of theirs and those without a clinic, and nothing of another clinic.
 
 
         A client that keeps the list open shows that something changed, instead of filling it anew under somebody''s hands.
@@ -17883,7 +17883,7 @@ paths:
         A `claimpayment.created` may be a newer payment for this list.
 
 
-        Without `ClinicNum` it is of all clinics, as in the program.'
+        Without `ClinicNum` it is of all clinics that the caller may use and of no clinic.'
       parameters:
       - name: DateFrom
         in: query
@@ -20954,7 +20954,7 @@ paths:
         older ones; they come with `ItemsBefore`.
 
 
-        It is of all clinics, as in the program. It changes nothing and fetches nothing from a clearinghouse.'
+        It is of all clinics that the caller may use and of no clinic. It changes nothing and fetches nothing from a clearinghouse.'
       parameters:
       - name: DateFrom
         in: query
@@ -21664,7 +21664,7 @@ paths:
         be a newer claim for this list.
 
 
-        It is of all clinics, as in the program: a payment can be for claims of several.'
+        It is of all clinics that the caller may use and of no clinic: a payment can be for claims of several.'
       parameters:
       - name: CarrierName
         in: query
@@ -89894,14 +89894,16 @@ paths:
 
         **Who is in it:** patients with `PatStatus` Patient or Prospective, with `IncludeInactive` also Inactive, who have
         a completed procedure (last seen: the day of the last one, missed and cancelled appointments, codes D9986 and D9987,
-        not counted) and no appointment from today on, of whatever status.
+        not counted) and neither a scheduled appointment from today on nor a complete one of today. A broken, unscheduled
+        or planned one hides nobody.
 
 
-        **Contacts** are the entries of the communication log with a type for reactivations, all that there ever were. Left
-        out are a patient whose last contact is less than `ReactivationContactInterval` calendar days ago, whatever the time
-        of day (a preference; -1: no such rule); one who was contacted `ReactivationCountContactMax` times or more (-1: no
-        such limit), unless `NumContacts` is sent; and, without `IncludeDoNotContact`, one with `DoNotContact`. While the
-        practice has no type for reactivations, the list is empty.
+        **Contacts** are the entries of the communication log with a type for reactivations, from the day on that the patient
+        was last seen: their number, the last of them and the interval. What was before that visit doesn''t count. Left out
+        are a patient whose last contact is less than `ReactivationContactInterval` calendar days ago, whatever the time of
+        day (a preference; -1: no such rule); one who was contacted `ReactivationCountContactMax` times or more (-1: no such
+        limit), unless `NumContacts` is sent; and, without `IncludeDoNotContact`, one with `DoNotContact`. While the practice
+        has no type for reactivations, the list is empty.
 
 
         **The order** is fixed, so that no row is lost or stands twice between two pages. `LastSeen`: by the day last seen.
@@ -89910,8 +89912,8 @@ paths:
         Each then by last name, first name and `PatNum`. `Count` is the number of rows on all pages.
 
 
-        **Clinics:** `ClinicNum` is the patient''s. Left out, all; a user who is limited to clinics gets the patients of theirs,
-        whatever is asked.
+        **Clinics:** `ClinicNum` is the patient''s. Left out, all that the caller may see: a user who is limited to clinics
+        gets the patients of theirs and those without a clinic, and nothing of another clinic.
 
 
         A client that keeps the list open shows that something changed, instead of filling it anew under somebody''s hands.
@@ -90478,8 +90480,8 @@ paths:
         guarantor, due date and `RecallNum`. `Count` is the number of rows on all pages.
 
 
-        **Clinics:** `ClinicNum` is the patient''s. Left out, all; a user who is limited to clinics gets the patients of theirs,
-        whatever is asked.
+        **Clinics:** `ClinicNum` is the patient''s. Left out, all that the caller may see: a user who is limited to clinics
+        gets the patients of theirs and those without a clinic, and nothing of another clinic.
 
 
         A client that keeps the list open shows that something changed, instead of filling it anew under somebody''s hands.
@@ -90802,7 +90804,8 @@ paths:
 
 
         **Clinics:** `ClinicNums` compares the reminder''s own clinic where it has one, and else the patient''s. Left out,
-        all; a user who is limited to clinics gets those of theirs, whatever is asked.
+        all that the caller may see: a user who is limited to clinics gets the reminders of theirs and those without a clinic,
+        and nothing of another clinic.
 
 
         A client that keeps the list open shows that something changed, instead of filling it anew under somebody''s hands.
@@ -102874,8 +102877,8 @@ paths:
         question whether anything is waiting.
 
 
-        **Clinics:** `ClinicNums` compares the patient''s. Left out, all; a user who is limited to clinics gets the statements
-        of theirs, whatever is asked.
+        **Clinics:** `ClinicNums` compares the patient''s. Left out, all that the caller may see: a user who is limited to
+        clinics gets the statements of theirs and those without a clinic, and nothing of another clinic.
 
 
         A client that keeps the list open puts changed rows in their place and leaves what is selected; while a run of `createBillingStatements`
@@ -174197,12 +174200,14 @@ components:
           type: integer
           minimum: 0
           x-computed: true
+          description: Since the patient was last seen.
         DateTimeLastContact:
           type:
           - string
           - 'null'
           format: date-time
           x-computed: true
+          description: The last since the patient was last seen; null without one.
         HmPhone:
           type: string
         WkPhone:
