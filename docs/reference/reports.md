@@ -459,7 +459,7 @@ Permission: `Reports` for `ODCustomAging` · read by family · a line in the aud
 | `Options.WriteOffsBy` | one of `InsPayDate`, `ProcDate`, `ClaimPayDate` | the preference `ReportsPPOwriteoffDefaultToProcDate` | The day on which a write-off counts: that of the insurance payment, that of the procedure, or, for what was expected when the claim was made, that of the procedure and, for the difference, that of the payment. The preference is 0, 1 or 2 for them. |
 | `Options.ByFamily` | YesNo | `true` | Whether a row is a family, under its guarantor, or one patient. |
 | `Options.AgeCredits` | YesNo | `false` | Whether credits stay in the age that they have. Otherwise they pay the oldest charges first. |
-| `Options.Age` | one of `Any`, `Over30`, `Over60`, `Over90` | `Any` | Only who has something of this age: any, or older than 30, 60 or 90 days. For a credit it counts only with `AgeCredits`. |
+| `Options.Age` | one of `Any`, `Over30`, `Over60`, `Over90` | `Any` | Only who has something of this age: any, or older than 30, 60 or 90 days. With an age chosen, a credit is there only with `AgeCredits`, and when it has something of this age; otherwise credits have no age. |
 | `Options.Credits` | one of `Exclude`, `Include`, `Only` | `Exclude` | Whose balance is a credit: not taken, also taken, or only they. |
 | `Options.ExcludeInactive` | YesNo | `false` | Not who is inactive. |
 | `Options.ExcludeArchived` | YesNo | `false` | Not who is archived. |
@@ -721,6 +721,249 @@ Cut into groups by `AccountNum`. In the order of `AccountOrder`, `AccountNum`, `
 | `TransactionNum` | Transaction |  | The transaction, or null in a row that is no entry. |
 | `JournalEntryNum` | Number |  | The `JournalEntryNum` of the entry, or null. |
 
+#### Graph.AccountsReceivable
+
+What is owed to the whole practice at the end of each month, for the graph of accounts receivable. The server keeps the months that have ended, so what was entered later for one of their days may be missing. The month that hasn't ended is as of now. The first month is that of the practice's first entry, however early the period begins.
+
+Permission: `GraphicalReports` · read by family · no line in the audit trail
+
+| Choice | Kind | Left out | Notes |
+|---|---|---|---|
+| `DateFrom` | | `Today-1Y` | A day of the first month. |
+| `DateTo` | | `Today` | A day of the last month. No month after the current one is in the answer. |
+
+**Table `Months`.** A row for each month.
+
+In the order of `Date`.
+
+| Column | Kind | Sum | Notes |
+|---|---|---|---|
+| `Date` | Date |  | The last day of the month. |
+| `Balance` | Money |  | What all families owe. Credits aren't taken off. |
+| `InsEst` | Money |  | What insurance is expected to pay and to write off. |
+
+#### Graph.Adjustments
+
+The adjustments, for the graph of production.
+
+Permission: `GraphicalReports`; without `ReportProdIncAllProviders` only the own provider's rows · read by day · no line in the audit trail
+
+| Choice | Kind | Left out | Notes |
+|---|---|---|---|
+| `DateFrom` | | `Today-1Y` | The first day of the adjustments (`AdjDate`). |
+| `DateTo` | | `Today` | The last day. |
+| `ClinicNums` | | all | The clinic of the adjustment. |
+| `ProvNums` | | all | The provider of the adjustment. |
+
+**Table `Days`.** A row for each day, provider and clinic whose adjustments aren't 0 together.
+
+In the order of `Date`, `ProvNum`, `ClinicNum`.
+
+| Column | Kind | Sum | Notes |
+|---|---|---|---|
+| `Date` | Date |  | The day. |
+| `ProvNum` | Provider |  | The provider, or null for none. |
+| `ClinicNum` | Clinic |  | The clinic, or null for none. (The practice has clinics.) |
+| `Amount` | Money | yes | The adjustments, those that lower what is owed as negative amounts. |
+
+#### Graph.BrokenAdjustments
+
+The adjustments that add to what is owed, by their type, for the graph of broken appointments: practices charge a missed visit with a type of its own.
+
+Permission: `GraphicalReports`; without `ReportProdIncAllProviders` only the own provider's rows · read by day · no line in the audit trail
+
+| Choice | Kind | Left out | Notes |
+|---|---|---|---|
+| `DateFrom` | | `Today-1Y` | The first day of the adjustments (`AdjDate`). |
+| `DateTo` | | `Today` | The last day. |
+| `ClinicNums` | | all | The clinic of the adjustment. |
+| `ProvNums` | | all | The provider of the adjustment. |
+
+**Table `Days`.** A row for each day, provider, clinic and type that has any.
+
+In the order of `Date`, `ProvNum`, `ClinicNum`, `AdjType`.
+
+| Column | Kind | Sum | Notes |
+|---|---|---|---|
+| `Date` | Date |  | The day. |
+| `ProvNum` | Provider |  | The provider, or null for none. |
+| `ClinicNum` | Clinic |  | The clinic, or null for none. (The practice has clinics.) |
+| `AdjType` | Definition |  | The type of the adjustments. |
+| `Amount` | Money | yes | The adjustments. |
+| `Count` | Count | yes | How many adjustments. |
+
+#### Graph.BrokenAppointments
+
+The broken appointments, for their graph.
+
+Permission: `GraphicalReports`; without `ReportProdIncAllProviders` only the own provider's rows · read by day · no line in the audit trail
+
+| Choice | Kind | Left out | Notes |
+|---|---|---|---|
+| `DateFrom` | | `Today-1Y` | The first day of the appointments. |
+| `DateTo` | | `Today` | The last day. |
+| `ClinicNums` | | all | The clinic of the appointment. |
+| `ProvNums` | | all | The provider of the appointment. |
+
+**Table `Days`.** A row for each day, provider and clinic that has any.
+
+In the order of `Date`, `ProvNum`, `ClinicNum`.
+
+| Column | Kind | Sum | Notes |
+|---|---|---|---|
+| `Date` | Date |  | The day. |
+| `ProvNum` | Provider |  | The provider, or null for none. |
+| `ClinicNum` | Clinic |  | The clinic, or null for none. (The practice has clinics.) |
+| `Count` | Count | yes | How many appointments. |
+
+#### Graph.BrokenProcs
+
+The completed procedures D9986 and D9987, for the graph of broken appointments.
+
+Permission: `GraphicalReports`; without `ReportProdIncAllProviders` only the own provider's rows · read by day · no line in the audit trail
+
+| Choice | Kind | Left out | Notes |
+|---|---|---|---|
+| `DateFrom` | | `Today-1Y` | The first day of the procedures. |
+| `DateTo` | | `Today` | The last day. |
+| `ClinicNums` | | all | The clinic of the procedure. |
+| `ProvNums` | | all | The provider of the procedure. |
+
+**Table `Days`.** A row for each day, provider, clinic and procedure code that has any.
+
+In the order of `Date`, `ProvNum`, `ClinicNum`, `ProcCode`.
+
+| Column | Kind | Sum | Notes |
+|---|---|---|---|
+| `Date` | Date |  | The day. |
+| `ProvNum` | Provider |  | The provider, or null for none. |
+| `ClinicNum` | Clinic |  | The clinic, or null for none. (The practice has clinics.) |
+| `ProcCode` | Text |  | The procedure code, D9986 or D9987. |
+| `Amount` | Money | yes | Their fees. |
+| `Count` | Count | yes | How many procedures. |
+
+#### Graph.CompletedProcs
+
+What was produced, for the graph of production.
+
+Permission: `GraphicalReports`; without `ReportProdIncAllProviders` only the own provider's rows · read by day · no line in the audit trail
+
+| Choice | Kind | Left out | Notes |
+|---|---|---|---|
+| `DateFrom` | | `Today-1Y` | The first day of the procedures. |
+| `DateTo` | | `Today` | The last day. |
+| `ClinicNums` | | all | The clinic of the procedure. |
+| `ProvNums` | | all | The provider of the procedure. |
+
+**Table `Days`.** A row for each day, provider and clinic that has any.
+
+In the order of `Date`, `ProvNum`, `ClinicNum`.
+
+| Column | Kind | Sum | Notes |
+|---|---|---|---|
+| `Date` | Date |  | The day. |
+| `ProvNum` | Provider |  | The provider, or null for none. |
+| `ClinicNum` | Clinic |  | The clinic, or null for none. (The practice has clinics.) |
+| `Amount` | Money | yes | The fees of the completed procedures, each for all its units. |
+| `Count` | Count | yes | How many procedures. |
+
+#### Graph.InsurancePayments
+
+What insurance paid, for the graph of income: what is on a check or other payment.
+
+Permission: `GraphicalReports`; without `ReportProdIncAllProviders` only the own provider's rows · read by day · no line in the audit trail
+
+| Choice | Kind | Left out | Notes |
+|---|---|---|---|
+| `DateFrom` | | `Today-1Y` | The first day of the payments (`DateCP`). |
+| `DateTo` | | `Today` | The last day. |
+| `ClinicNums` | | all | The clinic of the claim procedure. |
+| `ProvNums` | | all | The provider of the claim procedure. |
+
+**Table `Days`.** A row for each day, provider and clinic that has any.
+
+In the order of `Date`, `ProvNum`, `ClinicNum`.
+
+| Column | Kind | Sum | Notes |
+|---|---|---|---|
+| `Date` | Date |  | The day. |
+| `ProvNum` | Provider |  | The provider, or null for none. |
+| `ClinicNum` | Clinic |  | The clinic, or null for none. (The practice has clinics.) |
+| `Amount` | Money | yes | What insurance paid. |
+
+#### Graph.NewPatients
+
+The new patients, for their graph. A patient is new on the day of the first completed procedure; D9986 and D9987 don't count.
+
+Permission: `GraphicalReports`; without `ReportProdIncAllProviders` only the own provider's rows · read by day · no line in the audit trail
+
+| Choice | Kind | Left out | Notes |
+|---|---|---|---|
+| `DateFrom` | | `Today-1Y` | The first day on which they were new. |
+| `DateTo` | | `Today` | The last day. |
+| `ClinicNums` | | all | The clinic of that first procedure. |
+| `ProvNums` | | all | The provider of that first procedure. With this, or for a user who sees only the own provider's rows, a patient is new with the first procedure of these providers. |
+
+**Table `Days`.** A row for each day, provider and clinic that has any.
+
+In the order of `Date`, `ProvNum`, `ClinicNum`.
+
+| Column | Kind | Sum | Notes |
+|---|---|---|---|
+| `Date` | Date |  | The day. |
+| `ProvNum` | Provider |  | The provider, or null for none. |
+| `ClinicNum` | Clinic |  | The clinic, or null for none. (The practice has clinics.) |
+| `Count` | Count | yes | How many patients. |
+
+#### Graph.PatientPayments
+
+What patients paid, for the graph of income. Prepayments and what was paid to payment plans count too, but not the prepayments of a type that the account doesn't show.
+
+Permission: `GraphicalReports`; without `ReportProdIncAllProviders` only the own provider's rows · read by day · no line in the audit trail
+
+| Choice | Kind | Left out | Notes |
+|---|---|---|---|
+| `DateFrom` | | `Today-1Y` | The first day of the splits (`DatePay`). |
+| `DateTo` | | `Today` | The last day. |
+| `ClinicNums` | | all | The clinic of the split. |
+| `ProvNums` | | all | The provider of the split. |
+
+**Table `Days`.** A row for each day, provider and clinic that has any.
+
+In the order of `Date`, `ProvNum`, `ClinicNum`.
+
+| Column | Kind | Sum | Notes |
+|---|---|---|---|
+| `Date` | Date |  | The day. |
+| `ProvNum` | Provider |  | The provider, or null for none. |
+| `ClinicNum` | Clinic |  | The clinic, or null for none. (The practice has clinics.) |
+| `Amount` | Money | yes | The splits of the payments. |
+
+#### Graph.WriteOffs
+
+What insurance has written off or is expected to, for the graph of production.
+
+Permission: `GraphicalReports`; without `ReportProdIncAllProviders` only the own provider's rows · read by day · no line in the audit trail
+
+| Choice | Kind | Left out | Notes |
+|---|---|---|---|
+| `DateFrom` | | `Today-1Y` | The first day of the procedures (`ProcDate`). |
+| `DateTo` | | `Today` | The last day. |
+| `ClinicNums` | | all | The clinic of the claim procedure. |
+| `ProvNums` | | all | The provider of the claim procedure. |
+
+**Table `Days`.** A row for each day, provider and clinic whose write-offs aren't 0 together, with those of capitation apart.
+
+In the order of `Date`, `ProvNum`, `ClinicNum`, `IsCapitation`.
+
+| Column | Kind | Sum | Notes |
+|---|---|---|---|
+| `Date` | Date |  | The day. |
+| `ProvNum` | Provider |  | The provider, or null for none. |
+| `ClinicNum` | Clinic |  | The clinic, or null for none. (The practice has clinics.) |
+| `IsCapitation` | YesNo |  | Whether these are the write-offs of capitation. The graph counts them with the completed procedures. |
+| `Amount` | Money | yes | The write-offs, as a negative amount. |
+
 #### HiddenPaySplits
 
 The prepayments of a period whose unearned type is hidden from the account, such as those for treatment that is planned.
@@ -831,11 +1074,11 @@ Permission: `Reports` for `ODInsAging` · read by family · a line in the audit 
 
 | Choice | Kind | Left out | Notes |
 |---|---|---|---|
-| `AsOf` | | `Today` | The day. Of insurance, what counts is for procedures up to it and wasn't received by then. |
+| `AsOf` | | `Today` | The day. Of insurance, what counts is for a completed procedure up to it, or for none, and wasn't received by then. As of today a claim that is received with a later day of payment is received. |
 | `ClinicNums` | | all | The clinic of the guarantor; without `ByFamily` that of the patient. |
 | `ProvNums` | | all | The primary provider of the guarantor; without `ByFamily` that of the patient. |
 | `Options.ByFamily` | YesNo | `true` | Whether a row is a family, under its guarantor, or one patient. |
-| `Options.Age` | one of `Any`, `Over30`, `Over60`, `Over90` | `Any` | Only who owes something of this age: any, or older than 30, 60 or 90 days. Who has a credit, or owes nothing in any age and expects something from insurance, is always there. With `OutstandingClaims` it is the age of what insurance is expected to pay. |
+| `Options.Age` | one of `Any`, `Over30`, `Over60`, `Over90` | `Any` | Only who owes something of this age: any, or older than 30, 60 or 90 days. Who has a credit is always there, and who owes nothing in any age and expects something from insurance, if only a change in the expected write-offs (`InsWriteOffEst`). With `OutstandingClaims` it is the age of what insurance is expected to pay. |
 | `Options.BillingTypes` | Definitions of `BillingTypes` | all | Only these billing types. |
 | `Options.OutstandingClaims` | YesNo | `false` | Whether only the outstanding claims are shown, by carrier and group, without what patients owe. |
 | `Options.Carrier` | Text | all | Part of the carrier's name. What has no carrier is there too. `400` without `OutstandingClaims`. |
@@ -1692,7 +1935,7 @@ Permission: `Reports` for `ODProcedureCodes` · read at once · a line in the au
 
 | Choice | Kind | Left out | Notes |
 |---|---|---|---|
-| `Options.FeeSchedNum` | Number | all | The fee schedule. Left out, the first one in the list that is not hidden. |
+| `Options.FeeSchedNum` | Number | all | The fee schedule. Left out, the first one in the list that is not hidden, and `Used` has null. |
 | `Options.FeeClinicNum` | Number | `0` | The clinic whose own fees are shown; 0 is the fees that are for no clinic, which are open to everyone. A user who is limited to clinics gets `403` `clinic_restricted` for another one. Only these are shown, and none takes the place of a missing one. |
 | `Options.FeeProvNum` | Number | `0` | The provider whose own fees are shown; 0 is the fees that are for no provider. |
 | `Options.ByCategory` | YesNo | `false` | Whether the codes are sorted by category. Codes of a hidden category are left out then. |
