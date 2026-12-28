@@ -1265,7 +1265,7 @@ domains:
             required: [ProcNum, ProcStatus, CodeNum, ProcCode, Descript, Fee, Discount, InsEst, InsPaid, WriteOff, PatPortion]
             properties:
               ProcNum: {type: integer, format: int64}
-              ProcStatus: {$ref: '#/components/schemas/ProcStat'}
+              ProcStatus: {oneOf: [{$ref: '#/components/schemas/ProcStat'}, {type: 'null'}], description: 'null: an old row that holds no status.'}
               CodeNum: {type: integer, format: int64}
               ProcCode: {type: string}
               Descript: {type: string}
