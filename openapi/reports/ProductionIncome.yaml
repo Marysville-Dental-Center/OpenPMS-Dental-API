@@ -14,7 +14,7 @@ Fields:
   - {Name: DateFrom, Description: The first day. It can't be left out.}
   - {Name: DateTo, Description: The last day. It can't be left out.}
   - {Name: ClinicNums, Description: 'The clinic of the procedure, the adjustment, the split of a patient''s payment, and the insurance payment''s part.'}
-  - {Name: ProvNums, Description: 'The provider of the same. 0 is money without a provider.'}
+  - {Name: ProvNums, Description: 'The provider of the same; 0 is none. Left out, also what has no provider.'}
 Options:
   - {Name: View, Kind: Choice, Values: [Daily, Monthly, Annual, Provider], Default: Daily, Description: 'What a row is: each transaction, a day, a month, or a provider.'}
   - {Name: WriteOffsBy, Kind: Choice, Values: [InsPayDate, ProcDate, ClaimPayDate], Default: ClaimPayDate, DefaultPreference: ReportsPPOwriteoffDefaultToProcDate, Description: 'The day on which a write-off counts: that of the insurance payment, that of the procedure, or, with `ClaimPayDate`, both the day the claim was made for the expected write-off and that of the payment for the difference. The preference is 0, 1 or 2 for them.'}
@@ -118,7 +118,7 @@ Tables:
       - {Key: TotalIncome, Kind: Money, IsSum: true, Description: '`TotalPatientIncome` and `InsuranceIncome` together.'}
   - Key: Providers
     When: '`View` is `Provider`.'
-    Description: 'A row for each provider who has something in the period; those that were deleted have none.'
+    Description: 'A row for each provider who has something in the period, in the order of the practice's list. Who is deleted there comes last.'
     Order: [ProviderOrder, ProvNum]
     Columns:
       - {Key: ProvNum, Kind: Provider, Description: 'The provider, or null for none.'}
