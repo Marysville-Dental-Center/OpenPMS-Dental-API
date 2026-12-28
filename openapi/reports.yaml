@@ -488,7 +488,7 @@ components:
               When: {type: [string, 'null'], description: 'In words, when the column is in the answer; null for always.'}
               Description: {type: string}
         GroupBy: {type: [string, 'null']}
-        Order: {type: array, items: {type: string}, description: 'The columns by which the rows are sorted. The last ones make the order the same in every run. `LastName`, `FirstName` and `CategoryOrder` are no columns: the parts of the patient''s name, which the table has as one text, and the place of the category in its list.'}
+        Order: {type: array, items: {type: string}, description: 'The columns by which the rows are sorted. The last ones make the order the same in every run. `LastName`, `FirstName`, `CategoryOrder`, `ProviderAbbr`, `ProviderOrder` and `ClinicOrder` are no columns: the parts of the patient''s name, which the table has as one text, the place of the category, the provider or the clinic in its list, and the provider''s abbreviation.'}
     ReportTotalDefinition:
       type: object
       required: [Key, Kind, When, Description, Of]
@@ -497,4 +497,4 @@ components:
         Kind: {$ref: '#/components/schemas/ReportColumnKind', description: That of the columns that are added up.}
         When: {type: [string, 'null']}
         Description: {type: string}
-        Of: {type: array, items: {type: string}, description: 'The columns that are added up, each as `Table.Column`.'}
+        Of: {type: array, items: {type: string}, description: 'The columns that are added up, each as `Table.Column`: those of them that the answer has.'}
