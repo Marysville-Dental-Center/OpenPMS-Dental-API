@@ -1,0 +1,54 @@
+Report: Appointments
+Description: The appointments of a period by clinic, with the patients' phone numbers, by the day of the visit or by the day on which they were made.
+Permissions: [Reports]
+Entries: [{InternalName: ODAppointments}]
+IsLogged: true
+Fields:
+  - {Name: DateFrom, Default: Today+1, Description: 'The first day of `DateBy`.'}
+  - {Name: DateTo, Default: Today+1, Description: 'The last day of `DateBy`.'}
+  - {Name: ClinicNums, Description: The appointment's clinic.}
+  - {Name: ProvNums, Description: The appointment's provider or hygienist.}
+Options:
+  - {Name: DateBy, Kind: Choice, Values: [AptDateTime, SecDateTEntry], Default: AptDateTime, Description: 'Which day `DateFrom` and `DateTo` compare: that of the visit, or that on which the appointment was made.'}
+  - {Name: IncludeNotes, Kind: YesNo, Default: false, Description: 'Whether the notes for patients that stand on the schedule (`PtNote`, `PtNoteCompleted`) are in the list too.'}
+  - {Name: OnlineRecall, Kind: YesNo, Default: false, Description: 'Appointments that patients made online for a recall. With this or any of the next three, only appointments of the kinds that are true are in the list.'}
+  - {Name: OnlineNewPatient, Kind: YesNo, Default: false, Description: Those that new patients made online.}
+  - {Name: OnlineExistingPatient, Kind: YesNo, Default: false, Description: Those that patients of the practice made online.}
+  - {Name: OnlineAsap, Kind: YesNo, Default: false, Description: Those that patients on the ASAP list moved to an earlier time online.}
+Tables:
+  - Key: Appointments
+    When: With `DateBy` `AptDateTime`.
+    Description: 'A row for each appointment that is on the schedule. Planned and unscheduled ones are never in it, broken ones are. In a practice without clinics it is not cut into groups.'
+    GroupBy: ClinicNum
+    Order: [ClinicNum, AptDateTime, LastName, FirstName, AptNum]
+    Columns:
+      - {Key: AptNum, Kind: Appointment, Description: The appointment.}
+      - {Key: ClinicNum, Kind: Clinic, When: The practice has clinics., Description: 'The appointment''s clinic, or null for none.'}
+      - {Key: AptDateTime, Kind: DateTime, Description: When it is.}
+      - {Key: PatNum, Kind: Patient, Description: The patient.}
+      - &patient {Key: Patient, Kind: Text, Description: 'Their name (last name, the name they prefer in brackets, first name, middle initial).'}
+      - &age {Key: Age, Kind: Age, Description: 'Their age today, or null without a birth date.'}
+      - &minutes {Key: Minutes, Kind: Count, Description: How long the appointment is.}
+      - &procedures {Key: ProcDescript, Kind: Text, Description: What is planned for it.}
+      - &home {Key: HmPhone, Kind: Text, Description: The home phone number.}
+      - &work {Key: WkPhone, Kind: Text, Description: The work phone number.}
+      - &mobile {Key: WirelessPhone, Kind: Text, Description: The mobile phone number.}
+  - Key: AppointmentsByEntry
+    When: With `DateBy` `SecDateTEntry`.
+    Description: The same rows by the time at which the appointment was made.
+    GroupBy: ClinicNum
+    Order: [ClinicNum, SecDateTEntry, LastName, FirstName, AptNum]
+    Columns:
+      - {Key: AptNum, Kind: Appointment, Description: The appointment.}
+      - {Key: ClinicNum, Kind: Clinic, When: The practice has clinics., Description: 'The appointment''s clinic, or null for none.'}
+      - {Key: SecDateTEntry, Kind: DateTime, Description: When it was made.}
+      - {Key: AptDateTime, Kind: DateTime, Description: When it is.}
+      - {Key: PatNum, Kind: Patient, Description: The patient.}
+      - *patient
+      - *age
+      - *minutes
+      - *procedures
+      - *home
+      - *work
+      - *mobile
+Cut: Day

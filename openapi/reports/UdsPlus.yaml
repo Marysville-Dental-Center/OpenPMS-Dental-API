@@ -1,0 +1,56 @@
+Report: UdsPlus
+Description: >-
+  The visits and patients of a period on each dental service line of the Uniform Data System (UDS+), which federally qualified health centers report. The practice sets up which procedure codes count on which line
+  (`UdsPlusDentalLineCodes`). Each run has its line in the audit trail, with the period, and one with `IncludeVisits` says so.
+Permissions: [Reports]
+Entries: [{InternalName: ODUdsPlus}]
+IsLogged: true
+Fields:
+  - {Name: DateFrom, Default: LastYearFirst, Description: The first day of the procedures.}
+  - {Name: DateTo, Default: LastYearLast, Description: The last day.}
+  - {Name: ClinicNums, Description: The procedure's clinic.}
+  - {Name: ProvNums, Description: The procedure's provider.}
+Options:
+  - {Name: IncludeVisits, Kind: YesNo, Default: false, Description: 'Whether the table `Visits` is in the answer, from which a client writes the file with a line for each patient, visit and service.'}
+Tables:
+  - Key: Lines
+    Description: >-
+      A row for each service line of the setup, also one without visits. Only finished procedures count, and none of deleted patients. A visit is one patient on one day; a service counts once in a visit,
+      however often it was done.
+    Order: [LineOrder]
+    Columns:
+      - {Key: LineOrder, Kind: Number, Description: 'The line''s place in the setup, from 1.'}
+      - {Key: Line, Kind: Text, Description: The number of the line as it is set up.}
+      - {Key: Service, Kind: Text, Description: The name of the service as it is set up.}
+      - {Key: Visits, Kind: Count, Description: The visits with a service of the line.}
+      - {Key: Patients, Kind: Count, Description: The patients with one.}
+  - Key: Total
+    Description: 'One row for all lines together. A visit or a patient with services on several lines counts once, so this is not the sum of the lines.'
+    Order: [Visits]
+    Columns:
+      - {Key: Visits, Kind: Count, Description: The visits.}
+      - {Key: Patients, Kind: Count, Description: The patients.}
+  - Key: Visits
+    When: With `IncludeVisits`.
+    Description: A row for each patient, day and service line.
+    Order: [PatNum, Date, LineOrder]
+    Columns:
+      - {Key: PatNum, Kind: Patient, Description: The patient.}
+      - {Key: PatientBirthdate, Kind: Date, Description: 'Their birth date, masked for who may not see it.'}
+      - {Key: Gender, Kind: Text, Description: 'The patient''s `Gender`.'}
+      - {Key: Zip, Kind: Text, Description: The zip code.}
+      - {Key: Races, Kind: Text, Description: 'Their races in words, several with `; ` between them.'}
+      - {Key: RaceCodes, Kind: Text, Description: 'The codes of these, in the same order and form.'}
+      - {Key: Ethnicities, Kind: Text, Description: Their ethnicities in the same way.}
+      - {Key: EthnicityCodes, Kind: Text, Description: The codes of these.}
+      - {Key: Language, Kind: Text, Description: The language they prefer.}
+      - {Key: InsuranceType, Kind: Text, Description: 'What insurance they had on that day: `None`, `Medicaid`, `Medicare`, `MedicareAndMedicaid`, `OtherPublic` or `Private`. The filing code of the first plan that was in effect then decides; Medicare together with Medicaid is a type of its own.'}
+      - {Key: InsuranceFilingCode, Kind: Text, Description: 'That plan''s filing code for electronic claims.'}
+      - {Key: Date, Kind: Date, Description: The day of the visit.}
+      - {Key: ProcCodes, Kind: Text, Description: 'The codes done that day that count on the line, each once, with `;` between them.'}
+      - {Key: LineOrder, Kind: Number, Description: The line's place in the setup.}
+      - {Key: Line, Kind: Text, Description: Its number.}
+      - {Key: Service, Kind: Text, Description: Its name.}
+Notes:
+  - {Code: SetupMissing, Description: 'No line is set up, or the setting can''t be read. Nothing was counted.'}
+Cut: Day

@@ -441,7 +441,7 @@ components:
           type: string
           enum: [DateFrom, DateTo, AsOf, ClinicNums, ProvNums, PatNums, Text]
           description: The member of `ReportRunRequest`. A client must accept one that it does not know.
-        Default: {type: [string, 'null'], description: 'When it is left out: `Today`; a day before it, `Today-30` (30 days), `Today-1M` (a month) or `Today-1Y` (a year); `LastMonthFirst` or `LastMonthLast`, the first and the last day of last month; or null for no limit.'}
+        Default: {type: [string, 'null'], description: 'When it is left out: `Today`; a day before it, `Today-30` (30 days), `Today-1M` (a month) or `Today-1Y` (a year), or after it, `Today+1` (tomorrow); `LastMonthFirst` or `LastMonthLast`, the first and the last day of last month; `LastYearFirst` or `LastYearLast`, those of last year; or null for no limit.'}
         Description: {type: string}
     ReportOption:
       type: object

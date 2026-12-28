@@ -64,6 +64,241 @@ In the order of `LastName`, `FirstName`, `PatNum`.
 | `PatientPortion` | Money | yes | `BalTotal` less `InsWriteOffEst` and `InsPayEst`. |
 | `DateLastPay` | Date |  | The date of the last payment, or null for none. (With `LastPaymentDate`.) |
 
+#### Appointments
+
+The appointments of a period by clinic, with the patients' phone numbers, by the day of the visit or by the day on which they were made.
+
+Permission: `Reports` for `ODAppointments` · read by day · a line in the audit trail
+
+| Choice | Kind | Left out | Notes |
+|---|---|---|---|
+| `DateFrom` | | `Today+1` | The first day of `DateBy`. |
+| `DateTo` | | `Today+1` | The last day of `DateBy`. |
+| `ClinicNums` | | all | The appointment's clinic. |
+| `ProvNums` | | all | The appointment's provider or hygienist. |
+| `Options.DateBy` | one of `AptDateTime`, `SecDateTEntry` | `AptDateTime` | Which day `DateFrom` and `DateTo` compare: that of the visit, or that on which the appointment was made. |
+| `Options.IncludeNotes` | YesNo | `false` | Whether the notes for patients that stand on the schedule (`PtNote`, `PtNoteCompleted`) are in the list too. |
+| `Options.OnlineRecall` | YesNo | `false` | Appointments that patients made online for a recall. With this or any of the next three, only appointments of the kinds that are true are in the list. |
+| `Options.OnlineNewPatient` | YesNo | `false` | Those that new patients made online. |
+| `Options.OnlineExistingPatient` | YesNo | `false` | Those that patients of the practice made online. |
+| `Options.OnlineAsap` | YesNo | `false` | Those that patients on the ASAP list moved to an earlier time online. |
+
+**Table `Appointments`.** With `DateBy` `AptDateTime`. A row for each appointment that is on the schedule. Planned and unscheduled ones are never in it, broken ones are. In a practice without clinics it is not cut into groups.
+
+Cut into groups by `ClinicNum`. In the order of `ClinicNum`, `AptDateTime`, `LastName`, `FirstName`, `AptNum`.
+
+| Column | Kind | Sum | Notes |
+|---|---|---|---|
+| `AptNum` | Appointment |  | The appointment. |
+| `ClinicNum` | Clinic |  | The appointment's clinic, or null for none. (The practice has clinics.) |
+| `AptDateTime` | DateTime |  | When it is. |
+| `PatNum` | Patient |  | The patient. |
+| `Patient` | Text |  | Their name (last name, the name they prefer in brackets, first name, middle initial). |
+| `Age` | Age |  | Their age today, or null without a birth date. |
+| `Minutes` | Count |  | How long the appointment is. |
+| `ProcDescript` | Text |  | What is planned for it. |
+| `HmPhone` | Text |  | The home phone number. |
+| `WkPhone` | Text |  | The work phone number. |
+| `WirelessPhone` | Text |  | The mobile phone number. |
+
+**Table `AppointmentsByEntry`.** With `DateBy` `SecDateTEntry`. The same rows by the time at which the appointment was made.
+
+Cut into groups by `ClinicNum`. In the order of `ClinicNum`, `SecDateTEntry`, `LastName`, `FirstName`, `AptNum`.
+
+| Column | Kind | Sum | Notes |
+|---|---|---|---|
+| `AptNum` | Appointment |  | The appointment. |
+| `ClinicNum` | Clinic |  | The appointment's clinic, or null for none. (The practice has clinics.) |
+| `SecDateTEntry` | DateTime |  | When it was made. |
+| `AptDateTime` | DateTime |  | When it is. |
+| `PatNum` | Patient |  | The patient. |
+| `Patient` | Text |  | Their name (last name, the name they prefer in brackets, first name, middle initial). |
+| `Age` | Age |  | Their age today, or null without a birth date. |
+| `Minutes` | Count |  | How long the appointment is. |
+| `ProcDescript` | Text |  | What is planned for it. |
+| `HmPhone` | Text |  | The home phone number. |
+| `WkPhone` | Text |  | The work phone number. |
+| `WirelessPhone` | Text |  | The mobile phone number. |
+
+#### BrokenAppointments
+
+The missed and cancelled appointments of a period by clinic. A practice records them as a procedure, as an adjustment or by the appointment's status alone, and the report counts one of the three.
+
+Permission: `Reports` for `ODBrokenAppointments` · read by day · a line in the audit trail
+
+| Choice | Kind | Left out | Notes |
+|---|---|---|---|
+| `DateFrom` | | `Today` | The first day: of the procedure, the adjustment or the appointment, as `CountedBy` says. |
+| `DateTo` | | `Today` | The last day. |
+| `ClinicNums` | | all | The clinic of the procedure, the adjustment or the appointment. |
+| `ProvNums` | | all | The provider of the procedure or the adjustment; of an appointment its provider or hygienist. 0 is an adjustment without a provider. |
+| `Options.CountedBy` | one of `Practice`, `Procedures`, `Adjustments`, `AptStatus` | `Practice` | What is counted: finished procedures with the codes for it, adjustments, or appointments with the status `Broken`. `Practice` is the way in which the practice records them: `Procedures` when its preference `BrokenApptProcedure` names a code, else `Adjustments` when `BrokenApptAdjustment` is on, else `AptStatus`. `Used` has the one that was taken. |
+| `Options.Codes` | one of `Practice`, `Missed`, `Cancelled`, `Both` | `Practice` | For `Procedures`: `Missed` is D9986, `Cancelled` D9987. `Practice` is what `BrokenApptProcedure` says, and `Missed` when it says none. `Used` has the one that was taken. |
+| `Options.AdjTypes` | Definitions of `AdjTypes` | the preference `BrokenAppointmentAdjustmentType` | For `Adjustments`: their types. `400` when it is left out and the preference is not set. |
+
+**Table `Procedures`.** With `CountedBy` `Procedures`. A row for each finished procedure with one of `Codes`. In a practice without clinics it is not cut into groups, and neither are the next two.
+
+Cut into groups by `ClinicNum`. In the order of `ClinicNum`, `Date`, `LastName`, `FirstName`, `ProcNum`.
+
+| Column | Kind | Sum | Notes |
+|---|---|---|---|
+| `ProcNum` | Procedure |  | The procedure. |
+| `ClinicNum` | Clinic |  | Its clinic, or null for none. (The practice has clinics.) |
+| `Date` | Date |  | The day of the procedure. |
+| `ProvNum` | Provider |  | Its provider. |
+| `ProcCode` | Text |  | The code. |
+| `PatNum` | Patient |  | The patient. |
+| `Patient` | Text |  | Their name (last name, first name, middle initial). |
+| `Fee` | Money | yes | The procedure's fee for one unit (`ProcFee`). |
+
+**Table `Adjustments`.** With `CountedBy` `Adjustments`. A row for each adjustment of one of `AdjTypes`.
+
+Cut into groups by `ClinicNum`. In the order of `ClinicNum`, `Date`, `LastName`, `FirstName`, `AdjNum`.
+
+| Column | Kind | Sum | Notes |
+|---|---|---|---|
+| `AdjNum` | Number |  | The adjustment (`AdjNum`). |
+| `ClinicNum` | Clinic |  | Its clinic, or null for none. (The practice has clinics.) |
+| `Date` | Date |  | The adjustment's date. |
+| `ProvNum` | Provider |  | Its provider, or null for none. |
+| `PatNum` | Patient |  | The patient. |
+| `Patient` | Text |  | Their name (last name, first name, middle initial). |
+| `Amount` | Money | yes | The amount. |
+| `Note` | Text |  | The adjustment's note. |
+
+**Table `Appointments`.** With `CountedBy` `AptStatus`. A row for each broken appointment.
+
+Cut into groups by `ClinicNum`. In the order of `ClinicNum`, `AptDateTime`, `LastName`, `FirstName`, `AptNum`.
+
+| Column | Kind | Sum | Notes |
+|---|---|---|---|
+| `AptNum` | Appointment |  | The appointment. |
+| `ClinicNum` | Clinic |  | Its clinic, or null for none. (The practice has clinics.) |
+| `AptDateTime` | DateTime |  | When it was. |
+| `PatNum` | Patient |  | The patient. |
+| `Patient` | Text |  | Their name (last name, first name, middle initial). |
+| `ProvNum` | Provider |  | The appointment's provider, or null for none. |
+| `ProvHyg` | Provider |  | Its hygienist, or null for none. |
+| `IsHygiene` | YesNo |  | Whether it was a hygiene appointment. |
+
+#### DentalSealantMeasure
+
+The dental sealant measure of public health centers for one year: how many children of 6 to 9 years with a moderate or high risk of caries got a sealant on a first permanent molar.
+
+Permission: `Reports` for `ODDentalSealantMeasure` · read at once · a line in the audit trail
+
+| Choice | Kind | Left out | Notes |
+|---|---|---|---|
+| `Options.Year` | Number | all | The calendar year, with four digits. Left out, this year. |
+
+**Table `Providers`.** A row for each provider who examined such a child in the year. A child counts who was born from January 1 nine years before the year to December 31 six years before it, had an oral evaluation (D0120, D0145, D0150, D0180 or D0191), and was found to have a moderate or high risk of caries (D0602, D0603, or the SNOMED codes for it). One whose four first permanent molars all had a sealant, a restoration or decay before, or are missing, is left out.
+
+In the order of `ProvNum`.
+
+| Column | Kind | Sum | Notes |
+|---|---|---|---|
+| `ProvNum` | Provider |  | The provider of the evaluation. |
+| `Numerator` | Count | yes | How many of these children got a sealant on a first permanent molar in the year, from any provider. |
+| `Denominator` | Count | yes | How many children count. One whom two providers examined counts for both, also in the sum. |
+| `PercentMet` | Percent |  | `Numerator` of `Denominator`, with two decimals. |
+
+**Table `Total`.** One row for all providers together.
+
+In the order of `Denominator`.
+
+| Column | Kind | Sum | Notes |
+|---|---|---|---|
+| `Numerator` | Count |  | The sum of `Numerator`. |
+| `Denominator` | Count |  | The sum of `Denominator`. |
+| `PercentMet` | Percent |  | The one of the other, with two decimals; 0 when no child counts. |
+
+#### EligibilityFile
+
+What a state's primary care program asks about the eligibility of its patients. A client checks the values and writes the file with its fixed lengths. The program's patients are those with a plan of the carrier named `NOAH`, and their payments have the payment type of that name.
+
+Permission: `Reports` for `ODEligibilityFile` · read at once · a line in the audit trail
+
+| Choice | Kind | Left out | Notes |
+|---|---|---|---|
+| `DateFrom` | | `Today-1M` | The first day of the patient's last completed appointment. |
+| `DateTo` | | `Today` | The last day. |
+
+**Table `Patients`.** A row for each patient of the program whose last completed appointment is in the period.
+
+In the order of `PatNum`.
+
+| Column | Kind | Sum | Notes |
+|---|---|---|---|
+| `PatNum` | Patient |  | The patient. |
+| `ProgramId` | Text |  | Their number in the program, the patient field `SPID#`; empty without one. |
+| `ClinicNum` | Clinic |  | The clinic of that appointment, or null for none. |
+| `SiteId` | Text |  | The five digits at the end of the clinic's description, after `_`; null when it has none. |
+| `PatientBirthdate` | Date |  | Their birth date, masked for who may not see it. |
+| `Position` | Text |  | The patient's `Position` (whether they are married). |
+| `Race` | Text |  | Their race and ethnicity as one: `Asian`, `HispanicLatino`, `HawaiiOrPacIsland`, `AfricanAmerican`, `AmericanIndian`, `White` or `Other`. |
+| `Address` | Text |  | The address. |
+| `Address2` | Text |  | Its second line. |
+| `City` | Text |  | The city. |
+| `State` | Text |  | The state. |
+| `Zip` | Text |  | The zip code. |
+| `HouseholdIncome` | Text |  | The patient field `Household Gross Income`, as it is written. |
+| `PercentOfPoverty` | Text |  | The patient field `Household % of Poverty`, as it is written. |
+| `Copay` | Money |  | Their newest payment of the type `NOAH`, or null for none. |
+| `DateEffective` | Date |  | The day from which the program's plan is in effect, or null. |
+| `EligibilityStatus` | Text |  | The patient field `Eligibility Status`, as it is written. |
+
+| Note | Meaning |
+|---|---|
+| `SetupMissing` | There is not exactly one payment type `NOAH` that is in use. Nothing was read. |
+
+#### EncounterFile
+
+The visits that a state's primary care program pays for. A client checks the values and writes the file with its fixed lengths. The program's patients are those with a plan of the carrier named `NOAH`, and their payments have the payment type of that name.
+
+Permission: `Reports` for `ODEncounterFile` · read at once · a line in the audit trail
+
+| Choice | Kind | Left out | Notes |
+|---|---|---|---|
+| `DateFrom` | | `Today` | The first day of the appointments. |
+| `DateTo` | | `Today` | The last day. |
+
+**Table `Visits`.** A row for each completed appointment of these patients with at least one finished procedure that the program pays for. The codes that it pays for are a setting of the server.
+
+In the order of `PatNum`, `Date`, `AptNum`.
+
+| Column | Kind | Sum | Notes |
+|---|---|---|---|
+| `AptNum` | Appointment |  | The appointment. |
+| `Date` | Date |  | Its day. |
+| `PatNum` | Patient |  | The patient. |
+| `ProgramId` | Text |  | Their number in the program, the patient field `SPID#`; empty without one. |
+| `PatientBirthdate` | Date |  | Their birth date, masked for who may not see it. |
+| `Gender` | Text |  | The patient's `Gender`. |
+| `Address` | Text |  | The address. |
+| `Address2` | Text |  | Its second line. |
+| `City` | Text |  | The city. |
+| `State` | Text |  | The state. |
+| `Zip` | Text |  | The zip code. |
+| `IsSubscriber` | YesNo |  | Whether the program's plan is their own. |
+| `Position` | Text |  | The patient's `Position` (whether they are married). |
+| `Employment` | Text |  | `Employed` with an employer, else `UnderAge` below 18 years today, else `NotEmployed`. |
+| `StudentStatus` | Text |  | The patient's `StudentStatus`: `f` full time, `p` part time, or something else for neither. |
+| `ProcCode` | Text |  | The code of the appointment's first procedure that the program pays for. The file has one for each visit. |
+| `Fee` | Money |  | That procedure's fee for one unit (`ProcFee`). |
+| `TotalFee` | Money |  | The fees of all procedures of the appointment. |
+| `AmountPaid` | Money |  | What the patient has paid in all with the type `NOAH`. |
+| `ClinicNum` | Clinic |  | The appointment's clinic, or null for none. |
+| `SiteId` | Text |  | The five digits at the end of the clinic's description, after `_`; null when it has none. |
+| `ProvNum` | Provider |  | The appointment's provider. |
+| `StateLicense` | Text |  | The provider's state licence at that clinic, else their general one. |
+| `ProvFName` | Text |  | The provider's first name. |
+| `ProvMI` | Text |  | Their middle initial. |
+| `ProvLName` | Text |  | Their last name. |
+
+| Note | Meaning |
+|---|---|
+| `SetupMissing` | There is not exactly one payment type `NOAH` that is in use. Nothing was read. |
+
 #### IncompleteProcNotes
 
 Completed procedures, and group notes, whose note is not finished: the last one still has an empty pair of quotes or an unanswered prompt. With its options also those without a note or without a signature.
@@ -595,6 +830,106 @@ In the order of `CategoryOrder`, `CategoryDefNum`, `ProcCode`.
 | `AverageFee` | Money |  | `Fee` divided by `ProcCount`. |
 | `Fee` | Money | yes | Their fees for all units, less the write-offs of finished capitation procedures. |
 
+#### RawPopulationData
+
+The patients who were treated or broke an appointment in a period, each with the facts that public health programs count by. Staff export it.
+
+Permission: `Reports` and `UserQuery` for `ODRawPopulationData` · read at once · a line in the audit trail
+
+| Choice | Kind | Left out | Notes |
+|---|---|---|---|
+| `DateFrom` | | `LastMonthFirst` | The first day. |
+| `DateTo` | | `LastMonthLast` | The last day. |
+| `Options.BrokenAdjTypes` | Definitions of `AdjTypes` | all | The types of the adjustments that stand for a broken appointment. `400` without it. |
+
+**Table `Patients`.** A row for each patient with a finished procedure or an adjustment of `BrokenAdjTypes` in the period.
+
+In the order of `Date`, `PatNum`.
+
+| Column | Kind | Sum | Notes |
+|---|---|---|---|
+| `PatNum` | Patient |  | The patient. |
+| `Date` | Date |  | The day of their first finished procedure in the period, or null for none. |
+| `ProvNum` | Provider |  | The provider of that procedure, or null. |
+| `County` | Text |  | The patient's county. |
+| `CountyCode` | Text |  | The county's code. |
+| `School` | Text |  | The patient's site (grade school). |
+| `SchoolCode` | Text |  | The site's note, where its code stands. |
+| `GradeLevel` | Text |  | The patient's `GradeLevel`. |
+| `PatientBirthdate` | Date |  | Their birth date, masked for who may not see it. |
+| `RaceCodes` | Text |  | The codes of their races and ethnicities, several with `;` between them. |
+| `Gender` | Text |  | The patient's `Gender`. |
+| `Urgency` | Text |  | The patient's `Urgency`. |
+| `BillingType` | Definition |  | Their billing type (`BillingTypes`). |
+| `PlannedIsDone` | YesNo |  | Whether the planned treatment is marked as done. |
+| `BrokenCount` | Count |  | How many adjustments of `BrokenAdjTypes` they have in the period. |
+
+#### RawScreeningData
+
+The children who were screened in a period, for example in schools, each with what was found. Staff export it.
+
+Permission: `Reports` and `UserQuery` for `ODRawScreeningData` · read at once · a line in the audit trail
+
+| Choice | Kind | Left out | Notes |
+|---|---|---|---|
+| `DateFrom` | | `LastMonthFirst` | The first day of the screening. |
+| `DateTo` | | `LastMonthLast` | The last day. |
+
+**Table `Screenings`.** A row for each person screened.
+
+In the order of `Date`, `ScreenGroupNum`, `ScreenGroupOrder`, `ScreenNum`.
+
+| Column | Kind | Sum | Notes |
+|---|---|---|---|
+| `ScreenNum` | Number |  | The screening (`ScreenNum`). |
+| `ScreenGroupNum` | Number |  | The group it belongs to. |
+| `ScreenGroupOrder` | Number |  | Its place in the group. |
+| `Date` | Date |  | The day of the screening. |
+| `ProvName` | Text |  | Who screened, as it was written down. |
+| `County` | Text |  | The county. |
+| `CountyCode` | Text |  | The county's code. |
+| `School` | Text |  | The site (grade school). |
+| `SchoolCode` | Text |  | The site's note, where its code stands. |
+| `PlaceService` | Text |  | The site's place of service. |
+| `GradeLevel` | Text |  | The person's grade. |
+| `Age` | Age |  | Their age as it was written down, or null. |
+| `PatientBirthdate` | Date |  | Their birth date, masked for who may not see it. |
+| `RaceOld` | Text |  | The race as it was written down (`RaceOld`). |
+| `Gender` | Text |  | Their `Gender`. |
+| `Urgency` | Text |  | How soon they need care (`Urgency`). |
+| `HasCaries` | Text |  | Whether they have caries: `Yes`, `No` or `Unknown`, and so the next five. |
+| `EarlyChildCaries` | Text |  | Early childhood caries. |
+| `CariesExperience` | Text |  | Treated or untreated caries at any time. |
+| `ExistingSealants` | Text |  | Sealants. |
+| `NeedsSealants` | Text |  | A need for sealants. |
+| `MissingAllTeeth` | Text |  | No teeth at all. |
+| `Comments` | Text |  | The comments. |
+
+#### RoutingSlips
+
+The appointments of one day for which routing slips are printed. A client makes a slip for each row; what stands on it is a read of its own.
+
+Permission: `Reports` for `ODRoutingSlips` · read at once · a line in the audit trail
+
+| Choice | Kind | Left out | Notes |
+|---|---|---|---|
+| `AsOf` | | `Today` | The day. |
+| `ClinicNums` | | all | The appointment's clinic. |
+| `ProvNums` | | all | The appointment's provider or hygienist. |
+
+**Table `Appointments`.** A row for each appointment of the day. Planned and unscheduled ones and notes for patients are left out.
+
+In the order of `AptDateTime`, `AptNum`.
+
+| Column | Kind | Sum | Notes |
+|---|---|---|---|
+| `AptNum` | Appointment |  | The appointment. |
+| `AptDateTime` | DateTime |  | When it is. |
+| `PatNum` | Patient |  | The patient. |
+| `ClinicNum` | Clinic |  | The appointment's clinic, or null for none. (The practice has clinics.) |
+| `ProvNum` | Provider |  | Its provider, or null for none. |
+| `ProvHyg` | Provider |  | Its hygienist, or null for none. |
+
 #### TreatmentFinder
 
 The patients with treatment that was planned in a period and is not done, with what their insurance still has for them this benefit year. Staff write letters and labels from its rows.
@@ -683,6 +1018,68 @@ In the order of `UserName`, `UserNum`.
 | `Amount` | Money | yes | The fees of all of them for all units, less the write-offs of finished capitation procedures (`Net`). |
 | `AmountScheduled` | Money | yes | The same for those that are scheduled. |
 | `AmountCompleted` | Money | yes | The same for those that are done. |
+
+#### UdsPlus
+
+The visits and patients of a period on each dental service line of the Uniform Data System (UDS+), which federally qualified health centers report. The practice sets up which procedure codes count on which line (`UdsPlusDentalLineCodes`). Each run has its line in the audit trail, with the period, and one with `IncludeVisits` says so.
+
+Permission: `Reports` for `ODUdsPlus` · read by day · a line in the audit trail
+
+| Choice | Kind | Left out | Notes |
+|---|---|---|---|
+| `DateFrom` | | `LastYearFirst` | The first day of the procedures. |
+| `DateTo` | | `LastYearLast` | The last day. |
+| `ClinicNums` | | all | The procedure's clinic. |
+| `ProvNums` | | all | The procedure's provider. |
+| `Options.IncludeVisits` | YesNo | `false` | Whether the table `Visits` is in the answer, from which a client writes the file with a line for each patient, visit and service. |
+
+**Table `Lines`.** A row for each service line of the setup, also one without visits. Only finished procedures count, and none of deleted patients. A visit is one patient on one day; a service counts once in a visit, however often it was done.
+
+In the order of `LineOrder`.
+
+| Column | Kind | Sum | Notes |
+|---|---|---|---|
+| `LineOrder` | Number |  | The line's place in the setup, from 1. |
+| `Line` | Text |  | The number of the line as it is set up. |
+| `Service` | Text |  | The name of the service as it is set up. |
+| `Visits` | Count |  | The visits with a service of the line. |
+| `Patients` | Count |  | The patients with one. |
+
+**Table `Total`.** One row for all lines together. A visit or a patient with services on several lines counts once, so this is not the sum of the lines.
+
+In the order of `Visits`.
+
+| Column | Kind | Sum | Notes |
+|---|---|---|---|
+| `Visits` | Count |  | The visits. |
+| `Patients` | Count |  | The patients. |
+
+**Table `Visits`.** With `IncludeVisits`. A row for each patient, day and service line.
+
+In the order of `PatNum`, `Date`, `LineOrder`.
+
+| Column | Kind | Sum | Notes |
+|---|---|---|---|
+| `PatNum` | Patient |  | The patient. |
+| `PatientBirthdate` | Date |  | Their birth date, masked for who may not see it. |
+| `Gender` | Text |  | The patient's `Gender`. |
+| `Zip` | Text |  | The zip code. |
+| `Races` | Text |  | Their races in words, several with `; ` between them. |
+| `RaceCodes` | Text |  | The codes of these, in the same order and form. |
+| `Ethnicities` | Text |  | Their ethnicities in the same way. |
+| `EthnicityCodes` | Text |  | The codes of these. |
+| `Language` | Text |  | The language they prefer. |
+| `InsuranceType` | Text |  | What insurance they had on that day: `None`, `Medicaid`, `Medicare`, `MedicareAndMedicaid`, `OtherPublic` or `Private`. The filing code of the first plan that was in effect then decides; Medicare together with Medicaid is a type of its own. |
+| `InsuranceFilingCode` | Text |  | That plan's filing code for electronic claims. |
+| `Date` | Date |  | The day of the visit. |
+| `ProcCodes` | Text |  | The codes done that day that count on the line, each once, with `;` between them. |
+| `LineOrder` | Number |  | The line's place in the setup. |
+| `Line` | Text |  | Its number. |
+| `Service` | Text |  | Its name. |
+
+| Note | Meaning |
+|---|---|
+| `SetupMissing` | No line is set up, or the setting can't be read. Nothing was counted. |
 
 | Response | Meaning |
 |---|---|
@@ -858,7 +1255,7 @@ Operation: `cancelReportRun` · since 1.0 · permission: any signed-in user
 | Field | Type | Notes |
 |---|---|---|
 | `Name` | one of `DateFrom`, `DateTo`, `AsOf`, `ClinicNums`, `ProvNums`, `PatNums`, `Text` | **required** · The member of `ReportRunRequest`. A client must accept one that it does not know. |
-| `Default` | string, or null | **required** · When it is left out: `Today`; a day before it, `Today-30` (30 days), `Today-1M` (a month) or `Today-1Y` (a year); `LastMonthFirst` or `LastMonthLast`, the first and the last day of last month; or null for no limit. |
+| `Default` | string, or null | **required** · When it is left out: `Today`; a day before it, `Today-30` (30 days), `Today-1M` (a month) or `Today-1Y` (a year), or after it, `Today+1` (tomorrow); `LastMonthFirst` or `LastMonthLast`, the first and the last day of last month; `LastYearFirst` or `LastYearLast`, those of last year; or null for no limit. |
 | `Description` | string | **required** |
 
 ### ReportOption

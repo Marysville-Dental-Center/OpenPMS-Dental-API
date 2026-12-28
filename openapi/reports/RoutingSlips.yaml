@@ -1,0 +1,21 @@
+Report: RoutingSlips
+Description: The appointments of one day for which routing slips are printed. A client makes a slip for each row; what stands on it is a read of its own.
+Permissions: [Reports]
+Entries: [{InternalName: ODRoutingSlips}]
+IsLogged: true
+Fields:
+  - {Name: AsOf, Default: Today, Description: The day.}
+  - {Name: ClinicNums, Description: The appointment's clinic.}
+  - {Name: ProvNums, Description: The appointment's provider or hygienist.}
+Tables:
+  - Key: Appointments
+    Description: 'A row for each appointment of the day. Planned and unscheduled ones and notes for patients are left out.'
+    Order: [AptDateTime, AptNum]
+    Columns:
+      - {Key: AptNum, Kind: Appointment, Description: The appointment.}
+      - {Key: AptDateTime, Kind: DateTime, Description: When it is.}
+      - {Key: PatNum, Kind: Patient, Description: The patient.}
+      - {Key: ClinicNum, Kind: Clinic, When: The practice has clinics., Description: 'The appointment''s clinic, or null for none.'}
+      - {Key: ProvNum, Kind: Provider, Description: 'Its provider, or null for none.'}
+      - {Key: ProvHyg, Kind: Provider, Description: 'Its hygienist, or null for none.'}
+Cut: None
