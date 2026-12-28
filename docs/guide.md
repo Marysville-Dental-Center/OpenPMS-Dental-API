@@ -147,6 +147,22 @@ Lists return an envelope:
 - Composite views (a patient's account, a chart's progress notes, a day's front-desk schedule) are their
   own `GET` endpoints, so a screen needs one call, not twenty.
 
+### Reports
+
+`runReport` runs any of the reports in the catalogue ([reference](reference/reports.md)):
+
+```http
+POST /api/v1/reports/Payments/Run
+{"DateFrom": "2026-12-01", "DateTo": "2026-12-31", "Options": {"ByPatient": true}, "Wait": 10}
+```
+
+1. `State` is `Succeeded`: the tables are there. While it is `Queued` or `Running`, ask `getReportRun` again with `Wait`, and show `Done` of `Total`. When the user gives up, send `cancelReportRun`.
+2. Find each column by its `Key` in `Columns`; the values of a row stand in the same places. Read a value by the column's `Kind`. A provider, a clinic, a user or a definition is a number: write its name
+   from the lists you hold (`getReferenceData`).
+3. While `RowsNext` of a table is not null, fetch the rest with `listReportRunRows`.
+4. Print the sums of the answer (`Sums`, `Groups`, `Totals`); don't add up the rows. Take the title from `Used`.
+5. `404` `run_gone`, at any time: drop every row you have and run the report again. Never put rows of two runs together.
+
 ## 5. Writing
 
 - `POST` creates and returns `201` with the object, its `ETag` and a `Location`.
