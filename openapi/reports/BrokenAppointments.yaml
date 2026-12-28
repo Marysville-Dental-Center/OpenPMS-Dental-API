@@ -8,7 +8,7 @@ Fields:
   - {Name: DateFrom, Default: Today, Description: 'The first day: of the procedure, the adjustment or the appointment, as `CountedBy` says.'}
   - {Name: DateTo, Default: Today, Description: The last day.}
   - {Name: ClinicNums, Description: 'The clinic of the procedure, the adjustment or the appointment.'}
-  - {Name: ProvNums, Description: 'The provider of the procedure or the adjustment; of an appointment its provider or hygienist. 0 is an adjustment without a provider.'}
+  - {Name: ProvNums, Description: 'The provider of the procedure or the adjustment; of an appointment its provider or hygienist. 0 is what has none.'}
 Options:
   - {Name: CountedBy, Kind: Choice, Values: [Practice, Procedures, Adjustments, AptStatus], Default: Practice, Description: 'What is counted: finished procedures with the codes for it, adjustments, or appointments with the status `Broken`. `Practice` is the way in which the practice records them: `Procedures` when its preference `BrokenApptProcedure` names a code, else `Adjustments` when `BrokenApptAdjustment` is on, else `AptStatus`. `Used` has the one that was taken.'}
   - {Name: Codes, Kind: Choice, Values: [Practice, Missed, Cancelled, Both], Default: Practice, Description: 'For `Procedures`: `Missed` is D9986, `Cancelled` D9987. `Practice` is what `BrokenApptProcedure` says, and `Missed` when it says none. `Used` has the one that was taken.'}

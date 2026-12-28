@@ -5,6 +5,7 @@ Description: >-
 Permissions: [Reports]
 Entries: [{InternalName: ODNetProdDetailDaily}]
 IsLogged: true
+AllProviders: ReportProdIncAllProviders
 Fields:
   - {Name: DateFrom, Default: Today, Description: The first day.}
   - {Name: DateTo, Default: Today, Description: 'The last day. Unless the preference `NetProdDetailUseSnapshotToday` is on, today can only be asked for alone; else `400`.'}
@@ -12,7 +13,7 @@ Fields:
   - {Name: ProvNums, Description: 'The provider of the same; 0 is none. Left out, also what has no provider.'}
 Tables:
   - Key: Entries
-    Description: 'A row for each adjustment and each received claim procedure, and for each finished procedure. A procedure on several claims has a row for each, each with its fee, so that the sum of `Fee` can be higher than the production. What is 0 in every column is left out.'
+    Description: 'A row for each adjustment and each received claim procedure, and for each finished procedure. A procedure has one row, also when it is on several claims, so its fee counts once. What is 0 in every column is left out.'
     Order: [Type, Date, PatNum, ProcNum, ProvNum, ClinicNum, NetProduction, Fee]
     Columns:
       - {Key: Type, Kind: Text, Description: '`ClaimReceived`, `ProcedureCompleted` or `ProductionAdjustment`.'}
@@ -24,7 +25,7 @@ Tables:
       - {Key: ProcCode, Kind: Text, Description: 'Its code, or null.'}
       - {Key: ProvNum, Kind: Provider, Description: 'The provider, or null for none.'}
       - {Key: Fee, Kind: Money, IsSum: true, Description: 'The procedure''s fee for all units, before all write-offs, also those of a capitation plan.'}
-      - {Key: WriteOffEstimate, Kind: Money, IsSum: true, Description: 'What is expected to be written off for the procedure, as a positive amount that is taken off: from the first snapshot of the claim procedure, or, for today alone and without `NetProdDetailUseSnapshotToday`, the estimate for the primary insurance as it is now.'}
+      - {Key: WriteOffEstimate, Kind: Money, IsSum: true, Description: 'What is expected to be written off for the procedure, as a positive amount that is taken off: the first snapshots of all its claim procedures together, or, for today alone and without `NetProdDetailUseSnapshotToday`, the estimate for the primary insurance as it is now, also the sum if there are several.'}
       - {Key: WriteOffAdjustment, Kind: Money, IsSum: true, Description: 'What the snapshot expected less what was written off when insurance paid, so negative where more was written off. A write-off for a claim as a whole, without a procedure, had no estimate and counts whole.'}
       - {Key: Adjustment, Kind: Money, IsSum: true, Description: 'The adjustment. Those of the types of bad debt (`BadDebtAdjustmentTypes`) are not in the report.'}
       - {Key: NetProduction, Kind: Money, IsSum: true, Description: '`Fee` less `WriteOffEstimate`, with `WriteOffAdjustment` and `Adjustment`.'}

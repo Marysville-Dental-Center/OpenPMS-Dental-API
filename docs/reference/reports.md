@@ -268,7 +268,7 @@ Permission: `Reports` for `ODBrokenAppointments` · read by day · a line in the
 | `DateFrom` | | `Today` | The first day: of the procedure, the adjustment or the appointment, as `CountedBy` says. |
 | `DateTo` | | `Today` | The last day. |
 | `ClinicNums` | | all | The clinic of the procedure, the adjustment or the appointment. |
-| `ProvNums` | | all | The provider of the procedure or the adjustment; of an appointment its provider or hygienist. 0 is an adjustment without a provider. |
+| `ProvNums` | | all | The provider of the procedure or the adjustment; of an appointment its provider or hygienist. 0 is what has none. |
 | `Options.CountedBy` | one of `Practice`, `Procedures`, `Adjustments`, `AptStatus` | `Practice` | What is counted: finished procedures with the codes for it, adjustments, or appointments with the status `Broken`. `Practice` is the way in which the practice records them: `Procedures` when its preference `BrokenApptProcedure` names a code, else `Adjustments` when `BrokenApptAdjustment` is on, else `AptStatus`. `Used` has the one that was taken. |
 | `Options.Codes` | one of `Practice`, `Missed`, `Cancelled`, `Both` | `Practice` | For `Procedures`: `Missed` is D9986, `Cancelled` D9987. `Practice` is what `BrokenApptProcedure` says, and `Missed` when it says none. `Used` has the one that was taken. |
 | `Options.AdjTypes` | Definitions of `AdjTypes` | the preference `BrokenAppointmentAdjustmentType` | For `Adjustments`: their types. `400` when it is left out and the preference is not set. |
@@ -330,7 +330,7 @@ Permission: `Reports` for `ODCapitation` · read by day · a line in the audit t
 | `DateTo` | | `ThisMonthLast` | The last day of the procedures. |
 | `Text` | | no limit | Part of the carrier's name. `400` without it. In it `%` stands for any text and `_` for any one character. |
 
-**Table `Procedures`.** A row for each procedure and capitation plan. One that is not to be billed to insurance is not in it.
+**Table `Procedures`.** A row for each procedure and capitation plan. One that is not to be billed to insurance is not in it. One whose plan is not in the database any more is in it, without a carrier.
 
 In the order of `Date`, `ProcNum`, `ClaimProcNum`.
 
@@ -338,7 +338,7 @@ In the order of `Date`, `ProcNum`, `ClaimProcNum`.
 |---|---|---|---|
 | `ProcNum` | Procedure |  | The procedure. |
 | `ClaimProcNum` | Number |  | The number of the claim procedure that ties it to the plan. |
-| `CarrierNum` | Carrier |  | The carrier. |
+| `CarrierNum` | Carrier |  | The carrier, or null for none. |
 | `Carrier` | Text |  | Its name. |
 | `SubscriberPatNum` | Patient |  | The subscriber. |
 | `Subscriber` | Text |  | The subscriber's name (last name, first name). |
@@ -396,7 +396,7 @@ Permission: `UserQuery` · read at once · a line in the audit trail
 | `Options.AptNums` | Numbers | none | The `AptNum` of the rows. `400` without any. A client with more than 1,000 sends several runs and puts their rows together. |
 | `Options.Fields` | several of `LName`, `FName`, `MiddleI`, `Preferred`, `Salutation`, `Address`, `Address2`, `City`, `State`, `Zip`, `HmPhone`, `WkPhone`, `WirelessPhone`, `PatientBirthdate`, `AptDateTime`, `BillingType`, `CreditType`, `SSN`, `ChartNumber`, `FeeSched`, `Position`, `Gender`, `PatStatus`, `Email`, `EstBalance`, `AddrNote`, `FamFinUrgNote`, `MedUrgNote`, `ApptModNote`, `StudentStatus`, `SchoolName`, `PriProv`, `SecProv`, `Guarantor`, `ImageFolder`, `PriCarrier`, `PriRelationship`, `SecCarrier`, `SecRelationship` | `LName, FName, MiddleI, Preferred, Salutation, Address, Address2, City, State, Zip, HmPhone, WkPhone, WirelessPhone, PatientBirthdate, AptDateTime` | The columns, in this order. |
 
-**Table `Appointments`.** A row for each of these that is still there. `AptNum` and `PatNum` are always the first columns, and so `PatNum` isn't one of `Fields`.
+**Table `Appointments`.** A row for each of these that is still there and that the user may see, by the clinic of the patient. `AptNum` and `PatNum` are always the first columns, and so `PatNum` isn't one of `Fields`.
 
 In the order of `LastName`, `FirstName`, `PatNum`, `AptNum`.
 
@@ -482,7 +482,7 @@ In the order of `LastName`, `FirstName`, `PatNum`.
 
 #### DentalSealantMeasure
 
-The dental sealant measure of public health centers for one year: how many children of 6 to 9 years with a moderate or high risk of caries got a sealant on a first permanent molar.
+The dental sealant measure of public health centers for one year: how many children of 6 to 9 years with a moderate or high risk of caries got a sealant on a first permanent molar. It is of the whole practice: `403` `clinic_restricted` for a user who is limited to clinics.
 
 Permission: `Reports` for `ODDentalSealantMeasure` · read at once · a line in the audit trail
 
@@ -723,9 +723,9 @@ Cut into groups by `AccountNum`. In the order of `AccountOrder`, `AccountNum`, `
 
 #### Graph.AccountsReceivable
 
-What is owed to the whole practice at the end of each month, for the graph of accounts receivable. The server keeps the months that have ended, so what was entered later for one of their days may be missing. The month that hasn't ended is worked out each time, and as of its last day too: what is dated later in the month counts already. The first month is that of the practice's first entry, however early the period begins.
+What is owed to the whole practice at the end of each month, for the graph of accounts receivable. The server keeps the months that have ended, so what was entered later for one of their days may be missing. The month that hasn't ended is worked out each time, and as of its last day too: what is dated later in the month counts already. The first month is that of the practice's first entry, however early the period begins. It can't be split: it is for users who see all providers, and `403` `clinic_restricted` for one who is limited to clinics.
 
-Permission: `GraphicalReports` · read by family · no line in the audit trail
+Permission: `GraphicalReports` and `ReportProdIncAllProviders` · read by family · no line in the audit trail
 
 | Choice | Kind | Left out | Notes |
 |---|---|---|---|
@@ -1277,7 +1277,7 @@ In the order of `Date`, `StartTime`, `StopTime`, `ProvNum`, `ClinicNum`.
 
 The single entries of the net production in the provider payroll: finished procedures by the day they were set complete (`DateComplete`), adjustments by the day they were entered (`DateEntry`), and write-offs by the day insurance paid (`DateSuppReceived`).
 
-Permission: `Reports` for `ODNetProdDetailDaily` · read by day · a line in the audit trail
+Permission: `Reports` for `ODNetProdDetailDaily`; without `ReportProdIncAllProviders` only the own provider's rows · read by day · a line in the audit trail
 
 | Choice | Kind | Left out | Notes |
 |---|---|---|---|
@@ -1286,7 +1286,7 @@ Permission: `Reports` for `ODNetProdDetailDaily` · read by day · a line in the
 | `ClinicNums` | | all | The clinic of the procedure, the adjustment or the claim procedure. |
 | `ProvNums` | | all | The provider of the same; 0 is none. Left out, also what has no provider. |
 
-**Table `Entries`.** A row for each adjustment and each received claim procedure, and for each finished procedure. A procedure on several claims has a row for each, each with its fee, so that the sum of `Fee` can be higher than the production. What is 0 in every column is left out.
+**Table `Entries`.** A row for each adjustment and each received claim procedure, and for each finished procedure. A procedure has one row, also when it is on several claims, so its fee counts once. What is 0 in every column is left out.
 
 In the order of `Type`, `Date`, `PatNum`, `ProcNum`, `ProvNum`, `ClinicNum`, `NetProduction`, `Fee`.
 
@@ -1301,7 +1301,7 @@ In the order of `Type`, `Date`, `PatNum`, `ProcNum`, `ProvNum`, `ClinicNum`, `Ne
 | `ProcCode` | Text |  | Its code, or null. |
 | `ProvNum` | Provider |  | The provider, or null for none. |
 | `Fee` | Money | yes | The procedure's fee for all units, before all write-offs, also those of a capitation plan. |
-| `WriteOffEstimate` | Money | yes | What is expected to be written off for the procedure, as a positive amount that is taken off: from the first snapshot of the claim procedure, or, for today alone and without `NetProdDetailUseSnapshotToday`, the estimate for the primary insurance as it is now. |
+| `WriteOffEstimate` | Money | yes | What is expected to be written off for the procedure, as a positive amount that is taken off: the first snapshots of all its claim procedures together, or, for today alone and without `NetProdDetailUseSnapshotToday`, the estimate for the primary insurance as it is now, also the sum if there are several. |
 | `WriteOffAdjustment` | Money | yes | What the snapshot expected less what was written off when insurance paid, so negative where more was written off. A write-off for a claim as a whole, without a procedure, had no estimate and counts whole. |
 | `Adjustment` | Money | yes | The adjustment. Those of the types of bad debt (`BadDebtAdjustmentTypes`) are not in the report. |
 | `NetProduction` | Money | yes | `Fee` less `WriteOffEstimate`, with `WriteOffAdjustment` and `Adjustment`. |
@@ -2402,7 +2402,7 @@ Permission: `UserQuery` · read at once · a line in the audit trail
 | `Options.RecallNums` | Numbers | none | The `RecallNum` of the rows. `400` without any. A client with more than 1,000 sends several runs and puts their rows together. |
 | `Options.Fields` | several of `LName`, `FName`, `MiddleI`, `Preferred`, `Salutation`, `Address`, `Address2`, `City`, `State`, `Zip`, `HmPhone`, `WkPhone`, `WirelessPhone`, `PatientBirthdate`, `RecallStatus`, `DateDue`, `BillingType`, `CreditType`, `SSN`, `ChartNumber`, `FeeSched`, `Position`, `Gender`, `PatStatus`, `Email`, `EstBalance`, `AddrNote`, `FamFinUrgNote`, `MedUrgNote`, `ApptModNote`, `RecallInterval`, `StudentStatus`, `SchoolName`, `PriProv`, `SecProv`, `Guarantor`, `ImageFolder` | `LName, FName, MiddleI, Preferred, Salutation, Address, Address2, City, State, Zip, HmPhone, WkPhone, WirelessPhone, PatientBirthdate, RecallStatus, DateDue` | The columns, in this order. |
 
-**Table `Recalls`.** A row for each of these that is still there. `RecallNum` and `PatNum` are always the first columns, and so `PatNum` isn't one of `Fields`.
+**Table `Recalls`.** A row for each of these that is still there and that the user may see. `RecallNum` and `PatNum` are always the first columns, and so `PatNum` isn't one of `Fields`.
 
 In the order of `LastName`, `FirstName`, `PatNum`, `RecallNum`.
 
@@ -2480,7 +2480,7 @@ In the order of `Date`.
 
 #### ReferralAnalysis
 
-How many patients each referral sent who had finished procedures in a period, and the fees of these procedures. A patient whom several sent is counted for each of them. A broken or cancelled appointment (`D9986`, `D9987`) is no procedure here.
+How many patients each referral sent who had finished procedures in a period, and the fees of these procedures. A patient whom several sent is counted for each of them. A broken or cancelled appointment (`D9986`, `D9987`) is no procedure here. For a user who is limited to clinics the procedures go by the clinic of the patient.
 
 Permission: `Reports` for `ODReferralAnalysis` · read at once · a line in the audit trail
 
@@ -2925,8 +2925,13 @@ portion and not in another, for example when a payment is moved to another day. 
 **Who may run it.** The report's definition says so, and nothing else does: the user needs all of its `Permissions`. `Reports` is asked only where the definition names it, and then
 for one of the report's `Entries` that the administrator has not hidden. An entry may allow fewer choices than the report takes (its `Only`); a user with that entry alone gets `403` for any other.
 
+**All providers, all clinics.** Without `ProvNums` and `ClinicNums` a report counts everything that the user may see: also what has no provider or no clinic, and what belongs
+to one who is hidden, deleted or not in the database any more. So a client with "All" chosen leaves them out and doesn't send a list.
+
 **Who sees what.** A user without the one in `AllProviders` gets only the rows of their
-own provider, and `403` for another. For a clinic that the user may not choose it is `403` too. `Used` says whose rows are there (`ProvNums`, `ClinicNums`). A
+own provider, and `403` for another. A user who is limited to clinics gets the rows of these and those without a clinic, also in a report that takes no `ClinicNums`, and `403`
+`clinic_not_allowed` for another. A row goes by its own clinic, and one that has none but is of a patient by the patient's. A report that goes by another clinic says so. Accounts, referrals, screenings and fees have none, so everybody sees
+them. A report that can only be of the whole practice says so in its `Description`; for such a user it is `403` `clinic_restricted`. `Used` says whose rows are there (`ProvNums`, `ClinicNums`). A
 birth date or a Social Security number that the user may not see is null in every row, and `IsMasked` is true at its column.
 
 **The audit trail** has a line for a report whose definition says so (`IsLogged`), written before anything is read. When it can't be written, the answer is `503`
@@ -3152,8 +3157,8 @@ The choices of a run. The report's definition says which ones it takes; another 
 | `DateFrom` | string (date) | The first day. |
 | `DateTo` | string (date) | The last day. It counts whole. |
 | `AsOf` | string (date) | The day as of which the report is made. |
-| `ClinicNums` | array of integer (int64) | Only rows of these clinics; 0 is no clinic. Left out, all that the user may see, hidden ones too. `400` in a practice without clinics. |
-| `ProvNums` | array of integer (int64) | Only rows of these providers; 0 is no provider. Left out, all that the user may see, hidden ones too. |
+| `ClinicNums` | array of integer (int64) | Only rows of these clinics; 0 is no clinic. Left out, all that the user may see, hidden ones and what has no clinic too. `400` in a practice without clinics. |
+| `ProvNums` | array of integer (int64) | Only rows of these providers; 0 is no provider. Left out, all that the user may see, hidden ones and what has no provider too. |
 | `PatNums` | array of integer (int64) | Only rows of these patients. For the reports that staff work down row by row, to read the rows of one patient again after a save. |
 | `Text` | string, at most 255 characters | Only rows that contain this text, or begin with it, in the column that the report's definition names. Spaces around it don't count. |
 | `Options` | object | The report's own choices by name, with values of the kinds in its definition. |
@@ -3234,7 +3239,7 @@ The choices the run was made with, the defaults filled in. A choice that the rep
 | `DateTo` | string (date), or null | **required** |
 | `AsOf` | string (date), or null | **required** |
 | `ClinicNums` | array of integer (int64), or null | **required** · The clinics whose rows are in the report, 0 for rows without a clinic. Null in a practice without clinics. |
-| `IsAllClinics` | boolean | **required** · Whether nothing was left out for its clinic. |
+| `IsAllClinics` | boolean | **required** · Whether nothing was left out for its clinic. True too where the rows have none. |
 | `ProvNums` | array of integer (int64), or null | **required** · The providers whose rows are in the report, 0 for rows without one; null when `IsAllProviders`. |
 | `IsAllProviders` | boolean | **required** · Whether nothing was left out for its provider. |
 | `PatNums` | array of integer (int64), or null | **required** |

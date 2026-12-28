@@ -1,6 +1,7 @@
 Report: DentalSealantMeasure
 Description: >-
   The dental sealant measure of public health centers for one year: how many children of 6 to 9 years with a moderate or high risk of caries got a sealant on a first permanent molar.
+  It is of the whole practice: `403` `clinic_restricted` for a user who is limited to clinics.
 Permissions: [Reports]
 Entries: [{InternalName: ODDentalSealantMeasure}]
 IsLogged: true
