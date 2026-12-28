@@ -1,0 +1,30 @@
+Report: ReferralAnalysis
+Description: >-
+  How many patients each referral sent who had finished procedures in a period, and the fees of these procedures. A patient whom several sent is counted for each of them. A broken or cancelled appointment (`D9986`, `D9987`) is no procedure here.
+Permissions: [Reports]
+Entries: [{InternalName: ODReferralAnalysis}]
+IsLogged: true
+Fields:
+  - {Name: DateFrom, Default: ThisMonthFirst, Description: The first day of the procedures.}
+  - {Name: DateTo, Default: ThisMonthLast, Description: The last day of the procedures.}
+  - {Name: ProvNums, Description: The procedure's provider.}
+Options:
+  - {Name: OnlyNewPatients, Kind: YesNo, Default: false, Description: 'Whether only patients are counted whose first finished procedure with these providers is in the period.'}
+Tables:
+  - Key: Referrals
+    Description: 'A row for each referral that a patient came from, the ones with the most patients first.'
+    Order: [PatientCount, LName, FName, ReferralNum]
+    Columns:
+      - {Key: ReferralNum, Kind: Referral, Description: The referral.}
+      - {Key: LName, Kind: Text, Description: 'Its last name, or the name of what is no person.'}
+      - {Key: FName, Kind: Text, Description: Its first name.}
+      - {Key: PatientCount, Kind: Count, Description: How many patients.}
+      - {Key: Production, Kind: Money, IsSum: true, Description: The fees of their procedures for all units.}
+      - {Key: Title, Kind: Text, Description: The title.}
+      - {Key: Address, Kind: Text, Description: The address.}
+      - {Key: Address2, Kind: Text, Description: Its second line.}
+      - {Key: City, Kind: Text, Description: The city.}
+      - {Key: State, Kind: Text, Description: The state.}
+      - {Key: Zip, Kind: Text, Description: The zip code.}
+      - {Key: Specialty, Kind: Definition, Description: 'The specialty (`ProviderSpecialties`), or null for none.'}
+Cut: None

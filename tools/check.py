@@ -253,9 +253,16 @@ def check_reports(doc, reports, anyone, grantable, E):
         once([t["Key"] for t in r["Tables"]], f"{at}: Tables"); once([t["Key"] for t in r["Totals"]], f"{at}: Totals"); once([n["Code"] for n in r["Notes"]], f"{at}: Notes")
         for o in r["Options"]:
             w = f"{at}: {o['Name']}"
-            if (o["Kind"] == "Choice") != bool(o["Values"]): E(f"{w}: Values are for a Choice, and a Choice has them")
+            if (o["Kind"] in ("Choice", "Choices")) != bool(o["Values"]): E(f"{w}: Values are for a Choice or Choices, and these have them")
+            if (o["Kind"] == "Conditions") != bool(o["Conditions"]): E(f"{w}: Conditions are for that kind, and it has them")
             if (o["Kind"] in ("Definition", "Definitions")) != bool(o["Category"]): E(f"{w}: Category is for definitions, and they have one")
             if o["Kind"] == "Choice" and o["Default"] not in (o["Values"] or []): E(f"{w}: the default is none of its values")
+            if o["Kind"] == "Choices":
+                if o["Default"] and not set(o["Default"]) <= set(o["Values"]): E(f"{w}: the default is none of its values")
+                once(o["Values"], w)
+            once([c["Field"] for c in o["Conditions"] or []], w)
+            for c in o["Conditions"] or []:
+                if (c["Kind"] == "Choice") != bool(c["Values"]) or (c["Kind"] == "Definition") != bool(c["Category"]): E(f"{w}: {c['Field']}: Values are for a Choice, Category for a Definition")
             if o["Kind"] == "YesNo" and isinstance(o["Default"], bool) == bool(o["DefaultPreference"]): E(f"{w}: true, false or a DefaultPreference")
             if o["MayBeEmpty"] and o["Kind"] not in ("Definitions", "Users"): E(f"{w}: MayBeEmpty is for a list")
         summed = {}
@@ -267,12 +274,12 @@ def check_reports(doc, reports, anyone, grantable, E):
                 if c["IsSum"]: summed[f"{t['Key']}.{c['Key']}"] = c["Kind"]
             if t["GroupBy"] and (t["GroupBy"] not in columns or [o for o in t["Order"] if o != "CategoryOrder"][:1] != [t["GroupBy"]]): E(f"{w}: it is grouped by a column, and that is the first of its order")
             for o in t["Order"]:
-                if o not in columns + ["LastName", "FirstName", "CategoryOrder"]: E(f"{w}: the order names {o}, which is no column")
+                if o not in columns + ["LastName", "FirstName", "CategoryOrder", "Birthday"]: E(f"{w}: the order names {o}, which is no column")
             if not t["Order"]: E(f"{w}: no order")
             if not any(c["Key"] == (t["Order"] or [None])[-1] or c["Key"] in t["Order"] and c["Kind"] in REPORT_KEYS for c in t["Columns"]): E(f"{w}: the order has no key")
         for t in r["Totals"]:
-            for o in t["Of"]:
-                if summed.get(o) != t["Kind"]: E(f"{at}: {t['Key']} adds {o}, which is no column of {t['Kind']} with a sum")
+            for o in t["Of"] + t["Less"]:
+                if summed.get(o) != t["Kind"]: E(f"{at}: {t['Key']} adds or takes off {o}, which is no column of {t['Kind']} with a sum")
 
 REPORT_KEYS = {"Patient", "Claim", "Procedure", "Appointment", "PayPlan", "ClaimPayment", "Payment"}
 

@@ -19,7 +19,7 @@ paths:
         The reports of this specification stand below. A server that doesn't run one of them yet leaves it out.
       tags: [Reports]
       x-since: "1.0"
-      x-permission: [Reports, GraphicalReports, UserQuery]
+      x-permission: [Reports, GraphicalReports, UserQuery, Accounting]
       x-as-of: none
       x-reports: true
       responses:
@@ -59,7 +59,7 @@ paths:
 
         **Who sees what.** A user without the one in `AllProviders` gets only the rows of their
         own provider, and `403` for another. A user who is limited to clinics gets the rows of those, and `403` for another. `Used` says which ones they were. A
-        birth date that the user may not see is null in every row, and `IsMasked` is true at its column.
+        birth date or a Social Security number that the user may not see is null in every row, and `IsMasked` is true at its column.
 
         **The audit trail** has a line for a report whose definition says so (`IsLogged`), written before anything is read. When it can't be written, the answer is `503`
         `audit_unavailable` and nothing was run. The line stands for the opening of the report: when the same user runs the same report again within an hour of its last line, for example with
@@ -73,7 +73,7 @@ paths:
         another is `429` `too_many_runs`. Both numbers are settings of the server. The second is never below 12, so a page may start ten reports at once.
       tags: [Reports]
       x-since: "1.0"
-      x-permission: [Reports, GraphicalReports, UserQuery]
+      x-permission: [Reports, GraphicalReports, UserQuery, Accounting]
       x-reads-only: true
       x-as-of: none
       requestBody:
@@ -303,7 +303,7 @@ components:
     ReportColumnKind:
       type: string
       enum: [Text, Date, DateTime, Time, Money, Number, Count, Percent, YesNo, Age, Patient, Provider, Clinic, Definition, Code, Carrier, User, Claim, Procedure,
-             Appointment, PayPlan, ClaimPayment, Payment]
+             Appointment, PayPlan, ClaimPayment, Payment, Account, DiscountPlan, Employer, FeeSchedule, InsPlan, InsSub, Recall, RefAttach, Referral, Site, Transaction]
       description: |
         What a column's values are.
 
@@ -316,7 +316,7 @@ components:
         | `Number`, `Percent` | a number; 12.5 for 12.5 % |
         | `Count`, `Age` | a whole number; years |
         | `YesNo` | true or false |
-        | the others | the number of that record: `Patient` is a `PatNum`, `Definition` a `DefNum`, `Code` a `CodeNum`, `User` a `UserNum`, `Claim` a `ClaimNum`, and so on |
+        | the others | the number of that record: `Patient` is a `PatNum`, `Definition` a `DefNum`, `Code` a `CodeNum`, `User` a `UserNum`, `Claim` a `ClaimNum`, `FeeSchedule` a `FeeSchedNum`, `InsPlan` a `PlanNum`, and so on |
 
         A client treats a kind that it doesn't know as `Text`.
     ReportColumn:
@@ -441,33 +441,79 @@ components:
           type: string
           enum: [DateFrom, DateTo, AsOf, ClinicNums, ProvNums, PatNums, Text]
           description: The member of `ReportRunRequest`. A client must accept one that it does not know.
-        Default: {type: [string, 'null'], description: 'When it is left out: `Today`; a day before it, `Today-30` (30 days), `Today-1M` (a month) or `Today-1Y` (a year), or after it, `Today+1` (tomorrow); `LastMonthFirst` or `LastMonthLast`, the first and the last day of last month; `LastYearFirst` or `LastYearLast`, those of last year; or null for no limit.'}
+        Default: {type: [string, 'null'], description: 'When it is left out: `Today`; a day before it, `Today-30` (30 days), `Today-1M` (a month) or `Today-1Y` (a year), or after it, `Today+1` (tomorrow); `LastMonthFirst` or `LastMonthLast`, the first and the last day of last month; `LastYearFirst` or `LastYearLast`, those of last year; `ThisMonthFirst`, `ThisMonthLast`, `NextMonthFirst` or `NextMonthLast`, those of this and of next month; `AccountingYearFirst` or `AccountingYearLast`, 1 January and 31 December of this year from July on, and of last year before; or null for no limit.'}
         Description: {type: string}
     ReportOption:
       type: object
-      required: [Name, Kind, Values, Category, Default, DefaultPreference, MayBeEmpty, Description]
+      required: [Name, Kind, Values, Category, Conditions, Default, DefaultPreference, MayBeEmpty, Description]
       properties:
         Name: {type: string}
         Kind:
           type: string
-          enum: [YesNo, Choice, Number, Text, Definition, Definitions, Users]
+          enum: [YesNo, Choice, Choices, Number, Numbers, Text, Definition, Definitions, Users, Conditions]
           description: |
             | Kind | The value |
             |---|---|
             | `YesNo` | true or false |
             | `Choice` | one of `Values` |
+            | `Choices` | a list of `Values`, each at most once. For columns their order counts |
             | `Number` | a whole number; with decimals where the option's description says so |
+            | `Numbers` | a list of the numbers of records, at most 1,000 |
             | `Text` | a text |
             | `Definition` | a `DefNum` of `Category`; 0 where the option's description says what it means |
             | `Definitions`, `Users` | a list of numbers (`DefNum` of `Category`, `UserNum`), at most 1,000. Left out, all of them |
+            | `Conditions` | a list of `ReportCondition`, at most 20, on the fields of the option's `Conditions`. Left out, none |
 
             A client must accept a kind that it does not know. It leaves that option out, unless the option's description says how to send it.
         Values: {type: [array, 'null'], items: {type: string}}
         Category: {type: [string, 'null'], description: The category of the definitions.}
-        Default: {description: 'The value when it is left out; null for a list that is not limited, and with `DefaultPreference`.'}
+        Conditions:
+          type: [array, 'null']
+          items: {$ref: '#/components/schemas/ReportConditionField'}
+          description: For `Conditions`, the fields that a condition can compare.
+        Default: {description: 'The value when it is left out; null for a list that is not limited, and with `DefaultPreference`; an empty list for none.'}
         DefaultPreference: {type: [string, 'null'], description: 'The preference of the practice, or the program''s own setting (`ForkSettings`), whose value is the default.'}
         MayBeEmpty: {type: boolean, description: 'Whether a list may be sent empty, for none. Otherwise an empty one is `400`.'}
         Description: {type: string}
+    ReportConditionField:
+      type: object
+      required: [Field, Kind, Values, Category, Description]
+      properties:
+        Field: {type: string}
+        Kind:
+          type: string
+          enum: [Text, Number, Date, YesNo, Choice, Definition, Provider, FeeSchedule]
+          description: |
+            What the field is compared with, and which `Compare` it takes. Another is `400`.
+
+            | Kind | A value | `Compare` |
+            |---|---|---|
+            | `Text` | a text | all |
+            | `Number`, `Date` | a number; a day, `2026-12-31` | all but `Contains` |
+            | `YesNo` | true or false | `Equals`, `NotEquals` |
+            | `Choice` | one of `Values` | `Equals`, `NotEquals` |
+            | `Definition`, `Provider`, `FeeSchedule` | the number of that record, 0 for none; the `DefNum` is one of `Category` | `Equals`, `NotEquals` |
+
+            A client must accept one that it does not know, and leaves that field out.
+        Values: {type: [array, 'null'], items: {type: string}, description: 'The texts of a `Choice`.'}
+        Category: {type: [string, 'null'], description: The category of a `Definition`.}
+        Description: {type: [string, 'null'], description: What else there is to know; null when the name says it.}
+    ReportCondition:
+      type: object
+      required: [Field, Compare, Values]
+      description: One of the conditions that a user sets for a report with an option of the kind `Conditions`.
+      properties:
+        Field: {type: string, maxLength: 60, description: 'A `Field` of the option''s `Conditions`; another is `400`. The same may stand in several conditions.'}
+        Compare:
+          type: string
+          enum: [Contains, Equals, NotEquals, After, Before, From, To]
+          description: '`From` and `To` have the value itself too, `After` and `Before` don''t. Texts are compared without regard to capital letters.'
+        Values:
+          type: array
+          minItems: 1
+          maxItems: 1000
+          items: {type: [string, number, boolean]}
+          description: 'What the field is compared with. Several are only for `Equals` (any of them) and `NotEquals` (none of them), and otherwise `400`. In a text for `Contains`, `%` stands for any text and `_` for any one character.'
     ReportTableDefinition:
       type: object
       required: [Key, When, Description, Columns, GroupBy, Order]
@@ -488,13 +534,14 @@ components:
               When: {type: [string, 'null'], description: 'In words, when the column is in the answer; null for always.'}
               Description: {type: string}
         GroupBy: {type: [string, 'null']}
-        Order: {type: array, items: {type: string}, description: 'The columns by which the rows are sorted. The last ones make the order the same in every run. `LastName`, `FirstName` and `CategoryOrder` are no columns: the parts of the patient''s name, which the table has as one text, and the place of the category in its list.'}
+        Order: {type: array, items: {type: string}, description: 'The columns by which the rows are sorted. The last ones make the order the same in every run. `LastName`, `FirstName` and `CategoryOrder` are no columns: the parts of the patient''s name, which the table has as one text, and the place of the category in its list. `Birthday` is none either: the month and day of the birth, from the first day of the period on.'}
     ReportTotalDefinition:
       type: object
-      required: [Key, Kind, When, Description, Of]
+      required: [Key, Kind, When, Description, Of, Less]
       properties:
         Key: {type: string}
         Kind: {$ref: '#/components/schemas/ReportColumnKind', description: That of the columns that are added up.}
         When: {type: [string, 'null']}
         Description: {type: string}
         Of: {type: array, items: {type: string}, description: 'The columns that are added up, each as `Table.Column`.'}
+        Less: {type: array, items: {type: string}, description: 'The columns that are taken off, each as `Table.Column`; mostly none.'}

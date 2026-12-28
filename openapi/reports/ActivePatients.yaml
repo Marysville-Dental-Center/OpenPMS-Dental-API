@@ -1,0 +1,31 @@
+Report: ActivePatients
+Description: The patients who had a finished procedure in a period, with their address, provider and insurance.
+Permissions: [Reports]
+Entries: [{InternalName: ODActivePatients}]
+IsLogged: true
+Fields:
+  - {Name: DateFrom, Default: Today, Description: The first day of the procedures.}
+  - {Name: DateTo, Default: Today, Description: The last day of the procedures.}
+  - {Name: ClinicNums, Description: The patient's clinic.}
+  - {Name: ProvNums, Description: The patient's primary or secondary provider.}
+Options:
+  - {Name: BillingTypes, Kind: Definitions, Category: BillingTypes, Description: Only patients of these billing types.}
+  - {Name: PatStatuses, Kind: Choices, Values: [Patient, NonPatient, Inactive, Archived, Deceased, Prospective], Description: 'Only patients with one of these as their `PatStatus`. Left out, all but the deleted ones.'}
+Tables:
+  - Key: Patients
+    Description: 'A row for each patient. The providers are in the order of their abbreviations. In a practice without clinics it is not cut into groups.'
+    GroupBy: ClinicNum
+    Order: [ClinicNum, PriProv, LastName, FirstName, PatNum]
+    Columns:
+      - {Key: PatNum, Kind: Patient, Description: The patient.}
+      - {Key: ClinicNum, Kind: Clinic, When: The practice has clinics., Description: 'The patient''s clinic, or null for none.'}
+      - {Key: Patient, Kind: Text, Description: 'Their name (last name, the name they prefer in quotes, first name, middle initial).'}
+      - {Key: PriProv, Kind: Provider, Description: 'Their primary provider, or null for none.'}
+      - {Key: Address, Kind: Text, Description: The address.}
+      - {Key: Address2, Kind: Text, Description: Its second line.}
+      - {Key: City, Kind: Text, Description: The city.}
+      - {Key: State, Kind: Text, Description: The state.}
+      - {Key: Zip, Kind: Text, Description: The zip code.}
+      - {Key: CarrierNum, Kind: Carrier, Description: 'The carrier of their primary insurance, or null for none.'}
+      - {Key: Carrier, Kind: Text, Description: The carrier's name.}
+Cut: Day

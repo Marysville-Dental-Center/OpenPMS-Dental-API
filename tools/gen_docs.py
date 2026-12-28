@@ -128,10 +128,18 @@ def report_section(r):
     for f in r["Fields"]:
         lines.append(f"| `{f['Name']}` | | {'`' + f['Default'] + '`' if f['Default'] else 'no limit' if f['Name'].startswith('Date') or f['Name'] == 'Text' else 'all'} | {cell(f['Description'])} |")
     for o in r["Options"]:
-        kind = "one of " + ", ".join(f"`{v}`" for v in o["Values"]) if o["Values"] else o["Kind"] + (f" of `{o['Category']}`" if o["Category"] else "")
-        left = f"the preference `{o['DefaultPreference']}`" if o["DefaultPreference"] else "all" if o["Default"] is None else f"`{str(o['Default']).lower() if isinstance(o['Default'], bool) else o['Default']}`"
+        kind = ("several of " if o["Kind"] == "Choices" else "one of ") + ", ".join(f"`{v}`" for v in o["Values"]) if o["Values"] else o["Kind"] + (f" of `{o['Category']}`" if o["Category"] else "")
+        shown = ", ".join(o["Default"]) if isinstance(o["Default"], list) else o["Default"]
+        left = f"the preference `{o['DefaultPreference']}`" if o["DefaultPreference"] else "none" if o["Kind"] == "Conditions" or o["Default"] == [] else "all" if o["Default"] is None else f"`{str(shown).lower() if isinstance(shown, bool) else shown}`"
         lines.append(f"| `Options.{o['Name']}` | {kind} | {left} | {text(o['Description'], 'It may be empty.' if o['MayBeEmpty'] else '')} |")
     lines.append("")
+    for o in r["Options"]:
+        if not o["Conditions"]: continue
+        lines += [f"A condition of `Options.{o['Name']}` compares one of these:", "", "| Field | Kind | Notes |", "|---|---|---|"]
+        for c in o["Conditions"]:
+            kind = "one of " + ", ".join(f"`{v}`" for v in c["Values"]) if c["Values"] else c["Kind"] + (f" of `{c['Category']}`" if c["Category"] else "")
+            lines.append(f"| `{c['Field']}` | {kind} | {cell(c['Description'] or '')} |")
+        lines.append("")
     for t in r["Tables"]:
         grouped = f"Cut into groups by `{t['GroupBy']}`. " if t["GroupBy"] else ""
         lines += [f"**Table `{t['Key']}`.** " + text(t["When"], t["Description"]), "", f"{grouped}In the order of {', '.join(f'`{o}`' for o in t['Order'])}.", "",
@@ -140,7 +148,7 @@ def report_section(r):
         lines.append("")
     if r["Totals"]:
         lines += ["| Total | Of | Notes |", "|---|---|---|"]
-        lines += [f"| `{t['Key']}` | {', '.join(f'`{o}`' for o in t['Of'])} | {text(t['Description'], t['When'])} |" for t in r["Totals"]] + [""]
+        lines += [f"| `{t['Key']}` | {', '.join(f'`{o}`' for o in t['Of'])}{''.join(f', less `{o}`' for o in t['Less'])} | {text(t['Description'], t['When'])} |" for t in r["Totals"]] + [""]
     if r["Notes"]:
         lines += ["| Note | Meaning |", "|---|---|"] + [f"| `{n['Code']}` | {cell(n['Description'])} |" for n in r["Notes"]] + [""]
     return lines
