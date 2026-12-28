@@ -56,7 +56,7 @@ Operation: `updateSettingValues` · since 1.0 · permission: `Setup` or `Securit
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `Part` | query | [SystemSettingsPart](enums.md#systemsettingspart) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
 
 Request body (`application/json`): [SystemSettingValuesUpdate](#systemsettingvaluesupdate)
 

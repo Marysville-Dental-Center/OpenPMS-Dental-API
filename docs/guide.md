@@ -170,6 +170,8 @@ POST /api/v1/reports/Payments/Run
 - `DELETE` returns `204`, where the schema allows deletion at all.
 - **Concurrency:** `PUT` and `DELETE` need `If-Match: <ETag>`. If someone changed the object since you read
   it, you get `412 Precondition Failed`: re-read, re-apply, retry. Nothing is ever silently overwritten.
+  Of two saves at the same moment the second waits for the first and is then `412` (from the next version of the server
+  on). After 15 seconds of waiting it is `409` `record_busy` with `Retry-After`: nothing was written, so send the same request again.
 - **A `POST` that only reads** is marked "only reads" (`x-reads-only`), for example `searchPatients`. It is a `POST` so that names and numbers stand in the body and not in a
   URL. It takes no `Idempotency-Key`; send it again whenever no answer came.
 - **Retries:** send `Idempotency-Key: <unique value>` on every `POST`. A retry with the same key and the same
