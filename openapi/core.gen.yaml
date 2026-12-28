@@ -4783,6 +4783,12 @@ paths:
         schema:
           type: boolean
           default: false
+      - name: Invoices
+        in: query
+        description: 'true: with the invoices that the charges are on.'
+        schema:
+          type: boolean
+          default: false
       - name: Unattached
         in: query
         description: 'true: only the procedures and adjustments of `PatNum` that are on no payment plan and don''t come to
@@ -46507,6 +46513,9 @@ paths:
         as in the window; `\%` and `\_` are the characters themselves.
 
 
+        The database ends a search after ten seconds (`503` `took_too_long`).
+
+
         The newest come first (`MsgDateTime`, then `EmailMessageNum`). The next page is the same request with `Offset` moved
         on by the rows received; `HasMore` says whether there is one.
 
@@ -75630,7 +75639,8 @@ paths:
       description: 'What the program''s window for exporting patients shows: the patients of the status `Patient` with a primary
         provider, by last name, first name and `PatNum`. What is searched for stands in the body, as a URL is kept in logs.
         All that is sent must match, and case is ignored; an empty text is as one left out. In the names a `%` stands for
-        any text and a `_` for any one character, as in the window; `\%` and `\_` are the characters themselves.
+        any text and a `_` for any one character, as in the window; `\%` and `\_` are the characters themselves. The database
+        ends a search after ten seconds (`503` `took_too_long`).
 
 
         **Clinics:** without `ClinicNum`, all that the caller may see: a user who is limited to clinics gets the patients
@@ -82497,6 +82507,65 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+  /payplans/Figures:
+    get:
+      operationId: listPayPlanFigures
+      summary: Get what chosen payment plans cost and what is due on them.
+      tags:
+      - Account
+      x-since: '1.0'
+      x-permission:
+      - AccountModule
+      description: 'For choosing one of several plans, as the program''s Select Payment Plan shows them: where a payment on
+        a claim may go to more than one plan. By date and number. One that is gone is left out. For a patient''s payment the
+        plans are in `getPaymentEdit`.'
+      parameters:
+      - name: PayPlanNums
+        in: query
+        description: The plans.
+        schema:
+          type: array
+          minItems: 1
+          maxItems: 100
+          items:
+            type: integer
+            format: int64
+            minimum: 1
+        required: true
+        style: form
+        explode: false
+      responses:
+        '200':
+          description: The plans.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PayPlanFigureList'
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        default:
+          $ref: common.yaml#/components/responses/Problem
+      x-changed-by:
+        Events:
+        - Types:
+          - payplan.*
+          - payplancharge.*
+          - payplanlink.*
+          - paysplit.*
+          - procedure.*
+          - adjustment.*
+          - patient.updated
+          - patient.deleted
+          By: PatNum
+        Also:
+        - Date
+        - Rights
   /payplans/NewEdit:
     get:
       operationId: getNewPayPlanEdit
@@ -101753,6 +101822,7 @@ paths:
         log. Emits one `schedule.changed`.'
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
+      - $ref: common.yaml#/components/parameters/Screen
       requestBody:
         required: true
         content:
@@ -101819,6 +101889,8 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+      x-screens:
+      - getScheduleMonth
   /schedules/ClearBlockouts:
     post:
       operationId: clearBlockouts
@@ -101902,6 +101974,7 @@ paths:
         as `saveScheduleDay`. Entered in the security log. Emits one `schedule.changed`.'
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
+      - $ref: common.yaml#/components/parameters/Screen
       requestBody:
         required: true
         content:
@@ -101988,6 +102061,8 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+      x-screens:
+      - getScheduleMonth
   /schedules/CopyBlockouts:
     post:
       operationId: copyBlockouts
@@ -102274,6 +102349,7 @@ paths:
         its operatories. Appointments are not touched. The security log says nothing of it, as the program''s. Emits one `schedule.changed`.'
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
+      - $ref: common.yaml#/components/parameters/Screen
       requestBody:
         required: true
         content:
@@ -102312,6 +102388,8 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+      x-screens:
+      - getScheduleMonth
   /schedules/SaveDay:
     post:
       operationId: saveScheduleDay
@@ -102403,6 +102481,7 @@ paths:
           $ref: common.yaml#/components/responses/Problem
       x-screens:
       - getAppointmentPeriod
+      - getScheduleMonth
   /schedules/{ScheduleNum}:
     get:
       operationId: getSchedule
@@ -108228,6 +108307,77 @@ paths:
           $ref: common.yaml#/components/responses/Problem
       x-screens:
       - getAccountModule
+  /statements/InvoiceChoices:
+    get:
+      operationId: listInvoiceChoices
+      summary: List what an invoice of a super family can be made of.
+      tags:
+      - Account
+      x-since: '1.0'
+      x-permission:
+      - AccountModule
+      description: 'What the program shows when somebody makes an invoice for a super family without having chosen entries:
+        the completed procedures, adjustments and payment plan charges of its members that are on no statement yet. Only of
+        the families that are billed with the super family. A payment plan''s charge is there while the preference `PayPlansVersion`
+        is 2, until three months from today. The newest first, then by kind and number; a page at a time. `createStatementInvoice`
+        takes what was chosen.'
+      parameters:
+      - name: SuperFamily
+        in: query
+        description: The head of the super family.
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+        required: true
+      - name: Offset
+        in: query
+        description: Number of rows to skip.
+        schema:
+          type: integer
+          minimum: 0
+          default: 0
+      - name: Limit
+        in: query
+        description: At most this many rows; 0 for the count alone.
+        schema:
+          type: integer
+          minimum: 0
+          maximum: 1000
+          default: 1000
+      responses:
+        '200':
+          description: The entries.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InvoiceChoiceList'
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        default:
+          $ref: common.yaml#/components/responses/Problem
+      x-changed-by:
+        Events:
+        - Types:
+          - procedure.*
+          - adjustment.*
+          - payplancharge.*
+          - patient.updated
+          - patient.deleted
+          - patient.family_changed
+          By: PatNum
+        Also:
+        - Date
+        - Rights
+        - Preferences
+        Preferences:
+        - PayPlansVersion
   /statements/Limited:
     post:
       operationId: createLimitedStatement
@@ -123114,6 +123264,71 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+  /xchargetransactions/Differences:
+    get:
+      operationId: listXChargeDifferences
+      summary: Compare the rows of X-Charge's report with the payments.
+      tags:
+      - Account Plans and Charges
+      x-since: '1.0'
+      x-permission:
+      - Accounting
+      description: 'What the reports of the program''s X-Charge Reconcile window show for a range of days, each only when
+        it is asked for in `Parts`. A payment counts when its type is the one that the program link names for its clinic,
+        by the day it was entered. A row and a payment belong together when patient, day and amount are the same.
+
+
+        It asks for the whole range at once and keeps nothing: an open report is as old as it is.'
+      parameters:
+      - name: DateFrom
+        in: query
+        description: On or after this day.
+        schema:
+          type: string
+          format: date
+        required: true
+      - name: DateTo
+        in: query
+        description: On or before this day, which counts whole.
+        schema:
+          type: string
+          format: date
+        required: true
+      - name: Parts
+        in: query
+        description: What is asked for.
+        schema:
+          type: array
+          minItems: 1
+          maxItems: 5
+          items:
+            type: string
+            enum:
+            - Rows
+            - Payments
+            - RowsWithoutPayment
+            - PaymentsWithoutRow
+            - Batches
+        required: true
+        style: form
+        explode: false
+      responses:
+        '200':
+          description: The parts asked for.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/XChargeDifferences'
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        default:
+          $ref: common.yaml#/components/responses/Problem
   /xchargetransactions/Import:
     post:
       operationId: importXChargeTransactions
@@ -123490,8 +123705,9 @@ components:
             are found by them and not by `PatNum`; but with 4 in the preference `PayPlansVersion` both go by `PatNum`.'
         IsPlanned:
           type: boolean
-          description: 'Of a plan''s charge: the procedure that it is for is still planned. No credit pays such a charge by
-            itself, only what is attached to it. The procedure is in `Charges` with `Planned`.'
+          description: 'Of a plan''s charge: the procedure that it is for is still planned, and planned procedures count here
+            (`Planned`, or the preference `PrePayAllowedForTpProcs`). No credit pays such a charge by itself, only what is
+            attached to it.'
         Date:
           type:
           - string
@@ -123743,6 +123959,55 @@ components:
           - boolean
           - 'null'
           description: A transfer to the charges that the money belongs to would move something. `null` without `Transfer`.
+        Invoices:
+          type: array
+          description: 'With `Invoices`, and always in the windows of a payment: the invoices of the group''s patients and
+            those that hold a charge of theirs, newest first. A client that lists only those with something left finds it
+            in `Charges`.'
+          items:
+            type: object
+            required:
+            - StatementNum
+            - PatNum
+            - DateSent
+            - Total
+            - ProcNums
+            - AdjNums
+            - PayPlanChargeNums
+            properties:
+              StatementNum:
+                type: integer
+                format: int64
+              PatNum:
+                type: integer
+                format: int64
+                description: Whose invoice it is.
+              DateSent:
+                type:
+                - string
+                - 'null'
+                format: date
+                description: The invoice's date.
+              Total:
+                type: number
+                x-money: true
+                description: What its items were charged with.
+              ProcNums:
+                type: array
+                items:
+                  type: integer
+                  format: int64
+                description: Its procedures, those deleted since left out.
+              AdjNums:
+                type: array
+                items:
+                  type: integer
+                  format: int64
+              PayPlanChargeNums:
+                type: array
+                items:
+                  type: integer
+                  format: int64
         CanTransferFifo:
           type:
           - boolean
@@ -162579,6 +162844,83 @@ components:
           description: For `Fix`, the program's text, as in the security log, then a line for each column with signed values,
             as in `cleanNotesWhiteSpace`. Empty after a `Scan`.
       x-core: true
+    InvoiceChoice:
+      type: object
+      x-table: procedurelog
+      description: An entry that is on no statement yet.
+      required:
+      - Type
+      - Date
+      - PatNum
+      - ProvNum
+      - Amount
+      properties:
+        Type:
+          type: string
+          enum:
+          - Procedure
+          - Adjustment
+          - PayPlanCharge
+        ProcNum:
+          type: integer
+          format: int64
+        AdjNum:
+          type: integer
+          format: int64
+        PayPlanChargeNum:
+          type: integer
+          format: int64
+        Date:
+          type:
+          - string
+          - 'null'
+          format: date
+        PatNum:
+          type: integer
+          format: int64
+        ProvNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+        CodeNum:
+          type: integer
+          format: int64
+          description: Of a procedure.
+        ToothNum:
+          type: string
+          description: Of a procedure.
+        AdjType:
+          type: integer
+          format: int64
+          description: Of an adjustment.
+        Amount:
+          type: number
+          x-money: true
+          description: The fee of one unit, the adjustment with its sign, or principal and interest.
+      x-core: true
+    InvoiceChoiceList:
+      type: object
+      required:
+      - TotalCount
+      - Items
+      - Patients
+      - Covers
+      properties:
+        TotalCount:
+          type: integer
+        Items:
+          type: array
+          items:
+            $ref: '#/components/schemas/InvoiceChoice'
+        Patients:
+          type: array
+          items:
+            $ref: '#/components/schemas/PatientNames'
+          description: The names of those in `Items`.
+        Covers:
+          $ref: common.yaml#/components/schemas/Covers
+      x-core: true
     JournalEntry:
       type: object
       description: 'One debit or credit of one accounting transaction to one account. Debits and credits are never negative,
@@ -173588,6 +173930,66 @@ components:
         Covers:
           $ref: common.yaml#/components/schemas/Covers
       x-core: true
+    PayPlanFigureList:
+      type: object
+      required:
+      - Items
+      - Covers
+      properties:
+        Items:
+          type: array
+          items:
+            $ref: '#/components/schemas/PayPlanFigures'
+        Covers:
+          $ref: common.yaml#/components/schemas/Covers
+      x-core: true
+    PayPlanFigures:
+      type: object
+      x-table: payplan
+      required:
+      - PayPlanNum
+      - PatNum
+      - PatientName
+      - PayPlanDate
+      - PlanCategory
+      - IsClosed
+      - TotalCost
+      - Balance
+      - Due
+      properties:
+        PayPlanNum:
+          type: integer
+          format: int64
+        PatNum:
+          type: integer
+          format: int64
+        PatientName:
+          $ref: '#/components/schemas/PatientNames'
+        PayPlanDate:
+          type:
+          - string
+          - 'null'
+          format: date
+        PlanCategory:
+          type:
+          - integer
+          - 'null'
+          format: int64
+        IsClosed:
+          type: boolean
+        TotalCost:
+          type: number
+          x-money: true
+          description: All that was charged, with interest; of a dynamic plan with the charges still to be made.
+        Balance:
+          type: number
+          x-money: true
+          description: The principal and the interest charged until today, less the payment splits on it.
+        Due:
+          type: number
+          x-money: true
+          description: What was charged until today, less the payment splits on it.
+      x-core: true
     PayPlanFrequency:
       type: string
       enum:
@@ -174967,6 +175369,13 @@ components:
           - type: 'null'
           description: What was run for it on a processor's page, at the desk or by the patient; `null` without one. It is
             no card transaction.
+        NumbersToVoid:
+          type: array
+          items:
+            type: string
+          description: The processor's numbers of what was charged for it on a processor's page and not voided since. A void
+            that finds no number in `CardTransactions` takes the one that is here; with more than one nobody can say which,
+            and a person asks the processor.
         RecurringChargeNum:
           type:
           - integer
@@ -200645,6 +201054,97 @@ components:
         FinalizedAllDetached: 5
         Finalized: 6
       description: Stored in etrans835.Status by its number, so a new value goes to the end.
+    XChargeDifferences:
+      type: object
+      required:
+      - Patients
+      - Covers
+      properties:
+        Rows:
+          type: array
+          items:
+            $ref: '#/components/schemas/XChargeRow'
+          description: All rows of the range, by time.
+        Payments:
+          type: array
+          items:
+            $ref: '#/components/schemas/XChargePayment'
+          description: All payments of the range, by number.
+        RowsWithoutPayment:
+          type: array
+          items:
+            $ref: '#/components/schemas/XChargeRow'
+          description: The approved rows for which there is no payment. A payment counts for one row only.
+        PaymentsWithoutRow:
+          type: array
+          items:
+            $ref: '#/components/schemas/XChargePayment'
+          description: The payments for which there is no row, by date and name. A declined row counts for a payment of 0.
+        Batches:
+          type: array
+          description: The batches whose total differs from the sum of their approved rows.
+          items:
+            type: object
+            required:
+            - BatchNum
+            - Total
+            - Sum
+            - Difference
+            properties:
+              BatchNum:
+                type: string
+              Total:
+                type: number
+                x-money: true
+                description: The total that the newest row of the batch gives.
+              Sum:
+                type: number
+                x-money: true
+              Difference:
+                type: number
+                x-money: true
+        Patients:
+          type: array
+          items:
+            $ref: '#/components/schemas/PatientNames'
+          description: The names of those in the rows and payments.
+        Covers:
+          $ref: common.yaml#/components/schemas/Covers
+      x-core: true
+    XChargePayment:
+      type: object
+      x-table: payment
+      required:
+      - PayNum
+      - PatNum
+      - DateEntry
+      - PayDate
+      - PayNote
+      - PayAmt
+      properties:
+        PayNum:
+          type: integer
+          format: int64
+        PatNum:
+          type: integer
+          format: int64
+        DateEntry:
+          type:
+          - string
+          - 'null'
+          format: date
+        PayDate:
+          type:
+          - string
+          - 'null'
+          format: date
+        PayNote:
+          type: string
+          description: A card number in it is masked.
+        PayAmt:
+          type: number
+          x-money: true
+      x-core: true
     XChargeReportRow:
       type: object
       required:
@@ -200704,6 +201204,56 @@ components:
           type: number
           x-money: true
       x-core: true
+    XChargeRow:
+      type: object
+      x-table: xchargetransaction
+      required:
+      - XChargeTransactionNum
+      - TransactionDateTime
+      - TransType
+      - ClerkID
+      - ItemNum
+      - PatNum
+      - CreditCardNum
+      - Expiration
+      - Result
+      - Amount
+      - BatchTotal
+      properties:
+        XChargeTransactionNum:
+          type: integer
+          format: int64
+        TransactionDateTime:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        TransType:
+          type: string
+        ClerkID:
+          type: string
+        ItemNum:
+          type: string
+        PatNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+        CreditCardNum:
+          type: string
+          description: Masked but for the last four digits.
+        Expiration:
+          type: string
+        Result:
+          type: string
+        Amount:
+          type: number
+          x-money: true
+          description: 0 when it was not approved.
+        BatchTotal:
+          type: number
+          x-money: true
+      x-core: true
     XChargeRowsImported:
       type: object
       required:
@@ -200723,8 +201273,8 @@ components:
       x-core: true
     XChargeTransaction:
       type: object
-      description: The rows of X-Charge's transaction report, which the program's reconciliation compares with the payments.
-        Its reports read them in the practice database.
+      description: The rows of X-Charge's transaction report, which the program's reconciliation compares with the payments
+        (`listXChargeDifferences`).
       x-table: xchargetransaction
       properties:
         XChargeTransactionNum:

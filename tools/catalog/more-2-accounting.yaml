@@ -710,8 +710,26 @@ domains:
         label_one: transaction of X-Charge's report
         noun: XChargeTransaction
         ops: []
-        description: The rows of X-Charge's transaction report, which the program's reconciliation compares with the payments. Its reports read them in the practice database.
+        description: The rows of X-Charge's transaction report, which the program's reconciliation compares with the payments (`listXChargeDifferences`).
         actions:
+          - name: Differences
+            scope: collection
+            method: GET
+            operationId: listXChargeDifferences
+            summary: Compare the rows of X-Charge's report with the payments.
+            description: >-
+              What the reports of the program's X-Charge Reconcile window show for a range of days, each only when it is asked for in `Parts`. A payment counts when its type is the one that the program link names for its clinic, by the day it was entered. A row and a payment belong together when patient, day and amount are the
+              same.
+
+
+              It asks for the whole range at once and keeps nothing: an open report is as old as it is.
+            permission: [Accounting]
+            query:
+              - {name: DateFrom, required: true, description: 'On or after this day.', schema: {type: string, format: date}}
+              - {name: DateTo, required: true, description: 'On or before this day, which counts whole.', schema: {type: string, format: date}}
+              - {name: Parts, required: true, description: 'What is asked for.', style: form, explode: false, schema: {type: array, minItems: 1, maxItems: 5, items: {type: string, enum: [Rows, Payments, RowsWithoutPayment, PaymentsWithoutRow, Batches]}}}
+            response: XChargeDifferences
+            response_description: The parts asked for.
           - name: Import
             scope: collection
             method: POST
@@ -751,6 +769,54 @@ domains:
               ApprCode: {type: string, maxLength: 255}
               TransactionDateTime: {type: string, format: date-time}
               BatchTotal: {type: number, x-money: true}
+          XChargeDifferences:
+            type: object
+            required: [Patients, Covers]
+            properties:
+              Rows: {type: array, items: {$ref: '#/components/schemas/XChargeRow'}, description: 'All rows of the range, by time.'}
+              Payments: {type: array, items: {$ref: '#/components/schemas/XChargePayment'}, description: 'All payments of the range, by number.'}
+              RowsWithoutPayment: {type: array, items: {$ref: '#/components/schemas/XChargeRow'}, description: 'The approved rows for which there is no payment. A payment counts for one row only.'}
+              PaymentsWithoutRow: {type: array, items: {$ref: '#/components/schemas/XChargePayment'}, description: 'The payments for which there is no row, by date and name. A declined row counts for a payment of 0.'}
+              Batches:
+                type: array
+                description: 'The batches whose total differs from the sum of their approved rows.'
+                items:
+                  type: object
+                  required: [BatchNum, Total, Sum, Difference]
+                  properties:
+                    BatchNum: {type: string}
+                    Total: {type: number, x-money: true, description: 'The total that the newest row of the batch gives.'}
+                    Sum: {type: number, x-money: true}
+                    Difference: {type: number, x-money: true}
+              Patients: {type: array, items: {$ref: '#/components/schemas/PatientNames'}, description: 'The names of those in the rows and payments.'}
+              Covers: {$ref: 'common.yaml#/components/schemas/Covers'}
+          XChargeRow:
+            type: object
+            x-table: xchargetransaction
+            required: [XChargeTransactionNum, TransactionDateTime, TransType, ClerkID, ItemNum, PatNum, CreditCardNum, Expiration, Result, Amount, BatchTotal]
+            properties:
+              XChargeTransactionNum: {type: integer, format: int64}
+              TransactionDateTime: {type: [string, 'null'], format: date-time}
+              TransType: {type: string}
+              ClerkID: {type: string}
+              ItemNum: {type: string}
+              PatNum: {type: [integer, 'null'], format: int64}
+              CreditCardNum: {type: string, description: 'Masked but for the last four digits.'}
+              Expiration: {type: string}
+              Result: {type: string}
+              Amount: {type: number, x-money: true, description: '0 when it was not approved.'}
+              BatchTotal: {type: number, x-money: true}
+          XChargePayment:
+            type: object
+            x-table: payment
+            required: [PayNum, PatNum, DateEntry, PayDate, PayNote, PayAmt]
+            properties:
+              PayNum: {type: integer, format: int64}
+              PatNum: {type: integer, format: int64}
+              DateEntry: {type: [string, 'null'], format: date}
+              PayDate: {type: [string, 'null'], format: date}
+              PayNote: {type: string, description: 'A card number in it is masked.'}
+              PayAmt: {type: number, x-money: true}
           XChargeRowsImported:
             type: object
             required: [Added, Replaced, Unchanged]

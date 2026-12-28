@@ -1045,7 +1045,7 @@ Operation: `countPatientsBy` · since 1.0 · permission: `ProviderAdd` or `Provi
 
 **Get the patients whose health records can be exported.**
 
-What the program's window for exporting patients shows: the patients of the status `Patient` with a primary provider, by last name, first name and `PatNum`. What is searched for stands in the body, as a URL is kept in logs. All that is sent must match, and case is ignored; an empty text is as one left out. In the names a `%` stands for any text and a `_` for any one character, as in the window; `\%` and `\_` are the characters themselves.
+What the program's window for exporting patients shows: the patients of the status `Patient` with a primary provider, by last name, first name and `PatNum`. What is searched for stands in the body, as a URL is kept in logs. All that is sent must match, and case is ignored; an empty text is as one left out. In the names a `%` stands for any text and a `_` for any one character, as in the window; `\%` and `\_` are the characters themselves. The database ends a search after ten seconds (`503` `took_too_long`).
 
 **Clinics:** without `ClinicNum`, all that the caller may see: a user who is limited to clinics gets the patients of theirs and those without a clinic.
 
