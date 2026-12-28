@@ -600,11 +600,11 @@ def build(catalog, tables, enums):
                 for header, shared in ((res.get("answer_headers") or {}).get(verb) or {}).items() if op else []:
                     ok = op["responses"][{"create": "201", "update": "200", "delete": "204"}[verb]]
                     ok.setdefault("headers", {})[header] = {"$ref": f"{COMMON}/headers/{shared}"}
-            # op_query: {update|delete: [filter specs]}: optional query parameters of a generated operation (a caller's case, e.g. `Context`).
-            for verb, op in (("update", item.get("put")), ("delete", item.get("delete"))):
+            # op_query: {get|update|delete: [filter specs]}: optional query parameters of a generated operation (a caller's case, e.g. `Context`).
+            for verb, op in (("get", item.get("get")), ("update", item.get("put")), ("delete", item.get("delete"))):
                 for q in ((res.get("op_query") or {}).get(verb) or []) if op else []:
                     fp = filter_param(q, props)
-                    if fp: op["parameters"].append(fp)
+                    if fp: op.setdefault("parameters", []).append(fp)
                     else: warnings.append(f"{p}: op_query {verb} {q} is not a field")
             # whole_list: {order: text, place: field, fields: {name: schema}, item_fields: {name: schema}, description: text}: a list the
             # program saves whole (docs/style.md, "Lists saved whole"): GET <path>/All and PUT <path>. `place` is the field an

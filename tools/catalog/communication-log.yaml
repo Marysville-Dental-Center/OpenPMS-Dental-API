@@ -607,6 +607,11 @@ domains:
               the caller's, after an event: a task that was asked for and is not in the answer is done, deleted, or none the caller follows
               at this clinic. After `task.popup` a client pops up each task of the answer, unless it is open there already, `IsListBlocked`, a reminder due later, or, for a task
               that is no reminder, the caller wrote the last note (without notes: is its author). What a task is about (`About`) and the names in `References` are as old as the answer.
+
+
+              **When it is out of date.** Only the events of tasks in the caller's lists matter, and `TaskListNums` says which lists these are: an event names a task's list with every list above it, and of a task
+              that was moved the old one and the new one. A new task in such a list is told in the same way. Whoever begins or ceases to follow a list asks for everything again (`tasksubscription.*`), and has
+              the new `TaskListNums` then. A reminder that is due later is in the answer already and comes due by the clock, without an event.
             permission: []
             query:
               - name: TaskNums
@@ -619,7 +624,7 @@ domains:
                 schema: {type: integer, format: int64, minimum: 0}
             changed_by:
               Events:
-                - {Types: [task.created, task.updated, task.deleted, task.unread.updated, task.popup], By: All, With: TaskNums}
+                - {Types: [task.created, task.updated, task.deleted, task.unread.updated, task.popup], By: TaskListNum, With: TaskNums}
                 - {Types: [tasksubscription.*, userodpref.*], By: UserNum}
                 - {Types: [tasklist.*], By: All}
               Also: [Clock, Rights, Preferences]
@@ -832,8 +837,12 @@ domains:
               About: {oneOf: [{$ref: '#/components/schemas/TaskAbout'}, {type: 'null'}], description: 'What it is about; null for nothing.'}
           MyTaskList:
             type: object
-            required: [Items, BlockedMakesSound, ServerDateTime]
+            required: [Items, BlockedMakesSound, TaskListNums, ServerDateTime]
             properties:
+              TaskListNums:
+                type: array
+                items: {type: integer, format: int64}
+                description: 'What the `TaskListNums` of an event are compared with, in order: the lists the caller subscribes to, and those that the tasks of this answer are in. With `TaskNums` too, so a client adds the latter to those it has.'
               Items: {type: array, items: {$ref: '#/components/schemas/MyTask'}}
               BlockedMakesSound: {type: boolean, description: 'The caller still wants to hear a pop-up that is blocked.'}
               References: {$ref: '#/components/schemas/TaskReferences'}

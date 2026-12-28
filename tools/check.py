@@ -158,14 +158,30 @@ def check_changed_by(doc, op, m, w, params, E):
     listed = {r["PrefName"] for r in preferences.read()[0]}
     if strange := sorted(set(prefs) - listed): E(f"{w}: x-changed-by names no preference: {strange}")
 
-def check_screens(doc, op, m, w, names, gets, E):
+def check_named_by_post(doc, s, op, w, E):
+    """A read by POST in `x-screens`: each member of its body can stand in the header `Openpms-Screen`, or is personal and says so."""
+    body = op["requestBody"]["content"]["application/json"]["schema"]
+    body = resolve(doc, body["$ref"]) if "$ref" in body else body
+    of = lambda x: resolve(doc, x["$ref"]) if "$ref" in x else x
+    kinds = lambda x: {x.get("type")} if isinstance(x.get("type"), str) else set(x.get("type") or [])
+    if body.get("type") != "object" or "allOf" in body: E(f"{w}: x-screens names {s}, whose body is no plain object")
+    for name, member in (body.get("properties") or {}).items():
+        member = of(member)
+        one = of(member["items"]) if "array" in kinds(member) else member
+        if member.get("x-personal"):
+            if name in body.get("required", []): E(f"{w}: x-screens names {s}, which can't be asked without the personal {name}")
+        elif not kinds(one) & {"string", "integer", "boolean"}: E(f"{w}: x-screens names {s}: {name} can't stand in a header")
+        elif "string" in kinds(one) and "enum" not in one and one.get("format") != "date": E(f"{w}: x-screens names {s}: {name} is a free text: x-personal")
+
+def check_screens(doc, op, m, w, names, gets, by_post, E):
     """`x-screens` of a save: the GETs exist, the header is taken, and there is an answer that can hold the screen."""
     screens, responses = op["x-screens"], op.get("responses", {})
     if m == "get": E(f"{w}: x-screens is for a save")
     if not isinstance(screens, list) or not screens or len(set(screens)) != len(screens):
         E(f"{w}: x-screens is a list of operationIds, each once"); return
     for s in screens:
-        if s not in gets: E(f"{w}: x-screens names {s}, which is no GET")
+        if s in by_post: check_named_by_post(doc, s, by_post[s], w, E)
+        elif s not in gets: E(f"{w}: x-screens names {s}, which is no GET and no POST with x-reads-only")
     if ("header", "Openpms-Screen") not in names: E(f"{w}: x-screens without the parameter Openpms-Screen")
     if "422" not in responses: E(f"{w}: x-screens without a 422 (screen_not_offered)")
     if op.get("x-as-of") == "none": E(f"{w}: x-screens and x-as-of: none exclude each other")
@@ -288,6 +304,7 @@ def main():
     # operations
     op_ids, slow, in_url = {}, set(), set()
     gets = {item["get"].get("operationId") for item in doc["paths"].values() if "get" in item}
+    by_post = {item["post"].get("operationId"): item["post"] for item in doc["paths"].values() if item.get("post", {}).get("x-reads-only")}
     for p, item in doc["paths"].items():
         if not p.startswith("/"): E(f"path {p} must start with /")
         if p != p.lower() and not re.search(r"/[A-Z][A-Za-z]+$|/[A-Z][A-Za-z]+/", p) and "{" not in p:
@@ -328,7 +345,7 @@ def main():
                     E(f"{at}: {'without' if not prm.get('x-personal') else 'has'} x-personal, against tools/personal.txt")
                 elif prm.get("x-personal"): in_url.add(at)
             if "x-changed-by" in op: check_changed_by(doc, op, m, w, params, E)
-            if "x-screens" in op: check_screens(doc, op, m, w, names, gets, E)
+            if "x-screens" in op: check_screens(doc, op, m, w, names, gets, by_post, E)
             elif ("header", "Openpms-Screen") in names: E(f"{w}: takes Openpms-Screen without x-screens")
             for t in tmpl:
                 if ("path", t) not in names: E(f"{w}: path parameter {{{t}}} not declared")

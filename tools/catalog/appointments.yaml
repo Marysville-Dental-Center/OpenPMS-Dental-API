@@ -865,6 +865,27 @@ domains:
                 FitPlace: {type: boolean, default: false, description: 'With `AptDateTime` and `Op`.'}
                 Answers: {$ref: '#/components/schemas/AppointmentAnswers'}
             response: AppointmentPlaced
+          - name: RecallFamily
+            scope: collection
+            method: POST
+            operationId: createFamilyRecallAppointments
+            screens: [getAppointmentPeriod, listRecallList]
+            summary: Make the recall appointments of a whole family.
+            description: >-
+              The Recall List's button for a family. For each member the appointment that `createRecallAppointment` makes without a `RecallNum`: for the prophy or perio recall, on the unscheduled list. A
+              member who can have none is passed over and named in `Skipped` with the reason, and the others get theirs. When nobody is due, `Items` is empty and nothing was made.
+
+
+              **Not all or nothing:** one member after the other. A call whose answer did not come is sent again with its `Idempotency-Key`; without it the family would get second appointments. As it makes
+              several, `$Saved` stands for none of them in `Openpms-Screen`. Emits `appointment.created` for each.
+            permission: [AppointmentCreate]
+            request:
+              type: object
+              required: [PatNum]
+              properties:
+                PatNum: {type: integer, format: int64, minimum: 1, description: Any member of the family.}
+            response: FamilyRecallAppointments
+            response_description: What was made, and for whom not.
           - name: Remove
             scope: collection
             method: POST
@@ -1212,6 +1233,31 @@ domains:
             description: >-
               Where the status was set, for the words of the security log: on the schedule, in the confirmation list, or by a message sent from
               either. Left out: through the API.
+          FamilyRecallAppointments:
+            type: object
+            required: [Items, Skipped]
+            properties:
+              Items:
+                type: array
+                description: By member, in the family's order.
+                items:
+                  type: object
+                  required: [Appointment, RecallNum, DateDue]
+                  properties:
+                    Appointment: {$ref: '#/components/schemas/Appointment'}
+                    RecallNum: {type: integer, format: int64, description: The recall it was made for.}
+                    DateDue: {type: [string, 'null'], format: date, description: 'When that recall is due: the day to which the schedule goes to place it.'}
+              Skipped:
+                type: array
+                items:
+                  type: object
+                  required: [PatNum, Reason]
+                  properties:
+                    PatNum: {type: integer, format: int64}
+                    Reason:
+                      type: string
+                      enum: [no_recall_due, recall_scheduled, patient_restricted, patient_status]
+                      description: As `createRecallAppointment` refuses it. `recall_scheduled` when either recall, prophy or perio, has its day already.
           AppointmentPlaced:
             type: object
             required: [Appointment, Placement, PlacementReason, DeletedAptNums, ProcNumsCompleted, ProcNumsScheduled, ProcNumsElsewhere, Warnings]

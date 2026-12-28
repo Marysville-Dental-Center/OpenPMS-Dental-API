@@ -6326,6 +6326,7 @@ paths:
         for each.
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
+      - $ref: common.yaml#/components/parameters/Screen
       requestBody:
         required: true
         content:
@@ -6333,6 +6334,8 @@ paths:
             schema:
               $ref: '#/components/schemas/AlertItemNumList'
       responses:
+        '200':
+          $ref: common.yaml#/components/responses/ScreenAlone
         '204':
           description: Done.
         '400':
@@ -6349,6 +6352,8 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+      x-screens:
+      - getMyAlertItems
   /alertitems/MarkRead:
     post:
       operationId: markAlertItemsRead
@@ -6361,6 +6366,7 @@ paths:
         for each mark made.
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
+      - $ref: common.yaml#/components/parameters/Screen
       requestBody:
         required: true
         content:
@@ -6368,6 +6374,8 @@ paths:
             schema:
               $ref: '#/components/schemas/AlertItemNumList'
       responses:
+        '200':
+          $ref: common.yaml#/components/responses/ScreenAlone
         '204':
           description: Done.
         '400':
@@ -6384,6 +6392,8 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+      x-screens:
+      - getMyAlertItems
   /alertitems/Mine:
     get:
       operationId: getMyAlertItems
@@ -6421,6 +6431,19 @@ paths:
           $ref: common.yaml#/components/responses/NotFound
         default:
           $ref: common.yaml#/components/responses/Problem
+      x-changed-by:
+        Events:
+        - Types:
+          - alertitem.*
+          - alertcategory.*
+          - alertcategorylink.*
+          By: All
+        - Types:
+          - alertread.*
+          - alertsub.*
+          By: UserNum
+        Also:
+        - Rights
   /alertitems/{AlertItemNum}:
     get:
       operationId: getAlertItem
@@ -6495,7 +6518,10 @@ paths:
       x-permission: []
       parameters:
       - $ref: common.yaml#/components/parameters/IfMatch
+      - $ref: common.yaml#/components/parameters/Screen
       responses:
+        '200':
+          $ref: common.yaml#/components/responses/ScreenAlone
         '204':
           description: Deleted.
         '401':
@@ -6508,9 +6534,13 @@ paths:
           $ref: common.yaml#/components/responses/Conflict
         '412':
           $ref: common.yaml#/components/responses/PreconditionFailed
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
       description: Dismisses the alert for everyone, with its read marks. Emits `alertitem.deleted`.
+      x-screens:
+      - getMyAlertItems
     parameters:
     - name: AlertItemNum
       in: path
@@ -9283,6 +9313,65 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/AppointmentPlaced'
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        '409':
+          $ref: common.yaml#/components/responses/Conflict
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
+        default:
+          $ref: common.yaml#/components/responses/Problem
+      x-screens:
+      - getAppointmentPeriod
+      - listRecallList
+  /appointments/RecallFamily:
+    post:
+      operationId: createFamilyRecallAppointments
+      summary: Make the recall appointments of a whole family.
+      tags:
+      - Appointments
+      x-since: '1.0'
+      x-permission:
+      - AppointmentCreate
+      description: 'The Recall List''s button for a family. For each member the appointment that `createRecallAppointment`
+        makes without a `RecallNum`: for the prophy or perio recall, on the unscheduled list. A member who can have none is
+        passed over and named in `Skipped` with the reason, and the others get theirs. When nobody is due, `Items` is empty
+        and nothing was made.
+
+
+        **Not all or nothing:** one member after the other. A call whose answer did not come is sent again with its `Idempotency-Key`;
+        without it the family would get second appointments. As it makes several, `$Saved` stands for none of them in `Openpms-Screen`.
+        Emits `appointment.created` for each.'
+      parameters:
+      - $ref: common.yaml#/components/parameters/IdempotencyKey
+      - $ref: common.yaml#/components/parameters/Screen
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - PatNum
+              properties:
+                PatNum:
+                  type: integer
+                  format: int64
+                  minimum: 1
+                  description: Any member of the family.
+      responses:
+        '200':
+          description: What was made, and for whom not.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FamilyRecallAppointments'
         '400':
           $ref: common.yaml#/components/responses/BadRequest
         '401':
@@ -18241,6 +18330,56 @@ paths:
         - Preferences
         Preferences:
         - EasyNoClinics
+  /claimpayments/UnfinalizedCount:
+    get:
+      operationId: countUnfinalizedInsPayments
+      summary: Count what the report Unfinalized Insurance Payments lists.
+      tags:
+      - Insurance
+      x-since: '1.0'
+      x-permission:
+      - Reports
+      description: 'For the number beside the report''s name in the menu, asked when the menu is opened. Counted are the payments
+        still marked partial (`IsPartial`), and the claims with an amount received (rows `Received`, `Supplemental` or `CapClaim`,
+        no transfers) that is on no payment yet, each claim once. Only for a caller who may open that report: it is among
+        those granted to them, and not hidden; `403` otherwise.'
+      parameters:
+      - name: ClinicNums
+        in: query
+        description: Only payments and claims of these clinics (0 for none). Left out, all that the caller may see, and those
+          without a clinic.
+        schema:
+          type: array
+          items:
+            type: integer
+            format: int64
+            minimum: 0
+          maxItems: 1000
+        style: form
+        explode: false
+      responses:
+        '200':
+          description: How many there are.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - Count
+                properties:
+                  Count:
+                    type: integer
+                    minimum: 0
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        default:
+          $ref: common.yaml#/components/responses/Problem
   /claimpayments/{ClaimPaymentNum}:
     get:
       operationId: getClaimPayment
@@ -45486,6 +45625,7 @@ paths:
         \ for an address that is not\ndownloaded.\n"
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
+      - $ref: common.yaml#/components/parameters/Screen
       requestBody:
         required: true
         content:
@@ -45525,6 +45665,8 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+      x-screens:
+      - searchEmailMessages
   /emailmessages/Search:
     post:
       operationId: searchEmailMessages
@@ -45539,11 +45681,14 @@ paths:
 
 
         *The mailbox* is that of `EmailAddressNum`, one of the mailboxes the inbox shows the caller; any other is refused,
-        `403` `another_mailbox`. In it are the messages received for the address (`RecipientAddress` is its `EmailUsername`;
-        not web mail) and those sent from it, with those whose sending failed (`FromAddress` is its `EmailUsername` or its
-        `SenderAddress`). Addresses are compared whole, without the name before them and without regard to case. Drafts and
-        acknowledgements are in no mailbox. With nothing searched for, the answer is the mailbox itself. `Box` asks for one
-        of its two lists, what was received or what was sent; without it `SentOrReceived` says to which of them a row belongs.
+        `403` `another_mailbox`. Left out or null, it is the first of them, so a client opens the inbox with one call. The
+        answer says which one it is (`EmailAddressNum`) and names them all (`EmailAddressNums`); without any, both are empty
+        and so is the page. In it are the messages received for the address (`RecipientAddress` is its `EmailUsername`; not
+        web mail) and those sent from it, with those whose sending failed (`FromAddress` is its `EmailUsername` or its `SenderAddress`).
+        Addresses are compared whole, without the name before them and without regard to case. Drafts and acknowledgements
+        are in no mailbox. With nothing searched for, the answer is the mailbox itself. `Box` asks for one of its two lists,
+        what was received or what was sent; without it `SentOrReceived` says to which of them a row belongs. `WithoutHidden`,
+        `WithoutFailed` and `MsgTypes` leave out what the window leaves out by its boxes; left out, they leave out nothing.
 
 
         Texts are compared as they are sent: blanks at the ends count, a `%` stands for any text and a `_` for any one character,
@@ -45555,7 +45700,11 @@ paths:
 
 
         A row has the `ETag` of `getEmailMessage`, so a client marks, files or hides a message without reading it first. `Signature`
-        says whether the message is signed and whether its sender is trusted, by the rule of `checkEmailTrust`.'
+        says whether the message is signed and whether its sender is trusted, by the rule of `checkEmailTrust`.
+
+
+        A save that changes a message can answer with this list (`Openpms-Screen`), but not with one searched by `Text` or
+        `Address`.'
       x-reads-only: true
       requestBody:
         required: true
@@ -45679,6 +45828,7 @@ paths:
         \ message and `emailmessage.created` or `emailmessage.updated` for the\nrecord.\n"
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
+      - $ref: common.yaml#/components/parameters/Screen
       requestBody:
         required: true
         content:
@@ -45704,10 +45854,12 @@ paths:
           $ref: common.yaml#/components/responses/Conflict
         '422':
           $ref: common.yaml#/components/responses/UnprocessableEntity
-        default:
-          $ref: common.yaml#/components/responses/Problem
         '503':
           $ref: common.yaml#/components/responses/ServiceUnavailable
+        default:
+          $ref: common.yaml#/components/responses/Problem
+      x-screens:
+      - searchEmailMessages
   /emailmessages/{EmailMessageNum}:
     get:
       operationId: getEmailMessage
@@ -45734,6 +45886,15 @@ paths:
           $ref: common.yaml#/components/responses/NotFound
         default:
           $ref: common.yaml#/components/responses/Problem
+      parameters:
+      - name: WithRaw
+        in: query
+        description: 'false: `RawEmailIn`, the message as it came, is empty in the answer. It can be many megabytes and is
+          needed only for the pictures inside a message and to show it as it came. The `ETag` is the same with and without
+          it, so an answer kept from one is no answer to the other.'
+        schema:
+          type: boolean
+          default: true
     put:
       operationId: updateEmailMessage
       summary: 'Update a email message: only the fields sent change.'
@@ -45744,6 +45905,7 @@ paths:
       - EmailSend
       parameters:
       - $ref: common.yaml#/components/parameters/IfMatch
+      - $ref: common.yaml#/components/parameters/Screen
       requestBody:
         required: true
         content:
@@ -45777,6 +45939,8 @@ paths:
       description: Only the fields sent change (a draft's text and addresses, `HideIn`, `PatNum`); attachments are changed
         with `setEmailMessageAttachments`. With `EmailArea`, a sent or received message's addresses, subject, body and `SentOrReceived`
         are read only (422 `message_not_editable`; reading it is `setEmailMessageRead`). Emits `emailmessage.updated`.
+      x-screens:
+      - searchEmailMessages
     delete:
       operationId: deleteEmailMessage
       summary: Delete a email message.
@@ -45787,7 +45951,10 @@ paths:
       - EmailSend
       parameters:
       - $ref: common.yaml#/components/parameters/IfMatch
+      - $ref: common.yaml#/components/parameters/Screen
       responses:
+        '200':
+          $ref: common.yaml#/components/responses/ScreenAlone
         '204':
           description: Deleted.
         '401':
@@ -45800,6 +45967,8 @@ paths:
           $ref: common.yaml#/components/responses/Conflict
         '412':
           $ref: common.yaml#/components/responses/PreconditionFailed
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
       description: 'Deletes the message; its attachment records (`emailattach`) and the attached files stay, as in the program.
@@ -45808,6 +45977,8 @@ paths:
         That is so from the version that serves the reading screens; before it the line has the addresses, the subject and
         the start of the text. A message filed under a patient is normally hidden from the Inbox instead (`HideIn`), as the
         program does. Emits `emailmessage.deleted`.'
+      x-screens:
+      - searchEmailMessages
     parameters:
     - name: EmailMessageNum
       in: path
@@ -45897,6 +46068,7 @@ paths:
           format: int64
           minimum: 1
       - $ref: common.yaml#/components/parameters/IdempotencyKey
+      - $ref: common.yaml#/components/parameters/Screen
       requestBody:
         required: true
         content:
@@ -45928,6 +46100,8 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+      x-screens:
+      - searchEmailMessages
   /emailmessages/{EmailMessageNum}/Patient:
     post:
       operationId: setEmailMessagePatient
@@ -45949,6 +46123,7 @@ paths:
           format: int64
           minimum: 1
       - $ref: common.yaml#/components/parameters/IdempotencyKey
+      - $ref: common.yaml#/components/parameters/Screen
       requestBody:
         required: true
         content:
@@ -45983,6 +46158,8 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+      x-screens:
+      - searchEmailMessages
   /emailmessages/{EmailMessageNum}/Read:
     post:
       operationId: setEmailMessageRead
@@ -46006,6 +46183,7 @@ paths:
           format: int64
           minimum: 1
       - $ref: common.yaml#/components/parameters/IdempotencyKey
+      - $ref: common.yaml#/components/parameters/Screen
       requestBody:
         required: true
         content:
@@ -46038,6 +46216,8 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+      x-screens:
+      - searchEmailMessages
   /emailmessages/{EmailMessageNum}/Reprocess:
     post:
       operationId: reprocessEmailMessage
@@ -46059,6 +46239,7 @@ paths:
           format: int64
           minimum: 1
       - $ref: common.yaml#/components/parameters/IdempotencyKey
+      - $ref: common.yaml#/components/parameters/Screen
       x-no-body: true
       responses:
         '200':
@@ -46081,6 +46262,8 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+      x-screens:
+      - searchEmailMessages
   /emailtemplates:
     get:
       operationId: listEmailTemplates
@@ -74593,6 +74776,7 @@ paths:
       x-billing-write: true
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
+      - $ref: common.yaml#/components/parameters/Screen
       requestBody:
         required: true
         content:
@@ -74649,10 +74833,12 @@ paths:
           $ref: common.yaml#/components/responses/Conflict
         '422':
           $ref: common.yaml#/components/responses/UnprocessableEntity
-        default:
-          $ref: common.yaml#/components/responses/Problem
         '503':
           $ref: common.yaml#/components/responses/ServiceUnavailable
+        default:
+          $ref: common.yaml#/components/responses/Problem
+      x-screens:
+      - getFamilyModule
   /patients/MoveToClinic:
     post:
       operationId: movePatientsToClinic
@@ -76342,6 +76528,50 @@ paths:
           $ref: common.yaml#/components/responses/Conflict
         '422':
           $ref: common.yaml#/components/responses/UnprocessableEntity
+        default:
+          $ref: common.yaml#/components/responses/Problem
+  /patients/{PatNum}/MergedInto:
+    get:
+      operationId: getPatientMergedInto
+      summary: Say whether the patient was merged into another, and into whom.
+      tags:
+      - Patients
+      x-since: '1.0'
+      x-permission:
+      - FamilyModule
+      - AppointmentsModule
+      - ChartModule
+      - AccountModule
+      - TPModule
+      description: 'What the program asks before it makes an appointment: whoever chose a chart that was merged is offered
+        the one that was kept. `IsMerged` is that of `MemberFacts` in `getFamilyModule`: the patient was merged into another
+        chart, and nobody was merged into them later.
+
+
+        It is no opening of the patient''s record.'
+      parameters:
+      - name: PatNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      responses:
+        '200':
+          description: Whether, and into whom.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PatientMergedInto'
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
         default:
           $ref: common.yaml#/components/responses/Problem
   /patients/{PatNum}/Move:
@@ -105861,6 +106091,78 @@ paths:
           $ref: common.yaml#/components/responses/Problem
       x-screens:
       - getAccountModule
+  /statements/UpdateMany:
+    post:
+      operationId: updateStatements
+      summary: Change the same things in many statements.
+      tags:
+      - Account
+      x-since: '1.0'
+      x-permission:
+      - AccountModule
+      - Billing
+      description: 'What the program''s Statement window does when it is opened for many statements of the Billing List: each
+        statement in `StatementNums` gets the fields in `Changes`, by the rules of `updateStatement`, and keeps the others.
+        A field that differs between the statements is left out, and stays as it is in each.
+
+
+        **`IsSinceBalZero`** is worked out for each statement by itself, for its own family or super family, by the rule of
+        `updateStatement`: the client needs no aging and no day of any family.
+
+
+        No `If-Match`: only what somebody chose is written, over whatever is there, as in the window. **Not all or nothing:**
+        the fields are checked before anything is written, then each statement is changed by itself. One that is gone is named
+        in `NotUpdated`, and the others are changed. A call whose answer did not come can be sent again: with its `Idempotency-Key`,
+        or without, as the same fields then change nothing. Documents stay as they are. Emits `statement.updated` for each
+        that changed.'
+      parameters:
+      - $ref: common.yaml#/components/parameters/IdempotencyKey
+      - $ref: common.yaml#/components/parameters/Screen
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - StatementNums
+              - Changes
+              properties:
+                StatementNums:
+                  type: array
+                  minItems: 1
+                  maxItems: 1000
+                  uniqueItems: true
+                  items:
+                    type: integer
+                    format: int64
+                    minimum: 1
+                Changes:
+                  $ref: '#/components/schemas/StatementsChange'
+      responses:
+        '200':
+          description: What was changed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StatementsUpdated'
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        '409':
+          $ref: common.yaml#/components/responses/Conflict
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
+        default:
+          $ref: common.yaml#/components/responses/Problem
+      x-screens:
+      - getAccountModule
+      - getBillingList
   /statements/{StatementNum}:
     get:
       operationId: getStatement
@@ -105940,6 +106242,7 @@ paths:
       x-screens:
       - getAccountModule
       - getBillingList
+      - getStatementEdit
     delete:
       operationId: deleteStatement
       summary: Delete a statement.
@@ -106031,6 +106334,7 @@ paths:
           $ref: common.yaml#/components/responses/Problem
       x-screens:
       - getAccountModule
+      - getStatementEdit
   /statements/{StatementNum}/Document:
     post:
       operationId: createStatementDocument
@@ -106096,6 +106400,7 @@ paths:
           $ref: common.yaml#/components/responses/Problem
       x-screens:
       - getAccountModule
+      - getStatementEdit
   /statements/{StatementNum}/Edit:
     get:
       operationId: getStatementEdit
@@ -111682,7 +111987,14 @@ paths:
         and is not in the answer is done, deleted, or none the caller follows at this clinic. After `task.popup` a client
         pops up each task of the answer, unless it is open there already, `IsListBlocked`, a reminder due later, or, for a
         task that is no reminder, the caller wrote the last note (without notes: is its author). What a task is about (`About`)
-        and the names in `References` are as old as the answer.'
+        and the names in `References` are as old as the answer.
+
+
+        **When it is out of date.** Only the events of tasks in the caller''s lists matter, and `TaskListNums` says which
+        lists these are: an event names a task''s list with every list above it, and of a task that was moved the old one
+        and the new one. A new task in such a list is told in the same way. Whoever begins or ceases to follow a list asks
+        for everything again (`tasksubscription.*`), and has the new `TaskListNums` then. A reminder that is due later is
+        in the answer already and comes due by the clock, without an event.'
       parameters:
       - name: TaskNums
         in: query
@@ -111728,7 +112040,7 @@ paths:
           - task.deleted
           - task.unread.updated
           - task.popup
-          By: All
+          By: TaskListNum
           With: TaskNums
         - Types:
           - tasksubscription.*
@@ -146384,14 +146696,14 @@ components:
           $ref: common.yaml#/components/schemas/ServerDateTime
     EmailMessageSearch:
       type: object
-      required:
-      - EmailAddressNum
       properties:
         EmailAddressNum:
-          type: integer
+          type:
+          - integer
+          - 'null'
           format: int64
           minimum: 1
-          description: The address whose mailbox is searched.
+          description: The address whose mailbox is searched. Left out or null, the first of the caller's mailboxes.
         Box:
           type:
           - string
@@ -146407,12 +146719,14 @@ components:
           - string
           - 'null'
           maxLength: 1000
+          x-personal: true
           description: In the subject or in the body as it is stored.
         Address:
           type:
           - string
           - 'null'
           maxLength: 255
+          x-personal: true
           description: In `FromAddress`, `ToAddress`, `RecipientAddress`, `CcAddress` or `BccAddress`.
         PatNum:
           type:
@@ -146438,6 +146752,26 @@ components:
           - boolean
           - 'null'
           description: 'True: only messages with an attachment.'
+        WithoutHidden:
+          type:
+          - boolean
+          - 'null'
+          description: 'True: without the messages hidden from the inbox (`HideIn` has `EmailInbox`), received or sent.'
+        WithoutFailed:
+          type:
+          - boolean
+          - 'null'
+          description: 'True: without those that could not be sent (`SentOrReceived` `SendFailed`).'
+        MsgTypes:
+          type:
+          - array
+          - 'null'
+          minItems: 1
+          maxItems: 100
+          items:
+            $ref: '#/components/schemas/EmailMessageSource'
+          description: Of what was sent only messages of these types. What was received is not compared, as in the window.
+            Left out or null, every type.
         Offset:
           type:
           - integer
@@ -146456,11 +146790,26 @@ components:
       type: object
       x-table: emailmessage
       required:
+      - EmailAddressNum
+      - EmailAddressNums
       - Items
       - HasMore
       - Covers
       - ServerDateTime
       properties:
+        EmailAddressNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: The address whose mailbox this is; null when the caller has none.
+        EmailAddressNums:
+          type: array
+          items:
+            type: integer
+            format: int64
+          description: The addresses whose mailboxes the inbox shows the caller, in the order in which the window offers them.
+            Their names are in the list `EmailAddresses` of `getReferenceData`.
         Items:
           type: array
           items:
@@ -151652,6 +152001,55 @@ components:
       - SuperFamily
       - Clones
       - PopUps
+      x-core: true
+    FamilyRecallAppointments:
+      type: object
+      required:
+      - Items
+      - Skipped
+      properties:
+        Items:
+          type: array
+          description: By member, in the family's order.
+          items:
+            type: object
+            required:
+            - Appointment
+            - RecallNum
+            - DateDue
+            properties:
+              Appointment:
+                $ref: '#/components/schemas/Appointment'
+              RecallNum:
+                type: integer
+                format: int64
+                description: The recall it was made for.
+              DateDue:
+                type:
+                - string
+                - 'null'
+                format: date
+                description: 'When that recall is due: the day to which the schedule goes to place it.'
+        Skipped:
+          type: array
+          items:
+            type: object
+            required:
+            - PatNum
+            - Reason
+            properties:
+              PatNum:
+                type: integer
+                format: int64
+              Reason:
+                type: string
+                enum:
+                - no_recall_due
+                - recall_scheduled
+                - patient_restricted
+                - patient_status
+                description: As `createRecallAppointment` refuses it. `recall_scheduled` when either recall, prophy or perio,
+                  has its day already.
       x-core: true
     FamilyRelationship:
       type: string
@@ -163577,8 +163975,16 @@ components:
       required:
       - Items
       - BlockedMakesSound
+      - TaskListNums
       - ServerDateTime
       properties:
+        TaskListNums:
+          type: array
+          items:
+            type: integer
+            format: int64
+          description: 'What the `TaskListNums` of an event are compared with, in order: the lists the caller subscribes to,
+            and those that the tasks of this answer are in. With `TaskNums` too, so a client adds the latter to those it has.'
         Items:
           type: array
           items:
@@ -167432,6 +167838,25 @@ components:
           format: int64
           description: The clinic specialty, a definition; with several, the first by name. Left out while the preference
             `TitleBarShowSpecialty` is off.
+      x-core: true
+    PatientMergedInto:
+      type: object
+      required:
+      - PatNum
+      - IsMerged
+      - Into
+      properties:
+        PatNum:
+          type: integer
+          format: int64
+        IsMerged:
+          type: boolean
+        Into:
+          type: array
+          description: 'The patients to offer, by `PatNum`: those the patient was merged into whose status is `Patient` or
+            `Inactive`. Nearly always one; empty while `IsMerged` is false, or when none of them has such a status.'
+          items:
+            $ref: '#/components/schemas/PatientNames'
       x-core: true
     PatientNames:
       type: object
@@ -186269,6 +186694,96 @@ components:
         LimitedCustomFamily: *id3120
         ShowTransSinceBalZero: *id3121
         IsServiceDateView: *id3122
+    StatementsChange:
+      type: object
+      description: The fields to change, as in `updateStatement`; one left out keeps its value in each statement.
+      minProperties: 1
+      properties:
+        DateSent:
+          type: string
+          format: date
+        IsSent:
+          type: boolean
+        Mode_:
+          $ref: '#/components/schemas/StatementMode'
+        HidePayment:
+          type: boolean
+        SinglePatient:
+          type: boolean
+        Intermingled:
+          type: boolean
+        IsReceipt:
+          type: boolean
+        DateRangeFrom:
+          type:
+          - string
+          - 'null'
+          format: date
+        DateRangeTo:
+          type:
+          - string
+          - 'null'
+          format: date
+        Note:
+          type: string
+          x-max-bytes: 65535
+        NoteBold:
+          type: string
+          x-max-bytes: 65535
+        ShowTransSinceBalZero:
+          type: boolean
+          description: What the statement remembers of the choice. It moves no day; `IsSinceBalZero` does.
+        IsServiceDateView:
+          type: boolean
+        IsSinceBalZero:
+          type: boolean
+          default: false
+          description: '`DateRangeFrom` of each becomes the day since when its account owes something, as in `updateStatement`.
+            Not with `DateRangeFrom` (400).'
+      x-core: true
+    StatementsUpdated:
+      type: object
+      required:
+      - Updated
+      - NotUpdated
+      properties:
+        Updated:
+          type: array
+          description: The statements as they were asked for, those that were so already among them, in the order sent.
+          items:
+            type: object
+            required:
+            - StatementNum
+            - ETag
+            - DateRangeFrom
+            properties:
+              StatementNum:
+                type: integer
+                format: int64
+              ETag:
+                type: string
+                description: The `ETag` of `getStatement` now.
+              DateRangeFrom:
+                type:
+                - string
+                - 'null'
+                format: date
+        NotUpdated:
+          type: array
+          items:
+            type: object
+            required:
+            - StatementNum
+            - Reason
+            properties:
+              StatementNum:
+                type: integer
+                format: int64
+              Reason:
+                type: string
+                description: '`not_found`: the statement is gone. Else the `code` with which `updateStatement` would refuse
+                  it.'
+      x-core: true
     StmtLink:
       type: object
       description: One procedure, adjustment, payment or other item a statement was made from, so the statement can be shown

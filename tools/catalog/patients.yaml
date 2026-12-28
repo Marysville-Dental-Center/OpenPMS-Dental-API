@@ -194,6 +194,20 @@ domains:
               was saved, or not made by `Start`, is refused with 409 `not_new`. Entered in the security log.
             permission: [PatientEdit]
             response: none
+          - name: MergedInto
+            scope: item
+            method: GET
+            operationId: getPatientMergedInto
+            summary: Say whether the patient was merged into another, and into whom.
+            description: >-
+              What the program asks before it makes an appointment: whoever chose a chart that was merged is offered the one that was kept. `IsMerged` is that of
+              `MemberFacts` in `getFamilyModule`: the patient was merged into another chart, and nobody was merged into them later.
+
+
+              It is no opening of the patient's record.
+            permission: [FamilyModule, AppointmentsModule, ChartModule, AccountModule, TPModule]
+            response: PatientMergedInto
+            response_description: Whether, and into whom.
           - name: Edit
             scope: item
             method: GET
@@ -747,6 +761,7 @@ domains:
           - name: Merge
             scope: collection
             operationId: mergePatients
+            screens: [getFamilyModule]
             store: true
             summary: Merge one patient's chart into another's.
             description: |
@@ -2288,6 +2303,18 @@ domains:
                               Times: {type: integer, minimum: 1}
                               CarrierName: {type: string, description: Only for the subscribers of an employer's plans.}
                     HasMore: {type: boolean}
+          PatientMergedInto:
+            type: object
+            required: [PatNum, IsMerged, Into]
+            properties:
+              PatNum: {type: integer, format: int64}
+              IsMerged: {type: boolean}
+              Into:
+                type: array
+                description: >-
+                  The patients to offer, by `PatNum`: those the patient was merged into whose status is `Patient` or `Inactive`. Nearly always one; empty while `IsMerged` is false, or when none of them has such a
+                  status.
+                items: {$ref: '#/components/schemas/PatientNames'}
           PatientNames:
             type: object
             required: [PatNum, LName, FName, MiddleI, Preferred]
