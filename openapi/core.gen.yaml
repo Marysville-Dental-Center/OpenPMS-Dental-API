@@ -154199,11 +154199,11 @@ components:
           type: number
           x-money: true
           description: 'How much of this payment is not entered yet when a part of it is; 0 when all is, and when nothing
-            is. When it can''t be told how much, `UnknownAmounts` names it: a line whose payment can''t be read is open until
-            something is entered for it, 0 too. Counted are the claim itself, claims split off from it, and payments of the
-            patient with this ERA''s number of the check or transfer. For the parts of one split claim it is one amount, on
-            each of them. Above 0, a client opens the claim and not the payment window, as that one enters the whole payment.
-            It is 0 until the release of the program that shows it.'
+            is. When it can''t be told how much, `UnknownAmounts` names it: neither the payment of a line nor `Paid` of the
+            claim can be read, and nothing is entered for that line yet, not even 0. Counted are the claim itself, claims
+            split off from it, and payments of the patient with this ERA''s number of the check or transfer. For the parts
+            of one split claim it is one amount, on each of them. Above 0, a client opens the claim and not the payment window,
+            as that one enters the whole payment. It is 0 until the release of the program that shows it.'
         MayBeEntered:
           type: boolean
           description: 'It counts as not entered, but the claim has a payment that names no ERA and may be this one: a person
