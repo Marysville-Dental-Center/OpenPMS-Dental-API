@@ -18,7 +18,7 @@ Operation: `runRepeatingCharges` · since 1.0 · permission: `RepeatChargeTool` 
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -35,7 +35,7 @@ Request body (`application/json`): object
 
 **List the recurring charges due now, as the Recurring Charges list shows them.**
 
-The Open PMS program's Recurring Charges list (its grid, Refresh and Print): every card or bank account due now and the amount the `RecurringCharges` job would charge, computed as "The billing charges" in `listWorkflowJobTypes` says, for the clinics asked (none: all the user may see), nothing written. A card in doubt is listed with `InDoubtRecurringChargeNum` and is not charged until `resolveRecurringChargeInDoubt` settles it. A card whose processor the API cannot use is listed with `Processor` usable false. Feature `RecurringCharges` on `/workflow/jobs`.
+The Open PMS program's Recurring Charges list (its grid, Refresh and Print): every card or bank account due now and the amount the `RecurringCharges` job would charge, computed as "The billing charges" in `listWorkflowJobTypes` says, for the clinics asked (none: all the user may see), nothing written. A card in doubt is listed with `InDoubtRecurringChargeNum` and is not charged until `resolveRecurringChargeInDoubt` settles it. A card whose processor the API cannot use is listed with `Processor` usable false. Feature `RecurringCharges` on `/workflow/jobs`. An open list compares its rows alone (`x-changed-by`): whoever opens or refreshes it, and before Send, asks the server. `PatientName` and `Covers` come from the version that serves `listRecurringChargeHistory`.
 
 Operation: `listDueRecurringCharges` · since 1.0 · permission: `AccountModule`
 
@@ -44,9 +44,51 @@ Operation: `listDueRecurringCharges` · since 1.0 · permission: `AccountModule`
 | `ClinicNums` | query | array of integer (int64) | The clinics (0 for the unassigned clinic); none for all the user may see. |
 | `IncludeInactive` | query | boolean | Also list cards whose recurring charges are inactive (the window's "Show inactive"); they are never charged. |
 
+| May have changed after | Which |
+|---|---|
+| `recurringcharge.*`, `creditcard.*`, `programproperty.*` | any |
+| `payment.*`, `paysplit.*`, `procedure.*`, `claimproc.*`, `adjustment.*`, `payplan.*`, `payplancharge.*`, `patient.*` | of a patient in `Covers.PatNums` |
+| `system.screens_changed` | any |
+| without an event of its own | another day has begun |
+| without an event of its own | the caller's permissions or clinics changed |
+| without an event of its own | somebody newly belongs in the list: ask whenever it is opened or refreshed |
+| without an event of its own | a preference changed: `RecurringChargesAllowedWhenNoPatBal`, `RecurringChargesUsePriProv`, `RecurringChargesUseTransDate` |
+
 | Response | Meaning |
 |---|---|
 | `200` | The charges due. (application/json: [WorkflowRecurringChargeDueList](#workflowrecurringchargeduelist)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `default` | An error. |
+
+### `GET /workflow/billingcharges/RecurringChargeHistory`
+
+**List the recurring charges of a range of days, with what became of them.**
+
+The Open PMS program's Recurring Charges History: every recurring charge that was tried in the range, automatic or by a person, and what was owed then. By time, then number, a page at a time. "All clinics" are those that the user may see, and a charge without a clinic is everybody's. No token and no card number is in it.
+
+Operation: `listRecurringChargeHistory` · since 1.0 · permission: `AccountModule`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `DateFrom` | query | string (date) | **required** · On or after this day. The window proposes a month. |
+| `DateTo` | query | string (date) | **required** · On or before this day. |
+| `ClinicNums` | query | array of integer (int64) | The clinics (0 for the unassigned clinic); none for all the user may see. |
+| `Statuses` | query | array of one of `NotYetCharged`, `ChargeSuccessful`, `ChargeFailed`, `ChargeDeclined` | Only those in these states; none for all. |
+| `IsAutomated` | query | boolean | true: only those of the automatic run; false: only those sent by a person. |
+| `Offset` | query | integer | Number of items to skip. |
+| `Limit` | query | integer | At most this many rows; 0 for the count alone. |
+
+| May have changed after | Which |
+|---|---|
+| `recurringcharge.*` | any |
+| `patient.updated`, `patient.deleted` | of a patient in `Covers.PatNums` |
+| without an event of its own | the caller's permissions or clinics changed |
+
+| Response | Meaning |
+|---|---|
+| `200` | The recurring charges. (application/json: [WorkflowRecurringChargeHistory](#workflowrecurringchargehistory)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
@@ -62,7 +104,7 @@ Operation: `runRecurringCharges` · since 1.0 · permission: `PaymentCreate` · 
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -82,12 +124,13 @@ Request body (`application/json`): object
 
 After a person checked the processor (its portal) for the attempt's reference: `Charged` posts the payment as an approved charge is posted, with the processor's `TransactionId`, and the row becomes `ChargeSuccessful`; `NotCharged` leaves the row `ChargeFailed` and the card due again at the next run (the program's question for Global Payments V2's charges in doubt, answered Yes); `DateNextDue` says on which day that is, by the rule the run itself goes by. The alert `recurring_charge_in_doubt.<RecurringChargeNum>` is resolved, and the charge is no longer among `listCardTransactions`' `RecurringChargesInDoubt`. `409` `not_in_doubt` for a row that is not in doubt. `404` for a charge that neither list shows the user, before anything else is said of it: a user restricted to clinics settles one that was sent for one of their clinics or for none (`listCardTransactions`), or whose card is of one of their clinics today (`listDueRecurringCharges`). `409` `no_payment_type` for `Charged` while the practice has no payment type defined: nothing is posted, the row stays in doubt and its alert stays raised, and the practice's alert `recurring_charges_no_payment_type` is raised (one per practice, the one a run raises; a later settlement that succeeds does not resolve it, the next `RecurringCharges` run that finds a payment type does); the problem's title is "No payment type is defined. Add one in Setup, Definitions, Payment Types, then resolve this charge again." `409` `card_busy` while a run in progress holds the card: try again after the run (decision 2026-12-13). Entered in the security log (`PaymentCreate`, "Recurring charge in doubt settled as <outcome>, reference <reference>."). Feature `RecurringCharges` on `/workflow/jobs`.
 
-Operation: `resolveRecurringChargeInDoubt` · since 1.0 · permission: `PaymentCreate` · billing write (see the proposal, section 8)
+Operation: `resolveRecurringChargeInDoubt` · since 1.0 · permission: `PaymentCreate` · can answer with `listDueRecurringCharges` or `listRecurringChargeHistory` or `listCardTransactions` (`Openpms-Screen`) · billing write (see the proposal, section 8)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `RecurringChargeNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): object
 
@@ -112,7 +155,7 @@ Operation: `runFamilyBalancer` · since 1.0 · permission: `SecurityAdmin` · bi
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): [WorkflowFamilyBalancerRequest](#workflowfamilybalancerrequest)
 
@@ -146,7 +189,7 @@ Operation: `runFinanceCharges` · since 1.0 · permission: `Setup` · billing wr
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): [WorkflowFinanceChargeRequest](#workflowfinancechargerequest)
 
@@ -172,7 +215,7 @@ Operation: `undoFinanceCharges` · since 1.0 · permission: `Setup` · billing w
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -199,7 +242,7 @@ Operation: `runLateCharges` · since 1.0 · permission: `Setup` · billing write
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): [WorkflowLateChargeRequest](#workflowlatechargerequest)
 
@@ -224,7 +267,7 @@ Operation: `undoLateCharges` · since 1.0 · permission: `Setup` · billing writ
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -245,20 +288,23 @@ Request body (`application/json`): object
 The Delete Pending of the Open PMS program's Recurring Charges History: a row still `NotYetCharged`, left by a run of an older version. The row goes and the card may be charged again. 409 `not_pending` for a row in any other state, one in doubt among them (`resolveRecurringChargeInDoubt` settles those); 409 `card_busy` while a run
 holds the card. The row is deleted under the card's lock and only while it is still pending; the security log is entered first (`CreditCardEdit`, with the row, its amount and the card's number in the database). A stop between the two leaves the row; the same request again deletes it, with a second log line.
 
-Operation: `deletePendingRecurringCharge` · since 1.0 · permission: `PaymentCreate` · billing write (see the proposal, section 8)
+Operation: `deletePendingRecurringCharge` · since 1.0 · permission: `PaymentCreate` · can answer with `listRecurringChargeHistory` (`Openpms-Screen`) · billing write (see the proposal, section 8)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `RecurringChargeNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 | Response | Meaning |
 |---|---|
+| `200` | Done, as with `204`, when `Openpms-Screen` asked for a screen. The answer is that screen alone. (application/json: object) |
 | `204` | Deleted. |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
 ### `GET /workflow/billingchargeruns/{RunNum}`
@@ -320,11 +366,25 @@ A run of a billing charge job (`RepeatingCharges`, `PayPlanCharges`, `RecurringC
 | `SkippedPatNums` | array of integer (int64) | For an undo: the patients whose charge stays because of a payment or a payment plan. |
 | `PaidSince` | integer | For a run that went on with another: the charges that were not made because nothing was owed any more, with those of the runs it continued. |
 | `PaidSincePatNums` | array of integer (int64) | The patients of `PaidSince`, each once. |
+| `LeftOut` | array of [WorkflowLeftOutAccount](#workflowleftoutaccount) | For `FinanceCharges` and `LateCharges`: the accounts that were not charged because their records have to be corrected first, each once, with those of the runs it continued. Absent from a server that leaves none out. |
 | `CanContinue` | boolean | For a run of charges that did not get to its end, and was neither continued nor undone. False for an undo, and while an undo of the date did not get to its end: undo the date again. |
 | `Failures` | array of object | For `FinanceCharges` and `LateCharges`: the patients whose charge could not be made or deleted in this run, and why. A run that goes on tries them again; one whose own save a person closed (`settleLedgerSave`) counts as dealt with. In the order of `PatNum`, at most 1000; `Failed` counts them all. |
 | `PaymentsMade` | integer | Payments made: prepayment allocations, transfers, the Family Balancer's payments. |
 | `Output` | array of string, at most 2,000 characters | The Family Balancer's output lines, as its window shows them; guarantors by number, never a name. |
+| `References` | array of [RecordReference](#recordreference) | The records that the lines of `Output` name, but for the line that opens each family's. |
 | `Message` | string, or null | Once it ended: the counts and problems in words, as the program's message, without patient data. |
+
+### RecordReference
+
+A record a text names by number, with the exact words that name it (added 2026-12-19). A client shows the record the way staff know it in place of every whole occurrence of `Text`, and keeps the number for support; the text itself keeps numbers only and no patient data. An implementation adds a reference wherever it puts a record's number into a text that carries references.
+
+| Field | Type | Notes |
+|---|---|---|
+| `Kind` | [RecordKind](enums.md#recordkind) | **required** |
+| `Num` | integer (int64) | **required** |
+| `Text` | string, at most 200 characters | **required** · The exact words, such as `claim 1234` or `delivery 12`. |
+| `Name` | string, at most 400 characters | The record named the way staff know it, which a client shows in place of `Text` (added 2026-12-19 within `v1`): a claim by its patient, date of service, carrier and which insurance, amount and status ("the claim of Sampleton, Alex, 06/10/2026, Example Dental Benefits (primary), $412.00, Sent 06/12/2026"), a patient as Open Dental's lists name one ("Sampleton, 'Al' Alex J"), and the other kinds as the program names them. Put together when the text is read, from the record as it is then, never stored with the text; dates and amounts in the practice's formats. Present on an alert's and a run item's references; absent where the caller may not see the record under the permission its window checks. A problem's references carry it too (`name`, in the problem's lowercase style), beside the message: the problem's own texts keep numbers only. A record that is gone is named by its kind ("a deleted claim"). |
+| `Withheld` | boolean | True when the implementation leaves `Name` out for this caller on purpose: the caller may not see the record under the permission its window checks, the record is in a clinic the caller is restricted from, or the caller is a patient's token or a shared device (added 2026-12-19 within `v1`). A client then shows the record by its kind alone and reads no name of its own. A reference with neither `Name` nor `Withheld` comes from an implementation that does not name records; a client may name it by its own rules. |
 
 ### WorkflowFamilyBalancerRequest
 
@@ -386,6 +446,17 @@ The Late Charges window's settings. All but `Percent`, `ProvNum` and the two exc
 | `ProvNum` | integer (int64), or null | The provider of every charge; null: each guarantor's primary provider. |
 | `ContinueRunNum` | integer (int64) | Sent alone: the stopped run to go on with. |
 
+### WorkflowLeftOutAccount
+
+An account that a run left out, and why.
+
+| Field | Type | Notes |
+|---|---|---|
+| `PatNum` | integer (int64) | **required** · The guarantor whose account it is. |
+| `Code` | string | **required** · `guarantor_has_guarantor`: other patients name them as guarantor, and they have another guarantor themselves. What is made for this account would be on the other one's. `runPatientsMaintenanceCheck` with `PatientBadGuarantorWithAnotherGuarantor` corrects it. A client shows the reason of a code that it does not know. |
+| `Reason` | string, at most 500 characters | **required** · The same in words, with the records by number, never a name. |
+| `References` | array of [RecordReference](#recordreference) | **required** · The records that `Reason` names. |
+
 ### WorkflowRecurringChargeAttempt
 
 | Field | Type | Notes |
@@ -406,8 +477,17 @@ The Late Charges window's settings. All but `Percent`, `ProvNum` and the two exc
 | Field | Type | Notes |
 |---|---|---|
 | `Items` | array of [WorkflowRecurringChargeDue](#workflowrecurringchargedue) | **required** |
+| `Covers` | [Covers](#covers) |  |
 | `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
+
+### Covers
+
+Whose data the answer shows or depends on, as the member `Covers` of a GET whose `x-changed-by` compares patients: only the server knows it. An event with one of these numbers as its `PatNum` may have changed the answer. Only `getFamilyModule` has a list of the numbers as its `Covers` instead of this object; every other operation has the object.
+
+| Field | Type | Notes |
+|---|---|---|
+| `PatNums` | array of integer (int64) | **required** · Each patient once, in the order of their numbers. |
 
 ### NextLink
 
@@ -425,6 +505,7 @@ One card or bank account due, as a row of the Recurring Charges list. *Bold* (de
 |---|---|---|
 | `CreditCardNum` | integer (int64) | **required** |
 | `PatNum` | integer (int64) | **required** |
+| `PatientName` | [WorkflowPatientName](#workflowpatientname) |  |
 | `Guarantor` | integer (int64) | **required** |
 | `ClinicNum` | integer (int64) | **required** |
 | `PayPlanNum` | integer (int64) | The payment plan the card pays; 0 for none. |
@@ -442,3 +523,47 @@ One card or bank account due, as a row of the Recurring Charges list. *Bold* (de
 | `ProgramNum` | integer (int64) | **required** · The processor's program link. |
 | `ProcessorUsable` | boolean | **required** · Whether the API can charge through that program link now. |
 | `InDoubtRecurringChargeNum` | integer (int64), or null | An earlier attempt whose outcome is not known; the card is not charged until it is settled. |
+
+### WorkflowPatientName
+
+A patient's name, for a list that staff read.
+
+| Field | Type | Notes |
+|---|---|---|
+| `LName` | string | **required** |
+| `FName` | string | **required** |
+| `MiddleI` | string | **required** |
+| `Preferred` | string | **required** |
+
+### WorkflowRecurringChargeHistory
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [WorkflowRecurringChargeHistoryRow](#workflowrecurringchargehistoryrow) | **required** |
+| `Count` | integer | **required** · All rows that fit, whatever the page. |
+| `Offset` | integer | **required** |
+| `Next` | [NextLink](#nextlink) | **required** |
+| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
+| `Covers` | [Covers](#covers) | **required** |
+
+### WorkflowRecurringChargeHistoryRow
+
+| Field | Type | Notes |
+|---|---|---|
+| `RecurringChargeNum` | integer (int64) | **required** |
+| `CreditCardNum` | integer (int64) | **required** |
+| `PatNum` | integer (int64) | **required** |
+| `PatientName` | [WorkflowPatientName](#workflowpatientname) or null | **required** · `null` when they are gone. |
+| `ClinicNum` | integer (int64) | **required** · 0 for none. |
+| `DateTimeCharge` | string (date-time), or null | **required** |
+| `ChargeStatus` | one of `NotYetCharged`, `ChargeSuccessful`, `ChargeFailed`, `ChargeDeclined` | **required** |
+| `InDoubt` | boolean | **required** · Its outcome is not known (`resolveRecurringChargeInDoubt`). |
+| `UserNum` | integer (int64), or null | **required** · Who sent it; `null` for the automatic run. |
+| `FamBal` | number, money | **required** · What the family owed then. |
+| `PayPlanDue` | number, money | **required** |
+| `TotalDue` | number, money | **required** |
+| `RepeatAmt` | number, money | **required** |
+| `ChargeAmt` | number, money | **required** |
+| `PayNum` | integer (int64), or null | **required** |
+| `PaymentExists` | boolean | **required** · `false` with a `PayNum`: the payment was deleted. |
+| `ErrorMsg` | string | **required** · Why it failed or was declined; empty otherwise. Card numbers in it are masked. |

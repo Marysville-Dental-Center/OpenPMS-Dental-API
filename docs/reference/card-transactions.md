@@ -35,9 +35,74 @@ Operation: `listCardTransactions` · since 1.0 · permission: `AccountModule`
 | `AfterNum` | query | integer (int64) | The next page: those older than this `CardTransactionNum`. |
 | `Limit` | query | integer | At most this many; 0 for the count alone. |
 
+| May have changed after | Which |
+|---|---|
+| `cardtransaction.*`, `recurringcharge.*` | any |
+| `payment.*`, `adjustment.*`, `patient.updated`, `patient.deleted` | of a patient in `Covers.PatNums` |
+| without an event of its own | the caller's permissions or clinics changed |
+
 | Response | Meaning |
 |---|---|
 | `200` | The result. (application/json: [CardTransactionList](#cardtransactionlist)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+
+### `GET /cardtransactions/OpenApprovals`
+
+**List a patient's approved card transactions that are on no payment yet.**
+
+What a window asks before it runs, voids or refunds a card, so that no card is charged twice: the approvals of the last 30 days whose `AccountState` is `NeedsPerson` or `Unfinished`, newest first, whatever clinic or processor they are of. The 30 days count from midnight, in the practice's time, of the day 30 days before today, by when the approval was recorded. Staff answer each one with `NeedsPerson` first (`settleCardTransaction`): `Write` or `Link`, or `NoPayment` when it is taken care of in another way. One that is `Unfinished` is being written by the server; the client waits for it, or tells staff. Whoever gets an approval here may answer it with the permission of `settleCardTransaction`, also when its clinic is not open to them.
+
+**Entered by hand already.** When a payment names the processor's number of one that `NeedsPerson`, the approval's `PossiblePayNum` is that payment here, before any that is only of the same amount. It is looked for among the patient's own payments that were made or changed in the same 30 days: the number is the payment's `ExternalId`, or stands in its `PayNote` with no letter, digit, `_` or `-` right before or behind it. The money moved the same way: a refund's payment is not above 0, that of a void has the whole amount with the other sign than the payment it gives back, any other is not below 0. The payment that is voided or refunded is never the one, nor is one that another card transaction has. Nothing is linked by it: a person looks and answers with `Link`. An approval without a number of the processor's has only what was found by the amount.
+
+An authorization and a saved card move no money and are never here, nor is an insurer's card. One in doubt is no approval: `startCardTransaction` refuses the same amount while there is one. A deleted payment's charge is not here either: whoever deleted the payment kept the charge knowingly. Only transactions made with `startCardTransaction` are known here.
+
+Operation: `listOpenCardApprovals` · since 1.0 · permission: `PaymentCreate` or `PaymentEdit` or `AccountModule`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `PatNum` | query | integer (int64) | **required** · The patient. |
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [OpenCardApprovals](#opencardapprovals)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+
+### `GET /cardtransactions/Portal`
+
+**List what patients paid by card on the patient portal.**
+
+The card payments, returns and voids by X-Web and PayConnect that did not begin at the desk, and that are no card transactions, for the program's Card Transactions window: approved ones, and those of X-Web that the card company declined. By time, name and number, both days of the range whole. A payment that was run at the desk through a web page may be here too and in `listCardTransactions`: a client leaves out here those whose `PayNum` it has there.
+
+"All clinics" are those that the caller may see, and a row without a clinic is everybody's; for PayConnect it is the payment's. No token and no whole card number is ever in it: a void or a return is an operation of its own that finds the card by the row. An open list compares its rows alone: whoever opens or refreshes it asks the server.
+
+Operation: `listPortalPayments` · since 1.0 · permission: `AccountModule`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `DateFrom` | query | string (date) | **required** · On or after this day. |
+| `DateTo` | query | string (date) | **required** · On or before this day. |
+| `PatNum` | query | integer (int64) | Only this patient's. |
+| `ClinicNums` | query | array of integer (int64) | Only those of these clinics, 0 for none. |
+| `Offset` | query | integer | Number of rows to skip. |
+| `Limit` | query | integer | At most this many rows; 0 for the count alone. |
+
+| May have changed after | Which |
+|---|---|
+| `payment.*`, `creditcard.*`, `patient.updated`, `patient.deleted` | of a patient in `Covers.PatNums` |
+| without an event of its own | somebody newly belongs in the list: ask whenever it is opened or refreshed |
+| without an event of its own | the caller's permissions or clinics changed |
+
+| Response | Meaning |
+|---|---|
+| `200` | The portal's payments. (application/json: [PortalPaymentList](#portalpaymentlist)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
@@ -93,7 +158,7 @@ Operation: `startCardTransaction` · since 1.0 · permission: `PaymentCreate` or
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): [CardTransactionStart](#cardtransactionstart)
 
@@ -145,7 +210,7 @@ What only describes the charge (`MerchantFee`, `AuthCode`, `CardBrand`, `CardLas
 
 **What is refused:** the `Reference` of another transaction (422), a result that is none of the four (400), a result that differs from the one on record, and any for a purchase on CareCredit's page, whose result the server reads itself (409 both).
 
-**Storing it is not writing it.** The payment is written at once only when the transaction had been `Sent` and the result comes from the client that
+**Storing it is not writing it.** The approval is stored before any payment is written, and `listOpenCardApprovals` has it until the payment is there. The payment is written at once only when the transaction had been `Sent` and the result comes from the client that
 started it, or from the server itself, which asked the processor. That client is known by what the server knows by itself: the user who started it, whose right to make the
 payment was checked then; or the session or client certificate it was started with, where that certificate is registered for one workstation. Any other approval makes the
 transaction `Approved` with `AccountState` `NeedsPerson` and writes nothing to the ledger; the alert `card_transaction_late.<CardTransactionNum>` names who
@@ -155,7 +220,7 @@ transaction; the security log names whoever reported or settled it when that is 
 
 **What an approval writes, in this order:** the payment (amount approved, type, day, note, source, the processor's transaction
 number, receipt, merchant fee, the completed mark; `ProcessStatus` `OfficeProcessed`); its splits; the adjustments sent with a refund; its accounting transaction; the
-recurring charge's row and a payment plan's overpayment; X-Web's own row; the collection agency's record; the security
+recurring charge's row and a payment plan's overpayment; the transfer of money paid ahead that a void or refund gives back (`savePayment` has the rule); X-Web's own row; the collection agency's record; the security
 log; then the aging. This is a ledger save (docs/style.md). The saved card comes after it, as a save of its own: its token is in the client's request only, so where the client is gone the payment is
 finished without it and `IsCardSaved` stays false. The same result sent again with `SavedCard` then makes the card, once.
 - *A sale, force or debit sale* takes the payment and splits sent with `startCardTransaction`. Approved for less, the splits
@@ -250,8 +315,8 @@ Operation: `recordCardTransactionResult` · since 1.0 · permission: `PaymentCre
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `CardTransactionNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
-| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): [CardTransactionResult](#cardtransactionresult)
 
@@ -281,7 +346,7 @@ Operation: `sendCardTransaction` · since 1.0 · permission: `PaymentCreate` or 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `CardTransactionNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -300,21 +365,21 @@ Request body (`application/json`): object
 
 **Say what became of a card transaction in doubt, or what to do with a late approval.**
 
-A person's answer after looking at the processor's own site or report. In the security log with who gave it. A transaction of a clinic that is not open to the user is 404, as if there were none.
+A person's answer after looking at the processor's own site or report. In the security log with who gave it. A transaction of a clinic that is not open to the user is 404, as if there were none. From the version that serves `listOpenCardApprovals`, an approval that is on that list for its patient is an exception: it can be answered with `Link`, `Write` or `NoPayment` whatever clinic it is of, so that whoever is asked before a card is run can also answer. Once a person has answered it, the same answer again is answered with what is on record, and another one is 409 `card_transaction_state`.
 
 **For one `InDoubt`:** `Charged`, with the processor's number and the amount, makes it `Approved` and writes what an approval writes. If there is a payment that may be this one already (as for a late approval), the question `payment_exists` is asked, unless `PayNum` names the payment, which is then linked. `NotCharged` ends it and writes nothing to the ledger; an approval that comes later still wins. For one that was to pay a recurring charge the answer's `DateNextDue` says when the card is due again.
 
-**For one that `NeedsPerson`:** `Link` with the `PayNum` of the payment staff entered: nothing is written to the payment, and a later void finds the processor's number here. The payment must be the patient's, of that amount, and of no other card transaction (422). `Write` writes the payment; when what the payment was for is no longer kept it is 409 `card_transaction_state`: staff enter the payment, then `Link`.
+**For one that `NeedsPerson`:** `Link` with the `PayNum` of the payment staff entered: nothing is written to the payment, and a later void finds the processor's number here. The payment must be the patient's, of that amount, and of no other card transaction (422). From the version that serves `listOpenCardApprovals`, one that names the processor's number, as that list looks for it, may be of another amount, since staff also enter one payment for a card and something else. `Write` writes the payment; when what the payment was for is no longer kept it is 409 `card_transaction_state`: staff enter the payment, then `Link`. `NoPayment` says that it is taken care of in another way, for example given back at the processor: nothing is written, `AccountState` is `Nothing`, and nobody is asked about it again.
 
-**`Close`** says that a person has dealt with it. It ends at once every reason of the transaction that is there now and that a person can end so (`LateApproval`, `SecondCharge`, `ResultDiffers`, `AccountingEntry`, `DepositAmount`, `NotesMissing`, `RefundAdjustments`), with their alerts. While the transaction is also `InDoubt`, `NeedsPerson` or `Unfinished`, `Close` is refused. Each of those ends in its own way, by `Charged`, `NotCharged`, `Link`, `Write` or the ledger save, and ends itself only: the other reasons are still there and can be closed then. A reason that arises after a `Close`, such as another result that differs, is there again, with its alert. Another action than the state allows is 409 `card_transaction_state`. The answer that was given already, said again with any `Idempotency-Key`, is answered with what is on record, and goes on with a write that stopped. A recurring charge in doubt is no card transaction and is settled with `resolveRecurringChargeInDoubt`. The writing is a ledger save: `Idempotency-Key` is required.
+**`Close`** says that a person has dealt with it. It ends at once every reason of the transaction that is there now and that a person can end so (`LateApproval`, `SecondCharge`, `ResultDiffers`, `AccountingEntry`, `DepositAmount`, `NotesMissing`, `RefundAdjustments`), with their alerts. While the transaction is also `InDoubt`, `NeedsPerson` or `Unfinished`, `Close` is refused. Each of those ends in its own way, by `Charged`, `NotCharged`, `Link`, `Write`, `NoPayment` or the ledger save, and ends itself only: the other reasons are still there and can be closed then. A reason that arises after a `Close`, such as another result that differs, is there again, with its alert. Another action than the state allows is 409 `card_transaction_state`. The answer that was given already, said again with any `Idempotency-Key`, is answered with what is on record, and goes on with a write that stopped. A recurring charge in doubt is no card transaction and is settled with `resolveRecurringChargeInDoubt`. The writing is a ledger save: `Idempotency-Key` is required.
 
-Operation: `settleCardTransaction` · since 1.0 · permission: `PaymentCreate` · can answer with `getAccountModule` (`Openpms-Screen`) · billing write (see the proposal, section 8)
+Operation: `settleCardTransaction` · since 1.0 · permission: `PaymentCreate` · can answer with `getAccountModule` or `listCardTransactions` (`Openpms-Screen`) · billing write (see the proposal, section 8)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `CardTransactionNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
-| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): object
 
@@ -338,6 +403,14 @@ Operation: `listCreditCards` · since 1.0 · permission: `AccountModule`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `PatNum` | query | integer (int64) | **required** · The patient. |
+| `WithPayPlans` | query | boolean | With `PayPlans` and `Patients`, for the window in which a card gets its recurring charge. |
+
+| May have changed after | Which |
+|---|---|
+| `creditcard.*`, `cardtransaction.*`, `patient.*`, `system.screens_changed` | of a patient in `Covers.PatNums` |
+| `payplan.*`, `payplancharge.*`, `payplanlink.*`, `paysplit.*`, `procedure.*`, `adjustment.*` | of a patient in `Covers.PatNums`, only with `WithPayPlans` |
+| without an event of its own | another day has begun |
+| without an event of its own | the caller's permissions or clinics changed |
 
 | Response | Meaning |
 |---|---|
@@ -354,17 +427,19 @@ Operation: `listCreditCards` · since 1.0 · permission: `AccountModule`
 
 The Save of the program's Edit Credit Card window for a new card: last in the patient's order, the source `None`, and without a token. A card the processor stores comes from a card transaction instead (`SaveCard`, or a sale that saves it). With `CopyOfCreditCardNum` it is the same patient's card once more, with its token, which the server copies and never answers, so that it can have a second recurring charge. Checked as in `updateCreditCard`. Open to whoever has the Account module, and in the security log (`CreditCardEdit`).
 
-Operation: `createCreditCard` · since 1.0 · permission: `AccountModule`
+Operation: `createCreditCard` · since 1.0 · permission: `AccountModule` · can answer with `listCreditCards` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): [SavedCardCreate](#savedcardcreate)
 
 | Response | Meaning |
 |---|---|
-| `200` | The result. (application/json: [SavedCard](#savedcard)) |
+| `200` | As `201`, which is what the server answers. A client takes both. (application/json: [SavedCard](#savedcard)) |
+| `201` | Created. (application/json: [SavedCard](#savedcard)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
@@ -383,7 +458,7 @@ Operation: `setDefaultCardProcedures` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -408,7 +483,7 @@ Operation: `setCreditCardOrder` · since 1.0 · permission: `AccountModule`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -465,13 +540,14 @@ what to what, with card numbers masked; of a token only that it changed.
 **A whole number stored by an older version** is never answered: `CCNumberMasked` then has all but the last four digits replaced, here, in the lists and in the log.
 Sent back as it was served it is no change, and the stored number stays as it is, until it is decided what becomes of such numbers.
 
-Operation: `updateCreditCard` · since 1.0 · permission: `AccountModule`
+Operation: `updateCreditCard` · since 1.0 · permission: `AccountModule` · can answer with `listCreditCards` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `CreditCardNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): [SavedCardUpdate](#savedcardupdate)
 
@@ -483,8 +559,8 @@ Request body (`application/json`): [SavedCardUpdate](#savedcardupdate)
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
 ### `DELETE /creditcards/{CreditCardNum}`
@@ -493,22 +569,25 @@ Request body (`application/json`): [SavedCardUpdate](#savedcardupdate)
 
 The client deletes the card at the processor first, unless `IsTokenShared`: another saved card has the same token and needs it. A refusal there keeps the card here. The cards after it move up. The security log has the recurring charge that went with it. **X-Web:** the token in the processor's answer to this card's deletion is removed in the same call: that one `xwebresponse` row, named by `XWebResponseNum`, gets an empty `Alias` and the note "Deleted CreditCard: <CreditCardNum>". No other row's alias is touched, because a return finds the card by it. Written in this order: that row, the security log, the card, the others' order. The same request with the same `If-Match` finishes a delete that stopped, and answers 204. While a card transaction on the card is open it is 409 `card_transaction_open`.
 
-Operation: `deleteCreditCard` · since 1.0 · permission: `AccountModule`
+Operation: `deleteCreditCard` · since 1.0 · permission: `AccountModule` · can answer with `listCreditCards` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `CreditCardNum` | path | integer (int64) | **required** ·  |
 | `XWebResponseNum` | query | integer (int64) | The X-Web answer that deleted the card; it must be this patient's and a deletion. |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 | Response | Meaning |
 |---|---|
+| `200` | Done, as with `204`, when `Openpms-Screen` asked for a screen. The answer is that screen alone. (application/json: object) |
 | `204` | Done. |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
 ### `POST /creditcards/{CreditCardNum}/Move`
@@ -517,13 +596,14 @@ Operation: `deleteCreditCard` · since 1.0 · permission: `AccountModule`
 
 It becomes the last card of the other patient. Refused with 409 `recurring_charge` while it has a recurring charge, and with 409 `card_transaction_open` while a card transaction on it is open. In the security log of both patients (`CreditCardMove`).
 
-Operation: `moveCreditCard` · since 1.0 · permission: `AccountModule`
+Operation: `moveCreditCard` · since 1.0 · permission: `AccountModule` · can answer with `listCreditCards` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `CreditCardNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): object
 
@@ -535,8 +615,8 @@ Request body (`application/json`): object
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
 ## Schemas
@@ -575,7 +655,7 @@ One try to charge, refund, void or save a card at the desk. No token and no card
 | `ReportedByUserNum` | integer (int64), or null | Who reported the result; `null` when the server asked the processor itself. |
 | `SettledByUserNum` | integer (int64), or null | Who settled it, where a person did. |
 | `PayNum` | integer (int64), or null | The payment it made, or was linked to. |
-| `PossiblePayNum` | integer (int64), or null | With `NeedsPerson`: the payment that may be this one. |
+| `PossiblePayNum` | integer (int64), or null | With `NeedsPerson`: the payment that may be this one. `listOpenCardApprovals` also looks for one that names the processor's number. |
 | `CreditCardNum` | integer (int64), or null | The saved card charged, or made. |
 | `IsCardSaved` | boolean |  |
 | `OriginalTransactionNum` | integer (int64), or null |  |
@@ -598,6 +678,10 @@ One try to charge, refund, void or save a card at the desk. No token and no card
 | `Items` | array of [CardTransaction](#cardtransaction) | **required** |
 | `ActionCount` | integer | How many somebody has to act on, recurring charges in doubt included, among those the other filters leave: whatever `NeedsAction`, `AfterNum` and `Limit` are. |
 | `RecurringChargesInDoubt` | array of [RecurringChargeInDoubt](#recurringchargeindoubt) |  |
+| `Patients` | array of [PatientNames](#patientnames) | The patients of this page by name, those of recurring charges and unallocated splits too. This and the next three from the version that serves `listPortalPayments`. |
+| `Payments` | array of object | The payments of this page, a `PossiblePayNum` too. One that isn't here was deleted. |
+| `Adjustments` | array of object | The adjustments of `KeptAdjNums` on this page. |
+| `Covers` | [Covers](#covers) |  |
 | `UnfinishedSaveCount` | integer, or null | How many ledger saves stopped part-way, card payment or not: exactly those that `listLedgerSaves` lists for the caller. After an error a save can be missing from both for up to a minute, as it says there. A count of its own, never in `ActionCount`, and whatever the filters are. `null` where the caller may not read that list. |
 
 ### CardTransactionResult
@@ -667,6 +751,30 @@ Fields for a new Adjustment.
 | `Card` | object | The saved card to charge; only with `CreditCardNum`. Never stored or logged by the client. |
 | `OriginalTransactionID` | string | For a `Void` or `Refund`: the processor's number of the original: from its card transaction, else from the processor's answers kept with the payment, else the payment's `ExternalId`, last its note. The number of an authorization gives way to that of the charge that completed it. Empty when there is none, or two different ones. |
 
+### Covers
+
+Whose data the answer shows or depends on, as the member `Covers` of a GET whose `x-changed-by` compares patients: only the server knows it. An event with one of these numbers as its `PatNum` may have changed the answer. Only `getFamilyModule` has a list of the numbers as its `Covers` instead of this object; every other operation has the object.
+
+| Field | Type | Notes |
+|---|---|---|
+| `PatNums` | array of integer (int64) | **required** · Each patient once, in the order of their numbers. |
+
+### OpenCardApprovals
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [CardTransaction](#cardtransaction) | **required** |
+
+### PatientNames
+
+| Field | Type | Notes |
+|---|---|---|
+| `PatNum` | integer (int64) | **required** |
+| `LName` | string | **required** |
+| `FName` | string | **required** |
+| `MiddleI` | string | **required** |
+| `Preferred` | string | **required** |
+
 ### PaymentDraft
 
 A payment as it would be saved, with its splits.
@@ -703,6 +811,41 @@ A payment as it would be saved, with its splits.
 | `PayPlanDebitType` | [PayPlanDebitTypes](enums.md#payplandebittypes) |  |
 | `UnearnedType` | integer (int64), or null |  |
 | `IsEditAnyway` | boolean | Staff edited it with Edit Anyway: a split with an unearned type may then have a completed procedure, and the log entry says so. |
+
+### PortalPaymentList
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [PortalPayment](#portalpayment) | **required** |
+| `Count` | integer | **required** · All rows that fit, whatever the page. |
+| `Offset` | integer | **required** |
+| `Next` | [NextLink](#nextlink) | **required** |
+| `Covers` | [Covers](#covers) | **required** |
+
+### NextLink
+
+The URL of the next page, or null on the last page.
+
+### PortalPayment
+
+| Field | Type | Notes |
+|---|---|---|
+| `Processor` | one of `XWeb`, `PayConnect` | **required** |
+| `Number` | integer (int64) | **required** · The number of the server's row for it, in that processor's table. |
+| `PatNum` | integer (int64) | **required** |
+| `PatientName` | [PatientNames](#patientnames) | **required** |
+| `DateTime` | string (date-time), or null | **required** |
+| `Type` | one of `Payment`, `Return`, `Void` | **required** · A return or a void is a row of its own. |
+| `IsPartial` | boolean | **required** · Only a part of the amount was approved. |
+| `IsDeclined` | boolean | **required** |
+| `Amount` | number, money | **required** |
+| `CardNumberMasked` | string, or null | **required** · `null` for a PayConnect card that was not saved. |
+| `CardExpiration` | string (date), or null | **required** · Month and year count. |
+| `ClinicNum` | integer (int64), or null | **required** |
+| `TransactionID` | string | **required** · The processor's number of it. |
+| `PayNum` | integer (int64), or null | **required** |
+| `PaymentExists` | boolean | **required** · `false` with a `PayNum`: the payment was deleted. |
+| `CanVoid` | boolean | **required** · It can be voided or given back. |
 
 ### RecurringChargeInDoubt
 
@@ -776,6 +919,33 @@ All of: [SavedCardFields](#savedcardfields), the fields below.
 | Field | Type | Notes |
 |---|---|---|
 | `Items` | array of [SavedCard](#savedcard) | **required** |
+| `PayPlans` | array of [AccountPayPlan](#accountpayplan) | With `WithPayPlans`: the plans that a recurring charge may pay, by date: open, not of an insurance, and with the patient as guarantor; and every plan that a card of the list pays now, whatever became of it. Figures as in `getAccountModule`. |
+| `Patients` | array of [PatientNames](#patientnames) | With `WithPayPlans`: the patients of the plans. |
+| `Covers` | [Covers](#covers) |  |
+
+### AccountPayPlan
+
+A payment plan with what was paid on it. An `Installment` plan is only an agreement: it has neither principal nor payments, and `Due` is its monthly payment.
+
+| Field | Type | Notes |
+|---|---|---|
+| `Type` | one of `Patient`, `Dynamic`, `Insurance`, `Installment` | **required** |
+| `PayPlanNum` | integer (int64) |  |
+| `InstallmentPlanNum` | integer (int64) |  |
+| `PatNum` | integer (int64) | **required** |
+| `Guarantor` | integer (int64) |  |
+| `CarrierNum` | integer (int64) |  |
+| `PlanCategory` | integer (int64) |  |
+| `Date` | string (date), or null | **required** |
+| `IsClosed` | boolean | **required** |
+| `Principal` | number, money | Of a dynamic plan what its procedures and adjustments come to. |
+| `TotalCost` | number, money | With interest; of a dynamic plan with that of the charges still to be made. |
+| `Paid` | number, money |  |
+| `PrincipalPaid` | number, money | What was paid beyond the interest due until today, never below 0. |
+| `Balance` | number, money | The principal that is left. |
+| `Due` | number, money | Due until today and not paid; 0 for an insurance plan. |
+| `AccumulatedDue` | number, money | Charged until today, paid or not. |
+| `IsOvercharged` | boolean | More was charged than the plan's procedures and adjustments come to (`offsetOverchargedPayPlans`). |
 
 ### SavedCardUpdate
 

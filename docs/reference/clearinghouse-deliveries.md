@@ -67,7 +67,7 @@ Operation: `retryClearinghouseDelivery` · since 1.0 · permission: `ClaimSend`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `DeliveryNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -92,7 +92,7 @@ Operation: `sendClearinghouseDelivery` · since 1.0 · permission: `ClaimSend`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `DeliveryNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -199,7 +199,7 @@ Operation: `markClearinghouseMailingPrinted` · since 1.0 · permission: `ClaimS
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `MailingNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 | Response | Meaning |
 |---|---|
@@ -221,7 +221,7 @@ Operation: `markClearinghouseMailingMailed` · since 1.0 · permission: `ClaimSe
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `MailingNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -245,7 +245,7 @@ Operation: `cancelClearinghouseMailing` · since 1.0 · permission: `ClaimSend`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `MailingNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -272,6 +272,7 @@ Request body (`application/json`): object
 | `PayerNum` | integer (int64), or null |  |
 | `AttachmentNum` | integer (int64), or null |  |
 | `State` | [ClearinghouseDeliveryState](enums.md#clearinghousedeliverystate) | **required** |
+| `FailReason` | string, or null | Why a `Failed` delivery failed, in the words of a part that did; null in any other state. |
 | `IsMixed` | boolean | Its parts went by more than one channel. |
 | `MayBeWithPayer` | boolean, or null | Whether the payer may hold the claim from a failed part: `true` when any failed part's `MayBeWithPayer` is `true`, else `false`; null when no part failed (decision 2026-12-12, added within `v1`). |
 | `Parts` | array of [ClearinghouseDeliveryPart](#clearinghousedeliverypart) | **required** · The parts, each on a channel that can carry it. A claim no channel can carry has one `Failed` part, on the payer's first channel, or `Mail` when the payer has none, which a retry sends once a channel can carry it (decision 2026-12-13); such a delivery made before has no part. |

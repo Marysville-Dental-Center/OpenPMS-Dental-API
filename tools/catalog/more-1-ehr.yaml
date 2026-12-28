@@ -251,7 +251,10 @@ domains:
         retired:
           create: "The order is written with everything below it (`saveEhrLab`)."
           update: "The order is written with everything below it (`saveEhrLab`)."
-        filters: [ResultStatus]
+        filters:
+          - ResultStatus
+          - {name: OrderNumber, description: 'Only orders with this placer or filler order number. Together with `OrderUniversalID`, which is the universal ID of the same number.', schema: {type: string, minLength: 1, maxLength: 255}}
+          - {name: OrderUniversalID, description: 'With `OrderNumber`.', schema: {type: string, minLength: 1, maxLength: 255}}
         create_required: [PatNum]
         permissions: {read: [ChartModule], create: [ChartModule], update: [ChartModule], delete: [ChartModule]}
         field_descriptions:
@@ -405,7 +408,9 @@ domains:
           create: "The rows are written with the order they belong to (`saveEhrLab`)."
           update: "The rows are written with the order they belong to (`saveEhrLab`)."
           delete: "The rows are written with the order they belong to (`saveEhrLab`)."
-        filters: [EhrLabNum]
+        filters:
+          - EhrLabNum
+          - {name: PatNum, description: Only results of this patient's orders., schema: {type: integer, format: int64, minimum: 1}}
         create_required: [EhrLabNum]
         permissions: {read: [ChartModule], create: [ChartModule], update: [ChartModule], delete: [ChartModule]}
 
@@ -647,6 +652,29 @@ domains:
         ops: [list, get]
         filters: [CodeSystemName]
         permissions: {read: []}
+        actions:
+          - name: Counts
+            scope: collection
+            method: GET
+            operationId: countCodeSystemCodes
+            summary: Count the codes that are stored of each code system.
+            description: >-
+              For the window that shows which code systems are in the database. A line for each code system that has a table of its own; `CDT` is the practice's procedure codes, and of `ICD10CM` the
+              headings are not counted. It counts whole tables, so a client asks when that window is opened and after an import, nowhere else.
+            permission: []
+            response:
+              type: object
+              required: [Items]
+              properties:
+                Items:
+                  type: array
+                  items:
+                    type: object
+                    required: [CodeSystemName, Count]
+                    properties:
+                      CodeSystemName: {type: string, enum: [CDCREC, CDT, CPT, CVX, HCPCS, ICD9CM, ICD10CM, LOINC, RXNORM, SNOMEDCT, SOP]}
+                      Count: {type: integer, minimum: 0}
+            response_description: The numbers.
 
       - path: cpts
         table: Cpt

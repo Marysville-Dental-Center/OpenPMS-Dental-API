@@ -163,8 +163,6 @@ listMedicalOrders.IsDiscontinued
 listMedicalOrders.MedOrderType
 listMedicationPats.DateTStamp
 listMedicationPats.MedicationNum
-listMountItemDefGuides.SlotKind
-listMountItemDefs.MountDefNum
 listMountItemGuides.SlotKind
 listMounts.DocCategory
 listMounts.ProvNum

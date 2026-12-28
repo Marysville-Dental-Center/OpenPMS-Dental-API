@@ -549,7 +549,7 @@ def build(catalog, tables, enums):
                                    "parameters": [{"$ref": f"{COMMON}/parameters/IfMatch"}],
                                    "requestBody": {"required": True, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/" + res.get("update_request", cls + "Update")}}}},  # update_request: as create_request; such an update may be refused
                                    "responses": responses("200", json_ok({"$ref": "#/components/schemas/" + res.get("update_response", cls)}, "The updated item.", etag=True),
-                                                          ("400", "BadRequest"), *STD_READ, ("404", "NotFound"), *([("409", "Conflict")] if res.get("update_request") else []), ("412", "PreconditionFailed"), ("422", "UnprocessableEntity"))}
+                                                          ("400", "BadRequest"), *STD_READ, ("404", "NotFound"), *([("409", "Conflict")] if res.get("update_request") or res.get("update_conflict") else []), ("412", "PreconditionFailed"), ("422", "UnprocessableEntity"))}
                 if "delete" in ops:
                     item["delete"] = {"operationId": opid("delete" + noun), "summary": f"Delete a {res.get('label_one', noun)}.",
                                       "tags": [tag], "x-since": since, "x-permission": perms.get("delete", []),
@@ -600,11 +600,11 @@ def build(catalog, tables, enums):
                 for header, shared in ((res.get("answer_headers") or {}).get(verb) or {}).items() if op else []:
                     ok = op["responses"][{"create": "201", "update": "200", "delete": "204"}[verb]]
                     ok.setdefault("headers", {})[header] = {"$ref": f"{COMMON}/headers/{shared}"}
-            # op_query: {update|delete: [filter specs]}: optional query parameters of a generated operation (a caller's case, e.g. `Context`).
-            for verb, op in (("update", item.get("put")), ("delete", item.get("delete"))):
+            # op_query: {get|update|delete: [filter specs]}: optional query parameters of a generated operation (a caller's case, e.g. `Context`).
+            for verb, op in (("get", item.get("get")), ("update", item.get("put")), ("delete", item.get("delete"))):
                 for q in ((res.get("op_query") or {}).get(verb) or []) if op else []:
                     fp = filter_param(q, props)
-                    if fp: op["parameters"].append(fp)
+                    if fp: op.setdefault("parameters", []).append(fp)
                     else: warnings.append(f"{p}: op_query {verb} {q} is not a field")
             # whole_list: {order: text, place: field, fields: {name: schema}, item_fields: {name: schema}, description: text}: a list the
             # program saves whole (docs/style.md, "Lists saved whole"): GET <path>/All and PUT <path>. `place` is the field an
@@ -732,9 +732,13 @@ def build(catalog, tables, enums):
                 errs = [("400", "BadRequest"), *STD_READ, ("404", "NotFound")] + ([("409", "Conflict"), ("422", "UnprocessableEntity")] if method in ("post", "put") else [])
                 if a.get("reads_only"):
                     errs = [("400", "BadRequest"), *STD_READ, ("422", "UnprocessableEntity")]
-                if a.get("if_match"):
+                if a.get("if_match") or a.get("tells_changed"):  # tells_changed: no If-Match, but what the client saw stands in the body
                     errs.append(("412", "PreconditionFailed"))
-                op["responses"] = responses("204" if resp is None and not a.get("file") else "200", ok, *errs)
+                if a.get("created"):  # an action that makes a record answers as `create` does: 201 with its place
+                    ok = {"description": "Created.", "headers": {"ETag": {"$ref": f"{COMMON}/headers/ETag"}, "Location": {"$ref": f"{COMMON}/headers/Location"}}, "content": ok["content"]}
+                op["responses"] = responses("201" if a.get("created") else "204" if resp is None and not a.get("file") else "200", ok, *errs)
+                if a.get("created") == "was_200":  # published with 200 first, and nothing published goes
+                    op["responses"] = {"200": {"description": "As `201`, which is what the server answers. A client takes both.", "content": ok["content"]}, **op["responses"]}
                 if a.get("file"):
                     op["parameters"].append({"name": "Range", "in": "header", "schema": {"type": "string", "examples": ["bytes=0-"]}, "description": "A part of the file, for a video."})
                     op["responses"]["206"] = {"description": "The part of the file asked for with `Range`.", "content": ok["content"]}
@@ -753,6 +757,14 @@ def build(catalog, tables, enums):
                 schemas[s_name] = dict(s, **{"x-core": True}) if isinstance(s, dict) and "$ref" not in s else s
                 if not composite:
                     table_of[s_name] = tables[cls]["table"].lower()
+    # read_as: what a field of an enum answers for a stored value that the enum doesn't have: `none` (null) or `text` (the stored
+    # text, for an enum stored by its names). Filters and writes, made above, take the enum's values only.
+    for res in (r for domain in catalog for r in domain["resources"]):
+        for name, how in (res.get("read_as") or {}).items():
+            fields = schemas[res["table"]]["properties"]
+            desc = fields[name].get("description", "").strip(": ")
+            sch = {"type": "string"} if how["as"] == "text" else {"anyOf": [fields[name].get("allOf", [fields[name]])[0], {"type": "null"}]}
+            fields[name] = dict(sch, description=how["why"] if desc in ("", "Enum") else f"{desc}. {how['why']}")
     def level(node, cls, key, what):
         """The `<cls>Whole` and `<cls>Save` schemas of one level of a tree, and of the levels below it."""
         whole, save = dict(node.get("whole") or {}), dict(node.get("save") or {})

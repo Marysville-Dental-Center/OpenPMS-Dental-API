@@ -1,0 +1,37 @@
+Report: RawScreeningData
+Description: The children who were screened in a period, for example in schools, each with what was found. Staff export it.
+Permissions: [Reports, UserQuery]
+Entries: [{InternalName: ODRawScreeningData}]
+IsLogged: true
+Fields:
+  - {Name: DateFrom, Default: LastMonthFirst, Description: The first day of the screening.}
+  - {Name: DateTo, Default: LastMonthLast, Description: The last day.}
+Tables:
+  - Key: Screenings
+    Description: A row for each person screened.
+    Order: [Date, ScreenGroupNum, ScreenGroupOrder, ScreenNum]
+    Columns:
+      - {Key: ScreenNum, Kind: Number, Description: The screening (`ScreenNum`).}
+      - {Key: ScreenGroupNum, Kind: Number, Description: The group it belongs to.}
+      - {Key: ScreenGroupOrder, Kind: Number, Description: Its place in the group.}
+      - {Key: Date, Kind: Date, Description: The day of the screening.}
+      - {Key: ProvName, Kind: Text, Description: 'Who screened, as it was written down.'}
+      - {Key: County, Kind: Text, Description: The county.}
+      - {Key: CountyCode, Kind: Text, Description: The county's code.}
+      - {Key: School, Kind: Text, Description: The site (grade school).}
+      - {Key: SchoolCode, Kind: Text, Description: 'The site''s note, where its code stands.'}
+      - {Key: PlaceService, Kind: Text, Description: The site's place of service.}
+      - {Key: GradeLevel, Kind: Text, Description: The person's grade.}
+      - {Key: Age, Kind: Age, Description: 'Their age as it was written down, or null.'}
+      - {Key: PatientBirthdate, Kind: Date, Description: 'Their birth date, masked for who may not see it.'}
+      - {Key: RaceOld, Kind: Text, Description: 'The race as it was written down (`RaceOld`).'}
+      - {Key: Gender, Kind: Text, Description: 'Their `Gender`.'}
+      - {Key: Urgency, Kind: Text, Description: How soon they need care (`Urgency`).}
+      - {Key: HasCaries, Kind: Text, Description: 'Whether they have caries: `Yes`, `No` or `Unknown`, and so the next five.'}
+      - {Key: EarlyChildCaries, Kind: Text, Description: Early childhood caries.}
+      - {Key: CariesExperience, Kind: Text, Description: Treated or untreated caries at any time.}
+      - {Key: ExistingSealants, Kind: Text, Description: Sealants.}
+      - {Key: NeedsSealants, Kind: Text, Description: A need for sealants.}
+      - {Key: MissingAllTeeth, Kind: Text, Description: No teeth at all.}
+      - {Key: Comments, Kind: Text, Description: The comments.}
+Cut: None

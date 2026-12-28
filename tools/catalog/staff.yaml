@@ -40,6 +40,9 @@ domains:
             description: >-
               The name the program shows for the user: the linked employee's first and last name, else the user
               name. Computed when read; not a column, and not written.
+          IsFromCentralManager:
+            type: boolean
+            description: Whether the Central Manager keeps this user (`UserNumCEMT` is not 0). Computed when read, and not written.
         exclude: [MobileWebPin, MobileWebPinFailedAttempts, EClipboardClinicalPin, BadgeId, UserNumCEMT, UserGroupNum]
         field_descriptions:
           PasswordIsStrong: >-
@@ -389,6 +392,10 @@ domains:
         ops: [list, get, create, update, delete]
         create_required: [Description]
         exclude: [UserGroupNumCEMT]
+        computed:
+          IsFromCentralManager:
+            type: boolean
+            description: Whether the Central Manager keeps this group (`UserGroupNumCEMT` is not 0). Computed when read, and not written.
         permissions:
           read: []
           create: [SecurityAdmin]
@@ -499,7 +506,7 @@ domains:
         create_required: [UserNum, FkeyType]
         field_descriptions:
           ValueString: >-
-            The setting's value. Always null for the kind `ProgramPassword`, a user's own password with a vendor, which is never
+            The setting's value. Left out for the kind `ProgramPassword`, a user's own password with a vendor, which is never
             answered: that the row is there says that one is stored.
         permissions:
           read: []

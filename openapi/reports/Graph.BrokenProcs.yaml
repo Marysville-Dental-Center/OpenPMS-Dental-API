@@ -1,0 +1,22 @@
+Report: Graph.BrokenProcs
+Description: >-
+  The completed procedures D9986 and D9987, for the graph of broken appointments.
+Permissions: [GraphicalReports]
+AllProviders: ReportProdIncAllProviders
+Fields:
+  - {Name: DateFrom, Default: Today-1Y, Description: 'The first day of the procedures.'}
+  - {Name: DateTo, Default: Today, Description: 'The last day. The period may be far longer than the practice''s data: a day without anything has no row, so the first and the last row say from when to when there is something.'}
+  - {Name: ClinicNums, Description: 'The clinic of the procedure.'}
+  - {Name: ProvNums, Description: 'The provider of the procedure.'}
+Tables:
+  - Key: Days
+    Description: 'A row for each day, provider, clinic and procedure code that has any.'
+    Order: [Date, ProvNum, ClinicNum, ProcCode]
+    Columns:
+      - {Key: Date, Kind: Date, Description: The day.}
+      - {Key: ProvNum, Kind: Provider, Description: 'The provider, or null for none.'}
+      - {Key: ClinicNum, Kind: Clinic, When: The practice has clinics., Description: 'The clinic, or null for none.'}
+      - {Key: ProcCode, Kind: Text, Description: 'The procedure code, D9986 or D9987.'}
+      - {Key: Amount, Kind: Money, IsSum: true, Description: 'Their fees, each for one unit.'}
+      - {Key: Count, Kind: Count, IsSum: true, Description: 'How many procedures.'}
+Cut: Day

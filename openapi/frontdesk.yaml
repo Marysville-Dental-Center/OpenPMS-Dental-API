@@ -1301,6 +1301,7 @@ components:
         ExpiresAt: {type: string, format: date-time, description: The ceiling.}
         DateTimeStart: {type: string, format: date-time}
         DateTimeLastActive: {type: [string, 'null'], format: date-time}
+        State: {type: string, enum: [Active, Ended], readOnly: true, description: Whether the session is still open.}
     FrontdeskSessionIssued:
       allOf:
         - {$ref: '#/components/schemas/FrontdeskSession'}

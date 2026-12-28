@@ -1,0 +1,31 @@
+Report: RawPopulationData
+Description: The patients who were treated or broke an appointment in a period, each with the facts that public health programs count by. Staff export it.
+Permissions: [Reports, UserQuery]
+Entries: [{InternalName: ODRawPopulationData}]
+IsLogged: true
+Fields:
+  - {Name: DateFrom, Default: LastMonthFirst, Description: The first day.}
+  - {Name: DateTo, Default: LastMonthLast, Description: The last day.}
+Options:
+  - {Name: BrokenAdjTypes, Kind: Definitions, Category: AdjTypes, Description: 'The types of the adjustments that stand for a broken appointment. `400` without it.'}
+Tables:
+  - Key: Patients
+    Description: A row for each patient with a finished procedure or an adjustment of `BrokenAdjTypes` in the period. Patients of every status are in it, deleted ones too.
+    Order: [Date, PatNum]
+    Columns:
+      - {Key: PatNum, Kind: Patient, Description: The patient.}
+      - {Key: Date, Kind: Date, Description: 'The day of their first finished procedure in the period, or null for none.'}
+      - {Key: ProvNum, Kind: Provider, Description: 'The provider of that procedure, or null.'}
+      - {Key: County, Kind: Text, Description: The patient's county.}
+      - {Key: CountyCode, Kind: Text, Description: The county's code.}
+      - {Key: School, Kind: Text, Description: The patient's site (grade school).}
+      - {Key: SchoolCode, Kind: Text, Description: 'The site''s note, where its code stands.'}
+      - {Key: GradeLevel, Kind: Text, Description: 'The patient''s `GradeLevel`.'}
+      - {Key: PatientBirthdate, Kind: Date, Description: 'Their birth date, masked for who may not see it.'}
+      - {Key: RaceCodes, Kind: Text, IsList: true, Description: The codes of their races and ethnicities.}
+      - {Key: Gender, Kind: Text, Description: 'The patient''s `Gender`.'}
+      - {Key: Urgency, Kind: Text, Description: 'The patient''s `Urgency`.'}
+      - {Key: BillingType, Kind: Definition, Description: Their billing type (`BillingTypes`).}
+      - {Key: PlannedIsDone, Kind: YesNo, Description: Whether the planned treatment is marked as done.}
+      - {Key: BrokenCount, Kind: Count, Description: How many adjustments of `BrokenAdjTypes` they have in the period.}
+Cut: None

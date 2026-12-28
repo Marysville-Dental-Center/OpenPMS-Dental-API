@@ -1,0 +1,20 @@
+Report: Graph.PatientPayments
+Description: >-
+  What patients paid, for the graph of income. Prepayments and what was paid to payment plans count too, but neither splits that are discounts nor prepayments of a type that the account doesn't show.
+Permissions: [GraphicalReports]
+AllProviders: ReportProdIncAllProviders
+Fields:
+  - {Name: DateFrom, Default: Today-1Y, Description: 'The first day of the splits (`DatePay`).'}
+  - {Name: DateTo, Default: Today, Description: 'The last day. The period may be far longer than the practice''s data: a day without anything has no row, so the first and the last row say from when to when there is something.'}
+  - {Name: ClinicNums, Description: 'The clinic of the split.'}
+  - {Name: ProvNums, Description: 'The provider of the split.'}
+Tables:
+  - Key: Days
+    Description: 'A row for each day, provider and clinic that has any.'
+    Order: [Date, ProvNum, ClinicNum]
+    Columns:
+      - {Key: Date, Kind: Date, Description: The day.}
+      - {Key: ProvNum, Kind: Provider, Description: 'The provider, or null for none.'}
+      - {Key: ClinicNum, Kind: Clinic, When: The practice has clinics., Description: 'The clinic, or null for none.'}
+      - {Key: Amount, Kind: Money, IsSum: true, Description: 'The splits of the payments.'}
+Cut: Day

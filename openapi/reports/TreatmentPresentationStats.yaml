@@ -1,0 +1,29 @@
+Report: TreatmentPresentationStats
+Description: How many treatment plans and procedures each user presented in a period, and what became of the procedures.
+Permissions: [Reports]
+Entries: [{InternalName: ODTreatmentPresentationStats}]
+IsLogged: true
+Fields:
+  - {Name: DateFrom, Default: LastMonthFirst, Description: The first day of the saved treatment plans.}
+  - {Name: DateTo, Default: LastMonthLast, Description: Their last day.}
+  - {Name: ClinicNums, Description: The procedure's clinic.}
+Options:
+  - {Name: Users, Kind: Users, Description: Only plans of these users; 0 is a plan without one.}
+  - {Name: UserIs, Kind: Choice, Values: [Presenter, EnteredBy], Default: Presenter, Description: 'Whose plan it is: the user who presented it, or the one who made it.'}
+  - {Name: TreatPlan, Kind: Choice, Values: [First, Last], Default: First, Description: 'Which plan of the period counts for a procedure that is in several of them, by their dates. Of plans of the same date, `First` is the one with the lowest `TreatPlanNum` and `Last` the one with the highest.'}
+  - {Name: Net, Kind: YesNo, Default: false, Description: 'Whether the amounts are net: with the adjustments, and less the write-offs, which are the estimated ones for a procedure that is not done.'}
+Tables:
+  - Key: Users
+    Description: A row for each user. It counts the procedures of the plans that are still planned or are done, each once.
+    Order: [UserName, UserNum]
+    Columns:
+      - {Key: UserNum, Kind: User, Description: 'The user, or null for none.'}
+      - {Key: UserName, Kind: Text, Description: The user's name.}
+      - {Key: PlanCount, Kind: Count, IsSum: true, Description: How many treatment plans.}
+      - {Key: ProcCount, Kind: Count, IsSum: true, Description: How many procedures.}
+      - {Key: ProcsScheduled, Kind: Count, IsSum: true, Description: How many of them are planned and on a scheduled appointment.}
+      - {Key: ProcsCompleted, Kind: Count, IsSum: true, Description: How many of them are done.}
+      - {Key: Amount, Kind: Money, IsSum: true, Description: 'The fees of all of them for all units, less the write-offs of finished capitation procedures (`Net`).'}
+      - {Key: AmountScheduled, Kind: Money, IsSum: true, Description: The same for those that are scheduled.}
+      - {Key: AmountCompleted, Kind: Money, IsSum: true, Description: The same for those that are done.}
+Cut: None

@@ -18,7 +18,7 @@ Operation: `createBillingStatements` · since 1.0 · permission: `Billing`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): [WorkflowStatementBillingOptions](#workflowstatementbillingoptions)
 
@@ -35,13 +35,13 @@ Request body (`application/json`): [WorkflowStatementBillingOptions](#workflowst
 
 **Send chosen statements, each by its mode.**
 
-The Open PMS program's Billing List (Send), and its sending of new e-mail statements as the practice's statement send setup asks: a run of the practice's `Statements` job that sends each of `StatementNums` as "Sending a statement" in `listWorkflowJobTypes` says (e-mail, the electronic statement service, or the run's print batch for mail and in-person statements, which a client then prints: `getStatementMailingDocument` and `markStatementMailingPrinted`). Aging runs first only when no aging of all families finished today. Electronic statements whose date range starts at the beginning of the account are sent as they are (the program asked "Sending statements electronically for all account history could result in many pages. Continue?" before calling; the API does not ask). Answers at once with the run; follow it with `getStatementRun`, which gives the print batch and the counts. Works also while the job is paused. Emits `statement.updated` for each statement sent and `workflow.run.completed`. Feature `Statements` on `/workflow/jobs`.
+The Open PMS program's Billing List (Send), and its sending of new e-mail statements as the practice's statement send setup asks: a run of the practice's `Statements` job that sends each of `StatementNums` as "Sending a statement" in `listWorkflowJobTypes` says (e-mail, the electronic statement service, or the run's print batch for mail and in-person statements, which a client then prints: `getStatementMailingDocument` and `markStatementMailingPrinted`). Aging runs first only when no aging of all families finished today. Electronic statements whose date range starts at the beginning of the account are sent as they are (the program asked "Sending statements electronically for all account history could result in many pages. Continue?" before calling; the API does not ask). The amounts are those stored by the last aging, but for an e-mail statement with `IsReceipt` (the receipt of a card payment), whose family is aged first, with the statement's own `BalTotal` and `InsEst` filled after it; when its balances cannot be stored it is skipped (`RenderFailed`) and stays unsent. An e-mail statement that may have gone already is skipped once, `NeedsPerson`, and sent when it is asked for again after that run ended (additive, 2026-12-27). Answers at once with the run; follow it with `getStatementRun`, which gives the print batch and the counts. Works also while the job is paused. Emits `statement.updated` for each statement sent and `workflow.run.completed`. Feature `Statements` on `/workflow/jobs`.
 
 Operation: `sendStatements` · since 1.0 · permission: `Billing`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -99,7 +99,7 @@ Operation: `getStatementRunFile` · since 1.0 · permission: `Billing`
 
 **Fetch a statement's PDF, to view or print.**
 
-The statement's document when it has one and `Fresh` is false; otherwise the statement drawn now from the practice's layout as "Statement documents" in `listWorkflowJobTypes` says, without filing anything: the Open PMS program's Statement window's Preview and Print, and the Account module's printed statements and receipts. `IncludePatientLastName` and `ExcludeTransfers` are the Statement window's two boxes. 422 `layout_unusable` when its sheet layout cannot be drawn. Nothing is written.
+The statement's document when it has one and `Fresh` is false; otherwise the statement drawn now from the practice's layout as "Statement documents" in `listWorkflowJobTypes` says, without filing anything: the Open PMS program's Statement window's Preview and Print, and the Account module's printed statements and receipts. `IncludePatientLastName` and `ExcludeTransfers` are the Statement window's two boxes. A statement drawn now shows the aging of today, worked out for the drawing and not stored; a filed document stays as it was drawn. 422 `layout_unusable` when its sheet layout cannot be drawn, 422 `patient_missing` when it is to be drawn and its patient does not exist any more. Nothing is written.
 
 Operation: `getStatementPdf` · since 1.0 · permission: `AccountModule` or `Billing`
 
@@ -192,7 +192,7 @@ Operation: `markStatementMailingPrinted` · since 1.0 · permission: `Billing`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `MailingNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 | Response | Meaning |
 |---|---|
@@ -214,7 +214,7 @@ Operation: `markStatementMailingMailed` · since 1.0 · permission: `Billing`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `MailingNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -238,7 +238,7 @@ Operation: `cancelStatementMailing` · since 1.0 · permission: `Billing`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `MailingNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -259,7 +259,7 @@ The Open PMS program's Billing Options window, for `createBillingStatements`; ea
 
 | Field | Type | Notes |
 |---|---|---|
-| `ClinicNums` | array of integer (int64) | The clinics to bill (0: unassigned); empty: all and 0. |
+| `ClinicNums` | array of integer (int64) | The clinics to bill (0: unassigned); empty: all and 0. With clinics here, only their own dunning messages are used, and also those for all clinics (`dunnings`, `ClinicNum` -2) when -2 stands beside them: it is no clinic to bill, so it is refused with 400 when it stands alone. Send it where `/workflow/jobs` has the feature `DunningAllClinics`: an older server would look for a clinic of that number. No other number below 0 is a clinic. |
 | `UseClinicDefaults` | boolean | Each clinic's own billing options instead of the ones below (all but `ClinicNums`). |
 | `LastStatementBefore` | string (date), or null | Only accounts without a statement after this day; null: today. |
 | `AgeOfAccount` | one of `Any`, `Over30`, `Over60`, `Over90` |  |
@@ -344,6 +344,30 @@ A run of the practice's `Statements` job, as the Open PMS program's billing wind
 | `Emailed` | integer | **required** |
 | `SentElectronically` | integer | **required** |
 | `Skipped` | array of object | **required** · The statements not sent, with why (the program's skipped patients). |
+| `LeftOut` | array of [WorkflowLeftOutAccount](#workflowleftoutaccount) | The accounts for which no statement was made because their records have to be corrected first, each once. Absent from a server that leaves none out. |
 | `MailingNum` | integer (int64), or null | The run's print batch. |
 | `Files` | array of object | Electronic statement files kept for a client to save (`getStatementRunFile`). |
 | `Message` | string, or null | Once it ended: the counts and problems in words, as the program's results message, without patient data. |
+
+### WorkflowLeftOutAccount
+
+An account that a run left out, and why.
+
+| Field | Type | Notes |
+|---|---|---|
+| `PatNum` | integer (int64) | **required** · The guarantor whose account it is. |
+| `Code` | string | **required** · `guarantor_has_guarantor`: other patients name them as guarantor, and they have another guarantor themselves. What is made for this account would be on the other one's. `runPatientsMaintenanceCheck` with `PatientBadGuarantorWithAnotherGuarantor` corrects it. A client shows the reason of a code that it does not know. |
+| `Reason` | string, at most 500 characters | **required** · The same in words, with the records by number, never a name. |
+| `References` | array of [RecordReference](#recordreference) | **required** · The records that `Reason` names. |
+
+### RecordReference
+
+A record a text names by number, with the exact words that name it (added 2026-12-19). A client shows the record the way staff know it in place of every whole occurrence of `Text`, and keeps the number for support; the text itself keeps numbers only and no patient data. An implementation adds a reference wherever it puts a record's number into a text that carries references.
+
+| Field | Type | Notes |
+|---|---|---|
+| `Kind` | [RecordKind](enums.md#recordkind) | **required** |
+| `Num` | integer (int64) | **required** |
+| `Text` | string, at most 200 characters | **required** · The exact words, such as `claim 1234` or `delivery 12`. |
+| `Name` | string, at most 400 characters | The record named the way staff know it, which a client shows in place of `Text` (added 2026-12-19 within `v1`): a claim by its patient, date of service, carrier and which insurance, amount and status ("the claim of Sampleton, Alex, 06/10/2026, Example Dental Benefits (primary), $412.00, Sent 06/12/2026"), a patient as Open Dental's lists name one ("Sampleton, 'Al' Alex J"), and the other kinds as the program names them. Put together when the text is read, from the record as it is then, never stored with the text; dates and amounts in the practice's formats. Present on an alert's and a run item's references; absent where the caller may not see the record under the permission its window checks. A problem's references carry it too (`name`, in the problem's lowercase style), beside the message: the problem's own texts keep numbers only. A record that is gone is named by its kind ("a deleted claim"). |
+| `Withheld` | boolean | True when the implementation leaves `Name` out for this caller on purpose: the caller may not see the record under the permission its window checks, the record is in a clinic the caller is restricted from, or the caller is a patient's token or a shared device (added 2026-12-19 within `v1`). A client then shows the record by its kind alone and reads no name of its own. A reference with neither `Name` nor `Withheld` comes from an implementation that does not name records; a client may name it by its own rules. |

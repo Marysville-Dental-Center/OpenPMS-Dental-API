@@ -368,6 +368,7 @@ Every event type the server emits, on `GET /events` and to webhook subscriptions
 | `hieclinic.created` | `/hieclinics` | A health information exchange setting was created. | any signed-in user |
 | `hieclinic.updated` | `/hieclinics` | A health information exchange setting was updated. | any signed-in user |
 | `hieclinic.deleted` | `/hieclinics` | A health information exchange setting was deleted. | any signed-in user |
+| `codesystem.updated` | `/codesystems` | A code system was updated. | any signed-in user |
 | `cpt.updated` | `/cpts` | A CPT code was updated. | any signed-in user |
 | `ehrcode.updated` | `/ehrcodes` | A value-set code was updated. | any signed-in user |
 | `emailaddress.created` | `/emailaddresses` | A email address was created. | any signed-in user |
@@ -531,6 +532,9 @@ Every event type the server emits, on `GET /events` and to webhook subscriptions
 | `xchargetransaction.updated` | `/xchargetransactions` | A transaction of X-Charge's report was updated. | any signed-in user |
 | `statementprod.updated` | `/statementprods` | A statement production item was updated. | `AccountModule` |
 | `cardtransaction.recorded` | `/cardtransactions` | The result of a card transaction was recorded, or changed later. | `AccountModule` |
+| `creditcard.created` | `/creditcards` | A saved card was added. | `AccountModule` |
+| `creditcard.updated` | `/creditcards` | A saved card changed, or its recurring charge, its patient or its place in their order. | `AccountModule` |
+| `creditcard.deleted` | `/creditcards` | A saved card was deleted. | `AccountModule` |
 | `procbutton.created` | `/procbuttons` | A procedure button was created. | any signed-in user |
 | `procbutton.updated` | `/procbuttons` | A procedure button was updated. | any signed-in user |
 | `procbutton.deleted` | `/procbuttons` | A procedure button was deleted. | any signed-in user |
@@ -610,10 +614,11 @@ Every event type the server emits, on `GET /events` and to webhook subscriptions
 | `supply.created` | `/supplies` | A supply was created. | any signed-in user |
 | `supply.updated` | `/supplies` | A supply was updated. | any signed-in user |
 | `supply.deleted` | `/supplies` | A supply was deleted. | any signed-in user |
-| `supplyledger.created` | `/supplies` | Set a supply's quantity on hand while tracking is off. | any signed-in user |
+| `supplyledger.created` | `/supplies` | A stock movement was recorded: a receipt, a use or what was put back, an adjustment, a count, something dispensed, or a supply's opening stock. | any signed-in user |
 | `supplysetting.created` | `/supplysettings` | A supply tracking settings was created. | any signed-in user |
 | `supplysetting.updated` | `/supplysettings` | A supply tracking settings was updated. | any signed-in user |
 | `supplysetting.deleted` | `/supplysettings` | A supply tracking settings was deleted. | any signed-in user |
+| `supplyledger.updated` | `/supplyledgers` | A stock movement was updated. | any signed-in user |
 | `supplylot.updated` | `/supplylots` | A supply lot was updated. | any signed-in user |
 | `supplycount.created` | `/supplycounts` | A stock count was created. | any signed-in user |
 | `supplycount.updated` | `/supplycounts` | A stock count was updated. | any signed-in user |
@@ -633,6 +638,7 @@ Every event type the server emits, on `GET /events` and to webhook subscriptions
 | `supplyproccode.updated` | `/supplyproccodes` | A procedure code material was updated. | any signed-in user |
 | `supplyproccode.deleted` | `/supplyproccodes` | A procedure code material was deleted. | any signed-in user |
 | `supplyprocpending.updated` | `/supplyprocpendings` | A procedure awaiting materials was updated. | any signed-in user |
+| `supplyprocpending.created` | `/supplyprocpendings` | A procedure was completed and awaits its materials, whoever or whatever completed it. `PatNum` is its patient; it names no record. | any signed-in user |
 | `supplyprocpending.deleted` | `/supplyprocpendings` | A procedure left the list of those awaiting materials. | any signed-in user |
 | `maintitem.created` | `/maintitems` | A maintenance item was created. | any signed-in user |
 | `maintitem.updated` | `/maintitems` | A maintenance item was updated. | any signed-in user |
@@ -973,6 +979,9 @@ Every event type the server emits, on `GET /events` and to webhook subscriptions
 | `workflow.predetermination.updated` | `/workflow/predeterminations` | A procedure's predetermination changed: decided, sent, answered or lapsed. The event names the procedure and its patient. | `TPModule`, `AppointmentsModule` |
 | `workflow.frequencycheck.updated` | `/workflow/frequencychecks` | An appointment's frequency check changed: asked, read, or its lines or amounts changed. The event names the appointment and its patient. | `TPModule`, `AppointmentsModule` |
 | `claim.held` | `/claims` | A claim waiting to send was not sent, with its reason: missing data, attachments a procedure's provider has not completed, or a refused send. Feature `ClaimsArea` (decision 2026-12-16). | `ClaimView` |
+| `recurringcharge.created` | `/workflow/billingcharges/RecurringChargeHistory` | A recurring charge was sent, or a payment was entered as the one that pays it. The event names the row and its patient. | `AccountModule` |
+| `recurringcharge.updated` | `/workflow/billingcharges/RecurringChargeHistory` | A recurring charge got its outcome, was settled by a person, or lost its payment. | `AccountModule` |
+| `recurringcharge.deleted` | `/workflow/billingcharges/RecurringChargeHistory` | A recurring charge that was never sent was deleted. | `AccountModule` |
 | `workflow.statementmailing.created` | `/workflow/statementmailings` | A print batch of mail statements is ready to print. | `Billing` |
 | `workflow.statementmailing.updated` | `/workflow/statementmailings` | A print batch was printed, mailed or cancelled. | `Billing` |
 | `speech.job.queued` | `/speech/jobs` | A job is waiting for the transcription service: created, retried, or its lease lapsed. Only to the job's reviewers and the transcription service; no PatNum. | `SpeechReviewers`, `SpeechTranscriber` |
@@ -1006,7 +1015,7 @@ Every event type the server emits, on `GET /events` and to webhook subscriptions
 | `referencedata.carriers.changed` | `/referencedata` | The carriers changed. The event names no row: ask for the list `Carriers` again. | any signed-in user |
 | `referencedata.ebills.changed` | `/referencedata` | The accounts for sending statements changed. The event names no row: ask for the list `Ebills` again. | any signed-in user |
 | `referencedata.grouppermissions.changed` | `/referencedata` | What a group may do changed. The event names no row: ask for the list `GroupPermissions` again. | any signed-in user |
-| `referencedata.mountdefs.changed` | `/referencedata` | The mount layouts changed. The event names no row: ask for the list `MountDefs` again. | any signed-in user |
+| `referencedata.mountdefs.changed` | `/referencedata` | The mount layouts changed, or their slots or the guides of those. The event names no row: ask for the lists `MountDefs`, `MountItemDefs` and `MountItemDefGuides` again. | any signed-in user |
 | `referencedata.procmultivisits.changed` | `/referencedata` | A treatment of several visits began or ended, or its procedures changed. The event names no row: ask for the list `ProcMultiVisits` again. | any signed-in user |
 | `referencedata.programproperties.changed` | `/referencedata` | The settings of a program link changed. The event names no row: ask for the list `ProgramProperties` again. | any signed-in user |
 | `referencedata.providererxs.changed` | `/referencedata` | The providers' states for electronic prescriptions changed. The event names no row: ask for the list `ProviderErxs` again. | any signed-in user |

@@ -58,7 +58,7 @@ Operation: `updateEhrPatient` · since 1.0 · permission: `PatientEdit` or `Char
 |---|---|---|---|
 | `PatNum` | path | integer (int64) | **required** ·  |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
-| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): [EhrPatientUpdate](#ehrpatientupdate)
 
@@ -101,7 +101,7 @@ Operation: `createEmployer` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): [EmployerNew](#employernew)
 
@@ -125,7 +125,7 @@ Operation: `combineEmployers` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -150,7 +150,7 @@ Operation: `findOrCreateEmployer` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -322,8 +322,8 @@ Operation: `createGuardian` · since 1.0 · permission: `PatientEdit` · can ans
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
-| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): [GuardianCreate](#guardiancreate)
 
@@ -365,7 +365,7 @@ Operation: `updateGuardian` · since 1.0 · permission: `PatientEdit` · can ans
 |---|---|---|---|
 | `GuardianNum` | path | integer (int64) | **required** ·  |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
-| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): [GuardianUpdate](#guardianupdate)
 
@@ -390,7 +390,7 @@ Operation: `deleteGuardian` · since 1.0 · permission: `PatientEdit` · can ans
 |---|---|---|---|
 | `GuardianNum` | path | integer (int64) | **required** ·  |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
-| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 | Response | Meaning |
 |---|---|
@@ -435,7 +435,7 @@ Operation: `reorderPatFieldDefs` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -458,7 +458,7 @@ Operation: `savePatFieldDef` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 | `If-Match` | header | string | The `ETag` of the record with its rows as last read; required unless `PatFieldDefNum` is 0 or left out. The save is refused with 412 if it has changed since. |
 
 Request body (`application/json`): [PatFieldDefSave](#patfielddefsave)
@@ -527,7 +527,7 @@ Operation: `mergePatFieldPickItems` · since 1.0 · permission: `Setup`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `PatFieldDefNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
 
 Request body (`application/json`): object
@@ -633,8 +633,8 @@ Operation: `createPatField` · since 1.0 · permission: any signed-in user · ca
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
-| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): [PatFieldCreate](#patfieldcreate)
 
@@ -678,7 +678,7 @@ Operation: `updatePatField` · since 1.0 · permission: any signed-in user · ca
 |---|---|---|---|
 | `PatFieldNum` | path | integer (int64) | **required** ·  |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
-| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): [PatFieldUpdate](#patfieldupdate)
 
@@ -705,7 +705,7 @@ Operation: `deletePatField` · since 1.0 · permission: any signed-in user · ca
 |---|---|---|---|
 | `PatFieldNum` | path | integer (int64) | **required** ·  |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
-| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 | Response | Meaning |
 |---|---|
@@ -769,7 +769,7 @@ Operation: `updatePatientNote` · since 1.0 · permission: `PatientEdit` or `Cha
 |---|---|---|---|
 | `PatNum` | path | integer (int64) | **required** ·  |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
-| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): [PatientNoteUpdate](#patientnoteupdate)
 
@@ -795,9 +795,9 @@ Operation: `setPatientNoteFamilyFinancial` · since 1.0 · permission: `PatientE
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `PatNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 | `If-Match` | header | string | The `ETag` of the patient's note, as `getPatientNote` answered it. Refused with 412 if the note has changed since. Left out, the note is replaced whatever it says. |
-| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): object
 
@@ -845,7 +845,7 @@ Operation: `setOrthoChartLock` · since 1.0 · permission: `ChartModule`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `PatNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 | `Openpms-Signer` | header | string | `Bearer <access token>` of the person who signs, when it is not the signed-in user: they signed in on this client (`/auth`) and their session is good only for this. Same client, a staff user's session. The signature, the note's user and what follows from who signed are that person's; everything else, permissions on the note included, is the signed-in user's. A token that is not accepted refuses the request with 403 `signer_session` and nothing is saved. An operation that does not take it answers 400 `signer_not_taken`. The token is never logged or stored, and a retry with another signer is a different request. |
 
 Request body (`application/json`): object
@@ -891,7 +891,7 @@ Operation: `replacePatientRaces` · since 1.0 · permission: `PatientEdit`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -979,13 +979,14 @@ Operation: `createPatient` · since 1.0 · permission: `PatientEdit` · can answ
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
-| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): [PatientNew](#patientnew)
 
 | Response | Meaning |
 |---|---|
+| `200` | A `NonPatient` (a subscriber entered for an insurance plan) with this name and birth date was there already: the existing person. (application/json: [Patient](#patient)) |
 | `201` | Created. (application/json: [Patient](#patient)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
@@ -1004,7 +1005,7 @@ Operation: `addFamily` · since 1.0 · permission: `PatientEdit`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -1019,6 +1020,140 @@ Request body (`application/json`): object
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
+### `GET /patients/Counts`
+
+**Count the patients of each provider or clinic.**
+
+A line for each number and each `PatStatus` that has patients. They come apart by status because the windows count differently: the clinic list leaves out archived patients and non-patients, the provider list counts them, and a move takes every one, deleted ones too. It answers numbers, never a patient, and of every clinic. The patients of a discount plan are `PatCount` of `listDiscountPlans`.
+
+Operation: `countPatientsBy` · since 1.0 · permission: `ProviderAdd` or `ProviderEdit` or `ProviderAlphabetize` or `AdminDentalStudents` or `AdminDentalInstructors` or `ClinicEdit`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `By` | query | array of one of `PriProv`, `SecProv`, `Clinic` | **required** · What to count by: the primary provider, the secondary provider, the clinic. Several in one answer. |
+
+| Response | Meaning |
+|---|---|
+| `200` | The numbers. (application/json: object) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+
+### `POST /patients/ForExport`
+
+**Get the patients whose health records can be exported.**
+
+What the program's window for exporting patients shows: the patients of the status `Patient` with a primary provider, by last name, first name and `PatNum`. What is searched for stands in the body, as a URL is kept in logs. All that is sent must match, and case is ignored; an empty text is as one left out. In the names a `%` stands for any text and a `_` for any one character, as in the window; `\%` and `\_` are the characters themselves. The database ends a search after ten seconds (`503` `took_too_long`).
+
+**Clinics:** without `ClinicNum`, all that the caller may see: a user who is limited to clinics gets the patients of theirs and those without a clinic.
+
+Nothing here is an opening of a patient's record; the export of one is.
+
+Operation: `listPatientsForExport` · since 1.0 · permission: any signed-in user · only reads, so it may be sent again
+
+Request body (`application/json`): [PatientsForExportQuery](#patientsforexportquery)
+
+| Response | Meaning |
+|---|---|
+| `200` | The patients. (application/json: [PatientsForExport](#patientsforexport)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /patients/ForLabels`
+
+**Get names and addresses for a sheet of labels.**
+
+What the program's window for labels prints: a row for each patient of whom all that is asked is true, by last name, first name and `PatNum`. With `ByFamily` a row for each family, with the guarantor's name and address. What is asked stands in the body, as a URL is kept in logs.
+
+**Names** are compared as `Last, First Middle`, and case is ignored: `NameFrom` and `NameTo` are the first and the last one, both included. `Smith` as `NameTo` ends before `Smith, Ann`; a client sends the whole name of the last patient.
+
+**Clinics:** a user who is limited to clinics gets the patients of theirs and those without a clinic, with `ByFamily` by the guarantor's clinic.
+
+Nothing here is an opening of a patient's record.
+
+Operation: `listPatientsForLabels` · since 1.0 · permission: any signed-in user · only reads, so it may be sent again
+
+Request body (`application/json`): [PatientsForLabelsQuery](#patientsforlabelsquery)
+
+| Response | Meaning |
+|---|---|
+| `200` | The patients. (application/json: [PatientsForLabels](#patientsforlabels)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `GET /patients/ForMailing`
+
+**Get patients by age, status, billing type and visits, for postcards.**
+
+What the program's window for choosing the receivers of postcards offers: the patients of whom all that is asked is true, with their addresses, the last visit and the next one. One row for each patient, `Email` as it is stored, whatever it holds; a client leaves out those whose address will not do. By last name, first name and `PatNum`. `Count` is the number of rows on all pages.
+
+**Clinics:** `ClinicNums` compares the patient's. Left out, all that the caller may see: a user who is limited to clinics gets the patients of theirs and those without a clinic.
+
+Nothing here is an opening of a patient's record.
+
+Operation: `listPatientsForMailing` · since 1.0 · permission: `Advertising`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `PatStatuses` | query | array of [PatientStatus](enums.md#patientstatus) | **required** · Only patients of these statuses. |
+| `BillingTypes` | query | array of integer (int64) | Only patients of these billing types. |
+| `PreferContactMethod` | query | [ContactMethod](enums.md#contactmethod) | Only patients who want to be reached so. |
+| `AgeFrom` | query | integer | The youngest age, in years. |
+| `AgeTo` | query | integer | The oldest age, in years. A patient without a birth date is there whatever the ages. |
+| `SeenSince` | query | string (date) | Only patients whose last visit was on this day or later. |
+| `NotSeenSince` | query | string (date) | Only patients whose last visit was before this day, or who had none. |
+| `WithoutNextAppointment` | query | boolean | Only patients with no scheduled appointment from today on. |
+| `ClinicNums` | query | array of integer (int64) | Only patients of these clinics (0 for none). |
+| `Offset` | query | integer | Number of rows to skip. |
+| `Limit` | query | integer | Maximum number of rows to return; 0 for the count alone. |
+
+| Response | Meaning |
+|---|---|
+| `200` | The patients. (application/json: [PatientsForMailing](#patientsformailing)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+
+### `GET /patients/ForStatus`
+
+**Get the patients of a status who had nothing lately, to give them another one.**
+
+What the program's Patient Status Setter offers for `setPatientStatuses`: the patients with `PatStatus` for whom there is nothing of what `Without` names since a day. A patient who was merged into another is not there. By `PatNum`. `Count` is the number of rows on all pages.
+
+**Clinics:** `ClinicNums` compares the patient's. Left out, all that the caller may see: a user who is limited to clinics gets the patients of theirs and those without a clinic.
+
+Nothing here is an opening of a patient's record.
+
+Operation: `listPatientsForStatus` · since 1.0 · permission: `SecurityAdmin`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `PatStatus` | query | [PatientStatus](enums.md#patientstatus) | **required** · The status the patients have. |
+| `Since` | query | string (date) | **required** · The day. A procedure counts from the day after it, an appointment from its first minute on. |
+| `Without` | query | array of one of `TreatmentPlanned`, `Completed`, `Appointments` | **required** · What the patients have none of: `TreatmentPlanned` and `Completed`, procedures of that status; `Appointments`, those that are scheduled or complete, future ones too. |
+| `ClinicNums` | query | array of integer (int64) | Only patients of these clinics (0 for none). |
+| `Offset` | query | integer | Number of rows to skip. |
+| `Limit` | query | integer | Maximum number of rows to return; 0 for the count alone. |
+
+| Response | Meaning |
+|---|---|
+| `200` | The patients. (application/json: [PatientsForStatus](#patientsforstatus)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+
 ### `POST /patients/ImportMessage`
 
 **Save the patient and guarantor of an inbound HL7 message.**
@@ -1031,7 +1166,7 @@ Operation: `importHl7Patient` · since 1.0 · permission: `PatientEdit`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): [PatientHl7Import](#patienthl7import)
 
@@ -1056,7 +1191,7 @@ Operation: `runPatientsMaintenanceCheck` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -1159,11 +1294,12 @@ line is logged, and the answer is 500 naming the merge's number. Step 17 runs la
 be undone. Emits `patient.updated` for both patients and each family member whose guarantor changed, and
 `recall.created` and `recall.updated` for the recalls of `Into` that step 14's recall sync makes or changes.
 
-Operation: `mergePatients` · since 1.0 · permission: `PatientMerge` · billing write (see the proposal, section 8)
+Operation: `mergePatients` · since 1.0 · permission: `PatientMerge` · can answer with `getFamilyModule` (`Openpms-Screen`) · billing write (see the proposal, section 8)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): object
 
@@ -1176,8 +1312,8 @@ Request body (`application/json`): object
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
 | `503` | A dependency is down (the database, the file store, an outside party). |
+| `default` | An error. |
 
 ### `POST /patients/MoveToClinic`
 
@@ -1189,7 +1325,7 @@ Operation: `movePatientsToClinic` · since 1.0 · permission: `ClinicEdit`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -1214,7 +1350,7 @@ Operation: `movePatientsToProvider` · since 1.0 · permission: `SecurityAdmin`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -1239,7 +1375,7 @@ Operation: `reassignPrimaryProviders` · since 1.0 · permission: `SecurityAdmin
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -1264,7 +1400,7 @@ Operation: `rebuildPatientPhoneIndex` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 | Response | Meaning |
 |---|---|
@@ -1277,6 +1413,50 @@ Operation: `rebuildPatientPhoneIndex` · since 1.0 · permission: `Setup`
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
+### `GET /patients/RecordUses`
+
+**List who uses a record of the practice's lists.**
+
+Who has a medication, a carrier, an employer, a referral source or a fee schedule: a count for each way of use and the first names, for the box that the window of such a record shows, or its question before it is hidden.
+
+| `Kind` | `Uses`, in this order | Needs |
+|---|---|---|
+| `Medication` | `Patients` who have or had it; `Allergies`: patients with the allergy that is linked to it | |
+| `Carrier` | `Subscribers` of its plans | |
+| `Employer` | `Patients`; `Subscribers` of its plans, with the carrier | |
+| `Referral` | `ReferredTo`; `ReferredFrom`; `Custom` | |
+| `FeeSched` | `Patients` who are not deleted; the insurance plans that name it as `PlansFeeSched`, `PlansCopay`, `PlansAllowed` or `PlansManual`, and `Plans`, each plan once | `FeeSchedEdit` |
+| `RecallType` | `Recalls` | `Setup` |
+| `OrthoChartField` | `Entries` in ortho charts | `Setup` |
+
+**Each patient stands once** in a way of use, with `Times`, how often they have it there; a subscriber stands once for each carrier. By last name, first name and `PatNum`. Plans, recalls and entries are numbers alone: their `Items` is empty and
+`HasMore` false. The patients of a discount plan: `listDiscountPlanPatients`. Whether a record may be deleted needs no question: the delete refuses with 409 `in_use`.
+
+**Whom it counts:** patients of every status, deleted ones too, with a medication, a carrier, an employer or a referral source; those of a fee schedule only when they are not deleted. A plan of a carrier or an
+employer that nobody subscribes to is in no count, so `deleteCarrier` and `deleteEmployer` can be refused where every count is 0.
+
+A number that nothing uses, or that is gone, has counts of 0. It is no opening of a patient's record.
+
+Operation: `listRecordUses` · since 1.0 · permission: any signed-in user
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Kind` | query | one of `Medication`, `Carrier`, `Employer`, `Referral`, `FeeSched`, `RecallType`, `OrthoChartField` | **required** · What kind of record. |
+| `Num` | query | integer (int64) | Its number. Required but for `OrthoChartField`. |
+| `FieldName` | query | string, at most 255 characters | The name of the ortho chart's field. Only for `OrthoChartField`, and required there. |
+| `Use` | query | [RecordUseKind](enums.md#recordusekind) | Only this way of use, for its next names. |
+| `Offset` | query | integer | Number of names of each way of use to skip. |
+| `Limit` | query | integer | Maximum number of names of each way of use; 0 for the counts alone. |
+
+| Response | Meaning |
+|---|---|
+| `200` | Who uses it. (application/json: [RecordUses](#recorduses)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+
 ### `POST /patients/ReformatPhoneNumbers`
 
 **Write every phone number in the usual form.**
@@ -1287,7 +1467,7 @@ Operation: `reformatPhoneNumbers` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 | Response | Meaning |
 |---|---|
@@ -1310,7 +1490,7 @@ Operation: `restrictFamilySchedules` · since 1.0 · permission: `Billing` or `P
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -1333,7 +1513,7 @@ The search of the program's Select Patient window, as short rows. What is search
 
 Texts are compared as they are sent: blanks at the ends count (`ClaimNumber`'s do not). In `LName`, `FName`, `Address`, `City`, `State`, `Country`, `SSN`, `ChartNumber`, `Email` and `SubscriberID` a `%` stands for any text and a `_` for any one character, as in the window; `\%` and `\_` are the characters themselves.
 
-*Clinics:* a caller who is limited to clinics may get only a part of the matches without being told (`ClinicNums`). A client that does something with the only patient found, as opening them, sends `AllClinics`: with a limit, two patients of one name look like one. Whether the patient may be opened says `MayOpen`.
+*Clinics:* a caller may get only a part of the matches without being told: one who is limited to clinics, or the patients of hidden clinics are left out (`ClinicNums`). A client that does something with the only patient found, as opening them, sends `AllClinics`: with a limit, two patients of one name look like one. Whether the patient may be opened says `MayOpen`.
 
 *Order:* exact matches first (`IsExactMatch`), then by last name, first name and `PatNum`, unless `Sort` names a column. `InitialPatNum` comes before all others while no column is named. So a page never repeats or skips a patient, unless one was changed meanwhile.
 
@@ -1366,7 +1546,7 @@ Operation: `setPatientStatuses` · since 1.0 · permission: `SecurityAdmin`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -1425,7 +1605,7 @@ Operation: `startPatient` · since 1.0 · permission: `PatientEdit`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -1470,7 +1650,7 @@ Operation: `updatePatient` · since 1.0 · permission: `PatientEdit` or `Appoint
 |---|---|---|---|
 | `PatNum` | path | integer (int64) | **required** ·  |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
-| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): [PatientChange](#patientchange)
 
@@ -1498,7 +1678,7 @@ Operation: `deletePatient` · since 1.0 · permission: `PatientEdit` · can answ
 |---|---|---|---|
 | `PatNum` | path | integer (int64) | **required** ·  |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
-| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 | Response | Meaning |
 |---|---|
@@ -1523,8 +1703,8 @@ Operation: `addToSuperFamily` · since 1.0 · permission: `PatientEdit` · can a
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `PatNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
-| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): object
 
@@ -1550,8 +1730,8 @@ Operation: `breakPatientClones` · since 1.0 · permission: `PatientEdit` · can
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `PatNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
-| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 | Response | Meaning |
 |---|---|
@@ -1576,8 +1756,8 @@ Operation: `cancelNewPatient` · since 1.0 · permission: `PatientEdit` · can a
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `PatNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
-| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 | Response | Meaning |
 |---|---|
@@ -1602,8 +1782,8 @@ Operation: `createPatientClone` · since 1.0 · permission: `PatientEdit` · can
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `PatNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
-| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): object
 
@@ -1677,8 +1857,8 @@ Operation: `disbandSuperFamily` · since 1.0 · permission: `SuperFamilyDisband`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `PatNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
-| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 | Response | Meaning |
 |---|---|
@@ -1737,9 +1917,9 @@ Operation: `getPatientFamily` · since 1.0 · permission: `FamilyModule`
 
 **Get what a program link sends of a patient beyond the patient's own record.**
 
-A program link starts another program with a patient. Some links send the Social Security number or the birth date, which the answers made for screens mask or leave out. This answers the two for one patient and one link, and only what that link sends, with the link's own settings. The other fields come from the patient's own record. Each call is entered in the audit log before anything is answered; when that can't be done, the answer is 503 `audit_unavailable` and has nothing of the patient. It has `Cache-Control: no-store` and is not kept for its `Idempotency-Key`: a client asks each time it starts the link, hands the values to the other program and does not keep them. No log line, event or error has a value.
+A program link starts another program with a patient. Some links send the Social Security number or the birth date, which the answers made for screens mask or leave out. This answers the two for one patient and one link, and only what that link sends, with the link's own settings. The other fields come from the patient's own record. The audit log has an entry before anything is answered, one a day for the same user, patient and link; when that can't be done, the answer is 503 `audit_unavailable` and has nothing of the patient. It has `Cache-Control: no-store` and is not kept for its `Idempotency-Key`: a client asks each time it starts the link, hands the values to the other program and does not keep them. No log line, event or error has a value.
 
-**Which of the two a link gets** is the server's to say. A link that the program has a bridge for gets what that bridge sends. Any other link, one of the practice's own too, gets what its stored texts name (`[SSN]`, `[Birthdate]`, `[Birthdate_yyyyMMdd]`, in capitals or not): `CommandLine`, `Path`, the path of any computer, and `FileTemplate` where there is a `FilePath`. One that names neither gets neither, and so does a plug-in, which is given the patient's number only. What such a text names of the guarantor or the referring provider is not here: the client has it from their own records.
+**Which of the two a link gets** is the server's to say. A link that the program has a bridge for gets what that bridge sends. Any other link, one of the practice's own too, gets what its stored texts name (`[SSN]`, `[Birthdate]`, `[Birthdate_yyyyMMdd]`, in capitals or not): `CommandLine`, `Path`, the path of any computer, and `FileTemplate` where there is a `FilePath`. One that names neither gets neither, and so does a plug-in, which is given the patient's number only. What such a text names of the guarantor or the referring provider is not here: the client has it from their own records. The same for `[MonthlyCardsOnFile]`: the client fills it from `listCreditCards`, whose card numbers are masked. When the user may not use that one (403), the client says that the cards were left out, and doesn't send a blank without a word.
 
 Only for a signed-in member of the staff (403 `staff_only`). Refused with 409: `link_off` (the link is switched off); `link_discontinued` (its service no longer exists).
 
@@ -1748,7 +1928,7 @@ Operation: `getPatientForProgramLink` · since 1.0 · permission: any signed-in 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `PatNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -1763,6 +1943,37 @@ Request body (`application/json`): object
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
+### `GET /patients/{PatNum}/Forms`
+
+**Get the list of a patient's forms.**
+
+What the program's window Patient Forms lists: the patient's sheets of the kinds `PatientForm` and `MedicalHistory` that are not deleted, and consent forms too with the preference `PatientFormsShowConsent`; all eForms; and the documents in the image categories for forms (`F` in the `ItemValue` of the definition), a hidden category too. All rows, without pages. Facts, not words: what a row's status is called is the client's.
+
+Any module's permission is enough, as the program opens this window from every one of them. A row says that a document is there; the document itself asks for the permission of `getDocumentView` and `getDocumentFile`. Reading is no entry in the security log. 404 for a number that is no patient.
+
+Operation: `getPatientForms` · since 1.0 · permission: `AppointmentsModule` or `FamilyModule` or `AccountModule` or `TPModule` or `ChartModule` or `ImagingModule` or `ManageModule`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `PatNum` | path | integer (int64) | **required** ·  |
+
+| May have changed after | Which |
+|---|---|
+| `sheet.*`, `eform.*`, `document.*` | of a patient in `Covers.PatNums` |
+| `definition.*` | any |
+| `system.screens_changed` | of a patient in `Covers.PatNums` |
+| without an event of its own | the caller's permissions or clinics changed |
+| without an event of its own | a preference changed: `PatientFormsShowConsent` |
+
+| Response | Meaning |
+|---|---|
+| `200` | The patient's forms. (application/json: [PatientForms](#patientforms)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+
 ### `POST /patients/{PatNum}/ImageFolder`
 
 **Name the patient's image folder when the chart has none.**
@@ -1774,7 +1985,7 @@ Operation: `ensurePatientImageFolder` · since 1.0 · permission: any signed-in 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `PatNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 | Response | Meaning |
 |---|---|
@@ -1787,22 +1998,73 @@ Operation: `ensurePatientImageFolder` · since 1.0 · permission: any signed-in 
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
+### `GET /patients/{PatNum}/ImagesToChoose`
+
+**Get the images of a patient that somebody can choose from for a sheet, an e-mail, a task, a claim or the medications.**
+
+For a window in which somebody picks one of the patient's images, without the images screen: one row for each document that is not in a mount and for each mount. All rows, without pages. It is the list `Images` of `getImagesModule`: chart letters are left out, and a category is its number as it is stored, also one that is hidden or gone.
+
+With `Claim` and `Medications` each document is a row of its own, also one in a mount (`MountItemNum`) and a chart letter (`IsChartLetter`). `Claim` has the mounts besides, and of each document its teeth (`ToothNumbers`); `Medications` has no mounts.
+
+**`For` says what the image is chosen for, and that decides who may choose.** Exactly this:
+- `Sheet` with `SheetNum`: a `PatImage` field of a stored sheet. Whoever may save this sheet now: `SheetEdit` with its date limit, or the user who made the sheet within the hour, as in `saveSheet`. 404 when the sheet is of another patient or is gone.
+- `Sheet` without `SheetNum`: a new sheet that is not saved yet. The permission of any module, as for `fillSheet`.
+- `Email`: an attachment of an e-mail. `EmailSend`.
+- `Task`: an attachment of a task. The permission of any module. With `TaskNum`, a stored task: 404 when it is not about this patient.
+- `Claim`: an attachment of a claim or a pre-authorization. `ClaimView`. With `ClaimNum`, a stored one: 404 when it is another patient's.
+- `Medications`: a list of medications to compare with the chart's. `ChartModule`.
+
+Without it the answer is 403, and nothing says then which numbers are patients, sheets, tasks or claims.
+
+**The images themselves** open with the same words: `For` and `PatNum`, with `SheetNum`, `TaskNum` or `ClaimNum` where the list was asked with it, in `getDocumentThumbnail`, `getMountThumbnail`, `getDocumentView`, `getMountView` and `getDocumentFile`. They open what this list has at that moment and what lies in its mounts, and nothing else. Listing, changing and exporting images elsewhere ask for their own permission as before.
+
+Reading is no entry in the security log. 404 for a number that is no patient. An archived patient is refused to a caller without `ArchivedPatientSelect` (403 `patient_archived`). A deleted or merged patient is answered, as is one of another clinic, as in `getImagesModule`.
+
+Operation: `getImagesToChoose` · since 1.0 · permission: `AppointmentsModule` or `FamilyModule` or `AccountModule` or `TPModule` or `ChartModule` or `ImagingModule` or `ManageModule` or `SheetEdit` or `EmailSend` or `ClaimView`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `PatNum` | path | integer (int64) | **required** ·  |
+| `For` | query | [ImageChosenFor](enums.md#imagechosenfor) | **required** · What the image is chosen for. |
+| `SheetNum` | query | integer (int64) | With `Sheet`: the stored sheet. Not with another (400). |
+| `TaskNum` | query | integer (int64) | With `Task`: the stored task. Not with another (400). |
+| `ClaimNum` | query | integer (int64) | With `Claim`: the stored claim. Not with another (400). |
+
+| May have changed after | Which |
+|---|---|
+| `document.*`, `mount.*`, `mountitem.*`, `sheet.*`, `task.*`, `claim.*` | of a patient in `Covers.PatNums` |
+| `system.screens_changed` | of a patient in `Covers.PatNums` |
+| without an event of its own | another day has begun |
+| without an event of its own | the caller's permissions or clinics changed |
+
+| Response | Meaning |
+|---|---|
+| `200` | The patient's images. (application/json: [ImagesToChoose](#imagestochoose)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+
 ### `POST /patients/{PatNum}/ImportForm`
 
 **Save what a filled sheet or eForm says of the patient.**
 
-The patients' part of importing a form: the client reads the form and sends the values to take over. `Sheet` and `EForm` are what staff chose in the import window; `EFormAuto` is what an eForm imports by itself when it is first saved. The form must be the patient's. Everything is checked before the first write; insurance and the mark on the form are saved with their own operations.
+The patients' part of importing a form: the client reads the form and sends the values to take over. `Sheet` and `EForm` are what staff chose in the import window; `EFormAuto` is what an eForm imports by itself when it is first saved. The form must be the patient's. Everything is checked before the first write; insurance is saved with its own operations.
+
+**The form counts as imported** with `IsImported`, and the patient's list of forms then says so. The client sends it when all else is saved, also when nothing was changed: with the form alone, or with its last values. It is entered in the security log under the form, after everything this call saves. Sent again with the same `Idempotency-Key` it is one entry; a form that is imported once more gets another, and counts as imported since then. After 409 `save_in_doubt` the client looks whether the form counts as imported before it sends it again. Emits `sheet.updated` or `eform.updated`.
 
 The import window has one line in the security log for all it imports. So the medical history can come with the patient (`Health`, saved last, as `importHealthHistory` saves it), and what the client saves itself is named in `OtherChanges`, to be in the same line.
 
 A field sent as it is on the chart is no change. `IsAddressSameForFamily` copies the address and home phone to the family, as the box of the edit patient screen does. A patient field with an empty value is removed. `ReferralNum` is attached as the source the patient was referred from; `EFormAuto` attaches it only to a patient who has none. An `Email` another chart holds is refused with 409 `email_taken` before anything is saved; `EFormAuto` leaves it out and saves the rest (`IsEmailLeftOut`). A deleted patient is refused with 409 `patient_deleted`. Needs no permission of its own, as in the program: who may fill or import the form is asked there. Entered in the security log, a Social Security number only as changed. Emits `patient.updated`, `patientnote.updated`, `refattache.created` and `patfield.created`, `.updated` or `.deleted`.
 
-Operation: `importPatientForm` · since 1.0 · permission: any signed-in user
+Operation: `importPatientForm` · since 1.0 · permission: any signed-in user · can answer with `getPatientForms` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `PatNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): [PatientFormImport](#patientformimport)
 
@@ -1821,14 +2083,14 @@ Request body (`application/json`): [PatientFormImport](#patientformimport)
 
 **Record that staff looked at a masked number.**
 
-The security log's line when staff show a patient's masked Social Security number or birth date. Needs `PatientSSNView` for the one and `PatientDOBView` for the other.
+The security log's line when staff show a patient's masked Social Security number or birth date. Needs `PatientSSNView` for the one and `PatientDOBView` for the other. `ReferralEdit` shows only `SSN` and `ScreeningEdit` only `Birthdate` (400 for the other).
 
 Operation: `logPatientFieldView` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `PatNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -1843,6 +2105,29 @@ Request body (`application/json`): object
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
+### `GET /patients/{PatNum}/MergedInto`
+
+**Say whether the patient was merged into another, and into whom.**
+
+What the program asks before it makes an appointment: whoever chose a chart that was merged is offered the one that was kept. `IsMerged` is that of `MemberFacts` in `getFamilyModule`: the patient was merged into another chart, and nobody was merged into them later.
+
+It is no opening of the patient's record.
+
+Operation: `getPatientMergedInto` · since 1.0 · permission: `FamilyModule` or `AppointmentsModule` or `ChartModule` or `AccountModule` or `TPModule`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `PatNum` | path | integer (int64) | **required** ·  |
+
+| Response | Meaning |
+|---|---|
+| `200` | Whether, and into whom. (application/json: [PatientMergedInto](#patientmergedinto)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+
 ### `POST /patients/{PatNum}/Move`
 
 **Move the patient to another family, or into a family of their own.**
@@ -1855,8 +2140,8 @@ Operation: `movePatient` · since 1.0 · permission: `PatientEdit` · can answer
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `PatNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
-| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): object
 
@@ -1887,7 +2172,7 @@ Operation: `getPerioChart` · since 1.0 · permission: `ChartModule`
 
 | May have changed after | Which |
 |---|---|
-| `perioexam.*`, `periomeasure.*`, `toothinitial.*`, `procedure.*` | of a patient in `Covers` |
+| `perioexam.*`, `periomeasure.*`, `toothinitial.*`, `procedure.*` | of a patient in `Covers.PatNums` |
 | `procedurecode.*` | any |
 | without an event of its own | the caller's permissions or clinics changed |
 
@@ -1911,8 +2196,8 @@ Operation: `removeFromSuperFamily` · since 1.0 · permission: `PatientEdit` · 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `PatNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
-| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 | Response | Meaning |
 |---|---|
@@ -1954,9 +2239,9 @@ Operation: `savePatientEdit` · since 1.0 · permission: `PatientEdit` · can an
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `PatNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
-| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): [PatientEditSave](#patienteditsave)
 
@@ -1983,7 +2268,7 @@ Operation: `setFamilyBillingType` · since 1.0 · permission: `Billing` or `Pati
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `PatNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -2009,8 +2294,8 @@ Operation: `setPatientGuarantor` · since 1.0 · permission: `PatientEdit` · ca
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `PatNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
-| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): object
 
@@ -2036,7 +2321,7 @@ Operation: `setPatientStatus` · since 1.0 · permission: `PatientEdit` or `Appo
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `PatNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -2057,12 +2342,14 @@ Request body (`application/json`): object
 
 The View of a screen that masks them, for one field of one patient at a time. Needs `PatientSSNView` for the one and `PatientDOBView` for the other. Each look is an entry in the security log, the same as `logPatientFieldView` writes, and it is written before the value is answered: when it cannot be written, there is no value in the answer. Refused with 409 `nothing_stored` when the patient has none, without an entry. The answer has `Cache-Control: no-store` and is not kept for its `Idempotency-Key` either: the same request sent again is another look, with its own entry. No log line, event or error has the value. A client shows it and does not keep it. `logPatientFieldView` stays for a client that has the value already.
 
+**Two windows show a value of their own, not the patient's:** a referral source that is a patient keeps its `SSN`, a screening its `Birthdate`, and either can differ from the patient's. So `ReferralEdit` takes only `SSN`, with `ReferralNum`, and `ScreeningEdit` only `Birthdate`, with `ScreenNum`; the answer is what that record has. The record must be of the patient in the path; one that is gone, or is another patient's or nobody's, answers 404, without an entry. No other place takes the two numbers (400).
+
 Operation: `showPatientField` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `PatNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -2088,8 +2375,8 @@ Operation: `syncPatientClones` · since 1.0 · permission: `PatientEdit` · can 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `PatNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
-| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 | Response | Meaning |
 |---|---|
@@ -2113,7 +2400,7 @@ Operation: `setPatientTrophyFolder` · since 1.0 · permission: any signed-in us
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `PatNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -2157,8 +2444,8 @@ Operation: `createPatRestriction` · since 1.0 · permission: `PatientApptRestri
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
-| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): [PatRestrictionCreate](#patrestrictioncreate)
 
@@ -2201,7 +2488,7 @@ Operation: `deletePatRestriction` · since 1.0 · permission: `PatientApptRestri
 |---|---|---|---|
 | `PatRestrictionNum` | path | integer (int64) | **required** ·  |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
-| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 | Response | Meaning |
 |---|---|
@@ -2497,6 +2784,42 @@ The Guardian fields to change; fields left out keep their value.
 |---|---|---|
 | `Relationship` | [GuardianRelationship](enums.md#guardianrelationship) |  |
 | `IsGuardian` | boolean | True if this specifies a guardian relationship, or false if any other relationship. When this flag is true, the relationship will show in the "Guardians" appointment view field and in the family module "Guardians" display field for the patient. This also grants PHI access in the patient portal to the specific patient designated via PatNumChild |
+
+### ImagesToChoose
+
+| Field | Type | Notes |
+|---|---|---|
+| `PatNum` | integer (int64) | **required** |
+| `Images` | array of [ImagesModuleRow](#imagesmodulerow) | **required** · By `DateCreated`, the oldest first; at the same time documents before mounts, then by number. `IsSigned` is always left out. |
+| `Covers` | [Covers](#covers) | **required** |
+
+### Covers
+
+Whose data the answer shows or depends on, as the member `Covers` of a GET whose `x-changed-by` compares patients: only the server knows it. An event with one of these numbers as its `PatNum` may have changed the answer. Only `getFamilyModule` has a list of the numbers as its `Covers` instead of this object; every other operation has the object.
+
+| Field | Type | Notes |
+|---|---|---|
+| `PatNums` | array of integer (int64) | **required** · Each patient once, in the order of their numbers. |
+
+### ImagesModuleRow
+
+A document or a mount. `IsSigned` is left out when it is `false`.
+
+| Field | Type | Notes |
+|---|---|---|
+| `DocNum` | integer (int64) | Of a document; left out for a mount. |
+| `MountNum` | integer (int64) | Of a mount; left out for a document. |
+| `DocCategory` | integer (int64), or null | **required** · As stored: also one that is hidden, that is no image category any more, or below 0. Those the program shows in the first category. |
+| `Description` | string | **required** |
+| `DateCreated` | string (date-time), or null | **required** |
+| `ImgType` | [ImageType](enums.md#imagetype) | Of a document. |
+| `FileName` | string | Of a document: its ending says what a click opens. |
+| `IsSigned` | boolean | The document has a signature. Whether it is valid is asked when somebody opens it (`getDocumentSignature`). |
+| `HasSmallPicture` | boolean | There is a small picture that shows the item as it looks now. Left out when the file store did not say so in time: then a client asks for the picture itself, and 404 `no_thumbnail` says that there is none. |
+| `SmallPictureVersion` | string | With `HasSmallPicture`: changes with the picture. It is the `ETag` with which that is answered. |
+| `MountItemNum` | integer (int64) | Only in `getImagesToChoose` with `Claim` or `Medications`: the slot in which the document lies; left out for one that is in no mount. |
+| `IsChartLetter` | boolean | Only in `getImagesToChoose` with `Claim` or `Medications`: the document is a chart letter. Left out when it is `false`. |
+| `ToothNumbers` | string | Only in `getImagesToChoose` with `Claim`: the teeth of the document, or those of its slot when it has none of its own; comma-separated, in universal numbering. Left out without any. |
 
 ### InsPending
 
@@ -2930,8 +3253,8 @@ The one value that `showPatientField` was asked for; the other member is left ou
 
 | Field | Type | Notes |
 |---|---|---|
-| `SSN` | string | read-only · As stored. |
-| `Birthdate` | string (date) | read-only |
+| `SSN` | string | read-only · As stored, of the patient or of the referral source. |
+| `Birthdate` | string (date) | read-only · Of the patient or of the screening. |
 
 ### PatientForProgramLink
 
@@ -2941,7 +3264,7 @@ The one value that `showPatientField` was asked for; the other member is left ou
 | `SSN` | string | The Social Security number as it is stored, blank where there is none. Only when the link sends it. |
 | `Birthdate` | string (date), or null | Null where none is stored. Only when the link sends it. |
 | `LeftOut` | array of one of `SSN` | **required** · What the link sends and the caller is not given (`PatientSSNView`). The client says so and does not send a blank in its place. |
-| `Properties` | array of [ProgramProperty](#programproperty) | **required** · The settings of this link by their number: all it has, for each clinic and each computer; the client takes the one of its clinic and its computer, as from the list. The value of one marked `IsHighSecurity` is here for whoever starts a link that the program has a bridge for; of any other link it is absent for a caller without `Setup`, as in the list. The `PropertyValue` of a credential is null, as in every answer. Headquarters' `Location ID` of `XDR` is left out for a user restricted to clinics. Empty for a link that starts a plug-in. |
+| `Properties` | array of [ProgramProperty](#programproperty) | **required** · The settings of this link by their number: all it has, for each clinic and each computer; the client takes the one of its clinic and its computer, as from the list. The value of one marked `IsHighSecurity` is here for whoever starts a link that the program has a bridge for; of any other link it is absent for a caller without `Setup`, as in the list. The `PropertyValue` of a credential is left out, as in every answer. Headquarters' `Location ID` of `XDR` is left out for a user restricted to clinics. Empty for a link that starts a plug-in. |
 
 ### PatientFormImport
 
@@ -2954,6 +3277,7 @@ The values of a filled form to take over.
 | `EFormNum` | integer (int64), or null | The eForm, for the other sources. |
 | `Patient` | [PatientUpdate](#patientupdate) | Only `LName`, `FName`, `MiddleI`, `Preferred`, `Gender`, `Position`, `Birthdate`, `SSN`, `WkPhone`, `WirelessPhone`, `Email`, `PreferContactMethod`, `PreferConfirmMethod`, `PreferRecallMethod`, `StudentStatus`, `Address`, `Address2`, `City`, `State`, `Zip`, `HmPhone`. |
 | `Note` | object |  |
+| `IsImported` | boolean | The import is over, and all of it is saved. Not with `EFormAuto`. Without it the form doesn't count as imported. |
 | `IsAddressSameForFamily` | boolean |  |
 | `PatFields` | array of object |  |
 | `ReferralNum` | integer (int64), or null | The source the patient was referred from. |
@@ -2991,6 +3315,35 @@ What a form changed.
 |---|---|---|
 | `Result` | one of `Added`, `Stopped`, `Reactivated`, `NoteSet`, `Updated`, `AlreadyThere`, `LeftOut` | **required** |
 | `Key` | integer (int64), or null | The patient's row. |
+
+### PatientForms
+
+| Field | Type | Notes |
+|---|---|---|
+| `PatNum` | integer (int64) | **required** |
+| `Forms` | array of [PatientFormRow](#patientformrow) | **required** · By `DateTime`, the oldest first; at the same time sheets before eForms before documents, then by number. |
+| `Covers` | [Covers](#covers) | **required** |
+
+### PatientFormRow
+
+A sheet, an eForm or a document: exactly one of `SheetNum`, `EFormNum` and `DocNum` is there. A yes-or-no is left out when it is `false`.
+
+| Field | Type | Notes |
+|---|---|---|
+| `SheetNum` | integer (int64) |  |
+| `EFormNum` | integer (int64) |  |
+| `DocNum` | integer (int64) |  |
+| `DateTime` | string (date-time), or null | **required** · `DateTimeSheet` of a sheet, `DateTimeShown` of an eForm, `DateCreated` of a document. |
+| `Description` | string | **required** |
+| `DateTEdited` | string (date-time), or null | **required** · When it was last changed: `DateTSheetEdited`, `DateTEdited`, or `DateTStamp` of a document. |
+| `DateTimeSubmitted` | string (date-time), or null | Of a sheet or an eForm. |
+| `SheetType` | [SheetTypeEnum](enums.md#sheettypeenum) | Of a sheet. |
+| `ShowInTerminal` | integer (int32) | Of a sheet: its place in the patient's queue on a shared device; 0 when it is not in the queue. |
+| `IsWebForm` | boolean | Of a sheet: it was submitted online. |
+| `Status` | [EnumEFormStatus](enums.md#enumeformstatus) | Of an eForm. |
+| `IsImported` | boolean | Of a sheet or an eForm: somebody took its values over into the chart (`IsImported` of `importPatientForm`). |
+| `DocCategory` | integer (int64), or null | Of a document. |
+| `IsSigned` | boolean | Of a document: it has a signature. Whether it is valid is asked when somebody opens it (`getDocumentSignature`). |
 
 ### PatientHl7Import
 
@@ -3052,6 +3405,14 @@ Who an HL7 message saved.
 | `AgeMonths` | integer, or null | **required** · The full months beyond those years. |
 | `IsMerged` | boolean | **required** · The patient was merged into another chart, and nobody was merged into them later. The program does not list them. |
 | `Specialty` | integer (int64), or null | The clinic specialty, a definition; with several, the first by name. Left out while the preference `TitleBarShowSpecialty` is off. |
+
+### PatientMergedInto
+
+| Field | Type | Notes |
+|---|---|---|
+| `PatNum` | integer (int64) | **required** |
+| `IsMerged` | boolean | **required** |
+| `Into` | array of [PatientNames](#patientnames) | **required** · The patients to offer, by `PatNum`: those the patient was merged into whose status is `Patient` or `Inactive`. Nearly always one; empty while `IsMerged` is false, or when none of them has such a status. |
 
 ### PatientNames
 
@@ -3241,7 +3602,7 @@ What to search patients by. Without any of it, all patients that are shown by de
 | `LName` | string, at most 100 characters | Last name, or its beginning. |
 | `LNameAnywhere` | boolean | `LName` may stand anywhere in the last name, as after Get All in the window. |
 | `FName` | string, at most 100 characters | First name, or its beginning. While the preference `PatientSelectUseFNameForPreferred` is on, the preferred name's too. |
-| `Phone` | string, at most 30 characters | Digits of a phone number; punctuation is ignored, and without any digit it is as one left out. They may stand anywhere in `HmPhone`, `WkPhone` or `WirelessPhone`, a 1 before the number or not. While the preference `PatientPhoneUsePhonenumberTable` is on, a number has to begin with them, all 0s and 1s at their beginning taken off, and the patient's further numbers are searched too; when nothing remains of them, the search is as without the preference. With `EnterpriseExactMatchPhone` as well, as many digits as `EnterpriseExactMatchPhoneNumDigits` are the whole number; when that finds nobody at all, for the whole search and not for one page, a number has to begin with them. |
+| `Phone` | string, at most 30 characters | Digits of a phone number; punctuation is ignored, and without any digit it is as one left out. They may stand anywhere in `HmPhone`, `WkPhone` or `WirelessPhone`, a 1 before the number or not. While the preference `PatientPhoneUsePhonenumberTable` is on, a number has to begin with them, all 0s and 1s at their beginning taken off, and the patient's further numbers are searched too; when nothing remains of them, the search is as without the preference. With `EnterpriseExactMatchPhone` as well, as many digits as `EnterpriseExactMatchPhoneNumDigits` are the whole number; when that finds nobody at all, for the whole search and not for one page, a number has to begin with them. For `IsExactMatch` a number of ten digits is compared as the program writes it too, so `5035550101` is `(503)555-0101`. |
 | `Address` | string, at most 100 characters | A part of the first address line. Blanks and punctuation match any text, so `4145 S Court St` finds `4145 S. Court St.`. |
 | `City` | string, at most 100 characters | City, or its beginning. |
 | `State` | string, at most 100 characters | State, or its beginning. |
@@ -3256,7 +3617,7 @@ What to search patients by. Without any of it, all patients that are shown by de
 | `ClaimNumber` | string, at most 255 characters | The number the payer gave one of the patient's claims (`OrigRefNum`), or the claim's own identifier (`ClaimIdentifier`), whole. |
 | `BillingType` | integer (int64), or null | Only patients with this billing type. |
 | `SiteNum` | integer (int64), or null | Only patients of this site. |
-| `ClinicNums` | array of integer (int64) | Only patients of these clinics, those of no clinic, and those with an appointment in one of them. Without it, a caller who is limited to clinics gets those of all their clinics while the preference `PatientSelectFilterRestrictedClinics` is on, unless `AllClinics` is sent. |
+| `ClinicNums` | array of integer (int64) | Only patients of these clinics, those of no clinic, and those with an appointment in one of them. Without it, and unless `AllClinics` is sent, while the preference `PatientSelectFilterRestrictedClinics` is on: a caller who is limited to clinics gets those of all their clinics, and a caller who is not limited gets, as long as `IncludeArchived` is not sent, those of every clinic that is not hidden. |
 | `AllClinics` | boolean | Patients of every clinic, whoever asks and whatever the preference `PatientSelectFilterRestrictedClinics` says. For a search that acts on the only patient found. Not together with `ClinicNums` (422 `invalid`). |
 | `PatNums` | array of integer (int64) | Exactly these patients. What else is searched for is then left out of account. |
 | `IncludeInactive` | boolean | Also return inactive patients. |
@@ -3286,7 +3647,7 @@ All of: [PatientSimple](#patientsimple), the fields below.
 
 | Field | Type | Notes |
 |---|---|---|
-| `IsExactMatch` | boolean | Every text and number searched for is the whole value, not its beginning or a part. `FName` is compared with the first name only, not with the preferred one, and `Phone` as text with each of the three numbers as stored. Only the order depends on it. For `SSN` it tells no more than the row's masked number does by its length. |
+| `IsExactMatch` | boolean | Every text and number searched for is the whole value, not its beginning or a part. `FName` is compared with the first name only, not with the preferred one, and `Phone` as text with each of the three numbers as stored (see there for one of ten digits). Only the order depends on it. For `SSN` it tells no more than the row's masked number does by its length. |
 | `MayOpen` | boolean | Whether the caller may open this patient, as far as clinics decide it. Always while the practice does not use clinics, and with `UnrestrictedSearch`. Otherwise when the patient's clinic is one of the caller's, or an appointment of theirs is in one, whatever its status. A caller's clinics are those that are not hidden, so a patient of a hidden clinic needs such an appointment even for a caller who is not limited. No clinic counts as one of theirs for a caller who is not limited, and not for one who is, with the patient as with the appointment. |
 | `Age` | integer, or null | In years, today. Null without a birth date. Also when `Birthdate` is left out: with an age and without a `Birthdate`, the birth date is masked. |
 | `SSN` | string | Masked without `PatientSSNView` or while `PatientSSNMasked` is on: all but the last four characters as `x`, also when it was searched for. |
@@ -3434,6 +3795,69 @@ The Patient fields to change; fields left out keep their value.
 |---|---|---|
 | `PatNums` | array of integer (int64) | **required** · The patients changed; one that was so already is not among them. |
 
+### PatientsForExport
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of object | **required** |
+| `HasMore` | boolean | **required** · Whether more match after these. |
+| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
+
+### PatientsForExportQuery
+
+What to search by. Without any of it, all.
+
+| Field | Type | Notes |
+|---|---|---|
+| `PatNum` | integer (int64), or null | Digits that stand anywhere in the patient's number. |
+| `FName` | string, at most 100 characters | A part of the first name. |
+| `LName` | string, at most 100 characters | A part of the last name. |
+| `PriProv` | integer (int64), or null |  |
+| `ClinicNum` | integer (int64), or null |  |
+| `SiteNum` | integer (int64), or null |  |
+| `Offset` | integer | Number of rows to skip. |
+| `Limit` | integer | The most rows to answer. |
+
+### PatientsForLabels
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of object | **required** |
+| `HasMore` | boolean | **required** · Whether more match after these. |
+| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
+
+### PatientsForLabelsQuery
+
+| Field | Type | Notes |
+|---|---|---|
+| `PatStatuses` | array of [PatientStatus](enums.md#patientstatus) | **required** · Only patients of these statuses. |
+| `NameFrom` | string, at most 255 characters | The first name of the range. Empty or left out, from the beginning. |
+| `NameTo` | string, at most 255 characters | The last name of the range. Empty or left out, to the end. |
+| `PriProvNums` | array of integer (int64) | Only patients with one of these primary providers (0 for none); with `ByFamily` the guarantor's. Left out, all, hidden ones too. |
+| `ByFamily` | boolean | One row for each family with a member whose name and status are asked for. It has the guarantor, whatever their own name and status. |
+| `BirthdayFrom` | string, or null | For birthday labels: only patients whose birthday is on this day of the year (month and day, `12-15`) or later, up to `BirthdayTo`. Both or neither; `400` with `ByFamily`. While this year has no February 29, who was born on that day counts on February 28. |
+| `BirthdayTo` | string, or null | The last day. Before `BirthdayFrom`, the range goes over the turn of the year. |
+| `Offset` | integer | Number of rows to skip. |
+| `Limit` | integer | The most rows to answer. |
+
+### PatientsForMailing
+
+| Field | Type | Notes |
+|---|---|---|
+| `Next` | [NextLink](#nextlink) | **required** |
+| `Count` | integer | **required** · How many rows all pages have. |
+| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
+| `Items` | array of object | **required** |
+
+### PatientsForStatus
+
+| Field | Type | Notes |
+|---|---|---|
+| `Next` | [NextLink](#nextlink) | **required** |
+| `Count` | integer | **required** · How many rows all pages have. |
+| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
+| `Items` | array of object | **required** |
+
 ### PatientsMaintenanceCheckResult
 
 What a maintenance check found or fixed.
@@ -3469,14 +3893,6 @@ What the window for perio charting shows.
 | `ImplantTeeth` | array of integer | **required** · The teeth with an implant, completed or existing, whose graphics are not hidden (hidden, it was removed). |
 | `CrownTeeth` | array of integer | **required** · The teeth with a crown, completed or existing. |
 | `Covers` | [Covers](#covers) | **required** |
-
-### Covers
-
-Whose data the answer shows or depends on, as the member `Covers` of a GET whose `x-changed-by` compares patients: only the server knows it. An event with one of these numbers as its `PatNum` may have changed the answer.
-
-| Field | Type | Notes |
-|---|---|---|
-| `PatNums` | array of integer (int64) | **required** · Each patient once, in the order of their numbers. |
 
 ### PerioExamWhole
 
@@ -3543,14 +3959,14 @@ A message shown when a patient is opened, for that patient or, by its level, the
 
 ### ProgramProperty
 
-One setting of a program link (`PropertyDesc`, fixed by the bridge), practice-wide, for one clinic, or a workstation's override of the program's path (`ComputerName`). Properties marked `IsMasked` hold credentials: their `PropertyValue` is always returned as null and cannot be written through the API. Headquarters' `Location ID` of `XDR` is left out for a user restricted to clinics.
+One setting of a program link (`PropertyDesc`, fixed by the bridge), practice-wide, for one clinic, or a workstation's override of the program's path (`ComputerName`). Properties marked `IsMasked` hold credentials: their `PropertyValue` is always left out and cannot be written through the API. Headquarters' `Location ID` of `XDR` is left out for a user restricted to clinics.
 
 | Field | Type | Notes |
 |---|---|---|
 | `ProgramPropertyNum` | integer (int64) | read-only · Primary key |
 | `ProgramNum` | integer (int64), or null | read-only · refers to `program.ProgramNum` · FK to program.ProgramNum |
 | `PropertyDesc` | string, at most 255 characters | read-only · The description or prompt for this property. Blank for workstation overrides of program path. Many bridges use this description as an "internal description". This way it can act like a FK in order to look up this particular property. Users cannot edit |
-| `PropertyValue` | string, at most 65,535 bytes | The setting's value; null for a masked (credential) property, which the API never returns. |
+| `PropertyValue` | string, at most 65,535 bytes | The setting's value; left out for a masked (credential) property, which the API never returns. |
 | `ComputerName` | string, at most 255 characters | The human-readable name of the computer on the network (not the IP address). Only used when overriding program path. Blank for typical Program Properties |
 | `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum. This is only used by a few bridges. Set to 0 for most bridges |
 | `IsMasked` | boolean | read-only · Is true if the program property is sensitive information that would need to be masked in the UI. False by default |
@@ -3589,6 +4005,12 @@ A length of time in years, months, weeks and days, as a recall interval is.
 | `Months` | integer |  |
 | `Weeks` | integer |  |
 | `Days` | integer |  |
+
+### RecordUses
+
+| Field | Type | Notes |
+|---|---|---|
+| `Uses` | array of object | **required** |
 
 ### RefAttach
 

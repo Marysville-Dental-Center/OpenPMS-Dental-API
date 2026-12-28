@@ -772,6 +772,23 @@ A part of `getChartModule`:  - `ProgressNotes`: `ProgressNotes` and `NotesNext`.
 | `Replacement` | 1 |
 | `Void` | 2 |
 
+## ClaimEditPart
+
+A part of `getClaimEdit` that only some buttons need.
+
+| Value | Stored as |
+|---|---|
+| `PaymentEntry` |  |
+| `OrthoBanding` |  |
+
+## ClaimPaymentEditPart
+
+A part of `getClaimPaymentEdit` that is not always needed.
+
+| Value | Stored as |
+|---|---|
+| `SecondaryClaims` |  |
+
 ## ClaimProcStatus
 
 Claimproc Status. The status must generally be the same as the claim, although it is sometimes not strictly enforced.
@@ -2664,21 +2681,16 @@ Sets behavior for importing and receiving ERA benefits and associated claims and
 | `DownloadDoNotReceive` | 1 |
 | `DownloadAndReceive` | 2 |
 
-## ErxAsked
+## EraMatchKind
 
-`Asked`: DoseSpot answered now. `NotDue`: it was asked a short while ago, or is being asked, or the patient is not known there. `NotConfigured`: the practice, the clinic or the user has no key or ID. `NotAllowed`: DoseSpot doesn't let this user. `Paused`: it asked for a pause. `Incomplete`: the consent could not be renewed, since the patient lacks something that DoseSpot asks for. `Rejected`: it refused the keys or the user's ID. `Unreachable`: no answer. `Failed`: any other answer. Only the last four are something to show.
+Whether a claim of an ERA has a claim of the practice. `Found`: the server's guess, not stored. `Detached`: somebody undid the match, and none is looked for.
 
 | Value | Stored as |
 |---|---|
-| `Asked` |  |
-| `NotDue` |  |
-| `NotConfigured` |  |
-| `NotAllowed` |  |
-| `Paused` |  |
-| `Incomplete` |  |
-| `Rejected` |  |
-| `Unreachable` |  |
-| `Failed` |  |
+| `None` |  |
+| `Found` |  |
+| `Attached` |  |
+| `Detached` |  |
 
 ## ErxEnabledStatus
 
@@ -2699,15 +2711,6 @@ This Enumeration should match the enumeration in WebServiceCustomerUpdates.Provi
 | `NewCrop` | 0 |
 | `DoseSpot` | 1 |
 | `DoseSpotWithNewCrop` | 2 |
-
-## ErxService
-
-The electronic prescribing service of the program's eRx link.
-
-| Value | Stored as |
-|---|---|
-| `NewCrop` |  |
-| `DoseSpot` |  |
 
 ## ErxStatus
 
@@ -3386,6 +3389,18 @@ Stored as string. Sorted and displayed in the order they are present in this enu
 | `ErrorProcessing` |  |
 | `NoResults` |  |
 
+## ImageChosenFor
+
+What somebody chooses an image for; `getImagesToChoose` says who may.
+
+| Value | Stored as |
+|---|---|
+| `Sheet` |  |
+| `Email` |  |
+| `Task` |  |
+| `Claim` |  |
+| `Medications` |  |
+
 ## ImageDrawType
 
 
@@ -3433,6 +3448,16 @@ A database maintenance check of the program whose fix writes documents or sheets
 | `SheetFieldsWithEmptyItemColor` |  |
 | `SheetsWithNoSheetFields` |  |
 | `CreateDocumentsFromBase64Notes` |  |
+
+## ImagesModulePart
+
+A part of `getImagesModule`:  - `List`: `Images`. - `Mounted`: `MountedImages`, for a window in which somebody picks one image. - `Capture`: `Capture`, for a window that takes images.
+
+| Value | Stored as |
+|---|---|
+| `List` |  |
+| `Mounted` |  |
+| `Capture` |  |
 
 ## InOutHL7
 
@@ -3596,7 +3621,7 @@ A database maintenance check of the ledger, by the program's method name; `PaySp
 
 ## LedgerSaveStep
 
-A step of a ledger save: the adjustments, the installment plan, the payment, its splits (or their provider), the recurring charge's row, the document of an accounting transaction, the transaction, its entries, a plan's overpayment, the saved card, X-Web's row, the mark on the card transaction, the deposit, its number on the payments, the insurance payment, the payment plan, its charges, its production, the transfer of its prepayments, the patient's billing day, the repeating charge, the completed procedure, the commlogs, the claim procedures taken off a plan, the records for the collection agency, the late charges of statements, the delete, the security log, the aging. More are added with the operations that need them.
+A step of a ledger save: the adjustments, the installment plan, the payment, its splits (or their provider), the recurring charge's row, the document of an accounting transaction, the transaction, its entries, a plan's overpayment, the transfer of money paid ahead that is given back, the saved card, X-Web's row, the mark on the card transaction, the deposit, its number on the payments, the insurance payment, the payment plan, its charges, its production, the transfer of its prepayments, the patient's billing day, the repeating charge, the completed procedure, the commlogs, the claim procedures (taken off a plan, or with what the insurance paid), the claim's totals and status (of a split: the new claim), the plan's allowed fees, the estimates and what else follows a received claim (of a split: both claims' totals and what else follows), the records for the collection agency, the late charges of statements, the delete, the security log, the aging. More are added with the operations that need them.
 
 | Value | Stored as |
 |---|---|
@@ -3609,6 +3634,7 @@ A step of a ledger save: the adjustments, the installment plan, the payment, its
 | `Accounting` |  |
 | `Entries` |  |
 | `PlanOverpayment` |  |
+| `PrepaidReturn` |  |
 | `SavedCard` |  |
 | `WebAnswer` |  |
 | `Collections` |  |
@@ -3626,6 +3652,9 @@ A step of a ledger save: the adjustments, the installment plan, the payment, its
 | `Procedure` |  |
 | `Commlogs` |  |
 | `ClaimProcs` |  |
+| `Claim` |  |
+| `Fees` |  |
+| `Estimates` |  |
 | `Delete` |  |
 | `Logs` |  |
 | `Aging` |  |
@@ -5737,6 +5766,26 @@ The kind of record a text names (added 2026-12-19): a claim (a preauthorization 
 | `CardTransaction` |  |
 | `Supply` |  |
 
+## RecordUseKind
+
+
+
+| Value | Stored as |
+|---|---|
+| `Patients` |  |
+| `Allergies` |  |
+| `Subscribers` |  |
+| `ReferredTo` |  |
+| `ReferredFrom` |  |
+| `Custom` |  |
+| `PlansFeeSched` |  |
+| `PlansCopay` |  |
+| `PlansAllowed` |  |
+| `PlansManual` |  |
+| `Plans` |  |
+| `Recalls` |  |
+| `Entries` |  |
+
 ## ReferenceListName
 
 A list of `getReferenceData`. What it holds is in that operation's table of lists.
@@ -5808,6 +5857,8 @@ A list of `getReferenceData`. What it holds is in that operation's table of list
 | `Letters` |  |
 | `Medications` |  |
 | `MountDefs` |  |
+| `MountItemDefGuides` |  |
+| `MountItemDefs` |  |
 | `Operatories` |  |
 | `OrthoChartTabLinks` |  |
 | `OrthoChartTabs` |  |
@@ -5899,6 +5950,59 @@ Relationship to subscriber for insurance.
 | `InjuredPlaintiff` | 6 |
 | `LifePartner` | 7 |
 | `Dependent` | 8 |
+
+## ReportColumnKind
+
+What a column's values are.  \| Kind \| The value \| \|---\|---\| \| `Text` \| a text: a name, a check number, a code of the record's field \| \| `Date`, `DateTime` \| `2026-12-31`; a time with its offset, as in every answer \| \| `Time` \| a time of day, `14:30:00` \| \| `Money` \| a number with at most two decimals \| \| `Number`, `Percent` \| a number; 12.5 for 12.5 % \| \| `Count`, `Age` \| a whole number; years \| \| `YesNo` \| true or false \| \| the others \| the number of that record: `Patient` is a `PatNum`, `Definition` a `DefNum`, `Code` a `CodeNum`, `User` a `UserNum`, `Claim` a `ClaimNum`, `FeeSchedule` a `FeeSchedNum`, `InsPlan` a `PlanNum`, and so on \|  A client treats a kind that it doesn't know as `Text`.
+
+| Value | Stored as |
+|---|---|
+| `Text` |  |
+| `Date` |  |
+| `DateTime` |  |
+| `Time` |  |
+| `Money` |  |
+| `Number` |  |
+| `Count` |  |
+| `Percent` |  |
+| `YesNo` |  |
+| `Age` |  |
+| `Patient` |  |
+| `Provider` |  |
+| `Clinic` |  |
+| `Definition` |  |
+| `Code` |  |
+| `Carrier` |  |
+| `User` |  |
+| `Claim` |  |
+| `Procedure` |  |
+| `Appointment` |  |
+| `PayPlan` |  |
+| `ClaimPayment` |  |
+| `Payment` |  |
+| `Account` |  |
+| `DiscountPlan` |  |
+| `Employer` |  |
+| `FeeSchedule` |  |
+| `InsPlan` |  |
+| `InsSub` |  |
+| `Recall` |  |
+| `RefAttach` |  |
+| `Referral` |  |
+| `Site` |  |
+| `Transaction` |  |
+
+## ReportRunState
+
+How far a run is. The names are those of the workflow's runs.
+
+| Value | Stored as |
+|---|---|
+| `Queued` |  |
+| `Running` |  |
+| `Succeeded` |  |
+| `Failed` |  |
+| `Cancelled` |  |
 
 ## RequiredFieldName
 
@@ -7146,7 +7250,7 @@ How a step reaches a person. `Task` files a staff task instead of sending anythi
 
 ## WorkflowItemReason
 
-Why an item ended as it did. Skips: `NoTextConsent` (the patient has not agreed to texts), `NoEmailConsent`, `OptedOut` (STOP or unsubscribe on that number or address), `QuietHours`, `AlreadySent` (the deduplication key was used), `NoAddress` (no usable phone number or email), `InvalidAddress`, `NotEligible` (the patient, appointment or claim no longer meets the job's conditions), `AppointmentChanged` (moved, broken or confirmed since), `Booked`, `Replied`, `Paid` (a sequence's stop condition), `PatientInactive`, `Deceased`, `SendingDisabled` (the global switch), `NotOnTestAllowlist`, `ClosedDate`, `TooLate` (past its useful time, also work whose moment passed while the API was down: `listWorkflowJobTypes`, "Catching up after downtime"), `LimitReached` (the job's per-patient or per-run limit), `ChannelUnavailable` (no texting or mail service, or the e-mail area not available for an e-mail statement; or bulk email while the practice's unsubscribe page is not set, `Detail` `unsubscribe_page_not_set`), `DoNotContact` (the chart's contact preference says not to), `MessagedRecently` (inside the minimum gap between messages), `InConversation` (already texting with the office), `AlreadyKnown` (a caller who is a patient, a business or already booked), `NotTextable` (a toll-free or landline number), `BookedOnline` (booked so recently that the reminder would repeat the booking confirmation), `CheckUnavailable` (consent, opt-outs or history could not be read: fail closed). Failures: `ProviderRejected`, `ProviderUnavailable`, `TemplateMissing`, `RenderFailed`, `PayerUnreachable`, `NeedsPerson` (an outside site needs a person to act, such as a sign-in step; or a write into the practice database that is entered under a user, such as a staff task, while the job acts as none: `ActsAsUserNum`), `ValidationFailed`, `InternalError`. `None` for an item that went as planned.
+Why an item ended as it did. Skips: `NoTextConsent` (the patient has not agreed to texts), `NoEmailConsent`, `OptedOut` (STOP or unsubscribe on that number or address), `QuietHours`, `AlreadySent` (the deduplication key was used), `NoAddress` (no usable phone number or email), `InvalidAddress`, `NotEligible` (the patient, appointment or claim no longer meets the job's conditions), `AppointmentChanged` (moved, broken or confirmed since), `Booked`, `Replied`, `Paid` (a sequence's stop condition), `PatientInactive`, `Deceased`, `SendingDisabled` (the global switch), `NotOnTestAllowlist`, `ClosedDate`, `TooLate` (past its useful time, also work whose moment passed while the API was down: `listWorkflowJobTypes`, "Catching up after downtime"), `LimitReached` (the job's per-patient or per-run limit), `ChannelUnavailable` (no texting or mail service, or the e-mail area not available for an e-mail statement; or bulk email while the practice's unsubscribe page is not set, `Detail` `unsubscribe_page_not_set`), `DoNotContact` (the chart's contact preference says not to), `MessagedRecently` (inside the minimum gap between messages), `InConversation` (already texting with the office), `AlreadyKnown` (a caller who is a patient, a business or already booked), `NotTextable` (a toll-free or landline number), `BookedOnline` (booked so recently that the reminder would repeat the booking confirmation), `CheckUnavailable` (consent, opt-outs or history could not be read: fail closed). Failures: `ProviderRejected`, `ProviderUnavailable`, `TemplateMissing`, `RenderFailed`, `PayerUnreachable`, `NeedsPerson` (an outside site needs a person to act, such as a sign-in step; or a write into the practice database that is entered under a user, such as a staff task, while the job acts as none: `ActsAsUserNum`; or, as a skip, a statement that may have gone by e-mail already), `ValidationFailed`, `InternalError`. `None` for an item that went as planned.
 
 | Value | Stored as |
 |---|---|
@@ -7314,7 +7418,7 @@ The initial disposition of ERA's that have passed through our auto/semi-auto pro
 
 ## X835Status
 
-
+Stored in etrans835.Status by its number, so a new value goes to the end.
 
 | Value | Stored as |
 |---|---|

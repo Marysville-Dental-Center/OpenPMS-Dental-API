@@ -1,0 +1,20 @@
+Report: Graph.NewPatients
+Description: >-
+  The new patients, for their graph. A patient is new on the day of the first completed procedure; D9986 and D9987 don't count. The first one is looked for in the whole history; the period, the clinics and the providers choose among the patients found, so the sum over all providers is the practice's number.
+Permissions: [GraphicalReports]
+AllProviders: ReportProdIncAllProviders
+Fields:
+  - {Name: DateFrom, Default: Today-1Y, Description: 'The first day on which they were new.'}
+  - {Name: DateTo, Default: Today, Description: 'The last day. The period may be far longer than the practice''s data: a day without anything has no row, so the first and the last row say from when to when there is something.'}
+  - {Name: ClinicNums, Description: 'The clinic of that first procedure.'}
+  - {Name: ProvNums, Description: 'The provider of that first procedure.'}
+Tables:
+  - Key: Days
+    Description: 'A row for each day, provider and clinic that has any.'
+    Order: [Date, ProvNum, ClinicNum]
+    Columns:
+      - {Key: Date, Kind: Date, Description: The day.}
+      - {Key: ProvNum, Kind: Provider, Description: 'The provider, or null for none.'}
+      - {Key: ClinicNum, Kind: Clinic, When: The practice has clinics., Description: 'The clinic, or null for none.'}
+      - {Key: Count, Kind: Count, IsSum: true, Description: 'How many patients.'}
+Cut: Day

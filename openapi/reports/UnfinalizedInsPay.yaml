@@ -1,0 +1,30 @@
+Report: UnfinalizedInsPay
+Description: >-
+  The insurance payments that are not finished, of all days: the partial ones, and the claims with amounts that were received and are on no payment yet. Staff finish them from its rows
+  (`getClaimPaymentEdit`, `getClaimEdit`).
+Permissions: [Reports]
+Entries: [{InternalName: ODUnfinalizedInsPay}]
+IsLogged: true
+Fields:
+  - {Name: ClinicNums, Description: 'The clinic of the row (`ClinicNum`).'}
+  - {Name: PatNums, Description: 'The patients, to read their claims and payments again after one was finished.'}
+  - {Name: Text, Description: 'Part of the carrier''s name; spaces at its ends don''t count. In it `%` stands for any text and `_` for any one character.'}
+Options:
+  - {Name: Payments, Kind: Choice, Values: [All, PartialPayment, UnfinalizedPayment], Default: All, Description: 'Which rows, by their `Type`.'}
+Tables:
+  - Key: Payments
+    Description: 'A row for each payment that is partial (`IsPartial`) and for each claim with amounts without a payment. Transfers are not such amounts.'
+    Order: [Type, ClaimPaymentNum, ClaimNum]
+    Columns:
+      - {Key: Type, Kind: Text, Description: '`PartialPayment` for a payment, `UnfinalizedPayment` for a claim.'}
+      - {Key: ClaimPaymentNum, Kind: ClaimPayment, Description: 'The payment, or null in the row of a claim.'}
+      - {Key: ClaimNum, Kind: Claim, Description: 'The claim, or null in the row of a payment.'}
+      - {Key: PatCount, Kind: Count, Description: 'How many patients the payment has, 0 where nothing is attached; 1 in the row of a claim.'}
+      - {Key: PatNum, Kind: Patient, Description: 'The patient, with several one of them, or null for none.'}
+      - {Key: Patient, Kind: Text, Description: 'Their name (last name, first name, middle initial), or null.'}
+      - {Key: Carrier, Kind: Text, Description: 'The carrier''s name, for a payment as it was entered there.'}
+      - {Key: ClinicNum, Kind: Clinic, When: The practice has clinics., Description: 'The payment''s clinic, or null for none. In the row of a claim it is that of its amounts; where they are of several clinics, the one with the highest number.'}
+      - {Key: Date, Kind: Date, Description: 'The payment''s date (`CheckDate`), or the last day on which something was received for the claim.'}
+      - {Key: DateService, Kind: Date, Description: 'The last date of service in it, or null.'}
+      - {Key: Amount, Kind: Money, Description: 'The payment''s amount (`CheckAmt`), or what was received for the claim.'}
+Cut: None

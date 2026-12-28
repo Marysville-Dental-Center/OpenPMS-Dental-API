@@ -38,7 +38,7 @@ Operation: `createDunning` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): [DunningCreate](#dunningcreate)
 
@@ -143,7 +143,7 @@ Operation: `createEbill` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): [EbillCreate](#ebillcreate)
 
@@ -231,7 +231,7 @@ Operation: `setEbillCredentials` · since 1.0 · permission: `Setup`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `EbillNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -263,7 +263,7 @@ A message printed (or emailed) on statements of accounts that match it: a billin
 | `EmailSubject` | string, at most 255 characters | An override for the default email subject |
 | `EmailBody` | string |  |
 | `DaysInAdvance` | integer (int32) | The number of days before an account reaches AgeAccount to include this dunning message on statements. Example: If DaysInAdvance=3 and AgeAccount=90, an account that is 87 days old when bills are generated will include this message |
-| `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum |
+| `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · The clinic whose accounts it is for; null (0) for those without one, and -2 for the accounts of all clinics, which a list made by hand uses and the scheduled run does not. A create or update with -2 is refused with 400 by a server without the feature `DunningAllClinics` on `/workflow/jobs`; any other number below 0 always is. |
 | `IsSuperFamily` | boolean | Boolean. Is true when the message is specifically created for super families |
 | `EmailType` | [EmailType](enums.md#emailtype) | The format of the dunning email: regular, HTML or raw HTML. |
 
@@ -281,7 +281,7 @@ Fields for a new Dunning.
 | `EmailSubject` | string, at most 255 characters | An override for the default email subject |
 | `EmailBody` | string |  |
 | `DaysInAdvance` | integer (int32) | The number of days before an account reaches AgeAccount to include this dunning message on statements. Example: If DaysInAdvance=3 and AgeAccount=90, an account that is 87 days old when bills are generated will include this message |
-| `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum |
+| `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · The clinic whose accounts it is for; null (0) for those without one, and -2 for the accounts of all clinics, which a list made by hand uses and the scheduled run does not. A create or update with -2 is refused with 400 by a server without the feature `DunningAllClinics` on `/workflow/jobs`; any other number below 0 always is. |
 | `IsSuperFamily` | boolean | Boolean. Is true when the message is specifically created for super families |
 | `EmailType` | [EmailType](enums.md#emailtype) | The format of the dunning email: regular, HTML or raw HTML. |
 
@@ -307,7 +307,7 @@ The Dunning fields to change; fields left out keep their value.
 | `EmailSubject` | string, at most 255 characters | An override for the default email subject |
 | `EmailBody` | string |  |
 | `DaysInAdvance` | integer (int32) | The number of days before an account reaches AgeAccount to include this dunning message on statements. Example: If DaysInAdvance=3 and AgeAccount=90, an account that is 87 days old when bills are generated will include this message |
-| `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum |
+| `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · The clinic whose accounts it is for; null (0) for those without one, and -2 for the accounts of all clinics, which a list made by hand uses and the scheduled run does not. A create or update with -2 is refused with 400 by a server without the feature `DunningAllClinics` on `/workflow/jobs`; any other number below 0 always is. |
 | `IsSuperFamily` | boolean | Boolean. Is true when the message is specifically created for super families |
 | `EmailType` | [EmailType](enums.md#emailtype) | The format of the dunning email: regular, HTML or raw HTML. |
 

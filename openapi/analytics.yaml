@@ -999,7 +999,12 @@ components:
         To: {type: string, format: date}
         GroupBy: {type: array, items: {$ref: '#/components/schemas/AnalyticsGrouping'}}
         Rows: {type: array, items: {$ref: '#/components/schemas/AnalyticsRow'}}
-        Total: {$ref: '#/components/schemas/AnalyticsValue'}
+        Total:
+          allOf:
+            - {$ref: '#/components/schemas/AnalyticsValue'}
+            - type: object
+              properties:
+                Compared: {oneOf: [{$ref: '#/components/schemas/AnalyticsValue'}, {type: 'null'}], description: The total of the comparison period; null without one.}
         CompareFrom: {type: [string, 'null'], format: date}
         CompareTo: {type: [string, 'null'], format: date}
         AsOf: {type: [string, 'null'], format: date-time, description: When precomputed values were computed (UTC); null when live.}

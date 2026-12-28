@@ -1,0 +1,30 @@
+Report: NewPatients
+Description: The patients whose first finished procedure is in a period, with who referred them. A broken or cancelled appointment (`D9986`, `D9987`) is no first procedure.
+Permissions: [Reports]
+Entries: [{InternalName: ODNewPatients}]
+IsLogged: true
+Fields:
+  - {Name: DateFrom, Default: ThisMonthFirst, Description: The first day.}
+  - {Name: DateTo, Default: ThisMonthLast, Description: The last day.}
+  - {Name: ProvNums, Description: The patient's primary provider.}
+Options:
+  - {Name: OnlyWithProduction, Kind: YesNo, Default: false, Description: 'Whether only patients whose `Production` is more than 0 are in the list.'}
+Tables:
+  - Key: Patients
+    Description: A row for each patient.
+    Order: [Date, LastName, FirstName, PatNum]
+    Columns:
+      - {Key: Date, Kind: Date, Description: The day of their first finished procedure.}
+      - {Key: PatNum, Kind: Patient, Description: The patient.}
+      - {Key: LName, Kind: Text, Description: Their last name.}
+      - {Key: FName, Kind: Text, Description: Their first name.}
+      - {Key: ReferralNum, Kind: Referral, Description: 'Who referred them, the first one in the patient''s list; null for nobody.'}
+      - {Key: Referral, Kind: Text, Description: 'The name of the referral (last name, first name).'}
+      - {Key: Production, Kind: Money, IsSum: true, Description: 'The fees of all their finished procedures, of any day, for all units.'}
+      - {Key: Preferred, Kind: Text, Description: The name they prefer.}
+      - {Key: Address, Kind: Text, Description: The address.}
+      - {Key: Address2, Kind: Text, Description: Its second line.}
+      - {Key: City, Kind: Text, Description: The city.}
+      - {Key: State, Kind: Text, Description: The state.}
+      - {Key: Zip, Kind: Text, Description: The zip code.}
+Cut: Day

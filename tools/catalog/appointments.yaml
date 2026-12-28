@@ -189,21 +189,23 @@ domains:
               - name: Parts
                 description: >-
                   What the answer has. Left out: `Appointments` and `Schedules`. `VerifyInsurance` adds a mark to the appointments and is
-                  refused without them.
+                  refused without them. `PatientPictures` adds `PictureDocNum` to the patients, for a practice whose appointment bubble shows a picture, and is refused without `Appointments` too.
                 style: form
                 explode: false
                 schema:
                   type: array
-                  items: {type: string, enum: [Appointments, Schedules, Employees, Providers, LabCases, ProductionGoal, VerifyInsurance, WaitingRoom]}
+                  items: {type: string, enum: [Appointments, Schedules, Employees, Providers, LabCases, ProductionGoal, VerifyInsurance, WaitingRoom, PatientPictures]}
             changed_by:
               Events:
                 - {Types: [appointment.*, schedule.*, scheduleop.*], By: Day}
                 - Types: [appointment.*, patient.*, procedure.*, claimproc.*, adjustment.*, apptfield.*, patfield.*, patplan.*, inssub.*, discountplansub.*, guardian.*, recall.*, refattache.*, disease.*, allergy.*, insverify.*, patrestriction.*, claim.created, claim.updated, claim.received, claim.deleted]
                   By: PatNum
-                - {Types: [labcase.*, laboratory.*, insplan.*, carrier.*, discountplan.*, procedurecode.*, provider.*, operatory.*, apptview.*, apptfielddef.*, patfielddef.*, referencedata.forksettings.changed], By: All}
+                - {Types: [labcase.*, laboratory.*, insplan.*, carrier.*, discountplan.*, procedurecode.*, provider.*, operatory.*, apptview.*, apptfielddef.*, patfielddef.*, clinic.*, employee.*, providercliniclink.*, userod.*, userclinic.*, referencedata.forksettings.changed], By: All}
+                - {Types: [document.*], By: PatNum, When: [Parts]}
+                - {Types: [definition.*], By: All, When: [Parts]}
                 - {Types: [system.screens_changed], By: PatNum}
               Also: [Date, Rights, Preferences]
-              Preferences: [AllergiesIndicateNone, ApptExclamationShowForUnsentIns, ApptModuleAdjustmentsInProd, ApptModuleProductionUsesOps, InsVerifyBenefitEligibilityDays, InsVerifyBenefitEligibilityDaysMedicaid, InsVerifyExcludePatVerify, InsVerifyMedicaidFilingCodes, InsVerifyPatientEnrollmentDays, InsVerifyPatientEnrollmentDaysMedicaid, LanguageAndRegion, ProblemsIndicateNone, RecallTypeSpecialPerio, RecallTypeSpecialProphy]
+              Preferences: [AllergiesIndicateNone, ApptExclamationShowForUnsentIns, ApptModuleAdjustmentsInProd, ApptModuleProductionUsesOps, EasyNoClinics, InsVerifyBenefitEligibilityDays, InsVerifyBenefitEligibilityDaysMedicaid, InsVerifyExcludePatVerify, InsVerifyMedicaidFilingCodes, InsVerifyPatientEnrollmentDays, InsVerifyPatientEnrollmentDaysMedicaid, LanguageAndRegion, ProblemsIndicateNone, RecallTypeSpecialPerio, RecallTypeSpecialProphy]
             response: AppointmentPeriod
             response_description: The days.
           - name: WaitingRoom
@@ -220,10 +222,11 @@ domains:
             permission: [AppointmentsModule]
             changed_by:
               Events:
-                - {Types: [appointment.*], By: All}
+                - {Types: [appointment.*, operatory.*, clinic.*], By: All}
                 - {Types: [patient.*], By: PatNum}
                 - {Types: [system.screens_changed], By: PatNum}
-              Also: [Date, Rights]
+              Also: [Date, Rights, Preferences]
+              Preferences: [EasyNoClinics]
             response: WaitingRoom
             response_description: Who is waiting.
           - name: Confirmations
@@ -245,7 +248,7 @@ domains:
               `MedUrgNote`) is left out for a guarantor without a row. An appointment whose patient has a guarantor that is gone from the database is there all the same; the guarantor is missing in `Patients` then.
 
 
-              **Clinics:** `ClinicNum` is the appointment's. Left out, all; a user who is limited to clinics gets those of theirs, whatever is asked.
+              **Clinics:** `ClinicNum` is the appointment's. Left out, all that the caller may see: a user who is limited to clinics gets the appointments of theirs and those without a clinic, and nothing of another clinic.
 
 
               A client that keeps the list open shows that something changed, instead of filling it anew under somebody's hands. Its events compare the patients of the rows (`Covers`): who newly belongs in it is there after
@@ -316,7 +319,7 @@ domains:
               **Without a date:** an appointment that never had a time (`AptDateTime` null) is there when `DateFrom` is left out, and not otherwise.
 
 
-              **Clinics:** `ClinicNum` is the appointment's. Left out, all; a user who is limited to clinics gets those of theirs, whatever is asked.
+              **Clinics:** `ClinicNum` is the appointment's. Left out, all that the caller may see: a user who is limited to clinics gets the appointments of theirs and those without a clinic, and nothing of another clinic.
 
 
               A client that keeps the list open shows that something changed, instead of filling it anew under somebody's hands. Its events compare the patients of the rows (`Covers`): who newly belongs in it is there after
@@ -485,7 +488,7 @@ domains:
               not on another appointment, are attached to the new one; the procedures left out are in
               `ProcNumsElsewhere`: with any, the appointment is not entered as made until its window is saved
               (`saveAppointmentEdit`), and `cancelNewAppointment` takes it back. The amounts per visit are planned on it as when an appointment is completed. The
-              checks, the questions and the answers are `moveAppointment`'s, but for the confirmation status, which is
+              checks, the questions and the answers are `moveAppointment`'s (`409` `patient_missing` too), but for the confirmation status, which is
               copied unless `Confirmed` is sent.
             permission: [AppointmentCreate]
             event: appointment.created
@@ -514,7 +517,8 @@ domains:
               and `IsHygiene` follows the operatory and the providers. The attached procedures that are not complete take the
               appointment's provider, clinic and date; an appointment that becomes scheduled has the amounts per visit planned on it.
               Everything is checked before the first write: a complete appointment needs `AppointmentCompleteEdit` too, and stays on
-              its day (`409` `completed_other_day`); it starts and ends on one day (`422` `two_days`); `409` `patient_restricted`,
+              its day (`409` `completed_other_day`); it starts and ends on one day (`422` `two_days`); `409` `patient_missing` (the
+              patient does not exist any more, as an old database may have it), `patient_restricted`,
               `provider_term`, `double_booking` (the appointment rules, for the provider it gets, against that provider's whole day),
               `slot_taken` (unless the practice allows overlaps), `blockout` and `specialty_conflict` (when the practice blocks it).
               When the practice wants an appointment moved to another day broken first, `409` `broken_required` asks for
@@ -565,7 +569,8 @@ domains:
               program works out; the prepayments on the visit's procedures pay it when the practice says so, and what is left of
               each goes back to unearned income. The adjustment and the commlog entry of a broken appointment are their own operations.
               `409` `broken_type_required` when the practice charts both kinds and `BreakType` is not sent, `not_set_up` when it
-              makes adjustments for broken appointments and has chosen no adjustment type.
+              makes adjustments for broken appointments and has chosen no adjustment type, `patient_missing` when a broken procedure
+              is charted for a patient who does not exist any more.
             billing_write: when the practice charts a broken-appointment procedure
             permission: [AppointmentEdit]
             if_match: true
@@ -621,7 +626,7 @@ domains:
               the default notes in the visit's group note, the sales tax, the recalls, and, wherever it is done, the
               family's aging and the billing list are brought up to date. A patient note
               only becomes `PtNoteCompleted`. A complete appointment is completed again when procedures were added to it.
-              Everything is checked before the first write: `AppointmentEdit`; the status (409 `appointment_status` for
+              Everything is checked before the first write: `AppointmentEdit`; the patient (409 `patient_missing` when it has procedures and the patient does not exist any more); the status (409 `appointment_status` for
               `Planned` and `UnschedList`); a date after today (`future_appointment`, `future_date`, by the practice's
               settings); codes in a hidden category (`hidden_code`); no procedures (`no_procedures`); `ProcComplCreate` on
               the appointment's date; providers past their term (`provider_term`). Procedures already complete under
@@ -863,6 +868,27 @@ domains:
                 FitPlace: {type: boolean, default: false, description: 'With `AptDateTime` and `Op`.'}
                 Answers: {$ref: '#/components/schemas/AppointmentAnswers'}
             response: AppointmentPlaced
+          - name: RecallFamily
+            scope: collection
+            method: POST
+            operationId: createFamilyRecallAppointments
+            screens: [getAppointmentPeriod, listRecallList]
+            summary: Make the recall appointments of a whole family.
+            description: >-
+              The Recall List's button for a family. For each member the appointment that `createRecallAppointment` makes without a `RecallNum`: for the prophy or perio recall, on the unscheduled list. A
+              member who can have none is passed over and named in `Skipped` with the reason, and the others get theirs. When nobody is due, `Items` is empty and nothing was made.
+
+
+              **Not all or nothing:** one member after the other. A call whose answer did not come is sent again with its `Idempotency-Key`; without it the family would get second appointments. As it makes
+              several, `$Saved` stands for none of them in `Openpms-Screen`. Emits `appointment.created` for each.
+            permission: [AppointmentCreate]
+            request:
+              type: object
+              required: [PatNum]
+              properties:
+                PatNum: {type: integer, format: int64, minimum: 1, description: Any member of the family.}
+            response: FamilyRecallAppointments
+            response_description: What was made, and for whom not.
           - name: Remove
             scope: collection
             method: POST
@@ -1210,6 +1236,33 @@ domains:
             description: >-
               Where the status was set, for the words of the security log: on the schedule, in the confirmation list, or by a message sent from
               either. Left out: through the API.
+          FamilyRecallAppointments:
+            type: object
+            required: [Items, Skipped]
+            properties:
+              Items:
+                type: array
+                description: By member, in the family's order.
+                items:
+                  type: object
+                  required: [Appointment, RecallNum, DateDue]
+                  properties:
+                    Appointment: {$ref: '#/components/schemas/Appointment'}
+                    RecallNum: {type: integer, format: int64, description: The recall it was made for.}
+                    DateDue: {type: [string, 'null'], format: date, description: 'When that recall is due: the day to which the schedule goes to place it.'}
+              Skipped:
+                type: array
+                items:
+                  type: object
+                  required: [PatNum, Reason]
+                  properties:
+                    PatNum: {type: integer, format: int64}
+                    Reason:
+                      type: string
+                      enum: [no_recall_due, recall_scheduled, patient_restricted, patient_status, failed]
+                      description: >-
+                        As `createRecallAppointment` refuses it. `no_recall_due` when one of the two recalls, prophy or perio, is disabled, `recall_scheduled` when one of them has its day
+                        already. `failed`: the server could not make it, though it made another before; `createRecallAppointment` makes it when it is asked again.
           AppointmentPlaced:
             type: object
             required: [Appointment, Placement, PlacementReason, DeletedAptNums, ProcNumsCompleted, ProcNumsScheduled, ProcNumsElsewhere, Warnings]
@@ -1495,6 +1548,11 @@ domains:
             required: [PatNum, Guarantor, LName, FName, MiddleI, Preferred, AgeYears, AgeMonths, Address, Address2, City, State, Zip, AddrNote, HmPhone, WkPhone, WirelessPhone, Email, PreferConfirmMethod, PreferContactMethod, PreferRecallMethod, AskToArriveEarly, IsSchedulingRestricted, Language, Ward, BillingType, CreditType, ImageFolder, ApptModNote, MedUrgNote, Premed, HasMedicalAlert, FamFinUrgNote, HasFamilyBalance, HasInsurance, HasUnsentInsurance, DiscountPlanNum, DiscountPlan, Guardians, Referrals, PatFields]
             properties:
               PatNum: {type: integer, format: int64}
+              PictureDocNum:
+                type: [integer, 'null']
+                format: int64
+                description: >-
+                  With the part `PatientPictures`, else left out: the document that is the patient's picture, as `Picture` of `getFamilyModule`; `null` when there is none. Its small picture is asked for when it is shown (`getDocumentThumbnail`).
               Guarantor: {type: [integer, 'null'], format: int64}
               LName: {type: string}
               FName: {type: string}

@@ -1,0 +1,25 @@
+Report: Birthdays
+Description: The active patients who have their birthday in a period, with their addresses, for cards and good wishes.
+Permissions: [Reports]
+Entries: [{InternalName: ODBirthdays}]
+IsLogged: true
+Fields:
+  - {Name: DateFrom, Default: NextMonthFirst, Description: The first day.}
+  - {Name: DateTo, Default: NextMonthLast, Description: 'The last day. The period may go over the turn of the year, and must be shorter than a year (`400`).'}
+Tables:
+  - Key: Patients
+    Description: 'A row for each patient with the `PatStatus` `Patient` and a birth date after 1880-01-01 whose month and day are in the period, from its first day on. In a year without 29 February, whoever was born on that day counts on 28 February. For a user who may not see birth dates the rows come by name alone.'
+    Order: [Birthday, LastName, FirstName, PatNum]
+    Columns:
+      - {Key: PatNum, Kind: Patient, Description: The patient.}
+      - {Key: LName, Kind: Text, Description: Their last name.}
+      - {Key: FName, Kind: Text, Description: Their first name.}
+      - {Key: Preferred, Kind: Text, Description: The name they prefer.}
+      - {Key: Address, Kind: Text, Description: The address.}
+      - {Key: Address2, Kind: Text, Description: Its second line.}
+      - {Key: City, Kind: Text, Description: The city.}
+      - {Key: State, Kind: Text, Description: The state.}
+      - {Key: Zip, Kind: Text, Description: The zip code.}
+      - {Key: PatientBirthdate, Kind: Date, Description: 'Their birth date, masked for who may not see it.'}
+      - {Key: Age, Kind: Age, Description: 'Their age on the last day of the period, masked with the birth date: with the day it would tell the year.'}
+Cut: None

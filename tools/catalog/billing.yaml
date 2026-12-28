@@ -74,7 +74,7 @@ domains:
 
 
             **Written, in this order:** one security log entry for the payment, its splits, the link of a recurring charge to it, its accounting transaction, the mark on
-            the card transaction, the payment; then the aging of every family it had a split in. This is a ledger save (docs/style.md), known by the payment and the `ETag` instead of a
+            the card transaction, the payment, the transfer of money paid ahead that is given back (`savePayment` has the rule) and its entry; then the aging of every family it had a split in. This is a ledger save (docs/style.md), known by the payment and the `ETag` instead of a
             key. A stop leaves a payment without its splits, or without its accounting transaction; the same request with the same `If-Match` finishes it and answers 204, also when the
             payment itself is gone already.
         actions:
@@ -88,6 +88,84 @@ domains:
             permission: [AccountModule]
             etag: true
             response: PaymentWhole
+          - name: Edit
+            scope: item
+            method: GET
+            operationId: getPaymentEdit
+            summary: Get a payment with all its edit window shows.
+            description: >-
+              What the program's Edit Payment window shows, in one answer: the payment and its splits, its card transactions, its deposit and accounting transaction, the patients, the payment plans it may be put on, the saved cards, and what the
+              family owes. Facts, not words: a name that stands in a list of `getReferenceData` (types, providers, clinics, codes, accounts) is its number here. A payment that is not stored yet has `getNewPaymentEdit`.
+
+
+              **Two versions.** `WholeETag` is what `savePayment`, `refundPayment` and `deletePayment` take, so a client sends it as `If-Match` without reading again. The answer's own `ETag` is the whole window's: a charge that somebody else pays meanwhile changes the second and not
+              the first, and does not stop a save. `savePayment` looks at what is owed again and asks (`overpaid_procedure`).
+
+
+              **What is owed** is `AccountCharges`, as `getAccountCharges` has it with this payment in `ExceptPayNum`: the account as it is without the payment. The client puts the splits on its screen on those charges itself, and asks nothing when a split is
+              added, changed or taken away. It asks `getAccountCharges` again for another `Scope`, for a payment that becomes an income transfer or is none any more, and for a patient outside `Patients`.
+
+
+              **Cards.** A number is masked, never whole, and no token is in the answer. `listOpenCardApprovals` stays a question of its own: it is asked right before a card is run.
+
+
+              It changes nothing and is no opening of the patient's record. The payment is answered whatever its clinic.
+            permission: [AccountModule, PaymentCreate, PaymentEdit, SplitCreatePastLockDate]
+            query:
+              - {name: PatNum, description: 'The patient whose account it is opened from: their family is the one whose charges, plans and cards are shown. Left out, the patient who paid.', schema: {type: integer, format: int64, minimum: 1}}
+              - {name: Scope, description: 'Whose charges come. Left out, the family''s, or the super family''s when a split of the payment is on a member outside the family.', schema: {type: string, enum: [Family, SuperFamily]}}
+            changed_by: &paymentEditChanges
+              Events:
+                - Types: [payment.*, paysplit.*, procedure.*, claimproc.*, adjustment.*, payplan.*, payplancharge.*, payplanlink.*, patient.*]
+                  By: PatNum
+                - {Types: [deposit.*, reconcile.*, definition.*], By: All}
+                - {Types: [system.screens_changed], By: PatNum}
+              Also: [Date, Rights, Preferences]
+              Preferences: [PrePayAllowedForTpProcs, BalancesDontSubtractIns, AdjustmentsOffsetEachOther, PayPlansVersion]
+            response: PaymentEditWindow
+            response_description: The payment's window.
+          - name: NewEdit
+            scope: collection
+            method: GET
+            operationId: getNewPaymentEdit
+            summary: Get what the edit window shows for a new payment.
+            description: >-
+              As `getPaymentEdit`, for a payment of the patient that is not stored yet, by the same rules. `Payment` and `WholeETag` are `null`, and what hangs on a stored payment is empty. The new payment's own values are the client's, as are the
+              splits it proposes.
+            permission: [AccountModule, PaymentCreate, PaymentEdit, SplitCreatePastLockDate]
+            query:
+              - {name: PatNum, required: true, description: 'The patient who pays.', schema: {type: integer, format: int64, minimum: 1}}
+              - {name: Scope, description: 'Whose charges come.', schema: {type: string, enum: [Family, SuperFamily], default: Family}}
+              - {name: IsTransfer, description: 'It is to be an income transfer: `AccountCharges` comes as with `Transfer` of `getAccountCharges`.', schema: {type: boolean, default: false}}
+            changed_by: *paymentEditChanges
+            response: PaymentEditWindow
+            response_description: The new payment's window.
+          - name: Online
+            scope: collection
+            method: GET
+            operationId: listOnlinePayments
+            summary: List the payments that patients made online, with their names.
+            description: >-
+              What the program's Online Payments window shows: the payments of a range of days that came from a patient portal or a payment page, so that staff look at each and mark it as processed. By clinic (those without one first, then by abbreviation), date, name and number; a page at a time.
+
+
+              "All clinics" are those that the caller may see, and a payment without a clinic is everybody's. An open list compares its rows alone: whoever opens or refreshes it asks the server.
+            permission: [AccountModule]
+            query:
+              - {name: DateFrom, required: true, description: 'Dated on or after this day. The window proposes 30 days.', schema: {type: string, format: date}}
+              - {name: DateTo, description: 'Dated on or before this day. Left out, without an end.', schema: {type: string, format: date}}
+              - {name: ProcessStatuses, description: 'Only those in these states; left out, in any.', style: form, explode: false, schema: {type: array, maxItems: 10, items: {$ref: '#/components/schemas/ProcessStat'}}}
+              - {name: Sources, description: 'Only those of these ways. Left out, all by which patients pay online.', style: form, explode: false, schema: {type: array, maxItems: 50, items: {$ref: '#/components/schemas/CreditCardSource'}}}
+              - {name: ClinicNums, description: 'Only those of these clinics, 0 for none.', style: form, explode: false, schema: {type: array, maxItems: 500, items: {type: integer, format: int64, minimum: 0}}}
+              - {name: Offset, description: 'Number of rows to skip.', schema: {type: integer, minimum: 0, default: 0}}
+              - {name: Limit, description: 'At most this many rows; 0 for the count alone.', schema: {type: integer, minimum: 0, maximum: 1000, default: 1000}}
+            changed_by:
+              Events:
+                - {Types: [payment.*, patient.updated, patient.deleted], By: PatNum}
+                - {Types: [clinic.*], By: All}
+              Also: [NewRows, Rights]
+            response: OnlinePaymentList
+            response_description: The payments.
           - name: Save
             scope: collection
             operationId: savePayment
@@ -103,7 +181,8 @@ domains:
               - Each split: an unearned type or a provider, where it is on no procedure, adjustment or plan (one that is may lack both, as the program's own refunds, voids and splits of an adjustment without a provider do); not both a procedure and an adjustment; no unearned type of planned treatment with a payment plan; a plan's prepayment names no
                 procedure or adjustment. Where the practice enforces it (`RigorousAccounting`, Enforce Fully), a procedure, adjustment, plan or unearned type, and no unearned type on
                 a completed procedure unless it was edited with Edit Anyway.
-              - Questions: `overpaid_procedure`, `negative_unearned` (the family's unearned money would fall below 0), `transfer_from_unpaid_procedure`, `plan_overpaid` (answered in
+              - Questions: `overpaid_procedure` (a split that is new or changed leaves its procedure with less than 0, on the account as it is at the moment of the save, with what others entered meanwhile; from the version that serves `getPaymentEdit` also an
+                adjustment or a payment plan's charge, and `References` names what is overpaid), `negative_unearned` (the family's unearned money would fall below 0), `transfer_from_unpaid_procedure`, `plan_overpaid` (answered in
                 `PlanOverpayment`).
               - An income transfer takes no more from a source than the practice's limit allows (`IncomeTransfersLimitToPatPayments`).
               - The permission: `PaymentCreate` on the date of a new payment; `PaymentEdit` on the stored date and on the new one of a stored one. With `SplitCreatePastLockDate` alone,
@@ -131,10 +210,16 @@ domains:
               taken only while the stored payment came from online and is not the office's own.
 
               **Written, in this order:** a new payment, then its splits; for a stored one its splits first, then the payment. Then the row of a recurring charge, the accounting transaction, what
-              a plan's overpayment becomes (a transfer of its own), the collection agency's record, the security log (one entry for the payment, one for each split added, changed or
+              a plan's overpayment becomes (a transfer of its own), the transfer of money paid ahead that is given back (below), the collection agency's record, the security log (one entry for the payment, one for each split added, changed or
               deleted); then the aging of every family with a split, before or after. This is a ledger save: `Idempotency-Key` is required.
               *A stop* leaves a new payment without all its splits, a stored one with new splits that don't add up to its old amount, or either without its accounting transaction, log entry or new
               aging. The same request sent again finishes it; no split and no accounting transaction is ever there twice. A change by someone else since the `ETag` is 412, and nothing is written.
+
+              **Money paid ahead that is given back.** When planned work is completed, an automatic transfer takes the money that was paid ahead for it out of its hidden unearned type and puts it on the procedure. Once that
+              money is given back (a refund, a void, a payment that is deleted or made smaller), the work is owed again: `savePayment`, `refundPayment`, `deletePayment` and `recordCardTransactionResult` write one more payment of 0, dated the
+              day of the refund, void, change or delete, whose splits take back those of the transfer, each naming its own in `FSplitNum`. At most what still stands on the procedure comes off it, the rest off unearned money. A
+              refund that is voided puts it on the work again. Money that no work has used is given back without one. It never refuses a void or a refund to a card, nor the first save after a card charge; a stored payment is not changed or
+              deleted (403 `date_locked`) when it would need such a transfer and the practice's lock date closes today. Its number is in `TransferPayNums` of this operation; the other answers don't have it, and the account shows it.
             permission: [PaymentCreate, PaymentEdit, SplitCreatePastLockDate]
             billing_write: true
             if_match: optional
@@ -144,7 +229,7 @@ domains:
           - name: IncomeTransfer
             scope: collection
             operationId: createIncomeTransfer
-            screens: [getAccountModule]
+            screens: [getAccountModule, getAccountCharges]
             summary: Work out a family's income transfer, and make it.
             description: >-
               The program's Income Transfer Manager: money that is with the wrong provider, patient or clinic, or not on a charge, is moved to what is owed, on one payment of 0. `Rigorous` goes by what is
@@ -181,6 +266,7 @@ domains:
                 Logic: {type: string, enum: [Rigorous, Fifo, ClaimReceived]}
                 ClaimNum: {type: integer, format: int64, minimum: 1, description: 'With `ClaimReceived`, and only then: the claim, one of `PatNum`''s.'}
                 PreviewOnly: {type: boolean, default: false}
+                ExceptPayNum: {type: [integer, 'null'], format: int64, minimum: 1, description: 'Only with `PreviewOnly` (422 without): the account as it is without the splits of this payment, for a stored one that is to become a transfer again. From the version that serves `getPaymentEdit`.'}
                 Basis: {type: string, maxLength: 100}
             response: IncomeTransferMade
           - name: Refund
@@ -197,7 +283,7 @@ domains:
 
 
               Checked as in `savePayment` for a new payment, and as in `createAdjustments` for the adjustments. **Written, in this order:** the adjustments, the payment,
-              its splits, its accounting transaction, the security log; then the aging. This is a ledger save: `Idempotency-Key` is required. A stop leaves the adjustments
+              its splits, its accounting transaction, the transfer of money paid ahead that is given back (`savePayment` has the rule), the security log; then the aging. This is a ledger save: `Idempotency-Key` is required. A stop leaves the adjustments
               without the refund, or a refund without all its splits; the same request sent again finishes it. `If-Match` is the `ETag` of `getPaymentWhole`.
             permission: [PaymentCreate]
             billing_write: true
@@ -438,13 +524,114 @@ domains:
               Splits: {type: array, items: {$ref: '#/components/schemas/PaySplit'}}
               CardTransactionNums: {type: array, items: {type: integer, format: int64}, description: 'Its card transactions, void included.'}
               TransactionNum: {type: [integer, "null"], format: int64, description: 'Its accounting transaction.'}
+          PaymentEditWindow:
+            type: object
+            x-table: payment
+            description: What the window of one payment shows.
+            required: [PatNum, Payment, WholeETag, Splits, CardTransactions, OnlineTransaction, RecurringChargeNum, Deposit, Accounting, Patients, HasSuperFamily, PayPlans, CreditCards, AccountCharges, Covers]
+            properties:
+              PatNum: {type: integer, format: int64, description: 'The patient whose family is shown.'}
+              Payment: {oneOf: [{$ref: '#/components/schemas/Payment'}, {type: 'null'}], description: '`null` for a new one.'}
+              WholeETag: {type: [string, 'null'], description: 'The `ETag` of `getPaymentWhole`; `null` for a new one.'}
+              Splits: {type: array, items: {$ref: '#/components/schemas/PaySplit'}, description: 'In the order they were made.'}
+              CardTransactions: {type: array, items: {$ref: '#/components/schemas/CardTransaction'}, description: 'Its card transactions, newest first, void included.'}
+              OnlineTransaction:
+                oneOf: [{$ref: '#/components/schemas/PaymentOnlineTransaction'}, {type: 'null'}]
+                description: 'What was run for it on a processor''s page, at the desk or by the patient; `null` without one. It is no card transaction.'
+              NumbersToVoid:
+                type: array
+                items: {type: string}
+                description: 'The processor''s numbers of what was charged for it on a processor''s page and not voided since. A void that finds no number in `CardTransactions` takes the one that is here; with more than one nobody can say which, and a person asks the processor.'
+              RecurringChargeNum: {type: [integer, 'null'], format: int64, description: 'The recurring charge that made it; `null` without one.'}
+              Deposit:
+                type: [object, 'null']
+                description: 'The deposit it is on: then its amount can''t change. `null` when it is on none, and when that one is gone.'
+                required: [DepositNum, DateDeposit, Amount]
+                properties:
+                  DepositNum: {type: integer, format: int64}
+                  DateDeposit: {type: [string, 'null'], format: date}
+                  Amount: {type: number, x-money: true}
+              Accounting:
+                type: [object, 'null']
+                description: 'Its accounting transaction; `null` without one.'
+                required: [TransactionNum, AccountNum, DateDisplayed, Amount, IsReconciled, IsPast48Hours]
+                properties:
+                  TransactionNum: {type: integer, format: int64}
+                  AccountNum: {type: [integer, 'null'], format: int64, description: 'The account of its first entry on an asset account; `null` when it has none, and then `DateDisplayed` is `null` and `Amount` 0.'}
+                  DateDisplayed: {type: [string, 'null'], format: date}
+                  Amount: {type: number, x-money: true, description: 'The debit of that entry, or its credit below 0.'}
+                  IsReconciled: {type: boolean, description: 'An entry of it is on a reconciliation.'}
+                  IsPast48Hours: {type: boolean, description: 'It was entered more than 48 hours ago. With either, its amount and the payment''s deletion are refused (409 `accounting_locked`).'}
+              Patients:
+                type: array
+                items: {$ref: '#/components/schemas/AccountPerson'}
+                description: 'Everybody the window can name: the family, with the super family when `Scope` is that; who has or pays a plan of theirs; whoever a split of the payment is on.'
+              HasSuperFamily: {type: boolean, description: 'The patient is in a super family, so `Scope` has a choice.'}
+              PayPlans:
+                type: array
+                items: {$ref: '#/components/schemas/AccountPayPlan'}
+                description: >-
+                  The plans a split may be put on, by date: open, not of an insurance, and with the patient as guarantor; when there are none, the open ones of the family's patients. And always every plan that a split of the payment is on, closed ones and those of others too. Figures as in `getAccountModule`.
+              CreditCards: {type: array, items: {$ref: '#/components/schemas/SavedCard'}, description: 'The patient''s saved cards, as `listCreditCards` has them.'}
+              AccountCharges: {$ref: '#/components/schemas/AccountCharges'}
+              Covers: {$ref: 'common.yaml#/components/schemas/Covers'}
+          OnlinePaymentList:
+            type: object
+            x-table: payment
+            required: [Items, Count, Offset, Next, Covers]
+            properties:
+              Items: {type: array, items: {$ref: '#/components/schemas/OnlinePayment'}}
+              Count: {type: integer, description: 'All rows that fit, whatever the page.'}
+              Offset: {type: integer}
+              Next: {$ref: 'common.yaml#/components/schemas/NextLink'}
+              Covers: {$ref: 'common.yaml#/components/schemas/Covers'}
+          OnlinePayment:
+            type: object
+            required: [PayNum, PatNum, PatientName, ClinicNum, PayDate, PayAmt, PayType, PayNote, PaymentSource, ProcessStatus]
+            properties:
+              PayNum: {type: integer, format: int64}
+              PatNum: {type: integer, format: int64}
+              PatientName: {oneOf: [{$ref: '#/components/schemas/PatientNames'}, {type: 'null'}], description: '`null` when they are gone.'}
+              ClinicNum: {type: [integer, 'null'], format: int64}
+              PayDate: {type: [string, 'null'], format: date}
+              PayAmt: {type: number, x-money: true}
+              PayType: {type: [integer, 'null'], format: int64}
+              PayNote: {type: string}
+              PaymentSource: {$ref: '#/components/schemas/CreditCardSource'}
+              ProcessStatus: {$ref: '#/components/schemas/ProcessStat'}
+          PaymentOnlineTransaction:
+            type: object
+            description: The newest transaction of a payment on a processor's page. The rest of the processor's answer is not in it.
+            required: [Processor, Number, TransType, Amount, DateTimeEntry, IsFromPortal, ClinicNum]
+            properties:
+              Processor: {type: string, enum: [XWeb, PayConnect, CareCredit]}
+              Number: {type: integer, format: int64, description: 'The number of the server''s row for it, by which it is voided or refunded.'}
+              TransType: {type: string, description: 'What was done, in the program''s word for it: a sale, a return, a void.'}
+              Amount: {type: number, x-money: true}
+              DateTimeEntry: {type: [string, 'null'], format: date-time}
+              ReferenceNumber: {type: string, description: 'The processor''s number of it.'}
+              IsFromPortal: {type: boolean, description: 'The patient paid on the portal.'}
+              ClinicNum: {type: [integer, 'null'], format: int64}
+          AccountPerson:
+            description: A patient whom a window of the account names.
+            allOf:
+              - {$ref: '#/components/schemas/PatientNames'}
+              - type: object
+                required: [Guarantor, PriProv, ClinicNum, PatStatus, IsInFamily, IsMerged]
+                properties:
+                  Guarantor: {type: integer, format: int64}
+                  PriProv: {type: [integer, 'null'], format: int64}
+                  ClinicNum: {type: [integer, 'null'], format: int64}
+                  PatStatus: {$ref: '#/components/schemas/PatientStatus'}
+                  IsInFamily: {type: boolean, description: 'Of the family of `PatNum`, not only of its super family or of a plan.'}
+                  IsMerged: {type: boolean, description: 'Merged into another patient: not to be chosen for a split.'}
           PaymentSaved:
             allOf:
               - {$ref: '#/components/schemas/PaymentWhole'}
               - type: object
                 required: [LedgerSaveNum]
                 properties:
-                  TransferPayNums: {type: array, items: {type: integer, format: int64}, description: 'The transfers made of a plan''s overpayment.'}
+                  TransferPayNums: {type: array, items: {type: integer, format: int64}, description: 'The transfers made of a plan''s overpayment, and the one of money paid ahead that this save gives back.'}
                   Guarantors: {type: array, items: {type: integer, format: int64}, description: 'The families whose aging was worked out.'}
                   AccountingTransactionSkipped: {type: boolean}
                   LedgerSaveNum: {type: integer, format: int64}
@@ -456,6 +643,7 @@ domains:
               Splits: {type: array, items: {$ref: '#/components/schemas/PaymentDraftSplit'}}
               Warnings: {type: array, items: {type: string}, description: 'In the program''s words, with records by number.'}
               Errors: {type: array, items: {type: string}}
+              References: {type: array, items: {$ref: 'common.yaml#/components/schemas/RecordReference'}, description: 'The records that `Warnings` and `Errors` name.'}
               Basis: {type: string}
           PaymentWithSplits:
             description: A new payment, with its splits or how to allocate it.
@@ -515,7 +703,7 @@ domains:
             the practice allows prepayments to have providers.
 
       - path: adjustments
-        screens: {create: [getAccountModule], update: [getAccountModule], delete: [getAccountModule]}
+        screens: {create: [getAccountModule, getProcedureEditData], update: [getAccountModule, getProcedureEditData], delete: [getAccountModule, getProcedureEditData]}
         table: Adjustment
         key: AdjNum
         noun: Adjustment
@@ -523,7 +711,6 @@ domains:
         label_one: adjustment
         event: adjustment
         ops: [list, get, create, update, delete]
-        screens: {create: [getProcedureEditData], update: [getProcedureEditData], delete: [getProcedureEditData]}
         filters:
           - AdjType
           - ProcNum
@@ -535,6 +722,7 @@ domains:
           - AdjNums
           - PatNums
           - ProcNums
+          - {name: Unattached, description: 'true: only adjustments that no payment split is on and that are on no payment plan. false or left out: all of them.', schema: {type: boolean, default: false}}
         create_required: [PatNum, AdjType, AdjAmt, AdjDate]
         create_request: AdjustmentToCreate
         update_request: AdjustmentToUpdate
@@ -621,6 +809,39 @@ domains:
             on the account with a log entry that says it was deleted, or the old aging; the same request with the same `If-Match` finishes it and
             answers 204, also when the adjustment itself is gone already.
         actions:
+          - name: Edit
+            scope: item
+            method: GET
+            operationId: getAdjustmentEdit
+            summary: Get an adjustment with all its edit window shows.
+            description: >-
+              What the program's Edit Adjustment window shows, in one answer: the adjustment, the figures of the procedure it is attached to, and what keeps it there. `RowETag` is what `updateAdjustment` and `deleteAdjustment` take, so a client sends it as
+              `If-Match` without reading again; the answer's own `ETag` is the whole window's. It changes nothing and is no opening of the patient's record. One that is not stored yet has `getNewAdjustmentEdit`.
+            permission: [AccountModule, ChartModule, TPModule, AppointmentsModule]
+            query:
+              - {name: ProcNum, description: 'The figures of this procedure of the patient, which the window is to attach it to, in place of the stored one''s.', schema: {type: integer, format: int64, minimum: 1}}
+            changed_by: &adjustmentEditChanges
+              Events:
+                - {Types: [adjustment.*, procedure.*, claimproc.*, paysplit.*, payplan.*, payplancharge.*, payplanlink.*, patient.*], By: PatNum}
+                - {Types: [definition.*], By: All}
+                - {Types: [system.screens_changed], By: PatNum}
+              Also: [Rights]
+            response: AdjustmentEditWindow
+            response_description: The adjustment's window.
+          - name: NewEdit
+            scope: collection
+            method: GET
+            operationId: getNewAdjustmentEdit
+            summary: Get what the edit window shows for a new adjustment.
+            description: >-
+              As `getAdjustmentEdit`, for an adjustment of the patient that is not stored yet. `Adjustment` and `RowETag` are `null`, `Splits` and `PayPlanNums` empty. The new adjustment's own values are the client's.
+            permission: [AccountModule, ChartModule, TPModule, AppointmentsModule]
+            query:
+              - {name: PatNum, required: true, description: The patient., schema: {type: integer, format: int64, minimum: 1}}
+              - {name: ProcNum, description: 'The procedure of the patient that it is to be attached to.', schema: {type: integer, format: int64, minimum: 1}}
+            changed_by: *adjustmentEditChanges
+            response: AdjustmentEditWindow
+            response_description: The new adjustment's window.
           - name: Many
             scope: collection
             operationId: createAdjustments
@@ -690,6 +911,47 @@ domains:
                 ProcNums: {type: array, minItems: 1, maxItems: 500, items: {type: integer, format: int64, minimum: 1}}
             response: AdjustmentsMade
         schemas:
+          AdjustmentEditWindow:
+            type: object
+            x-table: adjustment
+            description: What the window of one adjustment shows.
+            required: [PatNum, Adjustment, RowETag, Procedure, Splits, PayPlanNums, IsGuarantorInCollections, Patients, Covers]
+            properties:
+              PatNum: {type: integer, format: int64}
+              Adjustment: {oneOf: [{$ref: '#/components/schemas/Adjustment'}, {type: 'null'}], description: '`null` for a new one.'}
+              RowETag: {type: [string, 'null'], description: 'The `ETag` of `getAdjustment`; `null` for a new one.'}
+              Procedure:
+                oneOf: [{$ref: '#/components/schemas/AdjustedProcedure'}, {type: 'null'}]
+                description: 'The procedure it is attached to, or that of `ProcNum`; `null` without one.'
+              Splits:
+                type: array
+                description: 'The payment splits on it. With one, or on a payment plan, it stays with its procedure and can''t be deleted.'
+                items: {$ref: '#/components/schemas/AccountChargeSplit'}
+              PayPlanNums: {type: array, items: {type: integer, format: int64}, description: 'The payment plans it is on.'}
+              IsGuarantorInCollections: {type: boolean, description: 'The practice sends accounts to the collection agency and the family is with it, so the save asks (`collections_excluded`, `collections_synched`).'}
+              Patients: {type: array, items: {$ref: '#/components/schemas/AccountPerson'}, description: 'The patient and their guarantor, by whose clinic the types are told that the agency does not count.'}
+              Covers: {$ref: 'common.yaml#/components/schemas/Covers'}
+          AdjustedProcedure:
+            type: object
+            description: >-
+              A procedure with its figures but for the one adjustment. What is left of it for the patient is `PatientPortion`, and with the adjustment on the screen that much more or less.
+            required: [ProcNum, ProcDate, ProcStatus, ProvNum, ClinicNum, CodeNum, ToothNum, Surf, Fee, WriteOff, InsPaid, InsEst, Adjusted, PatientPaid, PatientPortion]
+            properties:
+              ProcNum: {type: integer, format: int64}
+              ProcDate: {type: [string, 'null'], format: date}
+              ProcStatus: {$ref: '#/components/schemas/ProcStat'}
+              ProvNum: {type: [integer, 'null'], format: int64}
+              ClinicNum: {type: [integer, 'null'], format: int64}
+              CodeNum: {type: integer, format: int64}
+              ToothNum: {type: string}
+              Surf: {type: string}
+              Fee: {type: number, x-money: true, description: 'Its fee times its units.'}
+              WriteOff: {type: number, x-money: true, description: 'Of the claims that were sent, received or not.'}
+              InsPaid: {type: number, x-money: true}
+              InsEst: {type: number, x-money: true, description: 'What insurance is expected to pay and has not paid.'}
+              Adjusted: {type: number, x-money: true, description: 'The other adjustments on it, with their sign.'}
+              PatientPaid: {type: number, x-money: true}
+              PatientPortion: {type: number, x-money: true, description: 'The fee less insurance payments, write-offs and patient payments, with the other adjustments; and less what insurance is still expected to pay and to write off, whatever the preference `BalancesDontSubtractIns` says.'}
           AdjustmentToCreate:
             description: A new adjustment, with what the window knows beside it.
             allOf:
@@ -797,7 +1059,7 @@ domains:
             required: [LedgerSaveNum, Operation, State, UserNum, DateTimeStarted, PatNums, StepsDone, StepsMissing, Resources]
             properties:
               LedgerSaveNum: {type: integer, format: int64}
-              Operation: {type: string, description: 'The `operationId`, for example `createAdjustments`.'}
+              Operation: {type: string, description: 'The `operationId`, for example `createAdjustments`. Money that the server moves inside other work has a name of its own, for example `transferPrepayments` when a procedure is completed; the server finishes these by itself, and they wait for a person only when somebody has changed since what they are about. The split of a claim (`splitClaim`, also for `splitEraClaim` and the automatic posting) is finished by the server too.'}
               State: {type: string, enum: [Running, Stopped, Finished, Closed], description: '`Stopped` began to write and is not being worked on.'}
               UserNum: {type: [integer, "null"], format: int64, description: 'Who began it; `null` for an application acting on its own.'}
               DateTimeStarted: {type: string, format: date-time}
@@ -819,18 +1081,19 @@ domains:
               EnteredSince: {type: [string, "null"], description: 'The path of the adjustment, payment or saved card that another request entered after this save stopped, for example `/payments/15`, while a person has to say whether it is the same one entered again (`Close`) or both are meant (`Finish`).'}
           LedgerSaveStep:
             type: string
-            enum: [Adjustments, InstallmentPlan, Payment, Splits, RecurringCharge, Document, Accounting, Entries, PlanOverpayment, SavedCard, WebAnswer, Collections, LateCharges, CardTransaction, Deposit, DepositPayments, InsurancePayment, PayPlan, PayPlanCharges, PayPlanLinks, Transfer, BillingDay, RepeatCharge, Procedure, Commlogs, ClaimProcs, Delete, Logs, Aging]
+            enum: [Adjustments, InstallmentPlan, Payment, Splits, RecurringCharge, Document, Accounting, Entries, PlanOverpayment, PrepaidReturn, SavedCard, WebAnswer, Collections, LateCharges, CardTransaction, Deposit, DepositPayments, InsurancePayment, PayPlan, PayPlanCharges, PayPlanLinks, Transfer, BillingDay, RepeatCharge, Procedure, Commlogs, ClaimProcs, Claim, Fees, Estimates, Delete, Logs, Aging]
             description: >-
-              A step of a ledger save: the adjustments, the installment plan, the payment, its splits (or their provider), the recurring charge's row, the document of an accounting transaction, the transaction, its entries, a plan's overpayment, the saved card, X-Web's row, the mark on the card transaction, the deposit, its number on the payments, the insurance payment, the payment plan, its charges, its production, the transfer of its prepayments, the patient's billing day, the repeating charge, the completed procedure, the commlogs, the claim procedures taken off a plan, the records for the collection agency, the
+              A step of a ledger save: the adjustments, the installment plan, the payment, its splits (or their provider), the recurring charge's row, the document of an accounting transaction, the transaction, its entries, a plan's overpayment, the transfer of money paid ahead that is given back, the saved card, X-Web's row, the mark on the card transaction, the deposit, its number on the payments, the insurance payment, the payment plan, its charges, its production, the transfer of its prepayments, the patient's billing day, the repeating charge, the completed procedure, the commlogs, the claim procedures (taken off a plan, or with what the insurance paid), the claim's totals and status (of a split: the new claim), the plan's allowed fees, the estimates and what else follows a received claim (of a split: both claims' totals and what else follows), the records for the collection agency, the
               late charges of statements, the delete, the security log, the aging. More are added with the operations that need them.
           LedgerSaveList:
             type: object
             required: [Items]
             properties:
               Items: {type: array, items: {$ref: '#/components/schemas/LedgerSave'}}
+              Patients: {type: array, items: {$ref: '#/components/schemas/PatientNames'}, description: 'Whose saves they are; from the version that serves `listOnlinePayments`.'}
 
       - path: payplans
-        screens: {create: [getAccountModule], update: [getAccountModule], delete: [getAccountModule]}
+        screens: {create: [getAccountModule, getPayPlanEdit], update: [getAccountModule, getPayPlanEdit], delete: [getAccountModule]}
         table: PayPlan
         key: PayPlanNum
         noun: PayPlan
@@ -903,10 +1166,72 @@ domains:
             permission: [AccountModule]
             etag: true
             response: PayPlanWhole
+          - name: Figures
+            scope: collection
+            method: GET
+            operationId: listPayPlanFigures
+            summary: Get what chosen payment plans cost and what is due on them.
+            description: >-
+              For choosing one of several plans, as the program's Select Payment Plan shows them: where a payment on a claim may go to more than one plan. By date and number. One that is gone is left out. For a patient's payment the plans are in `getPaymentEdit`.
+            permission: [AccountModule]
+            query:
+              - {name: PayPlanNums, required: true, description: 'The plans.', style: form, explode: false, schema: {type: array, minItems: 1, maxItems: 100, items: {type: integer, format: int64, minimum: 1}}}
+            changed_by:
+              Events:
+                - {Types: [payplan.*, payplancharge.*, payplanlink.*, paysplit.*, procedure.*, adjustment.*, patient.updated, patient.deleted], By: PatNum}
+              Also: [Date, Rights]
+            response: PayPlanFigureList
+            response_description: The plans.
+          - name: Edit
+            scope: item
+            method: GET
+            operationId: getPayPlanEdit
+            summary: Get a payment plan with all its edit window shows.
+            description: >-
+              What the program's windows for payment plans show, for an older patient plan, an insurance plan and a dynamic one, in one answer: the plan with its charges, its figures, the payments on it, the production of a dynamic plan with the charges to come, and
+              the signature's state. Facts, not words: a name that stands in a list of `getReferenceData` is its number here. A plan that is not stored yet has `getNewPayPlanEdit`.
+
+
+              **Two versions.** `WholeETag` is what the plan's saves take, so a client sends it as `If-Match` without reading again; the answer's own `ETag` is the whole window's.
+
+
+              **It issues nothing.** `ChargesDue` says that a dynamic plan has charges due that are not issued yet, or a prepayment to move onto them: then a client whose window opens sends `issueDynamicPayPlanCharges`. On most days the nightly run has done so.
+
+
+              **The figures** are those of `getAccountModule`, by one rule. The running balance of a schedule is the client's subtraction, as staff may hide the rows of the past. It changes nothing and is no opening of the patient's record.
+            permission: [AccountModule]
+            changed_by:
+              Events:
+                - {Types: [payplan.*, payplancharge.*, payplanlink.*, paysplit.*, payment.*, claimproc.*, claimpayment.*, procedure.*, adjustment.*, orthoplanlink.*, inssub.*, patient.*], By: PatNum}
+                - {Types: [insplan.*, carrier.*, procedurecode.*, definition.*], By: All}
+                - {Types: [system.screens_changed], By: PatNum}
+              Also: [Date, Rights, Preferences]
+              Preferences: [PayPlanItemDateShowProc, PayPlansVersion]
+            response: PayPlanEditWindow
+            response_description: The plan's window.
+          - name: NewEdit
+            scope: collection
+            method: GET
+            operationId: getNewPayPlanEdit
+            summary: Get what the window shows for a new payment plan.
+            description: >-
+              As `getPayPlanEdit`, for a plan of the patient that is not stored yet: the patient and the guarantor with their clinics and providers, and whether the family is with the collection agency. `PayPlan`, `WholeETag` and `Figures` are `null`, and the lists of the
+              plan empty. `listPayPlanTemplates` has the templates. What can be put on it is `getAccountCharges` with `Transfer`, `Planned`, `Unattached` and without `Offsetting`.
+            permission: [AccountModule]
+            query:
+              - {name: PatNum, required: true, description: The patient., schema: {type: integer, format: int64, minimum: 1}}
+            changed_by:
+              Events:
+                - {Types: [patient.*], By: PatNum}
+                - {Types: [definition.*], By: All}
+                - {Types: [system.screens_changed], By: PatNum}
+              Also: [Rights]
+            response: PayPlanEditWindow
+            response_description: The new plan's window.
           - name: SaveStatic
             scope: collection
             operationId: saveStaticPayPlan
-            screens: [getAccountModule]
+            screens: [getAccountModule, getPayPlanEdit]
             summary: Save a patient or insurance payment plan with its charges.
             description: |
               The Save of the program's window for older patient plans and insurance payment plans. A new one is always an insurance plan (422 without `PlanNum`): new patient plans are dynamic, `saveDynamicPayPlan`. There is no plan before
@@ -944,7 +1269,7 @@ domains:
           - name: SaveDynamic
             scope: collection
             operationId: saveDynamicPayPlan
-            screens: [getAccountModule]
+            screens: [getAccountModule, getPayPlanEdit]
             summary: Save a dynamic payment plan with its production.
             description: |
               The Save of the program's Dynamic Payment Plan window, for a new plan and a stored one. There is no plan before it is saved, and the charges are the server's own work: the client sends none.
@@ -980,7 +1305,7 @@ domains:
             scope: item
             method: POST
             operationId: removePayPlanProduction
-            screens: [getAccountModule]
+            screens: [getAccountModule, getPayPlanEdit]
             summary: Take production off a dynamic payment plan, with its charges.
             description: >-
               The program's Remove in the plan's production, on a plan that is not locked (409); a closed plan's is removed like an open one's. For each link: its charges on this plan and the link go, with one security log entry that has their number and total.
@@ -1004,7 +1329,7 @@ domains:
             scope: item
             method: POST
             operationId: issueNextPayPlanCharge
-            screens: [getAccountModule]
+            screens: [getAccountModule, getPayPlanEdit]
             summary: Issue a dynamic payment plan's next charge before it is due.
             description: >-
               The program's Add Charge: the first charge `listProjectedPayPlanCharges` answers, on the date staff want, changed as staff changed it. One charge for each call. 409 `no_charges_left` when the plan has no
@@ -1030,7 +1355,7 @@ domains:
             scope: item
             method: POST
             operationId: closePayPlan
-            screens: [getAccountModule]
+            screens: [getAccountModule, getPayPlanEdit]
             summary: Close a payment plan.
             description: |
               The program's Close Plan, for a plan as it is stored; a window with changes sends them in its save with `Close`, which does all of this in one call. Needs `PayPlanEdit`. The global lock does not hold it: closing is always of today.
@@ -1044,6 +1369,7 @@ domains:
               the closing charges; the charges that go or get today's date; for a dynamic plan the transfers (payments of 0 with their splits) and the links; the plan, closed; the security log; then the aging. This is a ledger save: `Idempotency-Key` is required.
               *A stop* leaves an open plan with closing charges, and perhaps with prepayments moved already. The same request sent again finishes it from there; no closing charge and no transfer is made twice. Until then
               nothing is charged on a dynamic plan, as `listLedgerSaves` says. A plan that is closed already is answered as it stands.
+              `409` `patient_missing`, and nothing is written: the patient of a plan that is not dynamic does not exist any more, as an old database may have it.
             permission: [PayPlanEdit]
             billing_write: true
             if_match: optional
@@ -1055,7 +1381,7 @@ domains:
             scope: item
             method: POST
             operationId: issueDynamicPayPlanCharges
-            screens: [getAccountModule]
+            screens: [getAccountModule, getPayPlanEdit]
             summary: Issue a dynamic payment plan's charges due up to today.
             description: >-
               What the Open PMS program does when a dynamic payment plan's window opens, and the `PayPlanCharges`
@@ -1110,6 +1436,7 @@ domains:
             scope: collection
             method: POST
             operationId: offsetOverchargedPayPlans
+            screens: [getAccountModule, getPayPlanEdit]
             summary: Take back what dynamic payment plans charged too much.
             description: |
               The Fix of the program's Overcharged Payment Plans report. For each item named, an adjustment or a procedure on a dynamic plan, one negative charge "Offsetting overcharge.", dated today, without interest, for what the plan charged beyond the item's share: with the item's provider and clinic.
@@ -1136,7 +1463,7 @@ domains:
             operationId: getPayPlanSignature
             summary: Whether a payment plan's signature is valid, and the key text it is bound to.
             description: >-
-              For a client that shows the signature, or lets a signature pad sign. The key text is the program's: the MD5 of the plan's rate, number of payments, payment amount, frequency, and the names of the patient and the guarantor.
+              For a client that shows the signature, or lets a signature pad sign. The key text is the program's: the MD5 of the plan's rate, number of payments, payment amount, frequency, and the names of the patient and the guarantor, 16 characters. The program's signature box digests those characters once more and encrypts under the 16 bytes of that MD5.
               So a signature is no longer valid when one of them changes, a name included; it stays stored. `Valid` is null without a signature, and for a signature pad's, which only the client can open.
             permission: [AccountModule]
             response: PayPlanSignatureState
@@ -1144,7 +1471,7 @@ domains:
             scope: item
             method: POST
             operationId: signPayPlan
-            screens: [getAccountModule]
+            screens: [getAccountModule, getPayPlanEdit]
             summary: Sign a payment plan, or clear its signature.
             description: >-
               What the plan's sheet does when it is saved with a signature. The API stores the signature as the program verifies it, over the terms as they are stored: a window with changes saves them first. Only the signature is written, never
@@ -1239,7 +1566,7 @@ domains:
               Guarantor: {type: integer, format: int64, minimum: 0, description: 'Who pays; 0 for an insurance plan.'}
               PlanNum: {type: integer, format: int64, minimum: 0, description: 'The insurance plan; 0 for a patient plan.'}
               InsSubNum: {type: integer, format: int64, minimum: 0}
-              PayPlanDate: {type: string, format: date}
+              PayPlanDate: {type: [string, "null"], format: date, description: '`null` only for an old stored plan that has none.'}
               ProvNum: {type: integer, format: int64, minimum: 1, description: 'Of every charge.'}
               ClinicNum: {type: integer, format: int64, minimum: 0, description: 'Of every charge; left out, the patient''s for a new plan and that of its charges for a stored one.'}
               APR: {type: number, minimum: 0}
@@ -1264,7 +1591,7 @@ domains:
             properties:
               PayPlanChargeNum: {type: integer, format: int64, minimum: 1, description: 'A stored charge of this plan; left out, a new one.'}
               ChargeType: {$ref: '#/components/schemas/PayPlanChargeType'}
-              ChargeDate: {type: [string, "null"], format: date, description: '`null` for the credit of a procedure that is not completed: the server dates it when it is.'}
+              ChargeDate: {type: [string, "null"], format: date, description: '`null` for the credit of a procedure that is not completed: the server dates it when it is. A stored debit sent with `null` keeps its stored date; a new debit needs one.'}
               Principal: {type: number, x-money: true}
               Interest: {type: number, x-money: true, default: 0}
               Note: {type: string, description: 'Not with the words "Down Payment", which mark the charge `IsDownPayment` makes.'}
@@ -1282,8 +1609,8 @@ domains:
               PayPlanNum: {type: integer, format: int64, minimum: 1, description: 'A stored plan, with `If-Match`; left out, a new one.'}
               PatNum: {type: integer, format: int64, minimum: 1, description: 'Never changes.'}
               Guarantor: {type: integer, format: int64, minimum: 1, description: 'Who pays; left out of a new plan, the patient''s guarantor.'}
-              PayPlanDate: {type: string, format: date}
-              DatePayPlanStart: {type: string, format: date, description: 'The first payment.'}
+              PayPlanDate: {type: [string, "null"], format: date, description: '`null` only for an old stored plan that has none.'}
+              DatePayPlanStart: {type: [string, "null"], format: date, description: 'The first payment. `null` only for an old stored plan that has none.'}
               DateInterestStart: {type: [string, "null"], format: date}
               ChargeFrequency: {$ref: '#/components/schemas/PayPlanFrequency'}
               PayAmt: {type: number, x-money: true, minimum: 0}
@@ -1317,6 +1644,88 @@ domains:
               Links: {type: array, items: {$ref: '#/components/schemas/PayPlanLink'}, description: 'A dynamic plan''s production.'}
               AmountPaid: {type: number, x-money: true}
               IsUnfinished: {type: boolean, description: 'A save of this plan stopped and is not finished or settled; a dynamic plan is charged nothing until then.'}
+          PayPlanEditWindow:
+            type: object
+            x-table: payplan
+            description: What the window of one payment plan shows.
+            required: [PatNum, Type, PayPlan, WholeETag, Charges, Links, IsUnfinished, Figures, Splits, Payments, InsurancePayments, InsurancePlan, Production, Projected, ChargesDue, OrthoCaseNum, Signature, ProvNum, ClinicNum, IsGuarantorInCollections, Patients, Covers]
+            properties:
+              PatNum: {type: integer, format: int64}
+              Type: {type: [string, 'null'], enum: [Patient, Dynamic, Insurance, null], description: '`null` for a new one.'}
+              PayPlan: {oneOf: [{$ref: '#/components/schemas/PayPlan'}, {type: 'null'}], description: '`null` for a new one.'}
+              WholeETag: {type: [string, 'null'], description: 'The `ETag` of `getPayPlanWhole`; `null` for a new one.'}
+              Charges: {type: array, items: {$ref: '#/components/schemas/PayPlanCharge'}, description: 'What is stored, by date, then number.'}
+              Links: {type: array, items: {$ref: '#/components/schemas/PayPlanLink'}}
+              IsUnfinished: {type: boolean, description: 'As in `getPayPlanWhole`.'}
+              Figures: {oneOf: [{$ref: '#/components/schemas/AccountPayPlan'}, {type: 'null'}], description: 'As in `PayPlans` of `getAccountModule`; `null` for a new one.'}
+              Splits: {type: array, items: {$ref: '#/components/schemas/PaySplit'}, description: 'The patients'' payments on it, by date, then number. One without a `PayPlanChargeNum` stays after the charges were cleared or worked out again.'}
+              Payments:
+                type: array
+                description: The payments of `Splits`, by number.
+                items:
+                  type: object
+                  required: [PayNum, PayType, CheckNum, PayAmt]
+                  properties:
+                    PayNum: {type: integer, format: int64}
+                    PayType: {type: [integer, 'null'], format: int64, description: '`null` for an income transfer.'}
+                    CheckNum: {type: string}
+                    PayAmt: {type: number, x-money: true}
+              InsurancePayments:
+                type: array
+                description: 'What insurance paid on an insurance plan: one for each claim, day, check and provider, by date.'
+                items:
+                  type: object
+                  required: [ClaimNum, ClaimPaymentNum, DateCP, ProvNum, InsPayAmt, PayType, CheckNum, CheckAmt]
+                  properties:
+                    ClaimNum: {type: integer, format: int64}
+                    ClaimPaymentNum: {type: [integer, 'null'], format: int64, description: '`null` while it is on no check, and then the check''s members are too.'}
+                    DateCP: {type: [string, 'null'], format: date}
+                    ProvNum: {type: [integer, 'null'], format: int64}
+                    InsPayAmt: {type: number, x-money: true}
+                    PayType: {type: [integer, 'null'], format: int64}
+                    CheckNum: {type: [string, 'null']}
+                    CheckAmt: {type: [number, 'null'], x-money: true}
+              InsurancePlan:
+                type: [object, 'null']
+                description: 'The insurance that an insurance plan expects its money from; `null` for the others, and when the insurance plan or the subscription is gone.'
+                required: [PlanNum, InsSubNum, CarrierNum, CarrierName, Subscriber]
+                properties:
+                  PlanNum: {type: integer, format: int64}
+                  InsSubNum: {type: integer, format: int64}
+                  CarrierNum: {type: integer, format: int64}
+                  CarrierName: {type: string}
+                  Subscriber: {type: integer, format: int64, description: 'Named in `Patients`.'}
+              Production: {type: array, items: {$ref: '#/components/schemas/PayPlanProduction'}, description: 'What a dynamic plan is for, in the program''s order.'}
+              Projected: {type: array, items: {$ref: '#/components/schemas/PayPlanCharge'}, description: 'A dynamic plan''s charges to come, as `listProjectedPayPlanCharges` has them. Empty for the others and for a closed one.'}
+              ChargesDue: {type: boolean, description: '`issueDynamicPayPlanCharges` has something to do.'}
+              OrthoCaseNum: {type: [integer, 'null'], format: int64, description: 'The ortho case it belongs to; `null` without one.'}
+              Signature: {oneOf: [{$ref: '#/components/schemas/PayPlanSignatureState'}, {type: 'null'}], description: 'As `getPayPlanSignature` has it; `null` for a new one.'}
+              ProvNum: {type: [integer, 'null'], format: int64, description: 'Of the first charge; without one the patient''s primary provider.'}
+              ClinicNum: {type: [integer, 'null'], format: int64, description: 'Of the first charge; without one the patient''s.'}
+              IsGuarantorInCollections: {type: boolean, description: 'The practice sends accounts to the collection agency and the family is with it.'}
+              Patients: {type: array, items: {$ref: '#/components/schemas/AccountPerson'}, description: 'The patient, the plan''s guarantor, the patients of its splits, the subscriber, and the patient''s family, from whom a guarantor may be chosen.'}
+              Covers: {$ref: 'common.yaml#/components/schemas/Covers'}
+          PayPlanProduction:
+            type: object
+            description: A procedure or an adjustment on a dynamic plan.
+            required: [PayPlanLinkNum, LinkType, FKey, PatNum, DateCredit, DateProduction, ProvNum, ClinicNum, CodeNum, ToothNum, Descript, AdjType, Amount, AmountOverride, Charged, Paid]
+            properties:
+              PayPlanLinkNum: {type: integer, format: int64}
+              LinkType: {type: string, enum: [Adjustment, Procedure]}
+              FKey: {type: integer, format: int64, description: 'The adjustment''s or procedure''s number.'}
+              PatNum: {type: integer, format: int64}
+              DateCredit: {type: [string, 'null'], format: date, description: 'When it counts for the plan. The window shows this one, or `DateProduction` with the preference `PayPlanItemDateShowProc`.'}
+              DateProduction: {type: [string, 'null'], format: date}
+              ProvNum: {type: [integer, 'null'], format: int64}
+              ClinicNum: {type: [integer, 'null'], format: int64}
+              CodeNum: {type: [integer, 'null'], format: int64, description: 'Of a procedure.'}
+              ToothNum: {type: string, description: 'Of a procedure; empty for an adjustment.'}
+              Descript: {type: string, description: 'The procedure''s description; empty for an adjustment, which is told by its type.'}
+              AdjType: {type: [integer, 'null'], format: int64, description: 'Of an adjustment.'}
+              Amount: {type: number, x-money: true, description: 'What of it could be on the plan.'}
+              AmountOverride: {type: [number, 'null'], x-money: true, description: 'Only this much of it is; `null` for all of it.'}
+              Charged: {type: number, x-money: true, description: 'Principal and interest of the charges issued for it.'}
+              Paid: {type: number, x-money: true, description: 'Paid on those charges.'}
           PayPlanSaved:
             allOf:
               - {$ref: '#/components/schemas/PayPlanWhole'}
@@ -1353,7 +1762,7 @@ domains:
                   - required: [AdjNums]
 
       - path: payplancharges
-        screens: {create: [getAccountModule], update: [getAccountModule], delete: [getAccountModule]}
+        screens: {create: [getAccountModule, getPayPlanEdit], update: [getAccountModule, getPayPlanEdit], delete: [getAccountModule, getPayPlanEdit]}
         table: PayPlanCharge
         key: PayPlanChargeNum
         noun: PayPlanCharge
@@ -1396,7 +1805,7 @@ domains:
             scope: collection
             method: POST
             operationId: deletePayPlanCharges
-            screens: [getAccountModule]
+            screens: [getAccountModule, getPayPlanEdit]
             summary: Delete charges of a payment plan.
             description: >-
               The program's Delete on a plan's charges, in its window and in the account. All are of one plan, open or closed. A charge with a payment, a down payment's and a credit stay, and are in `NotDeleted` with the
@@ -1419,7 +1828,7 @@ domains:
             scope: collection
             method: POST
             operationId: zeroPayPlanCharges
-            screens: [getAccountModule]
+            screens: [getAccountModule, getPayPlanEdit]
             summary: Set all of a dynamic plan's charges of one date to 0.
             description: >-
               The program's Zero Out Charges: principal and interest of every charge of that date become 0, so nothing is due then. The charges stay, so the date is never charged again; the amount goes to the periods
@@ -1476,7 +1885,7 @@ domains:
                     Reason: {type: string, enum: [HasPayments, DownPayment, Credit]}
 
       - path: payplanlinks
-        screens: {create: [getAccountModule], update: [getAccountModule], delete: [getAccountModule]}
+        screens: {create: [getAccountModule, getPayPlanEdit], update: [getAccountModule, getPayPlanEdit], delete: [getAccountModule, getPayPlanEdit]}
         table: PayPlanLink
         key: PayPlanLinkNum
         noun: PayPlanLink
@@ -1503,6 +1912,13 @@ domains:
         label: deposits
         label_one: deposit
         event: deposit
+        screens: {create: [getDepositList, getNewDepositEdit], update: [getDepositList, getDepositWhole], delete: [getDepositList, getNewDepositEdit]}
+        description: >-
+          One bank deposit: the patient payments and insurance payments that were taken to the bank together. They name it in their `DepositNum`.
+
+
+          `deposit.updated` is also sent when something of the deposit's window changes that is not in its own row: a payment on it (its date, amount, type, clinic, check, or that it was taken off), and its accounting
+          transaction. So who shows deposits need not follow every payment.
         ops: [list, get, create, update, delete]
         filters:
           - Batch
@@ -1535,17 +1951,110 @@ domains:
             summary: Get one deposit with its payments.
             description: >-
               The deposit, what is on it, and its accounting transaction; its `ETag` covers them all and is what `saveDeposit` and `deleteDeposit` take.
-            permission: [DepositSlips]
+
+
+              **All its payments** are answered, whatever their clinic and also those whose type is not for deposit slips any more: they are in its amount. The window, the printed slip and the one sent by e-mail need nothing beside this.
+
+
+              From the version that serves `getDepositList`, each payment has what the window shows of it, and `People`, `AccountingDate`, `AccountingAmt` and `Covers` are there, and it is read with the right to enter or edit insurance payments too,
+              as Edit Insurance Payment opens the deposit. A limit of days on a right is for changes: an older deposit is read all the same.
+            permission: [DepositSlips, InsPayCreate, InsPayEdit]
             etag: true
+            changed_by:
+              Events:
+                - {Types: [deposit.*], By: Key}
+                - {Types: [patient.*, system.screens_changed], By: PatNum}
+              Also: [Rights]
             response: DepositWhole
+          - name: List
+            scope: collection
+            method: GET
+            operationId: getDepositList
+            summary: List the practice's deposits, as the program's Deposits window does.
+            description: >-
+              The deposits by date and number, each with the clinics of all its payments and its accounting transaction.
+
+
+              **Clinics.** With `ClinicNums`, the deposits that have a payment of one of these clinics; left out, those with a payment of a clinic that the caller may use, or without one. A deposit that has no payment at
+              all is always there: otherwise nobody could open or delete it. `ClinicNums` of a deposit names all it has, not only those asked for.
+
+
+              **How many:** the newest 1,000, counted back by whole days. `ItemsNext` says that there are older ones; they come with `ItemsBefore`.
+
+
+              **With `Unattached`:** only the deposits without an accounting transaction, which one can be attached to in the accounting window. For this, `Accounting` is enough.
+            permission: [DepositSlips, Accounting]
+            query:
+              - name: ClinicNums
+                description: 'Only deposits with a payment of these clinics; 0 is a payment without one. 403 `clinic_not_allowed` for a clinic that the caller may not use.'
+                style: form
+                explode: false
+                schema: {type: array, minItems: 1, maxItems: 1000, items: {type: integer, format: int64, minimum: 0}}
+              - {name: Unattached, description: 'true: only deposits without an accounting transaction.', schema: {type: boolean, default: false}}
+              - {name: ItemsBefore, description: 'The older deposits: those dated before this day. `ItemsNext` of the answer before.', schema: {type: string, format: date}}
+            changed_by:
+              Events:
+                - {Types: [deposit.*], By: All}
+                - {Types: [system.screens_changed], By: All}
+              Also: [Rights, Preferences]
+              Preferences: [EasyNoClinics]
+            response: DepositListData
+            response_description: The deposits.
+          - name: NewEdit
+            scope: collection
+            method: GET
+            operationId: getNewDepositEdit
+            summary: Get the payments that a new deposit slip can take, as the program's window for one shows them.
+            description: >-
+              The patient payments and insurance payments that are on no deposit and dated `DateFrom` or later, by date and number, with the bank account that the slip begins with. `saveDeposit` takes from them.
+
+
+              **Which.** Only payments of a type that is for deposit slips (the definition's `ItemValue` is empty), and of `PayTypes` and `InsPayTypes` where they are given. An insurance payment is not there
+              while it is partial, or when it is 0. Without `ClinicNum`, those of the clinics that the caller may use and those without a clinic.
+
+
+              **All of them** are answered, without a page: the window marks them all and adds them up.
+
+
+              **After Print,** the payments chosen are on the draft that `saveDeposit` made, and so on a deposit. With `DepositNum` they are answered among the others, whatever the other parameters say, so that the window can show them
+              and change the choice. It is 404 for a deposit that is not a draft of the caller.
+
+
+              **When it is out of date:** the window has marks that somebody set, so a client does not fill it again by itself. It says that something changed, and keeps the marks of the payments that are still there when it is refreshed.
+              `saveDeposit` checks again that each payment is there, unchanged and on no other deposit.
+            permission: [DepositSlips]
+            query:
+              - {name: DateFrom, required: true, description: 'Payments dated on or after this day; the window proposes the preference `DateDepositsStarted`.', schema: {type: string, format: date}}
+              - {name: ClinicNum, description: 'Only payments of this clinic; 403 `clinic_not_allowed` for one that the caller may not use.', schema: {type: integer, format: int64, minimum: 1}}
+              - {name: DepositNum, description: 'The caller''s draft: its payments are in the answer too.', schema: {type: integer, format: int64, minimum: 1}}
+              - name: PayTypes
+                description: Only patient payments of these types (definitions). Left out, of every type.
+                style: form
+                explode: false
+                schema: {type: array, minItems: 1, maxItems: 1000, items: {type: integer, format: int64, minimum: 1}}
+              - name: InsPayTypes
+                description: Only insurance payments of these types (definitions). Left out, of every type.
+                style: form
+                explode: false
+                schema: {type: array, minItems: 1, maxItems: 1000, items: {type: integer, format: int64, minimum: 1}}
+            changed_by:
+              Events:
+                - {Types: [payment.*, claimpayment.*, deposit.*, definition.*], By: All}
+                - {Types: [patient.*], By: PatNum}
+                - {Types: [system.screens_changed], By: All}
+              Also: [Rights, Preferences]
+              Preferences: [EasyNoClinics, PracticeBankNumber]
+            response: NewDepositEdit
+            response_description: What the slip can take.
           - name: Save
             scope: collection
             operationId: saveDeposit
+            screens: [getDepositList, getDepositWhole, getNewDepositEdit]
             summary: Save a deposit slip with the payments on it.
             description: |
               The Save of the program's Edit Deposit Slip window. A new deposit is sent without `DepositNum` and with its payments; a stored one with it and `If-Match`.
 
-              **What may change.** A stored deposit takes its date, bank account, memo, batch and automatic deposit account; its payments and amount never change again. Sent as they are served they are
+              **What may change.** A stored deposit takes its date, bank account, memo, batch and automatic deposit account; its payments and amount never change again. Sent with the number and the amount that they are served with they are
               no change; others are 409 `deposit_finished`. The one exception is a draft: a slip that is printed or e-mailed before it is saved is stored with `IsDraft`, without an accounting
               transaction or a log entry. The user who made it may still change what is on it, by sending both lists whole, as often as it is printed; the save without `IsDraft` finishes it under the same number, and closing the window
               deletes it. A draft left for a day raises the alert `deposit_draft.<DepositNum>`, which closes when it is finished or deleted.
@@ -1613,12 +2122,66 @@ domains:
             required: [Deposit, Payments, ClaimPayments, IsDraft, TransactionNum, AccountNum, DeleteRefusal]
             properties:
               Deposit: {$ref: '#/components/schemas/Deposit'}
-              Payments: {type: array, items: {$ref: '#/components/schemas/DepositSavePayment'}, description: 'By date, then number.'}
-              ClaimPayments: {type: array, items: {$ref: '#/components/schemas/DepositSaveClaimPayment'}, description: 'By date, then number.'}
+              Payments: {type: array, items: {$ref: '#/components/schemas/DepositPayment'}, description: 'By date, then number.'}
+              ClaimPayments: {type: array, items: {$ref: '#/components/schemas/DepositClaimPayment'}, description: 'By date, then number.'}
               IsDraft: {type: boolean}
               TransactionNum: {type: [integer, "null"], format: int64, description: 'Its accounting transaction.'}
               AccountNum: {type: [integer, "null"], format: int64, description: 'The account it was deposited into.'}
+              AccountingDate: {type: [string, "null"], format: date, description: 'The date of the accounting transaction''s entry on that account.'}
+              AccountingAmt: {type: [number, "null"], x-money: true, description: 'The amount of that entry.'}
+              People: {type: array, items: {$ref: '#/components/schemas/ClaimWindowPerson'}, description: 'The patients of the payments, each once, by number.'}
+              Covers: {$ref: '#/components/schemas/Covers'}
               DeleteRefusal: {type: [string, "null"], enum: [AccountingLocked, OlderThan48Hours, Reconciled, null], description: 'Why the accounting transaction keeps it from being deleted.'}
+          DepositPayment:
+            description: A patient payment of a deposit, or one that can go on it.
+            allOf:
+              - {$ref: '#/components/schemas/DepositSavePayment'}
+              - type: object
+                properties:
+                  PatNum: {type: integer, format: int64, description: 'The patient, who is in `People`.'}
+                  PayDate: {type: [string, "null"], format: date}
+                  PayType: {type: integer, format: int64, description: 'A definition; 0 for an income transfer.'}
+                  CheckNum: {type: string}
+                  BankBranch: {type: string}
+                  ClinicNum: {type: [integer, "null"], format: int64}
+          DepositClaimPayment:
+            description: An insurance payment of a deposit, or one that can go on it.
+            allOf:
+              - {$ref: '#/components/schemas/DepositSaveClaimPayment'}
+              - type: object
+                properties:
+                  CheckDate: {type: [string, "null"], format: date}
+                  CarrierName: {type: string, description: 'As it is written on the payment.'}
+                  PayType: {type: integer, format: int64, description: 'A definition.'}
+                  CheckNum: {type: string}
+                  BankBranch: {type: string}
+                  ClinicNum: {type: [integer, "null"], format: int64}
+          DepositListData:
+            type: object
+            required: [Items, ItemsNext]
+            properties:
+              Items:
+                type: array
+                description: By date, then number.
+                items:
+                  allOf:
+                    - {$ref: '#/components/schemas/Deposit'}
+                    - type: object
+                      required: [ClinicNums, TransactionNum, IsDraft]
+                      properties:
+                        ClinicNums: {type: array, items: {type: integer, format: int64, minimum: 0}, description: 'The clinics of its payments, each once, by number; 0 where one has none. Empty for a deposit without payments.'}
+                        TransactionNum: {type: [integer, "null"], format: int64, description: 'Its accounting transaction.'}
+                        IsDraft: {type: boolean, description: 'A slip that was printed or sent by e-mail and is not saved yet; see `saveDeposit`.'}
+              ItemsNext: {type: [string, "null"], format: date, description: 'The day from which on all deposits are there, for `ItemsBefore`; `null` when nothing older is left.'}
+          NewDepositEdit:
+            type: object
+            required: [BankAccountInfo, Payments, ClaimPayments, People, Covers]
+            properties:
+              BankAccountInfo: {type: string, description: 'What the slip begins with: with `ClinicNum` that clinic''s bank number, else the practice''s (`PracticeBankNumber`).'}
+              Payments: {type: array, items: {$ref: '#/components/schemas/DepositPayment'}, description: 'By date, then number.'}
+              ClaimPayments: {type: array, items: {$ref: '#/components/schemas/DepositClaimPayment'}, description: 'By date, then number.'}
+              People: {type: array, items: {$ref: '#/components/schemas/ClaimWindowPerson'}, description: 'The patients of the payments, each once, by number.'}
+              Covers: {$ref: '#/components/schemas/Covers'}
           DepositSaved:
             allOf:
               - {$ref: '#/components/schemas/DepositWhole'}
@@ -1643,7 +2206,7 @@ domains:
                   - required: [ClaimPaymentNums]
 
       - path: statements
-        screens: {create: [getAccountModule, getBillingList], update: [getAccountModule, getBillingList], delete: [getAccountModule, getBillingList]}
+        screens: {create: [getAccountModule, getBillingList], update: [getAccountModule, getBillingList, getStatementEdit], delete: [getAccountModule, getBillingList]}
         table: Statement
         key: StatementNum
         noun: Statement
@@ -1699,12 +2262,32 @@ domains:
             List and the Statement window do). `DocNum` may only be set to 0 (a document is attached by
             `createStatementDocument`, removed by `deleteStatementDocument`). An invoice's `InsEst` stays its adjustment
             total. Marking a sent statement not sent keeps its document; the Open PMS program deletes it first with
-            `deleteStatementDocument` when the user may. Emits `statement.updated`.
+            `deleteStatementDocument`. Emits `statement.updated`.
           delete: >-
             Detaches the procedures, adjustments and payment plan charges it listed, and its links. Refused with 409
             while a document is attached; delete the document first, or use `deleteStatements`, which the Open PMS
             program uses.
         actions:
+          - name: InvoiceChoices
+            scope: collection
+            method: GET
+            operationId: listInvoiceChoices
+            summary: List what an invoice of a super family can be made of.
+            description: >-
+              What the program shows when somebody makes an invoice for a super family without having chosen entries: the completed procedures, adjustments and payment plan charges of its members that are on no statement yet. Only of the families that are billed with the super family. A payment
+              plan's charge is there while the preference `PayPlansVersion` is 2, until three months from today. The newest first, then by kind and number; a page at a time. `createStatementInvoice` takes what was chosen.
+            permission: [AccountModule]
+            query:
+              - {name: SuperFamily, required: true, description: 'The head of the super family.', schema: {type: integer, format: int64, minimum: 1}}
+              - {name: Offset, description: 'Number of rows to skip.', schema: {type: integer, minimum: 0, default: 0}}
+              - {name: Limit, description: 'At most this many rows; 0 for the count alone.', schema: {type: integer, minimum: 0, maximum: 1000, default: 1000}}
+            changed_by:
+              Events:
+                - {Types: [procedure.*, adjustment.*, payplancharge.*, patient.updated, patient.deleted, patient.family_changed], By: PatNum}
+              Also: [Date, Rights, Preferences]
+              Preferences: [PayPlansVersion]
+            response: InvoiceChoiceList
+            response_description: The entries.
           - name: Invoice
             scope: collection
             operationId: createStatementInvoice
@@ -1783,7 +2366,7 @@ domains:
               first name. Then by `StatementNum`. `Count` is the number of rows on all pages; with `Limit` 0 it is all that is answered, for the question whether anything is waiting.
 
 
-              **Clinics:** `ClinicNums` compares the patient's. Left out, all; a user who is limited to clinics gets the statements of theirs, whatever is asked.
+              **Clinics:** `ClinicNums` compares the patient's. Left out, all that the caller may see: a user who is limited to clinics gets the statements of theirs and those without a clinic, and nothing of another clinic.
 
 
               A client that keeps the list open puts changed rows in their place and leaves what is selected; while a run of `createBillingStatements` or `sendStatements` goes on, it asks once, at its end (`getStatementRun`).
@@ -1841,6 +2424,24 @@ domains:
               Also: [Rights]
             response: StatementEditWindow
             response_description: The statement's window.
+          - name: EmailPreview
+            scope: item
+            method: GET
+            operationId: previewStatementEmail
+            summary: Get the e-mail that a statement would go out with.
+            description: >-
+              The message that `sendStatements` would send for this statement now, for somebody who wants to look at it first: from the
+              statement's own subject and text or the Billing Defaults of the patient's clinic, the names and amounts filled in, with the
+              autograph where the practice has it added. It is made by the same rule and in the same place as the one that goes out. For
+              an invoice, a limited statement, one of a single patient and a receipt the amounts are worked out as of today, as when it goes;
+              for any other they are the statement's own (`BalTotal`, `InsEst`).
+
+
+              It only reads: nothing is sent, drawn, filed or noted. `sendStatements` sends it; somebody who changes the text sends their own
+              with `sendEmailMessage`, and gives no autograph with it, as it is in the text already.
+            permission: [AccountModule, Billing]
+            response: StatementEmailPreview
+            response_description: The e-mail.
           - name: Delete
             scope: collection
             operationId: deleteStatements
@@ -1853,8 +2454,8 @@ domains:
               row and the file) when the user may delete images dated the statement's `DateSent` (`ImageDelete`), and
               otherwise kept; with `Cancelled`, always deleted, for a statement the client made and the user cancelled
               (its Statement window or e-mail closed without saving), refused with 422 `not_just_made` for one sent
-              before today; with `Never`, kept. A document that cannot be deleted (its file in use) leaves its statement
-              in place, listed in `NotDeleted` with the reason. A statement already gone is left out, and one waiting in
+              before today; with `Never`, kept. A document that cannot be deleted (its file in use, or a sheet shows it) leaves
+              its statement in place, listed in `NotDeleted` with the reason; the others are deleted. A statement already gone is left out, and one waiting in
               a print batch leaves it (the batch is cancelled when none is left). `From` `BillingList` enters the program's
               security log line (`Accounting`, "Billing: Unsent statements were deleted."). With `UnsentOnly`, one that was sent
               meanwhile is left as it is and listed in `NotDeleted`. Emits `statement.deleted`.
@@ -1866,9 +2467,36 @@ domains:
                 StatementNums: {type: array, items: {type: integer, format: int64, minimum: 1}, minItems: 1, maxItems: 1000}
                 Documents: {type: string, enum: [WhenPermitted, Cancelled, Never], default: WhenPermitted}
                 From: {type: string, enum: [BillingList, StatementWindow, AccountModule], description: 'Where the client deleted them, for the security log.'}
-                UnsentOnly: {type: boolean, default: false, description: 'Only those that are still unsent, as when the Billing List is closed.'}
+                UnsentOnly: {type: boolean, default: false, description: 'Only those that are still unsent, as when the Billing List is closed. From the version that serves `getBillingList`; one before it deletes those that were sent too, or refuses the member.'}
             response: StatementDeleteResult
             response_description: What was deleted.
+          - name: UpdateMany
+            scope: collection
+            operationId: updateStatements
+            screens: [getAccountModule, getBillingList]
+            summary: Change the same things in many statements.
+            description: >-
+              What the program's Statement window does when it is opened for many statements of the Billing List: each statement in `StatementNums` gets the fields in `Changes`, by the rules of
+              `updateStatement`, and keeps the others. A field that differs between the statements is left out, and stays as it is in each.
+
+
+              **`IsSinceBalZero`** is worked out for each statement by itself, for its own family or super family, by the rule of `updateStatement`: the client
+              needs no aging and no day of any family. Where an account has no transaction at all, the day becomes today.
+
+
+              No `If-Match`: only what somebody chose is written, over whatever is there, as in the window. **Not all or nothing:** the fields are checked before anything is
+              written, then each statement is changed by itself. One that is gone is named in `NotUpdated`, and the others are changed. A call whose answer did not come can
+              be sent again: with its `Idempotency-Key`, or without, as the same fields then change nothing. Documents stay as they are.
+              Emits `statement.updated` for each that changed.
+            permission: [AccountModule, Billing]
+            request:
+              type: object
+              required: [StatementNums, Changes]
+              properties:
+                StatementNums: {type: array, minItems: 1, maxItems: 1000, uniqueItems: true, items: {type: integer, format: int64, minimum: 1}}
+                Changes: {$ref: '#/components/schemas/StatementsChange'}
+            response: StatementsUpdated
+            response_description: What was changed.
           - name: DetachDocument
             scope: collection
             operationId: detachStatementDocument
@@ -1889,7 +2517,7 @@ domains:
           - name: Document
             scope: item
             operationId: createStatementDocument
-            screens: [getAccountModule]
+            screens: [getAccountModule, getStatementEdit]
             summary: Draw a statement's PDF and file it in the patient's images.
             description: >-
               Draws the statement from the practice's sheet layout for its kind, with the account as it is now
@@ -1898,9 +2526,18 @@ domains:
               the first category), described "Statement", "Receipt" or "Invoice". The statement's `DocNum` becomes the
               document and `DateSent` its date; its statement products are written (`statementprods`: each procedure,
               adjustment and payment plan charge it lists, with the document, a late charge already recorded kept).
-              `IncludePatientLastName` and `ExcludeTransfers` are the Statement window's two boxes (not stored). Refused
+              `IncludePatientLastName` and `ExcludeTransfers` are the Statement window's two boxes (not stored). First the
+              aging of every family the statement bills is worked out as of today and stored, and then the statement's own
+              `BalTotal` and `InsEst` are filled from it, with `IsBalValid` true (an invoice's `InsEst` stays), and the
+              answer carries them: the guarantor's; for a super family's statement, and a limited custom statement of a
+              patient in a super family, the sums over the guarantors billed with it (`HasSuperBilling`) whose balance
+              counts in the statement's total (with `BalancesDontSubtractIns` on, `BalTotal` above 0; off, `BalTotal` less
+              `InsEst` 0 or more). A limited custom statement also ages the families of its patients who are not billed
+              with the super family. Refused
               with 409 `has_document` when it has one (`deleteStatementDocument` first), 422 `layout_unusable` when its
-              sheet layout cannot be drawn, and 503 `images_unavailable` when the images folder cannot be written. Emits
+              sheet layout cannot be drawn, 422 `patient_missing` when its patient does not exist any more, 503 `images_unavailable` when the images folder cannot be written, and 503
+              `aging_unavailable` when the balances cannot be stored: no statement is made then, and the same request may
+              be sent again. Emits
               `statement.updated` and `document.created`.
             permission: [AccountModule, Billing]
             request:
@@ -1913,17 +2550,31 @@ domains:
           - name: DeleteDocument
             scope: item
             operationId: deleteStatementDocument
-            screens: [getAccountModule]
+            screens: [getAccountModule, getStatementEdit]
             summary: Delete a statement's document.
             description: >-
               As the Open PMS program's Statement window does when a sent statement is marked not sent to be changed: the
-              document (the row and the file) is deleted and the statement's `DocNum` becomes 0. Needs `ImageDelete` for
-              the statement's `DateSent` as well (403 otherwise). Refused with 409 `no_document` when it has none, and with
-              409 `file_in_use` when the file cannot be deleted. Emits `statement.updated` and `document.deleted`.
-            permission: [ImageDelete]
+              document (the row and the file) is deleted and the statement's `DocNum` becomes 0. Refused with 409
+              `no_document` when it has none, with 409 `on_a_sheet` when a sheet shows it, and with 409 `file_in_use` when
+              the file cannot be deleted. Emits `statement.updated` and `document.deleted`.
+            permission: [AccountModule, Billing]
             response: self
             response_description: The statement, without its document.
         schemas:
+          StatementEmailPreview:
+            type: object
+            required: [StatementNum, PatNum, EmailAddressNum, IsSenderReady, FromAddress, ToAddress, Subject, BodyText, HtmlType, AttachmentName]
+            properties:
+              StatementNum: {type: integer, format: int64}
+              PatNum: {type: integer, format: int64}
+              EmailAddressNum: {type: [integer, 'null'], format: int64, description: 'The address it goes out through, that of the patient''s clinic or the practice''s; null without one.'}
+              IsSenderReady: {type: boolean, description: 'False: there is no address, or it has no working password or sign-in, and `sendStatements` skips the statement.'}
+              FromAddress: {type: string, description: What the patient sees as the sender; empty without an address.}
+              ToAddress: {type: string, description: 'The patient''s; empty without one, and `sendStatements` skips the statement.'}
+              Subject: {type: string}
+              BodyText: {type: string, description: 'As `sendEmailMessage` takes it: plain text, the markup that the program translates, or a whole HTML document, as `HtmlType` says.'}
+              HtmlType: {$ref: '#/components/schemas/EmailType'}
+              AttachmentName: {type: string, description: The name that the statement's PDF gets.}
           BillingListRow:
             type: object
             x-table: statement
@@ -1977,6 +2628,50 @@ domains:
               Covers: {$ref: 'common.yaml#/components/schemas/Covers'}
               ServerDateTime: {$ref: 'common.yaml#/components/schemas/ServerDateTime'}
 
+          StatementsChange:
+            type: object
+            description: The fields to change, as in `updateStatement`; one left out keeps its value in each statement.
+            minProperties: 1
+            properties:
+              DateSent: {type: string, format: date}
+              IsSent: {type: boolean}
+              Mode_: {$ref: '#/components/schemas/StatementMode'}
+              HidePayment: {type: boolean}
+              SinglePatient: {type: boolean}
+              Intermingled: {type: boolean}
+              IsReceipt: {type: boolean}
+              DateRangeFrom: {type: [string, 'null'], format: date}
+              DateRangeTo: {type: [string, 'null'], format: date}
+              Note: {type: string, x-max-bytes: 65535}
+              NoteBold: {type: string, x-max-bytes: 65535}
+              ShowTransSinceBalZero: {type: boolean, description: What the statement remembers of the choice. It moves no day; `IsSinceBalZero` does.}
+              IsServiceDateView: {type: boolean}
+              IsSinceBalZero:
+                type: boolean
+                default: false
+                description: '`DateRangeFrom` of each becomes the day since when its account owes something, as in `updateStatement`; without any transaction, today. Not with `DateRangeFrom` (400).'
+          StatementsUpdated:
+            type: object
+            required: [Updated, NotUpdated]
+            properties:
+              Updated:
+                type: array
+                description: The statements as they were asked for, those that were so already among them, in the order sent.
+                items:
+                  type: object
+                  required: [StatementNum, ETag, DateRangeFrom]
+                  properties:
+                    StatementNum: {type: integer, format: int64}
+                    ETag: {type: string, description: 'The `ETag` of `getStatement` now.'}
+                    DateRangeFrom: {type: [string, 'null'], format: date}
+              NotUpdated:
+                type: array
+                items:
+                  type: object
+                  required: [StatementNum, Reason]
+                  properties:
+                    StatementNum: {type: integer, format: int64}
+                    Reason: {type: string, description: '`not_found`: the statement is gone. Else the `code` with which `updateStatement` would refuse it.'}
           StatementEditWindow:
             type: object
             description: What the window for a statement shows.
@@ -2057,7 +2752,7 @@ domains:
                   required: [StatementNum, Reason]
                   properties:
                     StatementNum: {type: integer, format: int64}
-                    Reason: {type: string, description: 'Why it is still there, for example that its document''s file is in use, or that it was sent meanwhile.'}
+                    Reason: {type: string, description: 'Why it is still there: `file_in_use` (its document''s file is open in another program or read-only), `images_unavailable` (the images folder cannot be reached), `on_a_sheet` (a sheet shows its document) or, with `UnsentOnly`, that it was sent meanwhile. More may be added.'}
 
       - path: fees
         table: Fee
@@ -2470,6 +3165,52 @@ domains:
             query:
               - {name: DateAsOf, description: 'Age as of this day; today if left out.', schema: {type: string, format: date}}
             response: AccountModuleAging
+          - name: Charges
+            scope: item
+            method: GET
+            operationId: getAccountCharges
+            summary: Get what is owed on an account, charge by charge.
+            description: >-
+              Every procedure, adjustment and payment plan charge of a patient, a family or a super family, with what is left on it. For the windows in which staff choose what a payment, an adjustment or a payment plan is for. `getAccountModule` has the entries as an account shows them;
+              here is what is still open.
+
+
+              **One rule.** It is the rule by which `createIncomeTransfer` moves money, and nothing is worked out here a second time. What is attached to a charge (insurance, adjustments, payments, payment plans) counts on that charge first: `LeftAttached`. What is
+              attached to nothing, or is more than its charge, then pays the open charges: those of the same patient, provider and clinic first, the oldest first: `Left`.
+
+
+              **`Transfer`** gives the account as an income transfer sees it: payment splits are entries of their own, planned procedures and the money that is kept for them are out, and only what is attached counts, so `Left` is `null`. `Problems` then says why no transfer can be made
+              for these patients, and `CanTransfer` and `CanTransferFifo` whether one would move anything.
+
+
+              **A payment on the screen.** With `ExceptPayNum` the splits of that payment don't count: the client puts those of its screen on the charges itself, first the attached ones, then the rest, for which it needs `Credits`. So it asks nothing while staff work.
+              What the stored splits of that payment are on is always in `Charges`: also a planned procedure without `Planned`, and a charge of a patient outside the group.
+
+
+              **All charges come,** settled ones too, and `SettledLeftOut` is 0. A later version may leave out charges that are settled by what is attached to them, with the credits that did it, and say here how many: a client adds nothing up over the whole list that needs them.
+
+
+              Of a patient outside the asked group only the charges of a plan are there that somebody of the group guarantees, and with `ExceptPayNum` what that payment is on. It changes nothing and is no opening of the patient's record.
+            permission: [AccountModule, PaymentCreate, PaymentEdit, SplitCreatePastLockDate, AdjustmentCreate, PayPlanEdit]
+            query:
+              - {name: Scope, description: 'Whose charges come.', schema: {type: string, enum: [Patient, Family, SuperFamily], default: Family}}
+              - {name: Transfer, description: 'As an income transfer sees the account.', schema: {type: boolean, default: false}}
+              - {name: AsOf, description: 'With `Transfer`: only what is dated on or before this day. Left out, there is no limit, and what is dated later counts too.', schema: {type: string, format: date}}
+              - {name: Planned, description: 'With planned procedures. Left out, as the preference `PrePayAllowedForTpProcs` says, and with `Transfer` without them.', schema: {type: boolean}}
+              - {name: ExceptPayNum, description: 'Without the splits of this payment.', schema: {type: integer, format: int64, minimum: 1}}
+              - {name: Offsetting, description: 'false: adjustments on the same procedure, or without one, do not settle each other.', schema: {type: boolean, default: true}}
+              - {name: InsuranceOverpaid, description: 'true: a procedure on which insurance paid too much is below 0 by all of it. false: only by what the patient paid on it, at most by what is paid too much, since only that can go to another charge.', schema: {type: boolean, default: false}}
+              - {name: Invoices, description: 'true: with the invoices that the charges are on.', schema: {type: boolean, default: false}}
+              - {name: Unattached, description: 'true: only the procedures and adjustments of `PatNum` that are on no payment plan and don''t come to 0, and no adjustment below 0 that is on no procedure. For choosing what a payment plan is for.', schema: {type: boolean, default: false}}
+            changed_by:
+              Events:
+                - {Types: [payment.*, paysplit.*, procedure.*, claimproc.*, adjustment.*, payplan.*, payplancharge.*, payplanlink.*, patient.*], By: PatNum}
+                - {Types: [definition.*, procedurecode.*], By: All}
+                - {Types: [system.screens_changed], By: PatNum}
+              Also: [Date, Rights, Preferences]
+              Preferences: [PrePayAllowedForTpProcs, PayPlansVersion, BalancesDontSubtractIns, AdjustmentsOffsetEachOther]
+            response: AccountCharges
+            response_description: The charges with what is left on them.
           - name: PatientBalances
             scope: item
             method: GET
@@ -2477,6 +3218,35 @@ domains:
             summary: Get each family member's balance.
             permission: [AccountModule]
             response: AccountModulePatientBalances
+          - name: Receivables
+            scope: collection
+            method: GET
+            operationId: listReceivableAccounts
+            summary: Get the accounts with what they owe and where they stand with the collection agency.
+            description: >-
+              What the program's A/R Manager works with, in one answer: every family's account by its guarantor, with the stored aging, the last payment and procedure, since when it owes, and the messages exchanged with the
+              collection agency (`sendTransworldPlacements`, `updateTransworldAccountStatus`). An archived guarantor is there only with a balance, or with the billing type of the accounts at the agency. The client sorts
+              and filters: which accounts are unsent, sent and excluded say `BillingType` and `LastStatusType`.
+
+
+              The balances are those of the last aging; the window has the aging run first (`runAging`). By last name, first name and `PatNum`. `Count` is the number of rows on all pages.
+
+
+              **Clinics:** `ClinicNums` compares the guarantor's. Left out, all that the caller may see: a user who is limited to clinics gets the accounts of theirs and those without a clinic.
+
+
+              Nothing here is an opening of a patient's record.
+            permission: [Billing]
+            query:
+              - name: ClinicNums
+                description: Only accounts of these clinics (0 for none).
+                style: form
+                explode: false
+                schema: {type: array, items: {type: integer, format: int64, minimum: 0}, maxItems: 1000}
+              - {name: Offset, description: Number of rows to skip., schema: {type: integer, minimum: 0, default: 0}}
+              - {name: Limit, description: 'Maximum number of rows to return; 0 for the count alone.', schema: {type: integer, minimum: 0, maximum: 1000, default: 1000}}
+            response: ReceivableAccounts
+            response_description: The accounts.
           - name: Ledger
             scope: item
             method: GET
@@ -2486,7 +3256,10 @@ domains:
               The account's transactions with a running balance: completed procedures and their charges, payment
               splits (a negative split is a charge), adjustments, insurance payments and write-offs on received
               claims, payment plan charges and credits, and statements. Newest first. `IsFamily` gives the whole
-              family's account. A patient-facing application uses it for the account and the printable statement.
+              family's account. What counts is what `getAccountModule` and a statement count, so the newest `Balance`
+              is the balance there; here each payment split and each claim procedure is an entry of its own, and what
+              comes to 0 is left out. A payment plan's charge is always listed; the balance has it where the practice's
+              version of payment plans (`PayPlansVersion`) says so and its day has come. A patient-facing application uses it for the account and the printable statement.
             permission: [AccountModule]
             query:
               - {name: IsFamily, description: 'true: the whole family; false (default): this patient only.', schema: {type: boolean, default: false}}
@@ -2581,6 +3354,48 @@ domains:
             response: AccountModuleAgingRun
             response_description: The latest run.
         schemas:
+          ReceivableAccounts:
+            type: object
+            required: [Items, Count, Next, ServerDateTime]
+            properties:
+              Next: {$ref: 'common.yaml#/components/schemas/NextLink'}
+              Count: {type: integer, minimum: 0, description: How many rows all pages have.}
+              ServerDateTime: {$ref: 'common.yaml#/components/schemas/ServerDateTime'}
+              Items: {type: array, items: {$ref: '#/components/schemas/ReceivableAccount'}}
+          ReceivableAccount:
+            type: object
+            x-table: patient
+            description: A family's account.
+            required: [PatNum, LName, FName, MiddleI, Preferred, ClinicNum, PriProv, BillingType, Bal_0_30, Bal_31_60, Bal_61_90, BalOver90, BalTotal, InsEst, PayPlanDue, DateLastPay, DateLastProc, DateBalBegan, HasInsPending, HasUnsentProcs, HasAddress, IsAdult, LastTransType, LastTransDateTime, LastStatusType, LastStatusDateTime, DateTimeSuspended, ServiceType]
+            properties:
+              PatNum: {type: integer, format: int64, description: The guarantor.}
+              LName: {type: string}
+              FName: {type: string}
+              MiddleI: {type: string}
+              Preferred: {type: string}
+              ClinicNum: {type: [integer, 'null'], format: int64}
+              PriProv: {type: [integer, 'null'], format: int64}
+              BillingType: {type: [integer, 'null'], format: int64}
+              Bal_0_30: {type: number, x-money: true, x-computed: true}
+              Bal_31_60: {type: number, x-money: true, x-computed: true}
+              Bal_61_90: {type: number, x-money: true, x-computed: true}
+              BalOver90: {type: number, x-money: true, x-computed: true}
+              BalTotal: {type: number, x-money: true, x-computed: true}
+              InsEst: {type: number, x-money: true, x-computed: true}
+              PayPlanDue: {type: number, x-money: true, x-computed: true}
+              DateLastPay: {type: [string, 'null'], format: date, x-computed: true, description: The last payment by the family that is no income transfer.}
+              DateLastProc: {type: [string, 'null'], format: date, x-computed: true, description: The last completed procedure with a fee.}
+              DateBalBegan: {type: [string, 'null'], format: date, x-computed: true, description: Since when the account owes something that no payment has covered.}
+              HasInsPending: {type: boolean, x-computed: true, description: 'A primary, secondary or other claim is not received yet.'}
+              HasUnsentProcs: {type: boolean, x-computed: true, description: 'A completed procedure of the last six months was not billed to insurance, though it is not marked so.'}
+              HasAddress: {type: boolean, x-computed: true, description: 'Address, city, state and zip are all filled in, as the agency needs them.'}
+              IsAdult: {type: boolean, x-computed: true, description: 'The birth date is known and the guarantor is 18 or older, as the agency needs it.'}
+              LastTransType: {type: [string, 'null'], x-computed: true, description: 'The kind of the last message about the account (`PL`, `SS`, `CN` ...).'}
+              LastTransDateTime: {type: [string, 'null'], format: date-time, x-computed: true}
+              LastStatusType: {type: [string, 'null'], x-computed: true, description: 'The last message that changed where the account stands: `CN`, `PF`, `PL`, `PT`, `RI` or `SS`.'}
+              LastStatusDateTime: {type: [string, 'null'], format: date-time, x-computed: true}
+              DateTimeSuspended: {type: [string, 'null'], format: date-time, x-computed: true, description: 'The last suspension, whatever came after it.'}
+              ServiceType: {type: [string, 'null'], x-computed: true, description: 'The service of the last placement: `Accelerator`, `ProfitRecovery` or `ProfessionalCollections`.'}
           AccountModulePart:
             type: string
             description: >-
@@ -2708,6 +3523,7 @@ domains:
                   prescriptions, and without what Podium wrote unless its property `Show Commlogs In Chart` is on.
                 items: {$ref: '#/components/schemas/AccountCommRow'}
               CommLogNext: {type: [string, 'null'], format: date, description: 'With `CommLog`: the day from which on all its rows are there, for `CommLogBefore`; `null` when nothing older is left.'}
+              IsCommLogCut: {type: boolean, deprecated: true, description: 'With `CommLog`: there are older ones. Use `CommLogNext`, which isn''t `null` then.'}
               Insurance: {type: array, maxItems: 1, description: As in `getFamilyModule`., items: {$ref: '#/components/schemas/FamilyModuleInsurance'}}
               HasInvalidPatPlans: {type: boolean, description: As in `getFamilyModule`.}
               InvalidPatPlans: {type: array, description: As in `getFamilyModule`., items: {$ref: '#/components/schemas/PatPlanInvalid'}}
@@ -2758,8 +3574,9 @@ domains:
                       allOf:
                         - {$ref: '#/components/schemas/OrthoCase'}
                         - type: object
-                          required: [Procedures]
+                          required: [ProcNums, Procedures]
                           properties:
+                            ProcNums: {type: array, deprecated: true, description: 'The numbers of `Procedures`, in the same order. Use `Procedures`.', items: {type: integer, format: int64}}
                             Procedures:
                               type: array
                               description: 'What is attached to the case, whatever its status, by the number of the attachment. A procedure that is gone is left out.'
@@ -2818,7 +3635,8 @@ domains:
                 allOf: [{$ref: 'common.yaml#/components/schemas/Covers'}]
                 description: >-
                   The family; who paid for a member and whom a member paid for; the patients and guarantors of the payment plans; whom a statement of the super family names; with `SuperFamily` or
-                  `PopUps` every member of the super family.
+                  `PopUps` every member of the super family; with `Insurance` also those whose claims count toward a family
+                  limit, as in `getTreatPlanModule`.
           AccountEntryType:
             type: string
             enum: [Procedure, Adjustment, Payment, Claim, InsPayment, PayPlan, PayPlanCharge, PayPlanCredit, Statement]
@@ -2967,6 +3785,195 @@ domains:
                   NoteBold: {type: string}
                   SuperFamily: {type: integer, format: int64}
                   DocNum: {type: integer, format: int64}
+          AccountCharges:
+            type: object
+            x-table: patient
+            description: What is owed, charge by charge.
+            required: [PatNum, Scope, IsTransfer, Charges, SettledLeftOut, Credits, Unearned, Problems, CanTransfer, CanTransferFifo, Patients, Covers]
+            properties:
+              PatNum: {type: integer, format: int64}
+              Scope: {type: string, enum: [Patient, Family, SuperFamily]}
+              IsTransfer: {type: boolean, description: 'As with `Transfer`.'}
+              Charges: {type: array, items: {$ref: '#/components/schemas/AccountCharge'}, description: 'In the order of the rule, the oldest first.'}
+              SettledLeftOut: {type: integer, description: 'How many settled charges are not in `Charges`; 0 for now.'}
+              Credits:
+                type: array
+                items: {$ref: '#/components/schemas/AccountCredit'}
+                description: >-
+                  The insurance payments by total and the payment splits, with what each still has. **Their order is a part of the rule** and decides which charge is paid: this is the one in which they pay what they are not attached to. First the insurance payments, by the number of their first row; then the splits,
+                  by patient, then by their own number; last those of a payment plan that are of nobody in the group, by date, plan and number. With `Transfer` it is empty: the splits are entries of `Charges`.
+              Unearned:
+                type: array
+                description: 'The family''s money that is on no procedure, by its type; the splits of `ExceptPayNum` are out here too.'
+                items:
+                  type: object
+                  required: [UnearnedType, IsHidden, Amount]
+                  properties:
+                    UnearnedType: {type: integer, format: int64}
+                    IsHidden: {type: boolean, description: 'The account doesn''t show it: a prepayment for planned work.'}
+                    Amount: {type: number, x-money: true}
+              Problems:
+                type: array
+                description: 'With `Transfer`: why no income transfer can be made, as `createIncomeTransfer` would refuse it. Empty when nothing hinders it.'
+                items:
+                  type: object
+                  required: [Code, Detail, References]
+                  properties:
+                    Code: {type: string, description: 'The code of the refusal.'}
+                    Detail: {type: string}
+                    References: {type: array, items: {$ref: 'common.yaml#/components/schemas/RecordReference'}}
+              CanTransfer: {type: [boolean, 'null'], description: 'A transfer to the charges that the money belongs to would move something. `null` without `Transfer`.'}
+              Invoices:
+                type: array
+                description: 'With `Invoices`, and always in the windows of a payment: the invoices of the group''s patients and those that hold a charge of theirs, newest first. A client that lists only those with something left finds it in `Charges`.'
+                items:
+                  type: object
+                  required: [StatementNum, PatNum, DateSent, Total, ProcNums, AdjNums, PayPlanChargeNums]
+                  properties:
+                    StatementNum: {type: integer, format: int64}
+                    PatNum: {type: integer, format: int64, description: 'Whose invoice it is.'}
+                    DateSent: {type: [string, 'null'], format: date, description: 'The invoice''s date.'}
+                    Total: {type: number, x-money: true, description: 'What its items were charged with.'}
+                    ProcNums: {type: array, items: {type: integer, format: int64}, description: 'Its procedures, those deleted since left out.'}
+                    AdjNums: {type: array, items: {type: integer, format: int64}}
+                    PayPlanChargeNums: {type: array, items: {type: integer, format: int64}}
+              CanTransferFifo: {type: [boolean, 'null'], description: 'A transfer to the oldest charges would move something. `null` without `Transfer`.'}
+              Patients: {type: array, items: {$ref: '#/components/schemas/AccountPerson'}, description: 'Everybody in `Charges` and `Credits`, and the whole group that was asked for.'}
+              Covers: {$ref: 'common.yaml#/components/schemas/Covers'}
+          AccountCharge:
+            type: object
+            description: >-
+              A procedure, an adjustment or a payment plan's charge; with `Transfer` a payment split too. A plan's charge has its principal and its interest as entries of their own.
+            required: [Type, Date, PatNum, ProvNum, ClinicNum, AmountOriginal, AmountAvailable, LeftAttached, Left, Splits, OnPlans]
+            properties:
+              Type: {type: string, enum: [Procedure, Adjustment, PayPlanCharge, PaySplit]}
+              ProcNum: {type: integer, format: int64, description: 'Of a procedure, and of what is attached to one.'}
+              AdjNum: {type: integer, format: int64}
+              PayPlanNum: {type: integer, format: int64, description: 'The plan of a plan''s charge or of a split on one.'}
+              PayPlanChargeNum: {type: integer, format: int64}
+              SplitNum: {type: integer, format: int64, description: 'Of a split.'}
+              PayNum: {type: integer, format: int64, description: 'Of a split.'}
+              PayPlanDebitType: {$ref: '#/components/schemas/PayPlanDebitTypes', description: 'Of a split on a payment plan.'}
+              UnearnedType: {type: integer, format: int64, description: 'Of a split of unearned money.'}
+              Guarantor: {type: integer, format: int64, description: 'Of a plan''s charge: who pays the plan. A payment''s split on the charge is theirs, and stored splits are found by them and not by `PatNum`; but with 4 in the preference `PayPlansVersion` both go by `PatNum`.'}
+              IsPlanned: {type: boolean, description: 'Of a plan''s charge: the procedure that it is for is still planned, and planned procedures count here (`Planned`, or the preference `PrePayAllowedForTpProcs`). No credit pays such a charge by itself, only what is attached to it.'}
+              Date: {type: [string, 'null'], format: date}
+              PatNum: {type: integer, format: int64}
+              ProvNum: {type: [integer, 'null'], format: int64}
+              ClinicNum: {type: [integer, 'null'], format: int64}
+              AmountOriginal: {type: number, x-money: true, description: 'What was charged.'}
+              AmountAvailable: {type: number, x-money: true, description: 'What was charged with the adjustments on it, less the splits of other payments than `ExceptPayNum`; of a planned procedure less its discount too.'}
+              LeftAttached: {type: number, x-money: true, description: 'What is left after what is attached to it.'}
+              Left: {type: [number, 'null'], x-money: true, description: 'What is left after all credits of the account. `null` with `Transfer`.'}
+              Splits: {type: array, items: {$ref: '#/components/schemas/AccountChargeSplit'}, description: 'The payment splits attached to it.'}
+              OnPlans:
+                type: array
+                description: The payment plans that it is on, with the principal that each took from it.
+                items:
+                  type: object
+                  required: [PayPlanNum, Principal]
+                  properties:
+                    PayPlanNum: {type: integer, format: int64}
+                    Principal: {type: number, x-money: true}
+              Procedure:
+                type: object
+                description: Of a procedure.
+                required: [ProcStatus, CodeNum, ToothNum, Surf, Descript, Fee, Tax, WriteOff, WriteOffEst, InsPaid, InsEst, Adjusted, PatientPaid]
+                properties:
+                  ProcStatus: {$ref: '#/components/schemas/ProcStat'}
+                  CodeNum: {type: integer, format: int64}
+                  ToothNum: {type: string}
+                  Surf: {type: string}
+                  Descript: {type: string}
+                  Fee: {type: number, x-money: true, description: 'Its fee times its units.'}
+                  Tax: {type: number, x-money: true, description: 'Of a planned procedure it is estimated and in no other amount; of a completed one it is an adjustment.'}
+                  WriteOff: {type: number, x-money: true}
+                  WriteOffEst: {type: number, x-money: true, description: 'The write-off that is estimated and not made yet.'}
+                  InsPaid: {type: number, x-money: true}
+                  InsEst: {type: number, x-money: true}
+                  Adjusted: {type: number, x-money: true, description: 'The adjustments on it, with their sign.'}
+                  PatientPaid: {type: number, x-money: true, description: 'The splits on it.'}
+              AdjType: {type: integer, format: int64, description: 'Of an adjustment.'}
+              PlanPart: {type: string, enum: [Principal, Interest], description: 'Of a plan''s charge.'}
+              IsOffset: {type: boolean, description: 'Of a plan''s charge that takes back what was charged too much.'}
+          AccountChargeSplit:
+            type: object
+            required: [SplitNum, PayNum, DatePay, ProvNum, Amount]
+            properties:
+              SplitNum: {type: integer, format: int64}
+              PayNum: {type: integer, format: int64}
+              DatePay: {type: [string, 'null'], format: date, description: 'The payment''s date.'}
+              ProvNum: {type: [integer, 'null'], format: int64}
+              Amount: {type: number, x-money: true}
+          AccountCredit:
+            type: object
+            description: >-
+              A stored credit, and what it still has when the charges took theirs. A payment split; or what insurance paid by total for one claim, patient, provider and clinic, added up. A claim whose payments by total come to 0 or less pays nothing, and none of them is here.
+            required: [Type, Date, PatNum, ProvNum, ClinicNum, Amount, LeftAttached, Left]
+            properties:
+              Type: {type: string, enum: [PaySplit, ClaimPayAsTotal]}
+              SplitNum: {type: integer, format: int64}
+              PayNum: {type: integer, format: int64}
+              ClaimProcNum: {type: integer, format: int64, description: 'Of insurance payments by total: the first of the rows added up here.'}
+              ClaimNum: {type: integer, format: int64, description: 'Of insurance payments by total.'}
+              ProcNum: {type: integer, format: int64}
+              AdjNum: {type: integer, format: int64}
+              PayPlanNum: {type: integer, format: int64}
+              PayPlanChargeNum: {type: integer, format: int64}
+              PayPlanDebitType: {$ref: '#/components/schemas/PayPlanDebitTypes', description: 'Of a split on a payment plan. Splits of a plan that take each other back are paired by it.'}
+              UnearnedType: {type: integer, format: int64}
+              Date: {type: [string, 'null'], format: date}
+              PatNum: {type: integer, format: int64}
+              ProvNum: {type: [integer, 'null'], format: int64}
+              ClinicNum: {type: [integer, 'null'], format: int64}
+              Amount: {type: number, x-money: true}
+              LeftAttached: {type: number, x-money: true, description: 'After the charge that it is attached to.'}
+              Left: {type: number, x-money: true, description: 'After all charges of the account.'}
+          InvoiceChoiceList:
+            type: object
+            required: [TotalCount, Items, Patients, Covers]
+            properties:
+              TotalCount: {type: integer}
+              Items: {type: array, items: {$ref: '#/components/schemas/InvoiceChoice'}}
+              Patients: {type: array, items: {$ref: '#/components/schemas/PatientNames'}, description: 'The names of those in `Items`.'}
+              Covers: {$ref: 'common.yaml#/components/schemas/Covers'}
+          InvoiceChoice:
+            type: object
+            x-table: procedurelog
+            description: An entry that is on no statement yet.
+            required: [Type, Date, PatNum, ProvNum, Amount]
+            properties:
+              Type: {type: string, enum: [Procedure, Adjustment, PayPlanCharge]}
+              ProcNum: {type: integer, format: int64}
+              AdjNum: {type: integer, format: int64}
+              PayPlanChargeNum: {type: integer, format: int64}
+              Date: {type: [string, 'null'], format: date}
+              PatNum: {type: integer, format: int64}
+              ProvNum: {type: [integer, 'null'], format: int64}
+              CodeNum: {type: integer, format: int64, description: 'Of a procedure.'}
+              ToothNum: {type: string, description: 'Of a procedure.'}
+              AdjType: {type: integer, format: int64, description: 'Of an adjustment.'}
+              Amount: {type: number, x-money: true, description: 'The fee of one unit, the adjustment with its sign, or principal and interest.'}
+          PayPlanFigureList:
+            type: object
+            required: [Items, Covers]
+            properties:
+              Items: {type: array, items: {$ref: '#/components/schemas/PayPlanFigures'}}
+              Covers: {$ref: 'common.yaml#/components/schemas/Covers'}
+          PayPlanFigures:
+            type: object
+            x-table: payplan
+            required: [PayPlanNum, PatNum, PatientName, PayPlanDate, PlanCategory, IsClosed, TotalCost, Balance, Due]
+            properties:
+              PayPlanNum: {type: integer, format: int64}
+              PatNum: {type: integer, format: int64}
+              PatientName: {$ref: '#/components/schemas/PatientNames'}
+              PayPlanDate: {type: [string, 'null'], format: date}
+              PlanCategory: {type: [integer, 'null'], format: int64}
+              IsClosed: {type: boolean}
+              TotalCost: {type: number, x-money: true, description: 'All that was charged, with interest; of a dynamic plan with the charges still to be made.'}
+              Balance: {type: number, x-money: true, description: 'The principal and the interest charged until today, less the payment splits on it.'}
+              Due: {type: number, x-money: true, description: 'What was charged until today, less the payment splits on it.'}
           AccountPayPlan:
             type: object
             description: >-
@@ -3049,7 +4056,7 @@ domains:
             required: [Type, PrimaryKey, PatNum, Date, Description, Charge, Credit, Balance]
             properties:
               Type: {$ref: '#/components/schemas/AccountModuleEntryType'}
-              PrimaryKey: {type: integer, format: int64, description: 'The key of the row in its own resource (ProcNum, SplitNum, AdjNum, ClaimProcNum, PayPlanChargeNum, StatementNum).'}
+              PrimaryKey: {type: integer, format: int64, description: 'The key of the row in its own resource (ProcNum, SplitNum, AdjNum, ClaimProcNum, PayPlanChargeNum, StatementNum). A `PayPlanCredit` is the credit of a payment plan (PayPlanChargeNum), the work put on a dynamic one (PayPlanLinkNum) or, where the whole plan is taken off the account at once, the plan (PayPlanNum).'}
               PatNum: {type: integer, format: int64}
               Date: {type: string, format: date}
               Description: {type: string, description: 'What the client shows, such as the procedure''s description or the payment type and note.'}
@@ -3064,6 +4071,7 @@ domains:
               Balance: {type: number, x-money: true, description: 'The running balance after this entry.'}
               ClaimNum: {type: [integer, "null"], format: int64}
               PayNum: {type: [integer, "null"], format: int64}
+              PayPlanNum: {type: [integer, "null"], format: int64, description: 'The payment plan it belongs to: of a charge or credit, and of a split or insurance payment on a plan.'}
           AccountModuleLedger:
             type: object
             required: [Items, Next, ServerDateTime]

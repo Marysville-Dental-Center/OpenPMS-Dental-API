@@ -61,6 +61,9 @@ x-events:
   - {Type: workflow.predetermination.updated, Resource: /workflow/predeterminations, Description: 'A procedure''s predetermination changed: decided, sent, answered or lapsed. The event names the procedure and its patient.', Permission: [TPModule, AppointmentsModule]}
   - {Type: workflow.frequencycheck.updated, Resource: /workflow/frequencychecks, Description: 'An appointment''s frequency check changed: asked, read, or its lines or amounts changed. The event names the appointment and its patient.', Permission: [TPModule, AppointmentsModule]}
   - {Type: claim.held, Resource: /claims, Description: 'A claim waiting to send was not sent, with its reason: missing data, attachments a procedure''s provider has not completed, or a refused send. Feature `ClaimsArea` (decision 2026-12-16).', Permission: [ClaimView]}
+  - {Type: recurringcharge.created, Resource: /workflow/billingcharges/RecurringChargeHistory, Description: 'A recurring charge was sent, or a payment was entered as the one that pays it. The event names the row and its patient.', Permission: [AccountModule]}
+  - {Type: recurringcharge.updated, Resource: /workflow/billingcharges/RecurringChargeHistory, Description: 'A recurring charge got its outcome, was settled by a person, or lost its payment.', Permission: [AccountModule]}
+  - {Type: recurringcharge.deleted, Resource: /workflow/billingcharges/RecurringChargeHistory, Description: A recurring charge that was never sent was deleted., Permission: [AccountModule]}
   - {Type: workflow.statementmailing.created, Resource: /workflow/statementmailings, Description: A print batch of mail statements is ready to print., Permission: [Billing]}
   - {Type: workflow.statementmailing.updated, Resource: /workflow/statementmailings, Description: 'A print batch was printed, mailed or cancelled.', Permission: [Billing]}
 paths:
@@ -372,6 +375,14 @@ paths:
         - *A changed host key* raises the `NeedsPerson` alert `transworld_host_key_refused.<ClinicNum>` (`Resource`
           `/programlinks/<ProgramNum>`, `Detail` the server and both fingerprints), resolved when a connection to that
           server succeeds; a person accepts the new key in the program's SSH Host Keys window.
+        - *A billing type still owed* (decision 2026-12-27): where the file of `sendTransworldPlacements`, of
+          `updateTransworldAccountStatus` or of a run (an account paid in full) arrived and the families' `BillingType` could not be
+          written, the server tries again each minute, whatever the job's schedule or state, and a run before it looks for changes, with
+          the same security log. It is left as it is when a member of the family has another billing type than before the message, when
+          a later status message went for the account, or when the account has another guarantor. A run has one item per account:
+          `Step` `BillingType`, `Done` or `Failed` (`InternalError`) for what the run itself tried, and `Skipped` (`NotEligible`,
+          `ReasonDetail` why) for one that was left since the last run. As long as an account waits, the `NeedsPerson` alert
+          `transworld_billing_type_owed` (`OpenPatient`) names it.
         - *Items:* one per message (`PatNum` the guarantor, `Step` the message type, `ReasonDetail` the amount and new
           balance), one `Failed` per clinic whose file was not sent (`ProviderRejected` for a refused sign-in or host key,
           `ProviderUnavailable` for no answer), and a summary per clinic (accounts checked, messages sent, accounts
@@ -803,7 +814,9 @@ paths:
           `bookSchedulingLink`); a chart made or a patient's information saved (`createPatient`, `updatePatient`,
           `updatePatientMe`, `submitPatientMeRegistration`, `createPatientMeIntakeNewPatient`,
           `createCommContactPatient`), one row for each patient. Confirming, arriving, seating, dismissing, notes,
-          merges and the other writes queue nothing, as in the program. The program keeps queueing after its own writes
+          priorities, merges and the other writes queue nothing, as in the program, and neither do `updateAppointment`
+          when nothing else changes, `updatePatient` with an empty `SameForFamily` or the source `Ins834`, and
+          `createPatient` with the source `Ins834`, `Hl7`, `EForm` or `Clone`. The program keeps queueing after its own writes
           until its appointments and patients areas move.
         - Feature `HieExport` on `/workflow/jobs`, listed once the jobs, the queueing and `checkHieExportFolder` do all of
           the above.
@@ -1029,8 +1042,11 @@ paths:
           30, 60 and 90 day balances count only what is dated on or before today, credits paid against the oldest
           charges first; `BalTotal`, `InsEst` and `PayPlanDue` count everything), in batches of guarantors, each batch
           read and written in one transaction. Stored on each guarantor's patient row (`Bal_0_30`, `Bal_31_60`,
-          `Bal_61_90`, `BalOver90`, `BalTotal`, `InsEst`, `PayPlanDue`), 0 on the other members and on families with
-          nothing; then the preference `DateLastAging` becomes today. The security log gets `AgingRan` "Starting Aging -
+          `Bal_61_90`, `BalOver90`, `BalTotal`, `InsEst`, `PayPlanDue`), 0 on families with nothing and on everybody
+          whom nobody names as guarantor. A guarantor who has another guarantor themselves (old
+          records) carries the balance of those who name them; the `NeedsPerson` alert `guarantor_chains` names such
+          accounts, says that the runs leave them out (`LeftOut`), and closes by itself when none is left. Then the
+          preference `DateLastAging` becomes today. The security log gets `AgingRan` "Starting Aging -
           OpenPMS API" and "Aging complete - OpenPMS API", as the program wrote them. One aging of all families at a
           time is the API's (the lane), so the program's lock preference `AgingBeginDateTime` is not used; the API
           leaves it blank. `updateAccountAging` may store one family meanwhile. A run that fails stores what its
@@ -1052,7 +1068,8 @@ paths:
              `BillingExcludeLessThan`, inactive patients (`BillingExcludeInactive`), in-person billing types
              (`BillingIgnoreInPerson`), pending insurance (`BillingExcludeInsPending`, `BillingDaysExcludeInsPending`) and
              unsent procedures (`BillingExcludeIfUnsentProcs`), and taking in accounts changed since their last statement
-             (`BillingIncludeChanged`). Super family statements are not made here, as in Open Dental.
+             (`BillingIncludeChanged`). The account of a guarantor who has another guarantor is left out and is in
+             `WorkflowStatementRun.LeftOut`: the statement would show the other one's family. Super family statements are not made here, as in Open Dental.
           4. *The statements,* one per account (the program's `BillingL.CreateStatementHelper`): `DateRangeFrom` today
              less `BillingDefaultsLastDays` days (blank: the whole history), or the day the balance was last zero when
              `BillingShowTransSinceBalZero` (kept on the statement); `DateRangeTo` today; `Intermingled`
@@ -1084,7 +1101,12 @@ paths:
             blank: the hosted statement page is not offered), as HTML when `BillingEmailType` or the dunning message's
             type says so, with the clinic's autograph when `BillingEmailIncludeAutograph`. The e-mail area records it in
             the patient's e-mail as it records every message. Marked sent (`IsSent`, `DateSent` today) once the mail
-            service took it; a message the service refused is skipped `ProviderRejected` with the service's reason.
+            service took it; a message the service refused is skipped `ProviderRejected` with the service's reason. An
+            e-mail whose end is not known (the server stopped while the mail service had it, or the mail service did not
+            confirm it) may have gone (additive, 2026-12-27): no run sends the statement by itself, a scheduled run does not
+            delete it, and a `NeedsPerson` alert `statement_may_have_gone.<StatementNum>` names it until it is sent, marked
+            sent or deleted. A `sendStatements` that names it skips it once (`NeedsPerson`, `Detail` says when the e-mail
+            may have gone; show it); the same request made after that run answered sends it.
           - *Electronic* (`Electronic`): the guarantor's address must be complete (else skipped `InvalidAddress`), and a
             limited statement, receipt or invoice is not sent this way (`NotEligible`). Each batch becomes one file in
             the format of the practice's service (`BillingUseElectronic`: DentalXChange, Output to File, ClaimX
@@ -1145,7 +1167,8 @@ paths:
         - Features on `/workflow/jobs`: `Aging`, listed once the `Aging` job does all of the above, and `Statements`,
           listed once the `Statements` job does (it needs `Aging`, and `EmailArea` on `/emailmessages` for e-mail
           statements). Both are listed only with `StatementsArea` on `/statements`, and the three together: the
-          program's release that routes the area needs all three.
+          program's release that routes the area needs all three. `DunningAllClinics`: `ClinicNums` of
+          `createBillingStatements` takes -2, and `createDunning` and `updateDunning` take a `ClinicNum` of -2.
 
         **The billing charges** (`RepeatingCharges`, `PayPlanCharges`, `RecurringCharges`, `FamilyBalancer`; decision
         2026-12-12). The automation of the Open PMS program's Repeating Charges tool, its dynamic payment plans' charges,
@@ -1387,7 +1410,7 @@ paths:
 
         *Finance and billing charges* (`FinanceCharges`; the program's Billing/Finance Charges window):
         - Staff start every run; nothing starts one by itself, and a run that was due while the API was down does not exist. It waits in the billing lane, after the runs that are due and before `Aging`. Aging runs first, unless it was done today, and again after a run that changed an account.
-        - *Who:* the families of the aging list that the window's filters leave, with an overdue balance above 0.01: the part older than 90 days, and with `Over60` or `Over30` the younger parts too.
+        - *Who:* the families of the aging list that the window's filters leave, with an overdue balance above 0.01: the part older than 90 days, and with `Over60` or `Over30` the younger parts too. Not the account of a guarantor who has another guarantor, whose account the charge would be on: it is in `LeftOut`.
         - *Finance:* the rate, a twelfth of `APR` or of the family's installment plan's, times the overdue balance, rounded to the cent as the program rounds. Without `IsCompound` the guarantor's finance charges from before the overdue limit are taken off the balance first. No charge when it is 0 or below `OnlyIfOver`; at least `AtLeast`.
           *Billing:* the fixed amount.
         - *Per family, under its lock:* the adjustment on the guarantor, dated `ChargeDate`, of the type set in Setup; the collection agency's record when that type is excluded. A stop leaves at most one adjustment without its record; the run that continues finds it and never charges the family twice.
@@ -1396,7 +1419,7 @@ paths:
 
         *Late charges* (`LateCharges`; the program's Late Charges window):
         - *Which statements:* sent on those days, not in person, no invoice or receipt, of the chosen billing types, with a balance of at least `ExcludeLessThan` (a super family's together), whose document is still there. For each the items on it that still owe something and have no late charge yet; an item on two statements counts on the
-          oldest one that counted it. On a super family's statement the items of all its families count. A statement counts only what its families owe now: one of a patient who is in another family since is left to that family's own statement.
+          oldest one that counted it. On a super family's statement the items of all its families count. A statement counts only what its families owe now: one of a patient who is in another family since is left to that family's own statement. A statement of the account of a guarantor who has another guarantor is charged nothing: that account is in `LeftOut`.
         - *Amount:* `Percent` of what those items still owe, between `MinCharge` and `MaxCharge`, rounded to the cent; `MinCharge` when `Percent` is 0. None when nothing is owed.
         - *Per statement, under the family's lock:* the adjustment on the guarantor with the note "Late charge for statement sent on <date>."; its number on the statements' items; the collection agency's record; the security log (`AdjustmentCreate`). Before the adjustment the run notes for itself which statement it is on: the program finds a late charge only by the statements' items, so one that a stop left without them is found by that note, by the run that continues and by the undo.
         - *A run's end* sets `LateChargeLastRunDate`, only when it got to its end. *Undo* notes each late charge for itself, then writes the security log (`AdjustmentEdit`), deletes the adjustment and frees the items; at the end the aging. An undo of the same date sent after a stop first frees what the stopped one left.
@@ -2644,7 +2667,8 @@ paths:
         - it is still planned: its `ProcStatus` is `TP` or `TPi`, and it is no lab procedure (`ProcNumLab` 0). A procedure
           completed, deleted or otherwise no longer planned, or a lab procedure, is not listed, though its state stays `Waiting`;
         - it was not reported as `MayHaveBeenSent` since the provider's `Yes` (`reportWorkflowPredeterminationNotSent`), whatever
-          was reported after that: only a person sends that one again; and
+          was reported after that: only a person sends that one again (`MayHaveBeenSent` of `listWorkflowPredeterminations`, which
+          also says when a report is over); and
         - every decision recorded for its patient (`Yes` or `No`, on any procedure) is earlier than `DecidedBefore`: no one
           has changed the patient's decisions since then. Only recorded decisions count; a procedure in a preauthorization
           with no decision (one entered by hand) does not.
@@ -3017,10 +3041,18 @@ paths:
         `listWorkflowJobTypes` says, for the clinics asked (none: all the user may see), nothing written. A card in doubt
         is listed with `InDoubtRecurringChargeNum` and is not charged until `resolveRecurringChargeInDoubt` settles it.
         A card whose processor the API cannot use is listed with `Processor` usable false. Feature `RecurringCharges` on
-        `/workflow/jobs`.
+        `/workflow/jobs`. An open list compares its rows alone (`x-changed-by`): whoever opens or refreshes it, and before Send,
+        asks the server. `PatientName` and `Covers` come from the version that serves `listRecurringChargeHistory`.
       tags: [Workflow billing charges]
       x-since: "1.0"
       x-permission: [AccountModule]
+      x-changed-by:
+        Events:
+          - {Types: [recurringcharge.*, creditcard.*, programproperty.*], By: All}
+          - {Types: [payment.*, paysplit.*, procedure.*, claimproc.*, adjustment.*, payplan.*, payplancharge.*, patient.*], By: PatNum}
+          - {Types: [system.screens_changed], By: All}
+        Also: [Date, Rights, NewRows, Preferences]
+        Preferences: [RecurringChargesAllowedWhenNoPatBal, RecurringChargesUsePriProv, RecurringChargesUseTransDate]
       parameters:
         - name: ClinicNums
           in: query
@@ -3038,6 +3070,52 @@ paths:
           content:
             application/json:
               schema: {$ref: '#/components/schemas/WorkflowRecurringChargeDueList'}
+        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /workflow/billingcharges/RecurringChargeHistory:
+    get:
+      operationId: listRecurringChargeHistory
+      summary: List the recurring charges of a range of days, with what became of them.
+      description: >-
+        The Open PMS program's Recurring Charges History: every recurring charge that was tried in the range, automatic or by a person, and what was owed then. By time, then number, a page at a time.
+        "All clinics" are those that the user may see, and a charge without a clinic is everybody's. No token and no card number is in it.
+      tags: [Workflow billing charges]
+      x-since: "1.0"
+      x-permission: [AccountModule]
+      x-changed-by:
+        Events:
+          - {Types: [recurringcharge.*], By: All}
+          - {Types: [patient.updated, patient.deleted], By: PatNum}
+        Also: [Rights]
+      parameters:
+        - {name: DateFrom, in: query, required: true, description: 'On or after this day. The window proposes a month.', schema: {type: string, format: date}}
+        - {name: DateTo, in: query, required: true, description: 'On or before this day.', schema: {type: string, format: date}}
+        - name: ClinicNums
+          in: query
+          description: The clinics (0 for the unassigned clinic); none for all the user may see.
+          style: form
+          explode: false
+          schema: {type: array, items: {type: integer, format: int64, minimum: 0}, maxItems: 500}
+        - name: Statuses
+          in: query
+          description: Only those in these states; none for all.
+          style: form
+          explode: false
+          schema: {type: array, maxItems: 4, items: {type: string, enum: [NotYetCharged, ChargeSuccessful, ChargeFailed, ChargeDeclined]}}
+        - {name: IsAutomated, in: query, description: 'true: only those of the automatic run; false: only those sent by a person.', schema: {type: boolean}}
+        - {$ref: 'common.yaml#/components/parameters/Offset'}
+        - name: Limit
+          in: query
+          description: At most this many rows; 0 for the count alone.
+          schema: {type: integer, minimum: 0, maximum: 1000, default: 1000}
+      responses:
+        "200":
+          description: The recurring charges.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/WorkflowRecurringChargeHistory'}
         "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
         "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
         "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
@@ -3111,8 +3189,10 @@ paths:
       x-permission: [PaymentCreate]
       x-billing-write: true
       x-billing-write-when: when settled as charged
+      x-screens: [listDueRecurringCharges, listRecurringChargeHistory, listCardTransactions]
       parameters:
         - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
+        - {$ref: 'common.yaml#/components/parameters/Screen'}
       requestBody:
         required: true
         content:
@@ -3330,15 +3410,19 @@ paths:
       x-since: "1.0"
       x-permission: [PaymentCreate]
       x-billing-write: true
+      x-screens: [listRecurringChargeHistory]
       parameters:
         - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
+        - {$ref: 'common.yaml#/components/parameters/Screen'}
       x-no-body: true
       responses:
+        "200": {$ref: 'common.yaml#/components/responses/ScreenAlone'}
         "204": {description: Deleted.}
         "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
         "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
         "404": {$ref: 'common.yaml#/components/responses/NotFound'}
         "409": {$ref: 'common.yaml#/components/responses/Conflict'}
+        "422": {$ref: 'common.yaml#/components/responses/UnprocessableEntity'}
         default: {$ref: 'common.yaml#/components/responses/Problem'}
   /workflow/billingchargeruns/{RunNum}:
     parameters:
@@ -3413,7 +3497,11 @@ paths:
         `markStatementMailingPrinted`). Aging runs first only when no aging of all families finished today. Electronic
         statements whose date range starts at the beginning of the account are sent as they are (the program asked
         "Sending statements electronically for all account history could result in many pages. Continue?" before
-        calling; the API does not ask). Answers at once with the run; follow it with `getStatementRun`, which gives
+        calling; the API does not ask). The amounts are those stored by the last aging, but for an e-mail statement with
+        `IsReceipt` (the receipt of a card payment), whose family is aged first, with the statement's own `BalTotal` and
+        `InsEst` filled after it; when its balances cannot be stored it is skipped (`RenderFailed`) and stays unsent.
+        An e-mail statement that may have gone already is skipped once, `NeedsPerson`, and
+        sent when it is asked for again after that run ended (additive, 2026-12-27). Answers at once with the run; follow it with `getStatementRun`, which gives
         the print batch and the counts. Works also while the job is paused. Emits `statement.updated` for each statement
         sent and `workflow.run.completed`. Feature `Statements` on `/workflow/jobs`.
       tags: [Workflow statements]
@@ -3512,8 +3600,10 @@ paths:
         The statement's document when it has one and `Fresh` is false; otherwise the statement drawn now from the
         practice's layout as "Statement documents" in `listWorkflowJobTypes` says, without filing anything: the Open PMS
         program's Statement window's Preview and Print, and the Account module's printed statements and receipts.
-        `IncludePatientLastName` and `ExcludeTransfers` are the Statement window's two boxes. 422 `layout_unusable` when
-        its sheet layout cannot be drawn. Nothing is written.
+        `IncludePatientLastName` and `ExcludeTransfers` are the Statement window's two boxes. A statement drawn now shows
+        the aging of today, worked out for the drawing and not stored; a filed document stays as it was drawn. 422
+        `layout_unusable` when its sheet layout cannot be drawn, 422 `patient_missing` when it is to be drawn and its
+        patient does not exist any more. Nothing is written.
       tags: [Workflow statements]
       x-since: "1.0"
       x-permission: [AccountModule, Billing]
@@ -3921,7 +4011,7 @@ components:
           type: string
           description: >-
             Who enters: `UnscheduledTreatment` (treatment planned, nothing booked), `Recall` (due, not booked),
-            `MissedAppointment`, `LateCancellation`, `Balance` (an overdue balance after insurance), `RemainingBenefits`
+            `MissedAppointment`, `LateCancellation`, `Balance` (an overdue balance after insurance; a guarantor who has another guarantor is `Skipped` `NotEligible`, once a day), `RemainingBenefits`
             (planned treatment and benefits that reset at the plan year's end: treatment planned and not booked, for a
             patient whose primary plan's year ends within `BeforePlanYearEnd`; a patient enters once per plan year, and
             the entry closes when the treatment is booked or the plan year ends), `UnconfirmedAppointment`,
@@ -3980,7 +4070,7 @@ components:
         JobNum: {type: integer, format: int64, readOnly: true}
         JobType: {type: string, examples: [AppointmentReminder]}
         Name: {type: string, maxLength: 100, examples: [Reminders two days before]}
-        Description: {type: string, maxLength: 1000}
+        Description: {type: [string, 'null'], maxLength: 1000}
         ClinicNum: {type: [integer, 'null'], format: int64, description: 'The clinic it works for; null for the whole practice.'}
         Enabled: {type: boolean, description: False pauses the job.}
         Trigger: {$ref: '#/components/schemas/WorkflowTrigger'}
@@ -4220,7 +4310,7 @@ components:
           type: array
           description: Extra whole days when nothing is sent (beyond the closed dates in `scheduling/rules`).
           items: {type: string, format: date}
-        DateTimeModified: {type: string, format: date-time, readOnly: true}
+        DateTimeModified: {type: [string, 'null'], format: date-time, readOnly: true, description: Null when nobody has changed the calendar.}
     WorkflowCalendarUpdate:
       type: object
       minProperties: 1
@@ -4341,7 +4431,7 @@ components:
         confirmation), `CheckUnavailable` (consent, opt-outs or history could not be read: fail closed). Failures: `ProviderRejected`, `ProviderUnavailable`, `TemplateMissing`,
         `RenderFailed`, `PayerUnreachable`, `NeedsPerson` (an outside site needs a person to act, such as a
         sign-in step; or a write into the practice database that is entered under a user, such as a staff task, while
-        the job acts as none: `ActsAsUserNum`), `ValidationFailed`, `InternalError`. `None` for an item that went as planned.
+        the job acts as none: `ActsAsUserNum`; or, as a skip, a statement that may have gone by e-mail already), `ValidationFailed`, `InternalError`. `None` for an item that went as planned.
       enum: [None, NoTextConsent, NoEmailConsent, OptedOut, QuietHours, AlreadySent, NoAddress, InvalidAddress,
              NotEligible, AppointmentChanged, Booked, Replied, Paid, PatientInactive, Deceased, SendingDisabled,
              NotOnTestAllowlist, ClosedDate, TooLate, LimitReached, ChannelUnavailable, DoNotContact, MessagedRecently,
@@ -4643,6 +4733,14 @@ components:
         PatientPays: {type: [number, "null"], x-money: true}
         DateLapses: {type: [string, "null"], format: date, description: 'The date the payer''s estimate lapses, when the payer gave one.'}
         PayerNotes: {type: [string, "null"], maxLength: 4000, description: The payer's notes on the estimate.}
+        MayHaveBeenSent:
+          type: boolean
+          description: >-
+            It was reported as `MayHaveBeenSent` (`reportWorkflowPredeterminationNotSent`), and that still stands: software does not send
+            it again, and `sendClaims` asks a person first. True only while `State` is `Waiting` or `DeclinedOption`. The report is
+            over with a new decision (the same `Yes` once more does not end it while its alert is open), and once the
+            preauthorization it named, or a newer one of the same plan that holds the procedure, was sent, printed or mailed after
+            it, unless that one may be with the payer too. Absent from a server that does not know it.
     WorkflowFrequencyCheckList:
       type: object
       required: [Items, Next, ServerDateTime]
@@ -4855,7 +4953,15 @@ components:
         The Open PMS program's Billing Options window, for `createBillingStatements`; each in place of the Billing
         Default of the same meaning ("Statements and aging" in `listWorkflowJobTypes`, steps 3 and 4).
       properties:
-        ClinicNums: {type: array, items: {type: integer, format: int64, minimum: 0}, maxItems: 1000, description: 'The clinics to bill (0: unassigned); empty: all and 0.'}
+        ClinicNums:
+          type: array
+          items: {type: integer, format: int64, minimum: -2}
+          maxItems: 1000
+          description: >-
+            The clinics to bill (0: unassigned); empty: all and 0. With clinics here, only their own dunning messages are used, and
+            also those for all clinics (`dunnings`, `ClinicNum` -2) when -2 stands beside them: it is no clinic to bill, so it is
+            refused with 400 when it stands alone. Send it where `/workflow/jobs` has the feature `DunningAllClinics`: an older
+            server would look for a clinic of that number. No other number below 0 is a clinic.
         UseClinicDefaults: {type: boolean, default: false, description: 'Each clinic''s own billing options instead of the ones below (all but `ClinicNums`).'}
         LastStatementBefore: {type: [string, 'null'], format: date, description: 'Only accounts without a statement after this day; null: today.'}
         AgeOfAccount: {type: string, enum: [Any, Over30, Over60, Over90], default: Any}
@@ -4915,6 +5021,10 @@ components:
         SkippedPatNums: {type: array, items: {type: integer, format: int64}, description: 'For an undo: the patients whose charge stays because of a payment or a payment plan.'}
         PaidSince: {type: integer, minimum: 0, description: 'For a run that went on with another: the charges that were not made because nothing was owed any more, with those of the runs it continued.'}
         PaidSincePatNums: {type: array, items: {type: integer, format: int64}, description: 'The patients of `PaidSince`, each once.'}
+        LeftOut:
+          type: array
+          description: 'For `FinanceCharges` and `LateCharges`: the accounts that were not charged because their records have to be corrected first, each once, with those of the runs it continued. Absent from a server that leaves none out.'
+          items: {$ref: '#/components/schemas/WorkflowLeftOutAccount'}
         CanContinue: {type: boolean, description: 'For a run of charges that did not get to its end, and was neither continued nor undone. False for an undo, and while an undo of the date did not get to its end: undo the date again.'}
         Failures:
           type: array
@@ -4932,7 +5042,20 @@ components:
           type: array
           description: The Family Balancer's output lines, as its window shows them; guarantors by number, never a name.
           items: {type: string, maxLength: 2000}
+        References: {type: array, maxItems: 1000, items: {$ref: 'common.yaml#/components/schemas/RecordReference'}, description: 'The records that the lines of `Output` name, but for the line that opens each family''s.'}
         Message: {type: [string, 'null'], description: 'Once it ended: the counts and problems in words, as the program''s message, without patient data.'}
+    WorkflowLeftOutAccount:
+      type: object
+      description: An account that a run left out, and why.
+      required: [PatNum, Code, Reason, References]
+      properties:
+        PatNum: {type: integer, format: int64, description: 'The guarantor whose account it is.'}
+        Code: {type: string, description: '`guarantor_has_guarantor`: other patients name them as guarantor, and they have another guarantor themselves. What is made for this account would be on the other one''s. `runPatientsMaintenanceCheck` with `PatientBadGuarantorWithAnotherGuarantor` corrects it. A client shows the reason of a code that it does not know.'}
+        Reason: {type: string, maxLength: 500, description: 'The same in words, with the records by number, never a name.'}
+        References:
+          type: array
+          description: The records that `Reason` names.
+          items: {$ref: 'common.yaml#/components/schemas/RecordReference'}
     WorkflowFinanceChargeRequest:
       type: object
       description: The Billing/Finance Charges window's settings. `Kind`, `ChargeDate`, `AgeOfAccount` and `BillingTypes` are required, unless `ContinueRunNum` is sent.
@@ -4987,6 +5110,7 @@ components:
       properties:
         CreditCardNum: {type: integer, format: int64}
         PatNum: {type: integer, format: int64}
+        PatientName: {$ref: '#/components/schemas/WorkflowPatientName'}
         Guarantor: {type: integer, format: int64}
         ClinicNum: {type: integer, format: int64}
         PayPlanNum: {type: integer, format: int64, description: The payment plan the card pays; 0 for none.}
@@ -5015,8 +5139,53 @@ components:
       required: [Items, Next, ServerDateTime]
       properties:
         Items: {type: array, items: {$ref: '#/components/schemas/WorkflowRecurringChargeDue'}}
+        Covers: {$ref: 'common.yaml#/components/schemas/Covers'}
         Next: {$ref: 'common.yaml#/components/schemas/NextLink'}
         ServerDateTime: {$ref: 'common.yaml#/components/schemas/ServerDateTime'}
+    WorkflowPatientName:
+      type: object
+      description: A patient's name, for a list that staff read.
+      required: [LName, FName, MiddleI, Preferred]
+      properties:
+        LName: {type: string}
+        FName: {type: string}
+        MiddleI: {type: string}
+        Preferred: {type: string}
+    WorkflowRecurringChargeHistory:
+      type: object
+      required: [Items, Count, Offset, Next, ServerDateTime, Covers]
+      properties:
+        Items: {type: array, items: {$ref: '#/components/schemas/WorkflowRecurringChargeHistoryRow'}}
+        Count: {type: integer, description: 'All rows that fit, whatever the page.'}
+        Offset: {type: integer}
+        Next: {$ref: 'common.yaml#/components/schemas/NextLink'}
+        ServerDateTime: {$ref: 'common.yaml#/components/schemas/ServerDateTime'}
+        Covers: {$ref: 'common.yaml#/components/schemas/Covers'}
+    WorkflowRecurringChargeHistoryRow:
+      type: object
+      required: [RecurringChargeNum, CreditCardNum, PatNum, PatientName, ClinicNum, DateTimeCharge, ChargeStatus, InDoubt, UserNum, FamBal, PayPlanDue, TotalDue, RepeatAmt, ChargeAmt, PayNum, PaymentExists, ErrorMsg]
+      properties:
+        RecurringChargeNum: {type: integer, format: int64}
+        CreditCardNum: {type: integer, format: int64}
+        PatNum: {type: integer, format: int64}
+        PatientName:
+          oneOf:
+            - {$ref: '#/components/schemas/WorkflowPatientName'}
+            - {type: 'null'}
+          description: '`null` when they are gone.'
+        ClinicNum: {type: integer, format: int64, description: 0 for none.}
+        DateTimeCharge: {type: [string, 'null'], format: date-time}
+        ChargeStatus: {type: string, enum: [NotYetCharged, ChargeSuccessful, ChargeFailed, ChargeDeclined]}
+        InDoubt: {type: boolean, description: 'Its outcome is not known (`resolveRecurringChargeInDoubt`).'}
+        UserNum: {type: [integer, 'null'], format: int64, description: 'Who sent it; `null` for the automatic run.'}
+        FamBal: {type: number, x-money: true, description: What the family owed then.}
+        PayPlanDue: {type: number, x-money: true}
+        TotalDue: {type: number, x-money: true}
+        RepeatAmt: {type: number, x-money: true}
+        ChargeAmt: {type: number, x-money: true}
+        PayNum: {type: [integer, 'null'], format: int64}
+        PaymentExists: {type: boolean, description: '`false` with a `PayNum`: the payment was deleted.'}
+        ErrorMsg: {type: string, description: 'Why it failed or was declined; empty otherwise. Card numbers in it are masked.'}
     WorkflowRecurringChargeAttempt:
       type: object
       required: [RecurringChargeNum, CreditCardNum, PatNum, Reference, ChargeStatus]
@@ -5093,6 +5262,10 @@ components:
               PatNum: {type: integer, format: int64}
               Reason: {$ref: '#/components/schemas/WorkflowItemReason'}
               Detail: {type: [string, 'null'], maxLength: 500, description: 'More about it, never a name or an address.'}
+        LeftOut:
+          type: array
+          description: 'The accounts for which no statement was made because their records have to be corrected first, each once. Absent from a server that leaves none out.'
+          items: {$ref: '#/components/schemas/WorkflowLeftOutAccount'}
         MailingNum: {type: [integer, 'null'], format: int64, description: The run's print batch.}
         Files:
           type: array

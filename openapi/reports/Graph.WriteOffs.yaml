@@ -1,0 +1,21 @@
+Report: Graph.WriteOffs
+Description: >-
+  The write-offs of insurance as they stand now, for the graph of production: of claim procedures that are received, supplemental, not received or finished capitation. Estimates for procedures without a claim don't count.
+Permissions: [GraphicalReports]
+AllProviders: ReportProdIncAllProviders
+Fields:
+  - {Name: DateFrom, Default: Today-1Y, Description: 'The first day of the procedures (`ProcDate`).'}
+  - {Name: DateTo, Default: Today, Description: 'The last day. The period may be far longer than the practice''s data: a day without anything has no row, so the first and the last row say from when to when there is something.'}
+  - {Name: ClinicNums, Description: 'The clinic of the claim procedure.'}
+  - {Name: ProvNums, Description: 'The provider of the claim procedure.'}
+Tables:
+  - Key: Days
+    Description: 'A row for each day, provider and clinic whose write-offs aren''t 0 together, with those of capitation apart.'
+    Order: [Date, ProvNum, ClinicNum, IsCapitation]
+    Columns:
+      - {Key: Date, Kind: Date, Description: The day.}
+      - {Key: ProvNum, Kind: Provider, Description: 'The provider, or null for none.'}
+      - {Key: ClinicNum, Kind: Clinic, When: The practice has clinics., Description: 'The clinic, or null for none.'}
+      - {Key: IsCapitation, Kind: YesNo, Description: 'Whether these are the write-offs of capitation. The graph counts them with the completed procedures.'}
+      - {Key: Amount, Kind: Money, IsSum: true, Description: 'The write-offs, as a negative amount.'}
+Cut: Day

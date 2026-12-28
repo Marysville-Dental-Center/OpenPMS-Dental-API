@@ -74,7 +74,7 @@ Operation: `openCareCreditPage` · since 1.0 · permission: `AccountModule` or `
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): [SystemCareCreditPageRequest](#systemcarecreditpagerequest)
 
@@ -88,6 +88,45 @@ Request body (`application/json`): [SystemCareCreditPageRequest](#systemcarecred
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `502` | An error. |
 | `503` | A dependency is down (the database, the file store, an outside party). |
+| `default` | An error. |
+
+### `GET /carecredit/responses`
+
+**List the CareCredit transactions, the batch's QuickScreens or its errors, with the patients' names.**
+
+The three lists of the program's CareCredit Transactions window, each with its `View`:
+- `Approved`: purchases and refunds that were completed and are on a payment, by when they were completed. By name.
+- `BatchScreens`: the QuickScreens that the batch made, by when each reached the state it is in. By the day and time it was made, name and state.
+- `BatchErrors`: a patient's newest batch error in the range, and no other of theirs; none of a patient who has a result in the range. With `IncludeAcknowledged` also the errors that staff acknowledged in the range. By name.
+
+Then by number, a page at a time. "All clinics" are those that the user may see, and a row without a clinic is everybody's. An open list compares its rows alone: whoever opens or refreshes it asks the server.
+
+Operation: `listCareCreditResponses` · since 1.0 · permission: `AccountModule`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `View` | query | one of `Approved`, `BatchScreens`, `BatchErrors` | **required** · Which list. |
+| `DateFrom` | query | string (date) | **required** · On or after this day. |
+| `DateTo` | query | string (date) | **required** · On or before this day, which counts whole. |
+| `ClinicNums` | query | array of integer (int64) | Only those of these clinics (0 for the unassigned clinic); left out, all the user may see. |
+| `PatNum` | query | integer (int64) | Only this patient's. |
+| `Statuses` | query | array of string, at most 50 characters | With `BatchScreens`: only those in these states (names as in `ProcessingStatus`); left out, all that the batch gives. |
+| `IncludeAcknowledged` | query | boolean | With `BatchErrors`: also the errors that were acknowledged. |
+| `Offset` | query | integer | Number of items to skip. |
+| `Limit` | query | integer | At most this many rows; 0 for the count alone. |
+
+| May have changed after | Which |
+|---|---|
+| `carecredit.response.updated` | any |
+| `patient.updated`, `patient.deleted` | of a patient in `Covers.PatNums` |
+| without an event of its own | the caller's permissions or clinics changed |
+
+| Response | Meaning |
+|---|---|
+| `200` | The rows. (application/json: [SystemCareCreditResponseList](#systemcarecreditresponselist)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `default` | An error. |
 
 ### `GET /carecredit/responses/{CareCreditWebResponseNum}`
@@ -138,7 +177,7 @@ Operation: `pullbackCareCreditResponse` · since 1.0 · permission: `AccountModu
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `CareCreditWebResponseNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -164,7 +203,7 @@ Operation: `clearCareCreditResponsePayment` · since 1.0 · permission: `Payment
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `CareCreditWebResponseNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 | Response | Meaning |
 |---|---|
@@ -185,7 +224,7 @@ Operation: `acknowledgeCareCreditErrors` · since 1.0 · permission: `AccountMod
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): [SystemCareCreditResponseNums](#systemcarecreditresponsenums)
 
@@ -207,7 +246,7 @@ Operation: `reprocessCareCreditBatches` · since 1.0 · permission: `AccountModu
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): [SystemCareCreditResponseNums](#systemcarecreditresponsenums)
 
@@ -253,6 +292,7 @@ Request body (`application/json`): [SystemCareCreditResponseNums](#systemcarecre
 | `PromoCode` | string, at most 50 characters |  |
 | `OriginalReferenceId` | string, at most 100 characters | For `QS`, the latest batch reference (worked out when not sent); for `RF`, the purchase's reference. |
 | `RefundOfCareCreditWebResponseNum` | integer (int64) | For `RF`: the recorded purchase to refund, whose values are used. |
+| `Source` | one of `TransactionList`, `Payment` | The window the page is opened from: CareCredit Transactions or Payment. Taken by an API that lists the feature `CareCreditPageSource` on `/carecredit/pages`; an earlier one refuses the field. |
 
 ### PaymentDraft
 
@@ -325,8 +365,47 @@ A `carecreditwebresponse` row (the program's CareCredit Transactions window list
 | `Unchanged` | integer | **required** |
 | `SkippedMerchantClosed` | integer | Error rows left because the merchant is closed (Acknowledge only). |
 
+### SystemCareCreditResponseList
+
+| Field | Type | Notes |
+|---|---|---|
+| `TotalCount` | integer | **required** |
+| `Items` | array of [SystemCareCreditResponseRow](#systemcarecreditresponserow) | **required** |
+| `Covers` | [Covers](#covers) | **required** |
+
+### Covers
+
+Whose data the answer shows or depends on, as the member `Covers` of a GET whose `x-changed-by` compares patients: only the server knows it. An event with one of these numbers as its `PatNum` may have changed the answer. Only `getFamilyModule` has a list of the numbers as its `Covers` instead of this object; every other operation has the object.
+
+| Field | Type | Notes |
+|---|---|---|
+| `PatNums` | array of integer (int64) | **required** · Each patient once, in the order of their numbers. |
+
 ### SystemCareCreditResponseNums
 
 | Field | Type | Notes |
 |---|---|---|
 | `CareCreditWebResponseNums` | array of integer (int64) | **required** |
+
+### SystemCareCreditResponseRow
+
+A row as `getCareCreditResponse` has it, with what the window shows beside it.
+
+All of: [SystemCareCreditResponse](#systemcarecreditresponse), the fields below.
+
+| Field | Type | Notes |
+|---|---|---|
+| `PatientName` | [SystemPatientName](#systempatientname) or null | **required** · `null` when the patient is gone. |
+| `DateTimeOfStatus` | string (date-time), or null | **required** · When it reached the state it is in. |
+| `IsMerchantClosed` | boolean | **required** · The merchant number is closed: the row can't be acknowledged. |
+
+### SystemPatientName
+
+A patient's name, for a list that staff read.
+
+| Field | Type | Notes |
+|---|---|---|
+| `LName` | string | **required** |
+| `FName` | string | **required** |
+| `MiddleI` | string | **required** |
+| `Preferred` | string | **required** |

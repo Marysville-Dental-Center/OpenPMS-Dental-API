@@ -1,0 +1,21 @@
+Report: InsurancePlans
+Description: The subscribers whose insurance a patient has, with the carrier and the group.
+Permissions: [Reports]
+Entries: [{InternalName: ODInsurancePlans}]
+IsLogged: true
+Fields:
+  - {Name: Text, Description: 'How the carrier''s name begins. In it `%` stands for any text and `_` for any one character.'}
+Tables:
+  - Key: Subscribers
+    Description: 'A row for each subscription that at least one patient is covered by.'
+    Order: [Carrier, LastName, FirstName, InsSubNum]
+    Columns:
+      - {Key: CarrierNum, Kind: Carrier, Description: The carrier.}
+      - {Key: Carrier, Kind: Text, Description: The carrier's name.}
+      - {Key: PatNum, Kind: Patient, Description: The subscriber.}
+      - {Key: Patient, Kind: Text, Description: 'The subscriber''s name (last name, first name, middle initial).'}
+      - {Key: CarrierPhone, Kind: Text, Description: The carrier's phone number.}
+      - {Key: GroupName, Kind: Text, Description: The name of the plan's group.}
+      - {Key: PlanNum, Kind: InsPlan, Description: The insurance plan.}
+      - {Key: InsSubNum, Kind: InsSub, Description: The subscription.}
+Cut: None

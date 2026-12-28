@@ -114,7 +114,7 @@ domains:
           - name: SaveDay
             scope: collection
             operationId: saveScheduleDay
-            screens: [getAppointmentPeriod]
+            screens: [getAppointmentPeriod, getScheduleMonth]
             summary: Save the hours, notes and holidays of one day.
             description: >-
               The blocks of the day as they are to be, as the program's Edit Day window saves them: one with its key is that block, one
@@ -152,6 +152,7 @@ domains:
           - name: Clear
             scope: collection
             operationId: clearSchedules
+            screens: [getScheduleMonth]
             summary: Delete the hours and notes of a week or a longer range.
             description: >-
               As Clear Week in the program's Schedule window, for any range: the blocks of the providers and employees named, and the notes asked
@@ -177,6 +178,7 @@ domains:
           - name: RemoveProviders
             scope: collection
             operationId: removeProvidersFromSchedule
+            screens: [getScheduleMonth]
             summary: Take providers off the schedule from tomorrow on.
             description: >-
               As the program does before it hides a provider: every block of the providers after today is deleted, with its
@@ -192,6 +194,7 @@ domains:
           - name: Copy
             scope: collection
             operationId: copySchedules
+            screens: [getScheduleMonth]
             summary: Copy the hours, notes and holidays of a day or a week, repeated if asked.
             description: >-
               As Paste and Repeat in the program's Schedule window. `DateStart` to `DateEnd` is one day, or the week `View` shows
@@ -366,7 +369,10 @@ domains:
               a week from its Monday to its Friday or Sunday; `DateTo` is any day of the week it is copied to. A single day repeated
               skips weekends unless `IncludeWeekends`. Not onto its own dates once (`409` `same_dates`), and onto a weekend only
               with `IncludeWeekends` (`409` `weekend`). `ReplaceExisting` clears the target days first, and needs the delete permission.
-              Otherwise a blockout in the way refuses the whole copy (`409` `blockout_overlap`): nothing is copied. Entered in the security log, once for each
+              Otherwise a blockout in the way refuses the whole copy (`409` `blockout_overlap`): nothing is copied. From the version that serves
+              `getAppointmentPeriod`, `ReplaceExisting` refuses the whole copy, before anything is cleared, when a blockout that it would clear is also in
+              operatories outside the view (without a view: hidden ones, and those of other clinics than `ClinicNum`): `409` `blockout_outside_view`, with these
+              operatories in `OperatoryNums`, each once. Entered in the security log, once for each
               kind. Emits one `schedule.changed`.
             permission: [BlockoutAdd, BlockoutsFlagged]
             request:
@@ -400,7 +406,71 @@ domains:
                   type: array
                   items: {type: integer, format: int64, minimum: 1}
             response: ScheduleBlock
+          - name: Period
+            scope: collection
+            method: GET
+            operationId: getScheduleMonth
+            summary: Get the hours and notes of some days for a calendar, as the Schedule window shows them.
+            description: >-
+              What the program's Schedule window fills its calendar with: the hours and notes of the chosen providers and employees, and the notes and holidays of the practice and the clinics. Blockouts are not in it. Facts, not
+              words: a client writes the lines. Blocks that are alike in all that is answered stand once, as a provider's in two operatories. A block without times (`StartTime` and `StopTime` both midnight) is a note, or a holiday by its `Status`.
+
+
+              Nothing is chosen that is not asked for: without `ProvNums`, `EmployeeNums`, `WithPracticeNotes` and `WithClinicNotes`, the answer is empty.
+
+
+              **The order** is the calendar's: by day, the employee's first name (none first), the provider's place, `StartTime`, clinic and `Status`.
+
+
+              **`InClinicOnly`** leaves out what is in no operatory of `ClinicNum`: a block linked to operatories counts by these, a block linked to none by the operatories that its provider is the dentist or the hygienist of.
+
+
+              At most 1,100 days (400 `range_too_long`).
+            permission: []
+            query:
+              - {name: DateFrom, required: true, description: The first day., schema: {type: string, format: date}}
+              - {name: DateTo, required: true, description: 'The last day, included.', schema: {type: string, format: date}}
+              - name: ProvNums
+                description: The providers whose hours and notes are wanted.
+                style: form
+                explode: false
+                schema: {type: array, items: {type: integer, format: int64, minimum: 1}, maxItems: 1000}
+              - name: EmployeeNums
+                description: The employees whose hours and notes are wanted.
+                style: form
+                explode: false
+                schema: {type: array, items: {type: integer, format: int64, minimum: 1}, maxItems: 1000}
+              - {name: WithPracticeNotes, description: The notes and holidays of the whole practice., schema: {type: boolean, default: false}}
+              - {name: WithClinicNotes, description: 'The notes and holidays of `ClinicNum`, or, when that is 0, of every clinic.', schema: {type: boolean, default: false}}
+              - {name: ClinicNum, description: The clinic chosen in the window; 0 for none., schema: {type: integer, format: int64, minimum: 0, default: 0}}
+              - {name: InClinicOnly, description: 'Only what is in an operatory of `ClinicNum`. Without a clinic it changes nothing.', schema: {type: boolean, default: false}}
+            changed_by:
+              Events:
+                - {Types: [schedule.*, scheduleop.*, provider.*, employee.*, operatory.*, system.screens_changed], By: All}
+            response: ScheduleMonth
+            response_description: The hours and notes.
         schemas:
+          ScheduleMonth:
+            type: object
+            required: [Items, ServerDateTime]
+            properties:
+              Items: {type: array, items: {$ref: '#/components/schemas/ScheduleMonthRow'}}
+              ServerDateTime: {$ref: 'common.yaml#/components/schemas/ServerDateTime'}
+          ScheduleMonthRow:
+            type: object
+            x-table: schedule
+            description: Hours or a note of one day.
+            required: [SchedDate, SchedType, Status, ProvNum, EmployeeNum, ClinicNum, StartTime, StopTime, Note]
+            properties:
+              SchedDate: {type: string, format: date}
+              SchedType: {$ref: '#/components/schemas/ScheduleType'}
+              Status: {$ref: '#/components/schemas/SchedStatus'}
+              ProvNum: {type: [integer, 'null'], format: int64}
+              EmployeeNum: {type: [integer, 'null'], format: int64}
+              ClinicNum: {type: [integer, 'null'], format: int64}
+              StartTime: {type: string, format: time}
+              StopTime: {type: string, format: time}
+              Note: {type: string}
           ScheduleBlock:
             x-table: schedule
             description: A schedule block with the operatories it is linked to.
@@ -611,6 +681,25 @@ domains:
           create: [ProviderAdd]
           update: [ProviderEdit]
         actions:
+          - name: OpenClaims
+            scope: item
+            method: GET
+            operationId: listProviderOpenClaims
+            summary: Get the claims after a provider's last day that are not received yet.
+            description: >-
+              What the program shows after a provider is saved whose term is over: the claims with a day of service after `DateTerm` that the provider bills, treats or ordered, and that are not received. Without a `DateTerm`, or with one that is not past,
+              there are none. By the clinic's description, then by `PatNum` and `ClaimNum`. All clinics' are here, as the provider is the practice's. `Count` is the number of rows on all pages.
+            permission: [ProviderEdit, AdminDentalStudents, AdminDentalInstructors]
+            query:
+              - {name: Offset, description: Number of rows to skip., schema: {type: integer, minimum: 0, default: 0}}
+              - {name: Limit, description: 'Maximum number of rows to return; 0 for the count alone.', schema: {type: integer, minimum: 0, maximum: 1000, default: 1000}}
+            changed_by:
+              Events:
+                - {Types: [provider.*, claim.*, insplan.*, carrier.*, clinic.*], By: All}
+                - {Types: [patient.updated, patient.deleted, system.screens_changed], By: PatNum}
+              Also: [Clock]
+            response: ProviderOpenClaims
+            response_description: The claims.
           - name: Merge
             scope: collection
             operationId: mergeProviders
@@ -633,6 +722,22 @@ domains:
                 ProvNumInto: {type: integer, format: int64, minimum: 1}
             response: self
             response_description: The provider who kept the references.
+          - name: Uses
+            scope: item
+            method: GET
+            operationId: countProviderUses
+            summary: Count the patients and claims of a provider, before a merge.
+            description: >-
+              For the question the program asks before `mergeProviders`: patients with `PatStatus` Patient whose primary or secondary provider this is, and claims that name the provider as billing or treating. A
+              patient or claim that names the provider twice counts once.
+            permission: [ProviderMerge]
+            response:
+              type: object
+              required: [CountPatients, CountClaims]
+              properties:
+                CountPatients: {type: integer, minimum: 0}
+                CountClaims: {type: integer, minimum: 0}
+            response_description: The numbers.
           - name: Whole
             scope: item
             method: GET
@@ -648,6 +753,7 @@ domains:
           - name: Save
             scope: collection
             operationId: saveProvider
+            screens: [listProviderOpenClaims]
             summary: Save a provider with their numbers, clinics and supplemental IDs.
             description: |
               The Save of the program's Edit Provider window, and of its window for a student. A new provider is sent without `ProvNum`; a stored one with it and `If-Match`, the `ETag` of `getProviderWhole`. A member that is left out
@@ -753,6 +859,30 @@ domains:
               properties:
                 ProvNum: {type: integer, format: int64}
         schemas:
+          ProviderOpenClaim:
+            type: object
+            x-table: claim
+            description: A claim of a provider that is not received.
+            required: [ClaimNum, PatNum, LName, FName, DateService, ClaimStatus, ClaimFee, ClinicNum, CarrierName]
+            properties:
+              ClaimNum: {type: integer, format: int64}
+              PatNum: {type: integer, format: int64}
+              LName: {type: string}
+              FName: {type: string}
+              DateService: {type: string, format: date}
+              ClaimStatus: {type: string, description: As on the claim.}
+              ClaimFee: {type: number, x-money: true}
+              ClinicNum: {type: [integer, 'null'], format: int64}
+              CarrierName: {type: string}
+          ProviderOpenClaims:
+            type: object
+            required: [Items, Count, Next, Covers, ServerDateTime]
+            properties:
+              Items: {type: array, items: {$ref: '#/components/schemas/ProviderOpenClaim'}}
+              Count: {type: integer, minimum: 0, description: How many rows all pages have.}
+              Next: {$ref: 'common.yaml#/components/schemas/NextLink'}
+              Covers: {$ref: 'common.yaml#/components/schemas/Covers'}
+              ServerDateTime: {$ref: 'common.yaml#/components/schemas/ServerDateTime'}
           ProviderNumbers:
             type: object
             description: The licence numbers of a provider, by default or at one clinic.
@@ -903,8 +1033,8 @@ domains:
           create: >-
             Adds a recall, as the Open PMS program's Edit Recall window does. `RecallInterval` is the type's default
             interval when it is not sent; the dates stay blank until the patient's recalls are next synced
-            (`synchRecalls`), which a client asks for after adding one. Entered in the security log; emits
-            `recall.created`.
+            (`synchRecalls`), which a client asks for after adding one. A type without triggers is dated by hand: its
+            recall gets the day it is added as `DatePrevious`. Entered in the security log; emits `recall.created`.
           update: >-
             Only the fields sent change. A new `RecallInterval` moves `DateDueCalc` on from `DatePrevious`, and
             `DateDue` with it when it was the calculated date and is not sent. Entered in the security log when
@@ -950,7 +1080,7 @@ domains:
               guarantor, due date and `RecallNum`. `Count` is the number of rows on all pages.
 
 
-              **Clinics:** `ClinicNum` is the patient's. Left out, all; a user who is limited to clinics gets the patients of theirs, whatever is asked.
+              **Clinics:** `ClinicNum` is the patient's. Left out, all that the caller may see: a user who is limited to clinics gets the patients of theirs and those without a clinic, and nothing of another clinic.
 
 
               A client that keeps the list open shows that something changed, instead of filling it anew under somebody's hands. Its events compare the patients of the rows (`Covers`): who newly belongs in it is there after
@@ -979,7 +1109,7 @@ domains:
                 description: Only patients of this site.
                 schema: {type: integer, format: int64, minimum: 1}
               - name: RecallTypeNums
-                description: Only these recall types, of those that the practice shows in the list.
+                description: 'Only these recall types, of those that the practice shows in the list. Separated by commas; the parameter may as well be repeated (`RecallTypeNums=1&RecallTypeNums=2`).'
                 style: form
                 explode: false
                 schema: {type: array, items: {type: integer, format: int64, minimum: 1}, maxItems: 100}
@@ -1051,7 +1181,7 @@ domains:
               **The order** is fixed, so that no row is lost or stands twice between two pages: by time, then last name, first name and number. `Count` is the number of rows on all pages.
 
 
-              **Clinics:** `ClinicNums` compares the reminder's own clinic where it has one, and else the patient's. Left out, all; a user who is limited to clinics gets those of theirs, whatever is asked.
+              **Clinics:** `ClinicNums` compares the reminder's own clinic where it has one, and else the patient's. Left out, all that the caller may see: a user who is limited to clinics gets the reminders of theirs and those without a clinic, and nothing of another clinic.
 
 
               A client that keeps the list open shows that something changed, instead of filling it anew under somebody's hands. Its events compare the patients of the rows (`Covers`): who newly belongs in it is there after
@@ -1075,7 +1205,7 @@ domains:
                 - {Types: [commlog.*, recall.*, patient.updated, patient.deleted], By: PatNum}
                 - {Types: [clinic.*, definition.*], By: All}
               Also: [Date, Rights, NewRows, Preferences]
-              Preferences: [EasyNoClinics, PatientDOBMasked]
+              Preferences: [EasyNoClinics]
             response: RecallReminderList
             response_description: The reminders.
           - name: Status
@@ -1376,7 +1506,7 @@ domains:
               FName: {type: string}
               MiddleI: {type: string}
               Preferred: {type: string}
-              Birthdate: {type: [string, 'null'], format: date, description: 'Left out for a caller without `PatientDOBView`, and for everybody while the preference `PatientDOBMasked` is on. `AgeYears` is always there.'}
+              Birthdate: {type: [string, 'null'], format: date, deprecated: true, description: 'Always left out: a list shows `AgeYears`, and nobody needs the date in it.'}
               AgeYears: {type: [integer, 'null'], minimum: 0, description: 'Null without a birth date.', x-computed: true}
 
               Way: {type: string, enum: [Commlog, OnlineByHand, OnlineByItself], description: 'How it went out: as `Mode_` says, or by an online scheduling service, sent by a person or by itself.'}

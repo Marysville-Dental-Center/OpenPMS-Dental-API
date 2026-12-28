@@ -1,0 +1,56 @@
+Report: ReferralsRaw
+Description: >-
+  The referrals that meet conditions of the user's own choice, with the columns that the user chooses. Each run has its line in the audit trail.
+Permissions: [Reports, UserQuery]
+Entries: [{InternalName: ODReferralsRaw}]
+IsLogged: true
+Options:
+  - {Name: Fields, Kind: Choices, Values: [Address, Address2, City, Email, FName, IsHidden, LName, MName, Note, NotPerson, Phone2, Specialty, SSN, ST, Telephone, Title, UsingTIN, Zip], Default: [], Description: 'The columns, in this order. `400` without any.'}
+  - Name: Where
+    Kind: Conditions
+    Description: 'Which rows are in it: at most 20 conditions, and all must hold.'
+    Conditions:
+      - {Field: Address, Kind: Text}
+      - {Field: Address2, Kind: Text}
+      - {Field: City, Kind: Text}
+      - {Field: Email, Kind: Text}
+      - {Field: FName, Kind: Text}
+      - {Field: IsHidden, Kind: YesNo}
+      - {Field: LName, Kind: Text}
+      - {Field: MName, Kind: Text}
+      - {Field: Note, Kind: Text}
+      - {Field: NotPerson, Kind: YesNo}
+      - {Field: Phone2, Kind: Text}
+      - {Field: ReferralNum, Kind: Number, Description: 'The referral''s number.'}
+      - {Field: Specialty, Kind: Definition, Category: ProviderSpecialties}
+      - {Field: SSN, Kind: Text, Description: 'The Social Security number or tax ID, only its digits. It needs `ReferralEdit` and `PatientSSNView`, otherwise `403`.'}
+      - {Field: ST, Kind: Text}
+      - {Field: Telephone, Kind: Text}
+      - {Field: Title, Kind: Text}
+      - {Field: UsingTIN, Kind: YesNo}
+      - {Field: Zip, Kind: Text}
+Tables:
+  - Key: Referrals
+    Description: "A row for each referral, hidden ones too. `ReferralNum` is always the first column and so isn't one of `Fields`."
+    Order: [LName, FName, ReferralNum]
+    Columns:
+      - {Key: ReferralNum, Kind: Referral, Description: The referral.}
+      - {Key: Address, Kind: Text, When: 'With it in `Fields`.', Description: The address.}
+      - {Key: Address2, Kind: Text, When: 'With it in `Fields`.', Description: Its second line.}
+      - {Key: City, Kind: Text, When: 'With it in `Fields`.', Description: The city.}
+      - {Key: Email, Kind: Text, When: 'With it in `Fields`.', Description: The e-mail address.}
+      - {Key: FName, Kind: Text, When: 'With it in `Fields`.', Description: The first name.}
+      - {Key: IsHidden, Kind: YesNo, When: 'With it in `Fields`.', Description: Whether the referral is hidden.}
+      - {Key: LName, Kind: Text, When: 'With it in `Fields`.', Description: 'The last name, or the name of what is no person.'}
+      - {Key: MName, Kind: Text, When: 'With it in `Fields`.', Description: The middle name.}
+      - {Key: Note, Kind: Text, When: 'With it in `Fields`.', Description: The note.}
+      - {Key: NotPerson, Kind: YesNo, When: 'With it in `Fields`.', Description: Whether it is no person.}
+      - {Key: Phone2, Kind: Text, When: 'With it in `Fields`.', Description: The second phone number.}
+      - {Key: Specialty, Kind: Definition, When: 'With it in `Fields`.', Description: 'The specialty (`ProviderSpecialties`), or null for none.'}
+      - {Key: SSN, Kind: Text, When: 'With it in `Fields`.', Description: 'The Social Security number or tax ID, masked without `ReferralEdit` and `PatientSSNView`.'}
+      - {Key: ST, Kind: Text, When: 'With it in `Fields`.', Description: The state.}
+      - {Key: Telephone, Kind: Text, When: 'With it in `Fields`.', Description: The phone number.}
+      - {Key: Title, Kind: Text, When: 'With it in `Fields`.', Description: The title.}
+      - {Key: UsingTIN, Kind: YesNo, When: 'With it in `Fields`.', Description: Whether that number is a tax ID.}
+      - {Key: Zip, Kind: Text, When: 'With it in `Fields`.', Description: The zip code.}
+Cut: None

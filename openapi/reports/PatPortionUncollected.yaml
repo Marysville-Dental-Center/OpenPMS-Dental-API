@@ -1,0 +1,36 @@
+Report: PatPortionUncollected
+Description: The completed procedures of a period of which the patient's part is not paid yet.
+Permissions: [Reports]
+Entries: [{InternalName: ODPatPortionUncollected}]
+IsLogged: true
+Fields:
+  - {Name: DateFrom, Default: Today, Description: The first day of the procedures.}
+  - {Name: DateTo, Default: Today, Description: The last day of the procedures.}
+  - {Name: ClinicNums, Description: The procedure's clinic.}
+  - {Name: PatNums, Description: 'The patients, to read their rows again after a payment.'}
+Options:
+  - {Name: IncludePrior, Kind: YesNo, Default: false, Description: 'Whether older procedures that are not paid come too, in the table `PriorProcedures`.'}
+Tables:
+  - Key: Procedures
+    Description: A row for each procedure of the period.
+    Order: &order [Date, LastName, FirstName, ProcCode, ProcNum]
+    Columns: &columns
+      - {Key: Date, Kind: Date, Description: The day of the procedure.}
+      - {Key: PatNum, Kind: Patient, Description: The patient.}
+      - {Key: Patient, Kind: Text, Description: 'Their name (last name, first name, middle initial).'}
+      - {Key: ProcCode, Kind: Text, Description: The procedure code.}
+      - {Key: AbbrDesc, Kind: Text, Description: The code's short description.}
+      - {Key: Fee, Kind: Money, IsSum: true, Description: 'The fee for all units, less the write-offs of a finished capitation procedure.'}
+      - {Key: PatPortion, Kind: Money, IsSum: true, Description: '`Fee` less what insurance paid, or is expected to pay while the claim is not received, and less the write-offs.'}
+      - {Key: Adjustment, Kind: Money, IsSum: true, Description: 'The adjustments of the procedure, less what was paid on the adjustments themselves. In `Procedures` those whose procedure date (`ProcDate`) is in the period; in `PriorProcedures` those with one up to its last day. The adjustment''s own date (`AdjDate`) says nothing here.'}
+      - {Key: PatPaid, Kind: Money, IsSum: true, Description: 'What the patient paid on the procedure at any time, without prepayments whose unearned type is hidden from the account.'}
+      - {Key: Uncollected, Kind: Money, IsSum: true, Description: '`PatPortion` and `Adjustment` less `PatPaid`.'}
+      - {Key: PayPlanAmount, Kind: Money, IsSum: true, Description: 'What of the procedure is on payment plans: its credits on a patient''s plan, and on a dynamic plan the amount that is set for it there or, where none is set, what is left to pay of the procedure without the plan''s own payments. `Uncollected` has it still.'}
+      - {Key: ProcNum, Kind: Procedure, Description: The procedure.}
+  - Key: PriorProcedures
+    When: With `IncludePrior`.
+    Description: >-
+      The procedures from before the period, in the chosen clinics, that are not paid, of every patient who has a completed procedure in the period there.
+    Order: *order
+    Columns: *columns
+Cut: None

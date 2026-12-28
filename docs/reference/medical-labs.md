@@ -196,7 +196,7 @@ Operation: `importMedLabMessage` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -209,6 +209,46 @@ Request body (`application/json`): object
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `GET /medlabs/Orders`
+
+**Get the medical lab orders, one row for each specimen.**
+
+What the program's Medical Labs window shows: the tests that were ordered on one specimen of a patient with one provider are one row, with its latest report. The latest report comes first, then by specimen and number. `Count` is the number of rows on all pages.
+
+**Whose:** all patients' orders, or with `PatNum` one patient's; `Unmatched` `Also` adds the orders that are attached to no patient, `Only` asks for these alone.
+
+**Clinics:** an order belongs to the clinic with its account number at the laboratory (`PatAccountNum`), and to none when no clinic has it. `ClinicNums` compares that. Left out, all that the caller may see.
+
+Nothing here is an opening of a patient's record.
+
+Operation: `listMedLabOrders` · since 1.0 · permission: `ChartModule`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `PatNum` | query | integer (int64) | Only this patient's. |
+| `Unmatched` | query | one of `Also`, `Only` | The orders attached to no patient: left out, they are not here. |
+| `DateFrom` | query | string (date) | Only orders whose latest report is of this day or later, and those without a reported date. |
+| `DateTo` | query | string (date) | Only orders whose latest report is of this day or earlier, and those without a reported date. |
+| `ClinicNums` | query | array of integer (int64) | Only orders of these clinics (0 for none). |
+| `Offset` | query | integer | Number of rows to skip. |
+| `Limit` | query | integer | Maximum number of rows to return; 0 for the count alone. |
+
+| May have changed after | Which |
+|---|---|
+| `medlab.*`, `clinic.*` | any |
+| `patient.updated`, `patient.deleted` | of a patient in `Covers.PatNums` |
+| without an event of its own | the caller's permissions or clinics changed |
+| without an event of its own | a preference changed: `EasyNoClinics` |
+
+| Response | Meaning |
+|---|---|
+| `200` | The orders. (application/json: [MedLabOrders](#medlaborders)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
 ### `POST /medlabs/Reconcile`
@@ -227,7 +267,7 @@ Operation: `reconcileMedLabs` · since 1.0 · permission: `ChartModule`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 | Response | Meaning |
 |---|---|
@@ -269,7 +309,7 @@ Operation: `deleteMedLabReport` · since 1.0 · permission: `ChartModule`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `MedLabNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 | Response | Meaning |
 |---|---|
@@ -289,12 +329,13 @@ Operation: `deleteMedLabReport` · since 1.0 · permission: `ChartModule`
 
 Sets the patient of this order and of the patient's other orders with the same specimen, moves the result documents extracted from the messages to that patient's folder, and emits `medlab.updated` for each. Used for results that did not match a patient, or matched the wrong one. A file that cannot be moved stays where it is, with its document, and is counted.
 
-Operation: `moveMedLabsToPatient` · since 1.0 · permission: `ChartModule` or `SheetEdit`
+Operation: `moveMedLabsToPatient` · since 1.0 · permission: `ChartModule` or `SheetEdit` · can answer with `listMedLabOrders` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `MedLabNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): object
 
@@ -307,8 +348,8 @@ Request body (`application/json`): object
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
 | `503` | A dependency is down (the database, the file store, an outside party). |
+| `default` | An error. |
 
 ### `POST /medlabs/{MedLabNum}/Provider`
 
@@ -316,12 +357,13 @@ Request body (`application/json`): object
 
 Writes the provider, with the names, national provider ID and number the practice has, into this order and the patient's other orders with the same specimen.
 
-Operation: `setMedLabProvider` · since 1.0 · permission: `ChartModule`
+Operation: `setMedLabProvider` · since 1.0 · permission: `ChartModule` · can answer with `listMedLabOrders` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `MedLabNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): object
 
@@ -410,7 +452,7 @@ One medical lab order with its status, as reported by the lab: the patient (0 un
 | `OrderingProvFName` | string, at most 255 characters | The ordering provider's first initial (ORC.12.3 and OBR.16.3). |
 | `SpecimenIDAlt` | string, at most 255 characters | An alternate accession or specimen ID, such as a control number (OBR.18). |
 | `DateTimeReported` | string (date-time), or null | When the lab released the results (OBR.22). |
-| `ResultStatus` | [ResultStatus](enums.md#resultstatus) | The order's result status (OBR.25), such as final, preliminary, corrected or cancelled. |
+| `ResultStatus` | [ResultStatus](enums.md#resultstatus) | The order's result status (OBR.25), such as final, preliminary, corrected or cancelled. Left out when the laboratory sent none. |
 | `ParentObsID` | string, at most 255 characters | OBR.26.1 - Link to Parent Result or Organism Link to Susceptibility. A reflex test will have the parent's OBX.3.1 value here for linking |
 | `ParentObsTestID` | string, at most 255 characters | OBR.29 - Link to Parent Order. A reflex test will have the value from OBR.4.1 of the original order in this field for linking |
 | `NotePat` | string, at most 65,535 bytes | NTE.3 - Comment Text, PID Level. The NTE segment is repeatable and the Comment Text component is limited to 78 characters. Multiple NTE segments can be used for longer comments. All NTE segments at the PID level will be concatenated and stored in this one field |
@@ -470,6 +512,45 @@ A lab facility that performed tests, with its address, phone and director, as re
 | `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
 
+### MedLabOrders
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [MedLabOrder](#medlaborder) | **required** |
+| `Count` | integer | **required** · How many rows all pages have. |
+| `Next` | [NextLink](#nextlink) | **required** |
+| `Covers` | [Covers](#covers) | **required** |
+| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
+
+### Covers
+
+Whose data the answer shows or depends on, as the member `Covers` of a GET whose `x-changed-by` compares patients: only the server knows it. An event with one of these numbers as its `PatNum` may have changed the answer. Only `getFamilyModule` has a list of the numbers as its `Covers` instead of this object; every other operation has the object.
+
+| Field | Type | Notes |
+|---|---|---|
+| `PatNums` | array of integer (int64) | **required** · Each patient once, in the order of their numbers. |
+
+### MedLabOrder
+
+The tests ordered on one specimen.
+
+| Field | Type | Notes |
+|---|---|---|
+| `MedLabNum` | integer (int64) | **required** · The newest order of the latest report. |
+| `PatNum` | integer (int64), or null | **required** |
+| `LName` | string | **required** |
+| `FName` | string | **required** |
+| `MiddleI` | string | **required** |
+| `ProvNum` | integer (int64), or null | **required** |
+| `ClinicNum` | integer (int64), or null | **required** · The clinic with the order's account number. |
+| `SpecimenID` | string | **required** |
+| `SpecimenIDFiller` | string | **required** |
+| `DateTimeReported` | string (date-time), or null | **required** · Of the latest report. |
+| `DateTimeEntered` | string (date-time), or null | **required** · The first. |
+| `ResultStatus` | [ResultStatus](enums.md#resultstatus) or null | **required** |
+| `IsPreliminary` | boolean | **required** · The order, one of its latest results or its specimen is preliminary. |
+| `ObsTestDescripts` | array of string | **required** · The names of the tests, each once. |
+
 ### MedLabResult
 
 One observation of a medical lab order, with its value, units, reference range, abnormal flag and status; `DocNum` is an attached result document, if any.
@@ -488,7 +569,7 @@ One observation of a medical lab order, with its value, units, reference range, 
 | `ObsUnits` | string, at most 255 characters | The units of the value (OBX.6.1). |
 | `ReferenceRange` | string, at most 255 characters | The reference range (OBX.7), when there is one. |
 | `AbnormalFlag` | [AbnormalFlag](enums.md#abnormalflag) | The abnormal flag (OBX.8); none means normal. |
-| `ResultStatus` | [ResultStatus](enums.md#resultstatus) | OBX.11 - Observation Result Status |
+| `ResultStatus` | [ResultStatus](enums.md#resultstatus) | The observation's result status (OBX.11), such as final, preliminary, corrected or cancelled. Left out when the laboratory sent none. |
 | `DateTimeObs` | string (date-time), or null | OBX.14 - Date/Time of Observation. yyyyMMddHHmm format in the message, no seconds. Date and time tech entered result into the Lab System |
 | `FacilityID` | string, at most 255 characters | The ID of the lab facility that performed the test (OBX.15); the facility itself is in `medlabfacattaches`. |
 | `DocNum` | integer (int64), or null | refers to `document.DocNum` · A result document (a PDF embedded in the message) saved as a patient document; null for none. |

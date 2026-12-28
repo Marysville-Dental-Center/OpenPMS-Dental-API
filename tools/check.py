@@ -11,7 +11,7 @@ import personal, preferences
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 METHODS = ("get", "put", "post", "delete", "patch")
 PART_PREFIXES = ("System", "Auth", "Audit", "Scheduling", "Forms", "PatientMe", "Frontdesk", "Comm",
-                 "Clearinghouse", "Workflow", "Speech", "Payments", "Analytics", "Reference")
+                 "Clearinghouse", "Workflow", "Speech", "Payments", "Analytics", "Report", "Reference")
 STANDARD_LOWER = {"Problem", "FieldError"}  # RFC 9457 member names stay lowercase
 FORBIDDEN_FIELD = re.compile(r"^(Password|PasswordHash|.*PassHash|.*PrivateKey|ApiKey|APIKeyHash)$", re.I)
 # The only answers that carry a credential (docs/decisions.md, 2026-12-24 and 2026-12-27): the schema, its field, and
@@ -63,8 +63,22 @@ def fields_of(doc, schema):
         names |= fields_of(doc, part)
     return names
 
+def member_of(doc, schema, name):
+    """The schema of a property, wherever it stands among the schemas that this one is made of; None when there is none."""
+    if "$ref" in schema:
+        schema = resolve(doc, schema["$ref"]) or {}
+    if name in (schema.get("properties") or {}):
+        found = schema["properties"][name]
+        if len(found.get("allOf") or []) == 1:  # a reference with words of its own
+            found = found["allOf"][0]
+        return resolve(doc, found["$ref"]) if "$ref" in found else found
+    return next(filter(None, (member_of(doc, part, name) for part in schema.get("allOf") or [])), None)
+
 # Preferences of the practice's database that the program's own list does not have, as only a service writes them.
 WRITTEN_ELSEWHERE = {"FamilyBalancerDateLastRun", "OpenDentalServiceHeartbeat", "RecurringChargesAutomatedLastDateTime", "SignalLastClearedDate"}
+
+# Old credentials that the list of preferences has all the same, said as 1 or 0 and never as stored: its `Rows` names them.
+ONLY_WHETHER = {"DistributorKey"}
 
 def check_lists(doc, op, w, E):
     """`x-lists` of getReferenceData: each list's row, fields, order and events exist, and every signed-in user hears its events."""
@@ -96,7 +110,9 @@ def check_lists(doc, op, w, E):
             both = [o["Name"] for o in op["x-lists"] if o is not l and o["Row"] == l["Row"] and not set(only) <= set(o.get("WithoutRows", []))]
             if both: E(f"{at}: its rows are in {both} too")
         elif l["Row"] in ("Pref", "ClinicPref"):
-            if missing := sorted(credentials - set(gone)): E(f"{at}: WithoutRows lacks credentials: {missing}")
+            whether = ONLY_WHETHER if l["Name"] == "Prefs" else set()
+            if unsaid := sorted(n for n in whether if n in gone or f"`{n}`" not in l.get("Rows", "")): E(f"{at}: Rows doesn't say how these are answered, or WithoutRows has them: {unsaid}")
+            if missing := sorted(credentials - set(gone) - whether): E(f"{at}: WithoutRows lacks credentials: {missing}")
             if strange := sorted(set(gone) - credentials - prefs - WRITTEN_ELSEWHERE): E(f"{at}: WithoutRows names no preference: {strange}")
         for t in l.get("Events") or [None]:
             hit = [e for e in events if t and (e == t or t.endswith(".*") and e.startswith(t[:-1]))]
@@ -104,14 +120,14 @@ def check_lists(doc, op, w, E):
             for e in hit:
                 if events[e]: E(f"{at}: event {e} is not for everybody who may have the list")
 
-CHANGED_BY = {"PatNum", "Day", "ClinicNum", "TaskListNum", "UserNum", "Key", "All"}
+CHANGED_BY = {"PatNum", "Day", "ClinicNum", "TaskListNum", "EmailAddressNum", "UserNum", "Key", "All"}
 UNHEARD = "system.screens_changed"  # what a caller gets in place of an event that changes a screen of theirs and needs a permission they lack
 CHANGED_ALSO = {"Date", "Clock", "Rights", "NewRows", "Preferences"}
 
 def check_changed_by(doc, op, m, w, params, E):
     """`x-changed-by` of a screen: the event types and preferences exist, and the client has what each event is compared with."""
     c = op["x-changed-by"]
-    if m != "get": E(f"{w}: x-changed-by is for a GET")
+    if m != "get" and not op.get("x-reads-only"): E(f"{w}: x-changed-by is for a GET, or for a POST with x-reads-only")
     if op.get("x-as-of") == "none": E(f"{w}: x-changed-by and x-as-of: none exclude each other")
     if not isinstance(c, dict) or "Events" not in c or set(c) - {"Events", "Also", "Preferences"}:
         E(f"{w}: x-changed-by has Events, and may have Also and Preferences"); return
@@ -119,6 +135,7 @@ def check_changed_by(doc, op, m, w, params, E):
     unheard = set()  # types that somebody who may read the screen is not sent: any one of the permissions suffices, for both
     answer = op.get("responses", {}).get("200", {}).get("content", {}).get("application/json", {}).get("schema", {})
     fields = fields_of(doc, answer)
+    asked = fields_of(doc, op.get("requestBody", {}).get("content", {}).get("application/json", {}).get("schema", {}))
     names = {p["name"] for p in params}
     always = {(t, e.get("By")) for e in c["Events"] if isinstance(e, dict) and "When" not in e for t in e.get("Types") or []}
     for e in c["Events"]:
@@ -142,8 +159,12 @@ def check_changed_by(doc, op, m, w, params, E):
         if e["By"] == "PatNum" and "Covers" not in fields and "PatNum" not in names: E(f"{w}: x-changed-by PatNum: the answer has no Covers")
         if e["By"] == "ClinicNum" and not names & {"ClinicNum", "ClinicNums"}: E(f"{w}: x-changed-by ClinicNum: the operation takes no clinic")
         if e["By"] == "TaskListNum" and "TaskListNums" not in fields and "TaskListNum" not in names: E(f"{w}: x-changed-by TaskListNum: neither the operation nor its answer says the lists")
+        if e["By"] == "EmailAddressNum" and "EmailAddressNum" not in names | set(asked): E(f"{w}: x-changed-by EmailAddressNum: the operation takes no mailbox")
         if e["By"] == "Key" and not any(p["in"] == "path" for p in params): E(f"{w}: x-changed-by Key: the operation is not about one record")
         if e["By"] == "Day" and not any(p.get("schema", {}).get("format") == "date" for p in params): E(f"{w}: x-changed-by Day: the operation takes no date")
+    if covers := member_of(doc, answer, "Covers"):  # published as a list in one operation, which keeps it
+        shape = "array" if op["operationId"] == "getFamilyModule" else "object"
+        if covers.get("type") != shape or shape == "object" and "PatNums" not in covers.get("properties", {}): E(f"{w}: Covers is the schema Covers of common.yaml")
     general = {by for t, by in seen if t == UNHEARD}
     if unheard and not general: E(f"{w}: x-changed-by: not everybody who may read it hears {sorted(unheard)}: add {UNHEARD}")
     if general and not unheard: E(f"{w}: x-changed-by: {UNHEARD} stands for no type here")
@@ -154,14 +175,30 @@ def check_changed_by(doc, op, m, w, params, E):
     listed = {r["PrefName"] for r in preferences.read()[0]}
     if strange := sorted(set(prefs) - listed): E(f"{w}: x-changed-by names no preference: {strange}")
 
-def check_screens(doc, op, m, w, names, gets, E):
+def check_named_by_post(doc, s, op, w, E):
+    """A read by POST in `x-screens`: each member of its body can stand in the header `Openpms-Screen`, or is personal and says so."""
+    body = op["requestBody"]["content"]["application/json"]["schema"]
+    body = resolve(doc, body["$ref"]) if "$ref" in body else body
+    of = lambda x: resolve(doc, x["$ref"]) if "$ref" in x else x
+    kinds = lambda x: {x.get("type")} if isinstance(x.get("type"), str) else set(x.get("type") or [])
+    if body.get("type") != "object" or "allOf" in body: E(f"{w}: x-screens names {s}, whose body is no plain object")
+    for name, member in (body.get("properties") or {}).items():
+        member = of(member)
+        one = of(member["items"]) if "array" in kinds(member) else member
+        if member.get("x-personal"):
+            if name in body.get("required", []): E(f"{w}: x-screens names {s}, which can't be asked without the personal {name}")
+        elif not kinds(one) & {"string", "integer", "boolean"}: E(f"{w}: x-screens names {s}: {name} can't stand in a header")
+        elif "string" in kinds(one) and "enum" not in one and one.get("format") != "date": E(f"{w}: x-screens names {s}: {name} is a free text: x-personal")
+
+def check_screens(doc, op, m, w, names, gets, by_post, E):
     """`x-screens` of a save: the GETs exist, the header is taken, and there is an answer that can hold the screen."""
     screens, responses = op["x-screens"], op.get("responses", {})
     if m == "get": E(f"{w}: x-screens is for a save")
     if not isinstance(screens, list) or not screens or len(set(screens)) != len(screens):
         E(f"{w}: x-screens is a list of operationIds, each once"); return
     for s in screens:
-        if s not in gets: E(f"{w}: x-screens names {s}, which is no GET")
+        if s in by_post: check_named_by_post(doc, s, by_post[s], w, E)
+        elif s not in gets: E(f"{w}: x-screens names {s}, which is no GET and no POST with x-reads-only")
     if ("header", "Openpms-Screen") not in names: E(f"{w}: x-screens without the parameter Openpms-Screen")
     if "422" not in responses: E(f"{w}: x-screens without a 422 (screen_not_offered)")
     if op.get("x-as-of") == "none": E(f"{w}: x-screens and x-as-of: none exclude each other")
@@ -184,6 +221,70 @@ def check_reads_only(op, m, w, names, E):
     if "requestBody" not in op: E(f"{w}: x-reads-only without a body: a GET does it")
     if set(op.get("responses", {})) & {"201", "202", "204", "409", "412"} or "200" not in op.get("responses", {}):
         E(f"{w}: x-reads-only answers 200, and nothing that a save answers")
+
+def check_reports(doc, reports, anyone, grantable, E):
+    """The catalogue of reports (`x-reports`, one file each in openapi/reports)."""
+    schemas = doc["components"]["schemas"]
+    def fits(value, schema, at):
+        """As far as the catalogue needs it: the members, their types and the words of an enum."""
+        s = resolve(doc, schema["$ref"]) if "$ref" in schema else schema
+        kinds = s.get("type"); kinds = kinds if isinstance(kinds, list) else [kinds]
+        is_kind = {"string": isinstance(value, str), "boolean": isinstance(value, bool), "array": isinstance(value, list),
+                   "object": isinstance(value, dict), "null": value is None, None: True}
+        if not any(is_kind[k] for k in kinds): return E(f"{at}: {value!r} is not {' or '.join(map(str, kinds))}")
+        if "enum" in s and value not in s["enum"]: E(f"{at}: {value!r} is none of {', '.join(map(str, s['enum']))}")
+        if isinstance(value, list) and "items" in s:
+            for i, x in enumerate(value): fits(x, s["items"], f"{at}[{i}]")
+        if isinstance(value, dict) and "properties" in s:
+            for k in set(value) ^ set(s["properties"]): E(f"{at}: {k} is {'unknown' if k in value else 'missing'}")
+            for k, x in value.items():
+                if k in s["properties"]: fits(x, s["properties"][k], f"{at}.{k}")
+    def once(names, at):
+        for n in sorted({n for n in names if names.count(n) > 1}, key=str): E(f"{at}: {n} stands twice")
+        for n in names:
+            if not re.match(r"^[A-Z][A-Za-z0-9]*$", str(n)): E(f"{at}: {n} is not PascalCase")
+    for r in reports:
+        at = f"report {r['Report']}"
+        fits(r, schemas["ReportDefinition"], at)
+        for p in r["Permissions"] + [r["AllProviders"]] * bool(r["AllProviders"]):
+            if p not in grantable: E(f"{at}: nobody can be granted {p}")
+        if not r["Permissions"] or not set(r["Permissions"]) & set(anyone): E(f"{at}: Permissions has none of the catalogue's x-permission")
+        if ("Reports" in r["Permissions"]) != bool(r["Entries"]): E(f"{at}: Entries are for the permission Reports, and it needs one")
+        once([e["InternalName"] for e in r["Entries"]], f"{at}: Entries")
+        if r["AllProviders"] and not any(f["Name"] == "ProvNums" for f in r["Fields"]): E(f"{at}: AllProviders without the field ProvNums")
+        once([f["Name"] for f in r["Fields"]], f"{at}: Fields"); once([o["Name"] for o in r["Options"]], f"{at}: Options")
+        once([t["Key"] for t in r["Tables"]], f"{at}: Tables"); once([t["Key"] for t in r["Totals"]], f"{at}: Totals"); once([n["Code"] for n in r["Notes"]], f"{at}: Notes")
+        for o in r["Options"]:
+            w = f"{at}: {o['Name']}"
+            if (o["Kind"] in ("Choice", "Choices")) != bool(o["Values"]): E(f"{w}: Values are for a Choice or Choices, and these have them")
+            if (o["Kind"] == "Conditions") != bool(o["Conditions"]): E(f"{w}: Conditions are for that kind, and it has them")
+            if (o["Kind"] in ("Definition", "Definitions")) != bool(o["Category"]): E(f"{w}: Category is for definitions, and they have one")
+            if o["Kind"] == "Choice" and o["Default"] not in (o["Values"] or []): E(f"{w}: the default is none of its values")
+            if o["Kind"] == "Choices":
+                if o["Default"] and not set(o["Default"]) <= set(o["Values"]): E(f"{w}: the default is none of its values")
+                once(o["Values"], w)
+            once([c["Field"] for c in o["Conditions"] or []], w)
+            for c in o["Conditions"] or []:
+                if (c["Kind"] == "Choice") != bool(c["Values"]) or (c["Kind"] == "Definition") != bool(c["Category"]): E(f"{w}: {c['Field']}: Values are for a Choice, Category for a Definition")
+            if o["Kind"] == "YesNo" and isinstance(o["Default"], bool) == bool(o["DefaultPreference"]): E(f"{w}: true, false or a DefaultPreference")
+            if o["MayBeEmpty"] and o["Kind"] not in ("Definitions", "Users"): E(f"{w}: MayBeEmpty is for a list")
+        summed = {}
+        for t in r["Tables"]:
+            w, columns = f"{at}: {t['Key']}", [c["Key"] for c in t["Columns"]]
+            once(columns, w)
+            for c in t["Columns"]:
+                if c["IsSum"] and (c["Kind"] not in ("Money", "Number", "Count") or c["IsList"]): E(f"{w}.{c['Key']}: no sum of {c['Kind']}")
+                if c["IsSum"]: summed[f"{t['Key']}.{c['Key']}"] = c["Kind"]
+            if t["GroupBy"] and (t["GroupBy"] not in columns or [o for o in t["Order"] if o in columns][:1] != [t["GroupBy"]]): E(f"{w}: it is grouped by a column, and that is the first of its order")
+            for o in (o.removeprefix("-") for o in t["Order"]):
+                if o not in columns + ["LastName", "FirstName", "CategoryOrder", "ProviderAbbr", "ProviderOrder", "ClinicName", "ClinicOrder", "AccountOrder", "Birthday"]: E(f"{w}: the order names {o}, which is no column")
+            if not t["Order"]: E(f"{w}: no order")
+            if not any(c["Key"] == (t["Order"] or [None])[-1] or c["Key"] in t["Order"] and c["Kind"] in REPORT_KEYS for c in t["Columns"]): E(f"{w}: the order has no key")
+        for t in r["Totals"]:
+            for o in t["Of"] + t["Less"]:
+                if summed.get(o) != t["Kind"]: E(f"{at}: {t['Key']} adds or takes off {o}, which is no column of {t['Kind']} with a sum")
+
+REPORT_KEYS = {"Patient", "Claim", "Procedure", "Appointment", "PayPlan", "ClaimPayment", "Payment"}
 
 COMPARES = {"Equals", "In", "From", "To", "Before", "After", "StartsWith", "Contains", "IsSet", "IsNotSet"}
 
@@ -238,7 +339,7 @@ def main():
     # an unquoted comma in a flow mapping's description ({type: string, description: A, b.}) splits it:
     # YAML reads the rest as keys with no value. Outside examples and defaults, a key beside a description
     # never has a null value, and a property is never null.
-    VALUE_KEYS = ("example", "examples", "default", "const", "enum")
+    VALUE_KEYS = ("example", "examples", "default", "const", "enum", "x-reports")  # the last is checked by check_reports
     def chk_broken_description(node, where):
         if isinstance(node, dict):
             has_desc = isinstance(node.get("description", node.get("Description")), str)
@@ -284,6 +385,7 @@ def main():
     # operations
     op_ids, slow, in_url = {}, set(), set()
     gets = {item["get"].get("operationId") for item in doc["paths"].values() if "get" in item}
+    by_post = {item["post"].get("operationId"): item["post"] for item in doc["paths"].values() if item.get("post", {}).get("x-reads-only")}
     for p, item in doc["paths"].items():
         if not p.startswith("/"): E(f"path {p} must start with /")
         if p != p.lower() and not re.search(r"/[A-Z][A-Za-z]+$|/[A-Z][A-Za-z]+/", p) and "{" not in p:
@@ -309,6 +411,7 @@ def main():
             for t in op.get("tags", []):
                 if t not in tags: E(f"{w}: tag {t} is not declared")
             if "x-lists" in op: check_lists(doc, op, w, E)
+            if "x-reports" in op: check_reports(doc, op["x-reports"], op["x-permission"], grantable, E)
             if m == "get": check_filters(doc, op, w, E, slow)
             if op.get("x-as-of", "none") != "none": E(f"{w}: x-as-of can only be none")
             if "default" not in op.get("responses", {}): E(f"{w}: no default response")
@@ -324,7 +427,7 @@ def main():
                     E(f"{at}: {'without' if not prm.get('x-personal') else 'has'} x-personal, against tools/personal.txt")
                 elif prm.get("x-personal"): in_url.add(at)
             if "x-changed-by" in op: check_changed_by(doc, op, m, w, params, E)
-            if "x-screens" in op: check_screens(doc, op, m, w, names, gets, E)
+            if "x-screens" in op: check_screens(doc, op, m, w, names, gets, by_post, E)
             elif ("header", "Openpms-Screen") in names: E(f"{w}: takes Openpms-Screen without x-screens")
             for t in tmpl:
                 if ("path", t) not in names: E(f"{w}: path parameter {{{t}}} not declared")

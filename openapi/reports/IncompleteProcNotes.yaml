@@ -1,0 +1,36 @@
+Report: IncompleteProcNotes
+Description: >-
+  Completed procedures, and group notes, whose note is not finished: the last one still has an empty pair of quotes or an unanswered prompt. With its options also those without a note or without a signature.
+Permissions: [Reports]
+Entries: [{InternalName: ODIncompleteProcNotes}]
+IsLogged: true
+Fields:
+  - {Name: DateFrom, Default: Today, Description: The first day of the procedures.}
+  - {Name: DateTo, Default: Today, Description: The last day of the procedures.}
+  - {Name: ClinicNums, Description: The procedure's clinic.}
+  - {Name: ProvNums, Description: The procedure's provider.}
+  - {Name: PatNums, Description: 'The patients, to read their rows again after a note was written.'}
+Options:
+  - {Name: RowFor, Kind: Choice, Values: [Procedure, Patient, PatientAndDay], Default: Procedure, Description: 'What a row is: a procedure, a patient, or a patient on one day.'}
+  - {Name: IncludeDaysWithoutNotes, Kind: YesNo, DefaultPreference: ReportsIncompleteProcsNoNotes, Description: 'Also procedures of a patient''s day on which no procedure has a note. With this option or the next, the codes for a broken or cancelled appointment (`D9986`, `D9987`) are in the list only when their note is not finished.'}
+  - {Name: IncludeWithoutNote, Kind: YesNo, DefaultPreference: ReportsIncompleteProcsAllNoNotes, Description: 'Also each procedure that has no note of its own and is in no group note that has one, whatever else was noted that day. `IncludeDaysWithoutNotes` says nothing then.'}
+  - {Name: IncludeUnsigned, Kind: YesNo, DefaultPreference: ReportsIncompleteProcsUnsigned, Description: 'Also procedures whose last note has text and no signature. One in either of its two boxes is enough.'}
+  - {Name: IncludeExcludedCodes, Kind: YesNo, Default: false, Description: 'Whether the codes that the practice keeps out of this list (`ReportsIncompleteProcsExcludeCodes`) are in it too.'}
+Tables:
+  - Key: Procedures
+    Description: A row for each procedure, patient, or patient and day (`RowFor`).
+    Order: [Date, LastName, FirstName, PatNum, ProcNum]
+    Columns:
+      - {Key: Date, Kind: Date, Description: 'The day of the procedure; of several procedures, the last one.'}
+      - {Key: PatNum, Kind: Patient, Description: The patient.}
+      - {Key: Patient, Kind: Text, Description: 'Their name (last name, first name, middle initial).'}
+      - {Key: ProcCount, Kind: Count, Description: How many procedures the row is of.}
+      - {Key: ProcCode, Kind: Text, Description: 'The procedure code, or null when the row is of several procedures.'}
+      - {Key: Descript, Kind: Text, Description: 'The code''s description, or null when the row is of several procedures.'}
+      - {Key: ToothNum, Kind: Text, Description: 'The tooth as it is stored, `1` to `32` or `A` to `T`; null for none and when the row is of several procedures.'}
+      - {Key: Surf, Kind: Text, Description: 'The surfaces, or the area of the mouth; null for none and when the row is of several procedures.'}
+      - {Key: IsIncomplete, Kind: YesNo, Description: 'Whether the last note, of one of the procedures, has an empty pair of quotes or an unanswered prompt.'}
+      - {Key: HasNoNote, Kind: YesNo, When: With `IncludeDaysWithoutNotes` or `IncludeWithoutNote`., Description: Whether a note is missing in the sense of the option.}
+      - {Key: IsUnsigned, Kind: YesNo, When: With `IncludeUnsigned`., Description: 'Whether the last note, of one of the procedures, has text and no signature.'}
+      - {Key: ProcNum, Kind: Procedure, Description: 'The procedure, or null when the row is of several.'}
+Cut: None

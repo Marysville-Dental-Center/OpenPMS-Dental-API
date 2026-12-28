@@ -471,7 +471,7 @@ Operation: `refreshAnalyticsMetric` · since 1.0 · permission: `GraphicalReport
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `MetricNum` | path | integer (int64) | **required** · The metric's number (1 to 999 are defined by this specification). |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -495,7 +495,7 @@ Operation: `setAnalyticsMetricTarget` · since 1.0 · permission: `GraphicalRepo
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `MetricNum` | path | integer (int64) | **required** · The metric's number (1 to 999 are defined by this specification). |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -621,7 +621,7 @@ The range a metric's value is meant to stay in, in the metric's unit: at or abov
 | `To` | string (date) | **required** |
 | `GroupBy` | array of [AnalyticsGrouping](enums.md#analyticsgrouping) | **required** |
 | `Rows` | array of [AnalyticsRow](#analyticsrow) | **required** |
-| `Total` | [AnalyticsValue](#analyticsvalue) | **required** |
+| `Total` | [AnalyticsValue](#analyticsvalue) and object | **required** |
 | `CompareFrom` | string (date), or null |  |
 | `CompareTo` | string (date), or null |  |
 | `AsOf` | string (date-time), or null | When precomputed values were computed (UTC); null when live. |

@@ -35,11 +35,12 @@ Operation: `listClaimAttaches` · since 1.0 · permission: `ClaimView`
 
 Adds the row; the file is already in the practice's claim attachment folder under `ActualFileName` (409 `file_missing` where the practice keeps its files in a folder and it is not there). As in Edit Claim, any signed-in user may for a claim not yet sent; a sent or received claim needs `ClaimSentEdit` (`PreAuthSentEdit` for a preauthorization) for its `DateSent`, and a medical EOB `ClaimSend`, else 403. With `MedicalEob` (decision 2026-12-17, G26), as `ClaimAttaches.AttachFileToClaim` attaches a medical EOB the user picked: the row added, `EoB` put first in the claim's `AttachedFlags` when it is not there (`AddEobFlag`), the claim saved, and the security log `ClaimEdit` "Medical EOB attached to the claim from {date of service}: {DisplayedFileName}". The program copies the file and names it `MedicalEOB_` and the picked file's name (`MEDICAL_EOB_DISPLAY_PREFIX`); `DisplayedFileName` is kept as sent. Its callers: the medical EOB questions after `receiveEraClaim` and `createClaimsFromProcedures` (`Step` `Others`) when a file is to be picked, and Edit Claim's own medical EOB prompt at OK. Those operations ask the questions as `MedicalEobL.PromptToAttachMedicalEob` asks them, for each primary dental claim of the medical claim's procedures: `medical_eob.{ClaimNum}` ("Attach the medical EOB to the primary dental claim?", with the date of service and the carrier; `Yes`, `No`), then, after `Yes`, when the medical claim's payment has EOB files, `medical_eob_files.{ClaimNum}` ("The medical claim's payment has this many EOB files: {n} Attach them? Choose No to pick a file instead."; `Yes`: the operation attaches them as `AttachMedicalEob` does, each named `MedicalEOB_` and its file name; `No`: the client picks a file and attaches it here). After `Yes` with no EOB files the client picks a file at once. **Permissions, by case, as the program checks them** (the listed permissions are the ones some case needs; the operation checks the case's, `403` otherwise): `ClaimEdit`, as published; with `MedicalEob`, `ClaimSend`, the permission the program asks the medical EOB questions under (the attach itself checks none).
 
-Operation: `createClaimAttach` · since 1.0 · permission: any signed-in user · billing write (see the proposal, section 8)
+Operation: `createClaimAttach` · since 1.0 · permission: any signed-in user · can answer with `getClaimEdit` (`Openpms-Screen`) · billing write (see the proposal, section 8)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): [ClaimAttachCreateRequest](#claimattachcreaterequest)
 
@@ -75,21 +76,24 @@ Operation: `getClaimAttach` · since 1.0 · permission: `ClaimView`
 
 **Delete a claim attachment.**
 
-Operation: `deleteClaimAttach` · since 1.0 · permission: `ClaimEdit` · billing write (see the proposal, section 8)
+Operation: `deleteClaimAttach` · since 1.0 · permission: `ClaimEdit` · can answer with `getClaimEdit` (`Openpms-Screen`) · billing write (see the proposal, section 8)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `ClaimAttachNum` | path | integer (int64) | **required** ·  |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 | Response | Meaning |
 |---|---|
+| `200` | Done, as with `204`, when `Openpms-Screen` asked for a screen. The answer is that screen alone. (application/json: object) |
 | `204` | Deleted. |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
 ### `GET /claimcondcodelogs`
@@ -116,11 +120,12 @@ Operation: `listClaimCondCodeLogs` · since 1.0 · permission: `ClaimView`
 
 **Create a claim condition code set.**
 
-Operation: `createClaimCondCodeLog` · since 1.0 · permission: `ClaimEdit` · billing write (see the proposal, section 8)
+Operation: `createClaimCondCodeLog` · since 1.0 · permission: `ClaimEdit` · can answer with `getClaimEdit` (`Openpms-Screen`) · billing write (see the proposal, section 8)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): [ClaimCondCodeLogCreate](#claimcondcodelogcreate)
 
@@ -156,12 +161,13 @@ Operation: `getClaimCondCodeLog` · since 1.0 · permission: `ClaimView`
 
 **Update a claim condition code set: only the fields sent change.**
 
-Operation: `updateClaimCondCodeLog` · since 1.0 · permission: `ClaimEdit` · billing write (see the proposal, section 8)
+Operation: `updateClaimCondCodeLog` · since 1.0 · permission: `ClaimEdit` · can answer with `getClaimEdit` (`Openpms-Screen`) · billing write (see the proposal, section 8)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `ClaimCondCodeLogNum` | path | integer (int64) | **required** ·  |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): [ClaimCondCodeLogUpdate](#claimcondcodelogupdate)
 
@@ -241,11 +247,12 @@ Operation: `listClaimValCodeLogs` · since 1.0 · permission: `ClaimView`
 
 **Create a claim value code.**
 
-Operation: `createClaimValCodeLog` · since 1.0 · permission: `ClaimEdit` · billing write (see the proposal, section 8)
+Operation: `createClaimValCodeLog` · since 1.0 · permission: `ClaimEdit` · can answer with `getClaimEdit` (`Openpms-Screen`) · billing write (see the proposal, section 8)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): [ClaimValCodeLogCreate](#claimvalcodelogcreate)
 
@@ -281,12 +288,13 @@ Operation: `getClaimValCodeLog` · since 1.0 · permission: `ClaimView`
 
 **Update a claim value code: only the fields sent change.**
 
-Operation: `updateClaimValCodeLog` · since 1.0 · permission: `ClaimEdit` · billing write (see the proposal, section 8)
+Operation: `updateClaimValCodeLog` · since 1.0 · permission: `ClaimEdit` · can answer with `getClaimEdit` (`Openpms-Screen`) · billing write (see the proposal, section 8)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `ClaimValCodeLogNum` | path | integer (int64) | **required** ·  |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): [ClaimValCodeLogUpdate](#claimvalcodelogupdate)
 
@@ -305,21 +313,24 @@ Request body (`application/json`): [ClaimValCodeLogUpdate](#claimvalcodelogupdat
 
 **Delete a claim value code.**
 
-Operation: `deleteClaimValCodeLog` · since 1.0 · permission: `ClaimEdit` · billing write (see the proposal, section 8)
+Operation: `deleteClaimValCodeLog` · since 1.0 · permission: `ClaimEdit` · can answer with `getClaimEdit` (`Openpms-Screen`) · billing write (see the proposal, section 8)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `ClaimValCodeLogNum` | path | integer (int64) | **required** ·  |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 | Response | Meaning |
 |---|---|
+| `200` | Done, as with `204`, when `Openpms-Screen` asked for a screen. The answer is that screen alone. (application/json: object) |
 | `204` | Deleted. |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
 ### `GET /etrans835attaches`
@@ -352,7 +363,7 @@ Operation: `createEtrans835Attach` · since 1.0 · permission: `InsPayCreate` ·
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): [Etrans835AttachCreate](#etrans835attachcreate)
 
@@ -429,6 +440,96 @@ Operation: `listEtrans835s` · since 1.0 · permission: `ClaimView`
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `default` | An error. |
 
+### `GET /etrans835s/AutoProcessed`
+
+**List the ERAs that were posted automatically, with what was estimated and what was paid, as the program's report does.**
+
+The ERAs by date and number, each as in `getEraList` with the sums of its matched claims. What was paid is `InsPaid`. The claims of one, with the same sums, are `getEraEdit` with `Parts=Sums`.
+
+**When it is out of date:** the ERAs, their status and their notes have events. The sums are of what is stored at the time of the answer: an edit of a claim procedure that leaves the ERA's status as it is sends no event of the ERA, so they are new when the report is refreshed.
+
+**How many:** the newest 1,000 of the days asked, counted back by whole days. `ItemsNext` says that there are older ones; they come with `ItemsBefore`. Without `ClinicNums`, all ERAs.
+
+Operation: `getEraAutoProcessedReport` · since 1.0 · permission: `Reports`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `DateFrom` | query | string (date) | **required** · ERAs received on or after this day. |
+| `DateTo` | query | string (date) | **required** · ERAs received on or before this day. |
+| `Status` | query | array of [X835Status](enums.md#x835status) | Only ERAs of these; `Finalized` brings `FinalizedSomeDetached` and `FinalizedAllDetached` with it. Left out, of every status. |
+| `CarrierName` | query | string, at most 255 characters | Only ERAs with this in the payer's name. |
+| `TransRefNum` | query | string, at most 60 characters | Only ERAs with this in the number of the check or transfer. |
+| `AmountFrom` | query | number, money | Only ERAs that paid this much or more. One whose amount can't be read is listed whatever is asked for. |
+| `AmountTo` | query | number, money | Only ERAs that paid this much or less, and those whose amount can't be read. |
+| `ClinicNums` | query | array of integer (int64) | Only ERAs with a matched claim of these clinics; 0 is a claim without one. 403 `clinic_not_allowed` for a clinic that the caller may not use. |
+| `AutomatableOnly` | query | boolean | true: only ERAs of carriers whose payments the practice lets be posted automatically, whether by itself or when somebody presses Auto Process. The carriers are those of the matched claims; without one, those with the payer's exact name; without any, the preference `EraAutomationBehavior` decides. |
+| `AutoProcessed` | query | array of [X835AutoProcessed](enums.md#x835autoprocessed) | Only ERAs of these; left out, all that were posted automatically, whether wholly or in part. |
+| `Acknowledged` | query | boolean | true: also those that somebody marked as reviewed (`acknowledgeEras`). |
+| `Preauths` | query | boolean | false: without the ERAs that have only preauthorizations. |
+| `ZeroPayments` | query | boolean | false: without the ERAs that paid nothing. One whose amount can't be read is not one of them. |
+| `ItemsBefore` | query | string (date) | The older ERAs: those received before this day. `ItemsNext` of the answer before. |
+
+| May have changed after | Which |
+|---|---|
+| `etrans835.*`, `etrans.deleted`, `system.screens_changed` | any |
+| without an event of its own | the caller's permissions or clinics changed |
+| without an event of its own | a preference changed: `EasyNoClinics`, `PatientSSNMasked` |
+
+| Response | Meaning |
+|---|---|
+| `200` | The ERAs. (application/json: [EraAutoProcessedReport](#eraautoprocessedreport)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+
+### `GET /etrans835s/List`
+
+**List the ERAs received in some days, as the program's window for them does.**
+
+The ERAs by date and number, each with its summary, its note and the clinics of its matched claims. One is opened with `getEraEdit`.
+
+**Clinics.** Without `ClinicNums`, the ERAs with a claim of a clinic that the caller may use or of none, and those in which no claim is matched yet, as somebody has to match them.
+
+**How many:** the newest 1,000 of the days asked, counted back by whole days. `ItemsNext` says that there are older ones; they come with `ItemsBefore`.
+
+**Every ERA is there.** Its summary is made when it is received; for one that came in another way the server makes it by itself, so `addMissingEraSummaries` need not be called before. The status is right without the ERA's window: each save that changes it makes it new.
+
+**With `Opened`,** the security log gets the entry that the window was opened (`InsPayCreate`), before anything is answered; when that can't be done the answer is 503. A client sends it when the window opens and not when it refreshes.
+
+Operation: `getEraList` · since 1.0 · permission: `InsPayCreate`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `DateFrom` | query | string (date) | **required** · ERAs received on or after this day. |
+| `DateTo` | query | string (date) | **required** · ERAs received on or before this day. |
+| `Status` | query | array of [X835Status](enums.md#x835status) | Only ERAs of these; `Finalized` brings `FinalizedSomeDetached` and `FinalizedAllDetached` with it. Left out, of every status. |
+| `CarrierName` | query | string, at most 255 characters | Only ERAs with this in the payer's name. |
+| `TransRefNum` | query | string, at most 60 characters | Only ERAs with this in the number of the check or transfer. |
+| `AmountFrom` | query | number, money | Only ERAs that paid this much or more. One whose amount can't be read is listed whatever is asked for. |
+| `AmountTo` | query | number, money | Only ERAs that paid this much or less, and those whose amount can't be read. |
+| `ControlId` | query | string, at most 60 characters | Only ERAs with this in their control number. |
+| `ClinicNums` | query | array of integer (int64) | Only ERAs with a matched claim of these clinics; 0 is a claim without one. 403 `clinic_not_allowed` for a clinic that the caller may not use. |
+| `AutomatableOnly` | query | boolean | true: only ERAs of carriers whose payments the practice lets be posted automatically, whether by itself or when somebody presses Auto Process. The carriers are those of the matched claims; without one, those with the payer's exact name; without any, the preference `EraAutomationBehavior` decides. |
+| `ItemsBefore` | query | string (date) | The older ERAs: those received before this day. `ItemsNext` of the answer before. |
+| `Opened` | query | boolean | true: the window is opened with this read; it is entered in the security log. |
+
+| May have changed after | Which |
+|---|---|
+| `etrans835.*`, `etrans.deleted`, `system.screens_changed` | any |
+| without an event of its own | the caller's permissions or clinics changed |
+| without an event of its own | a preference changed: `EasyNoClinics`, `PatientSSNMasked` |
+
+| Response | Meaning |
+|---|---|
+| `200` | The ERAs. (application/json: [EraListData](#eralistdata)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+
 ### `GET /etrans835s/{Etrans835Num}`
 
 **Get one remittance summary.**
@@ -453,12 +554,13 @@ Operation: `getEtrans835` · since 1.0 · permission: `ClaimView`
 
 Changes how far the remittance has been processed (status, approval). Posting its payments is done on the claims and claim procedures, by the Open PMS client.
 
-Operation: `updateEtrans835` · since 1.0 · permission: `InsPayCreate` · billing write (see the proposal, section 8)
+Operation: `updateEtrans835` · since 1.0 · permission: `InsPayCreate` · can answer with `getEraList` or `getEraAutoProcessedReport` (`Openpms-Screen`) · billing write (see the proposal, section 8)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `Etrans835Num` | path | integer (int64) | **required** ·  |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): [Etrans835Update](#etrans835update)
 
@@ -651,9 +753,46 @@ The ClaimValCodeLog fields to change; fields left out keep their value.
 | `ValAmount` | number, money | Value Code Amount |
 | `Ordinal` | integer (int32) | Order of Value Code |
 
+### EraAutoProcessedReport
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [EraListItem](#eralistitem) and object | **required** · By date, then number. |
+| `ItemsNext` | string (date), or null | **required** · The day from which on all ERAs are there, for `ItemsBefore`; `null` when nothing older is left. |
+
+### EraListData
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [EraListItem](#eralistitem) | **required** · By date, then number. |
+| `ItemsNext` | string (date), or null | **required** · The day from which on all ERAs are there, for `ItemsBefore`; `null` when nothing older is left. |
+
+### EraListItem
+
+A client shows no number for `InsPaid` when `UnknownAmounts` names it. An ERA in a list. `PatientName` has the number that the payer sent with the name; a Social Security number in it is masked as in `getEraEdit`.
+
+All of: [EraSummary](#erasummary), the fields below.
+
+| Field | Type | Notes |
+|---|---|---|
+| `Unreadable` | object, or null | **required** · What can't be read of an ERA that is not finalized; null for nothing, and until the server has read its message, which it does once, the newest first. |
+| `DateTimeTrans` | string (date-time) | **required** · When it was received. |
+| `Note` | string | **required** |
+| `ClinicNums` | array of integer (int64) | **required** · The clinics of the claims matched with it, each once, by number; 0 where one has none. Empty while none is matched. |
+
+### EraSummary
+
+A client shows no number for a member that `UnknownAmounts` names, and works out nothing with it: it can't be read in the message, and the 0 there says nothing. The summary of an ERA; `InsPaid` is what was paid.
+
+All of: [Etrans835](#etrans835), the fields below.
+
+| Field | Type | Notes |
+|---|---|---|
+| `UnknownAmounts` | array of string | **required** · The names of the members of this object whose value isn't known, because something in the message can't be read; sums included. The value of such a member is null where the member may be null, otherwise 0. Empty when all are known. |
+
 ### Etrans835
 
-The summary of one received remittance (an 835, `EtransNum`): the payer, the trace number, the amount paid, the payment method, and how far it has been processed (`Status`, `AutoProcessed`, `IsApproved`). The raw 835 is the transaction's message text.
+The summary of one received remittance (an 835, `EtransNum`): the payer, the trace number, the amount paid, the payment method, and how far it has been processed (`Status`, `AutoProcessed`, `IsApproved`). The raw 835 is the transaction's message text.  `etrans835.updated` is sent for everything that a list of ERAs shows: the summary itself, the note, a match made or undone, the clinic of a matched claim. A received ERA is `etrans835.created` and `etrans.created`, one that is deleted `etrans.deleted`.
 
 | Field | Type | Notes |
 |---|---|---|

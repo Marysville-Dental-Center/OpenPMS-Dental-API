@@ -63,13 +63,13 @@ Operation: `listForms` · since 1.0 · permission: `FamilyModule` or `EFormEdit`
 
 **Start filling a form for a patient.**
 
-The form must be one the patient may fill (a listed patient form, a consent their treatment triggers, a discount-plan agreement while it is offered); anything else is 404, even if the definition exists. Returns the fields in the requested language (falling back to English field by field where a translation does not fit), with prefilled values: planned teeth and surfaces for a consent (its planned-teeth and planned-surfaces fields, read-only: `FormsSettings.PlannedTeethFields`, `PlannedSurfacesFields`), then the patient's last signed answers (never signatures or signing dates), then the chart as the program fills an eForm, by each field's `DbLink` (names, birth date, address, phones, email, emergency contact, gender, SSN, contact methods); a field with no `DbLink` whose label names one of the patient's identity fields plainly ("First Name", "Date of Birth", "Cell Phone") is filled from it too. An SSN field is prefilled (from the chart or an earlier form) only for staff with `PatientSSNView`, never under a patient token or a patient's session on a shared device. A signing-date field is prefilled with today. The signer's printed name (a text field whose reportable name is `SignerName` or ends in `signer_name`, or whose label starts "Signed by") is prefilled with the patient's first and last name when the patient is not a minor; a minor's comes from their last signed form, if any. Fields are recognised by their English labels, whatever language the form is shown in. A minor's form without staff present is refused (403 `guardian_required`). An open fill of the same form for the patient is returned instead of a new one, its answers kept; when `Language` is given it continues in that language (a fill opened before the patient chose theirs is not held to the first one). Emits `forms.form.started`.
+The form must be one the patient may fill (a listed patient form, a consent their treatment triggers, a discount-plan agreement while it is offered); anything else is 404, even if the definition exists. Returns the fields in the requested language (falling back to English field by field where a translation does not fit), with prefilled values: planned teeth and surfaces for a consent (its planned-teeth and planned-surfaces fields, read-only: `FormsSettings.PlannedTeethFields`, `PlannedSurfacesFields`), then the patient's last signed answers (never signatures or signing dates), then the chart as the program fills an eForm, by each field's `DbLink` (names, birth date, address, phones, email, emergency contact, gender, SSN, contact methods); a field with no `DbLink` whose label names one of the patient's identity fields plainly ("First Name", "Date of Birth", "Cell Phone") is filled from it too. The fields for allergies and problems hold what the chart has now, never an earlier form's answers; the medication list has no value while the form is open, and what the patient writes there is added to the chart's list in the signed copy. An SSN field is prefilled (from the chart or an earlier form) only for staff with `PatientSSNView`, never under a patient token or a patient's session on a shared device. A signing-date field is prefilled with today. The signer's printed name (a text field whose reportable name is `SignerName` or ends in `signer_name`, or whose label starts "Signed by") is prefilled with the patient's first and last name when the patient is not a minor; a minor's comes from their last signed form, if any. Fields are recognised by their English labels, whatever language the form is shown in. A minor's form without staff present is refused (403 `guardian_required`). An open fill of the same form for the patient is returned instead of a new one, its answers kept; when `Language` is given it continues in that language (a fill opened before the patient chose theirs is not held to the first one). Emits `forms.form.started`.
 
 Operation: `startForm` · since 1.0 · permission: `EFormEdit` · patient token: own data and family only
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -171,7 +171,11 @@ invalidates the signature); a stored signature larger than the field allows is r
 `signature_too_large`).
 
 Then, together: the `eforms` record (status filled, shown and edited times now, the language's title)
-and one field record per definition field. If any of them cannot be written, what was written is
+and one field record per definition field. A field for allergies, problems or medications that the patient was
+not shown (hidden by a condition), or that the request leaves out, keeps what the chart has, and the PDF says
+so beside it, so that importing the form ends nothing the patient did not see. The value of a `MedicationList` is a JSON
+array as text, `[{"MedName": "Zinc", "StrengthFreq": ""}]`, with both members in each entry, or a plain text,
+which is one medication; empty, or `[]`, when the patient wrote nothing. If any of them cannot be written, what was written is
 removed and the fill stays open with its draft, so no partial copy counts as a signed form. After it, the PDF of the signed form is
 archived as a document (the form's image category, else the practice's default form category; the
 file named from the form's title and the time, in the patient's folder of the file store), with a
@@ -187,7 +191,7 @@ Operation: `signForm` · since 1.0 · permission: `EFormEdit` · patient token: 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `FormNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): [FormsSignRequest](#formssignrequest)
 
@@ -235,7 +239,7 @@ Operation: `remakeFormDocument` · since 1.0 · permission: `EFormEdit`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `FormNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 | Response | Meaning |
 |---|---|

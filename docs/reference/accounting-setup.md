@@ -38,7 +38,7 @@ Operation: `createAccountingAutoPay` · since 1.0 · permission: `AccountingEdit
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): [AccountingAutoPayCreate](#accountingautopaycreate)
 
@@ -62,7 +62,7 @@ Operation: `saveQuickBooksSetup` · since 1.0 · permission: `AccountingEdit`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): [QuickBooksSetup](#quickbookssetup)
 
@@ -93,7 +93,7 @@ Operation: `saveAccountingSetup` · since 1.0 · permission: `AccountingEdit`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
 
 Request body (`application/json`): [AccountingSetup](#accountingsetup)
@@ -221,11 +221,12 @@ Operation: `listAccounts` · since 1.0 · permission: any signed-in user
 
 A description is required (422). `IsRetainedEarnings` is refused (400).
 
-Operation: `createAccount` · since 1.0 · permission: `AccountingEdit`
+Operation: `createAccount` · since 1.0 · permission: `AccountingEdit` · can answer with `listAccountChoices` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): [AccountCreate](#accountcreate)
 
@@ -239,6 +240,39 @@ Request body (`application/json`): [AccountCreate](#accountcreate)
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
+### `GET /accounts/Choices`
+
+**List the chart of accounts with each account's balance.**
+
+What the program's Chart of Accounts shows, and its window to pick an account. By type (as in `AccountType`), then description, then number.
+
+**With `DateAsOf`** (the Chart of Accounts; needs `Accounting`): an asset, a liability or an equity account has the balance of all its entries up to and including that day; income and expenses only those of that day's year, from January 1. The retained earnings account also has the income less the expenses of all years before, also of inactive accounts.
+
+**Without it** (picking an account): only asset accounts have a balance, of all their entries, also later ones; that of the others is `null`.
+
+A balance is debits less credits for an asset or an expense, and credits less debits for the rest.
+
+Operation: `listAccountChoices` · since 1.0 · permission: `Accounting` or `AccountingEdit`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `DateAsOf` | query | string (date) | The day whose balances are shown. |
+| `IncludeInactive` | query | boolean | true: inactive accounts too. |
+
+| May have changed after | Which |
+|---|---|
+| `account.*`, `journalentry.*`, `transaction.*`, `system.screens_changed` | any |
+| without an event of its own | the caller's permissions or clinics changed |
+
+| Response | Meaning |
+|---|---|
+| `200` | The accounts. (application/json: [AccountChoices](#accountchoices)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+
 ### `POST /accounts/MaintenanceCheck`
 
 **Run one of the program's database maintenance checks of the accounting.**
@@ -249,7 +283,7 @@ Operation: `runAccountingMaintenanceCheck` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -288,12 +322,13 @@ Operation: `getAccount` · since 1.0 · permission: any signed-in user
 
 A description must stay (422); the type and `Inactive` of the retained earnings account are refused (409 `retained_earnings`). A new description also renames the account in the `Splits` of the journal entries: in every transaction with an entry of the account that is dated after the accounting lock date, each entry's text is made anew, as `saveTransaction` makes it. The client tells the user before. **Written, in this order:** the account, then the texts. A stop leaves some of them with the old name; the same request finishes them. The event has other computers read the list again.
 
-Operation: `updateAccount` · since 1.0 · permission: `AccountingEdit`
+Operation: `updateAccount` · since 1.0 · permission: `AccountingEdit` · can answer with `listAccountChoices` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `AccountNum` | path | integer (int64) | **required** ·  |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): [AccountUpdate](#accountupdate)
 
@@ -314,21 +349,63 @@ Request body (`application/json`): [AccountUpdate](#accountupdate)
 
 Refused with 409, before anything is written: `account_has_entries` ("Not allowed to delete an account with existing journal entries."), `account_in_setup` while the accounting setup uses it ("Account is in use in the setup section."), and `retained_earnings`. Make it inactive instead.
 
-Operation: `deleteAccount` · since 1.0 · permission: `AccountingEdit`
+Operation: `deleteAccount` · since 1.0 · permission: `AccountingEdit` · can answer with `listAccountChoices` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `AccountNum` | path | integer (int64) | **required** ·  |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 | Response | Meaning |
 |---|---|
+| `200` | Done, as with `204`, when `Openpms-Screen` asked for a screen. The answer is that screen alone. (application/json: object) |
 | `204` | Deleted. |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `GET /accounts/{AccountNum}/Register`
+
+**Get one account's journal, with its running balance.**
+
+What the program's window for one account shows: its entries from `DateFrom` to `DateTo`, by day, those of one day by number, each with the balance after it.
+
+**`Starting`** comes first, dated the day before `DateFrom`, and is left out when it is 0: what the entries before `DateFrom` come to. For income and expenses these are only the ones since January 1 of that year; for the retained earnings account the income less the expenses of all years before that January 1 are in it too.
+
+**`Auto`** stands for the end of a year, on December 31 behind the entries of that day, for each year from that of `DateFrom` to the one before that of `DateTo`: an income or expense account goes back to 0, and the retained earnings account takes over the income less the expenses. There is one for each such year with an entry of these accounts. Neither kind of row is stored; the client words them in the user's language.
+
+`Balance` is of all the rows before it, also of earlier pages: a client that searches or filters by amount does it in the rows it has and keeps their balances.
+
+**The newest rows first:** with `Last`, the last page comes without asking for the count before. The rows before it are the answer's `Offset`; a client fetches them with `Offset` and `Limit` before it searches, prints or exports. A row that was added or deleted in between has moved the others: the events of `x-changed-by` say so, and `Count` differs.
+
+Operation: `getAccountRegister` · since 1.0 · permission: `Accounting`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `AccountNum` | path | integer (int64) | **required** ·  |
+| `DateFrom` | query | string (date) | The first day; left out, from the first entry, without a `Starting` row. |
+| `DateTo` | query | string (date) | The last day, not before `DateFrom`; left out, to the last entry, and every year with entries has its `Auto` row. |
+| `Last` | query | boolean | true: the last page, so the newest rows, as the program's window opens with them; without `Offset`. `Offset` of the answer says how many rows come before. |
+| `Offset` | query | integer | Number of rows to skip. |
+| `Limit` | query | integer | Maximum number of rows to return; 0 for the count alone. |
+
+| May have changed after | Which |
+|---|---|
+| `account.*`, `journalentry.*`, `transaction.*`, `reconcile.*` | any |
+| without an event of its own | the caller's permissions or clinics changed |
+
+| Response | Meaning |
+|---|---|
+| `200` | The account's journal. (application/json: [AccountRegister](#accountregister)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
 ## Schemas
@@ -346,6 +423,21 @@ One account in the practice's chart of accounts (asset, liability, equity, incom
 | `Inactive` | boolean | Set to true to not normally view this account in the list |
 | `AccountColor` | integer (int32) |  |
 | `IsRetainedEarnings` | boolean | Whether it is the retained earnings account. Never changes. |
+
+### AccountChoices
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [AccountChoice](#accountchoice) | **required** |
+
+### AccountChoice
+
+All of: [Account](#account), the fields below.
+
+| Field | Type | Notes |
+|---|---|---|
+| `ETag` | string | **required** · The `ETag` that `getAccount` answers with, so a client can send `If-Match` without reading it again. |
+| `Balance` | number, money, or null | **required** · As the operation says; `null` where it answers none. |
 
 ### AccountCreate
 
@@ -367,6 +459,27 @@ Fields for a new Account.
 | `Items` | array of [Account](#account) | **required** |
 | `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
+
+### AccountRegister
+
+| Field | Type | Notes |
+|---|---|---|
+| `Account` | [Account](#account) | **required** |
+| `Items` | array of [AccountRegisterRow](#accountregisterrow) | **required** |
+| `Count` | integer | **required** · How many rows all pages have. |
+| `Offset` | integer | **required** · How many rows come before the first one here. |
+| `Next` | [NextLink](#nextlink) | **required** |
+
+### AccountRegisterRow
+
+| Field | Type | Notes |
+|---|---|---|
+| `Kind` | one of `Starting`, `Entry`, `Auto` | **required** · What it is; only an `Entry` is stored. |
+| `DateDisplayed` | string (date), or null | **required** |
+| `DebitAmt` | number, money | **required** |
+| `CreditAmt` | number, money | **required** |
+| `Balance` | number, money | **required** · The account's balance after this row: debits less credits for an asset or an expense, credits less debits for the rest. |
+| `Entry` | [JournalEntry](#journalentry) or null | **required** · The stored entry, whole: its check number, memo, payee, splits, notes, reconciliation, who made and who changed it. `null` for the other kinds. |
 
 ### AccountUpdate
 
@@ -434,6 +547,30 @@ The AccountingAutoPay fields to change; fields left out keep their value.
 | `IncomeAccountNum` | integer (int64), or null | **required** · The income account of deposits. Preference `AccountingIncomeAccount`. |
 | `PayTypes` | array of object | **required** |
 | `CashIncomeAccountNum` | integer (int64), or null | **required** · The income account of payments. Preference `AccountingCashIncomeAccount`. |
+
+### JournalEntry
+
+One debit or credit of one accounting transaction to one account. Debits and credits are never negative, and a transaction's entries sum to zero. So an entry is never saved alone: `saveTransaction` saves them all, and `saveReconcile` clears them.
+
+| Field | Type | Notes |
+|---|---|---|
+| `JournalEntryNum` | integer (int64) | read-only · Primary key |
+| `TransactionNum` | integer (int64), or null | set on create only · refers to `transaction.TransactionNum` · FK to transaction.TransactionNum |
+| `AccountNum` | integer (int64), or null | refers to `account.AccountNum` · FK to account.AccountNum |
+| `DateDisplayed` | string (date), or null | Always the same for all journal entries within one transaction |
+| `DebitAmt` | number, money | Negative numbers never allowed |
+| `CreditAmt` | number, money | Negative numbers never allowed |
+| `Memo` | string, at most 65,535 bytes |  |
+| `Splits` | string, at most 65,535 bytes | The other entries of the transaction as text, one line for each, for display; the server keeps it up to date. A line is the account's description and, with three entries or more, two blanks and the amount (`Supplies  1,250.00`). |
+| `CheckNumber` | string, at most 255 characters | Any user-defined string. Usually a check number, but can also be D for deposit, Adj, etc |
+| `ReconcileNum` | integer (int64), or null | refers to `reconcile.ReconcileNum` · FK to reconcile.ReconcileNum. 0 if not attached to a reconcile. Not allowed to alter amounts if attached |
+| `SecUserNumEntry` | integer (int64), or null | read-only · set on create only · refers to `userod.UserNum` · FK to userod.UserNum. The user who created this journal entry |
+| `SecDateTEntry` | string (date-time), or null | read-only · The date and time that this journal entry was created |
+| `SecUserNumEdit` | integer (int64), or null | read-only · refers to `userod.UserNum` · FK to userod.UserNum. The user who last edited this journal entry |
+| `SecDateTEdit` | string (date-time), or null | read-only · The last time this journal entry was edited |
+| `Payee` | string, at most 255 characters | Who the money went to, up to 255 characters. |
+| `Notes` | string, at most 65,535 bytes | Long free-text notes, separate from `Memo`. |
+| `NeedsReview` | boolean | Flags the entry for review; its only effect is to highlight it. |
 
 ### NextLink
 

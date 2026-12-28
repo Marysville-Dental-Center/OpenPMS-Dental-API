@@ -7,6 +7,7 @@ Adjustment	AdjNums	In	AdjNum
 Adjustment	PatNums	In	PatNum
 Adjustment	ProcNums	In	ProcNum
 Adjustment	SecDateTEdit	From	SecDateTEdit
+Adjustment	Unattached	Special
 AlertItem	ForUserNum	Special
 AlertItem	Types	In	Type
 AlertRead	AlertItemNums	In	AlertItemNum
@@ -29,6 +30,7 @@ Benefit	SecDateTEdit	From	SecDateTEdit
 Carrier	CarrierName	StartsWith	CarrierName
 Carrier	Phone	Special
 Carrier	SecDateTEdit	From	SecDateTEdit
+Carrier	WithCanadianRequests	Special
 Claim	ClaimNums	In	ClaimNum
 Claim	ClaimStatuses	In	ClaimStatus
 Claim	DateSentBefore	Before	DateSent
@@ -80,6 +82,9 @@ DocumentAdjust	DocNums	In	DocNum
 DocumentPair	DocNums	Special
 EForm	DateShownFrom	From	DateTimeShown
 EForm	DateShownTo	To	DateTimeShown
+EhrLab	OrderNumber	Special
+EhrLab	OrderUniversalID	Special
+EhrLabResult	PatNum	Special
 EhrMeasureEvent	DateEnd	To	DateTEvent
 EhrMeasureEvent	DateStart	From	DateTEvent
 EhrPatient	PatNums	In	PatNum
@@ -94,6 +99,7 @@ Etrans	ClaimNums	In	ClaimNum
 Etrans	DateFrom	From	DateTimeTrans
 Etrans	DateTo	To	DateTimeTrans
 Etrans	EtransNums	In	EtransNum
+Etrans	OfficeSequenceNumber	Special
 Etrans835	EtransNums	In	EtransNum
 Etrans835Attach	ClaimNums	In	ClaimNum
 Evaluation	DateEnd	To	DateEval
@@ -132,6 +138,7 @@ JournalEntry	Uncleared	IsNotSet	ReconcileNum
 LabCase	DueFrom	From	DateTimeDue
 LabCase	DueTo	To	DateTimeDue
 LabCase	Open	IsNotSet	DateTimeChecked
+LabResult	PatNum	Special
 Loinc	LoincCodes	In	LoincCode
 Loinc	Search	Special
 MaintRecord	DateFrom	From	DateDone
@@ -254,6 +261,11 @@ SecurityLog	DateStart	From	LogDateTime
 SecurityLog	PermTypes	In	PermType
 Sheet	DateFrom	From	DateTimeSheet
 Sheet	DateTo	To	DateTimeSheet
+Sheet	ImageDocNum	Special
+Sheet	ImageMountNum	Special
+Sheet	LabCaseNum	Special
+Sheet	ReferralNum	Special
+Sheet	RxNum	Special
 Sheet	SheetNums	In	SheetNum
 SheetField	SheetNums	In	SheetNum
 SigMessage	Acknowledged	IsSet	AckDateTime

@@ -8,6 +8,7 @@ domains:
       parts are billing writes: the Open PMS client makes them until the API's billing engine exists.
     resources:
       - path: claimattaches
+        screens: {create: [getClaimEdit], delete: [getClaimEdit]}
         table: ClaimAttach
         noun: ClaimAttach
         plural: ClaimAttaches
@@ -58,6 +59,7 @@ domains:
                   MedicalEob: {type: boolean, default: false, description: 'A medical EOB picked by the user: the claim''s `EoB` flag and the `ClaimEdit` log too.'}
 
       - path: claimcondcodelogs
+        screens: {create: [getClaimEdit], update: [getClaimEdit]}
         table: ClaimCondCodeLog
         label: claim condition codes
         label_one: claim condition code set
@@ -69,6 +71,7 @@ domains:
         billing_write: [create, update]
 
       - path: claimvalcodelogs
+        screens: {create: [getClaimEdit], update: [getClaimEdit], delete: [getClaimEdit]}
         table: ClaimValCodeLog
         label: claim value codes
         label_one: claim value code
@@ -106,6 +109,12 @@ domains:
           The summary of one received remittance (an 835, `EtransNum`): the payer, the trace number, the amount
           paid, the payment method, and how far it has been processed (`Status`, `AutoProcessed`,
           `IsApproved`). The raw 835 is the transaction's message text.
+
+
+          `etrans835.updated` is sent for everything that a list of ERAs shows: the summary itself, the note, a match made or undone, the clinic of a matched claim. A received ERA is `etrans835.created` and `etrans.created`, one that is
+          deleted `etrans.deleted`.
+        event: etrans835
+        screens: {update: [getEraList, getEraAutoProcessedReport]}
         ops: [list, get, update]
         filters:
           - EtransNum
@@ -122,6 +131,106 @@ domains:
           update: >-
             Changes how far the remittance has been processed (status, approval). Posting its payments is done
             on the claims and claim procedures, by the Open PMS client.
+        actions:
+          - name: List
+            scope: collection
+            method: GET
+            operationId: getEraList
+            summary: List the ERAs received in some days, as the program's window for them does.
+            description: >-
+              The ERAs by date and number, each with its summary, its note and the clinics of its matched claims. One is opened with `getEraEdit`.
+
+
+              **Clinics.** Without `ClinicNums`, the ERAs with a claim of a clinic that the caller may use or of none, and those in which no claim is matched yet, as somebody has to match them.
+
+
+              **How many:** the newest 1,000 of the days asked, counted back by whole days. `ItemsNext` says that there are older ones; they come with `ItemsBefore`.
+
+
+              **Every ERA is there.** Its summary is made when it is received; for one that came in another way the server makes it by itself, so `addMissingEraSummaries` need not be called before. The status is right without the
+              ERA's window: each save that changes it makes it new.
+
+
+              **With `Opened`,** the security log gets the entry that the window was opened (`InsPayCreate`), before anything is answered; when that can't be done the answer is 503. A client sends it when the window opens and not
+              when it refreshes.
+            permission: [InsPayCreate]
+            query:
+              - {name: DateFrom, required: true, description: 'ERAs received on or after this day.', schema: {type: string, format: date}}
+              - {name: DateTo, required: true, description: 'ERAs received on or before this day.', schema: {type: string, format: date}}
+              - name: Status
+                description: 'Only ERAs of these; `Finalized` brings `FinalizedSomeDetached` and `FinalizedAllDetached` with it. Left out, of every status.'
+                style: form
+                explode: false
+                schema: {type: array, minItems: 1, maxItems: 10, items: {$ref: '#/components/schemas/X835Status'}}
+              - {name: CarrierName, description: 'Only ERAs with this in the payer''s name.', schema: {type: string, maxLength: 255}}
+              - {name: TransRefNum, description: 'Only ERAs with this in the number of the check or transfer.', schema: {type: string, maxLength: 60}}
+              - {name: AmountFrom, description: 'Only ERAs that paid this much or more. One whose amount can''t be read is listed whatever is asked for.', schema: {type: number, x-money: true}}
+              - {name: AmountTo, description: 'Only ERAs that paid this much or less, and those whose amount can''t be read.', schema: {type: number, x-money: true}}
+              - {name: ControlId, description: 'Only ERAs with this in their control number.', schema: {type: string, maxLength: 60}}
+              - name: ClinicNums
+                description: 'Only ERAs with a matched claim of these clinics; 0 is a claim without one. 403 `clinic_not_allowed` for a clinic that the caller may not use.'
+                style: form
+                explode: false
+                schema: {type: array, minItems: 1, maxItems: 1000, items: {type: integer, format: int64, minimum: 0}}
+              - {name: AutomatableOnly, description: 'true: only ERAs of carriers whose payments the practice lets be posted automatically, whether by itself or when somebody presses Auto Process. The carriers are those of the matched claims; without one, those with the payer''s exact name; without any, the preference `EraAutomationBehavior` decides.', schema: {type: boolean, default: false}}
+              - {name: ItemsBefore, description: 'The older ERAs: those received before this day. `ItemsNext` of the answer before.', schema: {type: string, format: date}}
+              - {name: Opened, description: 'true: the window is opened with this read; it is entered in the security log.', schema: {type: boolean, default: false}}
+            changed_by:
+              Events:
+                - {Types: [etrans835.*, etrans.deleted, system.screens_changed], By: All}
+              Also: [Rights, Preferences]
+              Preferences: [EasyNoClinics, PatientSSNMasked]
+            response: EraListData
+            response_description: The ERAs.
+          - name: AutoProcessed
+            scope: collection
+            method: GET
+            operationId: getEraAutoProcessedReport
+            summary: List the ERAs that were posted automatically, with what was estimated and what was paid, as the program's report does.
+            description: >-
+              The ERAs by date and number, each as in `getEraList` with the sums of its matched claims. What was paid is `InsPaid`. The claims of one, with the same sums, are `getEraEdit` with `Parts=Sums`.
+
+
+              **When it is out of date:** the ERAs, their status and their notes have events. The sums are of what is stored at the time of the answer: an edit of a claim procedure that leaves the ERA's status as it is sends no event of
+              the ERA, so they are new when the report is refreshed.
+
+
+              **How many:** the newest 1,000 of the days asked, counted back by whole days. `ItemsNext` says that there are older ones; they come with `ItemsBefore`. Without `ClinicNums`, all ERAs.
+            permission: [Reports]
+            query:
+              - {name: DateFrom, required: true, description: 'ERAs received on or after this day.', schema: {type: string, format: date}}
+              - {name: DateTo, required: true, description: 'ERAs received on or before this day.', schema: {type: string, format: date}}
+              - name: Status
+                description: 'Only ERAs of these; `Finalized` brings `FinalizedSomeDetached` and `FinalizedAllDetached` with it. Left out, of every status.'
+                style: form
+                explode: false
+                schema: {type: array, minItems: 1, maxItems: 10, items: {$ref: '#/components/schemas/X835Status'}}
+              - {name: CarrierName, description: 'Only ERAs with this in the payer''s name.', schema: {type: string, maxLength: 255}}
+              - {name: TransRefNum, description: 'Only ERAs with this in the number of the check or transfer.', schema: {type: string, maxLength: 60}}
+              - {name: AmountFrom, description: 'Only ERAs that paid this much or more. One whose amount can''t be read is listed whatever is asked for.', schema: {type: number, x-money: true}}
+              - {name: AmountTo, description: 'Only ERAs that paid this much or less, and those whose amount can''t be read.', schema: {type: number, x-money: true}}
+              - name: ClinicNums
+                description: 'Only ERAs with a matched claim of these clinics; 0 is a claim without one. 403 `clinic_not_allowed` for a clinic that the caller may not use.'
+                style: form
+                explode: false
+                schema: {type: array, minItems: 1, maxItems: 1000, items: {type: integer, format: int64, minimum: 0}}
+              - {name: AutomatableOnly, description: 'true: only ERAs of carriers whose payments the practice lets be posted automatically, whether by itself or when somebody presses Auto Process. The carriers are those of the matched claims; without one, those with the payer''s exact name; without any, the preference `EraAutomationBehavior` decides.', schema: {type: boolean, default: false}}
+              - name: AutoProcessed
+                description: 'Only ERAs of these; left out, all that were posted automatically, whether wholly or in part.'
+                style: form
+                explode: false
+                schema: {type: array, minItems: 1, maxItems: 10, items: {$ref: '#/components/schemas/X835AutoProcessed'}}
+              - {name: Acknowledged, description: 'true: also those that somebody marked as reviewed (`acknowledgeEras`).', schema: {type: boolean, default: false}}
+              - {name: Preauths, description: 'false: without the ERAs that have only preauthorizations.', schema: {type: boolean, default: true}}
+              - {name: ZeroPayments, description: 'false: without the ERAs that paid nothing. One whose amount can''t be read is not one of them.', schema: {type: boolean, default: true}}
+              - {name: ItemsBefore, description: 'The older ERAs: those received before this day. `ItemsNext` of the answer before.', schema: {type: string, format: date}}
+            changed_by:
+              Events:
+                - {Types: [etrans835.*, etrans.deleted, system.screens_changed], By: All}
+              Also: [Rights, Preferences]
+              Preferences: [EasyNoClinics, PatientSSNMasked]
+            response: EraAutoProcessedReport
+            response_description: The ERAs.
 
       - path: etrans835attaches
         table: Etrans835Attach
@@ -180,6 +289,10 @@ domains:
         also_emits: [created, updated]
         filters: [HqClearinghouseNum, Eformat]
         exclude: [LoginID, CommBridge, ClientProgram, EnableXConnect, ModemPort]
+        computed:
+          CommBridge:
+            allOf: [{$ref: '#/components/schemas/ClearinghouseBridge'}]
+            description: How the claims reach the clearinghouse. Written by `saveClearinghouse`.
         field_descriptions:
           ISA08: Receiver ID, also used in GS03, as the clearinghouse gives it.
           SenderTelephone: 'Sender''s phone in the 1000A PER segment, 10 digits or blank (blank: the practice''s phone, when `SenderTIN` is blank). A clinic row may override it.'

@@ -36,7 +36,7 @@ Operation: `createMaintField` · since 1.0 · permission: `MaintenanceSetup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): [MaintFieldCreate](#maintfieldcreate)
 
@@ -144,7 +144,7 @@ Operation: `createMaintItem` · since 1.0 · permission: `MaintenanceSetup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): [MaintItemCreate](#maintitemcreate)
 
@@ -158,6 +158,30 @@ Request body (`application/json`): [MaintItemCreate](#maintitemcreate)
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
+### `GET /maintitems/Board`
+
+**Get all that the maintenance board shows, in one answer.**
+
+Every maintenance item, hidden ones too, with the completions that its row and its next due date need, the equipment that the items name, and the days due dates are worked out from (`getMaintWorkDays`), from 400 days back to 800 ahead. `DateToday` is the practice's day. The client works out due dates, status and order.
+
+Whose items are shown is the client's to choose; nothing is left out here.
+
+Operation: `getMaintBoard` · since 1.0 · permission: any signed-in user
+
+| May have changed after | Which |
+|---|---|
+| `maintitem.*`, `maintrecord.*`, `equipment.*`, `schedule.*`, `settings.updated`, `system.screens_changed` | any |
+| without an event of its own | another day has begun |
+
+| Response | Meaning |
+|---|---|
+| `200` | The maintenance board. (application/json: [MaintBoard](#maintboard)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+
 ### `POST /maintitems/Setup`
 
 **Create a maintenance item with its checklist and result fields in one request.**
@@ -168,7 +192,7 @@ Operation: `createMaintItemSetup` · since 1.0 · permission: `MaintenanceSetup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): [MaintItemSetupRequest](#maintitemsetuprequest)
 
@@ -211,7 +235,7 @@ Operation: `updateMaintWorkDaySettings` · since 1.0 · permission: `Maintenance
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
 
 Request body (`application/json`): [MaintWorkDaySettings](#maintworkdaysettings)
@@ -326,7 +350,7 @@ Operation: `saveMaintItemSetup` · since 1.0 · permission: `MaintenanceSetup`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `MaintItemNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
 
 Request body (`application/json`): [MaintItemSetupRequest](#maintitemsetuprequest)
@@ -341,6 +365,27 @@ Request body (`application/json`): [MaintItemSetupRequest](#maintitemsetupreques
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
+| `default` | An error. |
+
+### `GET /maintitems/{MaintItemNum}/Whole`
+
+**Get one maintenance item with its checklist, its result fields and when it was last done.**
+
+What the program's window for a maintenance item shows. `Item` has the `ETag` that `saveMaintItemSetup` takes as `If-Match`; the answer's own is the whole window's. When it was done is as in `getMaintBoard`. An item with a completion (`LastRecord`) is hidden, not deleted. The history has its own window: `listMaintRecords` with `MaintItemNum` and the days, in pages, and `listMaintRecordValues` for the ticks and results.
+
+Operation: `getMaintItemWhole` · since 1.0 · permission: any signed-in user
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `MaintItemNum` | path | integer (int64) | **required** ·  |
+
+| Response | Meaning |
+|---|---|
+| `200` | The item with its parts. (application/json: [MaintItemWhole](#maintitemwhole)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
 ### `GET /maintrecords`
@@ -378,7 +423,7 @@ Operation: `createMaintRecord` · since 1.0 · permission: `MaintenanceRecord`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): [MaintRecordCreateRequest](#maintrecordcreaterequest)
 
@@ -421,7 +466,7 @@ Operation: `correctMaintRecord` · since 1.0 · permission: `MaintenanceRecord` 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `MaintRecordNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -506,7 +551,7 @@ Operation: `createMaintStep` · since 1.0 · permission: `MaintenanceSetup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): [MaintStepCreate](#maintstepcreate)
 
@@ -584,6 +629,46 @@ Operation: `deleteMaintStep` · since 1.0 · permission: `MaintenanceSetup`
 | `default` | An error. |
 
 ## Schemas
+
+### MaintBoard
+
+| Field | Type | Notes |
+|---|---|---|
+| `DateToday` | string (date) | **required** |
+| `Items` | array of [MaintBoardItem](#maintboarditem) | **required** |
+| `Equipments` | array of [Equipment](#equipment) | **required** · The pieces of equipment that the items name, sold ones too. |
+| `WorkDays` | [MaintWorkDays](#maintworkdays) | **required** |
+
+### Equipment
+
+One piece of equipment with its serial number, purchase and sale dates, cost and market value (for property tax), its location, and whom it is checked out to and until when.
+
+| Field | Type | Notes |
+|---|---|---|
+| `EquipmentNum` | integer (int64) | read-only · Primary key |
+| `Description` | string, at most 65,535 bytes | Short description, need not be very unique |
+| `SerialNumber` | string, at most 255 characters | Must be unique among all pieces of equipment. Auto-generated 3 char alpha numeric gives 1.5M unique serial numbers. Zero never part of autogenerated serial number |
+| `ModelYear` | string, at most 2 characters | Limit 2 char |
+| `DatePurchased` | string (date), or null | Date when this corporation obtained the equipment. Always has a valid value |
+| `DateSold` | string (date), or null | Normally 01-01-0001 if equipment still in possession. Once sold, a date will be present |
+| `PurchaseCost` | number, money |  |
+| `MarketValue` | number, money |  |
+| `Location` | string, at most 65,535 bytes | Freeform text |
+| `DateEntry` | string (date), or null | read-only · Security uses this date to lock older entries from accidental deletion. Date, no time |
+| `ProvNumCheckedOut` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum. Only filled in if equipment has been checked out, otherwise 0 |
+| `DateCheckedOut` | string (date), or null | Only used when equipment has been checked out |
+| `DateExpectedBack` | string (date), or null | Only used when equipment has been checked out. Defaults to same day as check out |
+| `DispenseNote` | string, at most 65,535 bytes | Any notes regarding the equipment checked out |
+| `Status` | string, at most 65,535 bytes | Status of the equipment |
+
+### MaintBoardItem
+
+| Field | Type | Notes |
+|---|---|---|
+| `Item` | [MaintItem](#maintitem) | **required** |
+| `DateLastDone` | string (date), or null | **required** · The latest day it was done; null when it never was. |
+| `DateCoveredThrough` | string (date), or null | **required** · The latest of the due dates closed and the days done; the next due date comes after it. |
+| `LastRecord` | [MaintRecord](#maintrecord) or null | **required** · The latest completion by its day, then the newest. |
 
 ### MaintField
 
@@ -758,6 +843,18 @@ The MaintItem fields to change; fields left out keep their value.
 | `UserNumAssigned` | integer (int64), or null | refers to `userod.UserNum` · FK to userod.UserNum. The user who does the task. 0 when assigned to a user group or to nobody |
 | `UserGroupNumAssigned` | integer (int64), or null | refers to `usergroup.UserGroupNum` · FK to usergroup.UserGroupNum. A user group as the role that does the task. 0 when assigned to a user or to nobody |
 | `IsHidden` | boolean | Retired: off the board and no alerts. Completions are kept |
+
+### MaintItemWhole
+
+| Field | Type | Notes |
+|---|---|---|
+| `Item` | [MaintItem](#maintitem) and object | **required** |
+| `Steps` | array of [MaintStep](#maintstep) | **required** · By their place. |
+| `Fields` | array of [MaintField](#maintfield) | **required** · By their place. |
+| `DateLastDone` | string (date), or null | **required** · The latest day it was done; null when it never was. |
+| `DateCoveredThrough` | string (date), or null | **required** · The latest of the due dates closed and the days done; the next due date comes after it. |
+| `LastRecord` | [MaintRecord](#maintrecord) or null | **required** · The latest completion by its day, then the newest. |
+| `Records` | array of [MaintRecord](#maintrecord) | **required** · Always empty: `listMaintRecords` has the completions, in pages. |
 
 ### MaintRecord
 

@@ -106,7 +106,7 @@ domains:
 
               **What is refused:** the `Reference` of another transaction (422), a result that is none of the four (400), a result that differs from the one on record, and any for a purchase on CareCredit's page, whose result the server reads itself (409 both).
 
-              **Storing it is not writing it.** The payment is written at once only when the transaction had been `Sent` and the result comes from the client that
+              **Storing it is not writing it.** The approval is stored before any payment is written, and `listOpenCardApprovals` has it until the payment is there. The payment is written at once only when the transaction had been `Sent` and the result comes from the client that
               started it, or from the server itself, which asked the processor. That client is known by what the server knows by itself: the user who started it, whose right to make the
               payment was checked then; or the session or client certificate it was started with, where that certificate is registered for one workstation. Any other approval makes the
               transaction `Approved` with `AccountState` `NeedsPerson` and writes nothing to the ledger; the alert `card_transaction_late.<CardTransactionNum>` names who
@@ -116,7 +116,7 @@ domains:
 
               **What an approval writes, in this order:** the payment (amount approved, type, day, note, source, the processor's transaction
               number, receipt, merchant fee, the completed mark; `ProcessStatus` `OfficeProcessed`); its splits; the adjustments sent with a refund; its accounting transaction; the
-              recurring charge's row and a payment plan's overpayment; X-Web's own row; the collection agency's record; the security
+              recurring charge's row and a payment plan's overpayment; the transfer of money paid ahead that a void or refund gives back (`savePayment` has the rule); X-Web's own row; the collection agency's record; the security
               log; then the aging. This is a ledger save (docs/style.md). The saved card comes after it, as a save of its own: its token is in the client's request only, so where the client is gone the payment is
               finished without it and `IsCardSaved` stays false. The same result sent again with `SavedCard` then makes the card, once.
               - *A sale, force or debit sale* takes the payment and splits sent with `startCardTransaction`. Approved for less, the splits
@@ -214,10 +214,10 @@ domains:
           - name: Settle
             scope: item
             operationId: settleCardTransaction
-            screens: [getAccountModule]
+            screens: [getAccountModule, listCardTransactions]
             summary: Say what became of a card transaction in doubt, or what to do with a late approval.
             description: >-
-              A person's answer after looking at the processor's own site or report. In the security log with who gave it. A transaction of a clinic that is not open to the user is 404, as if there were none.
+              A person's answer after looking at the processor's own site or report. In the security log with who gave it. A transaction of a clinic that is not open to the user is 404, as if there were none. From the version that serves `listOpenCardApprovals`, an approval that is on that list for its patient is an exception: it can be answered with `Link`, `Write` or `NoPayment` whatever clinic it is of, so that whoever is asked before a card is run can also answer. Once a person has answered it, the same answer again is answered with what is on record, and another one is 409 `card_transaction_state`.
 
 
               **For one `InDoubt`:** `Charged`, with the processor's number and the amount, makes it `Approved` and writes what an approval writes. If there is a
@@ -227,12 +227,13 @@ domains:
 
 
               **For one that `NeedsPerson`:** `Link` with the `PayNum` of the payment staff entered: nothing is written to the payment, and a later void finds the
-              processor's number here. The payment must be the patient's, of that amount, and of no other card transaction (422). `Write` writes the payment; when what the payment was for is no longer kept it is
-              409 `card_transaction_state`: staff enter the payment, then `Link`.
+              processor's number here. The payment must be the patient's, of that amount, and of no other card transaction (422). From the version that serves `listOpenCardApprovals`, one that names the processor's number, as that list looks for it, may be of another amount, since staff also enter one payment for a card and something else. `Write` writes the payment; when what the payment was for is no longer kept it is
+              409 `card_transaction_state`: staff enter the payment, then `Link`. `NoPayment` says that it is taken care of in another way, for example given back at the processor: nothing is written, `AccountState` is `Nothing`, and nobody is
+              asked about it again.
 
 
               **`Close`** says that a person has dealt with it. It ends at once every reason of the transaction that is there now and that a person can end so (`LateApproval`, `SecondCharge`, `ResultDiffers`, `AccountingEntry`, `DepositAmount`, `NotesMissing`, `RefundAdjustments`), with their alerts.
-              While the transaction is also `InDoubt`, `NeedsPerson` or `Unfinished`, `Close` is refused. Each of those ends in its own way, by `Charged`, `NotCharged`, `Link`, `Write` or the ledger save, and ends itself only: the other reasons are still there and
+              While the transaction is also `InDoubt`, `NeedsPerson` or `Unfinished`, `Close` is refused. Each of those ends in its own way, by `Charged`, `NotCharged`, `Link`, `Write`, `NoPayment` or the ledger save, and ends itself only: the other reasons are still there and
               can be closed then. A reason that arises after a `Close`, such as another result that differs, is there again, with its alert.
               Another action than the state allows is 409 `card_transaction_state`. The answer that was given already, said again with any `Idempotency-Key`, is answered with what is on record, and goes on with a write that stopped. A recurring charge in doubt is no card transaction and is settled with `resolveRecurringChargeInDoubt`. The writing is a ledger save: `Idempotency-Key` is required.
             permission: [PaymentCreate]
@@ -242,7 +243,7 @@ domains:
               type: object
               required: [Action]
               properties:
-                Action: {type: string, enum: [Charged, NotCharged, Link, Write, Close]}
+                Action: {type: string, enum: [Charged, NotCharged, Link, Write, Close, NoPayment]}
                 TransactionID: {type: string, maxLength: 100, description: 'The processor''s number for it; required with `Charged`.'}
                 Amount: {type: number, x-money: true, exclusiveMinimum: 0, description: 'The amount charged; required with `Charged`.'}
                 PayNum: {type: integer, format: int64, minimum: 1, description: 'With `Link`, or with `Charged`: the payment that is this transaction''s.'}
@@ -278,7 +279,60 @@ domains:
               - {name: ComputerName, description: 'Only those of this computer, for a client that starts again.', schema: {type: string}}
               - {name: AfterNum, description: 'The next page: those older than this `CardTransactionNum`.', schema: {type: integer, format: int64, minimum: 1}}
               - {name: Limit, description: 'At most this many; 0 for the count alone.', schema: {type: integer, minimum: 0, maximum: 1000, default: 100}}
+            changed_by:
+              Events:
+                - {Types: [cardtransaction.*, recurringcharge.*], By: All}
+                - {Types: [payment.*, adjustment.*, patient.updated, patient.deleted], By: PatNum}
+              Also: [Rights]
             response: CardTransactionList
+          - name: Portal
+            scope: collection
+            method: GET
+            operationId: listPortalPayments
+            summary: List what patients paid by card on the patient portal.
+            description: >-
+              The card payments, returns and voids by X-Web and PayConnect that did not begin at the desk, and that are no card transactions, for the program's Card Transactions window: approved ones, and those of X-Web that the card company declined. By time, name and number, both days of the range whole.
+              A payment that was run at the desk through a web page may be here too and in `listCardTransactions`: a client leaves out here those whose `PayNum` it has there.
+
+
+              "All clinics" are those that the caller may see, and a row without a clinic is everybody's; for PayConnect it is the payment's. No token and no whole card number is ever in it: a void or a return is an operation of its own that finds the card by the row. An open list compares its
+              rows alone: whoever opens or refreshes it asks the server.
+            permission: [AccountModule]
+            query:
+              - {name: DateFrom, required: true, description: 'On or after this day.', schema: {type: string, format: date}}
+              - {name: DateTo, required: true, description: 'On or before this day.', schema: {type: string, format: date}}
+              - {name: PatNum, description: 'Only this patient''s.', schema: {type: integer, format: int64, minimum: 1}}
+              - {name: ClinicNums, description: 'Only those of these clinics, 0 for none.', style: form, explode: false, schema: {type: array, maxItems: 500, items: {type: integer, format: int64, minimum: 0}}}
+              - {name: Offset, description: 'Number of rows to skip.', schema: {type: integer, minimum: 0, default: 0}}
+              - {name: Limit, description: 'At most this many rows; 0 for the count alone.', schema: {type: integer, minimum: 0, maximum: 1000, default: 1000}}
+            changed_by:
+              Events:
+                - {Types: [payment.*, creditcard.*, patient.updated, patient.deleted], By: PatNum}
+              Also: [NewRows, Rights]
+            response: PortalPaymentList
+            response_description: The portal's payments.
+          - name: OpenApprovals
+            scope: collection
+            method: GET
+            operationId: listOpenCardApprovals
+            summary: List a patient's approved card transactions that are on no payment yet.
+            description: >-
+              What a window asks before it runs, voids or refunds a card, so that no card is charged twice: the approvals of the last 30 days whose `AccountState` is `NeedsPerson` or `Unfinished`, newest first, whatever clinic or
+              processor they are of. The 30 days count from midnight, in the practice's time, of the day 30 days before today, by when the approval was recorded. Staff answer each one with `NeedsPerson` first (`settleCardTransaction`): `Write` or `Link`, or `NoPayment` when it is taken care of in another way. One that is `Unfinished` is being written by the server; the client
+              waits for it, or tells staff. Whoever gets an approval here may answer it with the permission of `settleCardTransaction`, also when its clinic is not open to them.
+
+
+              **Entered by hand already.** When a payment names the processor's number of one that `NeedsPerson`, the approval's `PossiblePayNum` is that payment here, before any that is only of the same amount. It is looked for among the patient's own payments that were
+              made or changed in the same 30 days: the number is the payment's `ExternalId`, or stands in its `PayNote` with no letter, digit, `_` or `-` right before or behind it. The money moved the same way: a refund's payment is not above 0, that of a void has the whole amount
+              with the other sign than the payment it gives back, any other is not below 0. The payment that is voided or refunded is never the one, nor is one that another card transaction has. Nothing is linked by it: a person looks and answers with `Link`. An approval without a number of the processor's has only what was found by the amount.
+
+
+              An authorization and a saved card move no money and are never here, nor is an insurer's card. One in doubt is no approval: `startCardTransaction` refuses the same amount while there is one. A deleted payment's charge
+              is not here either: whoever deleted the payment kept the charge knowingly. Only transactions made with `startCardTransaction` are known here.
+            permission: [PaymentCreate, PaymentEdit, AccountModule]
+            query:
+              - {name: PatNum, required: true, description: 'The patient.', schema: {type: integer, format: int64, minimum: 1}}
+            response: OpenCardApprovals
           - name: ""
             scope: item
             method: GET
@@ -473,7 +527,7 @@ domains:
               ReportedByUserNum: {type: [integer, "null"], format: int64, description: 'Who reported the result; `null` when the server asked the processor itself.'}
               SettledByUserNum: {type: [integer, "null"], format: int64, description: 'Who settled it, where a person did.'}
               PayNum: {type: [integer, "null"], format: int64, description: 'The payment it made, or was linked to.'}
-              PossiblePayNum: {type: [integer, "null"], format: int64, description: 'With `NeedsPerson`: the payment that may be this one.'}
+              PossiblePayNum: {type: [integer, "null"], format: int64, description: 'With `NeedsPerson`: the payment that may be this one. `listOpenCardApprovals` also looks for one that names the processor''s number.'}
               CreditCardNum: {type: [integer, "null"], format: int64, description: 'The saved card charged, or made.'}
               IsCardSaved: {type: boolean}
               OriginalTransactionNum: {type: [integer, "null"], format: int64}
@@ -502,6 +556,41 @@ domains:
               AdjNum: {type: [integer, "null"], format: int64}
               PayPlanNum: {type: [integer, "null"], format: int64}
               PayPlanChargeNum: {type: [integer, "null"], format: int64}
+          PortalPaymentList:
+            type: object
+            x-table: payment
+            required: [Items, Count, Offset, Next, Covers]
+            properties:
+              Items: {type: array, items: {$ref: '#/components/schemas/PortalPayment'}}
+              Count: {type: integer, description: 'All rows that fit, whatever the page.'}
+              Offset: {type: integer}
+              Next: {$ref: 'common.yaml#/components/schemas/NextLink'}
+              Covers: {$ref: 'common.yaml#/components/schemas/Covers'}
+          PortalPayment:
+            type: object
+            required: [Processor, Number, PatNum, PatientName, DateTime, Type, IsPartial, IsDeclined, Amount, CardNumberMasked, CardExpiration, ClinicNum, TransactionID, PayNum, PaymentExists, CanVoid]
+            properties:
+              Processor: {type: string, enum: [XWeb, PayConnect]}
+              Number: {type: integer, format: int64, description: 'The number of the server''s row for it, in that processor''s table.'}
+              PatNum: {type: integer, format: int64}
+              PatientName: {$ref: '#/components/schemas/PatientNames'}
+              DateTime: {type: [string, 'null'], format: date-time}
+              Type: {type: string, enum: [Payment, Return, Void], description: 'A return or a void is a row of its own.'}
+              IsPartial: {type: boolean, description: 'Only a part of the amount was approved.'}
+              IsDeclined: {type: boolean}
+              Amount: {type: number, x-money: true}
+              CardNumberMasked: {type: [string, 'null'], description: '`null` for a PayConnect card that was not saved.'}
+              CardExpiration: {type: [string, 'null'], format: date, description: 'Month and year count.'}
+              ClinicNum: {type: [integer, 'null'], format: int64}
+              TransactionID: {type: string, description: 'The processor''s number of it.'}
+              PayNum: {type: [integer, 'null'], format: int64}
+              PaymentExists: {type: boolean, description: '`false` with a `PayNum`: the payment was deleted.'}
+              CanVoid: {type: boolean, description: 'It can be voided or given back.'}
+          OpenCardApprovals:
+            type: object
+            required: [Items]
+            properties:
+              Items: {type: array, items: {$ref: '#/components/schemas/CardTransaction'}}
           CardTransactionList:
             type: object
             required: [Items]
@@ -509,6 +598,29 @@ domains:
               Items: {type: array, items: {$ref: '#/components/schemas/CardTransaction'}}
               ActionCount: {type: integer, minimum: 0, description: 'How many somebody has to act on, recurring charges in doubt included, among those the other filters leave: whatever `NeedsAction`, `AfterNum` and `Limit` are.'}
               RecurringChargesInDoubt: {type: array, items: {$ref: '#/components/schemas/RecurringChargeInDoubt'}}
+              Patients: {type: array, items: {$ref: '#/components/schemas/PatientNames'}, description: 'The patients of this page by name, those of recurring charges and unallocated splits too. This and the next three from the version that serves `listPortalPayments`.'}
+              Payments:
+                type: array
+                description: 'The payments of this page, a `PossiblePayNum` too. One that isn''t here was deleted.'
+                items:
+                  type: object
+                  required: [PayNum, PayDate, PayAmt]
+                  properties:
+                    PayNum: {type: integer, format: int64}
+                    PayDate: {type: [string, 'null'], format: date}
+                    PayAmt: {type: number, x-money: true}
+              Adjustments:
+                type: array
+                description: The adjustments of `KeptAdjNums` on this page.
+                items:
+                  type: object
+                  required: [AdjNum, AdjDate, AdjType, AdjAmt]
+                  properties:
+                    AdjNum: {type: integer, format: int64}
+                    AdjDate: {type: [string, 'null'], format: date}
+                    AdjType: {type: [integer, 'null'], format: int64}
+                    AdjAmt: {type: number, x-money: true}
+              Covers: {$ref: 'common.yaml#/components/schemas/Covers'}
               UnfinishedSaveCount: {type: [integer, "null"], minimum: 0, description: 'How many ledger saves stopped part-way, card payment or not: exactly those that `listLedgerSaves` lists for the caller. After an error a save can be missing from both for up to a minute, as it says there. A count of its own, never in `ActionCount`, and whatever the filters are. `null` where the caller may not read that list.'}
 
       - path: creditcards
@@ -525,6 +637,12 @@ domains:
             permission: [AccountModule]
             query:
               - {name: PatNum, required: true, description: 'The patient.', schema: {type: integer, format: int64, minimum: 1}}
+              - {name: WithPayPlans, description: 'With `PayPlans` and `Patients`, for the window in which a card gets its recurring charge.', schema: {type: boolean, default: false}}
+            changed_by:
+              Events:
+                - {Types: [creditcard.*, cardtransaction.*, patient.*, system.screens_changed], By: PatNum}
+                - {Types: [payplan.*, payplancharge.*, payplanlink.*, paysplit.*, procedure.*, adjustment.*], By: PatNum, When: [WithPayPlans]}
+              Also: [Date, Rights]
             response: SavedCardList
           - name: ""
             scope: item
@@ -537,6 +655,8 @@ domains:
           - name: ""
             scope: collection
             operationId: createCreditCard
+            screens: [listCreditCards]
+            created: was_200
             summary: Add a card to a patient by hand, or a card once more for another recurring charge.
             description: >-
               The Save of the program's Edit Credit Card window for a new card: last in the patient's order, the source `None`, and without a token. A
@@ -544,6 +664,8 @@ domains:
               `CopyOfCreditCardNum` it is the same patient's card once more, with its token, which the server copies and never answers, so that it can have a second recurring charge.
               Checked as in `updateCreditCard`. Open to whoever has the Account module, and in the security log (`CreditCardEdit`).
             permission: [AccountModule]
+            event: creditcard.created
+            event_description: A saved card was added.
             etag: true
             request: {$ref: '#/components/schemas/SavedCardCreate'}
             response: SavedCard
@@ -553,6 +675,7 @@ domains:
             keyed: true
             if_match: true
             operationId: updateCreditCard
+            screens: [listCreditCards]
             summary: Change a saved card or its recurring charge.
             description: |
               The Save of the program's Edit Credit Card window. Fields left out keep their value, and a field sent as it is served is neither checked nor
@@ -574,6 +697,8 @@ domains:
               **A whole number stored by an older version** is never answered: `CCNumberMasked` then has all but the last four digits replaced, here, in the lists and in the log.
               Sent back as it was served it is no change, and the stored number stays as it is, until it is decided what becomes of such numbers.
             permission: [AccountModule]
+            event: creditcard.updated
+            event_description: A saved card changed, or its recurring charge, its patient or its place in their order.
             etag: true
             request: {$ref: '#/components/schemas/SavedCardUpdate'}
             response: SavedCard
@@ -582,6 +707,7 @@ domains:
             method: DELETE
             if_match: true
             operationId: deleteCreditCard
+            screens: [listCreditCards]
             summary: Delete a saved card.
             description: >-
               The client deletes the card at the processor first, unless `IsTokenShared`: another saved card has the same token and
@@ -591,6 +717,8 @@ domains:
               Written in this order: that row, the security log, the card, the others' order. The same request with the same `If-Match` finishes a delete that stopped, and answers 204.
               While a card transaction on the card is open it is 409 `card_transaction_open`.
             permission: [AccountModule]
+            event: creditcard.deleted
+            event_description: A saved card was deleted.
             query:
               - {name: XWebResponseNum, description: 'The X-Web answer that deleted the card; it must be this patient''s and a deletion.', schema: {type: integer, format: int64, minimum: 1}}
             response: null
@@ -598,11 +726,13 @@ domains:
             scope: item
             if_match: true
             operationId: moveCreditCard
+            screens: [listCreditCards]
             summary: Move a saved card to another patient.
             description: >-
               It becomes the last card of the other patient. Refused with 409 `recurring_charge` while it has a recurring charge, and with 409 `card_transaction_open`
               while a card transaction on it is open. In the security log of both patients (`CreditCardMove`).
             permission: [AccountModule]
+            event: creditcard.updated
             etag: true
             request:
               type: object
@@ -618,6 +748,7 @@ domains:
               `CreditCardNums` has every card of the patient, the default one first; 409 `record_changed` when a card was added, moved or deleted meanwhile. Only a
               card whose place changes is written, and only its place.
             permission: [AccountModule]
+            event: creditcard.updated
             request:
               type: object
               required: [PatNum, CreditCardNums]
@@ -634,6 +765,7 @@ domains:
               (`ExcludeProcSync`) and that was not made in the patient portal gets these procedures in place of its own. The security log has the codes and how many cards. A stop leaves
               some cards with the old ones; the same request finishes it.
             permission: [Setup]
+            event: creditcard.updated
             request:
               type: object
               required: [ProcCodes]
@@ -709,3 +841,10 @@ domains:
             required: [Items]
             properties:
               Items: {type: array, items: {$ref: '#/components/schemas/SavedCard'}}
+              PayPlans:
+                type: array
+                items: {$ref: '#/components/schemas/AccountPayPlan'}
+                description: >-
+                  With `WithPayPlans`: the plans that a recurring charge may pay, by date: open, not of an insurance, and with the patient as guarantor; and every plan that a card of the list pays now, whatever became of it. Figures as in `getAccountModule`.
+              Patients: {type: array, items: {$ref: '#/components/schemas/PatientNames'}, description: 'With `WithPayPlans`: the patients of the plans.'}
+              Covers: {$ref: 'common.yaml#/components/schemas/Covers'}

@@ -120,6 +120,8 @@ domains:
           LevelOnHand: The quantity on hand, the sum of the supply's ledger rows; change it through `Adjust`, receipts, uses and counts.
           OrderQty: The quantity to order on the next order, set by the client's ordering list.
           ItemOrder: 'Its place in the category, from 0, hidden supplies among the others. The server keeps the places without gaps at every write.'
+        keyed_update: true
+        screens: {update: [listSuppliesShown], delete: [listSuppliesShown]}
         permissions: {read: [], create: [], update: [], delete: []}
         descriptions:
           list: Reading the list writes nothing. Supplies come by category and by their place in it.
@@ -149,6 +151,7 @@ domains:
               *A stop* leaves a supply without its opening stock, settings or place; the same request with the same `Idempotency-Key` writes the rest, and never a second supply.
 
               A movement of stock is no change of the supply for `If-Match`: a delivery received while the window is open refuses nothing.
+            screens: [listSuppliesShown]
             permission: []
             if_match: optional
             etag: true
@@ -162,6 +165,7 @@ domains:
             description: >-
               Up and Down of the supply list: the supplies chosen, next to each other in the list, change places with the one shown above or below them. All are of one category (422 `other_category`), and hidden ones in between keep their order.
               Every place of the category is written again where it changed. A stop leaves some supplies at their old place; the same request with the same `Idempotency-Key` finishes it.
+            screens: [listSuppliesShown]
             permission: []
             event: supply.updated
             request:
@@ -178,8 +182,10 @@ domains:
             description: >-
               On Hand typed in a supply window. Only while inventory tracking is off (409 `tracking_on`). Adds an adjustment row ("On hand edited", without a lot) of what is missing to the ledger's sum as it is now, and an entry in the security log
               (`InventoryAdjust`); nothing when the quantity is the same.
+            screens: [getSupplyStock, listSuppliesShown]
             permission: []
             event: supplyledger.created
+            event_description: 'A stock movement was recorded: a receipt, a use or what was put back, an adjustment, a count, something dispensed, or a supply''s opening stock.'
             request:
               type: object
               required: [LevelOnHand]
@@ -194,6 +200,7 @@ domains:
               reason, and updates the quantity on hand. Works with inventory tracking on or off. A supply tracked by lot may be adjusted without `SupplyLotNum`: that is its stock without a lot. A lot of another supply is 422, and a blank reason too. Entered in the security log with the reason
               (`InventoryAdjust`). Emits `supply.updated` and
               `supplyledger.created`.
+            screens: [getSupplyStock, listSuppliesShown]
             permission: [InventoryAdjust]
             event: supplyledger.created
             event_description: A stock movement was recorded for a supply.
@@ -221,6 +228,9 @@ domains:
               **Written, in this order:** the lots, found by their number or made, an expiry date that a lot does not have yet filled in; a receipt row for each line, at the order item's price; the quantities on hand; `DateReceived` of each item that is now received whole, and of the
               order when all its items are; for each order an entry in the security log (`SupplyPurchases`).
               *A stop* leaves some lines received, or dates missing. The same request with the same `Idempotency-Key` receives only the lines that are missing; a date that is missing is also set by the order's next receipt.
+
+              Emits `supplyledger.created`, `supply.updated` and `supplyorder.updated`, and `supplyorderitem.updated` when items get their date. Each lot that it fills is told by `supplylot.updated`.
+            screens: [getSupplyOrderWhole, listSuppliesShown]
             permission: []
             request:
               type: object
@@ -267,7 +277,125 @@ domains:
                 Mode: {type: string, enum: [Check, Fix]}
                 Verbose: {type: boolean, default: false, description: A line even when nothing is found.}
             response: SuppliesMaintenanceCheckResult
+          - name: Shown
+            scope: collection
+            method: GET
+            operationId: listSuppliesShown
+            summary: List supplies as the program's windows show them.
+            description: >-
+              What the Supplies window shows, the picker of an order's supplies, and the lists for ordering: by the place of the category among the definitions, then the category, then the supply's place in it, then number. A supply whose category is gone is not
+              there; one of a hidden category is. Each has the `ETag` that `saveSupply` and `updateSupply` take, and `Settings`, so that the window that edits it opens without another call.
+
+
+              A scanned code is looked up with `Scan` of `listSupplies`, among all supplies, hidden ones too: a bar code wins over a catalog number, whichever supply has it, and no row means that nobody has this code.
+            permission: []
+            query:
+              - name: SupplierNums
+                description: 'Only supplies of these suppliers.'
+                style: form
+                explode: false
+                schema: {type: array, minItems: 1, maxItems: 1000, items: {type: integer, format: int64, minimum: 1}}
+              - name: Categories
+                description: 'Only supplies of these categories (`DefNum`).'
+                style: form
+                explode: false
+                schema: {type: array, minItems: 1, maxItems: 1000, items: {type: integer, format: int64, minimum: 1}}
+              - {name: IncludeHidden, description: 'true: hidden supplies too.', schema: {type: boolean, default: false}}
+              - {name: Search, description: 'Only supplies whose description, catalog number or bar code contains this text.', schema: {type: string, maxLength: 255}}
+              - name: Parts
+                description: '`Suppliers`: all suppliers, for the window''s choice. Left out, without.'
+                style: form
+                explode: false
+                schema: {type: array, items: {type: string, enum: [Suppliers]}}
+              - {name: Offset, description: Number of rows to skip., schema: {type: integer, minimum: 0, default: 0}}
+              - {name: Limit, description: 'Maximum number of rows to return; 0 for the count alone.', schema: {type: integer, minimum: 0, maximum: 1000, default: 1000}}
+            changed_by:
+              Events:
+                - {Types: [supply.*, supplyledger.*, supplysetting.*, definition.*], By: All}
+                - {Types: [supplier.*], By: All, When: [Parts]}
+            response: SuppliesShown
+            response_description: The supplies.
+          - name: Stock
+            scope: item
+            method: GET
+            operationId: getSupplyStock
+            summary: Get one supply with its lots and its movements.
+            description: >-
+              What the program's Stock window shows of one supply, and the window that adjusts it: the supply, what it has without a lot, all its lots, also those with nothing left, and its movements by their time, those of one time by number.
+
+
+              **The newest rows first:** with `Last`, the last page of the movements comes without asking for the count before. The rows before it are the answer's `Offset`; a client fetches them with `Offset` and `Limit`.
+            permission: []
+            query:
+              - {name: Last, description: 'true: the last page, so the newest movements, as the program''s window opens with them; without `Offset`. `Offset` of the answer says how many rows come before.', schema: {type: boolean, default: false}}
+              - {name: Offset, description: Number of rows to skip., schema: {type: integer, minimum: 0, default: 0}}
+              - {name: Limit, description: 'Maximum number of rows to return; 0 for the count alone.', schema: {type: integer, minimum: 0, maximum: 1000, default: 1000}}
+            changed_by:
+              Events:
+                - {Types: [supply.*], By: Key}
+                - {Types: [supplysetting.*, supplylot.*, supplyledger.*, supplyorder.*, supplyorderitem.*, userod.*], By: All}
+                - {Types: [patient.updated, patient.deleted, system.screens_changed], By: PatNum}
+            response: SupplyStock
+            response_description: The supply's stock.
         schemas:
+          SupplyStock:
+            type: object
+            required: [Supply, QtyWithoutLot, Lots, Items, Count, Offset, Next, Covers]
+            properties:
+              Supply: {$ref: '#/components/schemas/SupplyShown'}
+              QtyWithoutLot: {type: number, description: 'What the movements without a lot come to.'}
+              Lots: {type: array, items: {$ref: '#/components/schemas/SupplyLotShown'}, description: 'In the order they are used: by their expiry date, then those without one, each by number.'}
+              Items: {type: array, items: {$ref: '#/components/schemas/SupplyLedgerShown'}}
+              Count: {type: integer, minimum: 0, description: How many movements all pages have.}
+              Offset: {type: integer, minimum: 0, description: How many movements come before the first of `Items`.}
+              Next: {$ref: 'common.yaml#/components/schemas/NextLink'}
+              Covers: {$ref: 'common.yaml#/components/schemas/Covers'}
+          SupplyLotShown:
+            allOf:
+              - {$ref: '#/components/schemas/SupplyLot'}
+              - type: object
+                required: [ETag]
+                properties:
+                  ETag: {type: string, description: 'The `ETag` that `getSupplyLot` answers with, so a client can send `If-Match` without reading it again.'}
+          SupplyLedgerShown:
+            allOf:
+              - {$ref: '#/components/schemas/SupplyLedger'}
+              - type: object
+                required: [UserName, Patient, Order]
+                properties:
+                  UserName: {type: [string, 'null'], description: '`null` without a user, and when the user is gone.'}
+                  Patient:
+                    type: [object, 'null']
+                    description: 'The patient of `PatNum`; `null` without one, and when the patient is gone.'
+                    required: [LName, FName, Preferred, MiddleI]
+                    properties:
+                      LName: {type: string}
+                      FName: {type: string}
+                      Preferred: {type: string}
+                      MiddleI: {type: string}
+                  Order:
+                    type: [object, 'null']
+                    description: 'The order of `SupplyOrderItemNum`; `null` without one, and when the order or its item is gone.'
+                    required: [SupplyOrderNum, DatePlaced]
+                    properties:
+                      SupplyOrderNum: {type: integer, format: int64}
+                      DatePlaced: {type: [string, 'null'], format: date, description: '`null` for an order that is not placed yet.'}
+          SuppliesShown:
+            type: object
+            required: [Items, Count, Next]
+            properties:
+              Items: {type: array, items: {$ref: '#/components/schemas/SupplyShown'}}
+              Count: {type: integer, minimum: 0, description: How many rows all pages have.}
+              Next: {$ref: 'common.yaml#/components/schemas/NextLink'}
+              Suppliers: {type: array, items: {$ref: '#/components/schemas/Supplier'}, description: 'With `Parts=Suppliers`: all suppliers, by name.'}
+          SupplyShown:
+            allOf:
+              - {$ref: '#/components/schemas/Supply'}
+              - type: object
+                required: [ETag, Settings]
+                properties:
+                  ETag: {type: string, description: 'The `ETag` that `getSupply` answers with, so a client can send `If-Match` without reading it again.'}
+                  Settings: {anyOf: [{$ref: '#/components/schemas/SupplySetting'}, {type: 'null'}], description: 'Its reorder level, and whether it is tracked by lot and an implant; `null` while all have their defaults.'}
           SuppliesMaintenanceCheckName:
             type: string
             description: The check, by the program's method name.
@@ -356,6 +484,46 @@ domains:
           - ProcNums
           - SupplyOrderItemNums
         permissions: {read: []}
+        actions:
+          - name: UsageReport
+            scope: collection
+            method: GET
+            operationId: getSupplyUsageReport
+            summary: Get what was used of each supply, and what it cost.
+            description: >-
+              The program's Supply Usage report over the movements from `DateFrom` to `DateTo`: what was used of a supply less what was put back, at the cost of each movement. By supply, what was dispensed counts too, in the order of the description; by procedure code, only the materials of procedures, in the order of the
+              code, then of the supply's description. A supply whose use comes to nothing is left out, and so is one that was deleted.
+            permission: []
+            query:
+              - {name: DateFrom, required: true, description: The first day., schema: {type: string, format: date}}
+              - {name: DateTo, required: true, description: 'The last day, not before `DateFrom`.', schema: {type: string, format: date}}
+              - {name: GroupBy, description: 'One row for each supply, or for each procedure code and supply.', schema: {type: string, enum: [Supply, ProcCode], default: Supply}}
+              - {name: Offset, description: Number of rows to skip., schema: {type: integer, minimum: 0, default: 0}}
+              - {name: Limit, description: 'Maximum number of rows to return; 0 for the count alone.', schema: {type: integer, minimum: 0, maximum: 1000, default: 1000}}
+            response: SupplyUsageReport
+            response_description: The report.
+        schemas:
+          SupplyUsageReport:
+            type: object
+            required: [Items, Count, Next, CostTotal]
+            properties:
+              Items: {type: array, items: {$ref: '#/components/schemas/SupplyUsageReportRow'}}
+              Count: {type: integer, minimum: 0, description: How many rows all pages have.}
+              Next: {$ref: 'common.yaml#/components/schemas/NextLink'}
+              CostTotal: {type: number, x-money: true, description: 'Of all pages. The costs are added up before they are rounded.'}
+          SupplyUsageReportRow:
+            type: object
+            required: [SupplyNum, Descript, CatalogNumber, QtyUsed, Cost, CodeNum, ProcCode, CodeDescript, CountProcs]
+            properties:
+              SupplyNum: {type: integer, format: int64}
+              Descript: {type: string}
+              CatalogNumber: {type: string}
+              QtyUsed: {type: number, description: 'Below 0 when more was put back in this time than used.'}
+              Cost: {type: number, x-money: true}
+              CodeNum: {type: [integer, 'null'], format: int64, description: 'This and the next three only by procedure code, else `null`.'}
+              ProcCode: {type: [string, 'null']}
+              CodeDescript: {type: [string, 'null'], description: The code's description.}
+              CountProcs: {type: [integer, 'null'], description: How many procedures of the code it was used for.}
 
       - path: supplylots
         table: SupplyLot
@@ -376,6 +544,7 @@ domains:
           - SupplyLotNums
           - SupplyNums
         read_only: [SupplyNum, QtyOnHand, SupplyOrderItemNum, DateTimeEntry]
+        screens: {update: [getSupplyStock]}
         permissions: {read: [], update: [InventoryAdjust]}
         descriptions:
           update: >-
@@ -401,6 +570,7 @@ domains:
         actions:
           - name: Post
             operationId: postSupplyCount
+            screens: [getSupplyCountOpen]
             summary: Post a stock count.
             description: |
               Adds, for each line whose counted quantity is another than the program's when it was counted, a count adjustment of the difference; so what was used during the count is not counted twice.
@@ -423,6 +593,7 @@ domains:
             response_description: The count as it is stored, and how many lines were adjusted.
           - name: Resume
             operationId: resumeSupplyCount
+            screens: [getSupplyCountOpen]
             summary: Go on with a stock count whose post did not finish.
             description: >-
               An open count is answered as it is. One that has been `Posting` for more than 5 minutes is opened again as after a failed post (see `postSupplyCount`), with an entry in the security log (`InventoryAdjust`); before that it is 409 `count_posting`,
@@ -433,6 +604,7 @@ domains:
             response: self
           - name: Discard
             operationId: discardSupplyCount
+            screens: [getSupplyCountOpen]
             summary: Discard a stock count without posting it.
             description: >-
               Closes an open count as Discarded; stock does not change, and the lines stay with it. Refused with 409 `count_not_open` unless it is open. Entered in the security log (`InventoryAdjust`): who started it, when, how many lines, and the reason, if one is sent.
@@ -442,7 +614,59 @@ domains:
               properties:
                 Reason: {type: string, minLength: 1, maxLength: 255, description: 'Not required.'}
             response: self
+          - name: Open
+            scope: collection
+            method: GET
+            operationId: getSupplyCountOpen
+            summary: Get the open stock count, or that there is none.
+            description: |
+              What Supply Inventory says of the count that is open or being posted: who started it, when, and how many lines it has. Without one, `Count` is `null`.
+
+              With `Parts=Lines` all that the program's Stock Count window shows: the lines, and for each supply that has one the rows it is counted in. A supply that was just scanned has no line yet: its number in `SupplyNums` brings its rows too, also while no count is open.
+            permission: []
+            query:
+              - name: Parts
+                description: '`Lines`: the lines and the supplies, for the window that counts. Left out, without.'
+                style: form
+                explode: false
+                schema: {type: array, items: {type: string, enum: [Lines]}}
+              - name: SupplyNums
+                description: 'With `Parts=Lines`: these supplies too.'
+                style: form
+                explode: false
+                schema: {type: array, minItems: 1, maxItems: 1000, items: {type: integer, format: int64, minimum: 1}}
+            changed_by:
+              Events:
+                - {Types: [supplycount.*, supplycountline.*, userod.*], By: All}
+                - {Types: [supply.*, supplysetting.*, supplylot.*, supplyledger.*], By: All, When: [Parts]}
+              Also: [Clock]
+            response: SupplyCountOpen
+            response_description: The open count.
         schemas:
+          SupplyCountOpen:
+            type: object
+            required: [Count, UserName, CountLines, IsPostStopped, Lines, Supplies]
+            properties:
+              Count: {anyOf: [{$ref: '#/components/schemas/SupplyCount'}, {type: 'null'}], description: '`null` while no count is open.'}
+              UserName: {type: [string, 'null'], description: 'Who started it; `null` without a count, and when the user is gone.'}
+              CountLines: {type: integer, minimum: 0}
+              IsPostStopped: {type: boolean, description: 'It has been `Posting` for more than 5 minutes: its post did not finish, and `resumeSupplyCount` opens it again. While it is `Posting` and this is false, it is being posted now.'}
+              Lines: {type: [array, 'null'], items: {$ref: '#/components/schemas/SupplyCountLine'}, description: 'All of them, by number. `null` when not asked for.'}
+              Supplies: {type: [array, 'null'], items: {$ref: '#/components/schemas/SupplyCountSupply'}, description: 'The supplies of the lines and of `SupplyNums`, by number; one that was deleted is not there. `null` when not asked for.'}
+          SupplyCountSupply:
+            type: object
+            required: [Supply, Rows]
+            properties:
+              Supply: {$ref: '#/components/schemas/Supply'}
+              Rows: {type: array, items: {$ref: '#/components/schemas/SupplyCountRow'}, description: 'What it is counted in: each lot whose movements do not come to nothing, in the order lots are used, then the stock without a lot, if there is some, if the supply is not tracked by lot, or if there is no other row.'}
+          SupplyCountRow:
+            type: object
+            required: [SupplyLotNum, LotNumber, DateExpiry, QtyProgram]
+            properties:
+              SupplyLotNum: {type: [integer, 'null'], format: int64, description: '`null` for the stock without a lot.'}
+              LotNumber: {type: string}
+              DateExpiry: {type: [string, 'null'], format: date}
+              QtyProgram: {type: number, description: 'What its movements come to now. A line that is counted keeps the quantity of when it was counted.'}
           SupplyCountPosted:
             allOf:
               - {$ref: '#/components/schemas/SupplyCount'}
@@ -468,6 +692,7 @@ domains:
         filters: [SupplyCountNum, SupplyNum, SupplyLotNum]
         create_required: [SupplyCountNum, SupplyNum, QtyCounted]
         read_only: [SupplyCountNum, QtyProgram, QtyPosted, UserNum, DateTimeEntry]
+        screens: {delete: [getSupplyCountOpen]}
         permissions: {read: [], create: [], update: [], delete: []}
         descriptions:
           delete: 'Takes a line out of an open count (409 `count_not_open` for another). A line that is gone already is 404, which a client takes as done.'
@@ -475,6 +700,7 @@ domains:
           - name: Save
             scope: collection
             operationId: saveSupplyCountLine
+            screens: [getSupplyCountOpen]
             summary: Save one counted line of the stock count.
             description: |
               One scan, or one quantity typed, saved as soon as it is counted.
@@ -513,9 +739,41 @@ domains:
         description: A supply someone typed in as needed, in free text, for whoever places orders.
         ops: [list, get, create, update, delete]
         create_required: [Description]
+        screens: {create: [listSupplyNeededsShown], update: [listSupplyNeededsShown], delete: [listSupplyNeededsShown]}
         permissions: {read: [], create: [], update: [], delete: []}
         descriptions:
           create: '`DateAdded` left out is today; `null` is no date.'
+        actions:
+          - name: Shown
+            scope: collection
+            method: GET
+            operationId: listSupplyNeededsShown
+            summary: List the needed supplies as Supply Inventory shows them.
+            description: By the date they were added, those without one first, then by number. Each has the `ETag` that `updateSupplyNeeded` and `deleteSupplyNeeded` take.
+            permission: []
+            query:
+              - {name: Offset, description: Number of rows to skip., schema: {type: integer, minimum: 0, default: 0}}
+              - {name: Limit, description: 'Maximum number of rows to return; 0 for the count alone.', schema: {type: integer, minimum: 0, maximum: 1000, default: 1000}}
+            changed_by:
+              Events:
+                - {Types: [supplyneeded.*], By: All}
+            response: SupplyNeededsShown
+            response_description: The needed supplies.
+        schemas:
+          SupplyNeededsShown:
+            type: object
+            required: [Items, Count, Next]
+            properties:
+              Items: {type: array, items: {$ref: '#/components/schemas/SupplyNeededShown'}}
+              Count: {type: integer, minimum: 0, description: How many rows all pages have.}
+              Next: {$ref: 'common.yaml#/components/schemas/NextLink'}
+          SupplyNeededShown:
+            allOf:
+              - {$ref: '#/components/schemas/SupplyNeeded'}
+              - type: object
+                required: [ETag]
+                properties:
+                  ETag: {type: string, description: 'The `ETag` that `getSupplyNeeded` answers with, so a client can send `If-Match` without reading it again.'}
 
       - path: supplyorders
         table: SupplyOrder
@@ -539,6 +797,8 @@ domains:
           AmountTotal: 'The sum of the items, or a total typed over it (`updateSupplyOrder`) until an item changes.'
           UserNum: 'Who placed it; nobody while it is not placed. Saved as it is sent, also `null` for nobody; only when an order is placed and it is left out, it is the signed-in user.'
           DateReceived: 'When it was received; `null` before. It moves no stock.'
+        keyed_update: true
+        screens: {update: [getSupplyOrderWhole]}
         permissions: {read: [], create: [], update: [], delete: []}
         descriptions:
           create: >-
@@ -574,6 +834,7 @@ domains:
             summary: Add supplies to an order.
             description: >-
               One item for each supply, quantity 1 at the supply's price; a supply that is on the order already is passed over. Then the order's total. A stop leaves some not added: the same request adds the rest.
+            screens: [getSupplyOrderWhole]
             permission: []
             request:
               type: object
@@ -581,7 +842,55 @@ domains:
               properties:
                 SupplyNums: {type: array, minItems: 1, maxItems: 1000, uniqueItems: true, items: {type: integer, format: int64, minimum: 1}}
             response: self
+          - name: Whole
+            scope: item
+            method: GET
+            operationId: getSupplyOrderWhole
+            summary: Get one supply order with its items, their supplies and what was received of each.
+            description: >-
+              What the program's Supply Orders window shows of the order chosen, and its Receive window. The items come by the place of the category, then the supply's place in it; those whose supply or category is gone come last. The Supply
+              Orders window leaves these out; the Receive window shows them, as they are still on the order. `Order` and each `Item` have the `ETag` of their own reads. With `Supplier` the printed order needs nothing beside this. The items of one place come by number.
+            permission: []
+            changed_by:
+              Events:
+                - {Types: [supplyorder.*], By: Key}
+                - {Types: [supplyorderitem.*, supply.*, supplysetting.*, supplyledger.*, supplier.*, definition.*], By: All}
+            response: SupplyOrderWhole
+            response_description: The order with its items.
         schemas:
+          SupplyOrderWhole:
+            type: object
+            required: [Order, Supplier, Items]
+            properties:
+              Supplier:
+                oneOf: [{$ref: '#/components/schemas/Supplier'}, {type: 'null'}]
+                description: The order's supplier; `null` when it is gone.
+              Order:
+                allOf:
+                  - {$ref: '#/components/schemas/SupplyOrder'}
+                  - type: object
+                    required: [ETag]
+                    properties:
+                      ETag: {type: string, description: 'The `ETag` that `getSupplyOrder` answers with.'}
+              Items:
+                type: array
+                items:
+                  type: object
+                  required: [Item, Supply, IsShownOnOrder, IsLotTracked, QuantityReceived]
+                  properties:
+                    Item:
+                      allOf:
+                        - {$ref: '#/components/schemas/SupplyOrderItem'}
+                        - type: object
+                          required: [ETag]
+                          properties:
+                            ETag: {type: string, description: 'The `ETag` that `getSupplyOrderItem` answers with.'}
+                    Supply:
+                      oneOf: [{$ref: '#/components/schemas/Supply'}, {type: 'null'}]
+                      description: The supply ordered; `null` when it is gone.
+                    IsShownOnOrder: {type: boolean, x-computed: true, description: 'false: its supply or the category of that is gone, and the Supply Orders window leaves it out.'}
+                    IsLotTracked: {type: boolean, description: 'Whether the supply is tracked by lot, so that a lot is asked for when it is received.'}
+                    QuantityReceived: {type: number, x-computed: true, description: 'What was received of it so far: the sum of its receipts in the stock ledger.'}
           SupplyOrderChange:
             allOf:
               - {$ref: '#/components/schemas/SupplyOrderUpdate'}
@@ -609,6 +918,8 @@ domains:
         filters: [SupplyOrderNum, SupplyNum]
         create_required: [SupplyOrderNum, SupplyNum, Qty]
         read_only: [SupplyOrderNum, SupplyNum]
+        keyed_update: true
+        screens: {update: [getSupplyOrderWhole], delete: [getSupplyOrderWhole]}
         permissions: {read: [], create: [], update: [], delete: []}
         descriptions:
           update: '`DateReceived` is set by `POST /supplies/Receive`; setting it here only records the date. The order''s total follows. A stop between the two leaves the old total, which the same request, or the next change of an item, puts right.'
@@ -678,6 +989,9 @@ domains:
           **Who writes what, so that nothing is taken twice.** Every operation that completes procedures (`completeAppointment`, `createProcedures`, `changeProcedureStatuses` and the others, and the server's own jobs) puts them on this list and answers which it completed; the client then opens the materials of those that are on it. A
           procedure is put on the list only by the call that changed its status, or when it holds no materials: a completion that is sent again after the materials were confirmed never asks for them again. Only `confirmSupplyMaterials` takes from stock. A procedure that is reopened, invalidated or deleted
           gets back exactly what it still holds, with tracking off too, and leaves the list.
+        more_events:
+          - Type: supplyprocpending.created
+            Description: A procedure was completed and awaits its materials, whoever or whatever completed it. `PatNum` is its patient; it names no record.
         ops: [list, get]
         filters: [ProcNum, UserNum, ProcNums]
         permissions: {read: []}
@@ -709,6 +1023,7 @@ domains:
 
               Emits
               `supplyledger.created` and `supplyprocpending.deleted`; for more than 100 rows of the ledger one event for the collection, without a key.
+            screens: [listSupplyProcPendingsShown]
             permission: []
             request:
               type: object
@@ -732,7 +1047,111 @@ domains:
                 ReasonImplantWithoutLot: {type: string, maxLength: 255}
                 Answers: {type: object, additionalProperties: {type: string, enum: ['Yes', 'No']}, description: 'The question answered: `lot_short`.'}
             response: SupplyMaterialsConfirmed
+          - name: Shown
+            scope: collection
+            method: GET
+            operationId: listSupplyProcPendingsShown
+            summary: List the procedures awaiting materials, with their patients and codes.
+            description: >-
+              What the program's Awaiting Materials window shows, oldest first, then by number, whatever clinic the procedures are of. One whose procedure or code is gone is not there; one whose patient is gone is.
+            permission: []
+            query:
+              - {name: Offset, description: Number of rows to skip., schema: {type: integer, minimum: 0, default: 0}}
+              - {name: Limit, description: 'Maximum number of rows to return; 0 for the count alone.', schema: {type: integer, minimum: 0, maximum: 1000, default: 1000}}
+            changed_by:
+              Events:
+                - {Types: [supplyprocpending.*, procedurecode.*], By: All}
+                - {Types: [procedure.*, patient.updated, patient.deleted, system.screens_changed], By: PatNum}
+            response: SupplyProcPendingsShown
+            response_description: The procedures.
+          - name: Materials
+            scope: collection
+            method: GET
+            operationId: getSupplyMaterials
+            summary: Get what procedures used of the supplies, and what their codes expect.
+            description: |
+              What the program's Materials Used window opens with: the procedures, what each holds of the supplies (`Held`), what the code of one that awaits its materials expects (`Defaults`), and the supplies of both with all their lots, also those with nothing left. A supply that somebody adds comes from `listSuppliesShown`, its lots from `listSupplyLots`.
+
+              `Defaults` are lines as `confirmSupplyMaterials` takes them. An implant is given the lots that expire first and have stock, each quantity to one procedure only, and the rest without a lot (`Lot` `None`); anything else is one line for each material of the code, whose lots the server chooses (`Auto`). They do not look at `Held`: of a supply that a procedure holds already, the program takes the larger of the two.
+            permission: []
+            query:
+              - name: ProcNums
+                required: true
+                description: 'The procedures, which are answered in this order. One that is gone is not there.'
+                style: form
+                explode: false
+                schema: {type: array, minItems: 1, maxItems: 1000, items: {type: integer, format: int64, minimum: 1}}
+            changed_by:
+              Events:
+                - {Types: [supply.*, supplysetting.*, supplylot.*, supplyledger.*, supplyproccode.*, supplyprocpending.*, procedurecode.*], By: All}
+                - {Types: [procedure.*, system.screens_changed], By: PatNum}
+            response: SupplyMaterials
+            response_description: The materials.
         schemas:
+          SupplyMaterials:
+            type: object
+            required: [Procs, Supplies, Lots, Covers]
+            properties:
+              Procs: {type: array, items: {$ref: '#/components/schemas/SupplyMaterialsProc'}}
+              Supplies: {type: array, items: {$ref: '#/components/schemas/SupplyShown'}, description: 'The supplies of `Held` and `Defaults`, by number. One that was deleted is not there.'}
+              Lots: {type: array, items: {$ref: '#/components/schemas/SupplyLot'}, description: 'All their lots, by supply, then in the order they are used.'}
+              Covers: {$ref: 'common.yaml#/components/schemas/Covers'}
+          SupplyMaterialsProc:
+            type: object
+            required: [ProcNum, PatNum, ProcDate, ProcStatus, ToothNum, CodeNum, ProcCode, AbbrDesc, IsAwaiting, Held, Defaults]
+            properties:
+              ProcNum: {type: integer, format: int64}
+              PatNum: {type: integer, format: int64}
+              ProcDate: {type: [string, 'null'], format: date}
+              ProcStatus: {$ref: '#/components/schemas/ProcStat'}
+              ToothNum: {type: string, description: 'As stored, in the universal numbers.'}
+              CodeNum: {type: integer, format: int64}
+              ProcCode: {type: string, description: Empty when the code is gone.}
+              AbbrDesc: {type: string}
+              IsAwaiting: {type: boolean, description: It is on the list of those awaiting materials.}
+              Held:
+                type: array
+                description: 'What it was given and did not give back, for each supply and lot, without what comes to nothing.'
+                items:
+                  type: object
+                  required: [SupplyNum, SupplyLotNum, Quantity]
+                  properties:
+                    SupplyNum: {type: integer, format: int64}
+                    SupplyLotNum: {type: [integer, 'null'], format: int64, description: '`null` for stock without a lot.'}
+                    Quantity: {type: number}
+              Defaults:
+                type: array
+                description: 'Empty for one that is not awaiting materials.'
+                items:
+                  type: object
+                  required: [SupplyNum, SupplyLotNum, Lot, Quantity]
+                  properties:
+                    SupplyNum: {type: integer, format: int64}
+                    SupplyLotNum: {type: [integer, 'null'], format: int64}
+                    Lot: {type: [string, 'null'], enum: [Auto, None, null], description: '`null` with a `SupplyLotNum`.'}
+                    Quantity: {type: number}
+          SupplyProcPendingsShown:
+            type: object
+            required: [Items, Count, Next, Covers]
+            properties:
+              Items: {type: array, items: {$ref: '#/components/schemas/SupplyProcPendingShown'}}
+              Count: {type: integer, minimum: 0, description: How many rows all pages have.}
+              Next: {$ref: 'common.yaml#/components/schemas/NextLink'}
+              Covers: {$ref: 'common.yaml#/components/schemas/Covers'}
+          SupplyProcPendingShown:
+            allOf:
+              - {$ref: '#/components/schemas/SupplyProcPending'}
+              - type: object
+                required: [ProcDate, ToothNum, Surf, CodeNum, ProcCode, Descript, LName, FName]
+                properties:
+                  CodeNum: {type: integer, format: int64}
+                  ProcDate: {type: [string, 'null'], format: date}
+                  ToothNum: {type: string, description: 'As stored, in the universal numbers.'}
+                  Surf: {type: string}
+                  ProcCode: {type: string}
+                  Descript: {type: string, description: The code's description.}
+                  LName: {type: string, description: Empty when the patient is gone.}
+                  FName: {type: string}
           SupplyMaterialsConfirmed:
             allOf:
               - {$ref: '#/components/schemas/SupplyLedgerList'}
@@ -804,6 +1223,35 @@ domains:
             request: MaintItemSetupRequest
             response: MaintItemSetup
             response_description: The item as saved, with its steps and fields; the ETag is the item's.
+          - name: Board
+            scope: collection
+            method: GET
+            operationId: getMaintBoard
+            summary: Get all that the maintenance board shows, in one answer.
+            description: >-
+              Every maintenance item, hidden ones too, with the completions that its row and its next due date need, the equipment that the items name, and the days due dates are worked out from
+              (`getMaintWorkDays`), from 400 days back to 800 ahead. `DateToday` is the practice's day. The client works out due dates, status and order.
+
+
+              Whose items are shown is the client's to choose; nothing is left out here.
+            permission: []
+            changed_by:
+              Events:
+                - {Types: [maintitem.*, maintrecord.*, equipment.*, schedule.*, settings.updated, system.screens_changed], By: All}
+              Also: [Date]
+            response: MaintBoard
+            response_description: The maintenance board.
+          - name: Whole
+            method: GET
+            operationId: getMaintItemWhole
+            summary: Get one maintenance item with its checklist, its result fields and when it was last done.
+            description: >-
+              What the program's window for a maintenance item shows. `Item` has the `ETag` that `saveMaintItemSetup` takes as `If-Match`; the answer's own is the whole window's. When it was done is as in
+              `getMaintBoard`. An item with a completion (`LastRecord`) is hidden, not deleted. The history has its own window: `listMaintRecords` with `MaintItemNum` and the days, in pages, and
+              `listMaintRecordValues` for the ticks and results.
+            permission: []
+            response: MaintItemWhole
+            response_description: The item with its parts.
           - name: WorkDays
             scope: collection
             method: GET
@@ -895,6 +1343,45 @@ domains:
               Item: {$ref: '#/components/schemas/MaintItem'}
               Steps: {type: array, items: {$ref: '#/components/schemas/MaintStep'}}
               Fields: {type: array, items: {$ref: '#/components/schemas/MaintField'}}
+          MaintBoard:
+            type: object
+            required: [DateToday, Items, Equipments, WorkDays]
+            properties:
+              DateToday: {type: string, format: date, x-computed: true}
+              Items:
+                type: array
+                items: {$ref: '#/components/schemas/MaintBoardItem'}
+              Equipments: {type: array, items: {$ref: '#/components/schemas/Equipment'}, description: 'The pieces of equipment that the items name, sold ones too.'}
+              WorkDays: {$ref: '#/components/schemas/MaintWorkDays'}
+          MaintBoardItem:
+            type: object
+            required: [Item, DateLastDone, DateCoveredThrough, LastRecord]
+            properties:
+              Item: {$ref: '#/components/schemas/MaintItem'}
+              DateLastDone: {type: [string, 'null'], format: date, x-computed: true, description: 'The latest day it was done; null when it never was.'}
+              DateCoveredThrough: {type: [string, 'null'], format: date, x-computed: true, description: 'The latest of the due dates closed and the days done; the next due date comes after it.'}
+              LastRecord:
+                oneOf: [{$ref: '#/components/schemas/MaintRecord'}, {type: 'null'}]
+                description: The latest completion by its day, then the newest.
+          MaintItemWhole:
+            type: object
+            required: [Item, Steps, Fields, DateLastDone, DateCoveredThrough, LastRecord, Records]
+            properties:
+              Item:
+                allOf:
+                  - {$ref: '#/components/schemas/MaintItem'}
+                  - type: object
+                    required: [ETag]
+                    properties:
+                      ETag: {type: string, description: 'The `ETag` that `getMaintItem` answers with, so a client can send `If-Match` without reading it again.'}
+              Steps: {type: array, items: {$ref: '#/components/schemas/MaintStep'}, description: By their place.}
+              Fields: {type: array, items: {$ref: '#/components/schemas/MaintField'}, description: By their place.}
+              DateLastDone: {type: [string, 'null'], format: date, x-computed: true, description: 'The latest day it was done; null when it never was.'}
+              DateCoveredThrough: {type: [string, 'null'], format: date, x-computed: true, description: 'The latest of the due dates closed and the days done; the next due date comes after it.'}
+              LastRecord:
+                oneOf: [{$ref: '#/components/schemas/MaintRecord'}, {type: 'null'}]
+                description: The latest completion by its day, then the newest.
+              Records: {type: array, deprecated: true, items: {$ref: '#/components/schemas/MaintRecord'}, description: 'Always empty: `listMaintRecords` has the completions, in pages.'}
           MaintWorkDays:
             type: object
             required: [DateFrom, DateTo, Weekdays, ScheduledDays, Holidays]

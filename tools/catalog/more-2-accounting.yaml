@@ -45,6 +45,7 @@ domains:
           NeedsReview: >-
             Transaction-level review flag, kept for older data; new flags go on the journal entries
             (`journalentry.NeedsReview`).
+        screens: {delete: [getAccountRegister, listAccountChoices]}
         permissions: {read: [Accounting], create: [AccountingCreate], update: [AccountingEdit], delete: [AccountingEdit]}
         descriptions:
           delete: >-
@@ -67,6 +68,23 @@ domains:
             permission: [Accounting]
             etag: true
             response: TransactionWhole
+          - name: Edit
+            scope: item
+            method: GET
+            operationId: getTransactionEdit
+            summary: Get an accounting transaction with all its edit window shows.
+            description: >-
+              What the program's Edit Transaction window shows of one transaction, in one answer: the transaction, its entries with their accounts, who entered and last changed it, when its entries were reconciled, and the deposit, the payment or the document it belongs to. `WholeETag` is what `saveTransaction` and `deleteTransaction`
+              take, so a client sends it as `If-Match` without reading again; the answer's own `ETag` is the whole window's. The document itself is `getTransactionInvoice`'s.
+            permission: [Accounting]
+            changed_by:
+              Events:
+                - {Types: [transaction.*], By: Key}
+                - {Types: [journalentry.*, account.*, reconcile.*, transactioninvoice.*, deposit.*, userod.*], By: All}
+                - {Types: [payment.*, patient.updated, patient.deleted, system.screens_changed], By: PatNum}
+              Also: [Rights]
+            response: TransactionEditWindow
+            response_description: The transaction's window.
           - name: Save
             scope: collection
             operationId: saveTransaction
@@ -91,6 +109,7 @@ domains:
               look like: the bank numbers of all accounts, inactive ones too, of the clinics and of the practice (`PracticeBankNumber`), and the suppliers' `CustomerId`. Each is known by its digits (all of them, those between two letters, or one group of them),
               typed with or without spaces and dashes, and only as a whole. A text sent back as it is stored, line ends aside, stays as it is; any other is masked as a whole, also a copy, such as the memo that a void's entry takes over (`Void - ...`). The answer
               has the texts as they were stored, which may not be what was sent; that is no error. The request sent again is still the same request. The security log quotes a payee masked, an old one too, though its entry stays as it is.
+            screens: [getAccountRegister, listAccountChoices]
             permission: [AccountingCreate, AccountingEdit]
             if_match: optional
             etag: true
@@ -164,6 +183,50 @@ domains:
               FileName: {type: string, minLength: 1, maxLength: 255}
               InvoiceData: {type: string, contentEncoding: base64, maxLength: 16777215, description: 'The document.'}
               FilePath: {type: string, maxLength: 255, description: 'Where the document is.'}
+          TransactionEditWindow:
+            type: object
+            required: [Transaction, WholeETag, Entries, UserName, UserNameEdit, IsReconciled, DateReconcile, Deposit, Payment, InvoiceFileName, Covers]
+            properties:
+              Transaction: {$ref: '#/components/schemas/Transaction'}
+              WholeETag: {type: string, description: 'The `ETag` of `getTransactionWhole`.'}
+              Entries:
+                type: array
+                description: In the order they were made.
+                items:
+                  allOf:
+                    - {$ref: '#/components/schemas/JournalEntry'}
+                    - type: object
+                      required: [AccountDescription, AcctType]
+                      properties:
+                        AccountDescription: {type: string, description: Empty when the account is gone.}
+                        AcctType: {anyOf: [{$ref: '#/components/schemas/AccountType'}, {type: 'null'}], description: 'Of the account; `null` when it is gone.'}
+              UserName: {type: [string, 'null'], description: 'Who entered it; `null` when nobody is stored, and when the user is gone.'}
+              UserNameEdit: {type: [string, 'null'], description: Who last changed it.}
+              IsReconciled: {type: boolean, description: One of its entries is on a reconciliation.}
+              DateReconcile: {type: [string, 'null'], format: date, description: 'The date of the first of these reconciliations, in the order of the entries, that is still there.'}
+              Deposit:
+                type: [object, 'null']
+                description: 'The deposit of `DepositNum`; `null` without one, and when it is gone.'
+                required: [DepositNum, DateDeposit, Amount]
+                properties:
+                  DepositNum: {type: integer, format: int64}
+                  DateDeposit: {type: [string, 'null'], format: date}
+                  Amount: {type: number, x-money: true}
+              Payment:
+                type: [object, 'null']
+                description: 'The payment of `PayNum`, with its patient''s name; `null` without one, and when it is gone.'
+                required: [PayNum, PatNum, PayDate, PayAmt, LName, FName, Preferred, MiddleI]
+                properties:
+                  PayNum: {type: integer, format: int64}
+                  PatNum: {type: integer, format: int64}
+                  PayDate: {type: [string, 'null'], format: date}
+                  PayAmt: {type: number, x-money: true}
+                  LName: {type: string, description: Empty when the patient is gone.}
+                  FName: {type: string}
+                  Preferred: {type: string}
+                  MiddleI: {type: string}
+              InvoiceFileName: {type: [string, 'null'], description: 'The name of its document; `null` without one.'}
+              Covers: {$ref: 'common.yaml#/components/schemas/Covers'}
           TransactionWhole:
             type: object
             required: [Transaction, Entries, InvoiceFileName]
@@ -267,6 +330,7 @@ domains:
         filters: [AccountNum, IsLocked]
         create_required: [AccountNum, DateReconcile]
         read_only: [AccountNum]
+        screens: {delete: [listReconcilesShown, getAccountRegister, listAccountChoices]}
         permissions: {read: [Accounting], create: [AccountingEdit], update: [AccountingEdit], delete: [AccountingEdit]}
         descriptions:
           delete: >-
@@ -281,6 +345,45 @@ domains:
             permission: [Accounting]
             etag: true
             response: ReconcileWhole
+          - name: Shown
+            scope: collection
+            method: GET
+            operationId: listReconcilesShown
+            summary: List an account's bank reconciliations by date.
+            description: What the program's Reconciles window shows of one account, by the date of the reconciliation, then by number. With `Last` the last page, so the newest, comes without asking for the count before.
+            permission: [Accounting]
+            query:
+              - {name: AccountNum, required: true, description: The account., schema: {type: integer, format: int64, minimum: 1}}
+              - {name: Last, description: 'true: the last page; without `Offset`. `Offset` of the answer says how many rows come before.', schema: {type: boolean, default: false}}
+              - {name: Offset, description: Number of rows to skip., schema: {type: integer, minimum: 0, default: 0}}
+              - {name: Limit, description: 'Maximum number of rows to return; 0 for the count alone.', schema: {type: integer, minimum: 0, maximum: 1000, default: 1000}}
+            changed_by:
+              Events:
+                - {Types: [reconcile.*], By: All}
+              Also: [Rights]
+            response: ReconcilesShown
+            response_description: The reconciliations.
+          - name: Edit
+            scope: collection
+            method: GET
+            operationId: getReconcileEdit
+            summary: Get a bank reconciliation, or a new one, with the entries it can clear.
+            description: >-
+              What the program's Edit Reconcile window shows: the reconciliation, and by date, then by number, the entries it clears and those of the account that are still free (`ReconcileNum` `null`). While it is locked, only its own; `Unlocked` brings the free ones too, when the user takes the lock off before anything is saved.
+              With `AccountNum` instead of `ReconcileNum` it is a new one: `Reconcile` is `null`, and all free entries of the account come. `WholeETag` is what `saveReconcile` takes, so a client sends it as `If-Match` without reading again.
+            permission: [Accounting]
+            query:
+              - {name: ReconcileNum, description: 'A stored reconciliation. One of this and `AccountNum` (400).', schema: {type: integer, format: int64, minimum: 1}}
+              - {name: AccountNum, description: 'The account of a new one.', schema: {type: integer, format: int64, minimum: 1}}
+              - {name: Unlocked, description: 'true: the free entries also of one that is locked.', schema: {type: boolean, default: false}}
+              - {name: Offset, description: Number of rows to skip., schema: {type: integer, minimum: 0, default: 0}}
+              - {name: Limit, description: 'Maximum number of rows to return; 0 for the count alone.', schema: {type: integer, minimum: 0, maximum: 1000, default: 1000}}
+            changed_by:
+              Events:
+                - {Types: [reconcile.*, journalentry.*, transaction.*, account.*], By: All}
+              Also: [Rights]
+            response: ReconcileEditWindow
+            response_description: The reconciliation's window.
           - name: Save
             scope: collection
             operationId: saveReconcile
@@ -297,6 +400,7 @@ domains:
 
               **Written, in this order:** the reconciliation, not locked yet; the entries it clears now; those it held and does not any more are detached; the lock; the security log. The entries are attached only while they are free, so of two saves at the same moment only one gets an entry: the other takes back what it attached, a new reconciliation too, and
               answers 409 `entry_taken`. An entry that was changed or deleted since the check is 409 `record_changed`, with its number, and the save is taken back in the same way. Entered in the security log (`AccountingEdit`, without a patient) only when the lock changed: "Reconcile #<ReconcileNum> of <date>, account <description>: locked.", or "unlocked."; both when it was taken off, something was changed, and it was locked again (`Unlock`). *A stop* leaves a reconciliation, not locked, without some of its entries, or a changed lock without its entry in the log; the same request with the same `Idempotency-Key` finishes it, and never makes a second one.
+            screens: [listReconcilesShown, getAccountRegister, listAccountChoices]
             permission: [AccountingEdit]
             if_match: optional
             etag: true
@@ -328,6 +432,24 @@ domains:
               IsLocked: {type: boolean}
               Unlock: {type: boolean, default: false, description: 'The user took the lock off before the changes, and it is locked again by this save.'}
               JournalEntryNums: {type: array, uniqueItems: true, maxItems: 10000, items: {type: integer, format: int64, minimum: 1}, description: 'All the entries it clears.'}
+          ReconcilesShown:
+            type: object
+            required: [Items, Count, Offset, Next]
+            properties:
+              Items: {type: array, items: {$ref: '#/components/schemas/Reconcile'}}
+              Count: {type: integer, minimum: 0, description: How many rows all pages have.}
+              Offset: {type: integer, minimum: 0, description: How many rows come before the first of `Items`.}
+              Next: {$ref: 'common.yaml#/components/schemas/NextLink'}
+          ReconcileEditWindow:
+            type: object
+            required: [Reconcile, WholeETag, Account, Items, Count, Next]
+            properties:
+              Reconcile: {anyOf: [{$ref: '#/components/schemas/Reconcile'}, {type: 'null'}], description: '`null` for a new one.'}
+              WholeETag: {type: [string, 'null'], description: 'The `ETag` of `getReconcileWhole`; `null` for a new one.'}
+              Account: {$ref: '#/components/schemas/Account'}
+              Items: {type: array, items: {$ref: '#/components/schemas/JournalEntry'}}
+              Count: {type: integer, minimum: 0, description: How many rows all pages have.}
+              Next: {$ref: 'common.yaml#/components/schemas/NextLink'}
           ReconcileWhole:
             type: object
             required: [Reconcile, JournalEntryNums]
@@ -499,6 +621,8 @@ domains:
 
               **Written, in this order:** the amounts, each only while it is still the old one, so a charge that somebody changes at the same moment is left out; then for each a commlog of the financial type with the code and both amounts, and the security log (`RepeatChargeUpdate`). This is a ledger save: `Idempotency-Key` is required.
               *A stop* leaves charges with the new amount and without their commlog or log line; the same request sent again adds what is missing, never one twice, and gives the whole list.
+
+              **`PreviewOnly`** writes nothing: the answer has the charges that would change, with the patients' names, so that staff see how many and whose before they are asked. `LedgerSaveNum` is 0. It reserves nothing: the change itself takes what fits by then, and its answer says what was changed.
             permission: [RepeatChargeTool]
             event: repeatcharge.amounts_changed
             event_description: The amount of all repeating charges of a code was changed.
@@ -512,6 +636,7 @@ domains:
                 SuperFamilyHead: {type: [integer, "null"], format: int64, minimum: 1, description: 'The head of the super family; null for all patients.'}
                 DateStartFrom: {type: [string, "null"], format: date, description: 'Only charges that start on this day or later.'}
                 Which: {type: string, enum: [Enabled, Disabled, Both], default: Enabled}
+                PreviewOnly: {type: boolean, default: false}
             response: RepeatChargeAmountsChanged
         schemas:
           RepeatChargeSave:
@@ -558,6 +683,7 @@ domains:
                     RepeatChargeNum: {type: integer, format: int64}
                     PatNum: {type: integer, format: int64}
                     IsEnabled: {type: boolean}
+                    PatientName: {oneOf: [{$ref: '#/components/schemas/PatientNames'}, {type: 'null'}], description: 'From the version that knows `PreviewOnly`; `null` when they are gone.'}
               LedgerSaveNum: {type: integer, format: int64}
 
       - path: payterminals
@@ -584,8 +710,26 @@ domains:
         label_one: transaction of X-Charge's report
         noun: XChargeTransaction
         ops: []
-        description: The rows of X-Charge's transaction report, which the program's reconciliation compares with the payments. Its reports read them in the practice database.
+        description: The rows of X-Charge's transaction report, which the program's reconciliation compares with the payments (`listXChargeDifferences`).
         actions:
+          - name: Differences
+            scope: collection
+            method: GET
+            operationId: listXChargeDifferences
+            summary: Compare the rows of X-Charge's report with the payments.
+            description: >-
+              What the reports of the program's X-Charge Reconcile window show for a range of days, each only when it is asked for in `Parts`. A payment counts when its type is the one that the program link names for its clinic, by the day it was entered. A row and a payment belong together when patient, day and amount are the
+              same.
+
+
+              It asks for the whole range at once and keeps nothing: an open report is as old as it is.
+            permission: [Accounting]
+            query:
+              - {name: DateFrom, required: true, description: 'On or after this day.', schema: {type: string, format: date}}
+              - {name: DateTo, required: true, description: 'On or before this day, which counts whole.', schema: {type: string, format: date}}
+              - {name: Parts, required: true, description: 'What is asked for.', style: form, explode: false, schema: {type: array, minItems: 1, maxItems: 5, items: {type: string, enum: [Rows, Payments, RowsWithoutPayment, PaymentsWithoutRow, Batches]}}}
+            response: XChargeDifferences
+            response_description: The parts asked for.
           - name: Import
             scope: collection
             method: POST
@@ -625,6 +769,54 @@ domains:
               ApprCode: {type: string, maxLength: 255}
               TransactionDateTime: {type: string, format: date-time}
               BatchTotal: {type: number, x-money: true}
+          XChargeDifferences:
+            type: object
+            required: [Patients, Covers]
+            properties:
+              Rows: {type: array, items: {$ref: '#/components/schemas/XChargeRow'}, description: 'All rows of the range, by time.'}
+              Payments: {type: array, items: {$ref: '#/components/schemas/XChargePayment'}, description: 'All payments of the range, by number.'}
+              RowsWithoutPayment: {type: array, items: {$ref: '#/components/schemas/XChargeRow'}, description: 'The approved rows for which there is no payment. A payment counts for one row only.'}
+              PaymentsWithoutRow: {type: array, items: {$ref: '#/components/schemas/XChargePayment'}, description: 'The payments for which there is no row, by date and name. A declined row counts for a payment of 0.'}
+              Batches:
+                type: array
+                description: 'The batches whose total differs from the sum of their approved rows.'
+                items:
+                  type: object
+                  required: [BatchNum, Total, Sum, Difference]
+                  properties:
+                    BatchNum: {type: string}
+                    Total: {type: number, x-money: true, description: 'The total that the newest row of the batch gives.'}
+                    Sum: {type: number, x-money: true}
+                    Difference: {type: number, x-money: true}
+              Patients: {type: array, items: {$ref: '#/components/schemas/PatientNames'}, description: 'The names of those in the rows and payments.'}
+              Covers: {$ref: 'common.yaml#/components/schemas/Covers'}
+          XChargeRow:
+            type: object
+            x-table: xchargetransaction
+            required: [XChargeTransactionNum, TransactionDateTime, TransType, ClerkID, ItemNum, PatNum, CreditCardNum, Expiration, Result, Amount, BatchTotal]
+            properties:
+              XChargeTransactionNum: {type: integer, format: int64}
+              TransactionDateTime: {type: [string, 'null'], format: date-time}
+              TransType: {type: string}
+              ClerkID: {type: string}
+              ItemNum: {type: string}
+              PatNum: {type: [integer, 'null'], format: int64}
+              CreditCardNum: {type: string, description: 'Masked but for the last four digits.'}
+              Expiration: {type: string}
+              Result: {type: string}
+              Amount: {type: number, x-money: true, description: '0 when it was not approved.'}
+              BatchTotal: {type: number, x-money: true}
+          XChargePayment:
+            type: object
+            x-table: payment
+            required: [PayNum, PatNum, DateEntry, PayDate, PayNote, PayAmt]
+            properties:
+              PayNum: {type: integer, format: int64}
+              PatNum: {type: integer, format: int64}
+              DateEntry: {type: [string, 'null'], format: date}
+              PayDate: {type: [string, 'null'], format: date}
+              PayNote: {type: string, description: 'A card number in it is masked.'}
+              PayAmt: {type: number, x-money: true}
           XChargeRowsImported:
             type: object
             required: [Added, Replaced, Unchanged]

@@ -1,0 +1,147 @@
+Report: PatientsRaw
+Description: >-
+  The patients who meet conditions of the user's own choice, with the columns that the user chooses. Each run has its line in the audit trail.
+Permissions: [Reports, UserQuery]
+Entries: [{InternalName: ODPatientsRaw}]
+IsLogged: true
+Options:
+  - {Name: Fields, Kind: Choices, Values: [LName, FName, MiddleI, Preferred, Salutation, Address, Address2, City, State, Zip, HmPhone, WkPhone, WirelessPhone, PatientBirthdate, Email, SSN, Gender, PatStatus, Position, CreditType, BillingType, ChartNumber, PriProv, SecProv, FeeSched, ApptModNote, AddrNote, EstBalance, FamFinUrgNote, Guarantor, ImageFolder, MedUrgNote, RecallStatus, SchoolName, StudentStatus, MedicaidID, Bal0To30, Bal31To60, Bal61To90, BalOver90, InsEst, BalTotal, EmployerNum, County, GradeLevel, Urgency, DateFirstVisit, ClinicNum, HasIns, TrophyFolder, Ward, AdmitDate, Title, PayPlanDue, SiteNum, DateTStamp, ResponsParty, FirstCompleteProc, LastCompleteProc], Default: [], Description: 'The columns of the patient, in this order. `400` when nothing is chosen here nor in `ReferralFields`.'}
+  - {Name: ReferralFields, Kind: Choices, Values: [ReferralLName, ReferralFName, ReferralMName, ReferralTitle, ReferralAddress, ReferralAddress2, ReferralCity, ReferralST, ReferralZip, ReferralTelephone, ReferralPhone2, ReferralEmail, ReferralIsHidden, ReferralNotPerson, ReferralPatNum, ReferralNum, ReferralSpecialty, ReferralSSN, ReferralUsingTIN, ReferralNote], Default: [], Description: 'The columns of the referral, which come after those of the patient. Left out, none.'}
+  - {Name: ReferralTypes, Kind: Choices, Values: [RefTo, RefFrom, RefCustom], Description: 'Which referrals count, by their `RefType`. It matters only with `ReferralFields` or a condition on a referral.'}
+  - Name: Where
+    Kind: Conditions
+    Description: 'Which rows are in it: at most 20 conditions, and all must hold. A procedure without a date counts for none of `FirstVisit`, `LastVisit`, `FirstCompleteProc` and `LastCompleteProc`, here and in the columns, and a patient without such a day meets no condition on it.'
+    Conditions:
+      - {Field: Address, Kind: Text}
+      - {Field: Address2, Kind: Text}
+      - {Field: Age, Kind: Number, Description: Their age today. A patient without a birth date is never in it.}
+      - {Field: ApptModNote, Kind: Text}
+      - {Field: BillingType, Kind: Definition, Category: BillingTypes}
+      - {Field: PatientBirthdate, Kind: Date, Description: 'Their birth date. A patient without one is never in it, except that `Equals` with `0001-01-01` finds exactly these. It needs `PatientDOBView`, otherwise `403`.'}
+      - {Field: Birthday, Kind: Text, Description: 'Month and day of their birth, `12-31`. `Contains` is `400` for it. A patient without a birth date is never in it. It needs `PatientDOBView`, otherwise `403`.'}
+      - {Field: BirthMonth, Kind: Number, Description: 'The month of their birth, 1 to 12. A patient without a birth date is never in it. It needs `PatientDOBView`, otherwise `403`.'}
+      - {Field: City, Kind: Text}
+      - {Field: ChartNumber, Kind: Text}
+      - {Field: CreditType, Kind: Text}
+      - {Field: Email, Kind: Text}
+      - {Field: EstBalance, Kind: Number}
+      - {Field: AddrNote, Kind: Text}
+      - {Field: FamFinUrgNote, Kind: Text}
+      - {Field: FeeSched, Kind: FeeSchedule}
+      - {Field: FirstCompleteProc, Kind: Date}
+      - {Field: FirstVisit, Kind: Date, Description: 'The first day of a procedure of theirs in any state but deleted, also a planned one.'}
+      - {Field: FName, Kind: Text}
+      - {Field: Gender, Kind: Choice, Values: [Male, Female, Unknown, Other]}
+      - {Field: HmPhone, Kind: Text}
+      - {Field: LastCompleteProc, Kind: Date}
+      - {Field: LastVisit, Kind: Date, Description: The last such day.}
+      - {Field: LName, Kind: Text}
+      - {Field: MedUrgNote, Kind: Text}
+      - {Field: MiddleI, Kind: Text}
+      - {Field: PatNum, Kind: Number, Description: 'The patient''s number.'}
+      - {Field: PatStatus, Kind: Choice, Values: [Patient, NonPatient, Inactive, Archived, Deleted, Deceased, Prospective]}
+      - {Field: Position, Kind: Choice, Values: [Single, Married, Child, Widowed, Divorced]}
+      - {Field: Preferred, Kind: Text}
+      - {Field: PriProv, Kind: Provider}
+      - {Field: RecallStatus, Kind: Definition, Category: RecallUnschedStatus, Description: Only patients with a recall are in it.}
+      - {Field: ReferredByProvider, Kind: Text, Description: The last name of a referral that is no patient. Only patients with one are in it.}
+      - {Field: ReferredByPatient, Kind: Text, Description: The last name of a referral that is a patient. Only patients with one are in it.}
+      - {Field: Salutation, Kind: Text}
+      - {Field: SecProv, Kind: Provider}
+      - {Field: SchoolName, Kind: Text}
+      - {Field: SSN, Kind: Text, Description: 'The Social Security number, only its digits. It needs `PatientSSNView`, otherwise `403`.'}
+      - {Field: State, Kind: Text}
+      - {Field: StudentStatus, Kind: Text}
+      - {Field: WirelessPhone, Kind: Text}
+      - {Field: WkPhone, Kind: Text}
+      - {Field: Zip, Kind: Text}
+Tables:
+  - Key: Patients
+    Description: >-
+      A row for each patient, of every status, deleted ones too. With a referral in the columns or the conditions, a row for each referral of the patient, and none for a patient without one. With `RecallStatus`
+      in either, a row for each recall in the same way. `PatNum` is always the first column and so isn't one of `Fields`. A client shows it when it likes.
+    Order: [LastName, FirstName, PatNum, RefAttachNum, RecallNum]
+    Columns:
+      - {Key: PatNum, Kind: Patient, Description: The patient.}
+      - {Key: RefAttachNum, Kind: RefAttach, When: With a referral in the columns or the conditions., Description: The link between the patient and the referral of the row.}
+      - {Key: RecallNum, Kind: Recall, When: 'With `RecallStatus` in the columns or the conditions.', Description: The recall of the row.}
+      - {Key: LName, Kind: Text, When: 'With it in `Fields`.', Description: Their last name.}
+      - {Key: FName, Kind: Text, When: 'With it in `Fields`.', Description: Their first name.}
+      - {Key: MiddleI, Kind: Text, When: 'With it in `Fields`.', Description: The middle initial.}
+      - {Key: Preferred, Kind: Text, When: 'With it in `Fields`.', Description: The name they prefer.}
+      - {Key: Salutation, Kind: Text, When: 'With it in `Fields`.', Description: How a letter addresses them.}
+      - {Key: Address, Kind: Text, When: 'With it in `Fields`.', Description: The address.}
+      - {Key: Address2, Kind: Text, When: 'With it in `Fields`.', Description: Its second line.}
+      - {Key: City, Kind: Text, When: 'With it in `Fields`.', Description: The city.}
+      - {Key: State, Kind: Text, When: 'With it in `Fields`.', Description: The state.}
+      - {Key: Zip, Kind: Text, When: 'With it in `Fields`.', Description: The zip code.}
+      - {Key: HmPhone, Kind: Text, When: 'With it in `Fields`.', Description: The home phone number.}
+      - {Key: WkPhone, Kind: Text, When: 'With it in `Fields`.', Description: The work phone number.}
+      - {Key: WirelessPhone, Kind: Text, When: 'With it in `Fields`.', Description: The mobile phone number.}
+      - {Key: PatientBirthdate, Kind: Date, When: 'With it in `Fields`.', Description: 'Their birth date, masked for who may not see it.'}
+      - {Key: Email, Kind: Text, When: 'With it in `Fields`.', Description: The e-mail address.}
+      - {Key: SSN, Kind: Text, When: 'With it in `Fields`.', Description: 'The Social Security number, masked for who may not see it.'}
+      - {Key: Gender, Kind: Text, When: 'With it in `Fields`.', Description: 'The patient''s `Gender`.'}
+      - {Key: PatStatus, Kind: Text, When: 'With it in `Fields`.', Description: 'The patient''s `PatStatus`.'}
+      - {Key: Position, Kind: Text, When: 'With it in `Fields`.', Description: 'The patient''s `Position`.'}
+      - {Key: CreditType, Kind: Text, When: 'With it in `Fields`.', Description: 'The credit rating, one letter.'}
+      - {Key: BillingType, Kind: Definition, When: 'With it in `Fields`.', Description: 'The billing type (`BillingTypes`).'}
+      - {Key: ChartNumber, Kind: Text, When: 'With it in `Fields`.', Description: The chart number.}
+      - {Key: PriProv, Kind: Provider, When: 'With it in `Fields`.', Description: The primary provider.}
+      - {Key: SecProv, Kind: Provider, When: 'With it in `Fields`.', Description: 'The secondary provider, or null for none.'}
+      - {Key: FeeSched, Kind: FeeSchedule, When: 'With it in `Fields`.', Description: 'The patient''s own fee schedule, or null for none.'}
+      - {Key: ApptModNote, Kind: Text, When: 'With it in `Fields`.', Description: The appointment note.}
+      - {Key: AddrNote, Kind: Text, When: 'With it in `Fields`.', Description: The address note.}
+      - {Key: EstBalance, Kind: Money, When: 'With it in `Fields`.', Description: 'The patient''s own balance as it was last worked out.'}
+      - {Key: FamFinUrgNote, Kind: Text, When: 'With it in `Fields`.', Description: 'The family''s urgent financial note.'}
+      - {Key: Guarantor, Kind: Patient, When: 'With it in `Fields`.', Description: The guarantor.}
+      - {Key: ImageFolder, Kind: Text, When: 'With it in `Fields`.', Description: The name of the folder with their images.}
+      - {Key: MedUrgNote, Kind: Text, When: 'With it in `Fields`.', Description: The medical urgent note.}
+      - {Key: RecallStatus, Kind: Definition, When: 'With it in `Fields`.', Description: 'The status of a recall (`RecallUnschedStatus`), or null for none.'}
+      - {Key: SchoolName, Kind: Text, When: 'With it in `Fields`.', Description: The school or college.}
+      - {Key: StudentStatus, Kind: Text, When: 'With it in `Fields`.', Description: 'Whether they study, one letter: `N` no, `P` part time, `F` full time.'}
+      - {Key: MedicaidID, Kind: Text, When: 'With it in `Fields`.', Description: The Medicaid ID.}
+      - {Key: Bal0To30, Kind: Money, When: 'With it in `Fields`.', Description: 'The family''s balance of at most 30 days, at the guarantor.'}
+      - {Key: Bal31To60, Kind: Money, When: 'With it in `Fields`.', Description: Of 31 to 60 days.}
+      - {Key: Bal61To90, Kind: Money, When: 'With it in `Fields`.', Description: Of 61 to 90 days.}
+      - {Key: BalOver90, Kind: Money, When: 'With it in `Fields`.', Description: Of more than 90 days.}
+      - {Key: InsEst, Kind: Money, When: 'With it in `Fields`.', Description: 'What the family expects from insurance, at the guarantor.'}
+      - {Key: BalTotal, Kind: Money, When: 'With it in `Fields`.', Description: 'The family''s balance, at the guarantor.'}
+      - {Key: EmployerNum, Kind: Employer, When: 'With it in `Fields`.', Description: 'The employer, or null for none.'}
+      - {Key: County, Kind: Text, When: 'With it in `Fields`.', Description: The county.}
+      - {Key: GradeLevel, Kind: Text, When: 'With it in `Fields`.', Description: 'The patient''s `GradeLevel`.'}
+      - {Key: Urgency, Kind: Text, When: 'With it in `Fields`.', Description: 'The patient''s `Urgency`.'}
+      - {Key: DateFirstVisit, Kind: Date, When: 'With it in `Fields`.', Description: 'The day of the first visit, as it stands with the patient.'}
+      - {Key: ClinicNum, Kind: Clinic, When: 'With it in `Fields`.', Description: 'The patient''s clinic, or null for none.'}
+      - {Key: HasIns, Kind: Text, When: 'With it in `Fields`.', Description: '`I` for a patient with insurance, otherwise empty.'}
+      - {Key: TrophyFolder, Kind: Text, When: 'With it in `Fields`.', Description: The name of the folder of their images in another program.}
+      - {Key: Ward, Kind: Text, When: 'With it in `Fields`.', Description: The ward of the hospital.}
+      - {Key: AdmitDate, Kind: Date, When: 'With it in `Fields`.', Description: The day of admission to the hospital.}
+      - {Key: Title, Kind: Text, When: 'With it in `Fields`.', Description: The title.}
+      - {Key: PayPlanDue, Kind: Money, When: 'With it in `Fields`.', Description: 'What is due on payment plans, at the guarantor.'}
+      - {Key: SiteNum, Kind: Site, When: 'With it in `Fields`.', Description: 'The site, or null for none.'}
+      - {Key: DateTStamp, Kind: DateTime, When: 'With it in `Fields`.', Description: 'When the patient''s record was last changed.'}
+      - {Key: ResponsParty, Kind: Patient, When: 'With it in `Fields`.', Description: 'Who decides on the patient''s medical care, or null for the patient.'}
+      - {Key: FirstCompleteProc, Kind: Date, When: 'With it in `Fields`.', Description: 'The day of the first completed procedure, or null without one.'}
+      - {Key: LastCompleteProc, Kind: Date, When: 'With it in `Fields`.', Description: 'The day of the last completed procedure, or null without one.'}
+      - {Key: ReferralLName, Kind: Text, When: 'With it in `ReferralFields`.', Description: 'The last name, or the name of what is no person.'}
+      - {Key: ReferralFName, Kind: Text, When: 'With it in `ReferralFields`.', Description: The first name.}
+      - {Key: ReferralMName, Kind: Text, When: 'With it in `ReferralFields`.', Description: The middle name.}
+      - {Key: ReferralTitle, Kind: Text, When: 'With it in `ReferralFields`.', Description: The title.}
+      - {Key: ReferralAddress, Kind: Text, When: 'With it in `ReferralFields`.', Description: The address.}
+      - {Key: ReferralAddress2, Kind: Text, When: 'With it in `ReferralFields`.', Description: Its second line.}
+      - {Key: ReferralCity, Kind: Text, When: 'With it in `ReferralFields`.', Description: The city.}
+      - {Key: ReferralST, Kind: Text, When: 'With it in `ReferralFields`.', Description: The state.}
+      - {Key: ReferralZip, Kind: Text, When: 'With it in `ReferralFields`.', Description: The zip code.}
+      - {Key: ReferralTelephone, Kind: Text, When: 'With it in `ReferralFields`.', Description: The phone number.}
+      - {Key: ReferralPhone2, Kind: Text, When: 'With it in `ReferralFields`.', Description: The second phone number.}
+      - {Key: ReferralEmail, Kind: Text, When: 'With it in `ReferralFields`.', Description: The e-mail address.}
+      - {Key: ReferralIsHidden, Kind: YesNo, When: 'With it in `ReferralFields`.', Description: Whether the referral is hidden.}
+      - {Key: ReferralNotPerson, Kind: YesNo, When: 'With it in `ReferralFields`.', Description: Whether it is no person.}
+      - {Key: ReferralPatNum, Kind: Patient, When: 'With it in `ReferralFields`.', Description: 'The patient that the referral is, or null for none.'}
+      - {Key: ReferralNum, Kind: Referral, When: 'With it in `ReferralFields`.', Description: The referral.}
+      - {Key: ReferralSpecialty, Kind: Definition, When: 'With it in `ReferralFields`.', Description: 'The specialty (`ProviderSpecialties`), or null for none.'}
+      - {Key: ReferralSSN, Kind: Text, When: 'With it in `ReferralFields`.', Description: 'The Social Security number or tax ID, masked without `ReferralEdit` and `PatientSSNView`.'}
+      - {Key: ReferralUsingTIN, Kind: YesNo, When: 'With it in `ReferralFields`.', Description: Whether that number is a tax ID.}
+      - {Key: ReferralNote, Kind: Text, When: 'With it in `ReferralFields`.', Description: The note.}
+Cut: None

@@ -67,7 +67,7 @@ Operation: `changePatientMeEmail` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -93,7 +93,7 @@ Operation: `requestPatientMeIdentityChange` · since 1.0 · permission: any sign
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `PatNum` | query | integer (int64) | The family member to act for; the token's patient when absent. Must be one the token reaches (403 otherwise). |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -242,7 +242,7 @@ Operation: `submitPatientMeRegistration` · since 1.0 · permission: any signed-
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `PatNum` | query | integer (int64) | The family member to act for; the token's patient when absent. Must be one the token reaches (403 otherwise). |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): [PatientMeRegistrationSubmit](#patientmeregistrationsubmit)
 
@@ -286,7 +286,7 @@ Operation: `submitPatientMeInsurance` · since 1.0 · permission: any signed-in 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `PatNum` | query | integer (int64) | The family member to act for; the token's patient when absent. Must be one the token reaches (403 otherwise). |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`multipart/form-data`): object
 
@@ -327,7 +327,8 @@ Operation: `getPatientMeHealthHistory` · since 1.0 · permission: any signed-in
 
 Scope `write`. Allergies, medications and medical conditions must each be answered: a list, or its
 "none" flag (400 `incomplete`). The chart is reconciled to the answers:
-- an allergy, condition or medication sent is made active (added from the catalog when new);
+- an allergy, condition or medication sent is made active (added from the catalog when new); one that the patient
+  has stays also when its definition is hidden or shares its name with another;
 - a name the practice's catalog does not have is not refused, and never added to it: the practice's lists
   are staff's to curate (in the program's setup, or `/allergydefs` and `/diseasedefs` with their
   permissions), so the name is kept as the patient wrote it in the medical note for staff;
@@ -340,7 +341,8 @@ Scope `write`. Allergies, medications and medical conditions must each be answer
 - "no conditions" clears only the medical list, never dental conditions or habits;
 - flags that are coded conditions (pregnancy with due date, anticoagulants, bisphosphonates, birth
   control, dental anxiety with its level, sensitivity with its triggers) and tobacco use are
-  written with their standard codes (tobacco use as the program's medical window records an assessment:
+  written with their standard codes, and a "no" that fits several active rows retires none of them and is
+  listed in the note for staff (tobacco use as the program's medical window records an assessment:
   a `TobaccoUseAssessed` event coded LOINC 72166-2, its result the SNOMED CT status; a status read back from
   older rows that coded it as the event too); the premedication flag can only be raised;
 - the patient's medical note block is replaced with the new answers, and a PDF of the history is
@@ -507,7 +509,7 @@ Operation: `signPatientMeTreatmentPlan` · since 1.0 · permission: any signed-i
 |---|---|---|---|
 | `TreatPlanNum` | path | integer (int64) | **required** ·  |
 | `PatNum` | query | integer (int64) | The family member to act for; the token's patient when absent. Must be one the token reaches (403 otherwise). |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): [PatientMeTreatmentPlanSign](#patientmetreatmentplansign)
 
@@ -573,7 +575,7 @@ Operation: `acceptPatientMeTreatmentPlan` · since 1.0 · permission: any signed
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `PatNum` | query | integer (int64) | The family member to act for; the token's patient when absent. Must be one the token reaches (403 otherwise). |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): [PatientMeTreatmentPlanAccept](#patientmetreatmentplanaccept)
 
@@ -641,7 +643,7 @@ Operation: `submitPatientMeVisitFeedback` · since 1.0 · permission: any signed
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `AptNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): object
 
@@ -739,7 +741,7 @@ Operation: `listPatientMeLedger` · since 1.0 · permission: any signed-in user 
 
 **List the statements sent to the patient's family.**
 
-Only those sent to a patient the token reaches: a guarantor's token lists the ones sent to them and to the family members they may act for; a dependent's only their own.
+Only those marked sent (`IsSent`), and sent to a patient the token reaches: a guarantor's token lists the ones sent to them and to the family members they may act for; a dependent's only their own. A statement that waits to be printed or sent is not listed. `HasFile` is false for one without an archived PDF.
 
 Operation: `listPatientMeStatements` · since 1.0 · permission: any signed-in user · patient token: own data and family only
 
@@ -760,7 +762,7 @@ Operation: `listPatientMeStatements` · since 1.0 · permission: any signed-in u
 
 **Download a statement's PDF.**
 
-Scope `read`. Only a statement sent to a patient the token reaches (404 otherwise, as for `listPatientMeStatements`). The statement's archived PDF, streamed by the server from the file store; when the statement has none, one is produced from the ledger for the statement's dates (a printable statement of the latest 200 entries when `StatementNum` is the family's current statement).
+Scope `read`. Only a statement sent to a patient the token reaches (404 otherwise, as for `listPatientMeStatements`). The statement's archived PDF, streamed by the server from the file store; 404 when the statement has none (`HasFile` false) or is not marked sent.
 
 Operation: `getPatientMeStatementFile` · since 1.0 · permission: any signed-in user · patient token: own data and family only
 
@@ -822,7 +824,7 @@ Operation: `uploadPatientMeImage` · since 1.0 · permission: any signed-in user
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `PatNum` | query | integer (int64) | The family member to act for; the token's patient when absent. Must be one the token reaches (403 otherwise). |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`multipart/form-data`): object
 
@@ -1073,7 +1075,7 @@ The questionnaire answers kept in the medical note (and on the archived PDF).
 | `PreferConfirmMethod` | [PatientMeContactMethod](enums.md#patientmecontactmethod) |  |
 | `PreferRecallMethod` | [PatientMeContactMethod](enums.md#patientmecontactmethod) |  |
 | `TxtMsgOk` | one of `Unknown`, `Yes`, `No` |  |
-| `Language` | string |  |
+| `Language` | string | As the chart has it: three lower-case letters, another text that the practice entered, or empty for none. A change takes only the three letters. |
 | `Preferred` | string, at most 100 characters |  |
 | `TextsStopped` | boolean | read-only · The number replied STOP; texts are not sent until it resumes. |
 | `EmailOptOuts` | object | The kinds of bulk email the patient does not want (true: not sent), as the chart's communication opt-outs hold them (`getPatientCommOptOuts`): `Recall` is `WebSchedRecall`, `Confirmation` `eConfirm`, `Reminder` `eReminder`, `General` `GeneralMessages`. Read: a kind is true when the chart has its flag or `All`, or when the patient's email address unsubscribed (`comm/optouts`, every kind); all four true when the list cannot be read (fail closed). Statements and other account email are always sent and are not listed. Feature `CommOptOutArea` on `/patients`. |

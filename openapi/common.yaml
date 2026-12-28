@@ -84,7 +84,8 @@ components:
       in: header
       description: >-
         The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example
-        `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`. The answer then has a member
+        `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of
+        its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member
         `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that
         otherwise answers 204 answers 200 with `Screen` alone.
 
@@ -95,7 +96,7 @@ components:
 
 
         The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422
-        `validation_failed` for a parameter that the GET does not have or a value of the wrong form. Whether the caller may see the screen
+        `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen
         does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no
         `Screen`: then the client asks for the screen itself.
       schema: {type: string, maxLength: 4000}
@@ -121,7 +122,10 @@ components:
       description: >-
         A unique key for this request, at most 80 characters. A retry with the same key and the same
         request replays the first response; the same key with a different request is refused with 422.
-        Keys are kept 24 hours per caller.
+        Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with
+        this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to
+        90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user
+        look; never repeat the request by yourself under a new key.
       schema: {type: string, maxLength: 80}
 
   headers:
@@ -179,11 +183,66 @@ components:
       schema: {type: integer, minimum: 0}
 
   schemas:
+    SystemCapabilities:
+      type: object
+      required: [Implementation, Version, ApiVersion, TimeZone, Parts, Limits]
+      properties:
+        Implementation: {type: string, description: The implementation's name.}
+        Version: {type: string, description: The implementation's own version.}
+        ApiVersion: {type: string, description: 'The specification version it implements, for example `1.0`.'}
+        TimeZone: {type: string, description: 'The practice''s IANA time zone, for example `America/Los_Angeles`. Every practice date and time is in it.'}
+        SchemaVersion: {type: [string, 'null'], description: 'The practice management database schema version it runs on; null or left out when the database names none or does not answer.'}
+        Parts:
+          type: array
+          items: {$ref: '#/components/schemas/SystemPart'}
+        Limits:
+          type: object
+          properties:
+            MaxPageSize: {type: integer}
+            MaxUploadBytes: {type: integer, format: int64}
+            EventRetentionDays: {type: integer}
+        Clinics: {type: boolean, description: Whether the practice uses clinics; left out while the database does not answer.}
+    SystemPart:
+      type: object
+      required: [Name, Resources]
+      properties:
+        Name: {type: string, enum: [core, scheduling, forms, patient, frontdesk, comm, clearinghouse, workflow, speech, auth, audit, payments, analytics, system, reference]}
+        Enabled: {type: boolean, description: False when the part is implemented but turned off at this practice.}
+        Resources:
+          type: array
+          items:
+            type: object
+            required: [Path, Since]
+            properties:
+              Path: {type: string, description: 'The resource''s path, for example `/patients`.'}
+              Since: {type: string}
+              Operations: {type: array, items: {type: string}, description: The operationIds implemented.}
+              Features:
+                type: array
+                items: {type: string}
+                description: >-
+                  Named additions to the resource made after its operations (a field or a behaviour added within `v1`), which a client checks
+                  for before relying on them; each addition's description names its feature, for example `AnyTime` on `/scheduling/releases`.
+                  Left out or empty when the implementation serves none (decision 2026-12-09). `LongTextRefused` on `/capabilities` is for the
+                  whole API: a typed text longer than its field is refused, not shortened.
+
+
+                  An **area's feature** says that the API does every write of that area as the Open PMS program does it, so a client
+                  sends all of them here and none to the database: `SetupListsArea` on `/definitions`, `ProceduresArea` on
+                  `/procedurelogs`, `PatientsArea` on `/patients`, `AppointmentsArea` on `/appointments`, `InsuranceSetupArea` on
+                  `/insplans`, `TreatmentPlansArea` on `/treatplans`, `ClinicalArea` on `/chartmodules`, `TasksCommlogArea` on
+                  `/tasks`, `ImagesArea` on `/documents`, `TimeClockArea` on `/clockevents`, `SuppliesArea` on `/supplies`,
+                  `AccountingArea` on `/transactions`, `PreferencesArea` on `/preferences`, `LedgerArea` on `/payments`,
+                  `ClaimsArea` on `/claims`, `RecallsArea` on `/recalls` and `StatementsArea` on `/statements`. An operation that
+                  is served before its area is listed may be called by itself. `ImagesArea` depends on the practice too: it is listed
+                  only where the practice's settings keep its files in a store that the API serves and give the API its files (`Kind` and `AcceptsFiles` of `getDocumentStore`). A store that is away for a moment
+                  stays listed. A client that reads the capabilities once in a session sees a change of those settings in its next one.
     Covers:
       type: object
       description: >-
         Whose data the answer shows or depends on, as the member `Covers` of a GET whose `x-changed-by` compares patients: only the server knows it.
-        An event with one of these numbers as its `PatNum` may have changed the answer.
+        An event with one of these numbers as its `PatNum` may have changed the answer. Only `getFamilyModule` has a list of the numbers as its `Covers`
+        instead of this object; every other operation has the object.
       required: [PatNums]
       properties:
         PatNums: {type: array, items: {type: integer, format: int64}, description: 'Each patient once, in the order of their numbers.'}
@@ -272,9 +331,14 @@ components:
           type: string
           description: >-
             A stable, machine-readable code clients branch on, such as `not_found`, `validation_failed`,
-            `precondition_failed`, `slot_taken`, `consent_required`, `plan_changed`, `idempotency_mismatch`, `in_use`.
+            `precondition_failed`, `slot_taken`, `consent_required`, `plan_changed`, `idempotency_mismatch`, `save_in_doubt`, `in_use`.
             Also what is refused before an operation runs has one: `405` `method_not_allowed`, `413` `too_large`, and `400`
-            `malformed_request` for a path or a body that cannot be read.
+            `malformed_request` for a path or a body that cannot be read. `503` `audit_unavailable`: this is shown only once
+            the server has noted who asked for it, and it cannot note that just now; nothing was shown, and the same request
+            may be sent again. `503` `settings_unavailable`: the practice's settings that the request depends on cannot be
+            read just now. What only reads may be sent again after a minute. What saves may have saved part of it: send it
+            again only with the same `Idempotency-Key` (`409` `save_in_doubt` then says so), and without one look at the
+            record first.
         errors:
           type: array
           description: Field-level validation errors.
@@ -302,6 +366,18 @@ components:
             For `409` with `code` `confirm_required`: which question `detail` asks, for example `definition_in_use`. The client asks the
             user and, on yes, sends the same request again with it in `Confirm`. Nothing was written. An operation that asks
             this way names its reasons at `Confirm`. Added 2026-12-22 within `v1`.
+        Accounts:
+          type: array
+          description: >-
+            For `409` with `code` `confirm_required` and `Reason` `sent_before` (`sendTransworldPlacements`): the accounts that were sent before.
+            Added 2026-12-27 within `v1`.
+          items:
+            type: object
+            required: [PatNum, SentAt, IsUnsettled]
+            properties:
+              PatNum: {type: integer, format: int64, description: The guarantor.}
+              SentAt: {type: string, format: date-time, description: When the account was sent.}
+              IsUnsettled: {type: boolean, description: 'Whether it is not known yet that the file arrived.'}
         Permissions:
           type: array
           description: >-
@@ -364,6 +440,13 @@ components:
           description: >-
             For `503` with `code` `acknowledgement_unavailable` (`submitClearinghouseBatch`, `sendClaims`, `resendClaim`): the
             clearinghouse's batch that was taken (`getClearinghouseBatch`). Added 2026-12-25 within `v1`.
+        OperatoryNums:
+          type: array
+          description: >-
+            For `409` with `code` `blockout_outside_view` (`copyBlockouts`): the operatories outside the view that a blockout to be replaced
+            is also in, each once. Added 2026-12-27 within `v1`.
+          minItems: 1
+          items: {type: integer, format: int64}
         EhrLabNum:
           type: integer
           format: int64

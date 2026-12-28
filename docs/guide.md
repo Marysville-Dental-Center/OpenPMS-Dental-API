@@ -147,6 +147,22 @@ Lists return an envelope:
 - Composite views (a patient's account, a chart's progress notes, a day's front-desk schedule) are their
   own `GET` endpoints, so a screen needs one call, not twenty.
 
+### Reports
+
+`runReport` runs any of the reports in the catalogue ([reference](reference/reports.md)):
+
+```http
+POST /api/v1/reports/Payments/Run
+{"DateFrom": "2026-12-01", "DateTo": "2026-12-31", "Options": {"ByPatient": true}, "Wait": 10}
+```
+
+1. `State` is `Succeeded`: the tables are there. While it is `Queued` or `Running`, ask `getReportRun` again with `Wait`, and show `Done` of `Total`. When the user gives up, send `cancelReportRun`.
+2. Find each column by its `Key` in `Columns`; the values of a row stand in the same places. Read a value by the column's `Kind`. A provider, a clinic, a user or a definition is a number: write its name
+   from the lists you hold (`getReferenceData`).
+3. While `RowsNext` of a table is not null, fetch the rest with `listReportRunRows`.
+4. Print the sums of the answer (`Sums`, `Groups`, `Totals`); don't add up the rows. Take the title from `Used`.
+5. `404` `run_gone`, at any time: drop every row you have and run the report again. Never put rows of two runs together.
+
 ## 5. Writing
 
 - `POST` creates and returns `201` with the object, its `ETag` and a `Location`.
@@ -158,7 +174,8 @@ Lists return an envelope:
   URL. It takes no `Idempotency-Key`; send it again whenever no answer came.
 - **Retries:** send `Idempotency-Key: <unique value>` on every `POST`. A retry with the same key and the same
   request gets the first response again (`Idempotent-Replayed: true`); the same key with a different request
-  is refused with `422`. Keys are kept 24 hours.
+  is refused with `422`. Keys are kept 24 hours. `409` `save_in_doubt` means that the request was done, or may
+  have been done in part, and that its response cannot be given: show its text and let the user look before they save again.
 - **Actions** are sub-paths: `POST /appointments/{AptNum}/Confirm`. A `GET` sub-path is a computed view
   (`GET /scheduling/slots`).
 - Writes run the same business rules the Open PMS client applies (its security log under the real user, the
@@ -227,7 +244,8 @@ data: {"EventNum":81234,"Type":"appointment.updated","Resource":"/appointments/4
   A change that another program made in the database itself has no number and no event.
 - **Which events concern this screen?** A `GET` that shows a whole screen says so in `x-changed-by`. `Events` names types, each with what to
   compare: `PatNum` with the numbers in the answer's `Covers`, `Day` with the days you asked for, `ClinicNum` with the clinic you asked for,
-  `TaskListNum` with the answer's `TaskListNums`, `UserNum` with its `UserNums` or, without them, with your user, `Key` with the record in the path, `All` with nothing.
+  `TaskListNum` with the answer's `TaskListNums`, `EmailAddressNum` with the mailbox you asked for (the event's `EmailAddressNums`; an empty list is no mailbox of yours), `UserNum` with its `UserNums` or, without them, with your user, `Key` with the record in the path, `All` with nothing.
+  `Covers` is an object with the list `PatNums` in it (`{"PatNums": [912, 913]}`); only in `getFamilyModule` it is the list itself (`[912, 913]`). Every new operation has the object.
   A type can stand there twice with something else to compare: one that fits is enough. **An event without the member to compare concerns you.** `Also` names what changes the answer without an event for each case: `Date` (another day has begun),
   `Clock` (it changes with time by itself), `Rights` (the caller's permissions or clinics) and `Preferences` (those it lists).
   An entry with `When` counts only while one of the names there holds: a parameter that you sent with another value than its default, or a preference that is on.

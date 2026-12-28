@@ -39,11 +39,20 @@ update message being sent to Transworld from the A/R manager."). With no collect
 type definition whose `ItemValue` is `C`): `422` `collection_billing_type_missing`, and nothing is sent
 (decision 2026-12-12). Emits `patient.updated`.
 
+**A client must be ready to be asked about an account that was sent before** (decision 2026-12-27): when the latest status
+message of some of the accounts is a placement or a reinstatement of today, or of a file of which it is not known whether it
+arrived, the answer can be `409` `confirm_required` with `Reason` `sent_before`, before anything is sent. `Accounts` lists
+them. The same request with `sent_before` in `Confirm` sends them all. Depending on its version, a server may also send them
+without asking and only write it to its log.
+
+Once a file has arrived the answer is `200` and says of each account what became of it: one whose family's billing type could
+not be set is `Sent`, with a `Note` (`updateTransworldAccountStatus` likewise).
+
 Operation: `sendTransworldPlacements` · since 1.0 · permission: `Billing`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): [SystemTransworldPlacementRequest](#systemtransworldplacementrequest)
 
@@ -55,6 +64,64 @@ Request body (`application/json`): [SystemTransworldPlacementRequest](#systemtra
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `GET /transworld/history`
+
+**List what was sent to the collection agency about the accounts, and what was not to be sent.**
+
+The program's Transworld History: the rows of a range of days, the newest first, then by number, a page at a time. "All clinics" are those that the user may see. A row without a clinic is of its guarantor's clinic, and one without that is everybody's. The message that was sent is `getTransworldMessage`'s.
+
+An open list compares its rows alone: whoever opens or refreshes it asks the server.
+
+Operation: `listTransworldHistory` · since 1.0 · permission: `Billing`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `DateFrom` | query | string (date) | **required** · On or after this day. |
+| `DateTo` | query | string (date) | **required** · On or before this day, which counts whole. |
+| `ClinicNums` | query | array of integer (int64) | Only those of these clinics (0 for the unassigned clinic); left out, all the user may see. |
+| `FamilyOf` | query | integer (int64) | Only the rows of this patient's family. |
+| `ClientIds` | query | array of string, at most 25 characters | Only those sent under these client numbers of the agency. |
+| `TransTypes` | query | array of string, at most 20 characters | Only those of these kinds (names as in `TransType`). |
+| `AccountStatuses` | query | array of one of `Active`, `Suspended`, `Inactive` | Only the rows of accounts that are now so with the agency. |
+| `Offset` | query | integer | Number of items to skip. |
+| `Limit` | query | integer | At most this many rows; 0 for the count alone. |
+
+| May have changed after | Which |
+|---|---|
+| `patient.updated`, `patient.deleted` | of a patient in `Covers.PatNums` |
+| `system.screens_changed` | of a patient in `Covers.PatNums` |
+| without an event of its own | somebody newly belongs in the list: ask whenever it is opened or refreshed |
+| without an event of its own | the caller's permissions or clinics changed |
+
+| Response | Meaning |
+|---|---|
+| `200` | The rows. (application/json: [SystemTransworldHistory](#systemtransworldhistory)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `default` | An error. |
+
+### `GET /transworld/history/{TsiTransLogNum}/Message`
+
+**Get the message that was sent to the collection agency for one row.**
+
+The line of the file as it went to the agency, field by field, each with its heading. A Social Security number and a birth date are `null` for a user who may not see them, with `IsHidden`. A row that was only kept from being sent has no fields.
+
+Operation: `getTransworldMessage` · since 1.0 · permission: `Billing`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `TsiTransLogNum` | path | integer (int64) | **required** ·  |
+
+| Response | Meaning |
+|---|---|
+| `200` | The message. (application/json: [SystemTransworldMessage](#systemtransworldmessage)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
 ### `POST /transworld/accounts/Status`
@@ -78,7 +145,7 @@ Operation: `updateTransworldAccountStatus` · since 1.0 · permission: `Billing`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
 Request body (`application/json`): [SystemTransworldStatusRequest](#systemtransworldstatusrequest)
 
@@ -94,12 +161,67 @@ Request body (`application/json`): [SystemTransworldStatusRequest](#systemtransw
 
 ## Schemas
 
+### SystemTransworldHistory
+
+| Field | Type | Notes |
+|---|---|---|
+| `TotalCount` | integer | **required** |
+| `Items` | array of [SystemTransworldHistoryRow](#systemtransworldhistoryrow) | **required** |
+| `ClientIds` | array of string | **required** · Every client number under which something was ever sent, also those no longer in use. |
+| `Covers` | [Covers](#covers) | **required** |
+
+### Covers
+
+Whose data the answer shows or depends on, as the member `Covers` of a GET whose `x-changed-by` compares patients: only the server knows it. An event with one of these numbers as its `PatNum` may have changed the answer. Only `getFamilyModule` has a list of the numbers as its `Covers` instead of this object; every other operation has the object.
+
+| Field | Type | Notes |
+|---|---|---|
+| `PatNums` | array of integer (int64) | **required** · Each patient once, in the order of their numbers. |
+
+### SystemTransworldHistoryRow
+
+| Field | Type | Notes |
+|---|---|---|
+| `TsiTransLogNum` | integer (int64) | **required** |
+| `PatNum` | integer (int64) | **required** · The guarantor. |
+| `PatientName` | [SystemPatientName](#systempatientname) or null | **required** · `null` when the patient is gone. |
+| `ClinicNum` | integer (int64), or null | **required** · The row's clinic, or its guarantor's. |
+| `UserNum` | integer (int64), or null | **required** |
+| `TransType` | string | **required** · The program's `TsiTransType` name, for example `PL` for a placement, `SS` for a suspension; `None` for what was kept from being sent. |
+| `TransDateTime` | string (date-time), or null | **required** |
+| `ServiceType` | string | **required** · The program's `TsiServiceType` name. |
+| `ServiceCode` | string | **required** · The program's `TsiServiceCode` name. |
+| `ClientId` | string | **required** |
+| `TransAmt` | number, money | **required** |
+| `AccountBalance` | number, money | **required** |
+| `FKeyType` | string | **required** · What it was sent for: the program's `TsiFKeyType` name. |
+| `AggTransLogNum` | integer (int64), or null | **required** · The row that adds several up into one message, when this is one of them. |
+
+### SystemPatientName
+
+A patient's name, for a list that staff read.
+
+| Field | Type | Notes |
+|---|---|---|
+| `LName` | string | **required** |
+| `FName` | string | **required** |
+| `MiddleI` | string | **required** |
+| `Preferred` | string | **required** |
+
+### SystemTransworldMessage
+
+| Field | Type | Notes |
+|---|---|---|
+| `TsiTransLogNum` | integer (int64) | **required** |
+| `Fields` | array of object | **required** · In the order of the file. |
+
 ### SystemTransworldPlacementRequest
 
 | Field | Type | Notes |
 |---|---|---|
 | `PatNums` | array of integer (int64) | **required** · The guarantors. |
 | `ServiceType` | one of `Accelerator`, `ProfitRecovery`, `ProfessionalCollections` | **required** · The program's `TsiServiceType`. |
+| `Confirm` | array of one of `sent_before` | The questions answered yes: the `Reason` of each `confirm_required` refusal. Added 2026-12-27 within `v1`. |
 
 ### SystemTransworldSendResult
 
@@ -116,6 +238,7 @@ Request body (`application/json`): [SystemTransworldStatusRequest](#systemtransw
 | `Sent` | boolean | **required** |
 | `TransType` | string, or null | The message sent (`PL`, `RI`, `SS`, `CN`). |
 | `Reason` | string, or null | Why it was not sent. |
+| `Note` | string, or null | What still follows of a message that was sent: the family's billing type could not be set at once and is tried again by the server. The account must not be sent again for it. Left out when nothing follows. Added 2026-12-27 within `v1`. |
 
 ### SystemTransworldStatusRequest
 

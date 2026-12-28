@@ -9,7 +9,8 @@ what it can. The design behind it is in [proposal.md](proposal.md) and [decision
 |---|---|
 | `openapi/openapi.yaml` | The root: `info`, `servers`, `security`, `tags`. Paths and components come from the part files |
 | `openapi/common.yaml` | Shared components: parameters, headers, responses, the problem schema, security schemes |
-| `openapi/<part>.yaml` | One file per part: `system`, `auth`, `audit`, `scheduling`, `forms`, `patient`, `frontdesk`, `comm`, `clearinghouse`, `workflow`, `payments`, `analytics`, `reference` |
+| `openapi/<part>.yaml` | One file per part: `system`, `auth`, `audit`, `scheduling`, `forms`, `patient`, `frontdesk`, `comm`, `clearinghouse`, `workflow`, `payments`, `analytics`, `reports`, `reference` |
+| `openapi/reports/<Report>.yaml` | One file per report of the catalogue (`listReportDefinitions`) |
 | `tools/catalog/<domain>.yaml` | The PMS core catalog: one entry per core resource (its table, operations, filters, actions, permissions) |
 | `openapi/core.gen.yaml` | **Generated** from the catalog and the Open PMS table classes by `tools/gen_core.py`. Never edit by hand |
 | `dist/openapi.yaml` | **Generated** single-file bundle of everything, by `tools/bundle.py`, for code generators and readers |
@@ -49,9 +50,11 @@ serves the same list.
   schema names) is keyed by the string `GroupPermKey` (`grouppermission-345`, `forkgrouppermission-12`), not an
   integer ending in `Num`: its rows live in two tables that number their rows independently, so no integer names
   a row without an invented encoding, and a key that is not a number is not named as one (decision 2026-12-12).
+- **Two path parameters that are no number:** `{Report}`, the name of a report in the catalogue, and `{RunId}`, a report's run. A run is only in the server's memory, so
+  a number that begins anew with each start could name another run than the one meant. It is a random text, and no other run ever has it (decision 2026-12-27).
 - **Schemas:** core schemas are the table class names (`Patient`). Every other schema starts with its part's
   prefix, so names never collide in the bundle: `Comm`, `Clearinghouse`, `Workflow`, `Scheduling`, `Forms`,
-  `Patient` → `PatientMe`, `Frontdesk`, `Auth`, `Audit`, `Payments`, `Analytics`, `Reference`, `System`.
+  `Patient` → `PatientMe`, `Frontdesk`, `Auth`, `Audit`, `Payments`, `Analytics`, `Report`, `Reference`, `System`.
 - **operationId:** camelCase verb + noun, unique in the whole API: `listPatients`, `getPatient`,
   `createPatient`, `updatePatient`, `deletePatient`, `confirmAppointment`, `listCommContacts`.
 - **Tags:** one per resource group; core tags are the domain names in the catalog.
@@ -92,6 +95,8 @@ serves the same list.
 - **An operation given up** (2026-12-23): `v1` changes only by addition, so an operation that was published and is not going to be served
   stays, `deprecated: true` and `x-not-served: true`, and its description says why. The catalog entry's `retired:` gives the reason for its
   `create`, `update` or `delete`. An operation that was never published is simply left out.
+- **A question never goes into an operation that writes** (2026-12-27): an operation without a body never gets a member or a parameter that keeps it from writing (`PreviewOnly`, `CountOnly`), nor one that narrows what it writes: a version that does not know it would write.
+  The question is a read of its own, which an older version answers with 404. Where an operation has a body, such a member's description says from which version it holds, unless every version that serves the operation refuses members it does not know.
 - **An update sent again** (2026-12-22): a `PUT` that lists `Idempotency-Key` (catalog `keyed_update: true`, and every list
   saved whole) answers a retry with the first response in place of a `412` for the client's own change. In these operations a
   field sent as it is served is no change: it is neither checked nor written.
@@ -133,10 +138,11 @@ serves the same list.
   `x-as-of: none`.
 - **Has it changed** (2026-12-27): `If-None-Match`, 304, `ETag` on every GET that answers JSON, `Server-Timing` and compression hold everywhere and are not listed at
   each operation (`common.yaml`: `IfNoneMatch`, `NotModified`, `ServerTiming`; the last never for a patient's token or without a sign-in). A file's operation says it in its own words.
-- **What makes a screen out of date** (2026-12-27): `x-changed-by` on a GET that is a screen: `Events`, a list of `{Types, By}`, and optionally `Also` and
-  `Preferences`. `Types` are event types or families (`patient.*`). `By` is `PatNum` (the answer then has a required member `Covers`, or the operation is about
+- **What makes a screen out of date** (2026-12-27): `x-changed-by` on a GET that is a screen, or on a POST with `x-reads-only` that is one: `Events`, a list of `{Types, By}`, and optionally `Also` and
+  `Preferences`. `Types` are event types or families (`patient.*`). `By` is `PatNum` (the answer then has a required member `Covers`, the schema of common.yaml; only `getFamilyModule` has a bare list, and it stays; or the operation is about
   the one patient in its parameter `PatNum`), `Day` (the operation takes a date), `ClinicNum` (it takes a clinic), `TaskListNum` (it takes a task list, or its answer has the member `TaskListNums`, the lists it shows, 0 for
-  the main trunk; compared with the event's `TaskListNums`; `null` in the answer or in the event is any list), `UserNum` (the answer has the member `UserNums`, the users
+  the main trunk; compared with the event's `TaskListNums`; `null` in the answer or in the event is any list), `EmailAddressNum` (it takes one mailbox, in a parameter or in the body;
+  compared with the event's `EmailAddressNums`, where an empty list is none and `null` or left out is any), `UserNum` (the answer has the member `UserNums`, the users
   whose marks it shows; without that member it is the caller; compared with the event's `UserNum`; `null` in either is any user), `Key` (the operation is about the one record in its path;
   compared with the event's `Key`, so for types of that resource) or `All`. A type may stand twice with a different `By`:
   it concerns the screen when one of them fits. An entry with `When`, a list of names, counts only while one of them holds: a query parameter of the
@@ -149,14 +155,15 @@ serves the same list.
   screen's, by `system.screens_changed`, which then stands in the list, `By: PatNum` where the screen compares patients. An event's permission is never widened
   for a screen, as its type tells something already. A type too many costs a request, one too few leaves an old screen: in doubt it goes in. Such a GET always answers with
   `Openpms-As-Of` (503 where the server can't tell the number), so it has no `x-as-of: none`. A row, or a list of one table's rows, has none: its events are those of its resource. The lists in memory have theirs in `x-lists`.
-- **A save that answers with its screen** (2026-12-27): `x-screens` on a save lists the GETs it can answer with (`operationId`s; catalog `screens` on an action, or by
+- **A save that answers with its screen** (2026-12-27): `x-screens` on a save lists the GETs it can answer with (`operationId`s, a POST with `x-reads-only` among them; catalog `screens` on an action, or by
   `create`, `update`, `delete` and `save` (of a record with its rows) on a resource; `changed_by` is a screen's `x-changed-by`). The save then takes the
   parameter `Openpms-Screen` (`common.yaml`, `Screen`), answers an object or 204, and lists `422`. Its answer may have a member `Screen`
-  (`ScreenResult`), sent only when a screen was asked for; where it answers 204 it also lists `200` for that. `tools/check.py` checks it, and that such a save has no `x-as-of: none`.
+  (`ScreenResult`), sent only when a screen was asked for; where it answers 204 it also lists `200` for that. `tools/check.py` checks it, and that such a save has no `x-as-of: none`. Of a read by POST
+  the header takes the members of the body, but none with `x-personal: true`: a free text is one, as a header may be logged where a body is not.
 - **Lists in memory** (2026-12-27): `x-lists` on `getReferenceData` is the table of the lists a client keeps: `Name` (also in
   `ReferenceListName`, in the same order), `Row` (the schema of a row), `Order`, `Without` or `Fields` (fields left out, or the only ones), `Rows`
   (which rows, in words), `WithoutRows` (the rows left out by name, for a client to read) or `OnlyRows` (the only ones), `PerUser` (depends on who asks) and `Events`. `WithoutRows` of the
-  preferences has every credential of `tools/catalog/preferences`. A list holds no secret, and a field that only a few windows need is left out; all its events
+  preferences has every credential of `tools/catalog/preferences`, but for one of which `Prefs` says only whether it is switched on (`ONLY_WHETHER` in `tools/check.py`). A list holds no secret, and a field that only a few windows need is left out; all its events
   are for every signed-in user; one whose own events are not has a type `referencedata.<list>.changed`, which names no row. `tools/check.py` checks all of it.
 - **A read by POST** (2026-12-27): `x-reads-only: true` (catalog `reads_only: true`) on a POST that only reads and is no GET because what it is asked is
   personal (a name, a phone number, a birth date): a URL is kept in the logs of servers and proxies, in traces and in error reports, a body is not. It is a read in
@@ -164,9 +171,27 @@ serves the same list.
   whenever no answer came. Its answer has `Cache-Control: no-store` and no `ETag`. When the client gives up, the server ends the work. **What stands in the body goes into no log, no trace, no
   `Server-Timing` and no error's text:** a 400 or 422 names the field and never its value. It pages by `Offset` and `Limit` in the body and says `HasMore`, as a link to
   the next page could not hold the body. `tools/check.py` checks that it has nothing of a save.
+  **`runReport` differs in three points:** its run outlives the request, so a client that gives up ends it with `cancelReportRun`, and the server does so when nobody has asked for two minutes; the
+  result is kept in memory for its caller alone; and it is paged by `listReportRunRows`.
+- **A report** (2026-12-27) is an entry in the catalogue and no operation: one file, `openapi/reports/<Report>.yaml`, that nobody else's report touches. It has the members of
+  `ReportDefinition`, and `tools/bundle.py` fills in what is left out (`Default`, `When`, `Category`, `Values`, `Conditions`, `DefaultPreference`, `AllProviders`, `Only`, `GroupBy` null; `IsLogged`, `IsList`, `IsSum`, `MayBeEmpty` false; a total's `Kind` `Money`; lists empty).
+  `tools/check.py` checks it.
+  - `Report` is the `InternalName` of the menu's entry without `OD`. Where one entry opens several reports, an option `View` says which. Where several entries open one report, they all stand in `Entries`, and an entry that
+    opens it with fixed choices says so in `Only`: a grant for it gives no other.
+  - `Permissions` are those of the program's window, and nothing is added: `Reports` only where the window asks it. `IsLogged` says whether the program writes a line for it.
+  - An option is named after what it does (`ByFamily`, `IncludeUnearned`, `ExcludeInactive`), and its default is what the program's window shows when it opens. `Choice` for one of several, never two that exclude each other.
+  - A column is a fact, not a word: the number of a provider, a clinic or a definition, and a state's code. A person's, a carrier's or a referral's name comes as text beside the number. Every table has the key of
+    what a row is about, with `PatNum` where it is a patient's.
+  - The same column has the same `Key` in every report: `PatNum` and `Patient`, `ProvNum` (`ProvNums` for several), `ClinicNum`, `Date`, `Amount`.
+  - `Order` ends with a key, so that two runs over the same records have the same rows in the same places. A table with `GroupBy` begins its order with that column, or with its name or its place in a list (`ClinicName`, `ClinicOrder`, `CategoryOrder`, `AccountOrder`) and then the column. A column that is sorted from the largest to the smallest has a `-` before it.
+  - A sum over several tables is a `Total`: a client works out no figure.
+  - **A report with columns and conditions of the user's own choice** has them as options of its own (`Fields` of the kind `Choices`, `Where` of the kind `Conditions`), and no text of anybody becomes part of a statement. The numbers of the
+    row's records are always its first columns and aren't among `Fields`. Each run has its line in the audit trail, and the `Description` says so. One that is opened from a list takes the numbers of its rows
+    (`Numbers`) and is named after them (`RecallsRaw`).
+  - A new column is added at the end, with `When` if not every client gets it. A client finds columns by `Key`, never by place.
 - **Nothing personal in a URL** (2026-12-27): `x-personal: true` on a query parameter that takes something personal of a patient or another person: a name, a phone
   number, an address, an e-mail address, a birth date, a Social Security number, a member ID, a file name, free text. `tools/personal.txt` decides it, by the parameter's name and the column its
-  filter compares, so nobody decides it at each operation; the generator sets it in the core, a hand-written part writes it. **A GET gets no new one:** the operation is a read by
+  filter compares, so nobody decides it at each operation; the generator sets it in the core, a hand-written part writes it. On a member of the body of a read by POST it says that `Openpms-Screen` doesn't take it. **A GET gets no new one:** the operation is a read by
   POST. The published ones stay in `v1` and are listed in `tools/personal-in-url.txt`; a client's generator should leave these parameters out and use a read by POST.
   IDs, a patient's number among them, are not personal in this sense.
 - **What a filter compares** (2026-12-27): `x-filter` on each filter of the core's lists, so that a client can make its queries from the specification:
