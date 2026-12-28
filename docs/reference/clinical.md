@@ -1787,7 +1787,7 @@ Request body (`application/json`): [RxPatNew](#rxpatnew)
 
 **Register another clinic of the practice with DoseSpot.**
 
-With the ID and key of a clinic that is registered already, the first by number, and the caller's DoseSpot user, whom DoseSpot adds to the new one. The ID and key that DoseSpot gives are stored in the eRx link, the key encrypted; the answer has neither. It is sent once and never again by the server: when the answer was lost (502 `erx_unreachable`), look at DoseSpot before trying again. 409 `registered` when the clinic has an ID and a key, `no_registered_clinic` when none has; the other refusals are those of `openErxPage`. Entered in the security log; emits `programproperty.updated`.
+With the ID and key of a clinic that is registered already, the first by number, and the caller's DoseSpot user, whom DoseSpot adds to the new one. The ID and key that DoseSpot gives are stored in the eRx link, the key encrypted; the answer has neither. It is sent once and never again by the server: when the answer was lost (502 `erx_unreachable`), look at DoseSpot before trying again. 409 `registered` when the clinic has an ID and a key, `no_registered_clinic` when none has; the other refusals are those of `openErxPage`, but for `erx_off` and `not_by_server`: like `testErxClinic` it works while the eRx link or its property `DoseSpot Through Service` is off, as it is for the setup window. Entered in the security log; emits `programproperty.updated`.
 
 Operation: `registerErxClinic` · since 1.0 · permission: `Setup`
 
