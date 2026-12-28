@@ -548,6 +548,8 @@ Request body (`application/json`): object
 
 `FormInsPayFix`: for each claim with received procedure rows attached to no insurance payment, one payment for them, as the tool makes it. Answers with how many were made. Feature `ClaimsArea` on `/claims`.
 
+From the version that serves `listClaimsWithUnattachedPayments`, it makes payments for the claims that this list shows the same caller, and for no others. `FutureDated` names those of them that got none.
+
 Operation: `fixInsurancePayments` · since 1.0 · permission: `Setup` · can answer with `listClaimsWithUnattachedPayments` (`Openpms-Screen`) · billing write (see the proposal, section 8)
 
 | Parameter | In | Type | Notes |
@@ -2153,7 +2155,7 @@ What the program's Edit Claim window shows, in one answer: the claim or pre-auth
 
 **Two versions.** `Claim.ETag` is the claim's own, as `getClaim` has it: the one that `saveClaimEdit` takes in `If-Match`. The answer's `ETag` header is the whole window's and is only for asking whether anything in it changed. A new status entry, a payment or a delivery changes the second and not the first, so it does not stop a save.
 
-**The rows** in `ClaimProcs` are in the window's order: by `LineNumber`, so those without one (0, as the rows by total) come first. A transfer (`IsTransfer`) stands directly behind the row of its procedure, or first when it has none. A lab procedure's row (Canada) stands behind the row of its procedure that has the same `Status` and `IsOverpay` and, for a supplemental payment, the same `DateCP`. Rows that are typed and not saved are the client's to add up; `Totals` is of what is stored.
+**The rows** in `ClaimProcs` are in the window's order: by `LineNumber`, so those without one (0, as the rows by total) come first. A transfer (`IsTransfer`) stands directly behind the first row of its procedure, or first of all when the claim has none; so of several transfers of one procedure, and of several without a procedure, the one read last stands first. A lab procedure's row (Canada) stands behind the row of its procedure that has the same `Status` and `IsOverpay` and, for a supplemental payment, the same `DateCP`. Rows that are typed and not saved are the client's to add up; `Totals` is of what is stored.
 
 **A claim whose plan is gone** is answered, with `IsPlanGone`: the program names the repair and closes.
 
@@ -2170,7 +2172,7 @@ Operation: `getClaimEdit` · since 1.0 · permission: `ClaimView`
 
 | May have changed after | Which |
 |---|---|
-| `claim.*`, `claimproc.*`, `claimpayment.*`, `claimattach.*`, `claimtracking.*`, `claimcondcodelog.*`, `claimvalcodelog.*`, `etrans.*`, `etrans835attach.*`, `eobattach.*`, `procedure.*`, `patplan.*`, `inssub.*`, `toothinitial.*`, `payplan.*`, `patient.*`, `clearinghouse.delivery.*` | of a patient in `Covers` |
+| `claim.*`, `claimproc.*`, `claimpayment.*`, `claimattach.*`, `claimtracking.*`, `claimcondcodelog.*`, `claimvalcodelog.*`, `etrans.*`, `etrans835attach.*`, `eobattach.*`, `procedure.*`, `patplan.*`, `inssub.*`, `toothinitial.*`, `payplan.*`, `patient.*`, `clearinghouse.delivery.*`, `clearinghouse.mailing.*` | of a patient in `Covers` |
 | `insplan.*`, `carrier.*`, `clearinghouse.created`, `clearinghouse.updated`, `clearinghouse.deleted`, `substitutionlink.*`, `procedurecode.*` | any |
 | `system.screens_changed` | of a patient in `Covers` |
 | without an event of its own | the caller's permissions or clinics changed |
@@ -5389,7 +5391,7 @@ What the window for a claim shows.
 | `ConditionCodes` | [ClaimCondCodeLog](#claimcondcodelog) or null | **required** · An institutional claim's condition codes; null when it has none. |
 | `ValueCodes` | array of [ClaimValCodeLog](#claimvalcodelog) | **required** · An institutional claim's value codes, by `Ordinal`. |
 | `Attachments` | array of [ClaimAttach](#claimattach) and object | **required** · The images attached to it, by number. |
-| `People` | array of object | **required** · The patient first, then the subscribers of the coverages in the answer, for the words that name a plan. |
+| `People` | array of [ClaimWindowPerson](#claimwindowperson) | **required** · The patient first, then the subscribers of the coverages in the answer, for the words that name a plan. |
 | `PatPlans` | array of [PatPlan](#patplan) | **required** · The patient's coverages now, by `Ordinal`. The claim's own may be none of them any more. |
 | `InvalidPatPlans` | array of [PatPlanInvalid](#patplaninvalid) | **required** · As in `getFamilyModule`. |
 | `InsSubs` | array of [InsSub](#inssub) | **required** · The subscriptions of the claim, of its second insurance, of its rows and of `PatPlans`, by number. |
@@ -5404,7 +5406,7 @@ What the window for a claim shows.
 | `Delivery` | [ClearinghouseDelivery](#clearinghousedelivery) or null | **required** · The claim's newest delivery, for one whose last sending went through this API; else null. Left out when it can't be read. |
 | `EraEtransNums` | array of integer (int64) | **required** · The ERAs that were matched with this claim, by number. That there is none does not say that no ERA names it. |
 | `HasPreAuthEob` | boolean | **required** · A pre-authorization with an EOB of its own. |
-| `MissingTeeth` | array of string | **required** · The teeth that the patient's chart marks as missing. Only for a practice in Canada; empty elsewhere. |
+| `MissingTeeth` | array of string | **required** · The teeth that the patient's chart marks as missing or hidden, primary ones by their letter, supernumerary ones left out; each once, in the order they were marked. Only for a practice in Canada; empty elsewhere. |
 | `ExtractedTeeth` | array of object | **required** · The patient's teeth that were extracted, for a claim of a prosthesis. Only for a practice in Canada; empty elsewhere. |
 | `PaymentEntry` | object | With `Parts` `PaymentEntry`. |
 | `OrthoBanding` | object | With `Parts` `OrthoBanding`. |
@@ -5682,7 +5684,7 @@ One claim, as the lists around an insurance payment show it.
 | `CarrierName` | string | **required** |
 | `DateService` | string (date), or null | **required** |
 | `ProvTreat` | integer (int64), or null | **required** |
-| `ClinicNum` | integer (int64), or null | **required** |
+| `ClinicNum` | integer (int64), or null | **required** · The claim's clinic, in every list. No sum goes by it. |
 | `ClaimStatus` | string | **required** |
 | `ClaimIdentifier` | string | **required** |
 | `FeeBilled` | number, money | **required** · The claim's fee; in `listClaimsWithUnattachedPayments`, that of the rows counted. |
@@ -5884,6 +5886,8 @@ What the window for a claim procedure shows.
 | `ClaimProc` | [ClaimProc](#claimproc) and object | **required** · The row, as `getClaimProc` has it. |
 | `Claim` | [Claim](#claim) or null | **required** · The claim it is on; null for an estimate. |
 | `Procedure` | [Procedure](#procedure) or null | **required** · Its procedure; null for a row by total. |
+| `OtherClaimProcsOfClaim` | array of [ClaimProc](#claimproc) | **required** · The other rows of the same claim, whatever their procedure, by number; empty for an estimate that is on no claim. Those of lab procedures (Canada) are among them. |
+| `People` | array of [ClaimWindowPerson](#claimwindowperson) | **required** · The patient first, then the subscribers of the coverages in the answer, for the words that name a plan. |
 | `PatPlans` | array of [PatPlan](#patplan) | **required** · The patient's coverages, by `Ordinal`. |
 | `InsSubs` | array of [InsSub](#inssub) | **required** · The subscriptions of the row and of `PatPlans`, by number. |
 | `InsPlans` | array of [InsPlan](#insplan) | **required** · The plans of those subscriptions and of the row, by number. |
@@ -6161,6 +6165,18 @@ One value code with its amount on an institutional claim (up to twelve per claim
 | `MissingData` | array of string | **required** · What keeps it from being sent, in the program's words. |
 | `Warnings` | array of string | **required** · What the program warns of but sends anyway. |
 | `AttachmentsIncompleteProcNums` | array of integer (int64) | Its procedures whose attachments wait for their provider. |
+
+### ClaimWindowPerson
+
+A person whom a claim's window names.
+
+| Field | Type | Notes |
+|---|---|---|
+| `PatNum` | integer (int64) | **required** |
+| `LName` | string | **required** |
+| `FName` | string | **required** |
+| `MiddleI` | string | **required** |
+| `Preferred` | string | **required** |
 
 ### ClaimWithProcs
 
