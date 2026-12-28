@@ -65,7 +65,11 @@ domains:
         event: labresult
         description: One observation of a lab panel, with its value, units, reference range and abnormal flag.
         ops: [list, get, create, update, delete]
-        filters: [LabPanelNum, TestID, AbnormalFlag]
+        filters:
+          - LabPanelNum
+          - TestID
+          - AbnormalFlag
+          - {name: PatNum, description: Only results of this patient's panels., schema: {type: integer, format: int64, minimum: 1}}
         create_required: [LabPanelNum, DateTimeTest]
         read_only: [LabPanelNum]
         field_descriptions:
@@ -307,8 +311,47 @@ domains:
           OriginalPIDSegment: The patient segment of the HL7 message, kept to match the patient later.
         permissions: {read: [ChartModule]}
         actions:
+          - name: Orders
+            scope: collection
+            method: GET
+            operationId: listMedLabOrders
+            summary: Get the medical lab orders, one row for each specimen.
+            description: >-
+              What the program's Medical Labs window shows: the tests that were ordered on one specimen of a patient with one provider are one row, with its latest report. The latest report comes first, then by specimen and number. `Count` is the number of
+              rows on all pages.
+
+
+              **Whose:** all patients' orders, or with `PatNum` one patient's; `Unmatched` `Also` adds the orders that are attached to no patient, `Only` asks for these alone.
+
+
+              **Clinics:** an order belongs to the clinic with its account number at the laboratory (`PatAccountNum`), and to none when no clinic has it. `ClinicNums` compares that. Left out, all that the caller may see.
+
+
+              Nothing here is an opening of a patient's record.
+            permission: [ChartModule]
+            query:
+              - {name: PatNum, description: Only this patient's., schema: {type: integer, format: int64, minimum: 1}}
+              - {name: Unmatched, description: 'The orders attached to no patient: left out, they are not here.', schema: {type: string, enum: [Also, Only]}}
+              - {name: DateFrom, description: 'Only orders whose latest report is of this day or later, and those without a reported date.', schema: {type: string, format: date}}
+              - {name: DateTo, description: 'Only orders whose latest report is of this day or earlier, and those without a reported date.', schema: {type: string, format: date}}
+              - name: ClinicNums
+                description: Only orders of these clinics (0 for none).
+                style: form
+                explode: false
+                schema: {type: array, items: {type: integer, format: int64, minimum: 0}, maxItems: 1000}
+              - {name: Offset, description: Number of rows to skip., schema: {type: integer, minimum: 0, default: 0}}
+              - {name: Limit, description: 'Maximum number of rows to return; 0 for the count alone.', schema: {type: integer, minimum: 0, maximum: 1000, default: 1000}}
+            changed_by:
+              Events:
+                - {Types: [medlab.*, clinic.*], By: All}
+                - {Types: [patient.updated, patient.deleted], By: PatNum}
+              Also: [Rights, Preferences]
+              Preferences: [EasyNoClinics]
+            response: MedLabOrders
+            response_description: The orders.
           - name: Patient
             operationId: moveMedLabsToPatient
+            screens: [listMedLabOrders]
             store: true
             summary: Attach a lab order and its related orders to a patient.
             description: >-
@@ -330,6 +373,7 @@ domains:
             response_description: The orders as stored.
           - name: Provider
             operationId: setMedLabProvider
+            screens: [listMedLabOrders]
             summary: Set the ordering provider of a lab order and its related orders.
             description: >-
               Writes the provider, with the names, national provider ID and number the practice has, into this order and the patient's other orders
@@ -467,6 +511,36 @@ domains:
                 FilesNotDeleted: {type: integer, minimum: 0, description: 'The files of deleted orders that could not be deleted.'}
                 FilesNotStored: {type: integer, minimum: 0, description: 'The embedded files of the messages that were not stored: damaged, incomplete, of another kind, or refused by the store.'}
             response_description: What was done.
+        schemas:
+          MedLabOrder:
+            type: object
+            x-table: medlab
+            description: The tests ordered on one specimen.
+            required: [MedLabNum, PatNum, LName, FName, MiddleI, ProvNum, ClinicNum, SpecimenID, SpecimenIDFiller, DateTimeReported, DateTimeEntered, ResultStatus, IsPreliminary, ObsTestDescripts]
+            properties:
+              MedLabNum: {type: integer, format: int64, description: The newest order of the latest report.}
+              PatNum: {type: [integer, 'null'], format: int64}
+              LName: {type: string}
+              FName: {type: string}
+              MiddleI: {type: string}
+              ProvNum: {type: [integer, 'null'], format: int64}
+              ClinicNum: {type: [integer, 'null'], format: int64, x-computed: true, description: The clinic with the order's account number.}
+              SpecimenID: {type: string}
+              SpecimenIDFiller: {type: string}
+              DateTimeReported: {type: [string, 'null'], format: date-time, description: Of the latest report.}
+              DateTimeEntered: {type: [string, 'null'], format: date-time, description: The first.}
+              ResultStatus: {oneOf: [{$ref: '#/components/schemas/ResultStatus'}, {type: 'null'}]}
+              IsPreliminary: {type: boolean, x-computed: true, description: 'The order, one of its latest results or its specimen is preliminary.'}
+              ObsTestDescripts: {type: array, items: {type: string}, description: 'The names of the tests, each once.'}
+          MedLabOrders:
+            type: object
+            required: [Items, Count, Next, Covers, ServerDateTime]
+            properties:
+              Items: {type: array, items: {$ref: '#/components/schemas/MedLabOrder'}}
+              Count: {type: integer, minimum: 0, description: How many rows all pages have.}
+              Next: {$ref: 'common.yaml#/components/schemas/NextLink'}
+              Covers: {$ref: 'common.yaml#/components/schemas/Covers'}
+              ServerDateTime: {$ref: 'common.yaml#/components/schemas/ServerDateTime'}
 
       - path: medlabresults
         table: MedLabResult

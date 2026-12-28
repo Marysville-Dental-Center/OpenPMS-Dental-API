@@ -43,6 +43,7 @@ Q
 Search
 # a company's number
 listCarriers.Phone
+listCarriersShown.Phone
 listPharmacies.Phone
 # lists of codes, supplies and pages of the practice's own handbook, the names of payers, the title of a task list
 listCpts.Search

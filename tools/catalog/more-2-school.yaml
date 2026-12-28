@@ -81,7 +81,7 @@ domains:
         ops: [list, get, create, update, delete]
         filters: [ReqNeededNum, SchoolCourseNum, ProvNum, AptNum, InstructorNum]
         create_required: [ReqNeededNum, ProvNum]
-        screens: {update: [getAppointmentEdit], delete: [getAppointmentEdit]}
+        screens: {update: [getAppointmentEdit, listStudentRequirements], delete: [getAppointmentEdit, listStudentRequirements]}
         field_descriptions:
           ProcNum: The procedure that satisfied the requirement, if recorded.
         read_only: [ReqNeededNum, Descript, SchoolCourseNum, ProvNum]
@@ -91,6 +91,23 @@ domains:
           update: An appointment brings its patient; another patient without an appointment detaches the appointment.
           delete: Not by a student.
         actions:
+          - name: OfStudent
+            scope: collection
+            method: GET
+            operationId: listStudentRequirements
+            summary: Get the requirements of one student with their patients and appointments.
+            description: >-
+              What the program's window for a student's requirements shows, by course, then by the requirement's text and number. A user whose provider is a student gets their own only (403 `not_granted`).
+            permission: []
+            query:
+              - {name: ProvNum, required: true, description: The student., schema: {type: integer, format: int64, minimum: 1}}
+            changed_by:
+              Events:
+                - {Types: [reqstudent.*, schoolcourse.*, appointment.*, provider.*], By: All}
+                - {Types: [patient.updated, patient.deleted, system.screens_changed], By: PatNum}
+              Also: [Rights]
+            response: StudentRequirements
+            response_description: The requirements.
           - name: SaveForAppointment
             scope: collection
             method: POST
@@ -121,6 +138,34 @@ domains:
             response: ReqStudentList
             response_description: What the appointment has now.
         schemas:
+          StudentRequirement:
+            type: object
+            x-table: reqstudent
+            description: A requirement of a student.
+            required: [ReqStudentNum, ETag, Descript, SchoolCourseNum, CourseID, DateCompleted, PatNum, LName, FName, MiddleI, Preferred, AptNum, AptDateTime, ProcDescript]
+            properties:
+              ReqStudentNum: {type: integer, format: int64}
+              ETag: {type: string, description: 'The `ETag` of `getReqStudent`, for `If-Match` without reading it again.'}
+              Descript: {type: string}
+              SchoolCourseNum: {type: [integer, 'null'], format: int64}
+              CourseID: {type: string}
+              DateCompleted: {type: [string, 'null'], format: date}
+              PatNum: {type: [integer, 'null'], format: int64}
+              LName: {type: string}
+              FName: {type: string}
+              MiddleI: {type: string}
+              Preferred: {type: string}
+              AptNum: {type: [integer, 'null'], format: int64}
+              AptDateTime: {type: [string, 'null'], format: date-time}
+              ProcDescript: {type: string, description: The appointment's.}
+          StudentRequirements:
+            type: object
+            required: [ProvNum, Items, Covers, ServerDateTime]
+            properties:
+              ProvNum: {type: integer, format: int64}
+              Items: {type: array, items: {$ref: '#/components/schemas/StudentRequirement'}}
+              Covers: {$ref: 'common.yaml#/components/schemas/Covers'}
+              ServerDateTime: {$ref: 'common.yaml#/components/schemas/ServerDateTime'}
           ReqStudentList:
             type: object
             required: [Items]
