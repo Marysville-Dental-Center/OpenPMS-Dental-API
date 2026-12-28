@@ -1103,7 +1103,7 @@ domains:
               ProcNum: {type: integer, format: int64}
               PatNum: {type: integer, format: int64}
               ProcDate: {type: [string, 'null'], format: date}
-              ProcStatus: {$ref: '#/components/schemas/ProcStat'}
+              ProcStatus: {$ref: '#/components/schemas/ProcStatOfRow'}
               ToothNum: {type: string, description: 'As stored, in the universal numbers.'}
               CodeNum: {type: integer, format: int64}
               ProcCode: {type: string, description: Empty when the code is gone.}
