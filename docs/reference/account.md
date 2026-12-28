@@ -237,12 +237,12 @@ Operation: `getAccountCharges` · since 1.0 · permission: `AccountModule` or `P
 
 | May have changed after | Which |
 |---|---|
-| `payment.*`, `paysplit.*`, `procedure.*`, `claimproc.*`, `adjustment.*`, `payplan.*`, `payplancharge.*`, `payplanlink.*`, `patient.*` | of a patient in `Covers.PatNums` |
-| `definition.*`, `procedurecode.*` | any |
+| `payment.*`, `paysplit.*`, `procedure.*`, `claimproc.*`, `adjustment.*`, `payplan.*`, `payplancharge.*`, `payplanlink.*`, `patient.*`, `patientlink.*`, `statement.*` | of a patient in `Covers.PatNums` |
+| `definition.*`, `procedurecode.*`, `clinic.*` | any |
 | `system.screens_changed` | of a patient in `Covers.PatNums` |
 | without an event of its own | another day has begun |
 | without an event of its own | the caller's permissions or clinics changed |
-| without an event of its own | a preference changed: `PrePayAllowedForTpProcs`, `PayPlansVersion`, `BalancesDontSubtractIns`, `AdjustmentsOffsetEachOther` |
+| without an event of its own | a preference changed: `PrePayAllowedForTpProcs`, `BalancesDontSubtractIns`, `AdjustmentsOffsetEachOther`, `PayPlansVersion`, `RigorousAccounting`, `AllowPrepayProvider`, `PrepaymentUnearnedType`, `TpUnearnedType`, `IncomeTransfersTreatNegativeProductionAsIncome`, `SalesTaxDoAutomate`, `SalesTaxAdjustmentType`, `EasyNoClinics` |
 
 | Response | Meaning |
 |---|---|
@@ -1608,12 +1608,12 @@ Operation: `getNewPaymentEdit` · since 1.0 · permission: `AccountModule` or `P
 
 | May have changed after | Which |
 |---|---|
-| `payment.*`, `paysplit.*`, `procedure.*`, `claimproc.*`, `adjustment.*`, `payplan.*`, `payplancharge.*`, `payplanlink.*`, `patient.*` | of a patient in `Covers.PatNums` |
-| `deposit.*`, `reconcile.*`, `definition.*` | any |
+| `payment.*`, `paysplit.*`, `procedure.*`, `claimproc.*`, `adjustment.*`, `payplan.*`, `payplancharge.*`, `payplanlink.*`, `patient.*`, `patientlink.*`, `creditcard.*`, `cardtransaction.*` | of a patient in `Covers.PatNums` |
+| `deposit.*`, `reconcile.*`, `transaction.*`, `journalentry.*`, `account.*`, `recurringcharge.*`, `insplan.*`, `carrier.*`, `clinic.*`, `procedurecode.*`, `definition.*` | any |
 | `system.screens_changed` | of a patient in `Covers.PatNums` |
 | without an event of its own | another day has begun |
 | without an event of its own | the caller's permissions or clinics changed |
-| without an event of its own | a preference changed: `PrePayAllowedForTpProcs`, `BalancesDontSubtractIns`, `AdjustmentsOffsetEachOther`, `PayPlansVersion` |
+| without an event of its own | a preference changed: `PrePayAllowedForTpProcs`, `BalancesDontSubtractIns`, `AdjustmentsOffsetEachOther`, `PayPlansVersion`, `RigorousAccounting`, `AllowPrepayProvider`, `PrepaymentUnearnedType`, `TpUnearnedType`, `IncomeTransfersTreatNegativeProductionAsIncome`, `SalesTaxDoAutomate`, `SalesTaxAdjustmentType`, `EasyNoClinics` |
 
 | Response | Meaning |
 |---|---|
@@ -1835,12 +1835,12 @@ Operation: `getPaymentEdit` · since 1.0 · permission: `AccountModule` or `Paym
 
 | May have changed after | Which |
 |---|---|
-| `payment.*`, `paysplit.*`, `procedure.*`, `claimproc.*`, `adjustment.*`, `payplan.*`, `payplancharge.*`, `payplanlink.*`, `patient.*` | of a patient in `Covers.PatNums` |
-| `deposit.*`, `reconcile.*`, `definition.*` | any |
+| `payment.*`, `paysplit.*`, `procedure.*`, `claimproc.*`, `adjustment.*`, `payplan.*`, `payplancharge.*`, `payplanlink.*`, `patient.*`, `patientlink.*`, `creditcard.*`, `cardtransaction.*` | of a patient in `Covers.PatNums` |
+| `deposit.*`, `reconcile.*`, `transaction.*`, `journalentry.*`, `account.*`, `recurringcharge.*`, `insplan.*`, `carrier.*`, `clinic.*`, `procedurecode.*`, `definition.*` | any |
 | `system.screens_changed` | of a patient in `Covers.PatNums` |
 | without an event of its own | another day has begun |
 | without an event of its own | the caller's permissions or clinics changed |
-| without an event of its own | a preference changed: `PrePayAllowedForTpProcs`, `BalancesDontSubtractIns`, `AdjustmentsOffsetEachOther`, `PayPlansVersion` |
+| without an event of its own | a preference changed: `PrePayAllowedForTpProcs`, `BalancesDontSubtractIns`, `AdjustmentsOffsetEachOther`, `PayPlansVersion`, `RigorousAccounting`, `AllowPrepayProvider`, `PrepaymentUnearnedType`, `TpUnearnedType`, `IncomeTransfersTreatNegativeProductionAsIncome`, `SalesTaxDoAutomate`, `SalesTaxAdjustmentType`, `EasyNoClinics` |
 
 | Response | Meaning |
 |---|---|

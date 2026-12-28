@@ -5735,10 +5735,13 @@ paths:
           - payplancharge.*
           - payplanlink.*
           - patient.*
+          - patientlink.*
+          - statement.*
           By: PatNum
         - Types:
           - definition.*
           - procedurecode.*
+          - clinic.*
           By: All
         - Types:
           - system.screens_changed
@@ -5749,9 +5752,17 @@ paths:
         - Preferences
         Preferences:
         - PrePayAllowedForTpProcs
-        - PayPlansVersion
         - BalancesDontSubtractIns
         - AdjustmentsOffsetEachOther
+        - PayPlansVersion
+        - RigorousAccounting
+        - AllowPrepayProvider
+        - PrepaymentUnearnedType
+        - TpUnearnedType
+        - IncomeTransfersTreatNegativeProductionAsIncome
+        - SalesTaxDoAutomate
+        - SalesTaxAdjustmentType
+        - EasyNoClinics
   /accountmodules/{PatNum}/Ledger:
     get:
       operationId: getAccountLedger
@@ -82559,10 +82570,21 @@ paths:
           - payplancharge.*
           - payplanlink.*
           - patient.*
+          - patientlink.*
+          - creditcard.*
+          - cardtransaction.*
           By: PatNum
         - Types:
           - deposit.*
           - reconcile.*
+          - transaction.*
+          - journalentry.*
+          - account.*
+          - recurringcharge.*
+          - insplan.*
+          - carrier.*
+          - clinic.*
+          - procedurecode.*
           - definition.*
           By: All
         - Types:
@@ -82577,6 +82599,14 @@ paths:
         - BalancesDontSubtractIns
         - AdjustmentsOffsetEachOther
         - PayPlansVersion
+        - RigorousAccounting
+        - AllowPrepayProvider
+        - PrepaymentUnearnedType
+        - TpUnearnedType
+        - IncomeTransfersTreatNegativeProductionAsIncome
+        - SalesTaxDoAutomate
+        - SalesTaxAdjustmentType
+        - EasyNoClinics
   /payments/Online:
     get:
       operationId: listOnlinePayments
@@ -83024,10 +83054,21 @@ paths:
           - payplancharge.*
           - payplanlink.*
           - patient.*
+          - patientlink.*
+          - creditcard.*
+          - cardtransaction.*
           By: PatNum
         - Types:
           - deposit.*
           - reconcile.*
+          - transaction.*
+          - journalentry.*
+          - account.*
+          - recurringcharge.*
+          - insplan.*
+          - carrier.*
+          - clinic.*
+          - procedurecode.*
           - definition.*
           By: All
         - Types:
@@ -83042,6 +83083,14 @@ paths:
         - BalancesDontSubtractIns
         - AdjustmentsOffsetEachOther
         - PayPlansVersion
+        - RigorousAccounting
+        - AllowPrepayProvider
+        - PrepaymentUnearnedType
+        - TpUnearnedType
+        - IncomeTransfersTreatNegativeProductionAsIncome
+        - SalesTaxDoAutomate
+        - SalesTaxAdjustmentType
+        - EasyNoClinics
   /payments/{PayNum}/Reallocate:
     post:
       operationId: reallocatePayment

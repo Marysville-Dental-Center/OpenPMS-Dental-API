@@ -116,12 +116,12 @@ domains:
               - {name: Scope, description: 'Whose charges come. Left out, the family''s, or the super family''s when a split of the payment is on a member outside the family.', schema: {type: string, enum: [Family, SuperFamily]}}
             changed_by: &paymentEditChanges
               Events:
-                - Types: [payment.*, paysplit.*, procedure.*, claimproc.*, adjustment.*, payplan.*, payplancharge.*, payplanlink.*, patient.*]
+                - Types: [payment.*, paysplit.*, procedure.*, claimproc.*, adjustment.*, payplan.*, payplancharge.*, payplanlink.*, patient.*, patientlink.*, creditcard.*, cardtransaction.*]
                   By: PatNum
-                - {Types: [deposit.*, reconcile.*, definition.*], By: All}
+                - {Types: [deposit.*, reconcile.*, transaction.*, journalentry.*, account.*, recurringcharge.*, insplan.*, carrier.*, clinic.*, procedurecode.*, definition.*], By: All}
                 - {Types: [system.screens_changed], By: PatNum}
               Also: [Date, Rights, Preferences]
-              Preferences: [PrePayAllowedForTpProcs, BalancesDontSubtractIns, AdjustmentsOffsetEachOther, PayPlansVersion]
+              Preferences: [PrePayAllowedForTpProcs, BalancesDontSubtractIns, AdjustmentsOffsetEachOther, PayPlansVersion, RigorousAccounting, AllowPrepayProvider, PrepaymentUnearnedType, TpUnearnedType, IncomeTransfersTreatNegativeProductionAsIncome, SalesTaxDoAutomate, SalesTaxAdjustmentType, EasyNoClinics]
             response: PaymentEditWindow
             response_description: The payment's window.
           - name: NewEdit
@@ -3204,11 +3204,11 @@ domains:
               - {name: Unattached, description: 'true: only the procedures and adjustments of `PatNum` that are on no payment plan and don''t come to 0, and no adjustment below 0 that is on no procedure. For choosing what a payment plan is for.', schema: {type: boolean, default: false}}
             changed_by:
               Events:
-                - {Types: [payment.*, paysplit.*, procedure.*, claimproc.*, adjustment.*, payplan.*, payplancharge.*, payplanlink.*, patient.*], By: PatNum}
-                - {Types: [definition.*, procedurecode.*], By: All}
+                - {Types: [payment.*, paysplit.*, procedure.*, claimproc.*, adjustment.*, payplan.*, payplancharge.*, payplanlink.*, patient.*, patientlink.*, statement.*], By: PatNum}
+                - {Types: [definition.*, procedurecode.*, clinic.*], By: All}
                 - {Types: [system.screens_changed], By: PatNum}
               Also: [Date, Rights, Preferences]
-              Preferences: [PrePayAllowedForTpProcs, PayPlansVersion, BalancesDontSubtractIns, AdjustmentsOffsetEachOther]
+              Preferences: [PrePayAllowedForTpProcs, BalancesDontSubtractIns, AdjustmentsOffsetEachOther, PayPlansVersion, RigorousAccounting, AllowPrepayProvider, PrepaymentUnearnedType, TpUnearnedType, IncomeTransfersTreatNegativeProductionAsIncome, SalesTaxDoAutomate, SalesTaxAdjustmentType, EasyNoClinics]
             response: AccountCharges
             response_description: The charges with what is left on them.
           - name: PatientBalances
