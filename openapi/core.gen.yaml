@@ -50710,7 +50710,7 @@ paths:
 
 
         **What can''t be read:** a date is `null` where it belongs; an amount is named in `UnknownAmounts` of its object,
-        and its value is null where the member may be null, otherwise 0, and so is every sum with it. `Unreadable` has each
+        and its value is null where the member may be null, otherwise 0; every sum with it likewise. `Unreadable` has each
         with a sentence for staff; the rest of the payment is read. A segment that has no place where it stands is stepped
         over, and the reading goes on behind it. What is in the part of a claim leaves this claim to a person in `autoProcessEra`,
         while the others are posted; what is the payment''s own leaves all of it to a person. `NotRead` has everything of
