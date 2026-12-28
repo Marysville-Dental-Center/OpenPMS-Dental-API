@@ -1052,30 +1052,34 @@ domains:
             scope: item
             method: GET
             operationId: getImagesToChoose
-            summary: Get the images of a patient that somebody can choose from for a sheet, an e-mail or a task.
+            summary: Get the images of a patient that somebody can choose from for a sheet, an e-mail, a task, a claim or the medications.
             description: |
-              For a window in which somebody picks one of the patient's images, without the images screen: one row for each document that is not in a mount and for each mount. All rows, without pages. Left out are chart letters, what is in an image category that is hidden, and a mount whose category is no image category any more; a document of such a category is there.
+              For a window in which somebody picks one of the patient's images, without the images screen: one row for each document that is not in a mount and for each mount. All rows, without pages. It is the list `Images` of `getImagesModule`: chart letters are left out, and a category is its number as it is stored, also one that is hidden or gone.
+
+              With `Claim` and `Medications` each document is a row of its own, also one in a mount (`MountItemNum`) and a chart letter (`IsChartLetter`). `Claim` has the mounts besides, and of each document its teeth (`ToothNumbers`); `Medications` has no mounts.
 
               **`For` says what the image is chosen for, and that decides who may choose.** Exactly this:
               - `Sheet` with `SheetNum`: a `PatImage` field of a stored sheet. Whoever may save this sheet now: `SheetEdit` with its date limit, or the user who made the sheet within the hour, as in `saveSheet`. 404 when the sheet is of another patient or is gone.
               - `Sheet` without `SheetNum`: a new sheet that is not saved yet. The permission of any module, as for `fillSheet`.
               - `Email`: an attachment of an e-mail. `EmailSend`.
               - `Task`: an attachment of a task. The permission of any module. With `TaskNum`, a stored task: 404 when it is not about this patient.
+              - `Claim`: an attachment of a claim or a pre-authorization. The permission of any module, or `ClaimView`. With `ClaimNum`, a stored one: 404 when it is another patient's.
+              - `Medications`: a list of medications to compare with the chart's. `ChartModule`.
 
-              Without it the answer is 403, and nothing says then which numbers are patients, sheets or tasks.
+              Without it the answer is 403, and nothing says then which numbers are patients, sheets, tasks or claims.
 
-              **The images themselves** open with the same words: `For` and `PatNum`, with `SheetNum` or `TaskNum` where the list was asked with it, in `getDocumentThumbnail`, `getMountThumbnail`, `getDocumentView`, `getMountView` and `getDocumentFile`. They open what this list has at that moment and what lies in its mounts, and nothing else. Listing, changing and exporting images elsewhere ask for their own permission as before.
+              **The images themselves** open with the same words: `For` and `PatNum`, with `SheetNum`, `TaskNum` or `ClaimNum` where the list was asked with it, in `getDocumentThumbnail`, `getMountThumbnail`, `getDocumentView`, `getMountView` and `getDocumentFile`. They open what this list has at that moment and what lies in its mounts, and nothing else. Listing, changing and exporting images elsewhere ask for their own permission as before.
 
               Reading is no entry in the security log. 404 for a number that is no patient. An archived patient is refused to a caller without `ArchivedPatientSelect` (403 `patient_archived`). A deleted or merged patient is answered, as is one of another clinic, as in `getImagesModule`.
-            permission: [AppointmentsModule, FamilyModule, AccountModule, TPModule, ChartModule, ImagingModule, ManageModule, SheetEdit, EmailSend]
+            permission: [AppointmentsModule, FamilyModule, AccountModule, TPModule, ChartModule, ImagingModule, ManageModule, SheetEdit, EmailSend, ClaimView]
             query:
               - {name: For, required: true, description: What the image is chosen for., schema: {$ref: '#/components/schemas/ImageChosenFor'}}
               - {name: SheetNum, description: 'With `Sheet`: the stored sheet. Not with another (400).', schema: {type: integer, format: int64, minimum: 1}}
               - {name: TaskNum, description: 'With `Task`: the stored task. Not with another (400).', schema: {type: integer, format: int64, minimum: 1}}
+              - {name: ClaimNum, description: 'With `Claim`: the stored claim. Not with another (400).', schema: {type: integer, format: int64, minimum: 1}}
             changed_by:
               Events:
-                - {Types: [document.*, mount.*, sheet.*, task.*], By: PatNum}
-                - {Types: [definition.*], By: All}
+                - {Types: [document.*, mount.*, mountitem.*, sheet.*, task.*, claim.*], By: PatNum}
                 - {Types: [system.screens_changed], By: PatNum}
               Also: [Date, Rights]
             response: ImagesToChoose
@@ -1270,7 +1274,7 @@ domains:
               EmailsLeftOut: {type: array, items: {type: integer, format: int64}, description: The patients whose e-mail address another chart holds.}
           ImageChosenFor:
             type: string
-            enum: [Sheet, Email, Task]
+            enum: [Sheet, Email, Task, Claim, Medications]
             description: What somebody chooses an image for; `getImagesToChoose` says who may.
           ImagesToChoose:
             type: object

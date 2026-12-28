@@ -1100,7 +1100,7 @@ Without `ImagingModule`: the patient's picture (`Picture` of `getFamilyModule`),
 
 **With `SheetDefNum` and `PatNum`**, for a new sheet that is not saved yet: the pictures that `fillSheet` would put on it now, for whoever may fill it: of each `PatImage` of this layout the newest picture of its category that this patient has, and the images in it when that is a mount. Any other is 404, a picture that was the newest when the sheet was filled and is not any more too: the client fills the sheet anew. Both are needed (400), and not together with `SheetNum`.
 
-**With `For` and `PatNum`**, to choose an image: a document in the list of `getImagesToChoose` or in a mount there, for whoever may choose for that, and with `SheetNum` or `TaskNum` as the list was asked. Without the permission to choose it is 403, and any other image is 404, to a caller who may not open it without `For` either. Not together with `SheetDefNum`.
+**With `For` and `PatNum`**, to choose an image: a document in the list of `getImagesToChoose` or in a mount there, for whoever may choose for that, and with `SheetNum`, `TaskNum` or `ClaimNum` as the list was asked. Without the permission to choose it is 403, and any other image is 404, to a caller who may not open it without `For` either. Not together with `SheetDefNum`.
 
 **The images the chart shows**, as the program's Chart does: a document whose category is an image category marked for the chart (`X` in the `ItemValue` of the definition) and not hidden, and a document in a mount of such a category. The kind of file does not matter. None while the practice keeps its images in the database (`Kind` of `getDocumentStore`), where the program's chart shows none.
 
@@ -1115,6 +1115,7 @@ Operation: `getDocumentFile` · since 1.0 · permission: `ImagingModule` or `Cha
 | `PatNum` | query | integer (int64) | With `SheetDefNum`: the patient that the new sheet is of. With `For`: the patient that the image is of. |
 | `For` | query | [ImageChosenFor](enums.md#imagechosenfor) | To choose the image from the list of `getImagesToChoose`, with `PatNum`. |
 | `TaskNum` | query | integer (int64) | With `For` = `Task`: the stored task. |
+| `ClaimNum` | query | integer (int64) | With `For` = `Claim`: the stored claim. |
 | `Range` | header | string | A part of the file, for a video. |
 
 | Response | Meaning |
@@ -1274,6 +1275,7 @@ Operation: `getDocumentThumbnail` · since 1.0 · permission: `ImagingModule` or
 | `PatNum` | query | integer (int64) | With `For`: the patient that the image is of. An image of another is 404. |
 | `SheetNum` | query | integer (int64) | With `For` = `Sheet`: the stored sheet. |
 | `TaskNum` | query | integer (int64) | With `For` = `Task`: the stored task. |
+| `ClaimNum` | query | integer (int64) | With `For` = `Claim`: the stored claim. |
 | `Range` | header | string | A part of the file, for a video. |
 
 | Response | Meaning |
@@ -1337,6 +1339,7 @@ Operation: `getDocumentView` · since 1.0 · permission: `AppointmentsModule` or
 | `PatNum` | query | integer (int64) | With `SheetDefNum`: the patient that the new sheet is of. With `For`: the patient that the image is of. |
 | `For` | query | [ImageChosenFor](enums.md#imagechosenfor) | To choose the image from the list of `getImagesToChoose`, with `PatNum`. |
 | `TaskNum` | query | integer (int64) | With `For` = `Task`: the stored task. |
+| `ClaimNum` | query | integer (int64) | With `For` = `Claim`: the stored claim. |
 
 | May have changed after | Which |
 |---|---|
@@ -2697,6 +2700,7 @@ Operation: `getMountThumbnail` · since 1.0 · permission: `ImagingModule` or `C
 | `PatNum` | query | integer (int64) | With `For`: the patient that the image is of. An image of another is 404. |
 | `SheetNum` | query | integer (int64) | With `For` = `Sheet`: the stored sheet. |
 | `TaskNum` | query | integer (int64) | With `For` = `Task`: the stored task. |
+| `ClaimNum` | query | integer (int64) | With `For` = `Claim`: the stored claim. |
 | `Range` | header | string | A part of the file, for a video. |
 
 | Response | Meaning |
@@ -2756,6 +2760,7 @@ Operation: `getMountView` · since 1.0 · permission: `AppointmentsModule` or `F
 | `PatNum` | query | integer (int64) | With `SheetDefNum`: the patient that the new sheet is of. With `For`: the patient that the image is of. |
 | `For` | query | [ImageChosenFor](enums.md#imagechosenfor) | To choose the image from the list of `getImagesToChoose`, with `PatNum`. |
 | `TaskNum` | query | integer (int64) | With `For` = `Task`: the stored task. |
+| `ClaimNum` | query | integer (int64) | With `For` = `Claim`: the stored claim. |
 
 | May have changed after | Which |
 |---|---|
@@ -4627,6 +4632,9 @@ A document or a mount. `IsSigned` is left out when it is `false`.
 | `IsSigned` | boolean | The document has a signature. Whether it is valid is asked when somebody opens it (`getDocumentSignature`). |
 | `HasSmallPicture` | boolean | There is a small picture that shows the item as it looks now. Left out when the file store did not say so in time: then a client asks for the picture itself, and 404 `no_thumbnail` says that there is none. |
 | `SmallPictureVersion` | string | With `HasSmallPicture`: changes with the picture. It is the `ETag` with which that is answered. |
+| `MountItemNum` | integer (int64) | Only in `getImagesToChoose` with `Claim` or `Medications`: the slot in which the document lies; left out for one that is in no mount. |
+| `IsChartLetter` | boolean | Only in `getImagesToChoose` with `Claim` or `Medications`: the document is a chart letter. Left out when it is `false`. |
+| `ToothNumbers` | string | Only in `getImagesToChoose` with `Claim`: the teeth of the document, or those of its slot when it has none of its own; comma-separated, in universal numbering. Left out without any. |
 
 ### ImagesMove
 
