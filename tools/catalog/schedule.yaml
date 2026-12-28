@@ -443,7 +443,7 @@ domains:
               - {name: InClinicOnly, description: 'Only what is in an operatory of `ClinicNum`. Without a clinic it changes nothing.', schema: {type: boolean, default: false}}
             changed_by:
               Events:
-                - {Types: [schedule.*, provider.*, employee.*, operatory.*, system.screens_changed], By: All}
+                - {Types: [schedule.*, scheduleop.*, provider.*, employee.*, operatory.*, system.screens_changed], By: All}
             response: ScheduleMonth
             response_description: The hours and notes.
         schemas:
