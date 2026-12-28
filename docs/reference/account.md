@@ -547,6 +547,8 @@ The patient payments and insurance payments that are on no deposit and dated `Da
 
 **All of them** are answered, without a page: the window marks them all and adds them up.
 
+**After Print,** the payments chosen are on the draft that `saveDeposit` made, and so on a deposit. With `DepositNum` they are answered among the others, whatever the other parameters say, so that the window can show them and change the choice. It is 404 for a deposit that is not a draft of the caller.
+
 **When it is out of date:** the window has marks that somebody set, so a client does not fill it again by itself. It says that something changed, and keeps the marks of the payments that are still there when it is refreshed. `saveDeposit` checks again that each payment is there, unchanged and on no other deposit.
 
 Operation: `getNewDepositEdit` · since 1.0 · permission: `DepositSlips`
@@ -555,6 +557,7 @@ Operation: `getNewDepositEdit` · since 1.0 · permission: `DepositSlips`
 |---|---|---|---|
 | `DateFrom` | query | string (date) | **required** · Payments dated on or after this day; the window proposes the preference `DateDepositsStarted`. |
 | `ClinicNum` | query | integer (int64) | Only payments of this clinic; 403 `clinic_not_allowed` for one that the caller may not use. |
+| `DepositNum` | query | integer (int64) | The caller's draft: its payments are in the answer too. |
 | `PayTypes` | query | array of integer (int64) | Only patient payments of these types (definitions). Left out, of every type. |
 | `InsPayTypes` | query | array of integer (int64) | Only insurance payments of these types (definitions). Left out, of every type. |
 
@@ -713,9 +716,9 @@ The deposit, what is on it, and its accounting transaction; its `ETag` covers th
 
 **All its payments** are answered, whatever their clinic and also those whose type is not for deposit slips any more: they are in its amount. The window, the printed slip and the one sent by e-mail need nothing beside this.
 
-From the version that serves `getDepositList`, each payment has what the window shows of it, and `People`, `AccountingDate`, `AccountingAmt` and `Covers` are there.
+From the version that serves `getDepositList`, each payment has what the window shows of it, and `People`, `AccountingDate`, `AccountingAmt` and `Covers` are there, and it is read with the right to enter or edit insurance payments too, as Edit Insurance Payment opens the deposit. A limit of days on a right is for changes: an older deposit is read all the same.
 
-Operation: `getDepositWhole` · since 1.0 · permission: `DepositSlips`
+Operation: `getDepositWhole` · since 1.0 · permission: `DepositSlips` or `InsPayCreate` or `InsPayEdit`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|

@@ -19974,6 +19974,122 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+  /claimprocs/NewEditData:
+    get:
+      operationId: getNewClaimProcEditData
+      summary: Get all that the edit window of a claim procedure shows, for a row that is not stored yet.
+      tags:
+      - Insurance
+      x-since: '1.0'
+      x-permission:
+      - ClaimView
+      - InsPayCreate
+      - ProcEdit
+      - ProcComplEdit
+      - ChartModule
+      - TPModule
+      - AccountModule
+      description: '`getClaimProcEditData` for a row that a window has made and not saved: a total or supplemental row of
+        an insurance payment, one of `previewEraClaim`, an estimate in Edit Procedure. The client has the row; it says what
+        the row is for, and gets the same facts, as they would be if it were stored.
+
+
+        `ProcNum` left out is a row by total, `ClaimNum` left out an estimate that is on no claim. A claim, procedure or plan
+        that is not the patient''s is 404. What is typed on the row is estimated by `previewClaimEstimates`. It changes nothing.'
+      parameters:
+      - name: PatNum
+        in: query
+        description: The patient of the row.
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+        required: true
+      - name: InsSubNum
+        in: query
+        description: The subscription that the row is of.
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+        required: true
+      - name: PlanNum
+        in: query
+        description: The plan that the row is of.
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+        required: true
+      - name: ProcNum
+        in: query
+        description: Its procedure. Left out for a row by total.
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - name: ClaimNum
+        in: query
+        description: The claim that it is on. Left out for an estimate.
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      responses:
+        '200':
+          description: What the window shows beside the row.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NewClaimProcEditData'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        default:
+          $ref: '#/components/responses/Problem'
+      x-changed-by:
+        Events:
+        - Types:
+          - claimproc.*
+          - claim.*
+          - claimpayment.*
+          - procedure.*
+          - patplan.*
+          - inssub.*
+          - payplan.*
+          - appointment.*
+          - orthoproclink.*
+          - patient.*
+          By: PatNum
+        - Types:
+          - insplan.*
+          - benefit.*
+          - substitutionlink.*
+          - carrier.*
+          - provider.*
+          - procedurecode.*
+          - fee.*
+          - feesched.*
+          - insbluebookrule.*
+          By: All
+        - Types:
+          - system.screens_changed
+          By: PatNum
+        Also:
+        - Rights
+        - Date
+        - Preferences
+        Preferences:
+        - AllowedFeeSchedsAutomate
+        - InsBlueBookAllowedFeeMethod
+        - InsBlueBookUcrFeePercent
+        - InsBlueBookUsePlanNumOverride
+        - PracticeDefaultProv
   /claimprocs/Preview:
     post:
       operationId: previewClaimEstimates
@@ -20801,6 +20917,7 @@ paths:
       x-since: '1.0'
       x-permission:
       - ClaimView
+      - InsPayCreate
       - ProcEdit
       - ProcComplEdit
       - ChartModule
@@ -20816,8 +20933,8 @@ paths:
         claim has a null `Claim`.
 
 
-        All of it is of what is stored. For what is typed and not saved a client asks `previewClaimEstimates`. It changes
-        nothing.'
+        All of it is of what is stored. For what is typed and not saved a client asks `previewClaimEstimates`; a row that
+        is not stored yet has `getNewClaimProcEditData`. It changes nothing.'
       parameters:
       - name: ClaimProcNum
         in: path
@@ -31149,6 +31266,11 @@ paths:
         **All of them** are answered, without a page: the window marks them all and adds them up.
 
 
+        **After Print,** the payments chosen are on the draft that `saveDeposit` made, and so on a deposit. With `DepositNum`
+        they are answered among the others, whatever the other parameters say, so that the window can show them and change
+        the choice. It is 404 for a deposit that is not a draft of the caller.
+
+
         **When it is out of date:** the window has marks that somebody set, so a client does not fill it again by itself.
         It says that something changed, and keeps the marks of the payments that are still there when it is refreshed. `saveDeposit`
         checks again that each payment is there, unchanged and on no other deposit.'
@@ -31163,6 +31285,13 @@ paths:
       - name: ClinicNum
         in: query
         description: Only payments of this clinic; 403 `clinic_not_allowed` for one that the caller may not use.
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - name: DepositNum
+        in: query
+        description: 'The caller''s draft: its payments are in the answer too.'
         schema:
           type: integer
           format: int64
@@ -31458,6 +31587,8 @@ paths:
       x-since: '1.0'
       x-permission:
       - DepositSlips
+      - InsPayCreate
+      - InsPayEdit
       description: 'The deposit, what is on it, and its accounting transaction; its `ETag` covers them all and is what `saveDeposit`
         and `deleteDeposit` take.
 
@@ -31467,7 +31598,9 @@ paths:
 
 
         From the version that serves `getDepositList`, each payment has what the window shows of it, and `People`, `AccountingDate`,
-        `AccountingAmt` and `Covers` are there.'
+        `AccountingAmt` and `Covers` are there, and it is read with the right to enter or edit insurance payments too, as
+        Edit Insurance Payment opens the deposit. A limit of days on a right is for changes: an older deposit is read all
+        the same.'
       parameters:
       - name: DepositNum
         in: path
@@ -48287,6 +48420,11 @@ paths:
         is `InsPaid`. The claims of one, with the same sums, are `getEraEdit` with `Parts=Sums`.
 
 
+        **When it is out of date:** the ERAs, their status and their notes have events. The sums are of what is stored at
+        the time of the answer: an edit of a claim procedure that leaves the ERA''s status as it is sends no event of the
+        ERA, so they are new when the report is refreshed.
+
+
         **How many:** the newest 1,000 of the days asked, counted back by whole days. `ItemsNext` says that there are older
         ones; they come with `ItemsBefore`. Without `ClinicNums`, all ERAs.'
       parameters:
@@ -48356,7 +48494,9 @@ paths:
         explode: false
       - name: AutomatableOnly
         in: query
-        description: 'true: only ERAs of carriers whose payments the practice lets be posted automatically.'
+        description: 'true: only ERAs of carriers whose payments the practice lets be posted automatically, whether by itself
+          or when somebody presses Auto Process. The carriers are those of the matched claims; without one, those with the
+          payer''s exact name; without any, the preference `EraAutomationBehavior` decides.'
         schema:
           type: boolean
           default: false
@@ -48526,7 +48666,9 @@ paths:
         explode: false
       - name: AutomatableOnly
         in: query
-        description: 'true: only ERAs of carriers whose payments the practice lets be posted automatically.'
+        description: 'true: only ERAs of carriers whose payments the practice lets be posted automatically, whether by itself
+          or when somebody presses Auto Process. The carriers are those of the matched claims; without one, those with the
+          payer''s exact name; without any, the preference `EraAutomationBehavior` decides.'
         schema:
           type: boolean
           default: false
@@ -49991,6 +50133,9 @@ paths:
       x-since: '1.0'
       x-permission:
       - ClaimView
+      - InsPayCreate
+      - ClaimSend
+      - Reports
       description: 'What is in the payer''s message (X12 835) of one transaction, the claim that each of its claims is matched
         with, and how far it is entered. The server reads the message; a client has nothing to take apart, neither for the
         window nor for the printed explanation of benefits. The raw text, for whoever wants to see it, is `getEtransMessageText`.
@@ -50011,13 +50156,20 @@ paths:
         (`attachEraClaim`), so it may be another one the next time.
 
 
+        **Find Claim Match** for claims whose match somebody undid: they are asked for in `FindFor`, and those that a claim
+        is found for are `Found` in this answer. `attachEraClaim` stores each that is wanted.
+
+
         **Not read.** A segment that has no place in a message is stepped over, and the reading goes on behind it. `NotRead`
-        names it, and each element that was not understood. One in the part of a claim leaves this claim to a person in `autoProcessEra`,
-        while the others are posted; one ahead of the first claim leaves the whole payment to a person.
+        names it, and each element that was not understood. With `HoldsBack`, one in the part of a claim leaves this claim
+        to a person in `autoProcessEra`, while the others are posted; one that is in no claim''s part and has a claim behind
+        it leaves the whole payment to a person.
 
 
         **A Social Security number** that the message names as one is masked as the patient''s own in `getFamilyModule`: in
-        the names of its persons, in `Summary` and in `NotRead`. `getEtransMessageText` is the message itself.
+        the names of its persons, in `Summary` and in `NotRead`. `getEtransMessageText` is the message itself. What is printed
+        has the numbers in full: with `Parts=Print` they are whole. A client asks for it when it prints, for nothing but the
+        paper, and does not keep it; that answer has `Cache-Control: no-store`.
 
 
         **With `Opened`,** the security log gets the entry that the ERA''s window was opened (`InsPayCreate`), before anything
@@ -50049,10 +50201,24 @@ paths:
         schema:
           type: boolean
           default: false
+      - name: FindFor
+        in: query
+        description: 'Claims of the ERA (`ClpSegmentIndex`) that are `Detached` and that a claim is looked for all the same.
+          Nothing is stored: without this they are `Detached` again. One that is not detached is answered as always.'
+        schema:
+          type: array
+          minItems: 1
+          maxItems: 1000
+          items:
+            type: integer
+            minimum: 0
+        style: form
+        explode: false
       - name: Parts
         in: query
         description: 'What the answer has beside the window itself. Left out, none of them. `Sums`: `Sums` and `UnsentClaims`
-          of each claim, for the report of what was posted automatically.'
+          of each claim, for the report of what was posted automatically. `Print`: the numbers of the persons are whole, only
+          for making the paper.'
         schema:
           type: array
           maxItems: 5
@@ -50060,6 +50226,7 @@ paths:
             type: string
             enum:
             - Sums
+            - Print
         style: form
         explode: false
       responses:
@@ -50409,7 +50576,14 @@ paths:
 
         Nothing is written, so it may be asked again whenever no answer came. From the version that serves `getEraEdit`, the
         answer has all that the window shows, also the members that are not said to be always there: a client asks for no
-        procedures, plans or coverages beside it. What the payer wrote is `getEraEdit`''s.'
+        procedures, plans or coverages beside it. What the payer wrote is `getEraEdit`''s.
+
+
+        **Which row a procedure of the ERA is on,** from that version: the one whose number it has, whatever stands before
+        it; one without a number, or with one that is on no row, goes on a procedure of its code and fee that no other names;
+        several with one number are on its row together. One that names a procedure that is received already, or that was
+        split off to another claim, goes on no other row, nor does one that is or may be for a procedure split off. `WithoutRow`
+        names them, and `WithoutRowPaid` is what they pay.'
       parameters:
       - name: EtransNum
         in: path
@@ -173099,6 +173273,7 @@ components:
               required:
               - ClinicNums
               - TransactionNum
+              - IsDraft
               properties:
                 ClinicNums:
                   type: array
@@ -173114,6 +173289,9 @@ components:
                   - 'null'
                   format: int64
                   description: Its accounting transaction.
+                IsDraft:
+                  type: boolean
+                  description: A slip that was printed or sent by e-mail and is not saved yet; see `saveDeposit`.
         ItemsNext:
           type:
           - string
@@ -188523,7 +188701,8 @@ components:
                         - integer
                         - 'null'
                         minimum: 0
-                        description: The procedure of the ERA that is this one; null for none.
+                        description: The procedure of the ERA that is this one, found as `previewEraClaim` does; null for
+                          none.
       x-core: true
     EraClaimPreview:
       type: object
@@ -188569,6 +188748,19 @@ components:
           type: boolean
           description: How that box begins (`EraIncludeWOPercCoPay`); true for any other plan. `IncludeWriteOffPercCoPay`
             of `receiveEraClaim` says what it was.
+        WithoutRow:
+          type: array
+          items:
+            $ref: '#/components/schemas/EraLineWithoutRow'
+          description: The procedures of the ERA that stand on none of the rows, for the window to show; empty when each has
+            its row, and for a preauthorization. There from the version that serves `getEraEdit`.
+        WithoutRowPaid:
+          type: number
+          x-money: true
+          description: 'What those with the reasons `Received`, `OnSplitOffClaim` and `Unclear` pay. It is not in the total
+            row, nor is their deductible, write-off or allowed amount: a person says where it belongs. 0 without one. There
+            from the version that serves `getEraEdit`; it is 0, and all their money in the total row, until the release of
+            the program that shows it.'
         Rows:
           type: array
           items:
@@ -188717,9 +188909,40 @@ components:
                 - number
                 - 'null'
                 x-money: true
-                description: The procedure's fee less what is credited to it beside this claim's rows (adjustments, patient
-                  payments, payments and write-offs of other insurance), for the question whether the credits are larger than
-                  the fee; null for the total row.
+                description: '`ProcFeeTotal` with the adjustments, less the patient''s payments and less what every other
+                  stored row of the procedure pays and writes off, those of this claim too. With this row''s `InsPayAmt` and
+                  `WriteOff` taken off as they are typed, it says whether the credits are larger than the fee. null for the
+                  total row.'
+              ProcFee:
+                type:
+                - number
+                - 'null'
+                x-money: true
+                description: The procedure's own fee, also where `FeeBilled` is 0 because the row is supplemental; the Write-Off
+                  button starts from it. null for the total row.
+              ProcFeeTotal:
+                type:
+                - number
+                - 'null'
+                x-money: true
+                description: The same times its units, which the questions about fees count with. null for the total row.
+              Adjustments:
+                type:
+                - number
+                - 'null'
+                x-money: true
+                description: The sum of the procedure's adjustments, with their sign. null for the total row.
+              OtherWriteOffs:
+                type:
+                - number
+                - 'null'
+                x-money: true
+                description: What every other stored row of the procedure writes off, as `FeeLessCredits` counts it. null
+                  for the total row.
+              MayEditWriteOff:
+                type: boolean
+                description: Whether the caller may edit this row's write-off now. The window opens the column when it is
+                  true for every row; `receiveEraClaim` checks it again.
       x-core: true
     EraCode:
       type: object
@@ -188840,6 +189063,46 @@ components:
           description: The patients of the matched claims, each once, by number.
         Covers:
           $ref: '#/components/schemas/Covers'
+      x-core: true
+    EraLineWithoutRow:
+      type: object
+      description: A procedure of the ERA whose payment stands on no procedure's row. `Reason` says whether the total row
+        has it.
+      required:
+      - ClpSegmentIndex
+      - SegmentIndex
+      - CodeBilled
+      - Fee
+      - Paid
+      - Reason
+      properties:
+        ClpSegmentIndex:
+          type: integer
+          minimum: 0
+          description: 'The claim of the ERA: this one, or another of the same split.'
+        SegmentIndex:
+          type: integer
+          minimum: 0
+          description: Its procedure, `SegmentIndex` in `getEraEdit`.
+        CodeBilled:
+          type: string
+        Fee:
+          type: number
+          x-money: true
+        Paid:
+          type: number
+          x-money: true
+        Reason:
+          type: string
+          enum:
+          - Received
+          - OnSplitOffClaim
+          - Unclear
+          - NoProcedure
+          description: '`Received`: it names a procedure of the claim that has its payment already. `OnSplitOffClaim`: it
+            is for one on a claim that was split off from this one, by its number, or by its code and fee, which no other
+            here has. `Unclear`: it names none, and may be for one here or for one on such a claim. `NoProcedure`: none that
+            waits for payment fits it; only what this one pays is in the total row (see `WithoutRowPaid`).'
       x-core: true
     EraListData:
       type: object
@@ -189126,6 +189389,7 @@ components:
       - SegmentIndex
       - Text
       - ClpSegmentIndex
+      - HoldsBack
       properties:
         Place:
           type: string
@@ -189145,6 +189409,11 @@ components:
           - 'null'
           minimum: 0
           description: The claim of the ERA in whose part it stands; null ahead of the first claim and behind the last.
+        HoldsBack:
+          type: boolean
+          description: 'true: it has no place in a message, or an amount was not understood, so what it belongs to is not
+            posted automatically. false: a segment or element that is known and says nothing about the payment that the window
+            shows.'
       x-core: true
     EraProcedure:
       type: object
@@ -189152,6 +189421,7 @@ components:
       required:
       - SegmentIndex
       - ProcNum
+      - Procedure
       - CodeAdjudicated
       - CodeBilled
       - Fee
@@ -189179,7 +189449,32 @@ components:
           - integer
           - 'null'
           format: int64
-          description: Our procedure, where the payer sent back our number and it fits.
+          description: The number of our procedure, where the payer sent it back in a form that is ours. It stays when the
+            procedure is gone.
+        Procedure:
+          type:
+          - object
+          - 'null'
+          description: 'Our procedure of that number, for its words. `null` with a `ProcNum`: it is gone. `null` without one:
+            the payer named none.'
+          required:
+          - CodeNum
+          - ToothNum
+          - Surf
+          - ProcDate
+          properties:
+            CodeNum:
+              type: integer
+              format: int64
+            ToothNum:
+              type: string
+            Surf:
+              type: string
+            ProcDate:
+              type:
+              - string
+              - 'null'
+              format: date
         CodeAdjudicated:
           type: string
           description: The code that the payer paid.
@@ -210176,6 +210471,159 @@ components:
           $ref: '#/components/schemas/TaskReferences'
         ServerDateTime:
           $ref: '#/components/schemas/ServerDateTime'
+      x-core: true
+    NewClaimProcEditData:
+      type: object
+      description: What the window for a claim procedure shows beside the row, which the client has.
+      required:
+      - PatNum
+      - Claim
+      - Procedure
+      - OtherClaimProcsOfClaim
+      - People
+      - PatPlans
+      - InsSubs
+      - InsPlans
+      - Benefits
+      - SubstitutionLinks
+      - Fees
+      - OtherInsurance
+      - PayPlans
+      - BlueBookText
+      - IsOrthoLinked
+      - Covers
+      properties:
+        PatNum:
+          type: integer
+          format: int64
+        Claim:
+          description: The claim it is on; null for an estimate.
+          oneOf:
+          - $ref: '#/components/schemas/Claim'
+          - type: 'null'
+        Procedure:
+          description: Its procedure; null for a row by total.
+          oneOf:
+          - $ref: '#/components/schemas/Procedure'
+          - type: 'null'
+        OtherClaimProcsOfClaim:
+          type: array
+          items:
+            $ref: '#/components/schemas/ClaimProc'
+          description: The stored rows of the same claim, whatever their procedure, by number; empty for an estimate that
+            is on no claim. Those of lab procedures (Canada) are among them.
+        People:
+          type: array
+          items:
+            $ref: '#/components/schemas/ClaimWindowPerson'
+          description: The patient first, then the subscribers of the coverages in the answer, for the words that name a plan.
+        PatPlans:
+          type: array
+          items:
+            $ref: '#/components/schemas/PatPlan'
+          description: The patient's coverages, by `Ordinal`.
+        InsSubs:
+          type: array
+          items:
+            $ref: '#/components/schemas/InsSub'
+          description: The subscriptions of the row and of `PatPlans`, by number.
+        InsPlans:
+          type: array
+          items:
+            $ref: '#/components/schemas/InsPlan'
+          description: The plans of those subscriptions and of the row, by number.
+        Benefits:
+          type: array
+          items:
+            $ref: '#/components/schemas/Benefit'
+          description: The benefits of the row's plan and of the patient's coverage by it.
+        SubstitutionLinks:
+          type: array
+          items:
+            $ref: '#/components/schemas/SubstitutionLink'
+          description: The codes that the plans of `InsPlans` pay as another code.
+        Fees:
+          description: The fees that apply to its procedure; null for a row by total.
+          oneOf:
+          - type: object
+            required:
+            - FeeSched
+            - PpoFeeSched
+            - AllowedFeeSched
+            - SubstCodeNum
+            - CarrierAllowed
+            properties:
+              FeeSched:
+                type:
+                - integer
+                - 'null'
+                format: int64
+                description: 'The schedule that the procedure''s fee is from: the insurance''s; for a PPO plan whose fee is
+                  another one than the procedure''s, the standard schedule of the patient''s provider.'
+              PpoFeeSched:
+                type:
+                - integer
+                - 'null'
+                format: int64
+                description: A PPO plan's schedule; null for any other plan.
+              AllowedFeeSched:
+                type:
+                - integer
+                - 'null'
+                format: int64
+                description: The schedule of what the carrier allows; null for a PPO plan, and when there is none or the blue
+                  book estimates in its place.
+              SubstCodeNum:
+                type:
+                - integer
+                - 'null'
+                format: int64
+                description: The code that the plan pays in place of the procedure's; null when it pays the procedure's own.
+              CarrierAllowed:
+                type:
+                - number
+                - 'null'
+                x-money: true
+                description: What the carrier allows for it (`InsPlans.GetAllowedForProc`), an override not counted; null
+                  when it is not known.
+          - type: 'null'
+        OtherInsurance:
+          type: object
+          description: What the insurances before this one pay for the procedure, by the coverages in `PatPlans`. All 0 for
+            the first insurance.
+          required:
+          - Paid
+          - BaseEst
+          - WriteOff
+          properties:
+            Paid:
+              type: number
+              x-money: true
+              description: Paid, or estimated where nothing was received (`ClaimProcs.GetPaidOtherInsTotal`).
+            BaseEst:
+              type: number
+              x-money: true
+              description: The same of the base estimates (`GetPaidOtherInsBaseEst`).
+            WriteOff:
+              type: number
+              x-money: true
+              description: Written off, or estimated to be (`GetWriteOffOtherIns`).
+        PayPlans:
+          type: array
+          items:
+            $ref: '#/components/schemas/PayPlan'
+          description: The insurance payment plans that it may be paid on (`PayPlans.GetValidInsPayPlans`).
+        BlueBookText:
+          type:
+          - string
+          - 'null'
+          description: The words of the entry that the blue book would write for the row when it is saved; null when it does
+            not estimate it. The amount of that entry is the row's `InsEstTotal`.
+        IsOrthoLinked:
+          type: boolean
+          description: Its procedure belongs to an ortho case.
+        Covers:
+          $ref: '#/components/schemas/Covers'
       x-core: true
     NewDepositEdit:
       type: object
