@@ -32,7 +32,7 @@ Tables:
       - {Key: PatNum, Kind: Patient, Description: The patient.}
       - {Key: Patient, Kind: Text, Description: 'Their name (last name, first name, middle initial).'}
       - {Key: Type, Kind: Text, Description: '`Procedure`, `Adjustment`, `WriteOff`, `WriteOffAdjustment`, `PatientPayment` or `InsurancePayment`.'}
-      - {Key: Description, Kind: Text, Description: 'The procedure, the type of the adjustment or of the payment, or the carrier, for a write-off with the procedure before it.'}
+      - {Key: Description, Kind: Text, Description: 'The procedure, the type of the adjustment or of the payment, or the carrier, for a write-off with the procedure before it; null for one that belongs to no procedure.'}
       - {Key: ProvNum, Kind: Provider, Description: 'The provider, or null for none.'}
       - {Key: ClinicNum, Kind: Clinic, When: 'With clinics, and with `ClinicInfo`.', Description: 'The clinic, or null for none.'}
       - {Key: Production, Kind: Money, IsSum: true, Description: 'The fee for all units, less the write-off of a finished capitation procedure.'}

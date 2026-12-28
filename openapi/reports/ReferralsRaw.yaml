@@ -23,7 +23,7 @@ Options:
       - {Field: Phone2, Kind: Text}
       - {Field: ReferralNum, Kind: Number, Description: 'The referral''s number.'}
       - {Field: Specialty, Kind: Definition, Category: ProviderSpecialties}
-      - {Field: SSN, Kind: Text}
+      - {Field: SSN, Kind: Text, Description: 'The Social Security number or tax ID, only its digits. It needs `ReferralEdit` and `PatientSSNView`, otherwise `403`.'}
       - {Field: ST, Kind: Text}
       - {Field: Telephone, Kind: Text}
       - {Field: Title, Kind: Text}
@@ -47,7 +47,7 @@ Tables:
       - {Key: NotPerson, Kind: YesNo, When: 'With it in `Fields`.', Description: Whether it is no person.}
       - {Key: Phone2, Kind: Text, When: 'With it in `Fields`.', Description: The second phone number.}
       - {Key: Specialty, Kind: Definition, When: 'With it in `Fields`.', Description: 'The specialty (`ProviderSpecialties`), or null for none.'}
-      - {Key: SSN, Kind: Text, When: 'With it in `Fields`.', Description: 'The Social Security number or tax ID, masked for who may not see it.'}
+      - {Key: SSN, Kind: Text, When: 'With it in `Fields`.', Description: 'The Social Security number or tax ID, masked without `ReferralEdit` and `PatientSSNView`.'}
       - {Key: ST, Kind: Text, When: 'With it in `Fields`.', Description: The state.}
       - {Key: Telephone, Kind: Text, When: 'With it in `Fields`.', Description: The phone number.}
       - {Key: Title, Kind: Text, When: 'With it in `Fields`.', Description: The title.}
