@@ -155,7 +155,7 @@ paths:
         - The access token lives 15 minutes and the refresh token 12 hours, or less when the practice's
           log-off-after-inactivity setting is shorter (the session then ends after that much inactivity).
         - A client may name the clinic the user works in (`ClinicNum`); it must be one of the user's
-          clinics, and becomes the default clinic for the session's writes.
+          clinics (`userclinics` for one who is restricted), and becomes the default clinic for the session's writes.
       tags: [Auth]
       x-since: "1.0"
       x-permission: []
@@ -178,7 +178,7 @@ paths:
                   type: string
                   description: How the client authenticated the user, for the audit log.
                   enum: [Directory, Password, OperatingSystem, Pin, Badge, Other]
-                ClinicNum: {type: [integer, 'null'], format: int64, description: The clinic to work in; the user's default clinic when absent. A user who is restricted to clinics and has none signs in without one.}
+                ClinicNum: {type: [integer, 'null'], format: int64, description: 'The clinic to work in; the user''s default clinic when absent. A user who is restricted to clinics starts in the first of theirs that is not hidden when the default clinic is not among them, whether it is sent or not, and without a clinic when they have none.'}
                 SessionName: {type: [string, 'null'], maxLength: 100, description: 'A label shown in the session list: the workstation''s name, as in `ComputerPref.ComputerName`. The security log names it for what is done in the session, unless there is a `LogComputerName`. Never identity: workstations may share one client.'}
                 LogComputerName: {type: [string, 'null'], maxLength: 255, description: 'The computer the security log names when it is not `SessionName`: on a remote desktop the program''s log names both computers ("client, server").'}
                 LogSource: {type: string, enum: [None, API], default: API, description: 'The source the security log gives what is done in the session. `None` is for the Open PMS program''s own workstations, whose work is then logged as the program logs it itself.'}
@@ -1521,5 +1521,5 @@ components:
           properties:
             Enabled: {type: boolean, description: Whether the practice uses clinics.}
             IsRestricted: {type: boolean, description: Whether the user is limited to some clinics.}
-            ClinicNums: {type: array, items: {type: integer, format: int64}, description: The clinics the caller may work in.}
+            ClinicNums: {type: array, items: {type: integer, format: int64}, description: 'The clinics the caller may work in: for a user who is restricted to clinics those of `userclinics`, hidden ones too; for the others every one that is not hidden.'}
             DefaultClinicNum: {type: [integer, 'null'], format: int64}

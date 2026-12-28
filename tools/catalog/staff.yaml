@@ -129,7 +129,7 @@ domains:
               2. In a practice with clinics a new user's `ClinicNum` is sent, `null` for none.
               3. At least one of `UserGroupNums`.
               4. `LogOffAfterMinutes` is not below 0.
-              5. When `ClinicNum` or `ClinicNums` is sent: the default clinic of a user with clinics of their own is one of them.
+              5. When `ClinicNum` or `ClinicNums` is sent, or `ClinicIsRestricted` true, in a practice with clinics: the default clinic of a user with clinics of their own is one of them.
               6. A new user in a group with `SecurityAdmin` is not hidden (`409` `admin_hidden`).
               7. The name of a user who is not hidden is nobody else's, hidden users counted, compared without case (`409` `user_name_in_use`).
               8. A change leaves an administrator: the user, or another one who is not hidden (`409` `last_admin`), counted as by `setUserGroupPermissions`.
@@ -477,7 +477,8 @@ domains:
         label_one: user clinic
         description: >-
           A clinic a user may use. A user whose `ClinicIsRestricted` is set sees and changes only the records of
-          their clinics; the server enforces it.
+          their clinics; the server enforces it. Their clinics are these rows alone, whatever their default clinic is
+          (`Userod.ClinicNum`), and with none of them they have no clinic. In a practice without clinics nobody is restricted.
         ops: [list, get]
         retired:
           create: "A user's clinics are saved with the user (`saveUserod`), as `ClinicIsRestricted` goes with them."
