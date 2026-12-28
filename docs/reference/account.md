@@ -441,7 +441,6 @@ Operation: `getNewAdjustmentEdit` · since 1.0 · permission: `AccountModule` or
 | `definition.*` | any |
 | `system.screens_changed` | of a patient in `Covers.PatNums` |
 | without an event of its own | the caller's permissions or clinics changed |
-| without an event of its own | a preference changed: `BalancesDontSubtractIns` |
 
 | Response | Meaning |
 |---|---|
@@ -582,7 +581,6 @@ Operation: `getAdjustmentEdit` · since 1.0 · permission: `AccountModule` or `C
 | `definition.*` | any |
 | `system.screens_changed` | of a patient in `Covers.PatNums` |
 | without an event of its own | the caller's permissions or clinics changed |
-| without an event of its own | a preference changed: `BalancesDontSubtractIns` |
 
 | Response | Meaning |
 |---|---|
@@ -3767,7 +3765,7 @@ A procedure with its figures but for the one adjustment. What is left of it for 
 | `InsEst` | number, money | **required** · What insurance is expected to pay and has not paid. |
 | `Adjusted` | number, money | **required** · The other adjustments on it, with their sign. |
 | `PatientPaid` | number, money | **required** |
-| `PatientPortion` | number, money | **required** · The fee less insurance payments, write-offs and patient payments, with the other adjustments; and less what insurance is still expected to pay and to write off, unless the preference `BalancesDontSubtractIns` is on. |
+| `PatientPortion` | number, money | **required** · The fee less insurance payments, write-offs and patient payments, with the other adjustments; and less what insurance is still expected to pay and to write off, whatever the preference `BalancesDontSubtractIns` says. |
 
 ### AdjustmentList
 
