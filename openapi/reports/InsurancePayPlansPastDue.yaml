@@ -1,0 +1,26 @@
+Report: InsurancePayPlansPastDue
+Description: 'The open payment plans with insurance on which a charge is overdue. What insurance paid is taken off the oldest charges first, their interest before their principal.'
+Permissions: [Reports]
+Entries: [{InternalName: ODInsurancePayPlansPastDue}]
+IsLogged: true
+Fields:
+  - {Name: ClinicNums, Description: The clinic of the plan's first charge.}
+  - {Name: ProvNums, Description: The provider of the plan's first charge.}
+Options:
+  - {Name: DaysPastDue, Kind: Number, Default: 30, Description: 'For how many days at least a charge is overdue. 0 is the same as 1.'}
+Tables:
+  - Key: PayPlans
+    Description: A row for each plan.
+    Order: [PayPlanNum]
+    Columns:
+      - {Key: PayPlanNum, Kind: PayPlan, Description: The plan.}
+      - {Key: PatNum, Kind: Patient, Description: The patient.}
+      - {Key: Patient, Kind: Text, Description: 'Their name (last name, first name).'}
+      - {Key: DateLastPayment, Kind: Date, Description: 'When insurance last paid, or null for never.'}
+      - {Key: ChargesOverdue, Kind: Count, Description: How many charges are overdue.}
+      - {Key: Amount, Kind: Money, Description: What is overdue.}
+      - {Key: DaysOverdue, Kind: Count, Description: For how many days the oldest of them is.}
+      - {Key: CarrierNum, Kind: Carrier, Description: The carrier.}
+      - {Key: Carrier, Kind: Text, Description: Its name.}
+      - {Key: CarrierPhone, Kind: Text, Description: Its phone number.}
+Cut: None

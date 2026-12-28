@@ -1,0 +1,37 @@
+Report: PaymentPlans
+Description: >-
+  The payment plans, of patients and with insurance, with what was charged and paid until today.
+Permissions: [Reports]
+Entries: [{InternalName: ODPaymentPlans}]
+IsLogged: true
+Fields:
+  - {Name: DateFrom, Default: Today, Description: 'The first day of the plans (`PayPlanDate`). It says nothing with `AllDates`.'}
+  - {Name: DateTo, Default: Today, Description: 'The last day of the plans. It says nothing with `AllDates`.'}
+  - {Name: ClinicNums, Description: 'The clinic of a charge of the plan. For a dynamic plan without charges it is that of one of its procedures and adjustments.'}
+  - {Name: ProvNums, Description: 'The provider of a charge of the plan, or, as with `ClinicNums`, of a procedure or adjustment.'}
+Options:
+  - {Name: AllDates, Kind: YesNo, Default: false, Description: Whether plans of all days are in it.}
+  - {Name: Kind, Kind: Choice, Values: [Patient, Insurance, Both], Default: Both, Description: Which plans.}
+  - {Name: ExcludeClosed, Kind: YesNo, Default: true, Description: Not a plan that is closed.}
+  - {Name: ShowFamilyBalance, Kind: YesNo, Default: false, Description: Whether `FamBalance` is shown.}
+Tables:
+  - Key: PayPlans
+    Description: A row for each plan. In a practice without clinics it is not cut into groups.
+    GroupBy: ClinicNum
+    Order: [ClinicNum, LastName, FirstName, PayPlanNum]
+    Columns:
+      - {Key: PayPlanNum, Kind: PayPlan, Description: The plan.}
+      - {Key: ClinicNum, Kind: Clinic, When: The practice has clinics., Description: 'The clinic of the plan''s first charge that `ClinicNums` and `ProvNums` allow, or of its first procedure or adjustment; null for none.'}
+      - {Key: PatNum, Kind: Patient, Description: The plan's patient.}
+      - {Key: Guarantor, Kind: Patient, Description: 'The plan''s guarantor, or its patient where it has none.'}
+      - {Key: GuarantorName, Kind: Text, Description: 'The guarantor''s name (last name, first name, middle initial).'}
+      - {Key: ProvNums, Kind: Provider, IsList: true, Description: 'The providers of the plan''s charges, or of its procedures and adjustments.'}
+      - {Key: IsInsurance, Kind: YesNo, Description: Whether the plan is with insurance.}
+      - {Key: Principal, Kind: Money, IsSum: true, Description: 'What the whole plan is for, without interest: for a dynamic plan the patient''s share of its procedures and adjustments, for the others all charges.'}
+      - {Key: Interest, Kind: Money, IsSum: true, Description: The interest that was charged until today.}
+      - {Key: Paid, Kind: Money, IsSum: true, Description: 'What was paid to the plan: by the patient, without prepayments whose unearned type is hidden from the account, or by insurance.'}
+      - {Key: Balance, Kind: Money, IsSum: true, Description: '`Principal` and `Interest` less `Paid`.'}
+      - {Key: Due, Kind: Money, IsSum: true, Description: 'What was charged until today, with interest, less `Paid`.'}
+      - {Key: NotDue, Kind: Money, IsSum: true, When: 'The practice''s payment plans are of version 2 (`PayPlansVersion`).', Description: '`Balance` less `Due`: what is charged later.'}
+      - {Key: FamBalance, Kind: Money, IsSum: true, When: With `ShowFamilyBalance`., Description: 'What the guarantor''s family owes, less what insurance is expected to pay. In a sum a family counts once for each of its plans.'}
+Cut: Family

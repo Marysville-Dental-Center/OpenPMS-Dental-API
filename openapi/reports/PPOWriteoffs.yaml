@@ -1,0 +1,49 @@
+Report: PPOWriteoffs
+Description: 'What PPO plans had written off in a period, beside the fees that were billed. Only plans of the type `p`.'
+Permissions: [Reports]
+Entries: [{InternalName: ODPPOWriteoffs}]
+IsLogged: true
+Fields:
+  - {Name: DateFrom, Default: LastMonthFirst, Description: 'The first day; `WriteOffsBy` says of what.'}
+  - {Name: DateTo, Default: LastMonthLast, Description: The last day.}
+  - {Name: Text, Description: 'Part of the carrier''s name. In it `%` stands for any text and `_` for any one character.'}
+Options:
+  - {Name: ByCarrier, Kind: YesNo, Default: false, Description: 'Whether a row is a carrier, and not one claim.'}
+  - Name: WriteOffsBy
+    Kind: Choice
+    Values: [InsPayDate, ProcDate, ClaimPayDate]
+    Default: ClaimPayDate
+    DefaultPreference: ReportsPPOwriteoffDefaultToProcDate
+    Description: >-
+      On which day a procedure of a claim counts. `InsPayDate`: when insurance paid, only what is received. `ProcDate`: on its own day, received or not. `ClaimPayDate`: on the day when the claim was made (its
+      snapshot), received or not, and only with a snapshot. One snapshot counts for each claim procedure, the first.
+Tables:
+  - Key: Claims
+    When: Without `ByCarrier`.
+    Description: A row for each claim.
+    Order: [Date, ClaimNum]
+    Columns:
+      - {Key: ClaimNum, Kind: Claim, Description: The claim.}
+      - {Key: PatNum, Kind: Patient, Description: The patient.}
+      - {Key: Patient, Kind: Text, Description: 'Their name (last name, first name, middle initial).'}
+      - {Key: Date, Kind: Date, Description: 'The day that `WriteOffsBy` says, the first one of the period where the claim has several.'}
+      - {Key: Carrier, Kind: Text, Description: The carrier's name.}
+      - {Key: ProvNums, Kind: Provider, IsList: true, Description: The providers of the claim's procedures.}
+      - &fee {Key: Fee, Kind: Money, IsSum: true, Description: The fees that were billed.}
+      - &writeoff {Key: WriteOff, Kind: Money, IsSum: true, When: Not with `WriteOffsBy` `ClaimPayDate`., Description: 'What was written off, as a negative amount.'}
+      - &estimate {Key: WriteOffEstimate, Kind: Money, IsSum: true, When: With `WriteOffsBy` `ClaimPayDate`., Description: 'What the snapshot expected to be written off, as a negative amount.'}
+      - &adjustment {Key: WriteOffAdjustment, Kind: Money, IsSum: true, When: With `WriteOffsBy` `ClaimPayDate`., Description: 'What the snapshot expected less what was written off, so negative where more was written off; 0 for what is not received yet.'}
+      - &ppo {Key: PPOFee, Kind: Money, IsSum: true, Description: '`Fee` less what was written off, or, for what is not received yet with `ClaimPayDate`, less what the snapshot expected.'}
+  - Key: Carriers
+    When: With `ByCarrier`.
+    Description: A row for each carrier.
+    Order: [Carrier, CarrierNum]
+    Columns:
+      - {Key: CarrierNum, Kind: Carrier, Description: The carrier.}
+      - {Key: Carrier, Kind: Text, Description: Its name.}
+      - *fee
+      - *writeoff
+      - *estimate
+      - *adjustment
+      - *ppo
+Cut: Day

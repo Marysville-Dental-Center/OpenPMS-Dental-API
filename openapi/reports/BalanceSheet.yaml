@@ -1,0 +1,31 @@
+Report: BalanceSheet
+Description: What the practice's accounts of assets, liabilities and equity hold at the end of a day.
+Permissions: [Accounting]
+Fields:
+  - {Name: AsOf, Default: AccountingYearLast, Description: The day. Entries up to it count.}
+Tables:
+  - Key: Assets
+    Description: 'A row for each asset account with an entry up to the day. One that is inactive has a row only when it holds something.'
+    Order: [Description, AccountNum]
+    Columns:
+      - &account {Key: AccountNum, Kind: Account, Description: The account.}
+      - &name {Key: Description, Kind: Text, Description: The account's description.}
+      - {Key: Amount, Kind: Money, IsSum: true, Description: The debits less the credits.}
+  - Key: Liabilities
+    Description: The liability accounts in the same way.
+    Order: [Description, AccountNum]
+    Columns:
+      - *account
+      - *name
+      - &credit {Key: Amount, Kind: Money, IsSum: true, Description: The credits less the debits.}
+  - Key: Equity
+    Description: 'The equity accounts in the same way, but the account of the retained earnings has its row also without an entry, when there were earlier years. The last row is the net income of the year up to the day, which belongs to no account yet.'
+    Order: [IsNetIncome, Description, AccountNum]
+    Columns:
+      - {Key: AccountNum, Kind: Account, Description: 'The account, or null in the row of the net income.'}
+      - {Key: Description, Kind: Text, Description: 'The account''s description, or null in the row of the net income.'}
+      - {Key: Amount, Kind: Money, IsSum: true, Description: 'The credits less the debits. The account of the retained earnings has also what income was more than expenses in all years before.'}
+      - {Key: IsNetIncome, Kind: YesNo, Description: Whether the row is that of the net income.}
+Totals:
+  - {Key: LiabilitiesAndEquity, Description: Liabilities and equity together., Of: [Liabilities.Amount, Equity.Amount]}
+Cut: None

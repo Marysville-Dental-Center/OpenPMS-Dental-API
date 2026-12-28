@@ -1,0 +1,29 @@
+Report: InsPendingSupplementals
+Description: >-
+  The supplemental amounts that were entered as expected from insurance, or to be paid back to it, and are not received yet (`IsOverpay`). Staff open the claims from its rows (`getClaimEdit`).
+Permissions: [Reports]
+Entries: [{InternalName: ODInsPendingSupplementals}]
+IsLogged: true
+Fields:
+  - {Name: DateFrom, Description: The first day of the procedures (`ProcDate`).}
+  - {Name: DateTo, Description: The last day of the procedures.}
+  - {Name: ClinicNums, Description: The claim procedure's clinic.}
+  - {Name: PatNums, Description: 'The patients, to read their claims again after one was opened.'}
+Options:
+  - {Name: Supplementals, Kind: Choice, Values: [All, Overpaid, Underpaid], Default: All, Description: 'Which amounts: `Overpaid` are the negative ones, which insurance gets back, and `Underpaid` those that it still pays. One of 0 is never in it.'}
+Tables:
+  - Key: ClaimProcs
+    Description: A row for each claim procedure with such an amount.
+    Order: [Date, LastName, FirstName, ClaimProcNum]
+    Columns:
+      - {Key: ClaimProcNum, Kind: Number, Description: The claim procedure's number.}
+      - {Key: ClaimNum, Kind: Claim, Description: The claim.}
+      - {Key: PatNum, Kind: Patient, Description: The patient.}
+      - {Key: Patient, Kind: Text, Description: 'Their name (last name, first name).'}
+      - {Key: ProcNum, Kind: Procedure, Description: 'The procedure, or null for a payment by total.'}
+      - {Key: Date, Kind: Date, Description: The day of the procedure.}
+      - {Key: Carrier, Kind: Text, Description: The carrier's name.}
+      - {Key: ClinicNum, Kind: Clinic, When: The practice has clinics., Description: 'The clinic, or null for none.'}
+      - {Key: DateSent, Kind: Date, Description: 'The day when the claim was sent, or null.'}
+      - {Key: Amount, Kind: Money, IsSum: true, Description: 'The amount (`InsEstTotalOverride`), negative for what insurance gets back.'}
+Cut: None

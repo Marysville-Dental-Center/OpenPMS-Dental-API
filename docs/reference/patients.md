@@ -3835,7 +3835,7 @@ What to search by. Without any of it, all.
 | `NameTo` | string, at most 255 characters | The last name of the range. Empty or left out, to the end. |
 | `PriProvNums` | array of integer (int64) | Only patients with one of these primary providers (0 for none); with `ByFamily` the guarantor's. Left out, all, hidden ones too. |
 | `ByFamily` | boolean | One row for each family with a member whose name and status are asked for. It has the guarantor, whatever their own name and status. |
-| `BirthdayFrom` | string, or null | For birthday labels: only patients whose birthday is on this day of the year (month and day, `12-15`) or later, up to `BirthdayTo`. Both or neither; `400` with `ByFamily`. |
+| `BirthdayFrom` | string, or null | For birthday labels: only patients whose birthday is on this day of the year (month and day, `12-15`) or later, up to `BirthdayTo`. Both or neither; `400` with `ByFamily`. While this year has no February 29, who was born on that day counts on February 28. |
 | `BirthdayTo` | string, or null | The last day. Before `BirthdayFrom`, the range goes over the turn of the year. |
 | `Offset` | integer | Number of rows to skip. |
 | `Limit` | integer | The most rows to answer. |

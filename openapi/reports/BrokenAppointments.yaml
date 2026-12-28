@@ -18,7 +18,7 @@ Tables:
     When: 'With `CountedBy` `Procedures`.'
     Description: 'A row for each finished procedure with one of `Codes`. In a practice without clinics it is not cut into groups, and neither are the next two.'
     GroupBy: ClinicNum
-    Order: [ClinicNum, Date, LastName, FirstName, ProcNum]
+    Order: [ClinicName, ClinicNum, Date, LastName, FirstName, ProcNum]
     Columns:
       - {Key: ProcNum, Kind: Procedure, Description: The procedure.}
       - {Key: ClinicNum, Kind: Clinic, When: The practice has clinics., Description: 'Its clinic, or null for none.'}
@@ -32,7 +32,7 @@ Tables:
     When: 'With `CountedBy` `Adjustments`.'
     Description: A row for each adjustment of one of `AdjTypes`.
     GroupBy: ClinicNum
-    Order: [ClinicNum, Date, LastName, FirstName, AdjNum]
+    Order: [ClinicName, ClinicNum, Date, LastName, FirstName, AdjNum]
     Columns:
       - {Key: AdjNum, Kind: Number, Description: The adjustment (`AdjNum`).}
       - {Key: ClinicNum, Kind: Clinic, When: The practice has clinics., Description: 'Its clinic, or null for none.'}
@@ -46,7 +46,7 @@ Tables:
     When: 'With `CountedBy` `AptStatus`.'
     Description: A row for each broken appointment.
     GroupBy: ClinicNum
-    Order: [ClinicNum, AptDateTime, LastName, FirstName, AptNum]
+    Order: [ClinicName, ClinicNum, AptDateTime, LastName, FirstName, AptNum]
     Columns:
       - {Key: AptNum, Kind: Appointment, Description: The appointment.}
       - {Key: ClinicNum, Kind: Clinic, When: The practice has clinics., Description: 'Its clinic, or null for none.'}

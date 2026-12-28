@@ -1,0 +1,22 @@
+Report: DiscountPlan
+Description: The practice's discount plans with the patients who have or had one.
+Permissions: [Reports]
+Entries: [{InternalName: ODDiscountPlan}]
+IsLogged: true
+Fields:
+  - {Name: Text, Description: 'Part of the plan''s description. In it `%` stands for any text and `_` for any one character.'}
+Tables:
+  - Key: Subscriptions
+    Description: 'A row for each patient of a plan, also when the plan has ended for them. A plan without patients has none.'
+    Order: [Description, LastName, FirstName, DiscountSubNum]
+    Columns:
+      - {Key: DiscountPlanNum, Kind: DiscountPlan, Description: The discount plan.}
+      - {Key: Description, Kind: Text, Description: The plan's description.}
+      - {Key: FeeSchedNum, Kind: FeeSchedule, Description: The fee schedule of the plan.}
+      - {Key: AdjType, Kind: Definition, Description: 'The type of the adjustments that it makes (`AdjTypes`).'}
+      - {Key: DateEffective, Kind: Date, Description: 'The first day for the patient, or null when none is set.'}
+      - {Key: DateTerm, Kind: Date, Description: 'The last day, or null when none is set.'}
+      - {Key: PatNum, Kind: Patient, Description: The patient.}
+      - {Key: Patient, Kind: Text, Description: 'Their name (last name, first name, middle initial).'}
+      - {Key: DiscountSubNum, Kind: Number, Description: 'The `DiscountSubNum` of the patient''s discount plan.'}
+Cut: None

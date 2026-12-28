@@ -1,0 +1,158 @@
+Report: ProductionIncome
+Description: 'What was produced and what was paid in a period: by day with each procedure, adjustment and payment, by day or month in sums, or by provider.'
+Permissions: [Reports]
+Entries:
+  - {InternalName: ODToday, Only: 'The entry''s own `View` and days, `ClinicNums` with one clinic or left out, and everything else left out. This entry is `Daily` for today.'}
+  - {InternalName: ODYesterday, Only: 'As `ODToday`; `Daily` for yesterday, on a Monday for the Friday before.'}
+  - {InternalName: ODThisMonth, Only: 'As `ODToday`; `Monthly` from the first to the last day of this month.'}
+  - {InternalName: ODLastMonth, Only: 'As `ODToday`; `Monthly` from the first to the last day of last month.'}
+  - {InternalName: ODThisYear, Only: 'As `ODToday`; `Annual` from 1 January to 31 December of this year.'}
+  - {InternalName: ODMoreOptions}
+IsLogged: true
+AllProviders: ReportProdIncAllProviders
+Fields:
+  - {Name: DateFrom, Description: The first day. It can't be left out.}
+  - {Name: DateTo, Description: The last day. It can't be left out.}
+  - {Name: ClinicNums, Description: 'The clinic of the procedure, the adjustment, the split of a patient''s payment, and the insurance payment''s part.'}
+  - {Name: ProvNums, Description: 'The provider of the same; 0 is none. Left out, also what has no provider.'}
+Options:
+  - {Name: View, Kind: Choice, Values: [Daily, Monthly, Annual, Provider], Default: Daily, Description: 'What a row is: each transaction, a day, a month, or a provider.'}
+  - {Name: WriteOffsBy, Kind: Choice, Values: [InsPayDate, ProcDate, ClaimPayDate], Default: ClaimPayDate, DefaultPreference: ReportsPPOwriteoffDefaultToProcDate, Description: 'The day on which a write-off counts: that of the insurance payment, that of the procedure, or, with `ClaimPayDate`, both the day the claim was made for the expected write-off and that of the payment for the difference. The preference is 0, 1 or 2 for them.'}
+  - {Name: IncludeUnearned, Kind: YesNo, Default: true, Description: Whether prepayments (splits with an unearned type) are counted. Those whose type is hidden from the account never are.}
+  - {Name: ClinicInfo, Kind: YesNo, DefaultPreference: ReportPandIhasClinicInfo, Description: 'Whether each row of `Transactions` has its clinic, and the rows are cut by it. It says nothing in the other views or without clinics.'}
+  - {Name: ByClinic, Kind: YesNo, DefaultPreference: ReportPandIhasClinicBreakdown, Description: 'Whether the rows of the other views come for each clinic too. It says nothing in `Daily` or without clinics.'}
+Tables:
+  - Key: Transactions
+    When: '`View` is `Daily`.'
+    Description: 'A row for each procedure, adjustment and write-off; for what a patient paid on a day by one type of payment to one provider in one clinic; and for what insurance paid by one plan in the same way.'
+    GroupBy: ClinicNum
+    Order: [ClinicNum, Date, LastName, FirstName, ProviderAbbr, PatNum, Type, Description, ProvNum, Production, Adjustment, WriteOff, WriteOffEstimate, WriteOffAdjustment, PatientIncome, InsuranceIncome]
+    Columns:
+      - {Key: Date, Kind: Date, Description: 'The day of the procedure, the adjustment, the split, the check, or the write-off (`WriteOffsBy`).'}
+      - {Key: PatNum, Kind: Patient, Description: The patient.}
+      - {Key: Patient, Kind: Text, Description: 'Their name (last name, first name, middle initial).'}
+      - {Key: Type, Kind: Text, Description: '`Procedure`, `Adjustment`, `WriteOff`, `WriteOffAdjustment`, `PatientPayment` or `InsurancePayment`.'}
+      - {Key: Description, Kind: Text, Description: 'The procedure, the type of the adjustment or of the payment, or the carrier, for a write-off with the procedure before it; null for one that belongs to no procedure.'}
+      - {Key: ProvNum, Kind: Provider, Description: 'The provider, or null for none.'}
+      - {Key: ClinicNum, Kind: Clinic, When: 'With clinics, and with `ClinicInfo`.', Description: 'The clinic, or null for none.'}
+      - {Key: Production, Kind: Money, IsSum: true, Description: 'The fee for all units, less the write-off of a finished capitation procedure.'}
+      - {Key: Adjustment, Kind: Money, IsSum: true, Description: 'The adjustment.'}
+      - {Key: WriteOff, Kind: Money, IsSum: true, When: '`WriteOffsBy` is not `ClaimPayDate`.', Description: 'The write-offs of insurance, as a negative amount.'}
+      - {Key: WriteOffEstimate, Kind: Money, IsSum: true, When: '`WriteOffsBy` is `ClaimPayDate`.', Description: 'The write-offs that were expected when the claims were made, as a negative amount, on the day the claim was made.'}
+      - {Key: WriteOffAdjustment, Kind: Money, IsSum: true, When: '`WriteOffsBy` is `ClaimPayDate`.', Description: 'By how much the write-offs that came with the payments differ from the expected ones, on the day of the payment. More than was expected is negative.'}
+      - {Key: PatientIncome, Kind: Money, IsSum: true, Description: 'What the patient paid, prepayments too with `IncludeUnearned`.'}
+      - {Key: InsuranceIncome, Kind: Money, IsSum: true, Description: 'What insurance paid, capitation too: the parts that are received (`Received`, `Supplemental`, `CapClaim`) and on a check.'}
+  - Key: Days
+    When: '`View` is `Monthly`.'
+    Description: 'A row for each day of the period, also without anything in it.'
+    Order: [Date]
+    Columns:
+      - {Key: Date, Kind: Date, Description: The day.}
+      - {Key: Production, Kind: Money, IsSum: true, Description: 'The fees of the completed procedures for all units, less the write-offs of finished capitation procedures.'}
+      - {Key: Scheduled, Kind: Money, IsSum: true, Description: 'The fees of the planned procedures on scheduled appointments, less what is expected to be written off: for a capitation plan always, for others only where the practice wants it so (`ReportPandIschedProdSubtractsWO`).'}
+      - {Key: Adjustment, Kind: Money, IsSum: true, Description: 'The adjustments, less the discounts of the planned procedures on scheduled appointments.'}
+      - {Key: WriteOff, Kind: Money, IsSum: true, When: '`WriteOffsBy` is not `ClaimPayDate`.', Description: 'The write-offs of insurance, as a negative amount.'}
+      - {Key: WriteOffEstimate, Kind: Money, IsSum: true, When: '`WriteOffsBy` is `ClaimPayDate`.', Description: 'The write-offs that were expected when the claims were made, as a negative amount, on the day the claim was made.'}
+      - {Key: WriteOffAdjustment, Kind: Money, IsSum: true, When: '`WriteOffsBy` is `ClaimPayDate`.', Description: 'By how much the write-offs that came with the payments differ from the expected ones, on the day of the payment. More than was expected is negative.'}
+      - {Key: TotalProduction, Kind: Money, IsSum: true, Description: 'All columns before this one together.'}
+      - {Key: PatientIncome, Kind: Money, IsSum: true, Description: 'What patients paid, without prepayments.'}
+      - {Key: UnearnedIncome, Kind: Money, IsSum: true, When: With `IncludeUnearned`., Description: 'The prepayments (splits with an unearned type).'}
+      - {Key: TotalPatientIncome, Kind: Money, IsSum: true, Description: '`PatientIncome` and `UnearnedIncome` together.'}
+      - {Key: InsuranceIncome, Kind: Money, IsSum: true, Description: 'What insurance paid, capitation too, by the date of the check.'}
+      - {Key: TotalIncome, Kind: Money, IsSum: true, Description: '`TotalPatientIncome` and `InsuranceIncome` together.'}
+  - Key: DaysByClinic
+    When: '`View` is `Monthly`, with clinics and with `ByClinic`.'
+    Description: 'The same for each clinic that the report is of.'
+    GroupBy: ClinicNum
+    Order: [ClinicOrder, ClinicNum, Date]
+    Columns:
+      - {Key: ClinicNum, Kind: Clinic, Description: 'The clinic, or null for none.'}
+      - {Key: Date, Kind: Date, Description: The day.}
+      - {Key: Production, Kind: Money, IsSum: true, Description: 'The fees of the completed procedures for all units, less the write-offs of finished capitation procedures.'}
+      - {Key: Scheduled, Kind: Money, IsSum: true, Description: 'The fees of the planned procedures on scheduled appointments, less what is expected to be written off: for a capitation plan always, for others only where the practice wants it so (`ReportPandIschedProdSubtractsWO`).'}
+      - {Key: Adjustment, Kind: Money, IsSum: true, Description: 'The adjustments, less the discounts of the planned procedures on scheduled appointments.'}
+      - {Key: WriteOff, Kind: Money, IsSum: true, When: '`WriteOffsBy` is not `ClaimPayDate`.', Description: 'The write-offs of insurance, as a negative amount.'}
+      - {Key: WriteOffEstimate, Kind: Money, IsSum: true, When: '`WriteOffsBy` is `ClaimPayDate`.', Description: 'The write-offs that were expected when the claims were made, as a negative amount, on the day the claim was made.'}
+      - {Key: WriteOffAdjustment, Kind: Money, IsSum: true, When: '`WriteOffsBy` is `ClaimPayDate`.', Description: 'By how much the write-offs that came with the payments differ from the expected ones, on the day of the payment. More than was expected is negative.'}
+      - {Key: TotalProduction, Kind: Money, IsSum: true, Description: 'All columns before this one together.'}
+      - {Key: PatientIncome, Kind: Money, IsSum: true, Description: 'What patients paid, without prepayments.'}
+      - {Key: UnearnedIncome, Kind: Money, IsSum: true, When: With `IncludeUnearned`., Description: 'The prepayments (splits with an unearned type).'}
+      - {Key: TotalPatientIncome, Kind: Money, IsSum: true, Description: '`PatientIncome` and `UnearnedIncome` together.'}
+      - {Key: InsuranceIncome, Kind: Money, IsSum: true, Description: 'What insurance paid, capitation too, by the date of the check.'}
+      - {Key: TotalIncome, Kind: Money, IsSum: true, Description: '`TotalPatientIncome` and `InsuranceIncome` together.'}
+  - Key: Months
+    When: '`View` is `Annual`.'
+    Description: 'A row for each month of the period, also without anything in it.'
+    Order: [Month]
+    Columns:
+      - {Key: Month, Kind: Date, Description: 'The first day of the month, also where the period begins later.'}
+      - {Key: Production, Kind: Money, IsSum: true, Description: 'The fees of the completed procedures for all units, less the write-offs of finished capitation procedures.'}
+      - {Key: Adjustment, Kind: Money, IsSum: true, Description: 'The adjustments.'}
+      - {Key: WriteOff, Kind: Money, IsSum: true, When: '`WriteOffsBy` is not `ClaimPayDate`.', Description: 'The write-offs of insurance, as a negative amount.'}
+      - {Key: WriteOffEstimate, Kind: Money, IsSum: true, When: '`WriteOffsBy` is `ClaimPayDate`.', Description: 'The write-offs that were expected when the claims were made, as a negative amount, on the day the claim was made.'}
+      - {Key: WriteOffAdjustment, Kind: Money, IsSum: true, When: '`WriteOffsBy` is `ClaimPayDate`.', Description: 'By how much the write-offs that came with the payments differ from the expected ones, on the day of the payment. More than was expected is negative.'}
+      - {Key: TotalProduction, Kind: Money, IsSum: true, Description: 'All columns before this one together.'}
+      - {Key: PatientIncome, Kind: Money, IsSum: true, Description: 'What patients paid, without prepayments.'}
+      - {Key: UnearnedIncome, Kind: Money, IsSum: true, When: With `IncludeUnearned`., Description: 'The prepayments (splits with an unearned type).'}
+      - {Key: TotalPatientIncome, Kind: Money, IsSum: true, Description: '`PatientIncome` and `UnearnedIncome` together.'}
+      - {Key: InsuranceIncome, Kind: Money, IsSum: true, Description: 'What insurance paid, capitation too, by the date of the check.'}
+      - {Key: TotalIncome, Kind: Money, IsSum: true, Description: '`TotalPatientIncome` and `InsuranceIncome` together.'}
+  - Key: MonthsByClinic
+    When: '`View` is `Annual`, with clinics and with `ByClinic`.'
+    Description: 'The same for each clinic that the report is of.'
+    GroupBy: ClinicNum
+    Order: [ClinicOrder, ClinicNum, Month]
+    Columns:
+      - {Key: ClinicNum, Kind: Clinic, Description: 'The clinic, or null for none.'}
+      - {Key: Month, Kind: Date, Description: 'The first day of the month, also where the period begins later.'}
+      - {Key: Production, Kind: Money, IsSum: true, Description: 'The fees of the completed procedures for all units, less the write-offs of finished capitation procedures.'}
+      - {Key: Adjustment, Kind: Money, IsSum: true, Description: 'The adjustments.'}
+      - {Key: WriteOff, Kind: Money, IsSum: true, When: '`WriteOffsBy` is not `ClaimPayDate`.', Description: 'The write-offs of insurance, as a negative amount.'}
+      - {Key: WriteOffEstimate, Kind: Money, IsSum: true, When: '`WriteOffsBy` is `ClaimPayDate`.', Description: 'The write-offs that were expected when the claims were made, as a negative amount, on the day the claim was made.'}
+      - {Key: WriteOffAdjustment, Kind: Money, IsSum: true, When: '`WriteOffsBy` is `ClaimPayDate`.', Description: 'By how much the write-offs that came with the payments differ from the expected ones, on the day of the payment. More than was expected is negative.'}
+      - {Key: TotalProduction, Kind: Money, IsSum: true, Description: 'All columns before this one together.'}
+      - {Key: PatientIncome, Kind: Money, IsSum: true, Description: 'What patients paid, without prepayments.'}
+      - {Key: UnearnedIncome, Kind: Money, IsSum: true, When: With `IncludeUnearned`., Description: 'The prepayments (splits with an unearned type).'}
+      - {Key: TotalPatientIncome, Kind: Money, IsSum: true, Description: '`PatientIncome` and `UnearnedIncome` together.'}
+      - {Key: InsuranceIncome, Kind: Money, IsSum: true, Description: 'What insurance paid, capitation too, by the date of the check.'}
+      - {Key: TotalIncome, Kind: Money, IsSum: true, Description: '`TotalPatientIncome` and `InsuranceIncome` together.'}
+  - Key: Providers
+    When: '`View` is `Provider`.'
+    Description: 'A row for each provider who has something in the period, in the order of the practice''s list. Who is deleted there comes last.'
+    Order: [ProviderOrder, ProvNum]
+    Columns:
+      - {Key: ProvNum, Kind: Provider, Description: 'The provider, or null for none.'}
+      - {Key: Production, Kind: Money, IsSum: true, Description: 'The fees of the completed procedures for all units, less the write-offs of finished capitation procedures.'}
+      - {Key: Adjustment, Kind: Money, IsSum: true, Description: 'The adjustments.'}
+      - {Key: WriteOff, Kind: Money, IsSum: true, When: '`WriteOffsBy` is not `ClaimPayDate`.', Description: 'The write-offs of insurance, as a negative amount.'}
+      - {Key: WriteOffEstimate, Kind: Money, IsSum: true, When: '`WriteOffsBy` is `ClaimPayDate`.', Description: 'The write-offs that were expected when the claims were made, as a negative amount, on the day the claim was made.'}
+      - {Key: WriteOffAdjustment, Kind: Money, IsSum: true, When: '`WriteOffsBy` is `ClaimPayDate`.', Description: 'By how much the write-offs that came with the payments differ from the expected ones, on the day of the payment. More than was expected is negative.'}
+      - {Key: TotalProduction, Kind: Money, IsSum: true, Description: 'All columns before this one together.'}
+      - {Key: PatientIncome, Kind: Money, IsSum: true, Description: 'What patients paid, without prepayments.'}
+      - {Key: UnearnedIncome, Kind: Money, IsSum: true, When: With `IncludeUnearned`., Description: 'The prepayments (splits with an unearned type).'}
+      - {Key: TotalPatientIncome, Kind: Money, IsSum: true, Description: '`PatientIncome` and `UnearnedIncome` together.'}
+      - {Key: InsuranceIncome, Kind: Money, IsSum: true, Description: 'What insurance paid, capitation too, by the date of the check.'}
+      - {Key: TotalIncome, Kind: Money, IsSum: true, Description: '`TotalPatientIncome` and `InsuranceIncome` together.'}
+  - Key: ProvidersByClinic
+    When: '`View` is `Provider`, with clinics and with `ByClinic`.'
+    Description: 'The same for each clinic that the report is of.'
+    GroupBy: ClinicNum
+    Order: [ClinicOrder, ClinicNum, ProviderOrder, ProvNum]
+    Columns:
+      - {Key: ClinicNum, Kind: Clinic, Description: 'The clinic, or null for none.'}
+      - {Key: ProvNum, Kind: Provider, Description: 'The provider, or null for none.'}
+      - {Key: Production, Kind: Money, IsSum: true, Description: 'The fees of the completed procedures for all units, less the write-offs of finished capitation procedures.'}
+      - {Key: Adjustment, Kind: Money, IsSum: true, Description: 'The adjustments.'}
+      - {Key: WriteOff, Kind: Money, IsSum: true, When: '`WriteOffsBy` is not `ClaimPayDate`.', Description: 'The write-offs of insurance, as a negative amount.'}
+      - {Key: WriteOffEstimate, Kind: Money, IsSum: true, When: '`WriteOffsBy` is `ClaimPayDate`.', Description: 'The write-offs that were expected when the claims were made, as a negative amount, on the day the claim was made.'}
+      - {Key: WriteOffAdjustment, Kind: Money, IsSum: true, When: '`WriteOffsBy` is `ClaimPayDate`.', Description: 'By how much the write-offs that came with the payments differ from the expected ones, on the day of the payment. More than was expected is negative.'}
+      - {Key: TotalProduction, Kind: Money, IsSum: true, Description: 'All columns before this one together.'}
+      - {Key: PatientIncome, Kind: Money, IsSum: true, Description: 'What patients paid, without prepayments.'}
+      - {Key: UnearnedIncome, Kind: Money, IsSum: true, When: With `IncludeUnearned`., Description: 'The prepayments (splits with an unearned type).'}
+      - {Key: TotalPatientIncome, Kind: Money, IsSum: true, Description: '`PatientIncome` and `UnearnedIncome` together.'}
+      - {Key: InsuranceIncome, Kind: Money, IsSum: true, Description: 'What insurance paid, capitation too, by the date of the check.'}
+      - {Key: TotalIncome, Kind: Money, IsSum: true, Description: '`TotalPatientIncome` and `InsuranceIncome` together.'}
+Totals:
+  - {Key: TotalProduction, When: '`View` is `Daily`.', Description: 'Production, adjustments and write-offs together.', Of: [Transactions.Production, Transactions.Adjustment, Transactions.WriteOff, Transactions.WriteOffEstimate, Transactions.WriteOffAdjustment]}
+  - {Key: TotalIncome, When: '`View` is `Daily`.', Description: 'What patients and insurance paid together.', Of: [Transactions.PatientIncome, Transactions.InsuranceIncome]}
+Cut: Day

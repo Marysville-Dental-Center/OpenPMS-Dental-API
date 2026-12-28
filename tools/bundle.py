@@ -52,12 +52,15 @@ def reports():
                                              "Tables": [], "Totals": [], "Notes": [], "Cut": None})
         r["Entries"] = [filled(x, {"InternalName": None, "Only": None}) for x in r["Entries"]]
         r["Fields"] = [filled(x, {"Name": None, "Default": None, "Description": None}) for x in r["Fields"]]
-        r["Options"] = [filled(x, {"Name": None, "Kind": None, "Values": None, "Category": None, "Default": None, "DefaultPreference": None,
+        r["Options"] = [filled(x, {"Name": None, "Kind": None, "Values": None, "Category": None, "Conditions": None, "Default": None, "DefaultPreference": None,
                                    "MayBeEmpty": False, "Description": None}) for x in r["Options"]]
+        for o in r["Options"]:
+            if o["Conditions"]:
+                o["Conditions"] = [filled(x, {"Field": None, "Kind": None, "Values": None, "Category": None, "Description": None}) for x in o["Conditions"]]
         r["Tables"] = [filled(x, {"Key": None, "When": None, "Description": None, "Columns": [], "GroupBy": None, "Order": []}) for x in r["Tables"]]
         for t in r["Tables"]:
             t["Columns"] = [filled(x, {"Key": None, "Kind": None, "IsList": False, "IsSum": False, "When": None, "Description": None}) for x in t["Columns"]]
-        r["Totals"] = [filled(x, {"Key": None, "Kind": "Money", "When": None, "Description": None, "Of": []}) for x in r["Totals"]]
+        r["Totals"] = [filled(x, {"Key": None, "Kind": "Money", "When": None, "Description": None, "Of": [], "Less": []}) for x in r["Totals"]]
         r["x-file"] = os.path.basename(f)[:-5]
         out.append(r)
     return out

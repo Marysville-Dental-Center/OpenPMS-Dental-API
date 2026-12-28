@@ -10,8 +10,8 @@ Tables:
   - Key: Providers
     Description: >-
       A row for each provider who examined such a child in the year. A child counts who was born from January 1 nine years before the year to December 31 six years before it, had an oral evaluation (D0120, D0145, D0150,
-      D0180 or D0191), and was found to have a moderate or high risk of caries (D0602, D0603, or the SNOMED codes for it). One whose four first permanent molars all had a sealant, a restoration or decay before,
-      or are missing, is left out.
+      D0180 or D0191), and was found to have a moderate or high risk of caries (D0602, D0603, or the SNOMED codes for it). One is left out whose four first permanent molars all have something that speaks
+      against a sealant: a sealant up to December 31 of the year before; a restoration, decay or a tooth recorded as lost, up to December 31 of the year itself; or a tooth that was recorded in the year as not erupted or not developed.
     Order: [ProvNum]
     Columns:
       - {Key: ProvNum, Kind: Provider, Description: The provider of the evaluation.}

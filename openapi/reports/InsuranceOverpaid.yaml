@@ -1,0 +1,34 @@
+Report: InsuranceOverpaid
+Description: The completed procedures of a period for which insurance paid and wrote off more than their fee. A procedure with a negative fee is not in it.
+Permissions: [Reports]
+Entries: [{InternalName: ODInsuranceOverpaid}]
+IsLogged: true
+Fields:
+  - {Name: DateFrom, Default: Today-1M, Description: The first day of the procedures.}
+  - {Name: DateTo, Default: Today, Description: The last day of the procedures.}
+  - {Name: ClinicNums, Description: 'The clinic, of the procedure and of what insurance paid for it.'}
+Options:
+  - {Name: ByProcedure, Kind: YesNo, Default: true, Description: 'Whether each procedure is compared by itself. Otherwise all procedures of a patient''s day together.'}
+Tables:
+  - Key: Procedures
+    When: With `ByProcedure`.
+    Description: A row for each procedure.
+    Order: [LastName, FirstName, Date, ProcNum]
+    Columns:
+      - {Key: ProcNum, Kind: Procedure, Description: The procedure.}
+      - &patnum {Key: PatNum, Kind: Patient, Description: The patient.}
+      - &patient {Key: Patient, Kind: Text, Description: 'Their name (last name, first name).'}
+      - &date {Key: Date, Kind: Date, Description: The day of the procedures.}
+      - {Key: Fee, Kind: Money, IsSum: true, Description: The fee for all units.}
+      - &paid {Key: InsPaidAndWriteOff, Kind: Money, IsSum: true, Description: 'What insurance paid and wrote off, with capitation.'}
+  - Key: Days
+    When: Without `ByProcedure`.
+    Description: A row for each patient and day.
+    Order: [LastName, FirstName, Date, PatNum]
+    Columns:
+      - *patnum
+      - *patient
+      - *date
+      - {Key: Fee, Kind: Money, IsSum: true, Description: 'The fees of the day''s procedures, for all units.'}
+      - *paid
+Cut: Family

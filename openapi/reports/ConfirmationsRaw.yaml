@@ -1,0 +1,59 @@
+Report: ConfirmationsRaw
+Description: >-
+  Chosen rows of the confirmation list, with the columns that the user chooses. It is opened from the confirmation list, not from the menu of reports. Each run has its line in the audit trail.
+Permissions: [UserQuery]
+IsLogged: true
+Options:
+  - {Name: AptNums, Kind: Numbers, Default: [], Description: 'The `AptNum` of the rows. `400` without any. A client with more than 1,000 sends several runs and puts their rows together.'}
+  - Name: Fields
+    Kind: Choices
+    Values: [LName, FName, MiddleI, Preferred, Salutation, Address, Address2, City, State, Zip, HmPhone, WkPhone, WirelessPhone, PatientBirthdate, AptDateTime, BillingType, CreditType, SSN, ChartNumber, FeeSched, Position, Gender, PatStatus, Email, EstBalance, AddrNote, FamFinUrgNote, MedUrgNote, ApptModNote, StudentStatus, SchoolName, PriProv, SecProv, Guarantor, ImageFolder, PriCarrier, PriRelationship, SecCarrier, SecRelationship]
+    Default: [LName, FName, MiddleI, Preferred, Salutation, Address, Address2, City, State, Zip, HmPhone, WkPhone, WirelessPhone, PatientBirthdate, AptDateTime]
+    Description: The columns, in this order.
+Tables:
+  - Key: Appointments
+    Description: 'A row for each of these that is still there. `AptNum` and `PatNum` are always the first columns, and so `PatNum` isn''t one of `Fields`.'
+    Order: [LastName, FirstName, PatNum, AptNum]
+    Columns:
+      - {Key: AptNum, Kind: Appointment, Description: The appointment.}
+      - {Key: PatNum, Kind: Patient, Description: The patient.}
+      - {Key: LName, Kind: Text, When: 'With it in `Fields`.', Description: Their last name.}
+      - {Key: FName, Kind: Text, When: 'With it in `Fields`.', Description: Their first name.}
+      - {Key: MiddleI, Kind: Text, When: 'With it in `Fields`.', Description: The middle initial.}
+      - {Key: Preferred, Kind: Text, When: 'With it in `Fields`.', Description: The name they prefer.}
+      - {Key: Salutation, Kind: Text, When: 'With it in `Fields`.', Description: How a letter addresses them.}
+      - {Key: Address, Kind: Text, When: 'With it in `Fields`.', Description: The address.}
+      - {Key: Address2, Kind: Text, When: 'With it in `Fields`.', Description: Its second line.}
+      - {Key: City, Kind: Text, When: 'With it in `Fields`.', Description: The city.}
+      - {Key: State, Kind: Text, When: 'With it in `Fields`.', Description: The state.}
+      - {Key: Zip, Kind: Text, When: 'With it in `Fields`.', Description: The zip code.}
+      - {Key: HmPhone, Kind: Text, When: 'With it in `Fields`.', Description: The home phone number.}
+      - {Key: WkPhone, Kind: Text, When: 'With it in `Fields`.', Description: The work phone number.}
+      - {Key: WirelessPhone, Kind: Text, When: 'With it in `Fields`.', Description: The mobile phone number.}
+      - {Key: PatientBirthdate, Kind: Date, When: 'With it in `Fields`.', Description: 'Their birth date, masked for who may not see it.'}
+      - {Key: AptDateTime, Kind: DateTime, When: 'With it in `Fields`.', Description: When the appointment is.}
+      - {Key: BillingType, Kind: Definition, When: 'With it in `Fields`.', Description: 'The billing type (`BillingTypes`).'}
+      - {Key: CreditType, Kind: Text, When: 'With it in `Fields`.', Description: 'The credit rating, one letter.'}
+      - {Key: SSN, Kind: Text, When: 'With it in `Fields`.', Description: 'The Social Security number, masked for who may not see it.'}
+      - {Key: ChartNumber, Kind: Text, When: 'With it in `Fields`.', Description: The chart number.}
+      - {Key: FeeSched, Kind: FeeSchedule, When: 'With it in `Fields`.', Description: 'The patient''s own fee schedule, or null for none.'}
+      - {Key: Position, Kind: Text, When: 'With it in `Fields`.', Description: 'The patient''s `Position`.'}
+      - {Key: Gender, Kind: Text, When: 'With it in `Fields`.', Description: 'The patient''s `Gender`.'}
+      - {Key: PatStatus, Kind: Text, When: 'With it in `Fields`.', Description: 'The patient''s `PatStatus`.'}
+      - {Key: Email, Kind: Text, When: 'With it in `Fields`.', Description: The e-mail address.}
+      - {Key: EstBalance, Kind: Money, When: 'With it in `Fields`.', Description: 'The patient''s own balance as it was last worked out.'}
+      - {Key: AddrNote, Kind: Text, When: 'With it in `Fields`.', Description: The address note.}
+      - {Key: FamFinUrgNote, Kind: Text, When: 'With it in `Fields`.', Description: 'The family''s urgent financial note.'}
+      - {Key: MedUrgNote, Kind: Text, When: 'With it in `Fields`.', Description: The medical urgent note.}
+      - {Key: ApptModNote, Kind: Text, When: 'With it in `Fields`.', Description: The appointment note.}
+      - {Key: StudentStatus, Kind: Text, When: 'With it in `Fields`.', Description: 'Whether they study, one letter: `N` no, `P` part time, `F` full time.'}
+      - {Key: SchoolName, Kind: Text, When: 'With it in `Fields`.', Description: The school or college.}
+      - {Key: PriProv, Kind: Provider, When: 'With it in `Fields`.', Description: The primary provider.}
+      - {Key: SecProv, Kind: Provider, When: 'With it in `Fields`.', Description: 'The secondary provider, or null for none.'}
+      - {Key: Guarantor, Kind: Patient, When: 'With it in `Fields`.', Description: The guarantor.}
+      - {Key: ImageFolder, Kind: Text, When: 'With it in `Fields`.', Description: The name of the folder with their images.}
+      - {Key: PriCarrier, Kind: Text, When: 'With it in `Fields`.', Description: The name of the carrier of the primary insurance.}
+      - {Key: PriRelationship, Kind: Text, When: 'With it in `Fields`.', Description: 'The `Relationship` of the patient to the subscriber of the primary insurance, or null without one.'}
+      - {Key: SecCarrier, Kind: Text, When: 'With it in `Fields`.', Description: That of the secondary insurance.}
+      - {Key: SecRelationship, Kind: Text, When: 'With it in `Fields`.', Description: That of the secondary insurance.}
+Cut: None
