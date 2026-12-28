@@ -1,0 +1,29 @@
+Report: Prescriptions
+Description: The patients' prescriptions, of all years, by the patient or by the drug.
+Permissions: [Reports]
+Entries: [{InternalName: ODPrescriptions}]
+IsLogged: true
+Fields:
+  - {Name: Text, Description: 'What the patient''s last name begins with, or with `By` `Drug` the name of the drug.'}
+Options:
+  - {Name: By, Kind: Choice, Values: [Patient, Drug], Default: Patient, Description: 'What `Text` compares and how the rows are sorted.'}
+Tables:
+  - Key: ByPatient
+    When: With `By` `Patient`.
+    Description: A row for each prescription.
+    Order: [LastName, FirstName, Date, RxNum]
+    Columns: &columns
+      - {Key: PatNum, Kind: Patient, Description: The patient.}
+      - {Key: Patient, Kind: Text, Description: 'Their name (last name, first name, middle initial).'}
+      - {Key: Date, Kind: Date, Description: The prescription's date.}
+      - {Key: Drug, Kind: Text, Description: The drug.}
+      - {Key: Sig, Kind: Text, Description: The directions.}
+      - {Key: Disp, Kind: Text, Description: How much is dispensed.}
+      - {Key: ProvNum, Kind: Provider, Description: The provider.}
+      - {Key: RxNum, Kind: Number, Description: The prescription's number.}
+  - Key: ByDrug
+    When: With `By` `Drug`.
+    Description: A row for each prescription.
+    Order: [LastName, Drug, Date, RxNum]
+    Columns: *columns
+Cut: None

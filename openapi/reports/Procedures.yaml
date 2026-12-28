@@ -1,0 +1,29 @@
+Report: Procedures
+Description: The completed procedures of a period, one row for each.
+Permissions: [Reports]
+Entries: [{InternalName: ODProcedures}, {InternalName: ODProceduresIndividual}]
+IsLogged: true
+AllProviders: ReportDailyAllProviders
+Fields:
+  - {Name: DateFrom, Default: Today, Description: The first day.}
+  - {Name: DateTo, Default: Today, Description: The last day.}
+  - {Name: ClinicNums, Description: The procedure's clinic.}
+  - {Name: ProvNums, Description: The procedure's provider.}
+  - {Name: Text, Description: Part of the procedure code.}
+Tables:
+  - Key: Procedures
+    Description: A row for each procedure.
+    Order: [Date, LastName, FirstName, ProcCode, ToothNum, ProcNum]
+    Columns:
+      - {Key: Date, Kind: Date, Description: The day of the procedure.}
+      - {Key: PatNum, Kind: Patient, Description: The patient.}
+      - {Key: Patient, Kind: Text, Description: 'Their name (last name, first name, middle initial).'}
+      - {Key: ProcCode, Kind: Text, Description: The procedure code.}
+      - {Key: ToothNum, Kind: Text, Description: 'The tooth as it is stored, `1` to `32` or `A` to `T`, or null for none.'}
+      - {Key: Surf, Kind: Text, Description: 'The surfaces, or the area of the mouth, or null for none.'}
+      - {Key: Descript, Kind: Text, Description: The code's description.}
+      - {Key: ProvNum, Kind: Provider, Description: The provider.}
+      - {Key: ClinicNum, Kind: Clinic, When: The practice has clinics., Description: 'The clinic, or null for none.'}
+      - {Key: Fee, Kind: Money, IsSum: true, Description: 'The fee for all units, less the write-offs of a finished capitation procedure.'}
+      - {Key: ProcNum, Kind: Procedure, Description: The procedure.}
+Cut: Day

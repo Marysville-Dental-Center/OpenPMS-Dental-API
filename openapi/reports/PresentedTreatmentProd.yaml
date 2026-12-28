@@ -1,0 +1,45 @@
+Report: PresentedTreatmentProd
+Description: What the completed procedures of a period came to that were in a saved treatment plan, by the user who presented the plan.
+Permissions: [Reports]
+Entries: [{InternalName: ODPresentedTreatmentProd}]
+IsLogged: true
+Fields:
+  - {Name: DateFrom, Default: LastMonthFirst, Description: The first day on which the procedures were done.}
+  - {Name: DateTo, Default: LastMonthLast, Description: The last day on which they were done.}
+  - {Name: ClinicNums, Description: The procedure's clinic.}
+Options:
+  - {Name: Users, Kind: Users, Description: Only plans of these users; 0 is a plan without one.}
+  - {Name: UserIs, Kind: Choice, Values: [Presenter, EnteredBy], Default: Presenter, Description: 'Whose plan it is: the user who presented it, or the one who made it.'}
+  - {Name: TreatPlan, Kind: Choice, Values: [First, Last], Default: First, Description: 'Which plan counts for a procedure that is in several, by their dates.'}
+  - {Name: Detailed, Kind: YesNo, Default: true, Description: 'Whether there is a row for each procedure, and not one for each user.'}
+Tables:
+  - Key: Procedures
+    When: With `Detailed`.
+    Description: A row for each procedure.
+    Order: [UserName, DatePresented, ProcNum]
+    Columns:
+      - {Key: UserNum, Kind: User, Description: 'The user, or null for none.'}
+      - {Key: UserName, Kind: Text, Description: The user's name.}
+      - {Key: DatePresented, Kind: Date, Description: The date of the treatment plan.}
+      - {Key: Date, Kind: Date, Description: The day on which the procedure was done.}
+      - {Key: PatNum, Kind: Patient, Description: The patient.}
+      - {Key: ProcCode, Kind: Text, Description: The procedure code.}
+      - {Key: Descript, Kind: Text, Description: The code's description.}
+      - {Key: GrossProduction, Kind: Money, IsSum: true, Description: 'The fee for all units, less the write-offs of a finished capitation procedure.'}
+      - {Key: WriteOff, Kind: Money, IsSum: true, Description: 'The write-offs of the claims, received or not.'}
+      - {Key: Adjustment, Kind: Money, IsSum: true, Description: The adjustments of the procedure.}
+      - {Key: NetProduction, Kind: Money, IsSum: true, Description: '`GrossProduction` and `Adjustment` less `WriteOff`.'}
+      - {Key: ProcNum, Kind: Procedure, Description: The procedure.}
+  - Key: Users
+    When: Without `Detailed`.
+    Description: A row for each user.
+    Order: [UserName, UserNum]
+    Columns:
+      - {Key: UserNum, Kind: User, Description: 'The user, or null for none.'}
+      - {Key: UserName, Kind: Text, Description: The user's name.}
+      - {Key: ProcCount, Kind: Count, IsSum: true, Description: How many procedures.}
+      - {Key: GrossProduction, Kind: Money, IsSum: true, Description: 'Their fees for all units, less the write-offs of finished capitation procedures.'}
+      - {Key: WriteOff, Kind: Money, IsSum: true, Description: 'The write-offs of their claims, received or not.'}
+      - {Key: Adjustment, Kind: Money, IsSum: true, Description: Their adjustments.}
+      - {Key: NetProduction, Kind: Money, IsSum: true, Description: '`GrossProduction` and `Adjustment` less `WriteOff`.'}
+Cut: Day
