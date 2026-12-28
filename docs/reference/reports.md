@@ -351,7 +351,7 @@ In the order of `Date`, `ProcNum`, `ClaimProcNum`.
 | `ToothNum` | Text |  | The tooth as it is stored, `1` to `32` or `A` to `T`, or null for none. |
 | `Surf` | Text |  | The surfaces as they are stored, or null for none. |
 | `Date` | Date |  | The day of the procedure. |
-| `Fee` | Money | yes | The fee, `ProcFee`. |
+| `Fee` | Money | yes | The fee for all units. |
 | `CoPay` | Money | yes | `Fee` less what the plan wrote off: the patient's part. |
 
 #### ClaimsNotSent
@@ -798,7 +798,7 @@ Permission: `Reports` for `ODInsuranceOverpaid` · read by family · a line in t
 | `DateFrom` | | `Today-1M` | The first day of the procedures. |
 | `DateTo` | | `Today` | The last day of the procedures. |
 | `ClinicNums` | | all | The clinic, of the procedure and of what insurance paid for it. |
-| `Options.ByProcedure` | YesNo | `true` | Whether each procedure is compared by itself. Otherwise all procedures of a patient's day together. |
+| `Options.ByProcedure` | YesNo | `true` | Whether each procedure is compared by itself. Otherwise all procedures of a patient's day together, with everything that insurance paid and wrote off for that day: also by total, and for a procedure that is not completed or has a negative fee. |
 
 **Table `Procedures`.** With `ByProcedure`. A row for each procedure.
 
@@ -878,6 +878,99 @@ In the order of `Carrier`, `LastName`, `FirstName`, `InsSubNum`.
 | `GroupName` | Text |  | The name of the plan's group. |
 | `PlanNum` | InsPlan |  | The insurance plan. |
 | `InsSubNum` | InsSub |  | The subscription. |
+
+#### MonthlyProductionGoal
+
+The production of each day, as in production and income, beside what the providers are meant to produce in the hours they are scheduled.
+
+Permission: `Reports` for `ODMonthlyProductionGoal`; without `ReportProdIncAllProviders` only the own provider's rows · read by day · a line in the audit trail
+
+| Choice | Kind | Left out | Notes |
+|---|---|---|---|
+| `DateFrom` | | `ThisMonthFirst` | The first day. |
+| `DateTo` | | `ThisMonthLast` | The last day. |
+| `ClinicNums` | | all | The clinic of the procedure, the adjustment, the claim procedure, and the operatory of the schedule. |
+| `ProvNums` | | all | The provider of the same; 0 is none. Left out, also what has no provider. |
+| `Options.WriteOffsBy` | one of `InsPayDate`, `ProcDate`, `ClaimPayDate` | the preference `ReportsPPOwriteoffDefaultToProcDate` | The day on which a write-off counts: that of the insurance payment, that of the procedure, or, with `ClaimPayDate`, both the day the claim was made for the expected write-off and that of the payment for the difference. |
+| `Options.ByClinic` | YesNo | the preference `ReportPandIhasClinicBreakdown` | Whether the days come for each clinic too. It says nothing without clinics. |
+
+**Table `Days`.** Without `Conflicts`. A row for each day of the period, also where there is nothing.
+
+In the order of `Date`.
+
+| Column | Kind | Sum | Notes |
+|---|---|---|---|
+| `Date` | Date |  | The day. |
+| `Production` | Money | yes | The fees of the finished procedures for all units, less the write-offs of finished capitation procedures. |
+| `Goal` | Money | yes | The hours for which the providers are scheduled, each times the provider's goal for an hour (`HourlyProdGoalAmt`). Hours that a provider has in several operatories of a clinic at the same time count once. |
+| `Scheduled` | Money | yes | The fees of the planned procedures on scheduled appointments, less what is expected to be written off: for a capitation plan always, for others only where the practice wants it so (`ReportPandIschedProdSubtractsWO`). By the clinic of the procedure. |
+| `Adjustment` | Money | yes | The adjustments, and the discounts of what is scheduled. |
+| `WriteOff` | Money | yes | The write-offs of insurance, as a negative amount. (`WriteOffsBy` is not `ClaimPayDate`.) |
+| `WriteOffEstimate` | Money | yes | The write-offs that were expected when the claims were made, as a negative amount, on the day the claim was made. (`WriteOffsBy` is `ClaimPayDate`.) |
+| `WriteOffAdjustment` | Money | yes | By how much the write-offs that came with the payments differ from the expected ones, on the day of the payment. More than was expected is negative. (`WriteOffsBy` is `ClaimPayDate`.) |
+| `TotalProduction` | Money | yes | All columns before this one together, but for `Goal`. |
+
+**Table `DaysByClinic`.** With clinics and `ByClinic`, and without `Conflicts`. The same for each clinic of the report, in the order of the practice's list.
+
+Cut into groups by `ClinicNum`. In the order of `ClinicOrder`, `ClinicNum`, `Date`.
+
+| Column | Kind | Sum | Notes |
+|---|---|---|---|
+| `ClinicNum` | Clinic |  | The clinic, or null for none. |
+| `Date` | Date |  | The day. |
+| `Production` | Money | yes | The fees of the finished procedures for all units, less the write-offs of finished capitation procedures. |
+| `Goal` | Money | yes | The hours for which the providers are scheduled, each times the provider's goal for an hour (`HourlyProdGoalAmt`). Hours that a provider has in several operatories of a clinic at the same time count once. |
+| `Scheduled` | Money | yes | The fees of the planned procedures on scheduled appointments, less what is expected to be written off: for a capitation plan always, for others only where the practice wants it so (`ReportPandIschedProdSubtractsWO`). By the clinic of the procedure. |
+| `Adjustment` | Money | yes | The adjustments, and the discounts of what is scheduled. |
+| `WriteOff` | Money | yes | The write-offs of insurance, as a negative amount. (`WriteOffsBy` is not `ClaimPayDate`.) |
+| `WriteOffEstimate` | Money | yes | The write-offs that were expected when the claims were made, as a negative amount, on the day the claim was made. (`WriteOffsBy` is `ClaimPayDate`.) |
+| `WriteOffAdjustment` | Money | yes | By how much the write-offs that came with the payments differ from the expected ones, on the day of the payment. More than was expected is negative. (`WriteOffsBy` is `ClaimPayDate`.) |
+| `TotalProduction` | Money | yes | All columns before this one together, but for `Goal`. |
+
+**Table `Conflicts`.** With clinics, when a provider of the report is scheduled in more than one of its clinics at the same time. It is the only table then, for no goal can be worked out for either clinic. A row for each schedule that overlaps one in another clinic.
+
+In the order of `Date`, `StartTime`, `StopTime`, `ProvNum`, `ClinicNum`.
+
+| Column | Kind | Sum | Notes |
+|---|---|---|---|
+| `Date` | Date |  | The day. |
+| `ProvNum` | Provider |  | The provider. |
+| `ClinicNum` | Clinic |  | The clinic of the operatory, or null for none. |
+| `StartTime` | Time |  | When it begins. |
+| `StopTime` | Time |  | When it ends. |
+
+#### NetProductionDetail
+
+The single entries of the net production in the provider payroll: finished procedures by the day they were set complete (`DateComplete`), adjustments by the day they were entered (`DateEntry`), and write-offs by the day insurance paid (`DateSuppReceived`).
+
+Permission: `Reports` for `ODNetProdDetailDaily` · read by day · a line in the audit trail
+
+| Choice | Kind | Left out | Notes |
+|---|---|---|---|
+| `DateFrom` | | `Today` | The first day. |
+| `DateTo` | | `Today` | The last day. Unless the preference `NetProdDetailUseSnapshotToday` is on, today can only be asked for alone; else `400`. |
+| `ClinicNums` | | all | The clinic of the procedure, the adjustment or the claim procedure. |
+| `ProvNums` | | all | The provider of the same; 0 is none. Left out, also what has no provider. |
+
+**Table `Entries`.** A row for each adjustment and each received claim procedure, and for each finished procedure. A procedure on several claims has a row for each, each with its fee, so that the sum of `Fee` can be higher than the production. What is 0 in every column is left out.
+
+In the order of `Type`, `Date`, `PatNum`, `ProcNum`, `ProvNum`, `ClinicNum`, `NetProduction`, `Fee`.
+
+| Column | Kind | Sum | Notes |
+|---|---|---|---|
+| `Type` | Text |  | `ClaimReceived`, `ProcedureCompleted` or `ProductionAdjustment`. |
+| `Date` | Date |  | The day. |
+| `ClinicNum` | Clinic |  | The clinic, or null for none. (With clinics.) |
+| `PatNum` | Patient |  | The patient. |
+| `Patient` | Text |  | Their name (last name, first name). |
+| `ProcNum` | Procedure |  | The procedure, or null for an entry without one. |
+| `ProcCode` | Text |  | Its code, or null. |
+| `ProvNum` | Provider |  | The provider, or null for none. |
+| `Fee` | Money | yes | The procedure's fee for all units, before all write-offs, also those of a capitation plan. |
+| `WriteOffEstimate` | Money | yes | What is expected to be written off for the procedure, as a positive amount that is taken off: from the first snapshot of the claim procedure, or, for today alone and without `NetProdDetailUseSnapshotToday`, the estimate for the primary insurance as it is now. |
+| `WriteOffAdjustment` | Money | yes | What the snapshot expected less what was written off when insurance paid, so negative where more was written off. A write-off for a claim as a whole, without a procedure, had no estimate and counts whole. |
+| `Adjustment` | Money | yes | The adjustment. Those of the types of bad debt (`BadDebtAdjustmentTypes`) are not in the report. |
+| `NetProduction` | Money | yes | `Fee` less `WriteOffEstimate`, with `WriteOffAdjustment` and `Adjustment`. |
 
 #### NewPatients
 
@@ -1686,7 +1779,7 @@ In the order of `Date`.
 |---|---|---|---|
 | `Date` | Date |  | The day. |
 | `Production` | Money | yes | The fees of the completed procedures for all units, less the write-offs of finished capitation procedures. |
-| `Scheduled` | Money | yes | The fees of the planned procedures on scheduled appointments, less what is expected to be written off: for a capitation plan always, for others only where the practice wants it so (`ReportPandIschedProdSubtractsWO`). |
+| `Scheduled` | Money | yes | The fees of the planned procedures on scheduled appointments, less what is expected to be written off: for a capitation plan always, for others only where the practice wants it so (`ReportPandIschedProdSubtractsWO`). By the clinic of the procedure. |
 | `Adjustment` | Money | yes | The adjustments, less the discounts of the planned procedures on scheduled appointments. |
 | `WriteOff` | Money | yes | The write-offs of insurance, as a negative amount. (`WriteOffsBy` is not `ClaimPayDate`.) |
 | `WriteOffEstimate` | Money | yes | The write-offs that were expected when the claims were made, as a negative amount, on the day the claim was made. (`WriteOffsBy` is `ClaimPayDate`.) |
@@ -1707,7 +1800,7 @@ Cut into groups by `ClinicNum`. In the order of `ClinicOrder`, `ClinicNum`, `Dat
 | `ClinicNum` | Clinic |  | The clinic, or null for none. |
 | `Date` | Date |  | The day. |
 | `Production` | Money | yes | The fees of the completed procedures for all units, less the write-offs of finished capitation procedures. |
-| `Scheduled` | Money | yes | The fees of the planned procedures on scheduled appointments, less what is expected to be written off: for a capitation plan always, for others only where the practice wants it so (`ReportPandIschedProdSubtractsWO`). |
+| `Scheduled` | Money | yes | The fees of the planned procedures on scheduled appointments, less what is expected to be written off: for a capitation plan always, for others only where the practice wants it so (`ReportPandIschedProdSubtractsWO`). By the clinic of the procedure. |
 | `Adjustment` | Money | yes | The adjustments, less the discounts of the planned procedures on scheduled appointments. |
 | `WriteOff` | Money | yes | The write-offs of insurance, as a negative amount. (`WriteOffsBy` is not `ClaimPayDate`.) |
 | `WriteOffEstimate` | Money | yes | The write-offs that were expected when the claims were made, as a negative amount, on the day the claim was made. (`WriteOffsBy` is `ClaimPayDate`.) |
@@ -1758,7 +1851,7 @@ Cut into groups by `ClinicNum`. In the order of `ClinicOrder`, `ClinicNum`, `Mon
 | `InsuranceIncome` | Money | yes | What insurance paid, capitation too, by the date of the check. |
 | `TotalIncome` | Money | yes | `TotalPatientIncome` and `InsuranceIncome` together. |
 
-**Table `Providers`.** `View` is `Provider`. A row for each provider who has something in the period, in the order of the practice's list. Who is deleted there comes last.
+**Table `Providers`.** `View` is `Provider`. A row for each provider who has something in the period, in the order of the practice's list of those who are shown in reports. Who is hidden there or deleted comes after them by abbreviation. The last row, with a null `ProvNum`, is what has no provider, or one who is not in the database any more.
 
 In the order of `ProviderOrder`, `ProvNum`.
 
@@ -1836,6 +1929,58 @@ In the order of `Description`, `AccountNum`.
 | Total | Of | Notes |
 |---|---|---|
 | `NetIncome` | `Income.Amount`, less `Expenses.Amount` | What income is more than expenses. |
+
+#### ProviderPayroll
+
+What providers produced and what was paid for it, by the days on which it was entered: a procedure counts on the day it was set complete (`DateComplete`), an adjustment and a patient's payment on the day it was entered (`DateEntry`), and what insurance paid and wrote off on the day it was received (`DateSuppReceived`). So a day that has been paid out doesn't change later.
+
+Permission: `Reports` for `ODProviderPayrollSummary` or `ODProviderPayrollDetailed`; without `ReportProdIncAllProviders` only the own provider's rows · read by day · a line in the audit trail
+
+| Choice | Kind | Left out | Notes |
+|---|---|---|---|
+| `DateFrom` | | no limit | The first day. It can't be left out. |
+| `DateTo` | | no limit | The last day. It can't be left out. With `IsDetailed` it is before today, unless the preference `ProviderPayrollAllowToday` is on; else `400`. |
+| `ClinicNums` | | all | The clinic of the procedure, the adjustment, the split of a patient's payment, and the claim procedure. |
+| `ProvNums` | | all | The provider of the same; 0 is none. Left out, also what has no provider. |
+| `Options.IsDetailed` | YesNo | `false` | Whether a row is a patient on a day, and not a day. |
+
+**Table `Days`.** Without `IsDetailed`. A row for each day on which there is anything that is not 0.
+
+In the order of `Date`.
+
+| Column | Kind | Sum | Notes |
+|---|---|---|---|
+| `Date` | Date |  | The day. |
+| `Production` | Money | yes | The fees of the finished procedures for all units, before all write-offs, also those of capitation plans. |
+| `WriteOffEstimate` | Money | yes | What the claims' snapshots expected to be written off for the procedures set complete on the day, as a negative amount. One snapshot counts for each claim procedure, the first. An estimate also stays when its claim was deleted and not made again. |
+| `Adjustment` | Money | yes | The adjustments, but for the types of bad debt (`BadDebtAdjustmentTypes`). |
+| `WriteOffAdjustment` | Money | yes | What the snapshot expected less what was written off when insurance paid, so negative where more was written off. It counts for the provider and the clinic of the claim procedure, and the estimate for those of the procedure. A write-off for a claim as a whole, without a procedure, had no estimate and counts whole. |
+| `NetProduction` | Money | yes | The four columns before this one together. |
+| `AllocatedPatientIncome` | Money | yes | What patients paid for procedures. |
+| `UnallocatedPatientIncome` | Money | yes | What patients paid without a procedure, prepayments too, but for those whose type is hidden from the account. It is not in `NetIncome`. |
+| `InsuranceIncome` | Money | yes | What insurance paid by claim procedures that are `Received` or `Supplemental` and on a check. Payments of capitation plans are not in it. |
+| `InsuranceNotFinalized` | Money | yes | What insurance paid that is on no check yet. It is not in `NetIncome`. |
+| `NetIncome` | Money | yes | `AllocatedPatientIncome` and `InsuranceIncome` together. |
+
+**Table `Patients`.** With `IsDetailed`. A row for each patient and day with anything that is not 0.
+
+In the order of `Date`, `PatNum`.
+
+| Column | Kind | Sum | Notes |
+|---|---|---|---|
+| `Date` | Date |  | The day. |
+| `PatNum` | Patient |  | The patient. |
+| `Patient` | Text |  | Their name (last name, first name, middle initial). |
+| `Production` | Money | yes | The fees of the finished procedures for all units, before all write-offs, also those of capitation plans. |
+| `WriteOffEstimate` | Money | yes | What the claims' snapshots expected to be written off for the procedures set complete on the day, as a negative amount. One snapshot counts for each claim procedure, the first. An estimate also stays when its claim was deleted and not made again. |
+| `Adjustment` | Money | yes | The adjustments, but for the types of bad debt (`BadDebtAdjustmentTypes`). |
+| `WriteOffAdjustment` | Money | yes | What the snapshot expected less what was written off when insurance paid, so negative where more was written off. It counts for the provider and the clinic of the claim procedure, and the estimate for those of the procedure. A write-off for a claim as a whole, without a procedure, had no estimate and counts whole. |
+| `NetProduction` | Money | yes | The four columns before this one together. |
+| `AllocatedPatientIncome` | Money | yes | What patients paid for procedures. |
+| `UnallocatedPatientIncome` | Money | yes | What patients paid without a procedure, prepayments too, but for those whose type is hidden from the account. It is not in `NetIncome`. |
+| `InsuranceIncome` | Money | yes | What insurance paid by claim procedures that are `Received` or `Supplemental` and on a check. Payments of capitation plans are not in it. |
+| `InsuranceNotFinalized` | Money | yes | What insurance paid that is on no check yet. It is not in `NetIncome`. |
+| `NetIncome` | Money | yes | `AllocatedPatientIncome` and `InsuranceIncome` together. |
 
 #### RawPopulationData
 
@@ -1968,6 +2113,36 @@ In the order of `LastName`, `FirstName`, `PatNum`, `RecallNum`.
 | `SecProv` | Provider |  | The secondary provider, or null for none. (With it in `Fields`.) |
 | `Guarantor` | Patient |  | The guarantor. (With it in `Fields`.) |
 | `ImageFolder` | Text |  | The name of the folder with their images. (With it in `Fields`.) |
+
+#### ReceivablesBreakdown
+
+How what is owed to the practice changed from day to day, from the first of a month on.
+
+Permission: `Reports` for `ODReceivablesBreakdown` · read at once · a line in the audit trail
+
+| Choice | Kind | Left out | Notes |
+|---|---|---|---|
+| `AsOf` | | `Today` | The last day. The first is the first of its month. |
+| `ProvNums` | | all | The provider of the procedure, the adjustment, the split, the claim procedure or the plan's charge; 0 is none. Left out, the whole practice. |
+| `Options.WriteOffsBy` | one of `InsPayDate`, `ProcDate` | `InsPayDate` | The day on which a write-off counts: that of the insurance payment, only what is received, or that of the procedure, received or not. |
+
+**Table `Days`.** A row for each day, also where there is nothing.
+
+In the order of `Date`.
+
+| Column | Kind | Sum | Notes |
+|---|---|---|---|
+| `Date` | Date |  | The day. |
+| `Production` | Money | yes | The fees of the finished procedures for all units. |
+| `PayPlanProduction` | Money | yes | What payment plans took over, on the day of the credit, or, for a dynamic plan, of the procedure or adjustment. (The preference `PayPlansVersion` is 2.) |
+| `ProductionLessPayPlans` | Money | yes | `Production` less `PayPlanProduction`. (The preference `PayPlansVersion` is 2.) |
+| `PayPlanCharges` | Money | yes | The charges of payment plans that came due, with their interest. (The preference `PayPlansVersion` is 2.) |
+| `Adjustment` | Money | yes | The adjustments. When the aging goes by procedure (`AgingProcLifo`), a negative one for a procedure is on the procedure's day, as in the aging. |
+| `WriteOff` | Money | yes | The write-offs of insurance, and those of finished capitation procedures. A positive amount, which is taken off. |
+| `PatientIncome` | Money | yes | What patients paid, prepayments too, but for those whose type is hidden from the account. Payments to payment plans are in it only when `PayPlansVersion` is 2. |
+| `InsuranceIncome` | Money | yes | What insurance paid, by the date of the payment. What is for a payment plan is in it only when `PayPlansVersion` is 2. |
+| `Change` | Money | yes | `Production`, less `PayPlanProduction`, with `PayPlanCharges` and `Adjustment`, less `WriteOff`, `PatientIncome` and `InsuranceIncome`. |
+| `Balance` | Money |  | What is owed at the end of the day: everything up to it. What was owed before the first day is the first row's `Balance` less its `Change`. |
 
 #### ReferralAnalysis
 
@@ -2333,7 +2508,7 @@ Permission: `Reports` for `ODUnfinalizedInsPay` · read at once · a line in the
 
 | Choice | Kind | Left out | Notes |
 |---|---|---|---|
-| `ClinicNums` | | all | The clinic of the payment or of the claim's procedures. |
+| `ClinicNums` | | all | The clinic of the row (`ClinicNum`). |
 | `PatNums` | | all | The patients, to read their claims and payments again after one was finished. |
 | `Text` | | no limit | Part of the carrier's name; spaces at its ends don't count. In it `%` stands for any text and `_` for any one character. |
 | `Options.Payments` | one of `All`, `PartialPayment`, `UnfinalizedPayment` | `All` | Which rows, by their `Type`. |
@@ -2351,7 +2526,7 @@ In the order of `Type`, `ClaimPaymentNum`, `ClaimNum`.
 | `PatNum` | Patient |  | The patient, with several one of them, or null for none. |
 | `Patient` | Text |  | Their name (last name, first name, middle initial), or null. |
 | `Carrier` | Text |  | The carrier's name, for a payment as it was entered there. |
-| `ClinicNum` | Clinic |  | The clinic, or null for none. (The practice has clinics.) |
+| `ClinicNum` | Clinic |  | The payment's clinic, or null for none. In the row of a claim it is that of its amounts; where they are of several clinics, the one with the highest number. (The practice has clinics.) |
 | `Date` | Date |  | The payment's date (`CheckDate`), or the last day on which something was received for the claim. |
 | `DateService` | Date |  | The last date of service in it, or null. |
 | `Amount` | Money |  | The payment's amount (`CheckAmt`), or what was received for the claim. |
@@ -2679,7 +2854,7 @@ The sum of each column with `IsSum`, by the column's `Key`. An amount has at mos
 | `Description` | string | **required** |
 | `Columns` | array of object | **required** |
 | `GroupBy` | string, or null | **required** |
-| `Order` | array of string | **required** · The columns by which the rows are sorted. The last ones make the order the same in every run. One with a `-` before it goes from the largest to the smallest. `LastName`, `FirstName`, `CategoryOrder`, `ProviderAbbr`, `ProviderOrder`, `ClinicName` and `ClinicOrder` are no columns: the parts of the patient's name, which the table has as one text, the place of the category, the provider or the clinic in its list, and the provider's abbreviation and the clinic's name, of which the table has the number. `AccountOrder` is none either: the account's place by its type (assets, liabilities, equity, income, expenses) and then its description; nor is `Birthday`: the month and day of the birth, from the first day of the period on. What is null, such as no clinic, is first. False comes before true. Rows are never sorted by a column that is masked for the user. |
+| `Order` | array of string | **required** · The columns by which the rows are sorted. The last ones make the order the same in every run. One with a `-` before it goes from the largest to the smallest. `LastName`, `FirstName`, `CategoryOrder`, `ProviderAbbr`, `ProviderOrder`, `ClinicName` and `ClinicOrder` are no columns: the parts of the patient's name, which the table has as one text, the place of the category, the provider or the clinic in its list, and the provider's abbreviation and the clinic's name, of which the table has the number. `AccountOrder` is none either: the account's place by its type (assets, liabilities, equity, income, expenses) and then its description; nor is `Birthday`: the month and day of the birth, from the first day of the period on. What is null, such as no clinic, is first, but no provider is the last in `ProviderOrder`, after those of the list and then those who are hidden in reports or deleted. False comes before true. Rows are never sorted by a column that is masked for the user. |
 
 ### ReportTotal
 

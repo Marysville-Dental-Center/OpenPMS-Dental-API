@@ -1,0 +1,27 @@
+Report: ReceivablesBreakdown
+Description: 'How what is owed to the practice changed from day to day, from the first of a month on.'
+Permissions: [Reports]
+Entries: [{InternalName: ODReceivablesBreakdown}]
+IsLogged: true
+Fields:
+  - {Name: AsOf, Default: Today, Description: 'The last day. The first is the first of its month.'}
+  - {Name: ProvNums, Description: 'The provider of the procedure, the adjustment, the split, the claim procedure or the plan''s charge; 0 is none. Left out, the whole practice.'}
+Options:
+  - {Name: WriteOffsBy, Kind: Choice, Values: [InsPayDate, ProcDate], Default: InsPayDate, Description: 'The day on which a write-off counts: that of the insurance payment, only what is received, or that of the procedure, received or not.'}
+Tables:
+  - Key: Days
+    Description: 'A row for each day, also where there is nothing.'
+    Order: [Date]
+    Columns:
+      - {Key: Date, Kind: Date, Description: The day.}
+      - {Key: Production, Kind: Money, IsSum: true, Description: 'The fees of the finished procedures for all units.'}
+      - {Key: PayPlanProduction, Kind: Money, IsSum: true, When: 'The preference `PayPlansVersion` is 2.', Description: 'What payment plans took over, on the day of the credit, or, for a dynamic plan, of the procedure or adjustment.'}
+      - {Key: ProductionLessPayPlans, Kind: Money, IsSum: true, When: 'The preference `PayPlansVersion` is 2.', Description: '`Production` less `PayPlanProduction`.'}
+      - {Key: PayPlanCharges, Kind: Money, IsSum: true, When: 'The preference `PayPlansVersion` is 2.', Description: 'The charges of payment plans that came due, with their interest.'}
+      - {Key: Adjustment, Kind: Money, IsSum: true, Description: 'The adjustments. When the aging goes by procedure (`AgingProcLifo`), a negative one for a procedure is on the procedure''s day, as in the aging.'}
+      - {Key: WriteOff, Kind: Money, IsSum: true, Description: 'The write-offs of insurance, and those of finished capitation procedures. A positive amount, which is taken off.'}
+      - {Key: PatientIncome, Kind: Money, IsSum: true, Description: 'What patients paid, prepayments too, but for those whose type is hidden from the account. Payments to payment plans are in it only when `PayPlansVersion` is 2.'}
+      - {Key: InsuranceIncome, Kind: Money, IsSum: true, Description: 'What insurance paid, by the date of the payment. What is for a payment plan is in it only when `PayPlansVersion` is 2.'}
+      - {Key: Change, Kind: Money, IsSum: true, Description: '`Production`, less `PayPlanProduction`, with `PayPlanCharges` and `Adjustment`, less `WriteOff`, `PatientIncome` and `InsuranceIncome`.'}
+      - {Key: Balance, Kind: Money, Description: 'What is owed at the end of the day: everything up to it. What was owed before the first day is the first row''s `Balance` less its `Change`.'}
+Cut: None
