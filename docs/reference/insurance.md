@@ -3495,8 +3495,8 @@ Request body (`application/json`): object
 
 **Import a report the program fetched through one of its own connections.**
 
-Feature `ClaimsLegacySending` on `/claims` (decision 2026-12-23), refused as `beginLegacyClaimSend` is while the program does not send. `Etranss.ProcessIncomingReport` step for step: a TA1, 997, 999, 277, ERA (835) or any other text of a clearinghouse, filed as an `etrans` with its text, matched to the claims it answers, and an ERA posted at once where the carrier or the practice posts fully automatically.
-*Read whole before anything is written:* what cannot be read is `422` `report_unreadable`, nothing written, and the program keeps the file for the next time. *Once:* the same X12 text of the same clearinghouse is not imported again: `AlreadyImported`, with the rows it made the first time. A text that is not X12 is always filed. An ERA imported and not posted stays imported; the work list shows it as any ERA that waits for staff. An ERA to be posted at once that waited a minute for another ERA's posting is left for staff too (`Left`). A 997, 999 or TA1 is matched to the claims of its batch, and a partly accepted one to the claims of its sets. What answers a claim of a send still open or unknown settles the send as `Sent` (`SettledSendNums`). The rows carry the signed-in user. The text has the limit of `finishLegacyClaimSend` (`422` `message_too_large`). Emits `etrans.created`, and what the posting emits.
+Feature `ClaimsLegacySending` on `/claims` (decision 2026-12-23), refused as `beginLegacyClaimSend` is while the program does not send. `Etranss.ProcessIncomingReport` step for step: a TA1, 997, 999, 277, ERA (835) or any other text of a clearinghouse, filed as an `etrans` with its text, matched to the claims it answers, and an ERA posted at once where the carrier or the practice posts fully automatically (what can't be read of it is left as `autoProcessEra` leaves it).
+*Read whole before anything is written:* what cannot be read is `422` `report_unreadable`, nothing written, and the program keeps the file for the next time. For a file with a payment (835) staff get an alert too, and it is never filed as a text. *Once:* the same X12 text of the same clearinghouse is not imported again: `AlreadyImported`, with the rows it made the first time. A text that is not X12 is always filed. An ERA imported and not posted stays imported; the work list shows it as any ERA that waits for staff. An ERA to be posted at once that waited a minute for another ERA's posting is left for staff too (`Left`). A 997, 999 or TA1 is matched to the claims of its batch, and a partly accepted one to the claims of its sets. What answers a claim of a send still open or unknown settles the send as `Sent` (`SettledSendNums`). The rows carry the signed-in user. The text has the limit of `finishLegacyClaimSend` (`422` `message_too_large`). Emits `etrans.created`, and what the posting emits.
 
 Operation: `importLegacyReport` · since 1.0 · permission: any signed-in user · can answer with `getClaimHistory` (`Openpms-Screen`) · billing write (see the proposal, section 8)
 
@@ -3677,7 +3677,7 @@ Request body (`application/json`): object
 
 **Post what can be posted of an ERA, as the ERA window's automatic button does.**
 
-The program's semi-automatic posting of one ERA (`TryAutoProcessEraEob` for each claim, not fully automatic), the same rows as the `EraPosting` job's posting; what cannot be posted is left, with the program's reason for each claim. When several ERAs pay a claim, the first payment is the ERA with the earliest `DateTimeTrans`, and at the same time (the ERAs of one file) the one with the lowest `EtransNum`; the others are supplemental payments and are left until the first one is entered. A payment on the claim that was not entered from an ERA counts as the ERA's only when its amount, its check number, or an earlier ERA with the same payment says so; otherwise the ERA is `Unprocessed`, and the claim is left. This is asked only for ERAs since the practice's first update to a release of the program after 0.5.3 (for all, where `updatehistory` has no release of the program). A supplemental ERA is also left when the claim has a payment or write-off that was not entered from an ERA and may already include it. **What the window's button writes besides** (`FormEtrans835Edit`'s Auto Process, decision 2026-12-16): refused with `409` and the program's words unless the ERA is `Unprocessed`, `Partial` or `NotFinalized` ("Only ERAs with a status of Unprocessed, Partial, or NotFinalized can be processed automatically."), and without `DepositSlips` when the practice makes deposits automatically (`ShowAutoDeposit`); the security log `InsPayCreate` "ERA auto-process button clicked."; the claims of the next insurance on the posted procedures set `W` (kept on hold where an automatic split moved a procedure to a new unsent claim) and recalculated when `ClaimPrimaryReceivedRecalcSecondary` is on; when every claim posts, the payment finalized as `finalizeEraPayment` makes it on the automatic path (the amounts must equal the ERA's; the deposit when `ShowAutoDeposit` is on, with its security log `DepositSlips`; the security log `InsPayCreate`; the claim procedures' payment, date and date finalized); the ERA's note (`EraAutomationResult.CreateEtransNote`): the automatic splits' lines on top of the note, "Automatically received on" or "Automatic processing attempted on" and today's date, and the count of claims processed with a mismatched name, before the ERA's stored note (a window with unsaved note edits saves them first with `updateEtransNote`), saved on the ERA's `etrans`; and the summary (`Etrans835s.Upsert`) with `AutoProcessed` `SemiAutoComplete` when the ERA ends `Finalized`, else `SemiAutoIncomplete`. The window's close after a finalized ERA is `updateEtransNote` with `EraWindowClosed`. The answer gives the ERA's status, the note written and the payment made. Emits `etrans.updated`, and `claim.received` and `claimpayment.created` for what it posts and makes. Feature `ClaimsArea` on `/claims`; `409` `claims_owned_by_program` while the program owns the area.
+The program's semi-automatic posting of one ERA (`TryAutoProcessEraEob` for each claim, not fully automatic), the same rows as the `EraPosting` job's posting; what cannot be posted is left, with the program's reason for each claim. When several ERAs pay a claim, the first payment is the ERA with the earliest `DateTimeTrans`, and at the same time (the ERAs of one file) the one with the lowest `EtransNum`; the others are supplemental payments and are left until the first one is entered. A payment on the claim that was not entered from an ERA counts as the ERA's only when its amount, its check number, or an earlier ERA with the same payment says so; otherwise the ERA is `Unprocessed`, and the claim is left. This is asked only for ERAs since the practice's first update to a release of the program after 0.5.3 (for all, where `updatehistory` has no release of the program). A supplemental ERA is also left when the claim has a payment or write-off that was not entered from an ERA and may already include it. **What the window's button writes besides** (`FormEtrans835Edit`'s Auto Process, decision 2026-12-16): refused with `409` and the program's words unless the ERA is `Unprocessed`, `Partial` or `NotFinalized` ("Only ERAs with a status of Unprocessed, Partial, or NotFinalized can be processed automatically."), and without `DepositSlips` when the practice makes deposits automatically (`ShowAutoDeposit`); the security log `InsPayCreate` "ERA auto-process button clicked."; the claims of the next insurance on the posted procedures set `W` (kept on hold where an automatic split moved a procedure to a new unsent claim) and recalculated when `ClaimPrimaryReceivedRecalcSecondary` is on; when every claim posts, the payment finalized as `finalizeEraPayment` makes it on the automatic path (the amounts must equal the ERA's; the deposit when `ShowAutoDeposit` is on, with its security log `DepositSlips`; the security log `InsPayCreate`; the claim procedures' payment, date and date finalized); the ERA's note (`EraAutomationResult.CreateEtransNote`): the automatic splits' lines on top of the note, "Automatically received on" or "Automatic processing attempted on" and today's date, and the count of claims processed with a mismatched name, before the ERA's stored note (a window with unsaved note edits saves them first with `updateEtransNote`), saved on the ERA's `etrans`; and the summary (`Etrans835s.Upsert`) with `AutoProcessed` `SemiAutoComplete` when the ERA ends `Finalized`, else `SemiAutoIncomplete`. The window's close after a finalized ERA is `updateEtransNote` with `EraWindowClosed`. The answer gives the ERA's status, the note written and the payment made. From the version that serves `getEraEdit`, a claim of which something can't be read is left, and nothing of a payment is posted when that is the payment's own (`Unreadable` there); `Reason` is then its sentence. Emits `etrans.updated`, and `claim.received` and `claimpayment.created` for what it posts and makes. Feature `ClaimsArea` on `/claims`; `409` `claims_owned_by_program` while the program owns the area.
 
 Operation: `autoProcessEra` · since 1.0 · permission: `InsPayCreate` · can answer with `getEraEdit` or `getEraList` or `getEraAutoProcessedReport` (`Openpms-Screen`) · billing write (see the proposal, section 8)
 
@@ -3816,13 +3816,13 @@ What is in the payer's message (X12 835) of one transaction, the claim that each
 
 **Facts.** Amounts, dates and codes are the message's own; a code has the text that explains it beside it. What the message does not say is `null`. A name that stands in a list of `getReferenceData` is its number here. All of the ERA is answered, whatever the clinics of its claims.
 
-**Several payments in one message** (`TransactionSet`): a record that says which of them it is (`Etrans.TranSetId835`) answers that one. An old record that does not say it answers only `Choices`, with `Message` `null`, until the client asks again with one of them.
+**Several payments in one message** (`TransactionSet`): a record that says which of them it is (`Etrans.TranSetId835`) answers that one. An old record that does not say it answers only `Choices`, with `Message` `null`, until the client asks again with one of them. `ChoicesReason` says why. The groups and interchanges of a file are all read.
 
 **The match.** `Attached` and `Detached` are stored. `Found` is the claim that the message most likely means, looked for by the control number, then by dates, fee, names and subscriber. It is stored only when somebody works with it (`attachEraClaim`), so it may be another one the next time.
 
 **Find Claim Match** for claims whose match somebody undid: they are asked for in `FindFor`, and those that a claim is found for are `Found` in this answer. `attachEraClaim` stores each that is wanted.
 
-**Not read.** A segment that has no place in a message is stepped over, and the reading goes on behind it. `NotRead` names it, and each element that was not understood. With `HoldsBack`, one in the part of a claim leaves this claim to a person in `autoProcessEra`, while the others are posted; one that is in no claim's part and has a claim behind it leaves the whole payment to a person.
+**What can't be read** is `null` where it belongs, never 0, and `Unreadable` names it with a sentence for staff; the rest of the payment is read. A segment that has no place where it stands is stepped over, and the reading goes on behind it. What is in the part of a claim leaves this claim to a person in `autoProcessEra`, while the others are posted; what is the payment's own leaves all of it to a person. `NotRead` has everything of the message that no other member has.
 
 **A Social Security number** that the message names as one is masked as the patient's own in `getFamilyModule`: in the names of its persons, in `Summary` and in `NotRead`. `getEtransMessageText` is the message itself. What is printed has the numbers in full: with `Parts=Print` they are whole. A client asks for it when it prints, for nothing but the paper, and does not keep it; that answer has `Cache-Control: no-store`.
 
@@ -7121,6 +7121,7 @@ The rows of the ERA claim payment window for one claim of an ERA (`previewEraCla
 | `IncludeWriteOffs` | boolean | How that box begins (`EraIncludeWOPercCoPay`); true for any other plan. `IncludeWriteOffPercCoPay` of `receiveEraClaim` says what it was. |
 | `WithoutRow` | array of [EraLineWithoutRow](#eralinewithoutrow) | The procedures of the ERA that stand on none of the rows, for the window to show; empty when each has its row, and for a preauthorization. There from the version that serves `getEraEdit`. |
 | `WithoutRowPaid` | number, money | What those with the reasons `Received`, `OnSplitOffClaim` and `Unclear` pay. It is not in the total row, nor is their deductible, write-off or allowed amount: a person says where it belongs. 0 without one. There from the version that serves `getEraEdit`; it is 0, and all their money in the total row, until the release of the program that shows it. |
+| `Unreadable` | array of [EraUnreadable](#eraunreadable) | What can't be read of this claim in the message, with the other parts of the same split, and of the payment itself; empty for nothing. The rows begin with 0 for such an amount, and no total row is proposed for what is left over. There from the version that serves `getEraEdit`. |
 | `Rows` | array of object | **required** |
 
 ### EraEditData
@@ -7128,11 +7129,13 @@ The rows of the ERA claim payment window for one claim of an ERA (`previewEraCla
 | Field | Type | Notes |
 |---|---|---|
 | `Etrans` | [Etrans](#etrans) and object | **required** · The transaction, as `getEtrans` has it. |
-| `Summary` | [Etrans835](#etrans835) or null | **required** · The ERA's summary with its status, which is right without its window; null while a choice is needed. |
-| `Choices` | array of object | **required** · The payments of the message, when the record does not say which of several it is; else empty. |
+| `Summary` | [EraSummary](#erasummary) or null | **required** · The ERA's summary with its status, which is right without its window; null while a choice is needed. |
+| `Choices` | array of object | **required** · The payments of the message that it can be, when the record does not say which of several it is; else empty. |
+| `ChoicesReason` | one of `NotSaid`, `SameNumber`, `None`, or null | **required** · Why there are `Choices`. `NotSaid`: the record doesn't say which payment it is. `SameNumber`: several payments of the file have the number that it says, and it can't be told which of them it is. A client shows any of them; what is done with the ERA is refused (`409` `era_payment_unsure`). null without choices. |
+| `ChoicesWords` | string, or null | **required** · The sentence about it for staff, with `SameNumber`; else null. |
 | `Message` | [EraMessage](#eramessage) or null | **required** · null while a choice is needed. |
 | `DeleteRefusal` | one of `ReceivedClaims`, `None`, or null | **required** · Why `deleteEra` refuses it; null when it can be deleted. |
-| `AutoProcessRefusal` | one of `Status`, `NotRead`, `None`, or null | **required** · `Status`: only an ERA that is `Unprocessed`, `Partial` or `NotFinalized` is posted automatically. `NotRead`: something ahead of the first claim was not read. null when it can be tried; what the caller may do is not in it. |
+| `AutoProcessRefusal` | one of `Status`, `NotRead`, `None`, or null | **required** · `Status`: only an ERA that is `Unprocessed`, `Partial` or `NotFinalized` is posted automatically. `NotRead`: something of the payment itself can't be read (`Leaves` `Era` in `Unreadable`). null when it can be tried; what the caller may do is not in it. |
 | `BatchRefusal` | one of `NoPayment`, `ClaimsNotReceived`, `RowsNotReceived`, `None`, or null | **required** · Why `finalizeEraPayment` with `Partial` refuses it: every claim is detached or a preauthorization; a claim is not matched or not received; a received claim has a procedure that is not. null when a payment can be made. |
 | `People` | array of [ClaimWindowPerson](#claimwindowperson) | **required** · The patients of the matched claims, each once, by number. |
 | `Covers` | [Covers](#covers) | **required** |
@@ -7146,8 +7149,8 @@ A procedure of the ERA whose payment stands on no procedure's row. `Reason` says
 | `ClpSegmentIndex` | integer | **required** · The claim of the ERA: this one, or another of the same split. |
 | `SegmentIndex` | integer | **required** · Its procedure, `SegmentIndex` in `getEraEdit`. |
 | `CodeBilled` | string | **required** |
-| `Fee` | number, money | **required** |
-| `Paid` | number, money | **required** |
+| `Fee` | number, money, or null | **required** |
+| `Paid` | number, money, or null | **required** |
 | `Reason` | one of `Received`, `OnSplitOffClaim`, `Unclear`, `NoProcedure` | **required** · `Received`: it names a procedure of the claim that has its payment already. `OnSplitOffClaim`: it is for one on a claim that was split off from this one, by its number, or by its code and fee, which no other here has. `Unclear`: it names none, and may be for one here or for one on such a claim. `NoProcedure`: none that waits for payment fits it; only what this one pays is in the total row (see `WithoutRowPaid`). |
 
 ### EraMatchedClaim
@@ -7172,9 +7175,9 @@ One payment, or notice without one, as the payer sent it.
 
 | Field | Type | Notes |
 |---|---|---|
-| `TransactionSet` | string | **required** |
+| `TransactionSet` | string | **required** · The number of the payment. When one before it in the file has the same, its place among them is added: `0002 (2)`. |
 | `Handling` | [EraCode](#eracode) | **required** |
-| `Amount` | number, money | **required** · Without a sign; `IsCredit` has it. |
+| `Amount` | number, money, or null | **required** · Without a sign; `IsCredit` has it. |
 | `IsCredit` | boolean | **required** · true: paid to the practice. false: taken from it, and the window shows a minus. |
 | `Method` | [EraCode](#eracode) | **required** |
 | `AccountDigits` | string | **required** · The last four digits of the account that it was paid into. |
@@ -7184,10 +7187,11 @@ One payment, or notice without one, as the payer sent it.
 | `Payee` | object | **required** |
 | `Claims` | array of [EraClaim](#eraclaim) | **required** · In the message's order. |
 | `ProviderAdjustments` | array of object | **required** · What the payer took off or added beside the claims. |
-| `ClaimsPaidSum` | number, money | **required** |
-| `ProviderAdjustmentsSum` | number, money | **required** |
-| `Difference` | number, money | **required** · The amount with its sign, less the claims' sum and plus the adjustments'. Not 0: the message does not add up, and the client says so. |
+| `ClaimsPaidSum` | number, money, or null | **required** |
+| `ProviderAdjustmentsSum` | number, money, or null | **required** |
+| `Difference` | number, money, or null | **required** · The amount with its sign, less the claims' sum and plus the adjustments'. Not 0: the message does not add up, and the client says so. |
 | `NotRead` | array of [EraNotRead](#eranotread) | **required** · In the message's order. |
+| `Unreadable` | array of [EraUnreadable](#eraunreadable) | **required** · In the message's order; empty when all of it can be read. |
 
 ### EraClaim
 
@@ -7202,14 +7206,14 @@ One claim of the message, its match and its state.
 | `Status` | [EraCode](#eracode) | **required** |
 | `IsPreauth` | boolean | **required** |
 | `IsReversal` | boolean | **required** · An earlier payment is taken back. |
-| `Fee` | number, money | **required** |
-| `Paid` | number, money | **required** |
-| `PreauthEstimate` | number, money | **required** |
-| `PatientResponsibility` | number, money | **required** |
-| `PatientPortion` | number, money | **required** |
-| `Deductible` | number, money | **required** |
-| `Writeoff` | number, money | **required** |
-| `Allowed` | number, money | **required** |
+| `Fee` | number, money, or null | **required** |
+| `Paid` | number, money, or null | **required** |
+| `PreauthEstimate` | number, money, or null | **required** |
+| `PatientResponsibility` | number, money, or null | **required** |
+| `PatientPortion` | number, money, or null | **required** |
+| `Deductible` | number, money, or null | **required** |
+| `Writeoff` | number, money, or null | **required** |
+| `Allowed` | number, money, or null | **required** |
 | `Patient` | [EraName](#eraname) | **required** |
 | `Subscriber` | [EraName](#eraname) | **required** |
 | `DateServiceFrom` | string (date), or null | **required** |
@@ -7224,7 +7228,7 @@ One claim of the message, its match and its state.
 | `Claim` | [EraMatchedClaim](#eramatchedclaim) or null | **required** · The claim it is matched with; null for `None` and `Detached`, and for `Attached` when that claim is gone. |
 | `DoNamesDiffer` | boolean, or null | **required** · The name that the payer sent is not the matched claim's patient's; null without a claim. |
 | `IsEntered` | boolean | **required** · This payment is entered on the claim, all of it: `NotEnteredPaid` is 0. |
-| `NotEnteredPaid` | number, money | **required** · How much of this payment is not entered yet when a part of it is; 0 when all is, and when nothing is. Counted are the claim itself, claims split off from it, and payments of the patient with this ERA's number of the check or transfer. For the parts of one split claim it is one amount, on each of them. Above 0, a client opens the claim and not the payment window, as that one enters the whole payment. It is 0 until the release of the program that shows it. |
+| `NotEnteredPaid` | number, money, or null | **required** · How much of this payment is not entered yet when a part of it is; 0 when all is, and when nothing is. null: a part may be missing, and an amount that says how much can't be read. Counted are the claim itself, claims split off from it, and payments of the patient with this ERA's number of the check or transfer. For the parts of one split claim it is one amount, on each of them. Above 0, a client opens the claim and not the payment window, as that one enters the whole payment. It is 0 until the release of the program that shows it. |
 | `MayBeEntered` | boolean | **required** · It counts as not entered, but the claim has a payment that names no ERA and may be this one: a person has to look. |
 | `IsSupplemental` | boolean | **required** · The claim has a payment from before, so this one goes on top of it. |
 | `CarcHolds` | array of object | **required** · The adjustments for which the practice lets a person look before the claim is posted (`EraNoAutoProcessCarcCodes`); empty for none. |
@@ -7239,7 +7243,7 @@ An amount that the payer did not pay, and why.
 |---|---|---|
 | `Group` | [EraCode](#eracode) | **required** · Who bears it, for example `CO`, `PR`, `OA`. |
 | `Reason` | [EraCode](#eracode) or null | **required** · The claim adjustment reason code; null where the message has none. |
-| `Amount` | number, money | **required** |
+| `Amount` | number, money, or null | **required** |
 | `IsDeductible` | boolean | **required** |
 
 ### EraAmount
@@ -7249,7 +7253,7 @@ A further amount in the message.
 | Field | Type | Notes |
 |---|---|---|
 | `Name` | string | **required** · What it is, in words. |
-| `Amount` | number, money | **required** |
+| `Amount` | number, money, or null | **required** |
 
 ### EraCode
 
@@ -7296,14 +7300,14 @@ One procedure of a claim in the message.
 | `Procedure` | object, or null | **required** · Our procedure of that number, for its words. `null` with a `ProcNum`: it is gone. `null` without one: the payer named none. |
 | `CodeAdjudicated` | string | **required** · The code that the payer paid. |
 | `CodeBilled` | string | **required** · The code that was billed, the same unless the payer changed it. |
-| `Fee` | number, money | **required** |
-| `Paid` | number, money | **required** |
-| `PreauthEstimate` | number, money | **required** |
-| `PatientResponsibility` | number, money | **required** |
-| `PatientPortion` | number, money | **required** · The patient's responsibility without the deductible. |
-| `Deductible` | number, money | **required** |
-| `Writeoff` | number, money | **required** |
-| `Allowed` | number, money | **required** |
+| `Fee` | number, money, or null | **required** |
+| `Paid` | number, money, or null | **required** |
+| `PreauthEstimate` | number, money, or null | **required** |
+| `PatientResponsibility` | number, money, or null | **required** |
+| `PatientPortion` | number, money, or null | **required** · The patient's responsibility without the deductible. |
+| `Deductible` | number, money, or null | **required** |
+| `Writeoff` | number, money, or null | **required** |
+| `Allowed` | number, money, or null | **required** |
 | `DateServiceFrom` | string (date), or null | **required** |
 | `DateServiceTo` | string (date), or null | **required** |
 | `PlanNum` | integer (int64), or null | **required** · Our plan, where the number that came back names it. |
@@ -7311,6 +7315,24 @@ One procedure of a claim in the message.
 | `Adjustments` | array of [EraAdjustment](#eraadjustment) | **required** |
 | `Remarks` | array of [EraCode](#eracode) | **required** |
 | `Supplemental` | array of [EraAmount](#eraamount) | **required** |
+
+### EraSummary
+
+The summary of an ERA, an `Etrans835` whose amount can be `null`.
+
+| Field | Type | Notes |
+|---|---|---|
+| `Etrans835Num` | integer (int64) |  |
+| `EtransNum` | integer (int64), or null |  |
+| `PayerName` | string, at most 60 characters |  |
+| `TransRefNum` | string, at most 50 characters | The number of the check or transfer. |
+| `InsPaid` | number, money, or null | What was paid; null when the message's amount can't be read. The record itself (`listEtrans835s`) has 0 then. |
+| `ControlId` | string, at most 9 characters |  |
+| `PaymentMethodCode` | string, at most 3 characters |  |
+| `PatientName` | string, at most 100 characters | The patient, or with several their count, `(3)`. |
+| `Status` | [X835Status](enums.md#x835status) |  |
+| `AutoProcessed` | [X835AutoProcessed](enums.md#x835autoprocessed) |  |
+| `IsApproved` | boolean | Somebody has marked it as reviewed (`acknowledgeEras`). |
 
 ### EraSums
 
@@ -7322,6 +7344,21 @@ What was estimated and what was entered on the matched claims. The differences a
 | `InsPayAmt` | number, money | **required** |
 | `WriteOffEst` | number, money | **required** · The typed estimate where there is one, else the estimate; a row without either counts as 0. |
 | `WriteOff` | number, money | **required** |
+
+### EraUnreadable
+
+Something of the message that can't be read, or that every payment has and this one doesn't. What has a member of its own is `null` there, and so is every sum with it: it is never 0.
+
+| Field | Type | Notes |
+|---|---|---|
+| `Kind` | string | **required** · `Amount`, `Date`: what stands there is none. `Missing`: the amount or the number of the payment, or the procedure of a line, isn't there. `Code`: a procedure code without its type, which is read as the code. `Segment`: a segment that has no place where it stands. More may come: a client shows `Words` for one that it doesn't know. |
+| `Place` | string | **required** · Where, as in `EraNotRead`; of a `Segment` its name, empty when that is no name. |
+| `SegmentIndex` | integer | **required** · Where the segment stands in the file, from 0. For a segment that is missing, that of the payment's first one. |
+| `ClpSegmentIndex` | integer, or null | **required** · The claim of the ERA; null for the payment's own. |
+| `SvcSegmentIndex` | integer, or null | **required** · The procedure of that claim, its `SegmentIndex`; null for another part. |
+| `Text` | string, or null | **required** · For `Amount` and `Date` what stands there, 30 characters of it; else null. |
+| `Leaves` | one of `Claim`, `Era`, `Nothing` | **required** · What is left to a person: `Claim`, this claim, with the others that the payer split from the same one of ours; `Era`, all of the payment; `Nothing`. |
+| `Words` | string | **required** · The sentence for staff. |
 
 ### ErasOfClaims
 
@@ -7358,24 +7395,6 @@ One electronic transaction. Typically, one claim or response. Or one benefit req
 | `CarrierNameRaw` | string, at most 60 characters | Only used if the CarrierNum is 0. If CarrierNum is not 0, the name associated to CarrierNum will override CarrierNameRaw in the FormClaimsSend history grid. Added for 835s so that customer databases are not cluttered with dummy carriers and so there is no extra processing time when FormClaimsSend is loading. Size is 60 bytes to match 835 carrier name length |
 | `PatientNameRaw` | string, at most 133 characters | Only used if the PatNum is 0. If PatNum is not 0, the name associated to PatNum will override PatientNameRaw in the FormClaimsSend history grid. Added for 835s so that there is no extra processing time when FormClaimsSend is loading, and so text representing the patient count can be used instead of an actual patient name. Size is 133 bytes to match X12 specs for last name (60), first name (35), middle name (25), suffix (10), and spaces in between (3) |
 | `UserNum` | integer (int64), or null | refers to `userod.UserNum` · FK to userod.UserNum |
-
-### Etrans835
-
-The summary of one received remittance (an 835, `EtransNum`): the payer, the trace number, the amount paid, the payment method, and how far it has been processed (`Status`, `AutoProcessed`, `IsApproved`). The raw 835 is the transaction's message text.  `etrans835.updated` is sent for everything that a list of ERAs shows: the summary itself, the note, a match made or undone, the clinic of a matched claim. A received ERA is `etrans835.created` and `etrans.created`, one that is deleted `etrans.deleted`.
-
-| Field | Type | Notes |
-|---|---|---|
-| `Etrans835Num` | integer (int64) | read-only · Primary key |
-| `EtransNum` | integer (int64), or null | read-only · refers to `etrans.EtransNum` · FK to etrans.EtransNum |
-| `PayerName` | string, at most 60 characters | read-only · Up to 60 characters. Corresponds to X835.PayerName, a read-only field |
-| `TransRefNum` | string, at most 50 characters | read-only · Up to 50 characters. Corresponds to X835.TransRefNum, a read-only field |
-| `InsPaid` | number, money | read-only · Corresponds to X835.InsPaid, a read-only field |
-| `ControlId` | string, at most 9 characters | read-only · Up to 9 characters. Corresponds to X835.ControlId, a read-only field |
-| `PaymentMethodCode` | string, at most 3 characters | read-only · Up to 3 characters. Corresponds to X835._paymentMethodCode, a read-only field |
-| `PatientName` | string, at most 100 characters | read-only · Up to 100 characters (not based on actual patient name field sizes). Corresponds to Hx835_Claim.PatientName.ToString() if one patient, or says "(#)" if multiple patients to show count |
-| `Status` | [X835Status](enums.md#x835status) | Calculated status. Only changes when ERA changes |
-| `AutoProcessed` | [X835AutoProcessed](enums.md#x835autoprocessed) | The initial disposition of ERA's that have passed through our auto/semi-auto processing system |
-| `IsApproved` | boolean | True if a user has acknowledged the auto processed ERA |
 
 ### EtransList
 
