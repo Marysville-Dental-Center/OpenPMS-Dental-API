@@ -11,7 +11,7 @@ import personal, preferences
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 METHODS = ("get", "put", "post", "delete", "patch")
 PART_PREFIXES = ("System", "Auth", "Audit", "Scheduling", "Forms", "PatientMe", "Frontdesk", "Comm",
-                 "Clearinghouse", "Workflow", "Speech", "Payments", "Analytics", "Reference")
+                 "Clearinghouse", "Workflow", "Speech", "Payments", "Analytics", "Report", "Reference")
 STANDARD_LOWER = {"Problem", "FieldError"}  # RFC 9457 member names stay lowercase
 FORBIDDEN_FIELD = re.compile(r"^(Password|PasswordHash|.*PassHash|.*PrivateKey|ApiKey|APIKeyHash)$", re.I)
 # The only answer that carries a credential, by the owner's decision (docs/decisions.md, 2026-12-24): the schema, its field, and
@@ -219,6 +219,60 @@ def check_reads_only(op, m, w, names, E):
     if set(op.get("responses", {})) & {"201", "202", "204", "409", "412"} or "200" not in op.get("responses", {}):
         E(f"{w}: x-reads-only answers 200, and nothing that a save answers")
 
+def check_reports(doc, reports, grantable, E):
+    """The catalogue of reports (`x-reports`, one file each in openapi/reports)."""
+    schemas = doc["components"]["schemas"]
+    def fits(value, schema, at):
+        """As far as the catalogue needs it: the members, their types and the words of an enum."""
+        s = resolve(doc, schema["$ref"]) if "$ref" in schema else schema
+        kinds = s.get("type"); kinds = kinds if isinstance(kinds, list) else [kinds]
+        is_kind = {"string": isinstance(value, str), "boolean": isinstance(value, bool), "array": isinstance(value, list),
+                   "object": isinstance(value, dict), "null": value is None, None: True}
+        if not any(is_kind[k] for k in kinds): return E(f"{at}: {value!r} is not {' or '.join(map(str, kinds))}")
+        if "enum" in s and value not in s["enum"]: E(f"{at}: {value!r} is none of {', '.join(map(str, s['enum']))}")
+        if isinstance(value, list) and "items" in s:
+            for i, x in enumerate(value): fits(x, s["items"], f"{at}[{i}]")
+        if isinstance(value, dict) and "properties" in s:
+            for k in set(value) ^ set(s["properties"]): E(f"{at}: {k} is {'unknown' if k in value else 'missing'}")
+            for k, x in value.items():
+                if k in s["properties"]: fits(x, s["properties"][k], f"{at}.{k}")
+    def once(names, at):
+        for n in sorted({n for n in names if names.count(n) > 1}, key=str): E(f"{at}: {n} stands twice")
+        for n in names:
+            if not re.match(r"^[A-Z][A-Za-z0-9]*$", str(n)): E(f"{at}: {n} is not PascalCase")
+    for r in reports:
+        at = f"report {r['Report']}"
+        fits(r, schemas["ReportDefinition"], at)
+        for p in r["Permissions"] + [r["AllProviders"]] * bool(r["AllProviders"]):
+            if p not in grantable: E(f"{at}: nobody can be granted {p}")
+        if r["AllProviders"] and not any(f["Name"] == "ProvNums" for f in r["Fields"]): E(f"{at}: AllProviders without the field ProvNums")
+        once([f["Name"] for f in r["Fields"]], f"{at}: Fields"); once([o["Name"] for o in r["Options"]], f"{at}: Options")
+        once([t["Key"] for t in r["Tables"]], f"{at}: Tables"); once([t["Key"] for t in r["Totals"]], f"{at}: Totals"); once([n["Code"] for n in r["Notes"]], f"{at}: Notes")
+        for o in r["Options"]:
+            w = f"{at}: {o['Name']}"
+            if (o["Kind"] == "Choice") != bool(o["Values"]): E(f"{w}: Values are for a Choice, and a Choice has them")
+            if (o["Kind"] in ("Definition", "Definitions")) != bool(o["Category"]): E(f"{w}: Category is for definitions, and they have one")
+            if o["Kind"] == "Choice" and o["Default"] not in (o["Values"] or []): E(f"{w}: the default is none of its values")
+            if o["Kind"] == "YesNo" and isinstance(o["Default"], bool) == bool(o["DefaultPreference"]): E(f"{w}: true, false or a DefaultPreference")
+            if o["MayBeEmpty"] and o["Kind"] not in ("Definitions", "Users"): E(f"{w}: MayBeEmpty is for a list")
+        summed = {}
+        for t in r["Tables"]:
+            w, columns = f"{at}: {t['Key']}", [c["Key"] for c in t["Columns"]]
+            once(columns, w)
+            for c in t["Columns"]:
+                if c["IsSum"] and (c["Kind"] not in ("Money", "Number", "Count") or c["IsList"]): E(f"{w}.{c['Key']}: no sum of {c['Kind']}")
+                if c["IsSum"]: summed[f"{t['Key']}.{c['Key']}"] = c["Kind"]
+            if t["GroupBy"] and (t["GroupBy"] not in columns or t["Order"][:1] != [t["GroupBy"]]): E(f"{w}: it is grouped by a column, and that is the first of its order")
+            for o in t["Order"]:
+                if o not in columns + ["LastName", "FirstName"]: E(f"{w}: the order names {o}, which is no column")
+            if not t["Order"]: E(f"{w}: no order")
+            if not any(c["Key"] == (t["Order"] or [None])[-1] or c["Key"] in t["Order"] and c["Kind"] in REPORT_KEYS for c in t["Columns"]): E(f"{w}: the order has no key")
+        for t in r["Totals"]:
+            for o in t["Of"]:
+                if summed.get(o) != "Money": E(f"{at}: {t['Key']} adds {o}, which is no column of money with a sum")
+
+REPORT_KEYS = {"Patient", "Claim", "Procedure", "Appointment", "PayPlan", "ClaimPayment", "Payment"}
+
 COMPARES = {"Equals", "In", "From", "To", "Before", "After", "StartsWith", "Contains", "IsSet", "IsNotSet"}
 
 def check_filters(doc, op, w, E, slow):
@@ -272,7 +326,7 @@ def main():
     # an unquoted comma in a flow mapping's description ({type: string, description: A, b.}) splits it:
     # YAML reads the rest as keys with no value. Outside examples and defaults, a key beside a description
     # never has a null value, and a property is never null.
-    VALUE_KEYS = ("example", "examples", "default", "const", "enum")
+    VALUE_KEYS = ("example", "examples", "default", "const", "enum", "x-reports")  # the last is checked by check_reports
     def chk_broken_description(node, where):
         if isinstance(node, dict):
             has_desc = isinstance(node.get("description", node.get("Description")), str)
@@ -344,6 +398,7 @@ def main():
             for t in op.get("tags", []):
                 if t not in tags: E(f"{w}: tag {t} is not declared")
             if "x-lists" in op: check_lists(doc, op, w, E)
+            if "x-reports" in op: check_reports(doc, op["x-reports"], grantable, E)
             if m == "get": check_filters(doc, op, w, E, slow)
             if op.get("x-as-of", "none") != "none": E(f"{w}: x-as-of can only be none")
             if "default" not in op.get("responses", {}): E(f"{w}: no default response")

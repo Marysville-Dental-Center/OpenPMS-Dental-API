@@ -117,6 +117,33 @@ def answer_fields(doc, op):
         parts += s.get("allOf", [])
     return names
 
+def report_section(r):
+    """A report of the catalogue (`x-reports`)."""
+    text = lambda *parts: " ".join(cell(p) for p in parts if p)
+    who = " and ".join(f"`{p}`" for p in r["Permissions"])
+    if r["AllProviders"]: who += f"; without `{r['AllProviders']}` only the own provider's rows"
+    lines = [f"#### {r['Report']}", "", cell(r["Description"]), "", f"Permission: {who} · read {'at once' if r['Cut'] == 'None' else 'by ' + r['Cut'].lower()}", "",
+             "| Choice | Kind | Left out | Notes |", "|---|---|---|---|"]
+    for f in r["Fields"]:
+        lines.append(f"| `{f['Name']}` | | {'`' + f['Default'] + '`' if f['Default'] else 'no limit' if f['Name'].startswith('Date') or f['Name'] == 'Text' else 'all'} | {cell(f['Description'])} |")
+    for o in r["Options"]:
+        kind = "one of " + ", ".join(f"`{v}`" for v in o["Values"]) if o["Values"] else o["Kind"] + (f" of `{o['Category']}`" if o["Category"] else "")
+        left = f"the preference `{o['DefaultPreference']}`" if o["DefaultPreference"] else "all" if o["Default"] is None else f"`{str(o['Default']).lower() if isinstance(o['Default'], bool) else o['Default']}`"
+        lines.append(f"| `Options.{o['Name']}` | {kind} | {left} | {text(o['Description'], 'It may be empty.' if o['MayBeEmpty'] else '')} |")
+    lines.append("")
+    for t in r["Tables"]:
+        grouped = f"Cut into groups by `{t['GroupBy']}`. " if t["GroupBy"] else ""
+        lines += [f"**Table `{t['Key']}`.** " + text(t["When"], t["Description"]), "", f"{grouped}In the order of {', '.join(f'`{o}`' for o in t['Order'])}.", "",
+                  "| Column | Kind | Sum | Notes |", "|---|---|---|---|"]
+        lines += [f"| `{c['Key']}` | {'list of ' if c['IsList'] else ''}{c['Kind']} | {'yes' if c['IsSum'] else ''} | {text(c['Description'], c['When'] and '(' + c['When'].rstrip('.') + '.)')} |" for c in t["Columns"]]
+        lines.append("")
+    if r["Totals"]:
+        lines += ["| Total | Of | Notes |", "|---|---|---|"]
+        lines += [f"| `{t['Key']}` | {', '.join(f'`{o}`' for o in t['Of'])} | {text(t['Description'], t['When'])} |" for t in r["Totals"]] + [""]
+    if r["Notes"]:
+        lines += ["| Note | Meaning |", "|---|---|"] + [f"| `{n['Code']}` | {cell(n['Description'])} |" for n in r["Notes"]] + [""]
+    return lines
+
 def op_section(doc, m, path, op, enums, page_schemas):
     lines = [f"### `{m.upper()} {path}`", "", f"**{cell(op.get('summary'))}**", ""]
     if op.get("description"):
@@ -158,6 +185,8 @@ def op_section(doc, m, path, op, enums, page_schemas):
             row = type_of(doc, {"$ref": f"#/components/schemas/{l['Row']}"}, enums, page_schemas)
             lines.append(f"| `{l['Name']}` | {row} | {code(l.get('Order', []))} | {' '.join(what)} | {code(l['Events'])} |")
         lines.append("")
+    for r in op.get("x-reports", []):
+        lines += report_section(r)
     if op.get("x-changed-by"):
         c, code = op["x-changed-by"], lambda names: ", ".join(f"`{n}`" for n in names)
         covers = "Covers" if op["operationId"] == "getFamilyModule" else "Covers.PatNums"  # tools/check.py holds each to its shape

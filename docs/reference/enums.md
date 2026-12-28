@@ -5949,6 +5949,48 @@ Relationship to subscriber for insurance.
 | `LifePartner` | 7 |
 | `Dependent` | 8 |
 
+## ReportColumnKind
+
+What a column's values are.  \| Kind \| The value \| \|---\|---\| \| `Text` \| a text: a name, a check number, a code of the record's field \| \| `Date`, `DateTime` \| `2026-12-31`; a time with its offset, as in every answer \| \| `Time` \| a time of day, `14:30:00` \| \| `Money` \| a number with at most two decimals \| \| `Number`, `Percent` \| a number; 12.5 for 12.5 % \| \| `Count`, `Age` \| a whole number; years \| \| `YesNo` \| true or false \| \| the others \| the number of that record: `Patient` is a `PatNum`, `Definition` a `DefNum`, `Code` a `CodeNum`, `User` a `UserNum`, `Claim` a `ClaimNum`, and so on \|  A client treats a kind that it doesn't know as `Text`.
+
+| Value | Stored as |
+|---|---|
+| `Text` |  |
+| `Date` |  |
+| `DateTime` |  |
+| `Time` |  |
+| `Money` |  |
+| `Number` |  |
+| `Count` |  |
+| `Percent` |  |
+| `YesNo` |  |
+| `Age` |  |
+| `Patient` |  |
+| `Provider` |  |
+| `Clinic` |  |
+| `Definition` |  |
+| `Code` |  |
+| `Carrier` |  |
+| `User` |  |
+| `Claim` |  |
+| `Procedure` |  |
+| `Appointment` |  |
+| `PayPlan` |  |
+| `ClaimPayment` |  |
+| `Payment` |  |
+
+## ReportRunState
+
+How far a run is. The names are those of the workflow's runs.
+
+| Value | Stored as |
+|---|---|
+| `Queued` |  |
+| `Running` |  |
+| `Succeeded` |  |
+| `Failed` |  |
+| `Cancelled` |  |
+
 ## RequiredFieldName
 
 This enum is stored as a string, so the order of values can be rearranged.

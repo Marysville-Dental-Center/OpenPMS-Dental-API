@@ -27,23 +27,23 @@ since by additions only; the counts below are as of 2026-12-25.
 
 | | |
 |---|---|
-| Paths / operations | 1,807 / 2,695 |
-| Schemas | 2,934 |
-| Event types | 1,011 |
+| Paths / operations | 1,823 / 2,711 |
+| Schemas | 2,984 |
+| Event types | 1,017 |
 | Open PMS - Dental tables | 464: 349 served by PMS core, 113 left out with a reason, 2 not yet decided ([coverage](docs/coverage.md)) |
 
 ## What it covers
 
 | Part | Paths | Operations | Serves |
 |---|---:|---:|---|
-| PMS core | 1,446 | 2,238 | The practice management data in Open Dental's shape: patients and families, appointments and schedules, insurance and claims, the ledger, procedures and treatment plans, clinical records, documents and sheets, tasks and notes, users and security, setup, EHR, and the rest of the program's tables |
+| PMS core | 1,463 | 2,255 | The practice management data in Open Dental's shape: patients and families, appointments and schedules, insurance and claims, the ledger, procedures and treatment plans, clinical records, documents and sheets, tasks and notes, users and security, setup, EHR, and the rest of the program's tables |
 | Scheduling | 37 | 50 | Booking rules as data, open times, bookings, requests staff confirm, the waitlist, one-time booking links |
 | Forms | 10 | 17 | Which forms and consents are due, filling and signing them, archived signed PDFs |
 | Patient | 32 | 39 | A patient's own self-service (under a patient token), and intake of new patients and referrals |
 | Front desk | 29 | 34 | Shared devices and their short sessions, check-in, the day's schedule, the time clock |
 | Communication | 54 | 73 | Contacts and prospects, notes, the follow-up inbox, calls, recordings and voicemail, texts, email, fax, opt-outs, softphone settings |
 | Clearinghouse | 40 | 49 | Claims and replies as X12, eligibility, claim status, attachments, routing electronic → fax → mail, payers, evidence |
-| Workflow | 51 | 60 | Reminders, recalls, follow-ups and other scheduled work, configured from the client; runs with reasons; alerts staff see |
+| Workflow | 52 | 61 | Reminders, recalls, follow-ups and other scheduled work, configured from the client; runs with reasons; alerts staff see |
 | Speech | 21 | 26 | Dictation jobs and the transcription queue, live phrases, structured drafts from transcripts (off until turned on), consent to record a conversation |
 | Identity and audit | 26 | 34 | Certificate-bound sessions and tokens, permissions, who viewed or changed what |
 | Payments | 18 | 25 | Processor-neutral payments: hosted card fields, tokens only |
@@ -87,6 +87,7 @@ since by additions only; the counts below are as of 2026-12-25.
 | `openapi/openapi.yaml` | The root: info, servers, security, the order of the parts |
 | `openapi/common.yaml` | Shared components: errors, paging, `If-Match`, `Idempotency-Key`, signatures, security schemes |
 | `openapi/<part>.yaml` | One file per part, written by hand |
+| `openapi/reports/` | The catalogue of reports, one file each: what a report takes and answers |
 | `openapi/core.gen.yaml` | PMS core, **generated** from `tools/catalog/` and the Open PMS - Dental table classes |
 | `tools/catalog/` | The PMS core catalog: each resource's table, operations, filters, actions and permissions; `_excluded-*.yaml` lists the tables left out and why; `preferences/` is the program's list of its preferences, copied unchanged, with what it cannot say |
 | `tools/` | `gen_core.py`, `bundle.py`, `check.py`, `coverage.py`, `gen_docs.py`, `preferences.py` |

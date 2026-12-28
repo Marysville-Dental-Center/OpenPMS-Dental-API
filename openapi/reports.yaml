@@ -1,0 +1,475 @@
+# Reports: one form for all of them. Each report is an entry in openapi/reports/<Report>.yaml. See docs/style.md.
+x-tags:
+  - name: Reports
+    description: >-
+      The practice's standard reports in one form: a few choices, one or more tables with typed columns, groups and sums. `runReport` runs any
+      of them, and `listReportDefinitions` says what each one takes and answers. A client writes the headings and the words, and prints or exports.
+paths:
+  /reports:
+    get:
+      operationId: listReportDefinitions
+      summary: List the reports, with what each one takes and answers.
+      description: |
+        For each report that the server runs: who may run it, its choices with their defaults, its tables with every column that can come,
+        its sums and its order. The answer is the same for every user and practice. What the practice offers in its menu is in `listDisplayReports`.
+
+        A client doesn't need it to run a report. It is for a client's tests, which can compare its headings and choices with it.
+
+        The reports of this specification stand below. A server that doesn't run one of them yet leaves it out.
+      tags: [Reports]
+      x-since: "1.0"
+      x-permission: []
+      x-as-of: none
+      x-reports: true
+      responses:
+        "200":
+          description: The reports, by name.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ReportDefinitionList'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /reports/{Report}/Run:
+    parameters:
+      - {$ref: '#/components/parameters/ReportName'}
+    post:
+      operationId: runReport
+      summary: Run a report, and wait a moment for its rows.
+      description: |
+        Runs the report with the choices of the body. When it is done within `Wait` seconds, its tables are in the answer. Otherwise `State` is
+        `Queued` or `Running`, and `getReportRun` asks again.
+
+        **Choices.** `listReportDefinitions` says which ones a report takes. One that it doesn't take is `400`, never left aside, since a report without its
+        filter looks right and is wrong. What is left out has the report's default. `Used` in the answer says what was taken, for the title.
+
+        **Rows** are lists of values in the order of `Columns`. They hold facts, not words: a provider, a clinic or a definition is its number. An
+        answer has the first rows of each table, at most 5,000. `RowsNext` says that there are more (`listReportRunRows`).
+
+        **Sums** are over all rows of a table, whatever part of them is in the answer. The values are added as they are stored, and the sum is rounded
+        once, at the end. So it can differ by a cent from the sum of the rounded values in the rows. A client works out no sum itself; sums over
+        several tables are in `Totals`.
+
+        **When the rows were read.** A long report is read in portions, so that it doesn't hold up other work. Something saved while it runs can be in one
+        portion and not in another, for example when a payment is moved to another day. Every sum is still that of the rows in the same answer.
+        `Used.IsCopy` says that the report was read from a copy of the database, which can be some seconds behind.
+
+        **Who sees what.** The report asks for its permissions (`Permissions` of its definition). A user without the one in `AllProviders` gets only the rows of their
+        own provider, and `403` for another. A user who is limited to clinics gets the rows of those, and `403` for another. `Used` says which ones they were. A
+        birth date that the user may not see is null in every row, and `IsMasked` is true at its column.
+
+        **The audit trail** has a line for each run, written before anything is read. When it can't be written, the answer is `503`
+        `audit_unavailable` and nothing was run.
+
+        **Sent again.** While a run goes on, the same question of the same user joins it. So a client that got no answer sends the request again. After it has ended,
+        the same question runs the report anew. A run that nobody has asked about for two minutes is ended.
+
+        **Too many at once.** The server runs only so many reports at a time; the others are `Queued`. When a user has too many of them under way,
+        another is `429` `too_many_runs`. Both numbers are settings of the server.
+      tags: [Reports]
+      x-since: "1.0"
+      x-permission: [Reports]
+      x-reads-only: true
+      x-as-of: none
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ReportRunRequest'}
+            example: {DateFrom: '2026-12-01', DateTo: '2026-12-31', ClinicNums: [0, 2], Options: {ByPatient: true, MerchantFees: true}}
+      responses:
+        "200":
+          description: The run, with the first rows of its tables when it is done.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ReportRun'}
+        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        "429": {$ref: 'common.yaml#/components/responses/TooManyRequests'}
+        "503": {$ref: 'common.yaml#/components/responses/ServiceUnavailable'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /reportruns/{RunId}:
+    parameters:
+      - {$ref: '#/components/parameters/ReportRunId'}
+    get:
+      operationId: getReportRun
+      summary: Ask how far a report's run is, or for its first rows.
+      description: |
+        Waits up to `Wait` seconds for the run to end. The answer is that of `runReport`, with the first rows of each table when the run has succeeded.
+
+        **How long a result is kept.** For 30 minutes after it was last asked for, by this operation or `listReportRunRows`, and at most two hours after the run
+        ended. It is kept in the server's memory alone. When the results together take too much of it, those that were not asked for the longest go first.
+
+        **`404` `run_gone`:** the run is no longer there: its time was over, the server was started again, or the user's permissions or clinics are
+        no longer those it was made with. The same answer comes for a run of another user and for one that never was. A client then runs the report again and takes **all**
+        rows from the new run. It never puts rows of two runs together.
+      tags: [Reports]
+      x-since: "1.0"
+      x-permission: [Reports]
+      x-as-of: none
+      parameters:
+        - {$ref: '#/components/parameters/ReportWait'}
+      responses:
+        "200":
+          description: The run.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ReportRun'}
+        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /reportruns/{RunId}/Rows:
+    parameters:
+      - {$ref: '#/components/parameters/ReportRunId'}
+    get:
+      operationId: listReportRunRows
+      summary: Get more rows of one table of a report.
+      description: >-
+        The rows after the first `After` ones, in the same order and with the same columns as in the run. Give `After` the `RowsNext` of the table, then that of
+        each answer, until it is null. `404` `run_gone` as for `getReportRun`: the client then starts over with a new run and takes all rows from it. A run that has not
+        succeeded has no rows: `409` `run_not_done`.
+      tags: [Reports]
+      x-since: "1.0"
+      x-permission: [Reports]
+      x-as-of: none
+      parameters:
+        - name: Table
+          in: query
+          required: true
+          description: The table's `Key`.
+          schema: {type: string, maxLength: 60}
+        - name: After
+          in: query
+          required: true
+          description: How many rows of the table to skip.
+          schema: {type: integer, minimum: 0}
+      responses:
+        "200":
+          description: The next rows.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ReportRows'}
+        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        "409": {$ref: 'common.yaml#/components/responses/Conflict'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /reportruns/{RunId}/Cancel:
+    parameters:
+      - {$ref: '#/components/parameters/ReportRunId'}
+    post:
+      operationId: cancelReportRun
+      summary: End a report's run.
+      description: >-
+        Ends the run, and its statement in the database. For a run that has ended already, it drops the result: a client that needs the rows no more can send it too. It may be sent
+        again: a run that is gone is also `204`.
+      tags: [Reports]
+      x-since: "1.0"
+      x-permission: [Reports]
+      x-no-body: true
+      x-no-idempotency: true
+      responses:
+        "204": {description: The run has ended and its result is gone.}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+components:
+  parameters:
+    ReportName:
+      name: Report
+      in: path
+      required: true
+      description: >-
+        The report's name as `listReportDefinitions` has it: the `InternalName` of its entry in `listDisplayReports` without the `OD` at the start, for example `AgingAR`. Any other is `404`.
+      schema: {type: string, pattern: '^[A-Za-z][A-Za-z0-9.]*$', maxLength: 60}
+    ReportRunId:
+      name: RunId
+      in: path
+      required: true
+      description: The run's `RunId`.
+      schema: {type: string, pattern: '^[A-Za-z0-9_-]+$', maxLength: 64}
+    ReportWait:
+      name: Wait
+      in: query
+      description: How many seconds to wait for the run to end.
+      schema: {type: integer, minimum: 0, maximum: 25, default: 10}
+  schemas:
+    ReportRunRequest:
+      type: object
+      description: The choices of a run. The report's definition says which ones it takes; another is `400`.
+      properties:
+        DateFrom: {type: string, format: date, description: The first day.}
+        DateTo: {type: string, format: date, description: The last day. It counts whole.}
+        AsOf: {type: string, format: date, description: The day as of which the report is made.}
+        ClinicNums:
+          type: array
+          minItems: 1
+          maxItems: 1000
+          items: {type: integer, format: int64, minimum: 0}
+          description: Only rows of these clinics; 0 is no clinic. Left out, all that the user may see, hidden ones too. `400` in a practice without clinics.
+        ProvNums:
+          type: array
+          minItems: 1
+          maxItems: 1000
+          items: {type: integer, format: int64, minimum: 0}
+          description: Only rows of these providers; 0 is no provider. Left out, all that the user may see, hidden ones too.
+        PatNums:
+          type: array
+          minItems: 1
+          maxItems: 1000
+          items: {type: integer, format: int64, minimum: 1}
+          description: Only rows of these patients. For the reports that staff work down row by row, to read the rows of one patient again after a save.
+        Text: {type: string, maxLength: 255, description: 'Only rows that contain this text, in the column that the report''s definition names. Spaces around it don''t count.'}
+        Options:
+          type: object
+          additionalProperties: true
+          description: The report's own choices by name, with values of the kinds in its definition.
+        Wait: {type: integer, minimum: 0, maximum: 25, default: 10, description: How many seconds to wait for the run to end.}
+    ReportRunState:
+      type: string
+      enum: [Queued, Running, Succeeded, Failed, Cancelled]
+      description: How far a run is. The names are those of the workflow's runs.
+    ReportRun:
+      type: object
+      required: [RunId, Report, State, Ahead, Done, Total, DateTimeAsOf, Error, Used, Tables, Totals, Notes]
+      properties:
+        RunId: {type: string, description: 'The name of the run, a random text. No other run ever has it.'}
+        Report: {type: string}
+        State: {$ref: '#/components/schemas/ReportRunState'}
+        Ahead: {type: [integer, 'null'], description: 'While `Queued`: how many runs come before this one.'}
+        Done: {type: [integer, 'null'], description: 'While `Running`: how many portions are read. Null for a report that is read at once.'}
+        Total: {type: [integer, 'null'], description: 'While `Running`: how many portions there are, as far as it is known.'}
+        DateTimeAsOf: {type: [string, 'null'], format: date-time, description: When the reading began. Null while `Queued`.}
+        Error:
+          description: Why the run `Failed`; otherwise null.
+          oneOf:
+            - {$ref: '#/components/schemas/ReportRunError'}
+            - {type: 'null'}
+        Used: {$ref: '#/components/schemas/ReportUsed'}
+        Tables:
+          type: array
+          items: {$ref: '#/components/schemas/ReportTable'}
+          description: The tables in the order of the definition, also those without rows. Empty until the run has succeeded.
+        Totals:
+          type: array
+          items: {$ref: '#/components/schemas/ReportTotal'}
+          description: The sums over several tables that the definition names.
+        Notes:
+          type: array
+          items: {type: string}
+          description: Codes of what a reader should know of this run, as the definition names them. A client leaves out one that it doesn't know.
+    ReportRunError:
+      type: object
+      required: [Code, RowCount]
+      properties:
+        Code:
+          type: string
+          description: >-
+            `timed_out`: it took too long; a shorter period or fewer clinics may help. `too_large`: more than 200,000 rows. `report_failed`: it could not be
+            read. A client must accept one that it does not know.
+        RowCount: {type: [integer, 'null'], description: 'For `too_large`: how many rows there were when it stopped.'}
+    ReportUsed:
+      type: object
+      description: The choices the run was made with, the defaults filled in. A choice that the report doesn't take is null.
+      required: [DateFrom, DateTo, AsOf, ClinicNums, IsAllClinics, ProvNums, IsAllProviders, PatNums, Text, Options, IsCopy]
+      properties:
+        DateFrom: {type: [string, 'null'], format: date}
+        DateTo: {type: [string, 'null'], format: date}
+        AsOf: {type: [string, 'null'], format: date}
+        ClinicNums:
+          type: [array, 'null']
+          items: {type: integer, format: int64}
+          description: The clinics whose rows are in the report, 0 for rows without a clinic. Null in a practice without clinics.
+        IsAllClinics: {type: boolean, description: 'Whether nothing was left out for its clinic. It is false for a user who is limited to clinics.'}
+        ProvNums:
+          type: [array, 'null']
+          items: {type: integer, format: int64}
+          description: The providers whose rows are in the report, 0 for rows without one; null when `IsAllProviders`.
+        IsAllProviders: {type: boolean, description: Whether nothing was left out for its provider.}
+        PatNums: {type: [array, 'null'], items: {type: integer, format: int64}}
+        Text: {type: [string, 'null']}
+        Options: {type: object, additionalProperties: true, description: 'Every option of the report, with the value that was taken; null for a list that was left out, which is all.'}
+        IsCopy: {type: boolean, description: 'Whether the report was read from a copy of the database, which can be some seconds behind.'}
+    ReportColumnKind:
+      type: string
+      enum: [Text, Date, DateTime, Time, Money, Number, Count, Percent, YesNo, Age, Patient, Provider, Clinic, Definition, Code, Carrier, User, Claim, Procedure,
+             Appointment, PayPlan, ClaimPayment, Payment]
+      description: |
+        What a column's values are.
+
+        | Kind | The value |
+        |---|---|
+        | `Text` | a text: a name, a check number, a code of the record's field |
+        | `Date`, `DateTime` | `2026-12-31`; a time with its offset, as in every answer |
+        | `Time` | a time of day, `14:30:00` |
+        | `Money` | a number with at most two decimals |
+        | `Number`, `Percent` | a number; 12.5 for 12.5 % |
+        | `Count`, `Age` | a whole number; years |
+        | `YesNo` | true or false |
+        | the others | the number of that record: `Patient` is a `PatNum`, `Definition` a `DefNum`, `Code` a `CodeNum`, `User` a `UserNum`, `Claim` a `ClaimNum`, and so on |
+
+        A client treats a kind that it doesn't know as `Text`.
+    ReportColumn:
+      type: object
+      required: [Key, Kind, IsList, IsSum, IsMasked]
+      properties:
+        Key: {type: string}
+        Kind: {$ref: '#/components/schemas/ReportColumnKind'}
+        IsList: {type: boolean, description: 'Whether each value is a list of values of this kind, which may be empty. It is never null then.'}
+        IsSum: {type: boolean, description: Whether `Sums` has the column.}
+        IsMasked: {type: boolean, description: 'Whether the values are null because the user may not see them.'}
+    ReportValue:
+      description: >-
+        A value of a row: a text, a number, true or false, a list of numbers (`IsList`), or null for one that is empty. The column's `Kind` says which. It has no type of its own here.
+    ReportGroup:
+      type: object
+      required: [Value, Count, Sums]
+      properties:
+        Value: {$ref: '#/components/schemas/ReportValue'}
+        Count: {type: integer, description: How many rows.}
+        Sums: {$ref: '#/components/schemas/ReportSums'}
+    ReportSums:
+      type: object
+      additionalProperties: {type: number}
+      description: The sum of each column with `IsSum`, by the column's `Key`. An amount has at most two decimals.
+    ReportTotal:
+      type: object
+      required: [Key, Value]
+      properties:
+        Key: {type: string}
+        Value: {type: number, x-money: true}
+    ReportTable:
+      type: object
+      required: [Key, Columns, Rows, RowsNext, Count, Sums, GroupBy, Groups]
+      properties:
+        Key: {type: string}
+        Columns:
+          type: array
+          items: {$ref: '#/components/schemas/ReportColumn'}
+          description: The columns of this run. A column that its choices leave out is not there.
+        Rows:
+          type: array
+          items: {type: array, items: {$ref: '#/components/schemas/ReportValue'}}
+          description: The first rows. Each has as many values as there are `Columns`, in their order.
+        RowsNext: {type: [integer, 'null'], description: 'When there are more rows: the `After` for `listReportRunRows`.'}
+        Count: {type: integer, description: How many rows the table has.}
+        Sums: {$ref: '#/components/schemas/ReportSums'}
+        GroupBy: {type: [string, 'null'], description: 'The `Key` of the column by whose value the table is cut. The rows of a group stand together.'}
+        Groups:
+          type: array
+          items: {$ref: '#/components/schemas/ReportGroup'}
+          description: The groups in the order of the rows, all of them. Empty without `GroupBy`.
+    ReportRows:
+      type: object
+      required: [Table, Rows, RowsNext]
+      properties:
+        Table: {type: string}
+        Rows:
+          type: array
+          items: {type: array, items: {$ref: '#/components/schemas/ReportValue'}}
+        RowsNext: {type: [integer, 'null'], description: 'The next `After`, or null after the last row.'}
+    ReportDefinitionList:
+      type: object
+      required: [Items, ServerDateTime]
+      properties:
+        Items: {type: array, items: {$ref: '#/components/schemas/ReportDefinition'}}
+        ServerDateTime: {$ref: 'common.yaml#/components/schemas/ServerDateTime'}
+    ReportDefinition:
+      type: object
+      required: [Report, Description, Permissions, AllProviders, Fields, Options, Tables, Totals, Notes, Cut]
+      properties:
+        Report: {type: string}
+        Description: {type: string}
+        Permissions:
+          type: array
+          items: {type: string}
+          description: The permissions a user needs, all of them. `Reports` is asked for this very report (the `FKey` of `/grouppermissions` is its `DisplayReportNum`, or 0 for all reports).
+        AllProviders:
+          type: [string, 'null']
+          description: >-
+            The permission without which a user gets only the rows of their own provider and of those with the same first and last name. A user without it and without a provider of their own can't
+            run the report (`403`). Null when the report is not limited so.
+        Fields:
+          type: array
+          items: {$ref: '#/components/schemas/ReportField'}
+          description: Which of the common choices the report takes.
+        Options: {type: array, items: {$ref: '#/components/schemas/ReportOption'}}
+        Tables: {type: array, items: {$ref: '#/components/schemas/ReportTableDefinition'}}
+        Totals: {type: array, items: {$ref: '#/components/schemas/ReportTotalDefinition'}}
+        Notes:
+          type: array
+          items:
+            type: object
+            required: [Code, Description]
+            properties:
+              Code: {type: string}
+              Description: {type: string}
+        Cut:
+          type: string
+          enum: [Family, Day, None]
+          description: How a long run is read, in portions of families, of days, or at once. A family's or a day's rows are never read in two portions.
+    ReportField:
+      type: object
+      required: [Name, Default, Description]
+      properties:
+        Name:
+          type: string
+          enum: [DateFrom, DateTo, AsOf, ClinicNums, ProvNums, PatNums, Text]
+        Default: {type: [string, 'null'], description: 'When it is left out: `Today`, `Today-30` (30 days before), or null for no limit.'}
+        Description: {type: string}
+    ReportOption:
+      type: object
+      required: [Name, Kind, Values, Category, Default, DefaultPreference, MayBeEmpty, Description]
+      properties:
+        Name: {type: string}
+        Kind:
+          type: string
+          enum: [YesNo, Choice, Number, Text, Definition, Definitions, Users]
+          description: |
+            | Kind | The value |
+            |---|---|
+            | `YesNo` | true or false |
+            | `Choice` | one of `Values` |
+            | `Number` | a whole number |
+            | `Text` | a text |
+            | `Definition` | a `DefNum` of `Category`; 0 where the option's description says what it means |
+            | `Definitions`, `Users` | a list of numbers (`DefNum` of `Category`, `UserNum`), at most 1,000. Left out, all of them |
+        Values: {type: [array, 'null'], items: {type: string}}
+        Category: {type: [string, 'null'], description: The category of the definitions.}
+        Default: {description: 'The value when it is left out; null for a list that is not limited, and with `DefaultPreference`.'}
+        DefaultPreference: {type: [string, 'null'], description: The preference of the practice whose value is the default.}
+        MayBeEmpty: {type: boolean, description: 'Whether a list may be sent empty, for none. Otherwise an empty one is `400`.'}
+        Description: {type: string}
+    ReportTableDefinition:
+      type: object
+      required: [Key, When, Description, Columns, GroupBy, Order]
+      properties:
+        Key: {type: string}
+        When: {type: [string, 'null'], description: 'In words, when the table is in the answer; null for always.'}
+        Description: {type: string}
+        Columns:
+          type: array
+          items:
+            type: object
+            required: [Key, Kind, IsList, IsSum, When, Description]
+            properties:
+              Key: {type: string}
+              Kind: {$ref: '#/components/schemas/ReportColumnKind'}
+              IsList: {type: boolean}
+              IsSum: {type: boolean}
+              When: {type: [string, 'null'], description: 'In words, when the column is in the answer; null for always.'}
+              Description: {type: string}
+        GroupBy: {type: [string, 'null']}
+        Order: {type: array, items: {type: string}, description: 'The columns by which the rows are sorted. The last ones make the order the same in every run.'}
+    ReportTotalDefinition:
+      type: object
+      required: [Key, When, Description, Of]
+      properties:
+        Key: {type: string}
+        When: {type: [string, 'null']}
+        Description: {type: string}
+        Of: {type: array, items: {type: string}, description: 'The columns that are added up, each as `Table.Column`.'}

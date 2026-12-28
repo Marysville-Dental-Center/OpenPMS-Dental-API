@@ -1,0 +1,48 @@
+Report: OutstandingInsClaims
+Description: The claims that were sent and not yet received, with what staff noted on following them up.
+Permissions: [Reports]
+Fields:
+  - {Name: DateFrom, Description: 'The first day of `DateBy`.'}
+  - {Name: DateTo, Default: Today-30, Description: 'The last day of `DateBy`.'}
+  - {Name: ClinicNums, Description: The claim's clinic.}
+  - {Name: ProvNums, Description: The claim's treating provider.}
+  - {Name: PatNums, Description: 'The claim''s patient, to read the claims of one patient again after a save.'}
+  - {Name: Text, Description: Part of the carrier's name.}
+Options:
+  - {Name: DateBy, Kind: Choice, Values: [DateSent, DateSentOrig, DateService], Default: DateSent, Description: 'Which date `DateFrom` and `DateTo` compare: when the claim was last sent, when it was first sent, or the date of service.'}
+  - {Name: PreAuths, Kind: Choice, Values: [Include, Exclude, Only], Default: Include, Description: Whether predeterminations are in the list.}
+  - {Name: Users, Kind: Users, Description: Only claims that are assigned to these users; 0 is a claim that is assigned to nobody.}
+  - {Name: Tracking, Kind: Definition, Category: ClaimCustomTracking, Description: 'Only claims whose tracking status is this one; 0 is a claim without one. Left out, all.'}
+  - {Name: TrackingError, Kind: Definition, Category: ClaimErrorCode, Description: 'Only claims whose last tracking entry has this error. Left out, all.'}
+  - {Name: IncludeSuppressed, Kind: YesNo, Default: false, Description: Also claims that their tracking status keeps out of the list for now (`SuppressedUntil`).}
+Tables:
+  - Key: Claims
+    Description: A row for each claim.
+    Order: [Carrier, DateService, LastName, FirstName, ClaimType, ClaimNum]
+    Columns:
+      - {Key: ClaimNum, Kind: Claim, Description: The claim.}
+      - {Key: CarrierNum, Kind: Carrier, Description: The carrier.}
+      - {Key: Carrier, Kind: Text, Description: The carrier's name.}
+      - {Key: CarrierPhone, Kind: Text, Description: The carrier's phone number.}
+      - {Key: ClaimType, Kind: Text, Description: 'The claim''s `ClaimType`: `P`, `S`, `PreAuth`, `Cap`, `Other` or `Med`.'}
+      - {Key: UserNum, Kind: User, Description: 'Who the claim is assigned to, or null for nobody.'}
+      - {Key: PatNum, Kind: Patient, Description: The patient.}
+      - {Key: Patient, Kind: Text, Description: 'Their name (last name, first name, middle initial).'}
+      - {Key: PatientBirthdate, Kind: Date, Description: 'Their birth date, masked for who may not see it.'}
+      - {Key: ClinicNum, Kind: Clinic, When: The practice has clinics., Description: 'The claim''s clinic, or null for none.'}
+      - {Key: DateService, Kind: Date, Description: The date of service.}
+      - {Key: DateSent, Kind: Date, Description: When the claim was last sent.}
+      - {Key: DateSentOrig, Kind: Date, Description: When it was first sent.}
+      - {Key: TrackingDefNum, Kind: Definition, Description: 'The claim''s tracking status (`ClaimCustomTracking`), or null for none.'}
+      - {Key: TrackingDate, Kind: Date, Description: 'When it got this status, or null when the last entry has another one.'}
+      - {Key: TrackingErrorDefNum, Kind: Definition, Description: 'The error in that entry (`ClaimErrorCode`), or null for none.'}
+      - {Key: SuppressedUntil, Kind: Date, Description: 'The day from which the claim is in the list again: `TrackingDate` and the days that are set at the status. Null when it is not kept out.'}
+      - {Key: Amount, Kind: Money, IsSum: true, Description: The claim's fee.}
+      - {Key: GroupNum, Kind: Text, Description: The number of the plan's group.}
+      - {Key: GroupName, Kind: Text, Description: The name of the plan's group.}
+      - {Key: Subscriber, Kind: Text, Description: 'The subscriber''s name (last name, first name).'}
+      - {Key: SubscriberBirthdate, Kind: Date, Description: 'The subscriber''s birth date, masked for who may not see it.'}
+      - {Key: SubscriberID, Kind: Text, Description: The subscriber's ID with the carrier.}
+Notes:
+  - {Code: HasTracking, Description: 'At least one claim that the other choices take has a tracking status, also one that `IncludeSuppressed` leaves out.'}
+Cut: None

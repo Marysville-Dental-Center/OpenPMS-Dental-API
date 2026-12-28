@@ -1,0 +1,38 @@
+Report: AgingAR
+Description: >-
+  What families, or patients, owe as of a day, by its age, with what is still expected from insurance. Nothing of the stored aging changes.
+Permissions: [Reports]
+Fields:
+  - {Name: AsOf, Default: Today, Description: 'The day. For another day than today, only what is dated up to it counts.'}
+  - {Name: ClinicNums, Description: The clinic of the guarantor; without `ByFamily` that of the patient.}
+  - {Name: ProvNums, Description: The primary provider of the guarantor; without `ByFamily` that of the patient.}
+Options:
+  - {Name: ByFamily, Kind: YesNo, Default: true, Description: 'Whether a row is a family, under its guarantor, or one patient.'}
+  - {Name: Age, Kind: Choice, Values: [Any, Over30, Over60, Over90], Default: Any, Description: 'Only who owes something of this age: any, or older than 30, 60 or 90 days.'}
+  - {Name: Credits, Kind: Choice, Values: [Exclude, Include, Only], Default: Exclude, Description: 'Who has a credit: not taken for that, also taken, or only they. With `Only`, `Age` says nothing.'}
+  - {Name: InsuranceWithoutBalance, Kind: Choice, Values: [Exclude, Include, Only], Default: Exclude, Description: 'Who owes nothing in any age and still expects something from insurance: the same. When this or `Credits` is `Only`, the other one is taken too unless it is `Exclude`.'}
+  - {Name: ExcludeInactive, Kind: YesNo, Default: false, Description: Not who is inactive.}
+  - {Name: ExcludeArchived, Kind: YesNo, Default: false, Description: Not who is archived.}
+  - {Name: ExcludeBadAddress, Kind: YesNo, Default: false, Description: Not who has no zip code.}
+  - {Name: BillingTypes, Kind: Definitions, Category: BillingTypes, Description: Only these billing types.}
+  - {Name: AgeWriteOffs, Kind: YesNo, Default: false, Description: 'Whether expected write-offs are taken off what is owed, each at the age of its procedure. `InsWriteOffEst` then has only what has changed in them since the claim was made.'}
+  - {Name: AgePayPlanPayments, Kind: YesNo, Default: false, Description: Whether patients' payments to payment plans are counted as credits even where the practice's payment plans don't do so.}
+  - {Name: ExcludeIncomeTransfers, Kind: YesNo, Default: false, Description: 'Whether income transfers within a family are left out. `400` without `ByFamily`.'}
+  - {Name: LastPaymentDate, Kind: YesNo, Default: false, Description: Whether the date of the last payment is shown.}
+Tables:
+  - Key: Balances
+    Description: A row for each family or patient that the choices take.
+    Order: [LastName, FirstName, PatNum]
+    Columns:
+      - {Key: PatNum, Kind: Patient, Description: The guarantor; without `ByFamily` the patient.}
+      - {Key: Patient, Kind: Text, Description: 'Their name (last name, first name, middle initial).'}
+      - {Key: Bal0To30, Kind: Money, IsSum: true, Description: What is owed and at most 30 days old.}
+      - {Key: Bal31To60, Kind: Money, IsSum: true, Description: 31 to 60 days old.}
+      - {Key: Bal61To90, Kind: Money, IsSum: true, Description: 61 to 90 days old.}
+      - {Key: BalOver90, Kind: Money, IsSum: true, Description: Older than 90 days.}
+      - {Key: BalTotal, Kind: Money, IsSum: true, Description: 'The balance, a credit as a negative amount.'}
+      - {Key: InsWriteOffEst, Kind: Money, IsSum: true, When: 'Always, but with `AgeWriteOffs` only when a row has one.', Description: What insurance is expected to write off.}
+      - {Key: InsPayEst, Kind: Money, IsSum: true, Description: What insurance is expected to pay.}
+      - {Key: PatientPortion, Kind: Money, IsSum: true, Description: '`BalTotal` less `InsWriteOffEst` and `InsPayEst`.'}
+      - {Key: DateLastPay, Kind: Date, When: With `LastPaymentDate`., Description: 'The date of the last payment, or null for none.'}
+Cut: Family

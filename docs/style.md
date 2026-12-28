@@ -9,7 +9,8 @@ what it can. The design behind it is in [proposal.md](proposal.md) and [decision
 |---|---|
 | `openapi/openapi.yaml` | The root: `info`, `servers`, `security`, `tags`. Paths and components come from the part files |
 | `openapi/common.yaml` | Shared components: parameters, headers, responses, the problem schema, security schemes |
-| `openapi/<part>.yaml` | One file per part: `system`, `auth`, `audit`, `scheduling`, `forms`, `patient`, `frontdesk`, `comm`, `clearinghouse`, `workflow`, `payments`, `analytics`, `reference` |
+| `openapi/<part>.yaml` | One file per part: `system`, `auth`, `audit`, `scheduling`, `forms`, `patient`, `frontdesk`, `comm`, `clearinghouse`, `workflow`, `payments`, `analytics`, `reports`, `reference` |
+| `openapi/reports/<Report>.yaml` | One file per report of the catalogue (`listReportDefinitions`) |
 | `tools/catalog/<domain>.yaml` | The PMS core catalog: one entry per core resource (its table, operations, filters, actions, permissions) |
 | `openapi/core.gen.yaml` | **Generated** from the catalog and the Open PMS table classes by `tools/gen_core.py`. Never edit by hand |
 | `dist/openapi.yaml` | **Generated** single-file bundle of everything, by `tools/bundle.py`, for code generators and readers |
@@ -49,9 +50,11 @@ serves the same list.
   schema names) is keyed by the string `GroupPermKey` (`grouppermission-345`, `forkgrouppermission-12`), not an
   integer ending in `Num`: its rows live in two tables that number their rows independently, so no integer names
   a row without an invented encoding, and a key that is not a number is not named as one (decision 2026-12-12).
+- **Two path parameters that are no number:** `{Report}`, the name of a report in the catalogue, and `{RunId}`, a report's run. A run is only in the server's memory, so
+  a number that begins anew with each start could name another run than the one meant. It is a random text, and no other run ever has it (decision 2026-12-27).
 - **Schemas:** core schemas are the table class names (`Patient`). Every other schema starts with its part's
   prefix, so names never collide in the bundle: `Comm`, `Clearinghouse`, `Workflow`, `Scheduling`, `Forms`,
-  `Patient` → `PatientMe`, `Frontdesk`, `Auth`, `Audit`, `Payments`, `Analytics`, `Reference`, `System`.
+  `Patient` → `PatientMe`, `Frontdesk`, `Auth`, `Audit`, `Payments`, `Analytics`, `Report`, `Reference`, `System`.
 - **operationId:** camelCase verb + noun, unique in the whole API: `listPatients`, `getPatient`,
   `createPatient`, `updatePatient`, `deletePatient`, `confirmAppointment`, `listCommContacts`.
 - **Tags:** one per resource group; core tags are the domain names in the catalog.
@@ -166,6 +169,19 @@ serves the same list.
   whenever no answer came. Its answer has `Cache-Control: no-store` and no `ETag`. When the client gives up, the server ends the work. **What stands in the body goes into no log, no trace, no
   `Server-Timing` and no error's text:** a 400 or 422 names the field and never its value. It pages by `Offset` and `Limit` in the body and says `HasMore`, as a link to
   the next page could not hold the body. `tools/check.py` checks that it has nothing of a save.
+  **`runReport` differs in three points:** its run outlives the request, so a client that gives up ends it with `cancelReportRun`, and the server does so when nobody has asked for two minutes; the
+  result is kept in memory for its caller alone; and it is paged by `listReportRunRows`.
+- **A report** (2026-12-27) is an entry in the catalogue and no operation: one file, `openapi/reports/<Report>.yaml`, that nobody else's report touches. It has the members of
+  `ReportDefinition`, and `tools/bundle.py` fills in what is left out (`Default`, `When`, `Category`, `Values`, `DefaultPreference`, `AllProviders`, `GroupBy` null; `IsList`, `IsSum`, `MayBeEmpty` false; lists empty).
+  `tools/check.py` checks it.
+  - `Report` is the `InternalName` of the menu's entry without `OD`. Where one entry opens several reports, an option `View` says which.
+  - An option is named after what it does (`ByFamily`, `IncludeUnearned`, `ExcludeInactive`), and its default is what the program's window shows when it opens. `Choice` for one of several, never two that exclude each other.
+  - A column is a fact, not a word: the number of a provider, a clinic or a definition, and a state's code. A person's, a carrier's or a referral's name comes as text beside the number. Every table has the key of
+    what a row is about, with `PatNum` where it is a patient's.
+  - The same column has the same `Key` in every report: `PatNum` and `Patient`, `ProvNum` (`ProvNums` for several), `ClinicNum`, `Date`, `Amount`.
+  - `Order` ends with a key, so that two runs over the same records have the same rows in the same places. A table with `GroupBy` begins its order with that column.
+  - A sum over several tables is a `Total`: a client works out no figure.
+  - A new column is added at the end, with `When` if not every client gets it. A client finds columns by `Key`, never by place.
 - **Nothing personal in a URL** (2026-12-27): `x-personal: true` on a query parameter that takes something personal of a patient or another person: a name, a phone
   number, an address, an e-mail address, a birth date, a Social Security number, a member ID, a file name, free text. `tools/personal.txt` decides it, by the parameter's name and the column its
   filter compares, so nobody decides it at each operation; the generator sets it in the core, a hand-written part writes it. On a member of the body of a read by POST it says that `Openpms-Screen` doesn't take it. **A GET gets no new one:** the operation is a read by

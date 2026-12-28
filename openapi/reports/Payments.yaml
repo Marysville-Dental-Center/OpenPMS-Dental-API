@@ -1,0 +1,68 @@
+Report: Payments
+Description: >-
+  The payments of a period: those of insurance by the date of the check, those of patients by the payment's date, each group by its payment type.
+Permissions: [Reports]
+AllProviders: ReportDailyAllProviders
+Fields:
+  - {Name: DateFrom, Default: Today, Description: The first day.}
+  - {Name: DateTo, Default: Today, Description: The last day.}
+  - {Name: ClinicNums, Description: 'The clinic of the insurance payment''s part, and of the split of a patient''s payment.'}
+  - {Name: ProvNums, Description: 'The provider of the insurance payment''s part, and of the split of a patient''s payment. 0 is money without a provider.'}
+Options:
+  - {Name: InsurancePaymentTypes, Kind: Definitions, Category: InsurancePaymentType, MayBeEmpty: true, Description: 'The types of insurance payments. Empty leaves out all insurance payments; it can''t be empty together with `PatientPaymentTypes`.'}
+  - {Name: ClaimPaymentGroups, Kind: Definitions, Category: ClaimPaymentGroups, Description: The groups of insurance payments.}
+  - {Name: PatientPaymentTypes, Kind: Definitions, Category: PaymentTypes, MayBeEmpty: true, Description: 'The types of patients'' payments; 0 is an income transfer. Empty leaves out all patients'' payments.'}
+  - {Name: ByPatient, Kind: YesNo, Default: false, Description: 'Whether an insurance payment has a row for each patient, and not one for the whole check.'}
+  - {Name: ByProvider, Kind: YesNo, Default: true, Description: 'Whether a payment has a row for each provider, and not one for all of them.'}
+  - {Name: IncludeUnearned, Kind: YesNo, Default: true, Description: Whether prepayments (splits with an unearned type) are counted.}
+  - {Name: IncludeHiddenUnearned, Kind: YesNo, DefaultPreference: ReportsDoShowHiddenTPPrepayments, Description: 'Whether prepayments whose unearned type is hidden from the account are counted too. It says nothing without `IncludeUnearned`.'}
+  - {Name: OnlineSeparately, Kind: YesNo, Default: false, Description: 'Whether payments that patients made online have a table of their own, `OnlinePayments`.'}
+  - {Name: MerchantFees, Kind: YesNo, Default: false, Description: Whether the fees that the card processors kept are shown.}
+Tables:
+  - Key: InsurancePayments
+    Description: >-
+      What insurance paid. A row is the part of a check that falls on one day, carrier and clinic, with `ByProvider` on one provider, and with `ByPatient` on one patient.
+    GroupBy: PayType
+    Order: [PayType, Date, Patient, ClaimPaymentNum, Carrier, ClinicNum, ProvNums, PatNum]
+    Columns:
+      - {Key: Date, Kind: Date, Description: The day on which the payment was entered on the claim.}
+      - {Key: Carrier, Kind: Text, Description: The carrier's name. Carriers of the same name are one.}
+      - {Key: PatNum, Kind: Patient, Description: 'The patient, or null when the row is of several.'}
+      - {Key: Patient, Kind: Text, Description: 'The patient''s name (last name, first name, middle initial); of several patients, the last one in the alphabet.'}
+      - {Key: PatientCount, Kind: Count, Description: How many patients the row is of.}
+      - {Key: ProvNums, Kind: Provider, IsList: true, Description: The providers.}
+      - {Key: ClinicNum, Kind: Clinic, When: The practice has clinics., Description: 'The clinic, or null for none.'}
+      - {Key: CheckNum, Kind: Text, Description: The number of the check.}
+      - {Key: Amount, Kind: Money, IsSum: true, Description: What was paid.}
+      - {Key: PayType, Kind: Definition, Description: 'The type of the payment (`InsurancePaymentType`), or null for none.'}
+      - {Key: ClaimPaymentNum, Kind: ClaimPayment, Description: The insurance payment.}
+  - Key: PatientPayments
+    Description: >-
+      What patients paid. A row is the part of a payment that falls on one clinic, and with `ByProvider` on one provider. With `MerchantFees` a payment with a fee has one more row, right after its
+      others, for the fee alone.
+    GroupBy: PayType
+    Order: &order [PayType, Date, Patient, PayNum, IsFee, ClinicNum, ProvNums]
+    Columns: &columns
+      - {Key: Date, Kind: Date, Description: The payment's date.}
+      - {Key: PatNum, Kind: Patient, Description: The patient who paid.}
+      - {Key: Patient, Kind: Text, Description: 'Their name (last name, first name, middle initial).'}
+      - {Key: ProvNums, Kind: Provider, IsList: true, Description: The providers of the splits.}
+      - {Key: ClinicNum, Kind: Clinic, When: The practice has clinics., Description: 'The clinic of the splits, or null for none.'}
+      - {Key: CheckNum, Kind: Text, Description: The number of the check.}
+      - {Key: MerchantFee, Kind: Money, IsSum: true, When: With `MerchantFees`., Description: 'What the card processor kept, as a negative amount. It is in the fee''s own row and 0 in the others.'}
+      - {Key: Amount, Kind: Money, IsSum: true, Description: 'What was paid; 0 in the row of a fee.'}
+      - {Key: AmountAfterFee, Kind: Money, IsSum: true, When: With `MerchantFees`., Description: '`Amount` and `MerchantFee` together.'}
+      - {Key: IsFee, Kind: YesNo, When: With `MerchantFees`., Description: Whether the row is that of the fee.}
+      - {Key: PayType, Kind: Definition, Description: 'The type of the payment (`PaymentTypes`), or null for an income transfer.'}
+      - {Key: PayNum, Kind: Payment, Description: The payment.}
+  - Key: OnlinePayments
+    When: With `OnlineSeparately`.
+    Description: What patients paid online. These payments are not in `PatientPayments` then. The rows are made in the same way.
+    GroupBy: PayType
+    Order: *order
+    Columns: *columns
+Totals:
+  - {Key: AllPayments, Description: All payments., Of: [InsurancePayments.Amount, PatientPayments.Amount, OnlinePayments.Amount]}
+  - {Key: AllMerchantFees, When: With `MerchantFees`., Description: All fees., Of: [PatientPayments.MerchantFee, OnlinePayments.MerchantFee]}
+  - {Key: AllPaymentsAfterFees, When: With `MerchantFees`., Description: All payments less the fees., Of: [InsurancePayments.Amount, PatientPayments.AmountAfterFee, OnlinePayments.AmountAfterFee]}
+Cut: Day
