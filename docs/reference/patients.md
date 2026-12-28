@@ -3959,7 +3959,7 @@ A message shown when a patient is opened, for that patient or, by its level, the
 
 ### ProgramProperty
 
-One setting of a program link (`PropertyDesc`, fixed by the bridge), practice-wide, for one clinic, or a workstation's override of the program's path (`ComputerName`). Properties marked `IsMasked` hold credentials: their `PropertyValue` is always left out and cannot be written through the API. Headquarters' `Location ID` of `XDR` is left out for a user restricted to clinics.
+One setting of a program link (`PropertyDesc`, fixed by the bridge), practice-wide, for one clinic, or a workstation's override of the program's path (`ComputerName`). Properties marked `IsMasked` hold credentials: their `PropertyValue` is always left out and cannot be written through the API. A row without a value always has `IsMasked` or `IsHighSecurity` true, from the next version of the server on also where the setting is only named or stored like a credential. Headquarters' `Location ID` of `XDR` is left out for a user restricted to clinics.
 
 | Field | Type | Notes |
 |---|---|---|

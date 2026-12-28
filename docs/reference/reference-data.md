@@ -138,7 +138,7 @@ Operation: `getReferenceData` · since 1.0 · permission: any signed-in user
 | `ProcCodeNotes` | [ProcCodeNote](#proccodenote) |  |  | `proccodenote.*` |
 | `ProcMultiVisits` | [ProcMultiVisit](#procmultivisit) |  | Only those of groups in process (`IsInProcess`). Without `PatNum`, `SecDateTEntry`, `SecDateTEdit`. | `referencedata.procmultivisits.changed` |
 | `ProcedureCodes` | [ProcedureCode](#procedurecode) | `ProcCat`, `ProcCode` |  | `procedurecode.*` |
-| `ProgramProperties` | [ProgramProperty](#programproperty) |  | As `listProgramProperties` answers them to the caller, but without its permission: the `PropertyValue` of a credential is null, and that of one marked `IsHighSecurity` is absent for a caller without `Setup`; `getPatientForProgramLink` answers it with a link that the program has a bridge for. Depends on who asks. | `referencedata.programproperties.changed` |
+| `ProgramProperties` | [ProgramProperty](#programproperty) |  | As `listProgramProperties` answers them to the caller, but without its permission: the `PropertyValue` of a credential is left out, and that of one marked `IsHighSecurity` for a caller without `Setup`. A row without a value always has `IsMasked` or `IsHighSecurity` true; `getPatientForProgramLink` answers it with a link that the program has a bridge for. Depends on who asks. | `referencedata.programproperties.changed` |
 | `Programs` | [Program](#program) | `ProgDesc` |  | `program.*` |
 | `ProviderClinicLinks` | [ProviderClinicLink](#providercliniclink) |  |  | `providercliniclink.*` |
 | `ProviderErxs` | [ProviderErx](#providererx) | `NationalProviderID` |  | `referencedata.providererxs.changed` |
@@ -1499,7 +1499,7 @@ Never returned: `CustErr`, `IsDisabledByHq`.
 
 ### ProgramProperty
 
-One setting of a program link (`PropertyDesc`, fixed by the bridge), practice-wide, for one clinic, or a workstation's override of the program's path (`ComputerName`). Properties marked `IsMasked` hold credentials: their `PropertyValue` is always left out and cannot be written through the API. Headquarters' `Location ID` of `XDR` is left out for a user restricted to clinics.
+One setting of a program link (`PropertyDesc`, fixed by the bridge), practice-wide, for one clinic, or a workstation's override of the program's path (`ComputerName`). Properties marked `IsMasked` hold credentials: their `PropertyValue` is always left out and cannot be written through the API. A row without a value always has `IsMasked` or `IsHighSecurity` true, from the next version of the server on also where the setting is only named or stored like a credential. Headquarters' `Location ID` of `XDR` is left out for a user restricted to clinics.
 
 | Field | Type | Notes |
 |---|---|---|
