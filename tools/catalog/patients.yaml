@@ -1211,7 +1211,7 @@ domains:
             description: >-
               A program link starts another program with a patient. Some links send the Social Security number or the birth date, which the answers made for
               screens mask or leave out. This answers the two for one patient and one link, and only what that link sends, with the link's own settings. The other
-              fields come from the patient's own record. The audit log has an entry before anything is answered, one a day for the same user, patient and link;
+              fields come from the patient's own record. Whoever starts the link gets both. The audit log has an entry before anything is answered, one a day for the same user, patient and link;
               when that can't be done, the answer is 503 `audit_unavailable` and has nothing of the patient. It has `Cache-Control: no-store` and is not kept for its `Idempotency-Key`: a client asks
               each time it starts the link, hands the values to the other program and does not keep them. No log line, event or error has a value.
 
@@ -1663,7 +1663,7 @@ domains:
               LeftOut:
                 type: array
                 items: {type: string, enum: [SSN]}
-                description: 'What the link sends and the caller is not given (`PatientSSNView`). The client says so and does not send a blank in its place.'
+                description: 'Empty: whoever starts a link gets all that it sends. Kept for clients that read it.'
               Properties:
                 type: array
                 items: {$ref: '#/components/schemas/ProgramProperty'}
