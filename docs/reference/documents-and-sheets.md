@@ -1096,7 +1096,7 @@ The bytes as stored, with the media type of the file's extension, wherever the p
 
 Without `ImagingModule`: the patient's picture (`Picture` of `getFamilyModule`), which every module shows, with the permission of any module; and with `ChartModule` a chart letter's file and that of an image the chart shows. Another is 403.
 
-**With `SheetNum`**, from the version on that serves `getSheetWhole`: also a picture on this sheet, for whoever may open the sheet there. The document is named by a `PatImage` field of the sheet as it is stored, or lies in a mount that such a field names, is of the sheet's patient, and is a picture (no letter and no PDF). When it is not, and the caller may not open it without the sheet either, the answer is 404, the same as for a document that does not exist.
+**With `SheetNum`**, from the version on that serves `getSheetWhole`: also a picture on this sheet, for whoever may open the sheet there. The document is named by a `PatImage` field of the sheet as it is stored, or lies in a mount that such a field names, is of the sheet's patient, and is a picture (no letter and no PDF). Also the PDF that the sheet itself is kept as (the sheet's own `DocNum`), when it is of the sheet's patient. When it is neither, and the caller may not open it without the sheet either, the answer is 404, the same as for a document that does not exist.
 
 **The images the chart shows**, as the program's Chart does: a document whose category is an image category marked for the chart (`X` in the `ItemValue` of the definition) and not hidden, and a document in a mount of such a category. The kind of file does not matter. None while the practice keeps its images in the database (`Kind` of `getDocumentStore`), where the program's chart shows none.
 
@@ -1311,7 +1311,7 @@ The document, what is drawn on it, its display filters, the other image of its p
 
 Not in it: whether a signature is valid, because that needs the whole file (`getDocumentSignature`); the tasks it is attached to (`listTaskAttachments`); and what stands against a delete, which `deleteDocument` says.
 
-Reading changes nothing and is no entry in the security log: the opening of the patient's images is that of `getImagesModule`. With `ChartModule` alone only an image the chart shows (`getDocumentFile` says which; 403 for another). With `SheetNum` also a picture on that sheet, with the right to the sheet, as in `getDocumentFile`; without `ImagingModule` and `ChartModule` only that. 404 for a document that is gone.
+Reading changes nothing and is no entry in the security log: the opening of the patient's images is that of `getImagesModule`. With `ChartModule` alone only an image the chart shows (`getDocumentFile` says which; 403 for another). With `SheetNum` also a picture on that sheet, with the right to the sheet, as in `getDocumentFile`; without `ImagingModule` and `ChartModule` only that. A caller who may open it only with the sheet gets what decides how it looks and nothing that somebody wrote about it: `Note`, `Description`, `Signature` and `SigIsTopaz` of the `Document` are left out, `Pair`, `Analysis` and `Place` are `null`, and a `Finding` has no `Details`. 404 for a document that is gone.
 
 Operation: `getDocumentView` · since 1.0 · permission: `AppointmentsModule` or `FamilyModule` or `AccountModule` or `TPModule` or `ChartModule` or `ImagingModule` or `ManageModule`
 
@@ -2722,7 +2722,7 @@ Request body (`application/json`): object
 
 The mount, its slots with their camera guides, the images in them with their filters, and the drawings on the mount, in one answer. It is the `Mount` of `Chosen` in `getImagesModule`. The images' files are asked for one by one (`getDocumentFile`). `getMountWhole` has the mount and its slots alone, for the window that changes the layout.
 
-Reading changes nothing and is no entry in the security log, as with `getDocumentView`. With `ChartModule` alone only a mount of a category the chart shows (`getDocumentFile` says which; 403 for another). With `SheetNum` also a mount that a `PatImage` field of that sheet names and that is of its patient, with the right to the sheet, as in `getDocumentFile`; without `ImagingModule` and `ChartModule` only that. 404 for a mount that is gone.
+Reading changes nothing and is no entry in the security log, as with `getDocumentView`. With `ChartModule` alone only a mount of a category the chart shows (`getDocumentFile` says which; 403 for another). With `SheetNum` also a mount that a `PatImage` field of that sheet names and that is of its patient, with the right to the sheet, as in `getDocumentFile`; without `ImagingModule` and `ChartModule` only that. For a caller who may open it only with the sheet, `Note` and `Description` of the `Mount` are left out, and of its images what `getDocumentView` leaves out. 404 for a mount that is gone.
 
 Operation: `getMountView` · since 1.0 · permission: `AppointmentsModule` or `FamilyModule` or `AccountModule` or `TPModule` or `ChartModule` or `ImagingModule` or `ManageModule`
 
