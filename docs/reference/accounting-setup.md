@@ -221,11 +221,12 @@ Operation: `listAccounts` · since 1.0 · permission: any signed-in user
 
 A description is required (422). `IsRetainedEarnings` is refused (400).
 
-Operation: `createAccount` · since 1.0 · permission: `AccountingEdit`
+Operation: `createAccount` · since 1.0 · permission: `AccountingEdit` · can answer with `listAccountChoices` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): [AccountCreate](#accountcreate)
 
@@ -243,7 +244,7 @@ Request body (`application/json`): [AccountCreate](#accountcreate)
 
 **List the chart of accounts with each account's balance.**
 
-What the program's Chart of Accounts shows, and its window to pick an account. By type (as in `AccountType`), then description.
+What the program's Chart of Accounts shows, and its window to pick an account. By type (as in `AccountType`), then description, then number.
 
 **With `DateAsOf`** (the Chart of Accounts; needs `Accounting`): an asset, a liability or an equity account has the balance of all its entries up to and including that day; income and expenses only those of that day's year, from January 1. The retained earnings account also has the income less the expenses of all years before, also of inactive accounts.
 
@@ -321,12 +322,13 @@ Operation: `getAccount` · since 1.0 · permission: any signed-in user
 
 A description must stay (422); the type and `Inactive` of the retained earnings account are refused (409 `retained_earnings`). A new description also renames the account in the `Splits` of the journal entries: in every transaction with an entry of the account that is dated after the accounting lock date, each entry's text is made anew, as `saveTransaction` makes it. The client tells the user before. **Written, in this order:** the account, then the texts. A stop leaves some of them with the old name; the same request finishes them. The event has other computers read the list again.
 
-Operation: `updateAccount` · since 1.0 · permission: `AccountingEdit`
+Operation: `updateAccount` · since 1.0 · permission: `AccountingEdit` · can answer with `listAccountChoices` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `AccountNum` | path | integer (int64) | **required** ·  |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): [AccountUpdate](#accountupdate)
 
@@ -347,21 +349,24 @@ Request body (`application/json`): [AccountUpdate](#accountupdate)
 
 Refused with 409, before anything is written: `account_has_entries` ("Not allowed to delete an account with existing journal entries."), `account_in_setup` while the accounting setup uses it ("Account is in use in the setup section."), and `retained_earnings`. Make it inactive instead.
 
-Operation: `deleteAccount` · since 1.0 · permission: `AccountingEdit`
+Operation: `deleteAccount` · since 1.0 · permission: `AccountingEdit` · can answer with `listAccountChoices` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `AccountNum` | path | integer (int64) | **required** ·  |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 | Response | Meaning |
 |---|---|
+| `200` | Done, as with `204`, when `Openpms-Screen` asked for a screen. The answer is that screen alone. (application/json: object) |
 | `204` | Deleted. |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
 ### `GET /accounts/{AccountNum}/Register`
@@ -376,6 +381,8 @@ What the program's window for one account shows: its entries from `DateFrom` to 
 
 `Balance` is of all the rows before it, also of earlier pages: a client that searches or filters by amount does it in the rows it has and keeps their balances.
 
+**The newest rows first:** with `Last`, the last page comes without asking for the count before. The rows before it are the answer's `Offset`; a client fetches them with `Offset` and `Limit` before it searches, prints or exports. A row that was added or deleted in between has moved the others: the events of `x-changed-by` say so, and `Count` differs.
+
 Operation: `getAccountRegister` · since 1.0 · permission: `Accounting`
 
 | Parameter | In | Type | Notes |
@@ -383,6 +390,7 @@ Operation: `getAccountRegister` · since 1.0 · permission: `Accounting`
 | `AccountNum` | path | integer (int64) | **required** ·  |
 | `DateFrom` | query | string (date) | The first day; left out, from the first entry, without a `Starting` row. |
 | `DateTo` | query | string (date) | The last day, not before `DateFrom`; left out, to the last entry, and every year with entries has its `Auto` row. |
+| `Last` | query | boolean | true: the last page, so the newest rows, as the program's window opens with them; without `Offset`. `Offset` of the answer says how many rows come before. |
 | `Offset` | query | integer | Number of rows to skip. |
 | `Limit` | query | integer | Maximum number of rows to return; 0 for the count alone. |
 
@@ -428,6 +436,7 @@ All of: [Account](#account), the fields below.
 
 | Field | Type | Notes |
 |---|---|---|
+| `ETag` | string | **required** · The `ETag` that `getAccount` answers with, so a client can send `If-Match` without reading it again. |
 | `Balance` | number, money, or null | **required** · As the operation says; `null` where it answers none. |
 
 ### AccountCreate
@@ -458,6 +467,7 @@ Fields for a new Account.
 | `Account` | [Account](#account) | **required** |
 | `Items` | array of [AccountRegisterRow](#accountregisterrow) | **required** |
 | `Count` | integer | **required** · How many rows all pages have. |
+| `Offset` | integer | **required** · How many rows come before the first one here. |
 | `Next` | [NextLink](#nextlink) | **required** |
 
 ### AccountRegisterRow
@@ -469,7 +479,7 @@ Fields for a new Account.
 | `DebitAmt` | number, money | **required** |
 | `CreditAmt` | number, money | **required** |
 | `Balance` | number, money | **required** · The account's balance after this row: debits less credits for an asset or an expense, credits less debits for the rest. |
-| `Entry` | [JournalEntry](#journalentry) or null | **required** · The stored entry; `null` for the other kinds. |
+| `Entry` | [JournalEntry](#journalentry) or null | **required** · The stored entry, whole: its check number, memo, payee, splits, notes, reconciliation, who made and who changed it. `null` for the other kinds. |
 
 ### AccountUpdate
 
