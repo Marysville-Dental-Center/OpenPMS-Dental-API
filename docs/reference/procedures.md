@@ -1325,7 +1325,7 @@ Operation: `listRadiologyOrders` · since 1.0 · permission: any signed-in user
 
 | May have changed after | Which |
 |---|---|
-| `procedure.*`, `appointment.*`, `procedurecode.*`, `userod.*` | any |
+| `procedure.*`, `appointment.*`, `procedurecode.*`, `userod.*`, `provider.*` | any |
 | `patient.updated`, `patient.deleted`, `system.screens_changed` | of a patient in `Covers.PatNums` |
 | without an event of its own | the caller's permissions or clinics changed |
 | without an event of its own | it changes with time by itself |

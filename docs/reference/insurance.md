@@ -5219,7 +5219,7 @@ Operation: `listOrthoAutoClaims` · since 1.0 · permission: `ClaimView`
 | May have changed after | Which |
 |---|---|
 | `patplan.*`, `insplan.*`, `inssub.*`, `carrier.*`, `procedure.*`, `claim.*`, `claimproc.*`, `procedurecode.*`, `clinic.*` | any |
-| `patient.updated`, `patient.deleted`, `system.screens_changed` | of a patient in `Covers.PatNums` |
+| `patientnote.*`, `patient.updated`, `patient.deleted`, `system.screens_changed` | of a patient in `Covers.PatNums` |
 | without an event of its own | the caller's permissions or clinics changed |
 | without an event of its own | a preference changed: `EasyNoClinics`, `OrthoAutoProcCodeNum`, `OrthoDefaultMonthsTreat`, `OrthoPlacementProcsList` |
 | without an event of its own | it changes with time by itself |

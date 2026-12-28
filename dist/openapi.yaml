@@ -81370,6 +81370,7 @@ paths:
           - clinic.*
           By: All
         - Types:
+          - patientnote.*
           - patient.updated
           - patient.deleted
           - system.screens_changed
@@ -91501,6 +91502,7 @@ paths:
           - appointment.*
           - procedurecode.*
           - userod.*
+          - provider.*
           By: All
         - Types:
           - patient.updated

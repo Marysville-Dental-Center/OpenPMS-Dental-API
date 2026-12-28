@@ -114,7 +114,7 @@ domains:
             permission: []
             changed_by:
               Events:
-                - {Types: [procedure.*, appointment.*, procedurecode.*, userod.*], By: All}
+                - {Types: [procedure.*, appointment.*, procedurecode.*, userod.*, provider.*], By: All}
                 - {Types: [patient.updated, patient.deleted, system.screens_changed], By: PatNum}
               Also: [Rights, Clock]
             response: RadiologyOrders
