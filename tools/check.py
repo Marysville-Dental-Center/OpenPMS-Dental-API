@@ -6,7 +6,7 @@ Run tools/bundle.py first. Exit status 1 on any error; warnings do not fail.
 import argparse, os, re, sys
 import yaml
 
-import personal, preferences
+import bundle, personal, preferences
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 METHODS = ("get", "put", "post", "delete", "patch")
@@ -453,6 +453,16 @@ def main():
         E(f"{f}: no index begins with its column, so alone it reads the whole table (docs/style.md, x-filter)")
     for f in sorted(allowed - slow):
         E(f"tools/filters-without-key.txt: {f} has an index now, or is gone: take it off the list")
+
+    # the parts: a file with operations is one, and an implementation names those it serves in its capabilities
+    root, files = bundle.load_parts()
+    of_files = {f[:-5].removesuffix(".gen") for f in files} - {"common"}
+    in_order = {p.removesuffix(".gen") for p in root.get("x-parts", [])} - {"common"}
+    named = set(resolve(doc, "#/components/schemas/SystemPart/properties/Name/enum") or [])
+    for p in sorted(of_files - in_order):
+        E(f"openapi/openapi.yaml: x-parts lacks {p}, which has a file")
+    for p in sorted(of_files ^ named):
+        E(f"schema SystemPart: Name {'has' if p in named else 'lacks'} {p}, {'which is no part' if p in named else 'a part of openapi/'}")
 
     # schemas
     for name, s in doc["components"].get("schemas", {}).items():

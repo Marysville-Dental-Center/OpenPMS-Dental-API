@@ -170,7 +170,7 @@ Operation: `getMaintBoard` · since 1.0 · permission: any signed-in user
 
 | May have changed after | Which |
 |---|---|
-| `maintitem.*`, `maintrecord.*`, `equipment.*`, `schedule.*`, `settings.updated`, `system.screens_changed` | any |
+| `maintitem.*`, `maintrecord.*`, `equipment.*`, `schedule.*`, `settings.updated`, `referencedata.forksettings.changed`, `system.screens_changed` | any |
 | without an event of its own | another day has begun |
 
 | Response | Meaning |

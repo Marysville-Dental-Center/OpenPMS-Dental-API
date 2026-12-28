@@ -258,7 +258,7 @@ The server's time when the response was produced; use it as the next `DateTStamp
 
 | Field | Type | Notes |
 |---|---|---|
-| `Name` | one of `core`, `scheduling`, `forms`, `patient`, `frontdesk`, `comm`, `clearinghouse`, `workflow`, `speech`, `auth`, `audit`, `payments`, `analytics`, `system`, `reference` | **required** |
+| `Name` | one of `core`, `scheduling`, `forms`, `patient`, `frontdesk`, `comm`, `clearinghouse`, `workflow`, `speech`, `auth`, `audit`, `payments`, `analytics`, `system`, `reference`, `reports` | **required** · A part may be added within `v1`; a client passes over one whose name it does not know. |
 | `Enabled` | boolean | False when the part is implemented but turned off at this practice. |
 | `Resources` | array of object | **required** |
 

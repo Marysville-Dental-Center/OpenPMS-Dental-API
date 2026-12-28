@@ -67317,6 +67317,7 @@ paths:
           - equipment.*
           - schedule.*
           - settings.updated
+          - referencedata.forksettings.changed
           - system.screens_changed
           By: All
         Also:
@@ -273945,6 +273946,8 @@ components:
           - analytics
           - system
           - reference
+          - reports
+          description: A part may be added within `v1`; a client passes over one whose name it does not know.
         Enabled:
           type: boolean
           description: False when the part is implemented but turned off at this practice.
@@ -273983,11 +273986,12 @@ components:
                   on `/insplans`, `TreatmentPlansArea` on `/treatplans`, `ClinicalArea` on `/chartmodules`, `TasksCommlogArea`
                   on `/tasks`, `ImagesArea` on `/documents`, `TimeClockArea` on `/clockevents`, `SuppliesArea` on `/supplies`,
                   `AccountingArea` on `/transactions`, `PreferencesArea` on `/preferences`, `LedgerArea` on `/payments`, `ClaimsArea`
-                  on `/claims`, `RecallsArea` on `/recalls` and `StatementsArea` on `/statements`. An operation that is served
-                  before its area is listed may be called by itself. `ImagesArea` depends on the practice too: it is listed
-                  only where the practice''s settings keep its files in a store that the API serves and give the API its files
-                  (`Kind` and `AcceptsFiles` of `getDocumentStore`). A store that is away for a moment stays listed. A client
-                  that reads the capabilities once in a session sees a change of those settings in its next one.'
+                  on `/claims`, `RecallsArea` on `/recalls`, `StatementsArea` on `/statements` and `EmailArea` on `/emailmessages`.
+                  An operation that is served before its area is listed may be called by itself. `ImagesArea` depends on the
+                  practice too: it is listed only where the practice''s settings keep its files in a store that the API serves
+                  and give the API its files (`Kind` and `AcceptsFiles` of `getDocumentStore`). A store that is away for a
+                  moment stays listed. A client that reads the capabilities once in a session sees a change of those settings
+                  in its next one.'
     SystemPatientName:
       type: object
       description: A patient's name, for a list that staff read.
