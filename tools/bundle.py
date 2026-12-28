@@ -48,15 +48,16 @@ def reports():
     """The catalogue of reports, by name, each as `ReportDefinition` has it."""
     out = []
     for f in sorted(glob.glob(os.path.join(SRC, "reports", "*.yaml"))):
-        r = filled(yaml.safe_load(open(f)), {"Report": None, "Description": None, "Permissions": [], "AllProviders": None, "Fields": [], "Options": [],
+        r = filled(yaml.safe_load(open(f)), {"Report": None, "Description": None, "Permissions": [], "Entries": [], "IsLogged": False, "AllProviders": None, "Fields": [], "Options": [],
                                              "Tables": [], "Totals": [], "Notes": [], "Cut": None})
+        r["Entries"] = [filled(x, {"InternalName": None, "Only": None}) for x in r["Entries"]]
         r["Fields"] = [filled(x, {"Name": None, "Default": None, "Description": None}) for x in r["Fields"]]
         r["Options"] = [filled(x, {"Name": None, "Kind": None, "Values": None, "Category": None, "Default": None, "DefaultPreference": None,
                                    "MayBeEmpty": False, "Description": None}) for x in r["Options"]]
         r["Tables"] = [filled(x, {"Key": None, "When": None, "Description": None, "Columns": [], "GroupBy": None, "Order": []}) for x in r["Tables"]]
         for t in r["Tables"]:
             t["Columns"] = [filled(x, {"Key": None, "Kind": None, "IsList": False, "IsSum": False, "When": None, "Description": None}) for x in t["Columns"]]
-        r["Totals"] = [filled(x, {"Key": None, "When": None, "Description": None, "Of": []}) for x in r["Totals"]]
+        r["Totals"] = [filled(x, {"Key": None, "Kind": "Money", "When": None, "Description": None, "Of": []}) for x in r["Totals"]]
         r["x-file"] = os.path.basename(f)[:-5]
         out.append(r)
     return out

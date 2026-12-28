@@ -14,18 +14,19 @@ The practice's standard reports in one form: a few choices, one or more tables w
 
 For each report that the server runs: who may run it, its choices with their defaults, its tables with every column that can come,
 its sums and its order. The answer is the same for every user and practice. What the practice offers in its menu is in `listDisplayReports`.
+It is for users with any permission that a report asks for.
 
 A client doesn't need it to run a report. It is for a client's tests, which can compare its headings and choices with it.
 
 The reports of this specification stand below. A server that doesn't run one of them yet leaves it out.
 
-Operation: `listReportDefinitions` · since 1.0 · permission: any signed-in user · the answer says nothing about its age (`Openpms-As-Of`)
+Operation: `listReportDefinitions` · since 1.0 · permission: `Reports` or `GraphicalReports` or `UserQuery` · the answer says nothing about its age (`Openpms-As-Of`)
 
 #### AgingAR
 
 What families, or patients, owe as of a day, by its age, with what is still expected from insurance. Nothing of the stored aging changes.
 
-Permission: `Reports` · read by family
+Permission: `Reports` for `ODAgingAR` · read by family · a line in the audit trail
 
 | Choice | Kind | Left out | Notes |
 |---|---|---|---|
@@ -67,7 +68,7 @@ In the order of `LastName`, `FirstName`, `PatNum`.
 
 The claims that were sent and not yet received, with what staff noted on following them up.
 
-Permission: `Reports` · read at once
+Permission: `Reports` for `ODOutstandingInsClaims` · read at once · a line in the audit trail
 
 | Choice | Kind | Left out | Notes |
 |---|---|---|---|
@@ -122,7 +123,7 @@ In the order of `Carrier`, `DateService`, `LastName`, `FirstName`, `ClaimType`, 
 
 The payments of a period: those of insurance by the date of the check, those of patients by the payment's date, each group by its payment type.
 
-Permission: `Reports`; without `ReportDailyAllProviders` only the own provider's rows · read by day
+Permission: `Reports`; without `ReportDailyAllProviders` only the own provider's rows for `ODPayments` · read by day · a line in the audit trail
 
 | Choice | Kind | Left out | Notes |
 |---|---|---|---|
@@ -138,7 +139,7 @@ Permission: `Reports`; without `ReportDailyAllProviders` only the own provider's
 | `Options.IncludeUnearned` | YesNo | `true` | Whether prepayments (splits with an unearned type) are counted. |
 | `Options.IncludeHiddenUnearned` | YesNo | the preference `ReportsDoShowHiddenTPPrepayments` | Whether prepayments whose unearned type is hidden from the account are counted too. It says nothing without `IncludeUnearned`. |
 | `Options.OnlineSeparately` | YesNo | `false` | Whether payments that patients made online have a table of their own, `OnlinePayments`. |
-| `Options.MerchantFees` | YesNo | `false` | Whether the fees that the card processors kept are shown. |
+| `Options.MerchantFees` | YesNo | `false` | Whether the fees of the card processors are shown. A payment without a processor has none here. |
 
 **Table `InsurancePayments`.** What insurance paid. A row is the part of a check that falls on one day, carrier and clinic, with `ByProvider` on one provider, and with `ByPatient` on one patient.
 
@@ -170,9 +171,9 @@ Cut into groups by `PayType`. In the order of `PayType`, `Date`, `Patient`, `Pay
 | `ProvNums` | list of Provider |  | The providers of the splits. |
 | `ClinicNum` | Clinic |  | The clinic of the splits, or null for none. (The practice has clinics.) |
 | `CheckNum` | Text |  | The number of the check. |
-| `MerchantFee` | Money | yes | What the card processor kept, as a negative amount. It is in the fee's own row and 0 in the others. (With `MerchantFees`.) |
+| `MerchantFee` | Money | yes | The fee of the card processor as it is stored, one of CareCredit with the opposite sign. It is in the fee's own row and 0 in the others. (With `MerchantFees`.) |
 | `Amount` | Money | yes | What was paid; 0 in the row of a fee. |
-| `AmountAfterFee` | Money | yes | `Amount` and `MerchantFee` together. (With `MerchantFees`.) |
+| `AmountAfterFee` | Money | yes | `Amount` plus `MerchantFee`. (With `MerchantFees`.) |
 | `IsFee` | YesNo |  | Whether the row is that of the fee. (With `MerchantFees`.) |
 | `PayType` | Definition |  | The type of the payment (`PaymentTypes`), or null for an income transfer. |
 | `PayNum` | Payment |  | The payment. |
@@ -189,9 +190,9 @@ Cut into groups by `PayType`. In the order of `PayType`, `Date`, `Patient`, `Pay
 | `ProvNums` | list of Provider |  | The providers of the splits. |
 | `ClinicNum` | Clinic |  | The clinic of the splits, or null for none. (The practice has clinics.) |
 | `CheckNum` | Text |  | The number of the check. |
-| `MerchantFee` | Money | yes | What the card processor kept, as a negative amount. It is in the fee's own row and 0 in the others. (With `MerchantFees`.) |
+| `MerchantFee` | Money | yes | The fee of the card processor as it is stored, one of CareCredit with the opposite sign. It is in the fee's own row and 0 in the others. (With `MerchantFees`.) |
 | `Amount` | Money | yes | What was paid; 0 in the row of a fee. |
-| `AmountAfterFee` | Money | yes | `Amount` and `MerchantFee` together. (With `MerchantFees`.) |
+| `AmountAfterFee` | Money | yes | `Amount` plus `MerchantFee`. (With `MerchantFees`.) |
 | `IsFee` | YesNo |  | Whether the row is that of the fee. (With `MerchantFees`.) |
 | `PayType` | Definition |  | The type of the payment (`PaymentTypes`), or null for an income transfer. |
 | `PayNum` | Payment |  | The payment. |
@@ -200,7 +201,7 @@ Cut into groups by `PayType`. In the order of `PayType`, `Date`, `Patient`, `Pay
 |---|---|---|
 | `AllPayments` | `InsurancePayments.Amount`, `PatientPayments.Amount`, `OnlinePayments.Amount` | All payments. |
 | `AllMerchantFees` | `PatientPayments.MerchantFee`, `OnlinePayments.MerchantFee` | All fees. With `MerchantFees`. |
-| `AllPaymentsAfterFees` | `InsurancePayments.Amount`, `PatientPayments.AmountAfterFee`, `OnlinePayments.AmountAfterFee` | All payments less the fees. With `MerchantFees`. |
+| `AllPaymentsAfterFees` | `InsurancePayments.Amount`, `PatientPayments.AmountAfterFee`, `OnlinePayments.AmountAfterFee` | All payments and fees together. With `MerchantFees`. |
 
 | Response | Meaning |
 |---|---|
@@ -229,24 +230,27 @@ several tables are in `Totals`.
 portion and not in another, for example when a payment is moved to another day. Every sum is still that of the rows in the same answer.
 `Used.IsCopy` says that the report was read from a copy of the database, which can be some seconds behind.
 
-**Who sees what.** The report asks for its permissions (`Permissions` of its definition). A user without the one in `AllProviders` gets only the rows of their
+**Who may run it.** The report's definition says so, and nothing else does: the user needs all of its `Permissions`. `Reports` is asked only where the definition names it, and then
+for one of the report's `Entries`. An entry may allow fewer choices than the report takes (its `Only`); a user with that entry alone gets `403` for any other.
+
+**Who sees what.** A user without the one in `AllProviders` gets only the rows of their
 own provider, and `403` for another. A user who is limited to clinics gets the rows of those, and `403` for another. `Used` says which ones they were. A
 birth date that the user may not see is null in every row, and `IsMasked` is true at its column.
 
-**The audit trail** has a line for each run, written before anything is read. When it can't be written, the answer is `503`
-`audit_unavailable` and nothing was run.
+**The audit trail** has a line for each run of a report whose definition says so (`IsLogged`), written before anything is read. When it can't be written, the answer is `503`
+`audit_unavailable` and nothing was run. A run with `PatNums`, which reads rows of a list again, writes none, and a request that joins a run writes no second one.
 
 **Sent again.** While a run goes on, the same question of the same user joins it. So a client that got no answer sends the request again. After it has ended,
 the same question runs the report anew. A run that nobody has asked about for two minutes is ended.
 
 **Too many at once.** The server runs only so many reports at a time; the others are `Queued`. When a user has too many of them under way,
-another is `429` `too_many_runs`. Both numbers are settings of the server.
+another is `429` `too_many_runs`. Both numbers are settings of the server. The second is never below 12, so a page may start ten reports at once.
 
-Operation: `runReport` · since 1.0 · permission: `Reports` · the answer says nothing about its age (`Openpms-As-Of`) · only reads, so it may be sent again
+Operation: `runReport` · since 1.0 · permission: `Reports` or `GraphicalReports` or `UserQuery` · the answer says nothing about its age (`Openpms-As-Of`) · only reads, so it may be sent again
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Report` | path | string, at most 60 characters | **required** · The report's name as `listReportDefinitions` has it: the `InternalName` of its entry in `listDisplayReports` without the `OD` at the start, for example `AgingAR`. Any other is `404`. |
+| `Report` | path | string, at most 60 characters | **required** · The report's name as `listReportDefinitions` has it. A report with one entry in `listDisplayReports` has that entry's `InternalName` without the `OD` at the start, for example `AgingAR`. Any other is `404`. |
 
 Request body (`application/json`): [ReportRunRequest](#reportrunrequest)
 
@@ -265,7 +269,7 @@ Request body (`application/json`): [ReportRunRequest](#reportrunrequest)
 
 **Ask how far a report's run is, or for its first rows.**
 
-Waits up to `Wait` seconds for the run to end. The answer is that of `runReport`, with the first rows of each table when the run has succeeded.
+For the caller's own runs, and as long as they have the permissions the run was made with. Waits up to `Wait` seconds for the run to end. The answer is that of `runReport`, with the first rows of each table when the run has succeeded.
 
 **How long a result is kept.** For 30 minutes after it was last asked for, by this operation or `listReportRunRows`, and at most two hours after the run
 ended. It is kept in the server's memory alone. When the results together take too much of it, those that were not asked for the longest go first.
@@ -274,7 +278,7 @@ ended. It is kept in the server's memory alone. When the results together take t
 no longer those it was made with. The same answer comes for a run of another user and for one that never was. A client then runs the report again and takes **all**
 rows from the new run. It never puts rows of two runs together.
 
-Operation: `getReportRun` · since 1.0 · permission: `Reports` · the answer says nothing about its age (`Openpms-As-Of`)
+Operation: `getReportRun` · since 1.0 · permission: any signed-in user · the answer says nothing about its age (`Openpms-As-Of`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -296,7 +300,7 @@ Operation: `getReportRun` · since 1.0 · permission: `Reports` · the answer sa
 
 The rows after the first `After` ones, in the same order and with the same columns as in the run. Give `After` the `RowsNext` of the table, then that of each answer, until it is null. `404` `run_gone` as for `getReportRun`: the client then starts over with a new run and takes all rows from it. A run that has not succeeded has no rows: `409` `run_not_done`.
 
-Operation: `listReportRunRows` · since 1.0 · permission: `Reports` · the answer says nothing about its age (`Openpms-As-Of`)
+Operation: `listReportRunRows` · since 1.0 · permission: any signed-in user · the answer says nothing about its age (`Openpms-As-Of`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -320,7 +324,7 @@ Operation: `listReportRunRows` · since 1.0 · permission: `Reports` · the answ
 
 Ends the run, and its statement in the database. For a run that has ended already, it drops the result: a client that needs the rows no more can send it too. It may be sent again: a run that is gone is also `204`.
 
-Operation: `cancelReportRun` · since 1.0 · permission: `Reports`
+Operation: `cancelReportRun` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -348,20 +352,29 @@ Operation: `cancelReportRun` · since 1.0 · permission: `Reports`
 |---|---|---|
 | `Report` | string | **required** |
 | `Description` | string | **required** |
-| `Permissions` | array of string | **required** · The permissions a user needs, all of them. `Reports` is asked for this very report (the `FKey` of `/grouppermissions` is its `DisplayReportNum`, or 0 for all reports). |
+| `Permissions` | array of string | **required** · The permissions a user needs, all of them. `Reports` is needed for one of `Entries`. |
+| `Entries` | array of [ReportEntry](#reportentry) | **required** · The report's entries in `listDisplayReports`. `Reports` for any of them is enough (the `FKey` of `/grouppermissions` is the entry's `DisplayReportNum`, or 0 for all). Empty for a report without `Reports` in `Permissions`. |
+| `IsLogged` | boolean | **required** · Whether each run has a line in the audit trail, but for one with `PatNums`. |
 | `AllProviders` | string, or null | **required** · The permission without which a user gets only the rows of their own provider and of those with the same first and last name. A user without it and without a provider of their own can't run the report (`403`). Null when the report is not limited so. |
 | `Fields` | array of [ReportField](#reportfield) | **required** · Which of the common choices the report takes. |
 | `Options` | array of [ReportOption](#reportoption) | **required** |
 | `Tables` | array of [ReportTableDefinition](#reporttabledefinition) | **required** |
 | `Totals` | array of [ReportTotalDefinition](#reporttotaldefinition) | **required** |
 | `Notes` | array of object | **required** |
-| `Cut` | one of `Family`, `Day`, `None` | **required** · How a long run is read, in portions of families, of days, or at once. A family's or a day's rows are never read in two portions. |
+| `Cut` | one of `Family`, `Day`, `None` | **required** · How a long run is read, in portions of families, of days, or at once. A family's or a day's rows are never read in two portions. A client must accept one that it does not know. |
+
+### ReportEntry
+
+| Field | Type | Notes |
+|---|---|---|
+| `InternalName` | string | **required** · The `InternalName` of the entry, for example `ODAgingAR`. |
+| `Only` | string, or null | **required** · In words, which choices a user may send who has `Reports` for this entry alone; null for all. |
 
 ### ReportField
 
 | Field | Type | Notes |
 |---|---|---|
-| `Name` | one of `DateFrom`, `DateTo`, `AsOf`, `ClinicNums`, `ProvNums`, `PatNums`, `Text` | **required** |
+| `Name` | one of `DateFrom`, `DateTo`, `AsOf`, `ClinicNums`, `ProvNums`, `PatNums`, `Text` | **required** · The member of `ReportRunRequest`. A client must accept one that it does not know. |
 | `Default` | string, or null | **required** · When it is left out: `Today`, `Today-30` (30 days before), or null for no limit. |
 | `Description` | string | **required** |
 
@@ -370,7 +383,7 @@ Operation: `cancelReportRun` · since 1.0 · permission: `Reports`
 | Field | Type | Notes |
 |---|---|---|
 | `Name` | string | **required** |
-| `Kind` | one of `YesNo`, `Choice`, `Number`, `Text`, `Definition`, `Definitions`, `Users` | **required** · \| Kind \| The value \| \|---\|---\| \| `YesNo` \| true or false \| \| `Choice` \| one of `Values` \| \| `Number` \| a whole number \| \| `Text` \| a text \| \| `Definition` \| a `DefNum` of `Category`; 0 where the option's description says what it means \| \| `Definitions`, `Users` \| a list of numbers (`DefNum` of `Category`, `UserNum`), at most 1,000. Left out, all of them \| |
+| `Kind` | one of `YesNo`, `Choice`, `Number`, `Text`, `Definition`, `Definitions`, `Users` | **required** · \| Kind \| The value \| \|---\|---\| \| `YesNo` \| true or false \| \| `Choice` \| one of `Values` \| \| `Number` \| a whole number \| \| `Text` \| a text \| \| `Definition` \| a `DefNum` of `Category`; 0 where the option's description says what it means \| \| `Definitions`, `Users` \| a list of numbers (`DefNum` of `Category`, `UserNum`), at most 1,000. Left out, all of them \|  A client must accept a kind that it does not know. It leaves that option out, unless the option's description says how to send it. |
 | `Values` | array of string, or null | **required** |
 | `Category` | string, or null | **required** · The category of the definitions. |
 | `Default` | object | **required** · The value when it is left out; null for a list that is not limited, and with `DefaultPreference`. |
@@ -407,7 +420,7 @@ Operation: `cancelReportRun` · since 1.0 · permission: `Reports`
 
 | Field | Type | Notes |
 |---|---|---|
-| `Code` | string | **required** · `timed_out`: it took too long; a shorter period or fewer clinics may help. `too_large`: more than 200,000 rows. `report_failed`: it could not be read. A client must accept one that it does not know. |
+| `Code` | string | **required** · `timed_out`: it took too long; a shorter period or fewer clinics may help. `too_large`: more rows than the server allows a report, which is a setting of the server. `report_failed`: it could not be read. A client must accept one that it does not know. |
 | `RowCount` | integer, or null | **required** · For `too_large`: how many rows there were when it stopped. |
 
 ### ReportRunRequest
@@ -470,20 +483,22 @@ The sum of each column with `IsSum`, by the column's `Key`. An amount has at mos
 | `Description` | string | **required** |
 | `Columns` | array of object | **required** |
 | `GroupBy` | string, or null | **required** |
-| `Order` | array of string | **required** · The columns by which the rows are sorted. The last ones make the order the same in every run. |
+| `Order` | array of string | **required** · The columns by which the rows are sorted. The last ones make the order the same in every run. `LastName` and `FirstName` are no columns: they are the parts of the patient's name, which the table has as one text. |
 
 ### ReportTotal
 
 | Field | Type | Notes |
 |---|---|---|
 | `Key` | string | **required** |
-| `Value` | number, money | **required** |
+| `Kind` | [ReportColumnKind](enums.md#reportcolumnkind) | **required** |
+| `Value` | number | **required** |
 
 ### ReportTotalDefinition
 
 | Field | Type | Notes |
 |---|---|---|
 | `Key` | string | **required** |
+| `Kind` | [ReportColumnKind](enums.md#reportcolumnkind) | **required** |
 | `When` | string, or null | **required** |
 | `Description` | string | **required** |
 | `Of` | array of string | **required** · The columns that are added up, each as `Table.Column`. |

@@ -145380,6 +145380,8 @@ paths:
         its sums and its order. The answer is the same for every user and practice. What the practice offers in its menu is
         in `listDisplayReports`.
 
+        It is for users with any permission that a report asks for.
+
 
         A client doesn''t need it to run a report. It is for a client''s tests, which can compare its headings and choices
         with it.
@@ -145391,7 +145393,10 @@ paths:
       tags:
       - Reports
       x-since: '1.0'
-      x-permission: []
+      x-permission:
+      - Reports
+      - GraphicalReports
+      - UserQuery
       x-as-of: none
       x-reports:
       - Report: AgingAR
@@ -145399,6 +145404,10 @@ paths:
           Nothing of the stored aging changes.
         Permissions:
         - Reports
+        Entries:
+        - InternalName: ODAgingAR
+          Only: null
+        IsLogged: true
         AllProviders: null
         Fields:
         - Name: AsOf
@@ -145603,6 +145612,10 @@ paths:
         Description: The claims that were sent and not yet received, with what staff noted on following them up.
         Permissions:
         - Reports
+        Entries:
+        - InternalName: ODOutstandingInsClaims
+          Only: null
+        IsLogged: true
         AllProviders: null
         Fields:
         - Name: DateFrom
@@ -145842,6 +145855,10 @@ paths:
           date, each group by its payment type.'
         Permissions:
         - Reports
+        Entries:
+        - InternalName: ODPayments
+          Only: null
+        IsLogged: true
         AllProviders: ReportDailyAllProviders
         Fields:
         - Name: DateFrom
@@ -145931,7 +145948,7 @@ paths:
           Default: false
           DefaultPreference: null
           MayBeEmpty: false
-          Description: Whether the fees that the card processors kept are shown.
+          Description: Whether the fees of the card processors are shown. A payment without a processor has none here.
         Tables:
         - Key: InsurancePayments
           When: null
@@ -146062,7 +146079,8 @@ paths:
             IsList: false
             IsSum: true
             When: With `MerchantFees`.
-            Description: What the card processor kept, as a negative amount. It is in the fee's own row and 0 in the others.
+            Description: The fee of the card processor as it is stored, one of CareCredit with the opposite sign. It is in
+              the fee's own row and 0 in the others.
           - Key: Amount
             Kind: Money
             IsList: false
@@ -146074,7 +146092,7 @@ paths:
             IsList: false
             IsSum: true
             When: With `MerchantFees`.
-            Description: '`Amount` and `MerchantFee` together.'
+            Description: '`Amount` plus `MerchantFee`.'
           - Key: IsFee
             Kind: YesNo
             IsList: false
@@ -146148,7 +146166,8 @@ paths:
             IsList: false
             IsSum: true
             When: With `MerchantFees`.
-            Description: What the card processor kept, as a negative amount. It is in the fee's own row and 0 in the others.
+            Description: The fee of the card processor as it is stored, one of CareCredit with the opposite sign. It is in
+              the fee's own row and 0 in the others.
           - Key: Amount
             Kind: Money
             IsList: false
@@ -146160,7 +146179,7 @@ paths:
             IsList: false
             IsSum: true
             When: With `MerchantFees`.
-            Description: '`Amount` and `MerchantFee` together.'
+            Description: '`Amount` plus `MerchantFee`.'
           - Key: IsFee
             Kind: YesNo
             IsList: false
@@ -146183,6 +146202,7 @@ paths:
           Order: *id001
         Totals:
         - Key: AllPayments
+          Kind: Money
           When: null
           Description: All payments.
           Of:
@@ -146190,14 +146210,16 @@ paths:
           - PatientPayments.Amount
           - OnlinePayments.Amount
         - Key: AllMerchantFees
+          Kind: Money
           When: With `MerchantFees`.
           Description: All fees.
           Of:
           - PatientPayments.MerchantFee
           - OnlinePayments.MerchantFee
         - Key: AllPaymentsAfterFees
+          Kind: Money
           When: With `MerchantFees`.
-          Description: All payments less the fees.
+          Description: All payments and fees together.
           Of:
           - InsurancePayments.Amount
           - PatientPayments.AmountAfterFee
@@ -146258,8 +146280,14 @@ paths:
         `Used.IsCopy` says that the report was read from a copy of the database, which can be some seconds behind.
 
 
-        **Who sees what.** The report asks for its permissions (`Permissions` of its definition). A user without the one in
-        `AllProviders` gets only the rows of their
+        **Who may run it.** The report''s definition says so, and nothing else does: the user needs all of its `Permissions`.
+        `Reports` is asked only where the definition names it, and then
+
+        for one of the report''s `Entries`. An entry may allow fewer choices than the report takes (its `Only`); a user with
+        that entry alone gets `403` for any other.
+
+
+        **Who sees what.** A user without the one in `AllProviders` gets only the rows of their
 
         own provider, and `403` for another. A user who is limited to clinics gets the rows of those, and `403` for another.
         `Used` says which ones they were. A
@@ -146267,10 +146295,11 @@ paths:
         birth date that the user may not see is null in every row, and `IsMasked` is true at its column.
 
 
-        **The audit trail** has a line for each run, written before anything is read. When it can''t be written, the answer
-        is `503`
+        **The audit trail** has a line for each run of a report whose definition says so (`IsLogged`), written before anything
+        is read. When it can''t be written, the answer is `503`
 
-        `audit_unavailable` and nothing was run.
+        `audit_unavailable` and nothing was run. A run with `PatNums`, which reads rows of a list again, writes none, and
+        a request that joins a run writes no second one.
 
 
         **Sent again.** While a run goes on, the same question of the same user joins it. So a client that got no answer sends
@@ -146282,7 +146311,8 @@ paths:
         **Too many at once.** The server runs only so many reports at a time; the others are `Queued`. When a user has too
         many of them under way,
 
-        another is `429` `too_many_runs`. Both numbers are settings of the server.
+        another is `429` `too_many_runs`. Both numbers are settings of the server. The second is never below 12, so a page
+        may start ten reports at once.
 
         '
       tags:
@@ -146290,6 +146320,8 @@ paths:
       x-since: '1.0'
       x-permission:
       - Reports
+      - GraphicalReports
+      - UserQuery
       x-reads-only: true
       x-as-of: none
       requestBody:
@@ -146334,8 +146366,9 @@ paths:
     get:
       operationId: getReportRun
       summary: Ask how far a report's run is, or for its first rows.
-      description: 'Waits up to `Wait` seconds for the run to end. The answer is that of `runReport`, with the first rows
-        of each table when the run has succeeded.
+      description: 'For the caller''s own runs, and as long as they have the permissions the run was made with. Waits up to
+        `Wait` seconds for the run to end. The answer is that of `runReport`, with the first rows of each table when the run
+        has succeeded.
 
 
         **How long a result is kept.** For 30 minutes after it was last asked for, by this operation or `listReportRunRows`,
@@ -146357,8 +146390,7 @@ paths:
       tags:
       - Reports
       x-since: '1.0'
-      x-permission:
-      - Reports
+      x-permission: []
       x-as-of: none
       parameters:
       - $ref: '#/components/parameters/ReportWait'
@@ -146392,8 +146424,7 @@ paths:
       tags:
       - Reports
       x-since: '1.0'
-      x-permission:
-      - Reports
+      x-permission: []
       x-as-of: none
       parameters:
       - name: Table
@@ -146440,8 +146471,7 @@ paths:
       tags:
       - Reports
       x-since: '1.0'
-      x-permission:
-      - Reports
+      x-permission: []
       x-no-body: true
       x-no-idempotency: true
       responses:
@@ -243077,6 +243107,8 @@ components:
       - Report
       - Description
       - Permissions
+      - Entries
+      - IsLogged
       - AllProviders
       - Fields
       - Options
@@ -243093,8 +243125,16 @@ components:
           type: array
           items:
             type: string
-          description: The permissions a user needs, all of them. `Reports` is asked for this very report (the `FKey` of `/grouppermissions`
-            is its `DisplayReportNum`, or 0 for all reports).
+          description: The permissions a user needs, all of them. `Reports` is needed for one of `Entries`.
+        Entries:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReportEntry'
+          description: The report's entries in `listDisplayReports`. `Reports` for any of them is enough (the `FKey` of `/grouppermissions`
+            is the entry's `DisplayReportNum`, or 0 for all). Empty for a report without `Reports` in `Permissions`.
+        IsLogged:
+          type: boolean
+          description: Whether each run has a line in the audit trail, but for one with `PatNums`.
         AllProviders:
           type:
           - string
@@ -243138,7 +243178,7 @@ components:
           - Day
           - None
           description: How a long run is read, in portions of families, of days, or at once. A family's or a day's rows are
-            never read in two portions.
+            never read in two portions. A client must accept one that it does not know.
     ReportDefinitionList:
       type: object
       required:
@@ -243151,6 +243191,20 @@ components:
             $ref: '#/components/schemas/ReportDefinition'
         ServerDateTime:
           $ref: '#/components/schemas/ServerDateTime'
+    ReportEntry:
+      type: object
+      required:
+      - InternalName
+      - Only
+      properties:
+        InternalName:
+          type: string
+          description: The `InternalName` of the entry, for example `ODAgingAR`.
+        Only:
+          type:
+          - string
+          - 'null'
+          description: In words, which choices a user may send who has `Reports` for this entry alone; null for all.
     ReportField:
       type: object
       required:
@@ -243168,6 +243222,7 @@ components:
           - ProvNums
           - PatNums
           - Text
+          description: The member of `ReportRunRequest`. A client must accept one that it does not know.
         Default:
           type:
           - string
@@ -243229,6 +243284,10 @@ components:
 
             | `Definitions`, `Users` | a list of numbers (`DefNum` of `Category`, `UserNum`), at most 1,000. Left out, all
             of them |
+
+
+            A client must accept a kind that it does not know. It leaves that option out, unless the option''s description
+            says how to send it.
 
             '
         Values:
@@ -243349,8 +243408,9 @@ components:
       properties:
         Code:
           type: string
-          description: '`timed_out`: it took too long; a shorter period or fewer clinics may help. `too_large`: more than
-            200,000 rows. `report_failed`: it could not be read. A client must accept one that it does not know.'
+          description: '`timed_out`: it took too long; a shorter period or fewer clinics may help. `too_large`: more rows
+            than the server allows a report, which is a setting of the server. `report_failed`: it could not be read. A client
+            must accept one that it does not know.'
         RowCount:
           type:
           - integer
@@ -243530,28 +243590,35 @@ components:
           type: array
           items:
             type: string
-          description: The columns by which the rows are sorted. The last ones make the order the same in every run.
+          description: 'The columns by which the rows are sorted. The last ones make the order the same in every run. `LastName`
+            and `FirstName` are no columns: they are the parts of the patient''s name, which the table has as one text.'
     ReportTotal:
       type: object
       required:
       - Key
+      - Kind
       - Value
       properties:
         Key:
           type: string
+        Kind:
+          $ref: '#/components/schemas/ReportColumnKind'
         Value:
           type: number
-          x-money: true
     ReportTotalDefinition:
       type: object
       required:
       - Key
+      - Kind
       - When
       - Description
       - Of
       properties:
         Key:
           type: string
+        Kind:
+          $ref: '#/components/schemas/ReportColumnKind'
+          description: That of the columns that are added up.
         When:
           type:
           - string
@@ -272818,8 +272885,8 @@ components:
       name: Report
       in: path
       required: true
-      description: 'The report''s name as `listReportDefinitions` has it: the `InternalName` of its entry in `listDisplayReports`
-        without the `OD` at the start, for example `AgingAR`. Any other is `404`.'
+      description: The report's name as `listReportDefinitions` has it. A report with one entry in `listDisplayReports` has
+        that entry's `InternalName` without the `OD` at the start, for example `AgingAR`. Any other is `404`.
       schema:
         type: string
         pattern: ^[A-Za-z][A-Za-z0-9.]*$

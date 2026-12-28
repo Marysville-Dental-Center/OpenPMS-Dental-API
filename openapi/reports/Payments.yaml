@@ -2,6 +2,8 @@ Report: Payments
 Description: >-
   The payments of a period: those of insurance by the date of the check, those of patients by the payment's date, each group by its payment type.
 Permissions: [Reports]
+Entries: [{InternalName: ODPayments}]
+IsLogged: true
 AllProviders: ReportDailyAllProviders
 Fields:
   - {Name: DateFrom, Default: Today, Description: The first day.}
@@ -17,7 +19,7 @@ Options:
   - {Name: IncludeUnearned, Kind: YesNo, Default: true, Description: Whether prepayments (splits with an unearned type) are counted.}
   - {Name: IncludeHiddenUnearned, Kind: YesNo, DefaultPreference: ReportsDoShowHiddenTPPrepayments, Description: 'Whether prepayments whose unearned type is hidden from the account are counted too. It says nothing without `IncludeUnearned`.'}
   - {Name: OnlineSeparately, Kind: YesNo, Default: false, Description: 'Whether payments that patients made online have a table of their own, `OnlinePayments`.'}
-  - {Name: MerchantFees, Kind: YesNo, Default: false, Description: Whether the fees that the card processors kept are shown.}
+  - {Name: MerchantFees, Kind: YesNo, Default: false, Description: Whether the fees of the card processors are shown. A payment without a processor has none here.}
 Tables:
   - Key: InsurancePayments
     Description: >-
@@ -49,9 +51,9 @@ Tables:
       - {Key: ProvNums, Kind: Provider, IsList: true, Description: The providers of the splits.}
       - {Key: ClinicNum, Kind: Clinic, When: The practice has clinics., Description: 'The clinic of the splits, or null for none.'}
       - {Key: CheckNum, Kind: Text, Description: The number of the check.}
-      - {Key: MerchantFee, Kind: Money, IsSum: true, When: With `MerchantFees`., Description: 'What the card processor kept, as a negative amount. It is in the fee''s own row and 0 in the others.'}
+      - {Key: MerchantFee, Kind: Money, IsSum: true, When: With `MerchantFees`., Description: 'The fee of the card processor as it is stored, one of CareCredit with the opposite sign. It is in the fee''s own row and 0 in the others.'}
       - {Key: Amount, Kind: Money, IsSum: true, Description: 'What was paid; 0 in the row of a fee.'}
-      - {Key: AmountAfterFee, Kind: Money, IsSum: true, When: With `MerchantFees`., Description: '`Amount` and `MerchantFee` together.'}
+      - {Key: AmountAfterFee, Kind: Money, IsSum: true, When: With `MerchantFees`., Description: '`Amount` plus `MerchantFee`.'}
       - {Key: IsFee, Kind: YesNo, When: With `MerchantFees`., Description: Whether the row is that of the fee.}
       - {Key: PayType, Kind: Definition, Description: 'The type of the payment (`PaymentTypes`), or null for an income transfer.'}
       - {Key: PayNum, Kind: Payment, Description: The payment.}
@@ -64,5 +66,5 @@ Tables:
 Totals:
   - {Key: AllPayments, Description: All payments., Of: [InsurancePayments.Amount, PatientPayments.Amount, OnlinePayments.Amount]}
   - {Key: AllMerchantFees, When: With `MerchantFees`., Description: All fees., Of: [PatientPayments.MerchantFee, OnlinePayments.MerchantFee]}
-  - {Key: AllPaymentsAfterFees, When: With `MerchantFees`., Description: All payments less the fees., Of: [InsurancePayments.Amount, PatientPayments.AmountAfterFee, OnlinePayments.AmountAfterFee]}
+  - {Key: AllPaymentsAfterFees, When: With `MerchantFees`., Description: All payments and fees together., Of: [InsurancePayments.Amount, PatientPayments.AmountAfterFee, OnlinePayments.AmountAfterFee]}
 Cut: Day

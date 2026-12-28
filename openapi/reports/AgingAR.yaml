@@ -2,6 +2,8 @@ Report: AgingAR
 Description: >-
   What families, or patients, owe as of a day, by its age, with what is still expected from insurance. Nothing of the stored aging changes.
 Permissions: [Reports]
+Entries: [{InternalName: ODAgingAR}]
+IsLogged: true
 Fields:
   - {Name: AsOf, Default: Today, Description: 'The day. For another day than today, only what is dated up to it counts.'}
   - {Name: ClinicNums, Description: The clinic of the guarantor; without `ByFamily` that of the patient.}

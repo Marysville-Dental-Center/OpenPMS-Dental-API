@@ -122,7 +122,8 @@ def report_section(r):
     text = lambda *parts: " ".join(cell(p) for p in parts if p)
     who = " and ".join(f"`{p}`" for p in r["Permissions"])
     if r["AllProviders"]: who += f"; without `{r['AllProviders']}` only the own provider's rows"
-    lines = [f"#### {r['Report']}", "", cell(r["Description"]), "", f"Permission: {who} · read {'at once' if r['Cut'] == 'None' else 'by ' + r['Cut'].lower()}", "",
+    if r["Entries"]: who += " for " + " or ".join(f"`{e['InternalName']}`" + (f" ({cell(e['Only'].rstrip('.'))})" if e["Only"] else "") for e in r["Entries"])
+    lines = [f"#### {r['Report']}", "", cell(r["Description"]), "", f"Permission: {who} · read {'at once' if r['Cut'] == 'None' else 'by ' + r['Cut'].lower()} · {'a line in the audit trail' if r['IsLogged'] else 'no line in the audit trail'}", "",
              "| Choice | Kind | Left out | Notes |", "|---|---|---|---|"]
     for f in r["Fields"]:
         lines.append(f"| `{f['Name']}` | | {'`' + f['Default'] + '`' if f['Default'] else 'no limit' if f['Name'].startswith('Date') or f['Name'] == 'Text' else 'all'} | {cell(f['Description'])} |")

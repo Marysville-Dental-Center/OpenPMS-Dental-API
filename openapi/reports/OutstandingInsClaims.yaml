@@ -1,6 +1,8 @@
 Report: OutstandingInsClaims
 Description: The claims that were sent and not yet received, with what staff noted on following them up.
 Permissions: [Reports]
+Entries: [{InternalName: ODOutstandingInsClaims}]
+IsLogged: true
 Fields:
   - {Name: DateFrom, Description: 'The first day of `DateBy`.'}
   - {Name: DateTo, Default: Today-30, Description: 'The last day of `DateBy`.'}

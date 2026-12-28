@@ -172,9 +172,11 @@ serves the same list.
   **`runReport` differs in three points:** its run outlives the request, so a client that gives up ends it with `cancelReportRun`, and the server does so when nobody has asked for two minutes; the
   result is kept in memory for its caller alone; and it is paged by `listReportRunRows`.
 - **A report** (2026-12-27) is an entry in the catalogue and no operation: one file, `openapi/reports/<Report>.yaml`, that nobody else's report touches. It has the members of
-  `ReportDefinition`, and `tools/bundle.py` fills in what is left out (`Default`, `When`, `Category`, `Values`, `DefaultPreference`, `AllProviders`, `GroupBy` null; `IsList`, `IsSum`, `MayBeEmpty` false; lists empty).
+  `ReportDefinition`, and `tools/bundle.py` fills in what is left out (`Default`, `When`, `Category`, `Values`, `DefaultPreference`, `AllProviders`, `Only`, `GroupBy` null; `IsLogged`, `IsList`, `IsSum`, `MayBeEmpty` false; a total's `Kind` `Money`; lists empty).
   `tools/check.py` checks it.
-  - `Report` is the `InternalName` of the menu's entry without `OD`. Where one entry opens several reports, an option `View` says which.
+  - `Report` is the `InternalName` of the menu's entry without `OD`. Where one entry opens several reports, an option `View` says which. Where several entries open one report, they all stand in `Entries`, and an entry that
+    opens it with fixed choices says so in `Only`: a grant for it gives no other.
+  - `Permissions` are those of the program's window, and nothing is added: `Reports` only where the window asks it. `IsLogged` says whether the program writes a line for it.
   - An option is named after what it does (`ByFamily`, `IncludeUnearned`, `ExcludeInactive`), and its default is what the program's window shows when it opens. `Choice` for one of several, never two that exclude each other.
   - A column is a fact, not a word: the number of a provider, a clinic or a definition, and a state's code. A person's, a carrier's or a referral's name comes as text beside the number. Every table has the key of
     what a row is about, with `PatNum` where it is a patient's.

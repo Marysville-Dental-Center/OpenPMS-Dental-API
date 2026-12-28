@@ -219,7 +219,7 @@ def check_reads_only(op, m, w, names, E):
     if set(op.get("responses", {})) & {"201", "202", "204", "409", "412"} or "200" not in op.get("responses", {}):
         E(f"{w}: x-reads-only answers 200, and nothing that a save answers")
 
-def check_reports(doc, reports, grantable, E):
+def check_reports(doc, reports, anyone, grantable, E):
     """The catalogue of reports (`x-reports`, one file each in openapi/reports)."""
     schemas = doc["components"]["schemas"]
     def fits(value, schema, at):
@@ -245,6 +245,9 @@ def check_reports(doc, reports, grantable, E):
         fits(r, schemas["ReportDefinition"], at)
         for p in r["Permissions"] + [r["AllProviders"]] * bool(r["AllProviders"]):
             if p not in grantable: E(f"{at}: nobody can be granted {p}")
+        if not r["Permissions"] or not set(r["Permissions"]) & set(anyone): E(f"{at}: Permissions has none of the catalogue's x-permission")
+        if ("Reports" in r["Permissions"]) != bool(r["Entries"]): E(f"{at}: Entries are for the permission Reports, and it needs one")
+        once([e["InternalName"] for e in r["Entries"]], f"{at}: Entries")
         if r["AllProviders"] and not any(f["Name"] == "ProvNums" for f in r["Fields"]): E(f"{at}: AllProviders without the field ProvNums")
         once([f["Name"] for f in r["Fields"]], f"{at}: Fields"); once([o["Name"] for o in r["Options"]], f"{at}: Options")
         once([t["Key"] for t in r["Tables"]], f"{at}: Tables"); once([t["Key"] for t in r["Totals"]], f"{at}: Totals"); once([n["Code"] for n in r["Notes"]], f"{at}: Notes")
@@ -269,7 +272,7 @@ def check_reports(doc, reports, grantable, E):
             if not any(c["Key"] == (t["Order"] or [None])[-1] or c["Key"] in t["Order"] and c["Kind"] in REPORT_KEYS for c in t["Columns"]): E(f"{w}: the order has no key")
         for t in r["Totals"]:
             for o in t["Of"]:
-                if summed.get(o) != "Money": E(f"{at}: {t['Key']} adds {o}, which is no column of money with a sum")
+                if summed.get(o) != t["Kind"]: E(f"{at}: {t['Key']} adds {o}, which is no column of {t['Kind']} with a sum")
 
 REPORT_KEYS = {"Patient", "Claim", "Procedure", "Appointment", "PayPlan", "ClaimPayment", "Payment"}
 
@@ -398,7 +401,7 @@ def main():
             for t in op.get("tags", []):
                 if t not in tags: E(f"{w}: tag {t} is not declared")
             if "x-lists" in op: check_lists(doc, op, w, E)
-            if "x-reports" in op: check_reports(doc, op["x-reports"], grantable, E)
+            if "x-reports" in op: check_reports(doc, op["x-reports"], op["x-permission"], grantable, E)
             if m == "get": check_filters(doc, op, w, E, slow)
             if op.get("x-as-of", "none") != "none": E(f"{w}: x-as-of can only be none")
             if "default" not in op.get("responses", {}): E(f"{w}: no default response")
