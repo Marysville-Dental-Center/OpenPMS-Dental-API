@@ -428,6 +428,35 @@ Request body (`application/json`): [ImagingDeviceCreate](#imagingdevicecreate)
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
+### `POST /imagingdevices/Checks`
+
+**Keep that capture settings were saved on a computer, or how a test capture came out.**
+
+For the settings that each computer keeps in a file of its own, after the file was saved, and for the test capture. Each item has either `SettingsSaved` or `Test`. Settings that all devices of a computer share change what the others are compared with too: all of them in one call.
+
+It takes the place of what was there for the device, and for `SettingsSaved` for the device and the computer. A test takes the place of an earlier one also when it did not come out well. `LogText` is entered in the security log (`Setup`), unchanged and under the device. A computer says this only of itself (403 `other_computer`).
+
+Checked before the first write: every device is there (404), and every item is complete (422). Sent again with the same `Idempotency-Key`, a call that was cut off is brought to its end, each entry once. What isn't kept counts as not checked, and nothing is captured with it.
+
+Operation: `saveCaptureChecks` · since 1.0 · permission: `Setup`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [CaptureChecksSaved](#capturecheckssaved)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
 ### `POST /imagingdevices/Reorder`
 
 **Move imaging devices in their list.**
@@ -498,7 +527,7 @@ Request body (`application/json`): [ImagingDeviceUpdate](#imagingdeviceupdate)
 
 **Delete a imaging device.**
 
-Its shared capture settings go with it.
+Its shared capture settings and what they are checked against go with it.
 
 Operation: `deleteImagingDevice` · since 1.0 · permission: `Setup`
 
@@ -523,11 +552,25 @@ Operation: `deleteImagingDevice` · since 1.0 · permission: `Setup`
 
 The settings every workstation captures with on this device, in the order they were added. The `ETag` is their signature: the SHA-256, in hexadecimal, of each row's number, key, value and edit time (`yyyy-MM-dd HH:mm:ss`, the practice's time), each followed by a line feed.
 
+**With `Checks`** the answer also has what a client compares before it captures, so that nothing is captured with settings nobody checked. The API keeps it when it is saved, as facts, and answers it to everybody who is signed in, because who takes X-rays seldom has the right to change settings. The client compares:
+
+- `SettingsSaved`: the settings file of this computer has the hash that was saved for this device and this computer. Else, or with none, no session starts.
+- `DeviceSettingsSaved`: the settings of this answer have the hash that was saved for this device. Else, or with none, the device isn't opened.
+- `Test`: the test capture was made with this source, this version of its driver, these image settings and these device settings, and was found good for the depth that is asked for. Else, or with none, 8 bits.
+
+**The hashes decide, never that something was saved.** In a copied or restored database there may be a record of settings that aren't there; then a hash differs, and they count as not checked. A test is compared by all that it names.
+
+What an older version wrote into the security log alone counts here only where it was taken over with the installation; else it is saved or tested again.
+
+With `Checks` the `ETag` stands for both: the signature, a `-`, and what stands for the checks. `saveImagingDeviceSettings` takes it too and compares the signature alone.
+
 Operation: `getImagingDeviceSettings` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `ImagingDeviceNum` | path | integer (int64) | **required** ·  |
+| `Checks` | query | boolean | With what the settings are compared with before a capture. |
+| `ComputerName` | query | string, at most 100 characters | With `Checks`: `SettingsSaved` of this computer alone, whatever its case. |
 
 | Response | Meaning |
 |---|---|
@@ -542,7 +585,11 @@ Operation: `getImagingDeviceSettings` · since 1.0 · permission: any signed-in 
 
 **Save an imaging device's shared capture settings as a whole.**
 
-Replaces the device's settings under the lock older programs also take, and enters `LogText` in the security log, unchanged and under the device, which capturing compares the settings with. A setting left out is deleted. `409` `record_busy` while another workstation saves them.
+Replaces the device's settings under the lock older programs also take, and enters `LogText` in the security log, unchanged and under the device. A setting left out is deleted. `409` `record_busy` while another workstation saves them.
+
+What `LogText` says was saved (the hash, the computer, the values, and which keys are each computer's own) is kept in the same save as `DeviceSettingsSaved` of `getImagingDeviceSettings`. When the text doesn't say it, there is none afterwards, and the settings count as not checked.
+
+**Sent again with the same `Idempotency-Key`**, a save that was cut off is brought to its end: the settings, what they are checked against, and the entry are then all there, the entry once, and `If-Match` is not compared with what this very save has written. Until then the settings count as not checked.
 
 Operation: `saveImagingDeviceSettings` · since 1.0 · permission: `Setup`
 
@@ -566,6 +613,22 @@ Request body (`application/json`): object
 | `default` | An error. |
 
 ## Schemas
+
+### CaptureChecksSaved
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of object and [CaptureCheckEntry](#capturecheckentry) | **required** · One for each that was sent, in the same order. |
+
+### CaptureCheckEntry
+
+The entry of the security log that belongs to it.
+
+| Field | Type | Notes |
+|---|---|---|
+| `SecurityLogNum` | integer (int64) | **required** |
+| `LogDateTime` | string (date-time) | **required** · When it was saved or tested. |
+| `UserNum` | integer (int64), or null | **required** |
 
 ### DocumentAdjust
 
@@ -802,6 +865,69 @@ The shared capture settings of an imaging device.
 | Field | Type | Notes |
 |---|---|---|
 | `Items` | array of object | **required** |
+| `Checks` | [CaptureChecks](#capturechecks) |  |
+
+### CaptureChecks
+
+What capturing compares the settings of a device with.
+
+| Field | Type | Notes |
+|---|---|---|
+| `SettingsSaved` | array of [CaptureSettingsSaved](#capturesettingssaved) and [CaptureCheckEntry](#capturecheckentry) | **required** · One for each computer whose settings for this device were saved, by the computer's name. |
+| `DeviceSettingsSaved` | [CaptureDeviceSettingsSaved](#capturedevicesettingssaved) and [CaptureCheckEntry](#capturecheckentry) or null | **required** · `null`: never saved, or not known. |
+| `Test` | [CaptureTest](#capturetest) and [CaptureCheckEntry](#capturecheckentry) or null | **required** · The last one, whatever computer made it. `null`: none, or not known. |
+
+### CaptureDeviceSettingsSaved
+
+The settings that all computers share for a device, as they were saved.
+
+| Field | Type | Notes |
+|---|---|---|
+| `ComputerName` | string, at most 100 characters | **required** · Where they were saved. It is not compared. |
+| `DeviceSettingsHash` | string | **required** · As the client reckons it. |
+| `Values` | array of [CaptureSettingValue](#capturesettingvalue) | **required** |
+| `PerComputerKeys` | array of string, at most 255 characters | **required** · The keys that each computer sets for itself. |
+
+### CaptureSettingValue
+
+| Field | Type | Notes |
+|---|---|---|
+| `SettingKey` | string, at most 255 characters | **required** |
+| `SettingValue` | string, at most 4,000 characters | **required** |
+
+### CaptureSettingsSaved
+
+The settings file of one computer, as it was saved for a device.
+
+| Field | Type | Notes |
+|---|---|---|
+| `ComputerName` | string, at most 100 characters | **required** |
+| `SettingsHash` | string | **required** · Of the settings that need a check, as the client reckons it. |
+| `Values` | array of [CaptureSettingValue](#capturesettingvalue) | **required** · Those settings as they were saved, by section and key (`Twain.AllowedSources`), so that a client can say which were changed since. |
+
+### CaptureTest
+
+A test capture, what was measured and what staff confirmed. It covers every computer with the same source, version of the driver, image settings and device settings.
+
+| Field | Type | Notes |
+|---|---|---|
+| `ComputerName` | string, at most 100 characters | **required** · Where it was made. It is not compared. |
+| `SourceName` | string, at most 255 characters | **required** · `TwainName` of the device when it was tested. |
+| `DriverProductName` | string, at most 255 characters | **required** |
+| `DriverVersion` | string, at most 50 characters | **required** · `2.5` |
+| `DriverVersionInfo` | string, at most 255 characters | **required** |
+| `ImageSettingsHash` | string | **required** |
+| `DeviceSettingsHash` | string, or null | **required** · Of the shared settings of the device; `null` when it had none, and then they are not compared. |
+| `BitsRequested` | integer | **required** |
+| `BitDepthInEffect` | integer, or null | **required** |
+| `BitsDelivered` | integer | **required** |
+| `TransferMechanism` | string, at most 20 characters | **required** · `Memory` or `Native`. |
+| `ByteOrderCheck` | string, at most 20 characters | **required** · `LooksRight`, `LooksSwapped`, `Inconclusive`, or `n/a` for an image of 8 bits. |
+| `IsByteOrderConfirmed` | boolean | **required** |
+| `Polarity` | string, at most 20 characters | **required** · `AsDelivered` or `Invert`. |
+| `PixelFlavor` | string, at most 20 characters | **required** · `Chocolate` or `Vanilla`. |
+| `IsPolarityConfirmed` | boolean | **required** |
+| `MaxValue` | integer, or null | **required** · The largest sample that was measured. |
 
 ### ImagingDeviceUpdate
 
