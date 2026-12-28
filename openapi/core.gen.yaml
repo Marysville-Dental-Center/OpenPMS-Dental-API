@@ -4847,6 +4847,71 @@ paths:
         default:
           $ref: common.yaml#/components/responses/Problem
       description: A description is required (422). `IsRetainedEarnings` is refused (400).
+  /accounts/Choices:
+    get:
+      operationId: listAccountChoices
+      summary: List the chart of accounts with each account's balance.
+      tags:
+      - Accounting Setup
+      x-since: '1.0'
+      x-permission:
+      - Accounting
+      - AccountingEdit
+      description: 'What the program''s Chart of Accounts shows, and its window to pick an account. By type (as in `AccountType`),
+        then description.
+
+
+        **With `DateAsOf`** (the Chart of Accounts; needs `Accounting`): an asset, a liability or an equity account has the
+        balance of all its entries up to and including that day; income and expenses only those of that day''s year, from
+        January 1. The retained earnings account also has the income less the expenses of all years before, also of inactive
+        accounts.
+
+
+        **Without it** (picking an account): only asset accounts have a balance, of all their entries, also later ones; that
+        of the others is `null`.
+
+
+        A balance is debits less credits for an asset or an expense, and credits less debits for the rest.'
+      parameters:
+      - name: DateAsOf
+        in: query
+        description: The day whose balances are shown.
+        schema:
+          type: string
+          format: date
+      - name: IncludeInactive
+        in: query
+        description: 'true: inactive accounts too.'
+        schema:
+          type: boolean
+          default: false
+      responses:
+        '200':
+          description: The accounts.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountChoices'
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        default:
+          $ref: common.yaml#/components/responses/Problem
+      x-changed-by:
+        Events:
+        - Types:
+          - account.*
+          - journalentry.*
+          - transaction.*
+          - system.screens_changed
+          By: All
+        Also:
+        - Rights
   /accounts/MaintenanceCheck:
     post:
       operationId: runAccountingMaintenanceCheck
@@ -5015,6 +5080,95 @@ paths:
         type: integer
         format: int64
         minimum: 1
+  /accounts/{AccountNum}/Register:
+    get:
+      operationId: getAccountRegister
+      summary: Get one account's journal, with its running balance.
+      tags:
+      - Accounting Setup
+      x-since: '1.0'
+      x-permission:
+      - Accounting
+      description: 'What the program''s window for one account shows: its entries from `DateFrom` to `DateTo`, by day, those
+        of one day by number, each with the balance after it.
+
+
+        **`Starting`** comes first, dated the day before `DateFrom`, and is left out when it is 0: what the entries before
+        `DateFrom` come to. For income and expenses these are only the ones since January 1 of that year; for the retained
+        earnings account the income less the expenses of all years before that January 1 are in it too.
+
+
+        **`Auto`** stands for the end of a year, on December 31 behind the entries of that day, for each year from that of
+        `DateFrom` to the one before that of `DateTo`: an income or expense account goes back to 0, and the retained earnings
+        account takes over the income less the expenses. There is one for each such year with an entry of these accounts.
+        Neither kind of row is stored; the client words them in the user''s language.
+
+
+        `Balance` is of all the rows before it, also of earlier pages: a client that searches or filters by amount does it
+        in the rows it has and keeps their balances.'
+      parameters:
+      - name: AccountNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - name: DateFrom
+        in: query
+        description: The first day; left out, from the first entry, without a `Starting` row.
+        schema:
+          type: string
+          format: date
+      - name: DateTo
+        in: query
+        description: The last day, not before `DateFrom`; left out, to the last entry, and every year with entries has its
+          `Auto` row.
+        schema:
+          type: string
+          format: date
+      - name: Offset
+        in: query
+        description: Number of rows to skip.
+        schema:
+          type: integer
+          minimum: 0
+          default: 0
+      - name: Limit
+        in: query
+        description: Maximum number of rows to return; 0 for the count alone.
+        schema:
+          type: integer
+          minimum: 0
+          maximum: 1000
+          default: 1000
+      responses:
+        '200':
+          description: The account's journal.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountRegister'
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        default:
+          $ref: common.yaml#/components/responses/Problem
+      x-changed-by:
+        Events:
+        - Types:
+          - account.*
+          - journalentry.*
+          - transaction.*
+          - reconcile.*
+          By: All
+        Also:
+        - Rights
   /adjustments:
     get:
       operationId: listAdjustments
@@ -14626,10 +14780,11 @@ paths:
       x-permission:
       - PaymentCreate
       description: 'A person''s answer after looking at the processor''s own site or report. In the security log with who
-        gave it. A transaction of a clinic that is not open to the user is 404, as if there were none, but for an approval
-        that `listOpenCardApprovals` has for its patient: it can be answered with `Link`, `Write` or `NoPayment` whatever
-        clinic it is of, so that whoever is asked before a card is run can also answer. Once a person has answered it, the
-        same answer again is answered with what is on record, and another one is 409 `card_transaction_state`.
+        gave it. A transaction of a clinic that is not open to the user is 404, as if there were none. From the version that
+        serves `listOpenCardApprovals`, an approval that is on that list for its patient is an exception: it can be answered
+        with `Link`, `Write` or `NoPayment` whatever clinic it is of, so that whoever is asked before a card is run can also
+        answer. Once a person has answered it, the same answer again is answered with what is on record, and another one is
+        409 `card_transaction_state`.
 
 
         **For one `InDoubt`:** `Charged`, with the processor''s number and the amount, makes it `Approved` and writes what
@@ -14641,11 +14796,11 @@ paths:
 
         **For one that `NeedsPerson`:** `Link` with the `PayNum` of the payment staff entered: nothing is written to the payment,
         and a later void finds the processor''s number here. The payment must be the patient''s, of that amount, and of no
-        other card transaction (422). One that names the processor''s number, as `listOpenCardApprovals` looks for it, may
-        be of another amount, since staff also enter one payment for a card and something else. `Write` writes the payment;
-        when what the payment was for is no longer kept it is 409 `card_transaction_state`: staff enter the payment, then
-        `Link`. `NoPayment` says that it is taken care of in another way, for example given back at the processor: nothing
-        is written, `AccountState` is `Nothing`, and nobody is asked about it again.
+        other card transaction (422). From the version that serves `listOpenCardApprovals`, one that names the processor''s
+        number, as that list looks for it, may be of another amount, since staff also enter one payment for a card and something
+        else. `Write` writes the payment; when what the payment was for is no longer kept it is 409 `card_transaction_state`:
+        staff enter the payment, then `Link`. `NoPayment` says that it is taken care of in another way, for example given
+        back at the processor: nothing is written, `AccountState` is `Nothing`, and nobody is asked about it again.
 
 
         **`Close`** says that a person has dealt with it. It ends at once every reason of the transaction that is there now
@@ -33037,6 +33192,62 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+  /dispsupplies/Shown:
+    get:
+      operationId: listDispSuppliesShown
+      summary: List what was dispensed to a provider, with the supplies' descriptions.
+      tags:
+      - Equipment and Dispensary
+      x-since: '1.0'
+      x-permission: []
+      description: What the program's Dispensary window shows of one provider, by the day it was dispensed, then the description.
+      parameters:
+      - name: ProvNum
+        in: query
+        description: The provider.
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+        required: true
+      - name: Offset
+        in: query
+        description: Number of rows to skip.
+        schema:
+          type: integer
+          minimum: 0
+          default: 0
+      - name: Limit
+        in: query
+        description: Maximum number of rows to return; 0 for the count alone.
+        schema:
+          type: integer
+          minimum: 0
+          maximum: 1000
+          default: 1000
+      responses:
+        '200':
+          description: What was dispensed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DispSuppliesShown'
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        default:
+          $ref: common.yaml#/components/responses/Problem
+      x-changed-by:
+        Events:
+        - Types:
+          - dispsupply.*
+          - supply.*
+          By: All
   /dispsupplies/{DispSupplyNum}:
     get:
       operationId: getDispSupply
@@ -106550,6 +106761,114 @@ paths:
           $ref: common.yaml#/components/responses/PreconditionFailed
         default:
           $ref: common.yaml#/components/responses/Problem
+  /supplies/Shown:
+    get:
+      operationId: listSuppliesShown
+      summary: List supplies as the program's windows show them.
+      tags:
+      - Inventory
+      x-since: '1.0'
+      x-permission: []
+      description: 'What the Supplies window shows, the picker of an order''s supplies, and the lists for ordering: by the
+        place of the category among the definitions, then the supply''s place in it. A supply whose category is gone is not
+        there. Each has the `ETag` that `saveSupply` and `updateSupply` take.
+
+
+        A scanned code is looked up with `Scan` of `listSupplies`.'
+      parameters:
+      - name: SupplierNums
+        in: query
+        description: Only supplies of these suppliers.
+        schema:
+          type: array
+          minItems: 1
+          maxItems: 1000
+          items:
+            type: integer
+            format: int64
+            minimum: 1
+        style: form
+        explode: false
+      - name: Categories
+        in: query
+        description: Only supplies of these categories (`DefNum`).
+        schema:
+          type: array
+          minItems: 1
+          maxItems: 1000
+          items:
+            type: integer
+            format: int64
+            minimum: 1
+        style: form
+        explode: false
+      - name: IncludeHidden
+        in: query
+        description: 'true: hidden supplies too.'
+        schema:
+          type: boolean
+          default: false
+      - name: Search
+        in: query
+        description: Only supplies whose description, catalog number or bar code contains this text.
+        schema:
+          type: string
+          maxLength: 255
+      - name: Parts
+        in: query
+        description: '`Suppliers`: all suppliers, for the window''s choice. Left out, without.'
+        schema:
+          type: array
+          items:
+            type: string
+            enum:
+            - Suppliers
+        style: form
+        explode: false
+      - name: Offset
+        in: query
+        description: Number of rows to skip.
+        schema:
+          type: integer
+          minimum: 0
+          default: 0
+      - name: Limit
+        in: query
+        description: Maximum number of rows to return; 0 for the count alone.
+        schema:
+          type: integer
+          minimum: 0
+          maximum: 1000
+          default: 1000
+      responses:
+        '200':
+          description: The supplies.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuppliesShown'
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        default:
+          $ref: common.yaml#/components/responses/Problem
+      x-changed-by:
+        Events:
+        - Types:
+          - supply.*
+          - supplyledger.*
+          - definition.*
+          By: All
+        - Types:
+          - supplier.*
+          By: All
+          When:
+          - Parts
   /supplies/{SupplyNum}:
     get:
       operationId: getSupply
@@ -108412,6 +108731,55 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+  /supplyorders/{SupplyOrderNum}/Whole:
+    get:
+      operationId: getSupplyOrderWhole
+      summary: Get one supply order with its items, their supplies and what was received of each.
+      tags:
+      - Inventory
+      x-since: '1.0'
+      x-permission: []
+      description: What the program's Supply Orders window shows of the order chosen, and its Receive window. The items come
+        by the place of the category, then the supply's place in it; those whose supply or category is gone come last. The
+        Supply Orders window leaves these out; the Receive window shows them, as they are still on the order. `Order` and
+        each `Item` have the `ETag` of their own reads.
+      parameters:
+      - name: SupplyOrderNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      responses:
+        '200':
+          description: The order with its items.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SupplyOrderWhole'
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        default:
+          $ref: common.yaml#/components/responses/Problem
+      x-changed-by:
+        Events:
+        - Types:
+          - supplyorder.*
+          By: Key
+        - Types:
+          - supplyorderitem.*
+          - supply.*
+          - supplysetting.*
+          - supplyledger.*
+          - definition.*
+          By: All
   /supplyproccodes:
     get:
       operationId: listSupplyProcCodes
@@ -108922,6 +109290,61 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+  /supplyprocpendings/Shown:
+    get:
+      operationId: listSupplyProcPendingsShown
+      summary: List the procedures awaiting materials, with their patients and codes.
+      tags:
+      - Inventory
+      x-since: '1.0'
+      x-permission: []
+      description: What the program's Awaiting Materials window shows, oldest first, whatever clinic the procedures are of.
+        One whose procedure or code is gone is not there.
+      parameters:
+      - name: Offset
+        in: query
+        description: Number of rows to skip.
+        schema:
+          type: integer
+          minimum: 0
+          default: 0
+      - name: Limit
+        in: query
+        description: Maximum number of rows to return; 0 for the count alone.
+        schema:
+          type: integer
+          minimum: 0
+          maximum: 1000
+          default: 1000
+      responses:
+        '200':
+          description: The procedures.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SupplyProcPendingsShown'
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        default:
+          $ref: common.yaml#/components/responses/Problem
+      x-changed-by:
+        Events:
+        - Types:
+          - supplyprocpending.*
+          - procedurecode.*
+          By: All
+        - Types:
+          - procedure.*
+          - patient.updated
+          - patient.deleted
+          - system.screens_changed
+          By: PatNum
   /supplyprocpendings/{SupplyProcPendingNum}:
     get:
       operationId: getSupplyProcPending
@@ -119477,6 +119900,31 @@ components:
           type: boolean
           description: Whether it is the retained earnings account. Never changes.
       x-key: AccountNum
+    AccountChoice:
+      allOf:
+      - $ref: '#/components/schemas/Account'
+      - type: object
+        required:
+        - Balance
+        properties:
+          Balance:
+            type:
+            - number
+            - 'null'
+            x-money: true
+            x-computed: true
+            description: As the operation says; `null` where it answers none.
+      x-core: true
+    AccountChoices:
+      type: object
+      required:
+      - Items
+      properties:
+        Items:
+          type: array
+          items:
+            $ref: '#/components/schemas/AccountChoice'
+      x-core: true
     AccountCommRow:
       type: object
       description: A member that has nothing to say is left out.
@@ -120966,6 +121414,67 @@ components:
         IsOvercharged:
           type: boolean
           description: More was charged than the plan's procedures and adjustments come to (`offsetOverchargedPayPlans`).
+      x-core: true
+    AccountRegister:
+      type: object
+      required:
+      - Account
+      - Items
+      - Count
+      - Next
+      properties:
+        Account:
+          $ref: '#/components/schemas/Account'
+        Items:
+          type: array
+          items:
+            $ref: '#/components/schemas/AccountRegisterRow'
+        Count:
+          type: integer
+          minimum: 0
+          description: How many rows all pages have.
+        Next:
+          $ref: common.yaml#/components/schemas/NextLink
+      x-core: true
+    AccountRegisterRow:
+      type: object
+      required:
+      - Kind
+      - DateDisplayed
+      - DebitAmt
+      - CreditAmt
+      - Balance
+      - Entry
+      properties:
+        Kind:
+          type: string
+          enum:
+          - Starting
+          - Entry
+          - Auto
+          description: What it is; only an `Entry` is stored.
+        DateDisplayed:
+          type:
+          - string
+          - 'null'
+          format: date
+        DebitAmt:
+          type: number
+          x-money: true
+        CreditAmt:
+          type: number
+          x-money: true
+        Balance:
+          type: number
+          x-money: true
+          x-computed: true
+          description: 'The account''s balance after this row: debits less credits for an asset or an expense, credits less
+            debits for the rest.'
+        Entry:
+          oneOf:
+          - $ref: '#/components/schemas/JournalEntry'
+          - type: 'null'
+          description: The stored entry; `null` for the other kinds.
       x-core: true
     AccountType:
       type: string
@@ -138233,6 +138742,32 @@ components:
         DateStop: *id1043
         SnomedProblemType: *id1044
         FunctionStatus: *id1045
+    DispSuppliesShown:
+      type: object
+      required:
+      - Items
+      - Count
+      - Next
+      properties:
+        Items:
+          type: array
+          items:
+            allOf:
+            - $ref: '#/components/schemas/DispSupply'
+            - type: object
+              required:
+              - Descript
+              properties:
+                Descript:
+                  type: string
+                  description: The supply's description; empty for one that is gone.
+        Count:
+          type: integer
+          minimum: 0
+          description: How many rows all pages have.
+        Next:
+          $ref: common.yaml#/components/schemas/NextLink
+      x-core: true
     DispSupply:
       type: object
       description: A quantity of one supply dispensed to a provider on a date.
@@ -185109,6 +185644,29 @@ components:
           type: string
           description: The program's log text.
       x-core: true
+    SuppliesShown:
+      type: object
+      required:
+      - Items
+      - Count
+      - Next
+      properties:
+        Items:
+          type: array
+          items:
+            $ref: '#/components/schemas/SupplyShown'
+        Count:
+          type: integer
+          minimum: 0
+          description: How many rows all pages have.
+        Next:
+          $ref: common.yaml#/components/schemas/NextLink
+        Suppliers:
+          type: array
+          items:
+            $ref: '#/components/schemas/Supplier'
+          description: 'With `Parts=Suppliers`: all suppliers, by name.'
+      x-core: true
     Supply:
       type: object
       description: A dental or office supply item, from one supplier, in a category (a definition), with its catalog number,
@@ -185943,6 +186501,60 @@ components:
         UserNum: *id3182
         ShippingCharge: *id3183
         DateReceived: *id3184
+    SupplyOrderWhole:
+      type: object
+      required:
+      - Order
+      - Items
+      properties:
+        Order:
+          allOf:
+          - $ref: '#/components/schemas/SupplyOrder'
+          - type: object
+            required:
+            - ETag
+            properties:
+              ETag:
+                type: string
+                description: The `ETag` that `getSupplyOrder` answers with.
+        Items:
+          type: array
+          items:
+            type: object
+            required:
+            - Item
+            - Supply
+            - IsShownOnOrder
+            - IsLotTracked
+            - QuantityReceived
+            properties:
+              Item:
+                allOf:
+                - $ref: '#/components/schemas/SupplyOrderItem'
+                - type: object
+                  required:
+                  - ETag
+                  properties:
+                    ETag:
+                      type: string
+                      description: The `ETag` that `getSupplyOrderItem` answers with.
+              Supply:
+                oneOf:
+                - $ref: '#/components/schemas/Supply'
+                - type: 'null'
+                description: The supply ordered; `null` when it is gone.
+              IsShownOnOrder:
+                type: boolean
+                x-computed: true
+                description: 'false: its supply or the category of that is gone, and the Supply Orders window leaves it out.'
+              IsLotTracked:
+                type: boolean
+                description: Whether the supply is tracked by lot, so that a lot is asked for when it is received.
+              QuantityReceived:
+                type: number
+                x-computed: true
+                description: 'What was received of it so far: the sum of its receipts in the stock ledger.'
+      x-core: true
     SupplyOrdersCreated:
       type: object
       required:
@@ -186108,6 +186720,40 @@ components:
           $ref: common.yaml#/components/schemas/NextLink
         ServerDateTime:
           $ref: common.yaml#/components/schemas/ServerDateTime
+    SupplyProcPendingShown:
+      allOf:
+      - $ref: '#/components/schemas/SupplyProcPending'
+      - type: object
+        required:
+        - ProcDate
+        - ToothNum
+        - Surf
+        - ProcCode
+        - Descript
+        - LName
+        - FName
+        properties:
+          ProcDate:
+            type:
+            - string
+            - 'null'
+            format: date
+          ToothNum:
+            type: string
+            description: As stored, in the universal numbers.
+          Surf:
+            type: string
+          ProcCode:
+            type: string
+          Descript:
+            type: string
+            description: The code's description.
+          LName:
+            type: string
+            description: Empty when the patient is gone.
+          FName:
+            type: string
+      x-core: true
     SupplyProcPendingUpdate:
       type: object
       description: The SupplyProcPending fields to change; fields left out keep their value.
@@ -186116,6 +186762,27 @@ components:
         ProcNum: *id3194
         PatNum: *id3195
         UserNum: *id3196
+    SupplyProcPendingsShown:
+      type: object
+      required:
+      - Items
+      - Count
+      - Next
+      - Covers
+      properties:
+        Items:
+          type: array
+          items:
+            $ref: '#/components/schemas/SupplyProcPendingShown'
+        Count:
+          type: integer
+          minimum: 0
+          description: How many rows all pages have.
+        Next:
+          $ref: common.yaml#/components/schemas/NextLink
+        Covers:
+          $ref: common.yaml#/components/schemas/Covers
+      x-core: true
     SupplySave:
       allOf:
       - $ref: '#/components/schemas/SupplyUpdate'
@@ -186232,6 +186899,17 @@ components:
         ReorderLevel: *id3198
         IsLotTracked: *id3199
         IsImplant: *id3200
+    SupplyShown:
+      allOf:
+      - $ref: '#/components/schemas/Supply'
+      - type: object
+        required:
+        - ETag
+        properties:
+          ETag:
+            type: string
+            description: The `ETag` that `getSupply` answers with, so a client can send `If-Match` without reading it again.
+      x-core: true
     SupplyStockRepaired:
       type: object
       required:
