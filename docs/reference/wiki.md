@@ -74,7 +74,7 @@ Request body (`application/json`): [WikiListHeaderWidthUpdate](#wikilistheaderwi
 
 **List wiki list history.**
 
-Versions newest first. `ListHeaders` and `ListContent` are left out of the list (null); get a version for them.
+Versions newest first. `ListHeaders` and `ListContent` are left out of the list; get a version for them.
 
 Operation: `listWikiListHists` · since 1.0 · permission: any signed-in user
 

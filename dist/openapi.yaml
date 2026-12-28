@@ -125993,8 +125993,7 @@ paths:
           $ref: '#/components/responses/BadRequest'
         default:
           $ref: '#/components/responses/Problem'
-      description: Versions newest first. `ListHeaders` and `ListContent` are left out of the list (null); get a version for
-        them.
+      description: Versions newest first. `ListHeaders` and `ListContent` are left out of the list; get a version for them.
   /wikilisthists/{WikiListHistNum}:
     get:
       operationId: getWikiListHist
