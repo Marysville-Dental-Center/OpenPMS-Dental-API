@@ -652,6 +652,33 @@ domains:
             permission: [AccountModule]
             etag: true
             response: SavedCard
+          - name: XChargeStored
+            scope: collection
+            method: GET
+            operationId: listCreditCardsStoredAtXCharge
+            summary: List the saved cards that X-Charge holds.
+            description: >-
+              For the check in Database Maintenance: every patient's cards with the source `XServer` or `XServerPayConnect` that have a token, by `CreditCardNum`. A card with a token of PayConnect alone is among them, as the check counts it; it has none to show (409 `no_token`). The token is not in this answer (`showCreditCardXChargeToken`).
+            permission: [Setup]
+            query:
+              - {name: Offset, description: Number of rows to skip., schema: {type: integer, minimum: 0, default: 0}}
+              - {name: Limit, description: 'Maximum number of rows to return; 0 for the count alone.', schema: {type: integer, minimum: 0, maximum: 1000, default: 1000}}
+            changed_by:
+              Events:
+                - {Types: [creditcard.*, patient.updated, system.screens_changed], By: All}
+              Also: [Rights]
+            response: XChargeStoredCards
+          - name: ShowXChargeToken
+            scope: item
+            operationId: showCreditCardXChargeToken
+            summary: Show the token under which X-Charge holds a card.
+            description: >-
+              For the check in Database Maintenance, one card at a time: the X-Charge program on the user's computer is asked for the card by its token, and the client compares the last four digits and the expiration. Only for a card with the source `XServer` or `XServerPayConnect` (409 `other_source`).
+              Each look is an entry in the security log (`Setup`, with the patient, "Card #<CreditCardNum>: X-Charge token shown."), which is written before the token is answered: when it cannot be written, there is no token in the answer (503 `audit_unavailable`).
+              Refused with 409 `no_token` when X-Charge holds the card under none, without an entry. The answer has `Cache-Control: no-store` and is not kept for its `Idempotency-Key` either: the same request sent again is another look, with its own entry. The token is in no log, trace or event. A client hands it to the X-Charge program, and neither shows nor keeps it.
+            permission: [Setup]
+            request: none
+            response: XChargeToken
           - name: ""
             scope: collection
             operationId: createCreditCard
@@ -777,6 +804,30 @@ domains:
               properties:
                 Changed: {type: integer, description: 'How many cards were changed.'}
         schemas:
+          XChargeToken:
+            type: object
+            required: [Token]
+            properties:
+              Token: {type: string, readOnly: true, description: 'As X-Charge gave it.'}
+          XChargeStoredCards:
+            type: object
+            required: [Items, Count, ServerDateTime]
+            properties:
+              Items:
+                type: array
+                items:
+                  type: object
+                  required: [CreditCardNum, PatNum, LName, FName, CCNumberMasked, CCExpiration, CCSource]
+                  properties:
+                    CreditCardNum: {type: integer, format: int64}
+                    PatNum: {type: integer, format: int64}
+                    LName: {type: string}
+                    FName: {type: string}
+                    CCNumberMasked: {type: string, description: The number with all but its last four digits replaced.}
+                    CCExpiration: {type: [string, 'null'], format: date, description: Month and year count.}
+                    CCSource: {type: string, enum: [XServer, XServerPayConnect]}
+              Count: {type: integer, description: How many cards there are on all pages.}
+              ServerDateTime: {$ref: 'common.yaml#/components/schemas/ServerDateTime'}
           SavedCardFields:
             type: object
             properties:
