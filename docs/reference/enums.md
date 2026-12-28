@@ -7318,7 +7318,7 @@ The initial disposition of ERA's that have passed through our auto/semi-auto pro
 
 ## X835Status
 
-Stored in etrans835.Status by its number, so a new value goes to the end.
+
 
 | Value | Stored as |
 |---|---|

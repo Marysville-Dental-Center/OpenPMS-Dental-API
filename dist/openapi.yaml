@@ -38637,8 +38637,13 @@ paths:
       - Documents and Sheets
       x-since: '1.0'
       x-permission:
+      - AppointmentsModule
       - FamilyModule
+      - AccountModule
+      - TPModule
       - ChartModule
+      - ImagingModule
+      - ManageModule
       description: 'For a window that shows a new form and may be left without a trace. `saveEForm` stores what the user made
         of it. The form is one of the practice''s (`EFormDefNum`) or a built-in one (`BuiltIn`), exactly one of the two.
 
@@ -38648,7 +38653,7 @@ paths:
         An insurance pick starts with the coverage the patient has, and the fields under it empty: they describe a new one.
         The form is in the patient''s language.
 
-        Social Security numbers and birth dates are whole, as they are printed.
+        Social Security numbers, birth dates and every other date and amount are written as `fillSheet` writes them.
 
         '
       x-reads-only: true
@@ -101530,12 +101535,13 @@ paths:
       - Documents and Sheets
       x-since: '1.0'
       x-permission:
-      - FamilyModule
-      - ChartModule
       - AppointmentsModule
+      - FamilyModule
       - AccountModule
       - TPModule
+      - ChartModule
       - ImagingModule
+      - ManageModule
       description: 'For a window that shows a new sheet and may be left without a trace, and for labels, which are printed
         and never kept. `saveSheet` stores what the user made of it. The layout is one of the practice''s (`SheetDefNum`)
         or a built-in one (`BuiltIn`), exactly one of the two.
@@ -101546,7 +101552,15 @@ paths:
         `DocNum` or `MountNum:` and the number. A label, a routing slip and a screening are in the practice''s language, every
         other sheet in the patient''s where the layout has it.
 
-        Social Security numbers and birth dates are whole, as they are printed.
+        Social Security numbers and birth dates are whole, as they are printed. Dates, times and amounts are written as the
+        session''s `LogFormat` has them (`createAuthSession`), else as in `en-US`; months and days have English names. A field
+        for a Social Security number has its dashes (`123-45-6789`) only where the session''s `LogCulture` is `en-US` or was
+        not sent.
+
+
+        **Without a patient** (a label of a carrier or a referral, a screening of somebody unknown, a text label) every known
+        word is blank but `dateToday`, `dateTodayLong` and `practiceTitle`. Without `AptNum` the words of an appointment (`apptDateMonthSpelled`,
+        `apptProcs`, `apptProvNameFormal`) are blank.
 
 
         **Which records a kind needs** (400 with the member and its code: `required` when it is missing, `unknown` for a record
@@ -101573,15 +101587,29 @@ paths:
 
         | `ReferralSlip`, `ReferralLetter` | `PatNum`, `ReferralNum` |
 
+        | `LabelPatient` | `PatNum`; not needed when `Text` is sent |
+
         | all others | `PatNum` |
 
 
-        Statements, treatment plans, payment plans, deposit slips, checks and ERAs come from their own operations (422 `not_filled_here`).
+        Statements, treatment plans, payment plans, deposit slips, checks and ERAs come from their own operations, and the
+        layouts of the patient dashboard and the Chart are no sheets (422 `not_filled_here`). A prescription or a lab case
+        without a provider: 422 `no_provider`.
 
 
-        **From an earlier sheet** (`FromSheetNum`, of the same patient): what the records leave empty is taken from the same
-        field of that sheet, except static texts, insurance and signatures. Its allergies, problems and medications count
-        only where the chart has none of that list.
+        **From an earlier sheet** (`FromSheetNum`, of the same patient). "The same field" is the one with the same `SheetFieldDefNum`.
+        From it comes:
+
+        - what the records leave empty, except static texts, insurance (`ins1…`, `ins2…`) and signatures;
+
+        - of check boxes only `misc`, and allergies and problems where the patient has none at all, inactive ones included;
+        all other boxes are from the records alone;
+
+        - medications where the patient has no active one;
+
+        - a list box always, when the earlier sheet has a value;
+
+        - the procedures of a grid of chosen procedures, when `ProcNums` is left out.
 
 
         The answer has no keys yet. Heights are the layout''s: a client measures its texts itself. A tooth chart (`Special`)
@@ -101602,6 +101630,56 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/SheetFilled'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
+  /sheets/FillMany:
+    post:
+      operationId: fillSheets
+      summary: Fill one layout for many appointments, carriers or patients, without saving anything.
+      tags:
+      - Documents and Sheets
+      x-since: '1.0'
+      x-permission:
+      - AppointmentsModule
+      - FamilyModule
+      - AccountModule
+      - TPModule
+      - ChartModule
+      - ImagingModule
+      - ManageModule
+      description: 'For the labels, routing slips and letters of a whole list: each sheet is what `fillSheet` answers for
+        its record alone, and the layout is read once. The layout is one of the practice''s (`SheetDefNum`) or a built-in
+        one (`BuiltIn`), exactly one of the two; the records are exactly one of `AptNums`, `CarrierNums` and `PatNums`, at
+        most 200, and what the layout''s kind needs (`AptNums` for `LabelAppointment` and `RoutingSlip`, `CarrierNums` for
+        `LabelCarrier`, `PatNums` for a kind that needs only `PatNum`). Another kind: 422 `not_filled_here`.
+
+
+        A record that no longer exists is left out and named in `LeftOut`; the others are filled. An answer of more than 32
+        MiB is refused (422 `too_large`): ask for fewer.
+
+        '
+      x-reads-only: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SheetsFill'
+      responses:
+        '200':
+          description: The filled sheets; nothing is stored.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SheetsFilled'
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
@@ -239181,7 +239259,7 @@ components:
           type: integer
           format: int64
           minimum: 1
-          description: Also for a letter whose texts name an appointment.
+          description: Also for a letter whose texts name an appointment; for a layout whose texts name none it changes nothing.
         ProcNums:
           type: array
           maxItems: 500
@@ -239190,6 +239268,16 @@ components:
             format: int64
             minimum: 1
           description: The procedures chosen for the grids `ProcsWithFee` and `ProcsNoFee`.
+        TreatmentPlanProcNums:
+          type: array
+          minItems: 1
+          maxItems: 500
+          items:
+            type: integer
+            format: int64
+            minimum: 1
+          description: 'The planned procedures that `[treatmentPlanProcs]` and `[treatmentPlanProcsPriority]` list; of these,
+            the ones that are planned for the patient. Left out: all planned ones.'
         ReferralNum:
           type: integer
           format: int64
@@ -239228,7 +239316,7 @@ components:
         Text:
           type: string
           maxLength: 4000
-          description: 'The text of a text label. Left out: the patient''s name and address.'
+          description: 'The text of a text label; empty for an empty one. Left out: the patient''s name and address.'
         ClinicNum:
           type:
           - integer
@@ -239620,6 +239708,108 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/SheetField'
+      x-core: true
+    SheetsFill:
+      type: object
+      description: Which layout, and the records it is filled for.
+      properties:
+        SheetDefNum:
+          type: integer
+          format: int64
+          minimum: 1
+        BuiltIn:
+          type: string
+          enum:
+          - LabelPatientMail
+          - LabelPatientLFAddress
+          - LabelPatientLFChartNumber
+          - LabelPatientLFPatNum
+          - LabelPatientRadiograph
+          - LabelText
+          - LabelCarrier
+          - LabelAppointment
+          - Consent
+          - PatientLetter
+          - PatientLetterTxFinder
+          - PatientRegistration
+          - FinancialAgreement
+          - HIPAA
+          - COVID19
+          - RoutingSlip
+          - MedicalHist
+          - ExamSheet
+          description: A layout that every practice has.
+        AptNums:
+          type: array
+          minItems: 1
+          maxItems: 200
+          items:
+            type: integer
+            format: int64
+            minimum: 1
+        CarrierNums:
+          type: array
+          minItems: 1
+          maxItems: 200
+          items:
+            type: integer
+            format: int64
+            minimum: 1
+        PatNums:
+          type: array
+          minItems: 1
+          maxItems: 200
+          items:
+            type: integer
+            format: int64
+            minimum: 1
+        ClinicNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: 'The clinic the user works in, for the texts that name it. `null`, 0 or left out: the practice.'
+      x-core: true
+    SheetsFilled:
+      type: object
+      required:
+      - Sheets
+      - LeftOut
+      properties:
+        Sheets:
+          type: array
+          description: In the order of the request.
+          items:
+            type: object
+            required:
+            - RecordNum
+            - Sheet
+            - Fields
+            - Grids
+            properties:
+              RecordNum:
+                type: integer
+                format: int64
+                description: The number of the request that it is filled for.
+              Sheet:
+                allOf:
+                - $ref: '#/components/schemas/Sheet'
+                description: As a new one starts; without `SheetNum`.
+              Fields:
+                type: array
+                items:
+                  $ref: '#/components/schemas/SheetField'
+                description: As in `SheetFilled`.
+              Grids:
+                type: array
+                items:
+                  $ref: '#/components/schemas/SheetGrid'
+        LeftOut:
+          type: array
+          items:
+            type: integer
+            format: int64
+          description: The numbers of the request whose record no longer exists.
       x-core: true
     SigButDef:
       type: object
@@ -258952,7 +259142,6 @@ components:
         FinalizedSomeDetached: 4
         FinalizedAllDetached: 5
         Finalized: 6
-      description: Stored in etrans835.Status by its number, so a new value goes to the end.
     XChargeReportRow:
       type: object
       required:
