@@ -1252,6 +1252,8 @@ Request body (`application/json`): [TaskListCreate](#tasklistcreate)
 
 For each active list under `Parent`, or on the trunk `Trunk` names: its open tasks and the tasks unread by the user, including the lists below it. Where the practice does not track new tasks by user (`TasksNewTrackedByUser`), and on the `Repeating`, `Day`, `Week` and `Month` trunks always, a task counts as unread while its status is New. A task that is done is never unread.
 
+**Clinics:** for a user who is limited to clinics only the tasks of theirs and those without a clinic count, whatever the filter. A task's clinic is that of its appointment, or of its patient.
+
 Operation: `listTaskListCounts` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
@@ -1747,6 +1749,8 @@ The search of the program's Task Search window. What is searched for stands in t
 
 *Order:* the tasks with the newest matches come first, by the oldest match of each (the time the task was made, as `DateCreatedStart` has it, or its note), or by the time the task was made when words are excluded. The rows of one page stand by the time they were made, the newest first. The next page is the same request with `Offset` moved on by the rows received; `HasMore` says whether there is one.
 
+**Clinics:** a user who is limited to clinics finds the tasks of theirs and those without a clinic. A task's clinic is that of its appointment, or of its patient; a task about nothing is found by everybody.
+
 Operation: `searchTasks` · since 1.0 · permission: any signed-in user · only reads, so it may be sent again
 
 Request body (`application/json`): [TaskSearch](#tasksearch)
@@ -1794,7 +1798,9 @@ What the program's tasks area shows: the lists of this level with what is new in
 
 **Order of the tasks.** In a list: with `SortByAppointment`, where the list is for appointments, first the tasks for an appointment, by its time, those that are unscheduled or gone last; then the unread ones, where the practice tracks new tasks by user (`TasksNewTrackedByUser`); then by the place of the priority, a hidden one keeping its own, none counting as the practice's default one; one that is gone, and none where there is no default one, come last; then `DateTimeEntry`; then `TaskNum`. On `New` the same without the appointments. Elsewhere `DateTimeEntry`, then `TaskNum`; on `Appointment` the newest first, by `DateTimeOriginal`, or `DateTimeEntry` without it.
 
-**Whose clinics.** `ClinicNum` and the filter as for `getMyTasks`: by default the open list's own (`GlobalTaskFilterType`), on a top level the practice's (`TasksGlobalFilterType`). `Filter` and the parameters that begin with it say another. Whatever the filter, of the tasks with a patient or an appointment only those of clinics the caller may use come, and those of no clinic. A task about nothing always comes. On `Appointment` nothing is left out for a clinic. `NewCount` of a list goes by `ClinicNum` and by each task's own list, whatever is chosen here. No list is left out for a clinic.
+**Whose clinics.** `ClinicNum` and the filter as for `getMyTasks`: by default the open list's own (`GlobalTaskFilterType`), on a top level the practice's (`TasksGlobalFilterType`). `Filter` and the parameters that begin with it say another. No filter applies to the tasks of `Appointment` or to `Counts`. `NewCount` of a list goes by `ClinicNum` and by each task's own list, whatever is chosen here. No list is left out for a clinic.
+
+**A user who is limited to clinics** gets, whatever the filter and on every tab, only the tasks of those clinics and those without one; `Counts` and each `NewCount` count these alone. A task's clinic is that of its appointment, or of its patient; a task about nothing always comes.
 
 **Whose marks.** In a list that is somebody's inbox, or below one through which the user came (`TopTaskListNum`), "unread" is that person's mark; on `Main` each inbox counts its owner's. Else it is the caller's.
 
