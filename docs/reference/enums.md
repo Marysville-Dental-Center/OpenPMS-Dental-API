@@ -772,6 +772,23 @@ A part of `getChartModule`:  - `ProgressNotes`: `ProgressNotes` and `NotesNext`.
 | `Replacement` | 1 |
 | `Void` | 2 |
 
+## ClaimEditPart
+
+A part of `getClaimEdit` that only some buttons need.
+
+| Value | Stored as |
+|---|---|
+| `PaymentEntry` |  |
+| `OrthoBanding` |  |
+
+## ClaimPaymentEditPart
+
+A part of `getClaimPaymentEdit` that is not always needed.
+
+| Value | Stored as |
+|---|---|
+| `SecondaryClaims` |  |
+
 ## ClaimProcStatus
 
 Claimproc Status. The status must generally be the same as the claim, although it is sometimes not strictly enforced.
@@ -5793,6 +5810,8 @@ A list of `getReferenceData`. What it holds is in that operation's table of list
 | `Letters` |  |
 | `Medications` |  |
 | `MountDefs` |  |
+| `MountItemDefGuides` |  |
+| `MountItemDefs` |  |
 | `Operatories` |  |
 | `OrthoChartTabLinks` |  |
 | `OrthoChartTabs` |  |

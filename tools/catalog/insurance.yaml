@@ -1429,7 +1429,7 @@ domains:
             scope: item
             method: POST
             operationId: splitClaim
-            screens: [getAccountModule]
+            screens: [getAccountModule, getClaimEdit, getClaimsToSend]
             summary: Move some of a claim's procedures to a new claim.
             description: >-
               The listed procedures leave this claim for a new claim of the same type, coverage and dates; both
@@ -1464,7 +1464,7 @@ domains:
             scope: item
             method: POST
             operationId: markClaimSent
-            screens: [getAccountModule]
+            screens: [getAccountModule, getClaimEdit, getClaimsToSend, getClaimHistory]
             summary: Mark a claim sent and log the transaction.
             description: >-
               For claims sent outside the clearinghouse (printed and mailed, or through a payer's own site): sets
@@ -1489,7 +1489,7 @@ domains:
             scope: collection
             method: POST
             operationId: createClaimsFromProcedures
-            screens: [getTreatPlanModule, getAccountModule]
+            screens: [getTreatPlanModule, getAccountModule, getClaimEdit]
             summary: Make claims for a patient's procedures, as the program's New Claim does.
             description: >-
               The Open PMS program's claim creation (`ClaimL.GetCreateClaimDataWrapper`, `CreateClaimFromWrapper`,
@@ -1622,6 +1622,171 @@ domains:
                 Answers: {$ref: '#/components/schemas/ClaimAnswers'}
             response: ClaimCreateResult
             response_description: The claims made, in the order the program makes them.
+          - name: Edit
+            scope: item
+            method: GET
+            operationId: getClaimEdit
+            summary: Get a claim with all that its edit window shows.
+            description: >-
+              What the program's Edit Claim window shows, in one answer: the claim or pre-authorization with its `ETag`, its rows with their procedures, both coverages, the totals, the
+              insurance payments on it, its status history, its attachments and where it would be sent. Facts, not words: a name that stands in a list of `getReferenceData` is its
+              number here.
+
+
+              **Two versions.** `Claim.ETag` is the claim's own, as `getClaim` has it: the one that `saveClaimEdit` takes in `If-Match`. The answer's `ETag` header is the whole window's and is only
+              for asking whether anything in it changed. A new status entry, a payment or a delivery changes the second and not the first, so it does not stop a save.
+
+
+              **The rows** in `ClaimProcs` are in the window's order: by `LineNumber`; behind the numbered ones the rows by total. A transfer (`IsTransfer`) stands directly behind the row of its procedure,
+              or first when it has none. A lab procedure's row (Canada) stands behind the row of its procedure that has the same `Status` and `IsOverpay` and, for a supplemental payment,
+              the same `DateCP`. Rows that are typed and not saved are the client's to add up; `Totals` is of what is stored.
+
+
+              **A claim whose plan is gone** is answered, with `IsPlanGone`: the program names the repair and closes.
+
+
+              **With `Parts`** comes what only some buttons need: `PaymentEntry`, for entering a payment, and `OrthoBanding`, the claim that an ortho payment goes to.
+
+
+              It changes nothing, is no opening of the patient's record, and does not take the window for this person: that stays an operation of its own.
+              The claim is answered whatever its clinic. The figures of one row while somebody types are `previewClaimEstimates`.
+            permission: [ClaimView]
+            query:
+              - name: Parts
+                description: What the answer has beside the window itself. Left out, none of them.
+                style: form
+                explode: false
+                schema:
+                  type: array
+                  maxItems: 5
+                  items: {$ref: '#/components/schemas/ClaimEditPart'}
+            changed_by:
+              Events:
+                - Types: [claim.*, claimproc.*, claimpayment.*, claimattach.*, claimtracking.*, claimcondcodelog.*, claimvalcodelog.*, etrans.*, etrans835attach.*, eobattach.*, procedure.*, patplan.*, inssub.*, toothinitial.*, payplan.*, patient.*, clearinghouse.delivery.*]
+                  By: PatNum
+                - {Types: [insplan.*, carrier.*, clearinghouse.created, clearinghouse.updated, clearinghouse.deleted, substitutionlink.*], By: All}
+                - {Types: [system.screens_changed], By: PatNum}
+              Also: [Rights]
+            response: ClaimEditData
+            response_description: The claim's window.
+          - name: ToSend
+            scope: collection
+            method: GET
+            operationId: getClaimsToSend
+            summary: Get the claims that wait to be sent, as Insurance Claims lists them.
+            description: >-
+              Every claim that is waiting to be sent (`W`) or probably sent (`P`), of all clinics the caller may use and of no clinic: the upper list of the program's Insurance Claims
+              window (`Claims.GetQueueList`). All of them are answered at once, by date of service, last name, first name and the claim's number; the client filters by clinic, provider, carrier, custom tracking and code.
+
+
+              **What a claim is missing** is not in it: `validateClaims` checks a claim. A client that keeps its result drops it when the claim's `SecDateTEdit` is another one.
+
+
+              **What is new** in the list comes when it is opened or refreshed, which always asks the server: whoever has it open is told of changes to its own rows only.
+              A `claim.created` of a patient who is not in `Covers` may be a newer claim for this list.
+
+
+              It changes nothing and fetches nothing from a clearinghouse.
+            permission: [ClaimSend]
+            changed_by:
+              Events:
+                - {Types: [claim.*, claimproc.*, procedure.*, patient.*, patplan.*], By: PatNum}
+                - {Types: [insplan.*, carrier.*, clearinghouse.created, clearinghouse.updated, clearinghouse.deleted], By: All}
+                - {Types: [system.screens_changed], By: PatNum}
+              Also: [Rights, NewRows]
+            response: ClaimsToSend
+            response_description: The claims that wait.
+          - name: History
+            scope: collection
+            method: GET
+            operationId: getClaimHistory
+            summary: Get what was sent and received for claims, as the history of Insurance Claims lists it.
+            description: >-
+              One entry for each transaction of the days asked: claims sent and printed, acknowledgements, reports, ERAs (`Etranss.RefreshHistory`), the oldest first. A claim's transaction
+              that was undone in Canada is left out.
+
+
+              **How many:** the newest 1,000, counted back by whole days, so it may be some more. `ItemsNext` says that there are older ones; they come with `ItemsBefore`.
+
+
+              It is of all clinics, as in the program. It changes nothing and fetches nothing from a clearinghouse.
+            permission: [ClaimSend]
+            query:
+              - {name: DateFrom, required: true, description: 'Transactions on or after this day.', schema: {type: string, format: date}}
+              - {name: DateTo, required: true, description: 'Transactions on or before this day.', schema: {type: string, format: date}}
+              - name: Types
+                description: >-
+                  Only these types. Left out, those that the program's window begins with: `ClaimSent`, `ClaimPrinted`, `Claim_Ren`, `StatusNotify_277`, `TextReport`, `ERA_835` and `Ack_Interchange`;
+                  for a practice in Canada, those of Canada in its place.
+                style: form
+                explode: false
+                schema: {type: array, minItems: 1, items: {$ref: '#/components/schemas/EtransType'}}
+              - {name: ItemsBefore, description: 'The older transactions: those of the days before this one. `ItemsNext` of the answer before.', schema: {type: string, format: date}}
+            changed_by:
+              Events:
+                - {Types: [etrans.*, clearinghouse.created, clearinghouse.updated, clearinghouse.deleted], By: All}
+                - {Types: [system.screens_changed], By: All}
+              Also: [Rights]
+            response: ClaimHistory
+            response_description: The transactions.
+          - name: Outstanding
+            scope: collection
+            method: GET
+            operationId: listOutstandingClaims
+            summary: List the claims that an insurance payment can still be for, as Batch Insurance Payment lists them.
+            description: >-
+              The lower list of the program's window for an insurance payment (`Claims.GetOutstandingClaims`): claims that were sent and have no payment yet; claims with an amount that is on no payment; and, when the
+              preference `ClaimPaymentNoShowZeroDate` has a day, received claims that are on no payment and have a row entered as received on or after it. The day is that of receiving
+              (`DateCP`), never the day of service. Pre-authorizations and transfers do not count.
+
+
+              **Order:** carriers whose name begins with `CarrierName` first, whatever its case, then by carrier, patient and the claim's number.
+
+
+              **How many:** the 1,000 with the latest day of service, counted back by whole days. `ItemsNext` says that there are older ones. They come with `ItemsBefore`; a client that looks for one patient or one claim
+              then asks with `PatName` or `ClaimIdentifier` instead of looking in what it has.
+
+
+              **What is new** in the list comes when it is opened or refreshed, which always asks the server: whoever has it open is told of changes to its own rows only.
+              A `claim.sent` or `claim.received` of a patient who is not in `Covers` may be a newer claim for this list.
+
+
+              It is of all clinics, as in the program: a payment can be for claims of several.
+            permission: [InsPayCreate, InsPayEdit]
+            query:
+              - {name: CarrierName, description: 'Only claims of carriers with this in their name.', schema: {type: string, maxLength: 255}}
+              - {name: PatName, description: 'Only claims of patients with this in their name as the list shows it, `last name, first name`.', schema: {type: string, maxLength: 200}}
+              - {name: ClaimIdentifier, description: 'Only claims with this in their identifier.', schema: {type: string, maxLength: 255}}
+              - {name: ItemsBefore, description: 'The older claims: those with a day of service before this one. `ItemsNext` of the answer before.', schema: {type: string, format: date}}
+            changed_by:
+              Events:
+                - {Types: [claim.*, claimproc.*, claimpayment.*, patient.*], By: PatNum}
+                - {Types: [insplan.*, carrier.*], By: All}
+                - {Types: [system.screens_changed], By: PatNum}
+              Also: [Rights, NewRows, Preferences]
+              Preferences: [ClaimPaymentNoShowZeroDate]
+            response: OutstandingClaimList
+            response_description: The claims.
+          - name: UnattachedPayments
+            scope: collection
+            method: GET
+            operationId: listClaimsWithUnattachedPayments
+            summary: List the claims with insurance amounts that are on no payment, for Insurance Payment Fix.
+            description: >-
+              What the program's tool Insurance Payment Fix lists (`Claims.GetInsPayNotAttachedForFixTool`): the claims with received, supplemental or capitation rows that have an amount and
+              are on no insurance payment; transfers do not count. By patient, then by the claim's number. `fixInsurancePayments` makes a payment for each.
+
+
+              **What is new** in the list comes when it is opened or refreshed, which always asks the server: whoever has it open is told of changes to its own rows only.
+            permission: [Setup]
+            changed_by:
+              Events:
+                - {Types: [claim.*, claimproc.*, claimpayment.*, patient.*], By: PatNum}
+                - {Types: [insplan.*, carrier.*], By: All}
+                - {Types: [system.screens_changed], By: PatNum}
+              Also: [Rights, NewRows]
+            response: ClaimPaySplitList
+            response_description: The claims.
           - name: Validate
             scope: collection
             method: POST
@@ -1650,6 +1815,7 @@ domains:
             scope: collection
             method: POST
             operationId: sendClaims
+            screens: [getClaimEdit, getClaimsToSend, getClaimHistory]
             summary: Send claims to their payers, as the program's Send Claims does.
             description: >-
               Builds the 837 for the claims (the program's `X837_5010`, for the OpenPMS API connection), numbers the
@@ -1727,7 +1893,7 @@ domains:
             scope: item
             method: POST
             operationId: resendClaim
-            screens: [getAccountModule]
+            screens: [getAccountModule, getClaimEdit, getClaimsToSend]
             summary: Send a claim again, as an original or as a replacement, as Edit Claim's Resend does.
             description: >-
               As the program's Resend: `AsReplacement` sets the claim's `CorrectionType` to replacement; otherwise it
@@ -1755,7 +1921,7 @@ domains:
             scope: item
             method: POST
             operationId: retryClaim
-            screens: [getAccountModule]
+            screens: [getAccountModule, getClaimEdit, getClaimsToSend]
             summary: Send a claim's failed delivery again and mark the claim sent.
             description: >-
               A retry is a send: the delivery the window showed (`DeliveryNum`; the claim's latest when left out, decision
@@ -1785,7 +1951,7 @@ domains:
             scope: collection
             method: POST
             operationId: markClaimsPrinted
-            screens: [getAccountModule]
+            screens: [getAccountModule, getClaimEdit, getClaimsToSend, getClaimHistory]
             summary: Mark claims printed, as the program does after printing their claim forms.
             description: >-
               The client draws and prints the claim form itself (read only); this records it as the program's
@@ -1815,7 +1981,7 @@ domains:
             scope: item
             method: POST
             operationId: saveClaimEdit
-            screens: [getTreatPlanModule, getAccountModule]
+            screens: [getTreatPlanModule, getAccountModule, getClaimEdit, getClaimsToSend]
             summary: Save the Edit Claim window, as the program's save does.
             description: >-
               `ClaimEdit.UpdateClaim` step for step: the claim's fields, its procedures' rows as the window changed them,
@@ -1862,7 +2028,7 @@ domains:
             scope: item
             method: POST
             operationId: deleteClaimWithProcedures
-            screens: [getAccountModule]
+            screens: [getAccountModule, getClaimsToSend, getClaimPaymentEdit]
             summary: Delete a claim as Edit Claim and Send Claims delete it.
             description: >-
               The program's claim delete: refused as the program refuses (payments attached, a check, a received claim;
@@ -1892,7 +2058,7 @@ domains:
             scope: item
             method: POST
             operationId: receiveClaimPayment
-            screens: [getAccountModule]
+            screens: [getAccountModule, getClaimEdit, getClaimsToSend, getClaimPaymentEdit, listOutstandingClaims]
             summary: Enter an insurance payment on a claim, by total, by procedure or as a supplemental payment.
             description: >-
               Edit Claim's By Total, By Procedure and Supplemental: the claim's procedures' paid amounts, write-offs and
@@ -1980,6 +2146,7 @@ domains:
             scope: collection
             method: POST
             operationId: updateClaimsCustomTracking
+            screens: [getClaimEdit, getClaimsToSend]
             summary: Set claims' custom tracking status, with a note, as the program's tracking update does.
             description: >-
               For each claim, a claim tracking entry with the status, error and note, and the claim's `CustomTracking`
@@ -1999,6 +2166,7 @@ domains:
             scope: collection
             method: POST
             operationId: beginLegacyClaimSend
+            screens: [getClaimEdit, getClaimsToSend, getClaimHistory]
             summary: Ask to send claims through one of the program's own connections, before anything is sent.
             description: >-
               Feature `ClaimsLegacySending` on `/claims` (decision 2026-12-23). A claim never goes to its payer twice by itself, also
@@ -2087,6 +2255,7 @@ domains:
             scope: collection
             method: POST
             operationId: finishLegacyClaimSend
+            screens: [getClaimEdit, getClaimsToSend, getClaimHistory]
             summary: Say what became of a send.
             description: >-
               Feature `ClaimsLegacySending`. What the implementation writes, by `Result`, for each claim still open:
@@ -2168,6 +2337,7 @@ domains:
             scope: collection
             method: POST
             operationId: settleLegacyClaimSend
+            screens: [getClaimEdit, getClaimsToSend, getClaimHistory]
             summary: Say whether claims went of which the program does not know.
             description: >-
               Feature `ClaimsLegacySending`. A person's word after asking the payer, the clearinghouse or the network. `NotSent` is
@@ -2334,7 +2504,7 @@ domains:
             scope: item
             method: POST
             operationId: releaseClaimSeatHold
-            screens: [getAccountModule]
+            screens: [getAccountModule, getClaimEdit, getClaimsToSend]
             summary: Release a claim waiting for its seat, on the seat or on the preparation date.
             description: >-
               Feature `ClaimSeatDate` (decision 2026-12-19). What the implementation does by itself when a seat code is
@@ -2380,7 +2550,7 @@ domains:
             scope: item
             method: POST
             operationId: waitClaimSeatHold
-            screens: [getAccountModule]
+            screens: [getAccountModule, getClaimEdit, getClaimsToSend]
             summary: Keep a claim waiting for its seat, and start the not-booked count again.
             description: >-
               Feature `ClaimSeatDate` (decision 2026-12-19). A person's answer to the not-booked or seat-missed alert when
@@ -2480,6 +2650,223 @@ domains:
             response: ClaimsMaintenanceCheckResult
             response_description: What the check found or fixed.
         schemas:
+          ClaimEditPart:
+            type: string
+            enum: [PaymentEntry, OrthoBanding]
+            description: A part of `getClaimEdit` that only some buttons need.
+          ClaimEditData:
+            type: object
+            description: What the window for a claim shows.
+            required: [ClaimNum, PatNum, Claim, IsPlanGone, ConditionCodes, ValueCodes, Attachments, People, PatPlans, InvalidPatPlans, InsSubs, InsPlans, ClaimProcs, OtherClaimProcs, Procedures, Totals, Payments, Trackings, Sending, Delivery, EraEtransNums, HasPreAuthEob, MissingTeeth, ExtractedTeeth, Covers]
+            properties:
+              ClaimNum: {type: integer, format: int64}
+              PatNum: {type: integer, format: int64}
+              Claim:
+                description: The claim, as `getClaim` has it.
+                allOf:
+                  - {$ref: '#/components/schemas/Claim'}
+                  - type: object
+                    required: [ETag]
+                    properties:
+                      ETag: {type: string, description: 'The `ETag` that `getClaim` answers with, for the `If-Match` of `saveClaimEdit`.'}
+              IsPlanGone: {type: boolean, description: 'The plan or the subscription of the claim does not exist any more.'}
+              ConditionCodes:
+                description: An institutional claim's condition codes; null when it has none.
+                oneOf: [{$ref: '#/components/schemas/ClaimCondCodeLog'}, {type: 'null'}]
+              ValueCodes: {type: array, items: {$ref: '#/components/schemas/ClaimValCodeLog'}, description: 'An institutional claim''s value codes, by `Ordinal`.'}
+              Attachments:
+                type: array
+                description: The images attached to it, by number.
+                items:
+                  allOf:
+                    - {$ref: '#/components/schemas/ClaimAttach'}
+                    - type: object
+                      required: [ImgType]
+                      properties:
+                        ImgType: {type: [string, 'null'], enum: [Document, Radiograph, Photo, File, Attachment, null], description: 'The image''s kind (`claimattachkind`), when it is known.'}
+              People:
+                type: array
+                description: The patient first, then the subscribers of the coverages in the answer, for the words that name a plan.
+                items:
+                  type: object
+                  required: [PatNum, LName, FName, MiddleI, Preferred]
+                  properties:
+                    PatNum: {type: integer, format: int64}
+                    LName: {type: string}
+                    FName: {type: string}
+                    MiddleI: {type: string}
+                    Preferred: {type: string}
+              PatPlans: {type: array, items: {$ref: '#/components/schemas/PatPlan'}, description: 'The patient''s coverages now, by `Ordinal`. The claim''s own may be none of them any more.'}
+              InvalidPatPlans: {type: array, items: {$ref: '#/components/schemas/PatPlanInvalid'}, description: As in `getFamilyModule`.}
+              InsSubs: {type: array, items: {$ref: '#/components/schemas/InsSub'}, description: 'The subscriptions of the claim, of its second insurance, of its rows and of `PatPlans`, by number.'}
+              InsPlans: {type: array, items: {$ref: '#/components/schemas/InsPlan'}, description: 'The plans of those subscriptions and of the claim, by number.'}
+              ClaimProcs: {type: array, items: {$ref: '#/components/schemas/ClaimProc'}, description: 'The claim''s rows in the window''s order, those of lab procedures (Canada) among them.'}
+              OtherClaimProcs: {type: array, items: {$ref: '#/components/schemas/ClaimProc'}, description: 'The estimates and rows of the same procedures that are not on this claim, whatever their coverage, by number.'}
+              Procedures: {type: array, items: {$ref: '#/components/schemas/Procedure'}, description: 'The procedures of `ClaimProcs` and their lab procedures, by number.'}
+              Totals: {$ref: '#/components/schemas/ClaimEditTotals'}
+              Payments:
+                type: array
+                description: The insurance payments that have an amount of this claim, by number.
+                items:
+                  type: object
+                  required: [ClaimPaymentNum, CheckDate, PayType, InsPayAmt, CheckNum, BankBranch, Note, IsPartial, HasEob]
+                  properties:
+                    ClaimPaymentNum: {type: integer, format: int64}
+                    CheckDate: {type: [string, 'null'], format: date}
+                    PayType: {type: [integer, 'null'], format: int64, description: A definition.}
+                    InsPayAmt: {type: number, x-money: true, description: 'What of the payment is on **this claim**.'}
+                    CheckNum: {type: string}
+                    BankBranch: {type: string}
+                    Note: {type: string}
+                    IsPartial: {type: boolean, description: 'The payment is not finished.'}
+                    HasEob: {type: boolean}
+              Trackings: {type: array, items: {$ref: '#/components/schemas/ClaimTracking'}, description: 'The claim''s status history (`TrackingType` `StatusHistory`), the newest first.'}
+              Sending: {$ref: '#/components/schemas/ClaimEditSending'}
+              Delivery:
+                description: The claim's newest delivery, for one whose last sending went through this API; else null. Left out when it can't be read.
+                oneOf: [{$ref: '#/components/schemas/ClearinghouseDelivery'}, {type: 'null'}]
+              EraEtransNums: {type: array, items: {type: integer, format: int64}, description: 'The ERAs that were matched with this claim, by number. That there is none does not say that no ERA names it.'}
+              HasPreAuthEob: {type: boolean, description: 'A pre-authorization with an EOB of its own.'}
+              MissingTeeth: {type: array, items: {type: string}, description: 'The teeth that the patient''s chart marks as missing. Only for a practice in Canada; empty elsewhere.'}
+              ExtractedTeeth:
+                type: array
+                description: The patient's teeth that were extracted, for a claim of a prosthesis. Only for a practice in Canada; empty elsewhere.
+                items:
+                  type: object
+                  required: [ToothNum, ProcDate]
+                  properties:
+                    ToothNum: {type: string}
+                    ProcDate: {type: [string, 'null'], format: date}
+              PaymentEntry:
+                type: object
+                description: With `Parts` `PaymentEntry`.
+                required: [PayPlans, BlueBookClaimProcNums]
+                properties:
+                  PayPlans: {type: array, items: {$ref: '#/components/schemas/PayPlan'}, description: 'The insurance payment plans that a payment on this claim may go to (`PayPlans.GetValidInsPayPlans`).'}
+                  BlueBookClaimProcNums: {type: array, items: {type: integer, format: int64}, description: 'The rows whose allowed fee is the blue book''s to estimate.'}
+              OrthoBanding:
+                type: object
+                description: With `Parts` `OrthoBanding`.
+                required: [ClaimNum]
+                properties:
+                  ClaimNum: {type: [integer, 'null'], format: int64, description: 'The newest received ortho claim of the same plan with a banding procedure (`Claims.GetOrthoBandingClaim`); null when there is none.'}
+              Covers: {$ref: '#/components/schemas/Covers'}
+          ClaimEditTotals:
+            type: object
+            description: The sums of the rows as they are stored. A capitation claim's estimate and payment are 0.
+            required: [FeeBilled, DedApplied, AllowedOverride, InsPayEst, InsPayAmt, WriteOff, PatPortion]
+            properties:
+              FeeBilled: {type: number, x-money: true}
+              DedApplied: {type: number, x-money: true}
+              AllowedOverride: {type: number, x-money: true, description: 'Of the rows that have one.'}
+              InsPayEst: {type: number, x-money: true}
+              InsPayAmt: {type: number, x-money: true}
+              WriteOff: {type: number, x-money: true}
+              PatPortion: {type: number, x-money: true, description: 'The fees of the procedures, supplemental rows not counted again, less write-offs and payments.'}
+          ClaimEditSending:
+            type: object
+            description: Where and how the claim would go if it were sent now.
+            required: [ClearinghouseNum, HqClearinghouseNum, CommBridge, Eformat, IsAttachmentSendAllowed, NoSendElect, Ordinal, CanSendElect, UnconfirmedSend]
+            properties:
+              ClearinghouseNum: {type: [integer, 'null'], format: int64, description: 'The clearinghouse with the settings of the claim''s clinic; null when the practice has none for it.'}
+              HqClearinghouseNum: {type: [integer, 'null'], format: int64, description: 'The same for the whole practice, as `getReferenceData` lists it.'}
+              CommBridge:
+                description: The kind of connection; null without a clearinghouse.
+                oneOf: [{$ref: '#/components/schemas/ClearinghouseBridge'}, {type: 'null'}]
+              Eformat:
+                description: The format it would be sent in; null without a clearinghouse.
+                oneOf: [{$ref: '#/components/schemas/ElectronicClaimFormat'}, {type: 'null'}]
+              IsAttachmentSendAllowed: {type: boolean}
+              NoSendElect: {$ref: '#/components/schemas/NoSendElectType'}
+              Ordinal: {type: integer, minimum: 0, description: 'The place of the claim''s coverage among the patient''s; 0 when it is none of them any more.'}
+              CanSendElect: {type: boolean, description: 'The carrier takes this claim electronically, by `NoSendElect` and `Ordinal`.'}
+              UnconfirmedSend: {type: [string, 'null'], format: date-time, description: 'When the program last tried to send it without learning whether it went, as its history says (a note that begins with "May have been sent"); null when there is no such doubt, and for a claim that does not wait to be sent.'}
+          ClaimsToSend:
+            type: object
+            required: [Items, Covers]
+            properties:
+              Items: {type: array, items: {$ref: '#/components/schemas/ClaimToSend'}}
+              Covers: {$ref: '#/components/schemas/Covers'}
+          ClaimToSend:
+            type: object
+            description: One claim that waits to be sent.
+            required: [ClaimNum, PatNum, PatName, ClaimStatus, DateService, CarrierName, ClinicNum, ProvTreat, MedType, ClearinghouseNum, NoSendElect, Ordinal, CanSendElect, ProcCodes, CustomTracking, HasIcd9, UnconfirmedSend, LegacySend, SecDateTEdit]
+            properties:
+              ClaimNum: {type: integer, format: int64}
+              PatNum: {type: [integer, 'null'], format: int64, description: 'null when the claim''s patient does not exist any more.'}
+              PatName: {type: string, description: '`last name, first name middle initial`.'}
+              ClaimStatus: {type: string, enum: [W, P]}
+              DateService: {type: [string, 'null'], format: date}
+              CarrierName: {type: string}
+              ClinicNum: {type: [integer, 'null'], format: int64}
+              ProvTreat: {type: [integer, 'null'], format: int64}
+              MedType: {$ref: '#/components/schemas/EnumClaimMedType'}
+              ClearinghouseNum: {type: [integer, 'null'], format: int64, description: 'The practice''s clearinghouse that it would go to; null when there is none for it.'}
+              NoSendElect: {$ref: '#/components/schemas/NoSendElectType'}
+              Ordinal: {type: integer, minimum: 0, description: 'The place of the claim''s coverage among the patient''s; 0 when it is none of them any more.'}
+              CanSendElect: {type: boolean, description: 'Electronic; false: on paper, because of `NoSendElect`.'}
+              ProcCodes: {type: array, items: {type: string}, description: 'The codes of its procedures, one for each row of the claim.'}
+              CustomTracking: {type: [integer, 'null'], format: int64, description: A definition.}
+              HasIcd9: {type: boolean, description: 'A procedure on it has a diagnosis of the old list.'}
+              UnconfirmedSend: {type: [string, 'null'], format: date-time, description: 'When the program last tried to send it without learning whether it went, as its history says (a note that begins with "May have been sent"); null when there is no such doubt, and for a claim that does not wait to be sent.'}
+              LegacySend:
+                description: 'As in `Claim`: while its `State` is `Sending` or `Unknown` the claim is not sent.'
+                oneOf: [{$ref: '#/components/schemas/ClaimLegacySend'}, {type: 'null'}]
+              SecDateTEdit: {type: [string, 'null'], format: date-time, description: The claim's last change.}
+          ClaimHistory:
+            type: object
+            required: [Items, ItemsNext]
+            properties:
+              Items: {type: array, items: {$ref: '#/components/schemas/ClaimHistoryItem'}}
+              ItemsNext: {type: [string, 'null'], format: date, description: 'The day from which on all transactions are there, for `ItemsBefore`; `null` when nothing older is left.'}
+          ClaimHistoryItem:
+            type: object
+            required: [EtransNum, DateTimeTrans, Etype, PatNum, PatName, CarrierName, Clearinghouse, ClaimNum, AckCode, Note, UserNum, OfficeSequenceNumber, CarrierTransCounter, TranSetId835, EtransMessageTextNum]
+            properties:
+              EtransNum: {type: integer, format: int64}
+              DateTimeTrans: {type: [string, 'null'], format: date-time}
+              Etype: {$ref: '#/components/schemas/EtransType'}
+              PatNum: {type: [integer, 'null'], format: int64}
+              PatName: {type: string, description: '`last name, first name`; for a transaction without a patient the name that the sender gave.'}
+              CarrierName: {type: string, description: 'For a transaction without a carrier the name that the sender gave.'}
+              Clearinghouse: {type: string}
+              ClaimNum: {type: [integer, 'null'], format: int64}
+              AckCode: {type: string, description: '`A` accepted, `R` rejected, `Recd` received; else empty.'}
+              Note: {type: string}
+              UserNum: {type: [integer, 'null'], format: int64}
+              OfficeSequenceNumber: {type: integer}
+              CarrierTransCounter: {type: integer}
+              TranSetId835: {type: string}
+              EtransMessageTextNum: {type: [integer, 'null'], format: int64}
+          ClaimPaySplit:
+            type: object
+            description: One claim, as the lists around an insurance payment show it.
+            required: [ClaimNum, PatNum, PatName, CarrierName, DateService, ProvTreat, ClinicNum, ClaimStatus, ClaimIdentifier, FeeBilled, InsPayAmt]
+            properties:
+              ClaimNum: {type: integer, format: int64}
+              PatNum: {type: integer, format: int64}
+              PatName: {type: string, description: '`last name, first name`.'}
+              CarrierName: {type: string}
+              DateService: {type: [string, 'null'], format: date}
+              ProvTreat: {type: [integer, 'null'], format: int64}
+              ClinicNum: {type: [integer, 'null'], format: int64}
+              ClaimStatus: {type: string}
+              ClaimIdentifier: {type: string}
+              FeeBilled: {type: number, x-money: true, description: 'The claim''s fee; in `listClaimsWithUnattachedPayments`, that of the rows counted.'}
+              InsPayAmt: {type: number, x-money: true, description: 'The sum of the rows that the list counts.'}
+          ClaimPaySplitList:
+            type: object
+            required: [Items, Covers]
+            properties:
+              Items: {type: array, items: {$ref: '#/components/schemas/ClaimPaySplit'}}
+              Covers: {$ref: '#/components/schemas/Covers'}
+          OutstandingClaimList:
+            type: object
+            required: [Items, ItemsNext, Covers]
+            properties:
+              Items: {type: array, items: {$ref: '#/components/schemas/ClaimPaySplit'}}
+              Covers: {$ref: '#/components/schemas/Covers'}
+              ItemsNext: {type: [string, 'null'], format: date, description: 'The day of service from which on all claims are there, for `ItemsBefore`; `null` when nothing older is left.'}
           ClaimWithProcs:
             description: A new claim and the procedures it bills.
             allOf:
@@ -2946,7 +3333,7 @@ domains:
               NumberFound: {type: integer, minimum: 0, description: 'The rows the check found (for `Fix`, the rows it fixed).'}
               Log: {type: string, description: 'The program''s log text for the check, IDs only.'}
       - path: claimprocs
-        screens: {update: [getAccountModule], delete: [getAccountModule]}
+        screens: {update: [getAccountModule, getClaimEdit], delete: [getAccountModule, getClaimEdit]}
         table: ClaimProc
         key: ClaimProcNum
         noun: ClaimProc
@@ -3073,6 +3460,30 @@ domains:
             are every row the window's Cancel deletes, so this is no deviation; no permission, as the window checks none at
             its Cancel.
         actions:
+          - name: EditData
+            scope: item
+            method: GET
+            operationId: getClaimProcEditData
+            summary: Get a claim procedure with all that its edit window shows.
+            description: >-
+              What the program's Edit Claim Procedure window reads, in one answer: the row with its `ETag`, the claim it is on, its procedure, the coverages, the benefits of its plan, the fee schedules
+              that apply, what the carrier allows, what the other insurances pay for the procedure, the blue book's entries, and the insurance payment plans it may be paid on.
+
+
+              A row by total has no procedure: `Procedure` and `Fees` are null and `Benefits` is empty. An estimate that is on no claim has a null `Claim`.
+
+
+              All of it is of what is stored. For what is typed and not saved a client asks `previewClaimEstimates`. It changes nothing.
+            permission: [ClaimView, ProcEdit, ProcComplEdit, ChartModule, TPModule, AccountModule]
+            changed_by:
+              Events:
+                - Types: [claimproc.*, claim.*, claimpayment.*, procedure.*, patplan.*, inssub.*, payplan.*, appointment.*, orthoproclink.*, patient.*]
+                  By: PatNum
+                - {Types: [insplan.*, benefit.*, substitutionlink.*, carrier.*, provider.*, procedurecode.*, fee.*, feesched.*, insbluebookrule.*], By: All}
+                - {Types: [system.screens_changed], By: PatNum}
+              Also: [Rights, Date]
+            response: ClaimProcEditData
+            response_description: The claim procedure's window.
           - name: InsAdjust
             scope: collection
             method: POST
@@ -3104,7 +3515,7 @@ domains:
             scope: item
             method: POST
             operationId: createSupplementalClaimProc
-            screens: [getAccountModule]
+            screens: [getAccountModule, getClaimEdit]
             summary: Record a supplemental insurance payment on a claim procedure.
             description: >-
               For money the payer sends after the claim was received: a new `Supplemental` row on the same
@@ -3126,7 +3537,7 @@ domains:
             scope: item
             method: POST
             operationId: setPendingSupplementalClaimProc
-            screens: [getAccountModule]
+            screens: [getAccountModule, getClaimEdit]
             summary: Record that a payer over- or underpaid a procedure, pending the correction.
             description: >-
               Edit Claim's Overpaid/Underpaid (`FormClaimOverpay`: its save and To Supplemental). On a payment row: creates a
@@ -3427,7 +3838,7 @@ domains:
             scope: item
             method: POST
             operationId: saveClaimProc
-            screens: [getProcedureEditData, getAccountModule]
+            screens: [getProcedureEditData, getAccountModule, getClaimEdit]
             summary: Save the Claim Procedure window, as the program's save does.
             description: >-
               `FormClaimProc`'s save: the row's amounts, status, dates, remarks and provider as the window changed them,
@@ -3651,6 +4062,59 @@ domains:
             response: ClaimEstimatePreview
             response_description: Each procedure's estimate rows, in the order asked.
         schemas:
+          ClaimProcEditData:
+            type: object
+            description: What the window for a claim procedure shows.
+            required: [ClaimProcNum, PatNum, ClaimProc, Claim, Procedure, PatPlans, InsSubs, InsPlans, Benefits, SubstitutionLinks, Fees, OtherInsurance, PayPlans, InsBlueBookLogs, NextInsBlueBookLog, IsOrthoLinked, Covers]
+            properties:
+              ClaimProcNum: {type: integer, format: int64}
+              PatNum: {type: integer, format: int64}
+              ClaimProc:
+                description: The row, as `getClaimProc` has it.
+                allOf:
+                  - {$ref: '#/components/schemas/ClaimProc'}
+                  - type: object
+                    required: [ETag]
+                    properties:
+                      ETag: {type: string, description: 'The `ETag` that `getClaimProc` answers with, so a client can send `If-Match` without reading it again.'}
+              Claim:
+                description: The claim it is on; null for an estimate.
+                oneOf: [{$ref: '#/components/schemas/Claim'}, {type: 'null'}]
+              Procedure:
+                description: Its procedure; null for a row by total.
+                oneOf: [{$ref: '#/components/schemas/Procedure'}, {type: 'null'}]
+              PatPlans: {type: array, items: {$ref: '#/components/schemas/PatPlan'}, description: 'The patient''s coverages, by `Ordinal`.'}
+              InsSubs: {type: array, items: {$ref: '#/components/schemas/InsSub'}, description: 'The subscriptions of the row and of `PatPlans`, by number.'}
+              InsPlans: {type: array, items: {$ref: '#/components/schemas/InsPlan'}, description: 'The plans of those subscriptions and of the row, by number.'}
+              Benefits: {type: array, items: {$ref: '#/components/schemas/Benefit'}, description: 'The benefits of the row''s plan and of the patient''s coverage by it.'}
+              SubstitutionLinks: {type: array, items: {$ref: '#/components/schemas/SubstitutionLink'}, description: 'The codes that the plans of `InsPlans` pay as another code.'}
+              Fees:
+                description: The fees that apply to its procedure; null for a row by total.
+                oneOf:
+                  - type: object
+                    required: [FeeSched, PpoFeeSched, AllowedFeeSched, SubstCodeNum, CarrierAllowed]
+                    properties:
+                      FeeSched: {type: [integer, 'null'], format: int64, description: 'The schedule that the procedure''s fee is from: the insurance''s; for a PPO plan whose fee is another one than the procedure''s, the standard schedule of the patient''s provider.'}
+                      PpoFeeSched: {type: [integer, 'null'], format: int64, description: 'A PPO plan''s schedule; null for any other plan.'}
+                      AllowedFeeSched: {type: [integer, 'null'], format: int64, description: 'The schedule of what the carrier allows; null for a PPO plan, and when there is none or the blue book estimates in its place.'}
+                      SubstCodeNum: {type: [integer, 'null'], format: int64, description: 'The code that the plan pays in place of the procedure''s; null when it pays the procedure''s own.'}
+                      CarrierAllowed: {type: [number, 'null'], x-money: true, description: 'What the carrier allows for it (`InsPlans.GetAllowedForProc`), an override not counted; null when it is not known.'}
+                  - {type: 'null'}
+              OtherInsurance:
+                type: object
+                description: What the insurances before this one pay for the procedure, by the coverages in `PatPlans`. All 0 for the first insurance.
+                required: [Paid, BaseEst, WriteOff]
+                properties:
+                  Paid: {type: number, x-money: true, description: 'Paid, or estimated where nothing was received (`ClaimProcs.GetPaidOtherInsTotal`).'}
+                  BaseEst: {type: number, x-money: true, description: 'The same of the base estimates (`GetPaidOtherInsBaseEst`).'}
+                  WriteOff: {type: number, x-money: true, description: 'Written off, or estimated to be (`GetWriteOffOtherIns`).'}
+              PayPlans: {type: array, items: {$ref: '#/components/schemas/PayPlan'}, description: 'The insurance payment plans that it may be paid on (`PayPlans.GetValidInsPayPlans`).'}
+              InsBlueBookLogs: {type: array, items: {$ref: '#/components/schemas/InsBlueBookLog'}, description: 'The changes that the blue book made to its allowed fee, by number.'}
+              NextInsBlueBookLog:
+                description: The change that the blue book would make now, not stored; null when there is none.
+                oneOf: [{$ref: '#/components/schemas/InsBlueBookLog'}, {type: 'null'}]
+              IsOrthoLinked: {type: boolean, description: 'Its procedure belongs to an ortho case.'}
+              Covers: {$ref: '#/components/schemas/Covers'}
           ClaimEstimatePreviewRequest:
             type: object
             required: [PatNum, Procedures]
@@ -3688,7 +4152,7 @@ domains:
               Cumulative: {type: boolean, default: false, description: 'Each procedure counts the pending benefits of those before it (the Treatment Plan''s loop list).'}
               TreatPlanNum: {type: integer, format: int64, minimum: 1, description: 'Counts, too, what the procedures before this one on that treatment plan use up, in the order and with the amounts that `getTreatPlanModule` shows. For the Claim Procedure window, and the estimate of a row added there, when Edit Procedure was opened from a treatment plan; what Edit Procedure works out itself (another fee or code, not billed to insurance) counts neither this nor the history, and is asked with `History` false and without this. For one saved procedure that is on this active or inactive plan of the patient, and not with `History` false (400 otherwise). Without it nothing changes in the answer''s amounts.'}
               AsOf: {type: string, format: date, description: 'With `TreatPlanNum`: as of `getTreatPlanModule`.'}
-              SortByTooth: {type: boolean, description: 'With `TreatPlanNum`: as of `getTreatPlanModule`.'}
+              SortByTooth: {type: boolean, deprecated: true, description: 'Changes nothing: the plan''s order is the practice''s (`TreatPlanSortByTooth`).'}
           ClaimEstimatePreview:
             type: object
             required: [Items]
@@ -3707,7 +4171,7 @@ domains:
                       items: {$ref: '#/components/schemas/ClaimProc'}
                       description: 'Its estimate rows, `ClaimProcNum` 0 for a row that does not exist; `EstimateNote` carries the program''s notes (a frequency limitation, for example).'
       - path: claimpayments
-        screens: {create: [getAccountModule], update: [getAccountModule], delete: [getAccountModule]}
+        screens: {create: [getAccountModule, getClaimEdit, getClaimPaymentEdit, listInsurancePayments], update: [getAccountModule, getClaimEdit, getClaimPaymentEdit, listInsurancePayments], delete: [getAccountModule, getClaimEdit, listInsurancePayments]}
         table: ClaimPayment
         store: [delete]
         key: ClaimPaymentNum
@@ -3832,6 +4296,74 @@ domains:
             payment's entry in the security log says how many EOBs went with it, when there was one, and `Openpms-Deleted-Eobs` gives the number to the
             client; both count those an interrupted request had deleted already.
         schemas:
+          ClaimPaymentEditPart:
+            type: string
+            enum: [SecondaryClaims]
+            description: A part of `getClaimPaymentEdit` that is not always needed.
+          ClaimPaymentEditData:
+            type: object
+            description: What the windows for an insurance payment show.
+            required: [ClaimPaymentNum, ClaimPayment, HasEob, Deposit, Claims, TotalAttached, Covers]
+            properties:
+              ClaimPaymentNum: {type: integer, format: int64}
+              ClaimPayment:
+                description: The payment, as `getClaimPayment` has it.
+                allOf:
+                  - {$ref: '#/components/schemas/ClaimPayment'}
+                  - type: object
+                    required: [ETag]
+                    properties:
+                      ETag: {type: string, description: 'The `ETag` that `getClaimPayment` answers with, so a client can send `If-Match` without reading it again.'}
+              HasEob: {type: boolean}
+              Deposit:
+                description: The deposit it is on; null when it is on none.
+                oneOf:
+                  - type: object
+                    required: [DepositNum, DateDeposit, DepositAccountNum, Amount, Batch, IsAuto]
+                    properties:
+                      DepositNum: {type: integer, format: int64}
+                      DateDeposit: {type: [string, 'null'], format: date}
+                      DepositAccountNum: {type: [integer, 'null'], format: int64, description: A definition.}
+                      Amount: {type: number, x-money: true}
+                      Batch: {type: string}
+                      IsAuto: {type: boolean, description: 'It was made for this payment alone and may still be changed with it (`ClaimPayments.HasAutoDeposit`).'}
+                  - {type: 'null'}
+              Claims:
+                type: array
+                description: The claims it pays, in their order.
+                items:
+                  allOf:
+                    - {$ref: '#/components/schemas/ClaimPaySplit'}
+                    - type: object
+                      required: [PaymentRow]
+                      properties:
+                        PaymentRow: {type: integer, minimum: 1, description: 'Its place, from 1, without a gap.'}
+              TotalAttached: {type: number, x-money: true, description: 'The sum of the claims'' amounts. The payment is complete when it equals `CheckAmt`.'}
+              Covers: {$ref: '#/components/schemas/Covers'}
+              SecondaryClaims:
+                type: array
+                description: With `Parts` `SecondaryClaims`. One entry for each patient and day, by patient and day.
+                items:
+                  type: object
+                  required: [PatNum, PatName, ProcDate]
+                  properties:
+                    PatNum: {type: integer, format: int64}
+                    PatName: {type: string, description: '`last name, first name`.'}
+                    ProcDate: {type: [string, 'null'], format: date}
+          InsurancePaymentList:
+            type: object
+            required: [Items, ItemsNext]
+            properties:
+              Items:
+                type: array
+                items:
+                  allOf:
+                    - {$ref: '#/components/schemas/ClaimPayment'}
+                    - type: object
+                      required: [HasEob]
+                      properties:
+                        HasEob: {type: boolean}
+              ItemsNext: {type: [string, 'null'], format: date, description: 'The day from which on all payments are there, for `ItemsBefore`; `null` when nothing older is left.'}
           ClaimPaymentToCreate:
             description: A new insurance payment, and the automatic deposit made with it.
             allOf:
@@ -3855,11 +4387,78 @@ domains:
               Batch: {type: string, maxLength: 25}
               DepositAccountNum: {type: integer, format: int64, minimum: 0, description: 'The automatic deposit account, a definition; 0 for none.'}
         actions:
+          - name: Edit
+            scope: item
+            method: GET
+            operationId: getClaimPaymentEdit
+            summary: Get an insurance payment with its claims, as its window shows them.
+            description: >-
+              What the program's two windows for an insurance payment show: the payment with its `ETag`, whether it has EOBs, its deposit, and the claims it pays in the window's order, with the sum of
+              their amounts. The claims that could still be put on it are `listOutstandingClaims`.
+
+
+              **All its claims** are answered, whatever their clinic, as the sum would be wrong without one of them.
+
+
+              **The numbers** (`PaymentRow`) are 1, 2, 3 without a gap, also where the stored ones have one: nothing is written for it. The saves keep them so.
+
+
+              **With `Parts` `SecondaryClaims`:** the claims of a further insurance for the same procedures, which the program names when the payment is finished.
+            permission: [InsPayCreate, InsPayEdit, ClaimView]
+            query:
+              - name: Parts
+                description: What the answer has beside the window itself. Left out, none of them.
+                style: form
+                explode: false
+                schema:
+                  type: array
+                  maxItems: 5
+                  items: {$ref: '#/components/schemas/ClaimPaymentEditPart'}
+            changed_by:
+              Events:
+                - {Types: [claimpayment.*], By: Key}
+                - {Types: [claimproc.*, claim.*, patient.*], By: PatNum}
+                - {Types: [eobattach.*, deposit.*, insplan.*, carrier.*], By: All}
+                - {Types: [system.screens_changed], By: PatNum}
+              Also: [Rights, Preferences]
+              Preferences: [ShowAutoDeposit]
+            response: ClaimPaymentEditData
+            response_description: The payment's window.
+          - name: List
+            scope: collection
+            method: GET
+            operationId: listInsurancePayments
+            summary: List insurance payments by date, as the program's Insurance Payments window does.
+            description: >-
+              The payments of the days asked by date and number (`ClaimPayments.GetForDateRange`), each with whether it has an EOB.
+
+
+              **How many:** the newest 1,000, counted back by whole days. `ItemsNext` says that there are older ones; they come with `ItemsBefore`.
+
+
+              A `claimpayment.created` may be a newer payment for this list.
+
+
+              Without `ClinicNum` it is of all clinics, as in the program.
+            permission: [InsPayCreate, InsPayEdit]
+            query:
+              - {name: DateFrom, required: true, description: 'Payments dated on or after this day.', schema: {type: string, format: date}}
+              - {name: DateTo, required: true, description: 'Payments dated on or before this day.', schema: {type: string, format: date}}
+              - {name: ClinicNum, description: 'Only payments of this clinic.', schema: {type: integer, format: int64, minimum: 1}}
+              - {name: PayGroup, description: 'Only payments of this group (a definition).', schema: {type: integer, format: int64, minimum: 1}}
+              - {name: ItemsBefore, description: 'The older payments: those dated before this day. `ItemsNext` of the answer before.', schema: {type: string, format: date}}
+            changed_by:
+              Events:
+                - {Types: [claimpayment.*, eobattach.*], By: All}
+                - {Types: [system.screens_changed], By: All}
+              Also: [Rights]
+            response: InsurancePaymentList
+            response_description: The payments.
           - name: Batch
             scope: collection
             method: POST
             operationId: createClaimPaymentBatch
-            screens: [getAccountModule]
+            screens: [getAccountModule, getClaimEdit, getClaimPaymentEdit, listInsurancePayments]
             summary: Pay one or more received claims with one insurance payment.
             description: >-
               Before calling, the claims' procedures carry their final `InsPayAmt` and are marked received, and the
@@ -3915,7 +4514,7 @@ domains:
             scope: item
             method: POST
             operationId: finalizeClaimPaymentDates
-            screens: [getAccountModule]
+            screens: [getAccountModule, getClaimEdit, getClaimPaymentEdit, listInsurancePayments]
             summary: Set the date finalized of an insurance payment's claim procedures, as the program does after its payment windows.
             description: >-
               `ClaimProcs.DateInsFinalizedHelper`, which the program runs after Edit Insurance Payment and the batch window
@@ -3939,7 +4538,7 @@ domains:
             scope: item
             method: POST
             operationId: attachClaimsToClaimPayment
-            screens: [getAccountModule]
+            screens: [getAccountModule, getClaimEdit, getClaimPaymentEdit, listOutstandingClaims]
             summary: Attach received claims to an insurance payment, as the batch payment window does.
             description: >-
               `FormClaimPayBatch`'s attach: every received, unattached procedure row of the listed claims gets the
@@ -3961,7 +4560,7 @@ domains:
             scope: item
             method: POST
             operationId: detachClaimsFromClaimPayment
-            screens: [getAccountModule]
+            screens: [getAccountModule, getClaimEdit, getClaimPaymentEdit, listOutstandingClaims]
             summary: Detach claims from an insurance payment, as the batch payment window does.
             description: >-
               The claims' procedure rows lose the payment (`ClaimPaymentNum` 0, `PaymentRow` 0), as the program detaches
@@ -3983,6 +4582,7 @@ domains:
             scope: collection
             method: POST
             operationId: fixInsurancePayments
+            screens: [listClaimsWithUnattachedPayments]
             summary: Make the insurance payments missing for received claims, as the program's Ins Pay Fix tool does.
             description: >-
               `FormInsPayFix`: for each claim with received procedure rows attached to no insurance payment, one
@@ -3998,6 +4598,7 @@ domains:
             scope: item
             method: POST
             operationId: setClaimPaymentRowOrder
+            screens: [getClaimPaymentEdit]
             summary: Set the order of an insurance payment's claims, as Batch Insurance Payment's row order does.
             description: >-
               `ClaimProcs.SetPaymentRow` as the batch payment window writes it when claims are attached, moved up or moved
@@ -4022,6 +4623,7 @@ domains:
             response: none
             response_description: Set.
       - path: claimtrackings
+        screens: {create: [getClaimEdit, getClaimsToSend], update: [getClaimEdit, getClaimsToSend], delete: [getClaimEdit, getClaimsToSend]}
         table: ClaimTracking
         key: ClaimTrackingNum
         noun: ClaimTracking
@@ -4209,6 +4811,7 @@ domains:
             scope: collection
             method: POST
             operationId: importLegacyReport
+            screens: [getClaimHistory]
             summary: Import a report the program fetched through one of its own connections.
             description: >-
               Feature `ClaimsLegacySending` on `/claims` (decision 2026-12-23), refused as `beginLegacyClaimSend` is while the program does
@@ -4631,6 +5234,7 @@ domains:
             scope: item
             method: POST
             operationId: updateEtransNote
+            screens: [getClaimHistory]
             summary: Save a transaction's note, as Edit Transaction and the ERA window save it.
             description: >-
               The note of one `etrans` (`Etranss.Update` of its `Note`), as Edit Transaction (`FormEtransEdit`: its Save,
@@ -4700,6 +5304,7 @@ domains:
             scope: collection
             method: POST
             operationId: undoClaimSends
+            screens: [getClaimEdit, getClaimsToSend, getClaimHistory]
             summary: Put sent claims back to waiting to send, as Send Claims' Undo does.
             description: >-
               `Etranss.Undo` for each transaction of Send Claims' history chosen: its claim's `ClaimStatus` becomes `W`,
@@ -4838,6 +5443,7 @@ domains:
           get: The raw text of a transaction (usually X12), as `MessageText`. Several transaction records can share one text.
 
       - path: eobattaches
+        screens: {delete: [getClaimEdit, getClaimPaymentEdit]}
         table: EobAttach
         store: [delete]
         key: EobAttachNum
@@ -4869,6 +5475,7 @@ domains:
             scope: collection
             method: POST
             operationId: attachEob
+            screens: [getClaimEdit, getClaimPaymentEdit]
             summary: Attach a scanned or imported explanation of benefits, with its file.
             description: |
               `multipart/form-data` with an `Eob` JSON part and a `File` part. The API writes the file, reads it back and compares it, and only then makes the record: there is no EOB without its file.
