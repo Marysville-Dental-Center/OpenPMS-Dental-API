@@ -12,7 +12,7 @@ Options:
     Description: The columns, in this order.
 Tables:
   - Key: Recalls
-    Description: 'A row for each of these that is still there. `RecallNum` and `PatNum` are always the first columns, and so `PatNum` isn''t one of `Fields`.'
+    Description: 'A row for each of these that is still there and that the user may see, by the clinic of the patient, as in `listRecallList`. `RecallNum` and `PatNum` are always the first columns, and so `PatNum` isn''t one of `Fields`.'
     Order: [LastName, FirstName, PatNum, RecallNum]
     Columns:
       - {Key: RecallNum, Kind: Recall, Description: The recall.}

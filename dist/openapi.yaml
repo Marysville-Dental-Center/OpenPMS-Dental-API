@@ -148696,7 +148696,7 @@ paths:
         - Name: ProvNums
           Default: null
           Description: The provider of the procedure or the adjustment; of an appointment its provider or hygienist. 0 is
-            an adjustment without a provider.
+            what has none.
         Options:
         - Name: CountedBy
           Kind: Choice
@@ -148946,6 +148946,7 @@ paths:
         - Key: Procedures
           When: null
           Description: A row for each procedure and capitation plan. One that is not to be billed to insurance is not in it.
+            One whose plan is not in the database any more is in it, without a carrier.
           Columns:
           - Key: ProcNum
             Kind: Procedure
@@ -148964,7 +148965,7 @@ paths:
             IsList: false
             IsSum: false
             When: null
-            Description: The carrier.
+            Description: The carrier, or null for none.
           - Key: Carrier
             Kind: Text
             IsList: false
@@ -149252,8 +149253,8 @@ paths:
         Tables:
         - Key: Appointments
           When: null
-          Description: A row for each of these that is still there. `AptNum` and `PatNum` are always the first columns, and
-            so `PatNum` isn't one of `Fields`.
+          Description: A row for each of these that is still there and that the user may see, by the clinic of the appointment,
+            as in `listConfirmations`. `AptNum` and `PatNum` are always the first columns, and so `PatNum` isn't one of `Fields`.
           Columns:
           - Key: AptNum
             Kind: Appointment
@@ -149703,7 +149704,8 @@ paths:
         Cut: Family
       - Report: DentalSealantMeasure
         Description: 'The dental sealant measure of public health centers for one year: how many children of 6 to 9 years
-          with a moderate or high risk of caries got a sealant on a first permanent molar.'
+          with a moderate or high risk of caries got a sealant on a first permanent molar. It is of the whole practice: `403`
+          `clinic_restricted` for a user who is limited to clinics.'
         Permissions:
         - Reports
         Entries:
@@ -150556,9 +150558,11 @@ paths:
         Description: 'What is owed to the whole practice at the end of each month, for the graph of accounts receivable. The
           server keeps the months that have ended, so what was entered later for one of their days may be missing. The month
           that hasn''t ended is worked out each time, and as of its last day too: what is dated later in the month counts
-          already. The first month is that of the practice''s first entry, however early the period begins.'
+          already. The first month is that of the practice''s first entry, however early the period begins. It can''t be split:
+          it is for users who see all providers, and `403` `clinic_restricted` for one who is limited to clinics.'
         Permissions:
         - GraphicalReports
+        - ReportProdIncAllProviders
         Entries: []
         IsLogged: false
         AllProviders: null
@@ -152361,7 +152365,7 @@ paths:
         - InternalName: ODNetProdDetailDaily
           Only: null
         IsLogged: true
-        AllProviders: null
+        AllProviders: ReportProdIncAllProviders
         Fields:
         - Name: DateFrom
           Default: Today
@@ -152381,8 +152385,7 @@ paths:
         - Key: Entries
           When: null
           Description: A row for each adjustment and each received claim procedure, and for each finished procedure. A procedure
-            on several claims has a row for each, each with its fee, so that the sum of `Fee` can be higher than the production.
-            What is 0 in every column is left out.
+            has one row, also when it is on several claims, so its fee counts once. What is 0 in every column is left out.
           Columns:
           - Key: Type
             Kind: Text
@@ -152443,9 +152446,9 @@ paths:
             IsList: false
             IsSum: true
             When: null
-            Description: 'What is expected to be written off for the procedure, as a positive amount that is taken off: from
-              the first snapshot of the claim procedure, or, for today alone and without `NetProdDetailUseSnapshotToday`,
-              the estimate for the primary insurance as it is now.'
+            Description: 'What is expected to be written off for the procedure, as a positive amount that is taken off: the
+              first snapshots of all its claim procedures together, or, for today alone and without `NetProdDetailUseSnapshotToday`,
+              the estimate for the primary insurance as it is now, also the sum if there are several.'
           - Key: WriteOffAdjustment
             Kind: Money
             IsList: false
@@ -157252,8 +157255,8 @@ paths:
         Tables:
         - Key: Recalls
           When: null
-          Description: A row for each of these that is still there. `RecallNum` and `PatNum` are always the first columns,
-            and so `PatNum` isn't one of `Fields`.
+          Description: A row for each of these that is still there and that the user may see, by the clinic of the patient,
+            as in `listRecallList`. `RecallNum` and `PatNum` are always the first columns, and so `PatNum` isn't one of `Fields`.
           Columns:
           - Key: RecallNum
             Kind: Recall
@@ -157617,7 +157620,7 @@ paths:
       - Report: ReferralAnalysis
         Description: How many patients each referral sent who had finished procedures in a period, and the fees of these procedures.
           A patient whom several sent is counted for each of them. A broken or cancelled appointment (`D9986`, `D9987`) is
-          no procedure here.
+          no procedure here. For a user who is limited to clinics the procedures go by the clinic of the patient.
         Permissions:
         - Reports
         Entries:
@@ -159321,10 +159324,26 @@ paths:
         report takes (its `Only`); a user with that entry alone gets `403` for any other.
 
 
+        **All providers, all clinics.** Without `ProvNums` and `ClinicNums` a report counts everything that the user may see:
+        also what has no provider or no clinic, and what belongs
+
+        to one who is hidden, deleted or not in the database any more. So a client with "All" chosen leaves them out and doesn''t
+        send a list.
+
+
         **Who sees what.** A user without the one in `AllProviders` gets only the rows of their
 
-        own provider, and `403` for another. For a clinic that the user may not choose it is `403` too. `Used` says whose
-        rows are there (`ProvNums`, `ClinicNums`). A
+        own provider, and `403` for another. A user who is limited to clinics gets the rows of these and those without a clinic,
+        also in a report that takes no `ClinicNums`, and `403`
+
+        `clinic_not_allowed` for another. A row goes by its own clinic, and one that has none but is of a patient by the patient''s.
+        A report over rows that were chosen in a list goes by the clinic that the
+
+        list goes by, so that nothing chosen is missing. A report that goes by another clinic says so. Accounts, referrals,
+        screenings and fees have none, so everybody sees
+
+        them. A report that can only be of the whole practice says so in its `Description`; for such a user it is `403` `clinic_restricted`.
+        `Used` says whose rows are there (`ProvNums`, `ClinicNums`). A
 
         birth date or a Social Security number that the user may not see is null in every row, and `IsMasked` is true at its
         column.
@@ -258319,8 +258338,8 @@ components:
             type: integer
             format: int64
             minimum: 0
-          description: Only rows of these clinics; 0 is no clinic. Left out, all that the user may see, hidden ones too. `400`
-            in a practice without clinics.
+          description: Only rows of these clinics; 0 is no clinic. Left out, all that the user may see, hidden ones and what
+            has no clinic too. `400` in a practice without clinics.
         ProvNums:
           type: array
           minItems: 1
@@ -258329,7 +258348,8 @@ components:
             type: integer
             format: int64
             minimum: 0
-          description: Only rows of these providers; 0 is no provider. Left out, all that the user may see, hidden ones too.
+          description: Only rows of these providers; 0 is no provider. Left out, all that the user may see, hidden ones and
+            what has no provider too.
         PatNums:
           type: array
           minItems: 1
@@ -258563,7 +258583,7 @@ components:
           description: The clinics whose rows are in the report, 0 for rows without a clinic. Null in a practice without clinics.
         IsAllClinics:
           type: boolean
-          description: Whether nothing was left out for its clinic.
+          description: Whether nothing was left out for its clinic. True too where the rows have none.
         ProvNums:
           type:
           - array

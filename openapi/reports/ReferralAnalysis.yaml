@@ -1,6 +1,7 @@
 Report: ReferralAnalysis
 Description: >-
   How many patients each referral sent who had finished procedures in a period, and the fees of these procedures. A patient whom several sent is counted for each of them. A broken or cancelled appointment (`D9986`, `D9987`) is no procedure here.
+  For a user who is limited to clinics the procedures go by the clinic of the patient.
 Permissions: [Reports]
 Entries: [{InternalName: ODReferralAnalysis}]
 IsLogged: true
