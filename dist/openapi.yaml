@@ -14566,9 +14566,21 @@ paths:
       - AccountModule
       description: 'What a window asks before it runs, voids or refunds a card, so that no card is charged twice: the approvals
         of the last 30 days whose `AccountState` is `NeedsPerson` or `Unfinished`, newest first, whatever clinic or processor
-        they are of. Staff answer each one with `NeedsPerson` first (`settleCardTransaction`): `Write` or `Link`, or `NoPayment`
-        when it is taken care of in another way. One that is `Unfinished` is being written by the server; the client waits
-        for it, or tells staff.
+        they are of. The 30 days count from midnight, in the practice''s time, of the day 30 days before today, by when the
+        approval was recorded. Staff answer each one with `NeedsPerson` first (`settleCardTransaction`): `Write` or `Link`,
+        or `NoPayment` when it is taken care of in another way. One that is `Unfinished` is being written by the server; the
+        client waits for it, or tells staff. Whoever gets an approval here may answer it with the permission of `settleCardTransaction`,
+        also when its clinic is not open to them.
+
+
+        **Entered by hand already.** When a payment names the processor''s number of one that `NeedsPerson`, the approval''s
+        `PossiblePayNum` is that payment here, before any that is only of the same amount. It is looked for among the patient''s
+        own payments that were made or changed in the same 30 days: the number is the payment''s `ExternalId`, or stands in
+        its `PayNote` with no letter, digit, `_` or `-` right before or behind it. The money moved the same way: a refund''s
+        payment is not above 0, that of a void has the whole amount with the other sign than the payment it gives back, any
+        other is not below 0. The payment that is voided or refunded is never the one, nor is one that another card transaction
+        has. Nothing is linked by it: a person looks and answers with `Link`. An approval without a number of the processor''s
+        has only what was found by the amount.
 
 
         An authorization and a saved card move no money and are never here, nor is an insurer''s card. One in doubt is no
@@ -15075,7 +15087,10 @@ paths:
       x-permission:
       - PaymentCreate
       description: 'A person''s answer after looking at the processor''s own site or report. In the security log with who
-        gave it. A transaction of a clinic that is not open to the user is 404, as if there were none.
+        gave it. A transaction of a clinic that is not open to the user is 404, as if there were none, but for an approval
+        that `listOpenCardApprovals` has for its patient: it can be answered with `Link`, `Write` or `NoPayment` whatever
+        clinic it is of, so that whoever is asked before a card is run can also answer. Once a person has answered it, the
+        same answer again is answered with what is on record, and another one is 409 `card_transaction_state`.
 
 
         **For one `InDoubt`:** `Charged`, with the processor''s number and the amount, makes it `Approved` and writes what
@@ -15087,10 +15102,11 @@ paths:
 
         **For one that `NeedsPerson`:** `Link` with the `PayNum` of the payment staff entered: nothing is written to the payment,
         and a later void finds the processor''s number here. The payment must be the patient''s, of that amount, and of no
-        other card transaction (422). `Write` writes the payment; when what the payment was for is no longer kept it is 409
-        `card_transaction_state`: staff enter the payment, then `Link`. `NoPayment` says that it is taken care of in another
-        way, for example given back at the processor: nothing is written, `AccountState` is `Nothing`, and nobody is asked
-        about it again.
+        other card transaction (422). One that names the processor''s number, as `listOpenCardApprovals` looks for it, may
+        be of another amount, since staff also enter one payment for a card and something else. `Write` writes the payment;
+        when what the payment was for is no longer kept it is 409 `card_transaction_state`: staff enter the payment, then
+        `Link`. `NoPayment` says that it is taken care of in another way, for example given back at the processor: nothing
+        is written, `AccountState` is `Nothing`, and nobody is asked about it again.
 
 
         **`Close`** says that a person has dealt with it. It ends at once every reason of the transaction that is there now
@@ -152550,7 +152566,8 @@ components:
           - integer
           - 'null'
           format: int64
-          description: 'With `NeedsPerson`: the payment that may be this one.'
+          description: 'With `NeedsPerson`: the payment that may be this one. `listOpenCardApprovals` also looks for one that
+            names the processor''s number.'
         CreditCardNum:
           type:
           - integer
