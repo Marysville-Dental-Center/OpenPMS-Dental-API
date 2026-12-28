@@ -449,9 +449,9 @@ domains:
             operationId: getServerInfo
             summary: Get the facts about the database server that the program shows.
             description: >-
-              For the windows Computers and Database Maintenance: the server's name and version, and how large the practice's database is. The version of the API's server is in `getCapabilities`. No address,
-              account or path is answered.
-            permission: [Setup]
+              For the windows About, Computers and Database Maintenance: the server's name and version, and how large the practice's database is. The version of the API's server is in `getCapabilities`. No address,
+              account or path is answered. Any signed-in user may read it; the size needs `Setup`.
+            permission: []
             response:
               type: object
               required: [HostName, Version, VersionComment, DatabaseName, DatabaseBytes]
@@ -460,7 +460,7 @@ domains:
                 Version: {type: string}
                 VersionComment: {type: string}
                 DatabaseName: {type: string}
-                DatabaseBytes: {type: integer, format: int64, minimum: 0, description: 'Data and indexes of the tables that the API''s server uses, as the database server estimates them.'}
+                DatabaseBytes: {type: integer, format: int64, minimum: 0, description: 'Data and indexes of the tables that the API''s server uses, as the database server estimates them. 0 for a user without `Setup`.'}
             response_description: The database server.
           - name: ClearHeartbeats
             scope: collection

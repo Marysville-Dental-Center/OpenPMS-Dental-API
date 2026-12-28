@@ -401,9 +401,9 @@ Request body (`application/json`): object
 
 **Get the facts about the database server that the program shows.**
 
-For the windows Computers and Database Maintenance: the server's name and version, and how large the practice's database is. The version of the API's server is in `getCapabilities`. No address, account or path is answered.
+For the windows About, Computers and Database Maintenance: the server's name and version, and how large the practice's database is. The version of the API's server is in `getCapabilities`. No address, account or path is answered. Any signed-in user may read it; the size needs `Setup`.
 
-Operation: `getServerInfo` · since 1.0 · permission: `Setup`
+Operation: `getServerInfo` · since 1.0 · permission: any signed-in user
 
 | Response | Meaning |
 |---|---|
