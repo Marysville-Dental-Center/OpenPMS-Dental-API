@@ -1050,6 +1050,42 @@ Request body (`application/json`): object
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
+### `GET /claimprocs/NewEditData`
+
+**Get all that the edit window of a claim procedure shows, for a row that is not stored yet.**
+
+`getClaimProcEditData` for a row that a window has made and not saved: a total or supplemental row of an insurance payment, one of `previewEraClaim`, an estimate in Edit Procedure. The client has the row; it says what the row is for, and gets the same facts, as they would be if it were stored.
+
+`ProcNum` left out is a row by total, `ClaimNum` left out an estimate that is on no claim. A claim, procedure or plan that is not the patient's is 404. What is typed on the row is estimated by `previewClaimEstimates`. It changes nothing.
+
+Operation: `getNewClaimProcEditData` · since 1.0 · permission: `ClaimView` or `InsPayCreate` or `ProcEdit` or `ProcComplEdit` or `ChartModule` or `TPModule` or `AccountModule`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `PatNum` | query | integer (int64) | **required** · The patient of the row. |
+| `InsSubNum` | query | integer (int64) | **required** · The subscription that the row is of. |
+| `PlanNum` | query | integer (int64) | **required** · The plan that the row is of. |
+| `ProcNum` | query | integer (int64) | Its procedure. Left out for a row by total. |
+| `ClaimNum` | query | integer (int64) | The claim that it is on. Left out for an estimate. |
+
+| May have changed after | Which |
+|---|---|
+| `claimproc.*`, `claim.*`, `claimpayment.*`, `procedure.*`, `patplan.*`, `inssub.*`, `payplan.*`, `appointment.*`, `orthoproclink.*`, `patient.*` | of a patient in `Covers` |
+| `insplan.*`, `benefit.*`, `substitutionlink.*`, `carrier.*`, `provider.*`, `procedurecode.*`, `fee.*`, `feesched.*`, `insbluebookrule.*` | any |
+| `system.screens_changed` | of a patient in `Covers` |
+| without an event of its own | the caller's permissions or clinics changed |
+| without an event of its own | another day has begun |
+| without an event of its own | a preference changed: `AllowedFeeSchedsAutomate`, `InsBlueBookAllowedFeeMethod`, `InsBlueBookUcrFeePercent`, `InsBlueBookUsePlanNumOverride`, `PracticeDefaultProv` |
+
+| Response | Meaning |
+|---|---|
+| `200` | What the window shows beside the row. (application/json: [NewClaimProcEditData](#newclaimproceditdata)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+
 ### `POST /claimprocs/Preview`
 
 **Compute insurance estimates for procedures that may not be saved, writing nothing, as the program's in-memory estimates do.**
@@ -1261,9 +1297,9 @@ What the program's Edit Claim Procedure window reads, in one answer: the row wit
 
 A row by total has no procedure: `Procedure` and `Fees` are null and `Benefits` is empty. An estimate that is on no claim has a null `Claim`.
 
-All of it is of what is stored. For what is typed and not saved a client asks `previewClaimEstimates`. It changes nothing.
+All of it is of what is stored. For what is typed and not saved a client asks `previewClaimEstimates`; a row that is not stored yet has `getNewClaimProcEditData`. It changes nothing.
 
-Operation: `getClaimProcEditData` · since 1.0 · permission: `ClaimView` or `ProcEdit` or `ProcComplEdit` or `ChartModule` or `TPModule` or `AccountModule`
+Operation: `getClaimProcEditData` · since 1.0 · permission: `ClaimView` or `InsPayCreate` or `ProcEdit` or `ProcComplEdit` or `ChartModule` or `TPModule` or `AccountModule`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -3712,22 +3748,25 @@ What is in the payer's message (X12 835) of one transaction, the claim that each
 
 **The match.** `Attached` and `Detached` are stored. `Found` is the claim that the message most likely means, looked for by the control number, then by dates, fee, names and subscriber. It is stored only when somebody works with it (`attachEraClaim`), so it may be another one the next time.
 
-**Not read.** A segment that has no place in a message is stepped over, and the reading goes on behind it. `NotRead` names it, and each element that was not understood. One in the part of a claim leaves this claim to a person in `autoProcessEra`, while the others are posted; one ahead of the first claim leaves the whole payment to a person.
+**Find Claim Match** for claims whose match somebody undid: they are asked for in `FindFor`, and those that a claim is found for are `Found` in this answer. `attachEraClaim` stores each that is wanted.
 
-**A Social Security number** that the message names as one is masked as the patient's own in `getFamilyModule`: in the names of its persons, in `Summary` and in `NotRead`. `getEtransMessageText` is the message itself.
+**Not read.** A segment that has no place in a message is stepped over, and the reading goes on behind it. `NotRead` names it, and each element that was not understood. With `HoldsBack`, one in the part of a claim leaves this claim to a person in `autoProcessEra`, while the others are posted; one that is in no claim's part and has a claim behind it leaves the whole payment to a person.
+
+**A Social Security number** that the message names as one is masked as the patient's own in `getFamilyModule`: in the names of its persons, in `Summary` and in `NotRead`. `getEtransMessageText` is the message itself. What is printed has the numbers in full: with `Parts=Print` they are whole. A client asks for it when it prints, for nothing but the paper, and does not keep it; that answer has `Cache-Control: no-store`.
 
 **With `Opened`,** the security log gets the entry that the ERA's window was opened (`InsPayCreate`), before anything is answered; when that can't be done the answer is 503 and has nothing of the ERA. A client sends it when the window opens and not when it refreshes. Without it, reading leaves no trace. That the window was closed is `updateEtransNote` with `EraWindowClosed`.
 
 **When it is out of date:** `etrans.updated` of the ERA is sent for everything that changes in it: its note, a match made or undone, an entry, its status. `Found` alone may change without any event, by a claim that was made since.
 
-Operation: `getEraEdit` · since 1.0 · permission: `ClaimView`
+Operation: `getEraEdit` · since 1.0 · permission: `ClaimView` or `InsPayCreate` or `ClaimSend` or `Reports`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `EtransNum` | path | integer (int64) | **required** ·  |
 | `TransactionSet` | query | string, at most 50 characters | Which payment of a message with several; one of `Choices`. |
 | `Opened` | query | boolean | true: the window is opened with this read; it is entered in the security log. |
-| `Parts` | query | array of one of `Sums` | What the answer has beside the window itself. Left out, none of them. `Sums`: `Sums` and `UnsentClaims` of each claim, for the report of what was posted automatically. |
+| `FindFor` | query | array of integer | Claims of the ERA (`ClpSegmentIndex`) that are `Detached` and that a claim is looked for all the same. Nothing is stored: without this they are `Detached` again. One that is not detached is answered as always. |
+| `Parts` | query | array of one of `Sums`, `Print` | What the answer has beside the window itself. Left out, none of them. `Sums`: `Sums` and `UnsentClaims` of each claim, for the report of what was posted automatically. `Print`: the numbers of the persons are whole, only for making the paper. |
 
 | May have changed after | Which |
 |---|---|
@@ -3837,6 +3876,8 @@ Request body (`application/json`): object
 What the program does before `FormEtrans835ClaimPay` opens (`EtransL.ImportEraClaimData`, `Etranss.TryImportEraClaimData` without automation), without writing: the program's questions first, as `409` `question` answered in `Answers`: `era_claim_already_entered` ("Payment from this ERA claim was already entered on this claim. Entering it again would post the payment twice. Continue?") or `era_same_payment_other_era` ("This claim was already paid from another ERA with the same check or EFT trace number. This ERA may have been received twice. Continue?"), `era_supplemental` ("You are about to post supplemental payments to this claim. Continue?") when the claim is received, each `Yes` or `No` (`No`: `409` `cancelled`), and `insurance_payment_plan` when more than one insurance payment plan can take the payment (`PayPlans.GetValidInsPayPlans`; the choices are their `PayPlanNum`s and `0` for none; one plan is taken without asking). Then the rows: the claim's rows the ERA's lines are entered on (not yet received, or for a split ERA claim the rows matched to its lines, or for a supplemental payment new `Supplemental` rows copied from the received ones as Edit Claim's Supplemental makes them), each with the lines' deductible, allowed amount (less the patient's portion for a reversal), paid amount (a preauthorization's estimate), write-off when `EraAutoPostWriteOff` allows it, remarks and adjustment reason codes, and its status; and the total row (`ProcNum` 0) with what the lines did not place, unless all of it is zero or the claim is a preauthorization or capitation. The program inserts the supplemental rows before the window and deletes them on Cancel; here nothing is written: a row the preview makes has `ClaimProcNum` 0 and a `RowKey`, by which `receiveEraClaim`'s `Payment` names it. Feature `ClaimsArea` on `/claims` (decision 2026-12-16); `409` `claims_owned_by_program` while the program owns the area.
 
 Nothing is written, so it may be asked again whenever no answer came. From the version that serves `getEraEdit`, the answer has all that the window shows, also the members that are not said to be always there: a client asks for no procedures, plans or coverages beside it. What the payer wrote is `getEraEdit`'s.
+
+**Which row a procedure of the ERA is on,** from that version: the one whose number it has, whatever stands before it; one without a number, or with one that is on no row, goes on a procedure of its code and fee that no other names; several with one number are on its row together. One that names a procedure that is received already, or that was split off to another claim, goes on no other row, nor does one that is or may be for a procedure split off. `WithoutRow` names them, and `WithoutRowPaid` is what they pay.
 
 Operation: `previewEraClaim` · since 1.0 · permission: `InsPayCreate`
 
@@ -6784,6 +6825,8 @@ The rows of the ERA claim payment window for one claim of an ERA (`previewEraCla
 | `HasAllowedFeeSched` | boolean | The plan has a fee schedule for allowed amounts, so the window begins in that column. |
 | `CanLeaveOutWriteOffs` | boolean | The plan is of category percentage or flat copay: the window has the box for the write-offs. For any other plan they are always entered. |
 | `IncludeWriteOffs` | boolean | How that box begins (`EraIncludeWOPercCoPay`); true for any other plan. `IncludeWriteOffPercCoPay` of `receiveEraClaim` says what it was. |
+| `WithoutRow` | array of [EraLineWithoutRow](#eralinewithoutrow) | The procedures of the ERA that stand on none of the rows, for the window to show; empty when each has its row, and for a preauthorization. There from the version that serves `getEraEdit`. |
+| `WithoutRowPaid` | number, money | What those with the reasons `Received`, `OnSplitOffClaim` and `Unclear` pay. It is not in the total row, nor is their deductible, write-off or allowed amount: a person says where it belongs. 0 without one. There from the version that serves `getEraEdit`; it is 0, and all their money in the total row, until the release of the program that shows it. |
 | `Rows` | array of object | **required** |
 
 ### EraEditData
@@ -6799,6 +6842,19 @@ The rows of the ERA claim payment window for one claim of an ERA (`previewEraCla
 | `BatchRefusal` | one of `NoPayment`, `ClaimsNotReceived`, `RowsNotReceived`, `None`, or null | **required** · Why `finalizeEraPayment` with `Partial` refuses it: every claim is detached or a preauthorization; a claim is not matched or not received; a received claim has a procedure that is not. null when a payment can be made. |
 | `People` | array of [ClaimWindowPerson](#claimwindowperson) | **required** · The patients of the matched claims, each once, by number. |
 | `Covers` | [Covers](#covers) | **required** |
+
+### EraLineWithoutRow
+
+A procedure of the ERA whose payment stands on no procedure's row. `Reason` says whether the total row has it.
+
+| Field | Type | Notes |
+|---|---|---|
+| `ClpSegmentIndex` | integer | **required** · The claim of the ERA: this one, or another of the same split. |
+| `SegmentIndex` | integer | **required** · Its procedure, `SegmentIndex` in `getEraEdit`. |
+| `CodeBilled` | string | **required** |
+| `Fee` | number, money | **required** |
+| `Paid` | number, money | **required** |
+| `Reason` | one of `Received`, `OnSplitOffClaim`, `Unclear`, `NoProcedure` | **required** · `Received`: it names a procedure of the claim that has its payment already. `OnSplitOffClaim`: it is for one on a claim that was split off from this one, by its number, or by its code and fee, which no other here has. `Unclear`: it names none, and may be for one here or for one on such a claim. `NoProcedure`: none that waits for payment fits it; only what this one pays is in the total row (see `WithoutRowPaid`). |
 
 ### EraMatchedClaim
 
@@ -6932,6 +6988,7 @@ Something of the message that no other member has.
 | `SegmentIndex` | integer | **required** · Where the segment stands in the message, from 0. |
 | `Text` | string | **required** · As it stands in the message; a number that the segment itself calls a Social Security number (`SY` in a REF, `34` in an NM1) is masked. |
 | `ClpSegmentIndex` | integer, or null | **required** · The claim of the ERA in whose part it stands; null ahead of the first claim and behind the last. |
+| `HoldsBack` | boolean | **required** · true: it has no place in a message, or an amount was not understood, so what it belongs to is not posted automatically. false: a segment or element that is known and says nothing about the payment that the window shows. |
 
 ### EraProcedure
 
@@ -6940,7 +6997,8 @@ One procedure of a claim in the message.
 | Field | Type | Notes |
 |---|---|---|
 | `SegmentIndex` | integer | **required** · Where it stands in the message; no other procedure of the message has the same. |
-| `ProcNum` | integer (int64), or null | **required** · Our procedure, where the payer sent back our number and it fits. |
+| `ProcNum` | integer (int64), or null | **required** · The number of our procedure, where the payer sent it back in a form that is ours. It stays when the procedure is gone. |
+| `Procedure` | object, or null | **required** · Our procedure of that number, for its words. `null` with a `ProcNum`: it is gone. `null` without one: the payer named none. |
 | `CodeAdjudicated` | string | **required** · The code that the payer paid. |
 | `CodeBilled` | string | **required** · The code that was billed, the same unless the payer changed it. |
 | `Fee` | number, money | **required** |
@@ -7554,6 +7612,29 @@ A request of one of the program's own connections, and what was recorded of it. 
 | `AckEtype` | string, or null | What the answer is, an `etrans` `Etype`. |
 | `Note` | string, or null | The request's note, as recorded. |
 | `Error` | string, or null | What the program shows as the error; null for a good answer. |
+
+### NewClaimProcEditData
+
+What the window for a claim procedure shows beside the row, which the client has.
+
+| Field | Type | Notes |
+|---|---|---|
+| `PatNum` | integer (int64) | **required** |
+| `Claim` | [Claim](#claim) or null | **required** · The claim it is on; null for an estimate. |
+| `Procedure` | [Procedure](#procedure) or null | **required** · Its procedure; null for a row by total. |
+| `OtherClaimProcsOfClaim` | array of [ClaimProc](#claimproc) | **required** · The stored rows of the same claim, whatever their procedure, by number; empty for an estimate that is on no claim. Those of lab procedures (Canada) are among them. |
+| `People` | array of [ClaimWindowPerson](#claimwindowperson) | **required** · The patient first, then the subscribers of the coverages in the answer, for the words that name a plan. |
+| `PatPlans` | array of [PatPlan](#patplan) | **required** · The patient's coverages, by `Ordinal`. |
+| `InsSubs` | array of [InsSub](#inssub) | **required** · The subscriptions of the row and of `PatPlans`, by number. |
+| `InsPlans` | array of [InsPlan](#insplan) | **required** · The plans of those subscriptions and of the row, by number. |
+| `Benefits` | array of [Benefit](#benefit) | **required** · The benefits of the row's plan and of the patient's coverage by it. |
+| `SubstitutionLinks` | array of [SubstitutionLink](#substitutionlink) | **required** · The codes that the plans of `InsPlans` pay as another code. |
+| `Fees` | object or null | **required** · The fees that apply to its procedure; null for a row by total. |
+| `OtherInsurance` | object | **required** · What the insurances before this one pay for the procedure, by the coverages in `PatPlans`. All 0 for the first insurance. |
+| `PayPlans` | array of [PayPlan](#payplan) | **required** · The insurance payment plans that it may be paid on (`PayPlans.GetValidInsPayPlans`). |
+| `BlueBookText` | string, or null | **required** · The words of the entry that the blue book would write for the row when it is saved; null when it does not estimate it. The amount of that entry is the row's `InsEstTotal`. |
+| `IsOrthoLinked` | boolean | **required** · Its procedure belongs to an ortho case. |
+| `Covers` | [Covers](#covers) | **required** |
 
 ### NextLink
 

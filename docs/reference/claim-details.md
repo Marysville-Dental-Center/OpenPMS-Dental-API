@@ -446,6 +446,8 @@ Operation: `listEtrans835s` · since 1.0 · permission: `ClaimView`
 
 The ERAs by date and number, each as in `getEraList` with the sums of its matched claims. What was paid is `InsPaid`. The claims of one, with the same sums, are `getEraEdit` with `Parts=Sums`.
 
+**When it is out of date:** the ERAs, their status and their notes have events. The sums are of what is stored at the time of the answer: an edit of a claim procedure that leaves the ERA's status as it is sends no event of the ERA, so they are new when the report is refreshed.
+
 **How many:** the newest 1,000 of the days asked, counted back by whole days. `ItemsNext` says that there are older ones; they come with `ItemsBefore`. Without `ClinicNums`, all ERAs.
 
 Operation: `getEraAutoProcessedReport` · since 1.0 · permission: `Reports`
@@ -460,7 +462,7 @@ Operation: `getEraAutoProcessedReport` · since 1.0 · permission: `Reports`
 | `AmountFrom` | query | number, money | Only ERAs that paid this much or more. |
 | `AmountTo` | query | number, money | Only ERAs that paid this much or less. |
 | `ClinicNums` | query | array of integer (int64) | Only ERAs with a matched claim of these clinics; 0 is a claim without one. 403 `clinic_not_allowed` for a clinic that the caller may not use. |
-| `AutomatableOnly` | query | boolean | true: only ERAs of carriers whose payments the practice lets be posted automatically. |
+| `AutomatableOnly` | query | boolean | true: only ERAs of carriers whose payments the practice lets be posted automatically, whether by itself or when somebody presses Auto Process. The carriers are those of the matched claims; without one, those with the payer's exact name; without any, the preference `EraAutomationBehavior` decides. |
 | `AutoProcessed` | query | array of [X835AutoProcessed](enums.md#x835autoprocessed) | Only ERAs of these; left out, all that were posted automatically, whether wholly or in part. |
 | `Acknowledged` | query | boolean | true: also those that somebody marked as reviewed (`acknowledgeEras`). |
 | `Preauths` | query | boolean | false: without the ERAs that have only preauthorizations. |
@@ -509,7 +511,7 @@ Operation: `getEraList` · since 1.0 · permission: `InsPayCreate`
 | `AmountTo` | query | number, money | Only ERAs that paid this much or less. |
 | `ControlId` | query | string, at most 60 characters | Only ERAs with this in their control number. |
 | `ClinicNums` | query | array of integer (int64) | Only ERAs with a matched claim of these clinics; 0 is a claim without one. 403 `clinic_not_allowed` for a clinic that the caller may not use. |
-| `AutomatableOnly` | query | boolean | true: only ERAs of carriers whose payments the practice lets be posted automatically. |
+| `AutomatableOnly` | query | boolean | true: only ERAs of carriers whose payments the practice lets be posted automatically, whether by itself or when somebody presses Auto Process. The carriers are those of the matched claims; without one, those with the payer's exact name; without any, the preference `EraAutomationBehavior` decides. |
 | `ItemsBefore` | query | string (date) | The older ERAs: those received before this day. `ItemsNext` of the answer before. |
 | `Opened` | query | boolean | true: the window is opened with this read; it is entered in the security log. |
 

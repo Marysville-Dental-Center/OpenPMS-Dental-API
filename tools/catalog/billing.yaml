@@ -1547,8 +1547,9 @@ domains:
               **All its payments** are answered, whatever their clinic and also those whose type is not for deposit slips any more: they are in its amount. The window, the printed slip and the one sent by e-mail need nothing beside this.
 
 
-              From the version that serves `getDepositList`, each payment has what the window shows of it, and `People`, `AccountingDate`, `AccountingAmt` and `Covers` are there.
-            permission: [DepositSlips]
+              From the version that serves `getDepositList`, each payment has what the window shows of it, and `People`, `AccountingDate`, `AccountingAmt` and `Covers` are there, and it is read with the right to enter or edit insurance payments too,
+              as Edit Insurance Payment opens the deposit. A limit of days on a right is for changes: an older deposit is read all the same.
+            permission: [DepositSlips, InsPayCreate, InsPayEdit]
             etag: true
             changed_by:
               Events:
@@ -1606,12 +1607,17 @@ domains:
               **All of them** are answered, without a page: the window marks them all and adds them up.
 
 
+              **After Print,** the payments chosen are on the draft that `saveDeposit` made, and so on a deposit. With `DepositNum` they are answered among the others, whatever the other parameters say, so that the window can show them
+              and change the choice. It is 404 for a deposit that is not a draft of the caller.
+
+
               **When it is out of date:** the window has marks that somebody set, so a client does not fill it again by itself. It says that something changed, and keeps the marks of the payments that are still there when it is refreshed.
               `saveDeposit` checks again that each payment is there, unchanged and on no other deposit.
             permission: [DepositSlips]
             query:
               - {name: DateFrom, required: true, description: 'Payments dated on or after this day; the window proposes the preference `DateDepositsStarted`.', schema: {type: string, format: date}}
               - {name: ClinicNum, description: 'Only payments of this clinic; 403 `clinic_not_allowed` for one that the caller may not use.', schema: {type: integer, format: int64, minimum: 1}}
+              - {name: DepositNum, description: 'The caller''s draft: its payments are in the answer too.', schema: {type: integer, format: int64, minimum: 1}}
               - name: PayTypes
                 description: Only patient payments of these types (definitions). Left out, of every type.
                 style: form
@@ -1752,10 +1758,11 @@ domains:
                   allOf:
                     - {$ref: '#/components/schemas/Deposit'}
                     - type: object
-                      required: [ClinicNums, TransactionNum]
+                      required: [ClinicNums, TransactionNum, IsDraft]
                       properties:
                         ClinicNums: {type: array, items: {type: integer, format: int64, minimum: 0}, description: 'The clinics of its payments, each once, by number; 0 where one has none. Empty for a deposit without payments.'}
                         TransactionNum: {type: [integer, "null"], format: int64, description: 'Its accounting transaction.'}
+                        IsDraft: {type: boolean, description: 'A slip that was printed or sent by e-mail and is not saved yet; see `saveDeposit`.'}
               ItemsNext: {type: [string, "null"], format: date, description: 'The day from which on all deposits are there, for `ItemsBefore`; `null` when nothing older is left.'}
           NewDepositEdit:
             type: object
