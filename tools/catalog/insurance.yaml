@@ -4834,6 +4834,28 @@ domains:
               Preferences: [EasyNoClinics]
             response: InsurancePaymentList
             response_description: The payments.
+          - name: UnfinalizedCount
+            scope: collection
+            method: GET
+            operationId: countUnfinalizedInsPayments
+            summary: Count what the report Unfinalized Insurance Payments lists.
+            description: >-
+              For the number beside the report's name in the menu, asked when the menu is opened. Counted are the payments still marked partial (`IsPartial`), and the claims with an amount received (rows
+              `Received`, `Supplemental` or `CapClaim`, no transfers) that is on no payment yet, each claim once. Only for a caller who may open that report: it is among those granted to them, and
+              not hidden; `403` otherwise.
+            permission: [Reports]
+            query:
+              - name: ClinicNums
+                description: Only payments and claims of these clinics (0 for none). Left out, all that the caller may see, and those without a clinic.
+                style: form
+                explode: false
+                schema: {type: array, items: {type: integer, format: int64, minimum: 0}, maxItems: 1000}
+            response:
+              type: object
+              required: [Count]
+              properties:
+                Count: {type: integer, minimum: 0}
+            response_description: How many there are.
           - name: Batch
             scope: collection
             method: POST
