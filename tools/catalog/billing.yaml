@@ -3857,7 +3857,7 @@ domains:
               PayPlanDebitType: {$ref: '#/components/schemas/PayPlanDebitTypes', description: 'Of a split on a payment plan.'}
               UnearnedType: {type: integer, format: int64, description: 'Of a split of unearned money.'}
               Guarantor: {type: integer, format: int64, description: 'Of a plan''s charge: who pays the plan. A payment''s split on the charge is theirs, and stored splits are found by them and not by `PatNum`; but with 4 in the preference `PayPlansVersion` both go by `PatNum`.'}
-              IsPlanned: {type: boolean, description: 'Of a plan''s charge: the procedure that it is for is still planned. No credit pays such a charge by itself, only what is attached to it. The procedure is in `Charges` with `Planned`.'}
+              IsPlanned: {type: boolean, description: 'Of a plan''s charge: the procedure that it is for is still planned, and planned procedures count here (`Planned`, or the preference `PrePayAllowedForTpProcs`). No credit pays such a charge by itself, only what is attached to it.'}
               Date: {type: [string, 'null'], format: date}
               PatNum: {type: integer, format: int64}
               ProvNum: {type: [integer, 'null'], format: int64}

@@ -123691,8 +123691,9 @@ components:
             are found by them and not by `PatNum`; but with 4 in the preference `PayPlansVersion` both go by `PatNum`.'
         IsPlanned:
           type: boolean
-          description: 'Of a plan''s charge: the procedure that it is for is still planned. No credit pays such a charge by
-            itself, only what is attached to it. The procedure is in `Charges` with `Planned`.'
+          description: 'Of a plan''s charge: the procedure that it is for is still planned, and planned procedures count here
+            (`Planned`, or the preference `PrePayAllowedForTpProcs`). No credit pays such a charge by itself, only what is
+            attached to it.'
         Date:
           type:
           - string

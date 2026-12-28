@@ -3449,7 +3449,7 @@ A procedure, an adjustment or a payment plan's charge; with `Transfer` a payment
 | `PayPlanDebitType` | [PayPlanDebitTypes](enums.md#payplandebittypes) |  |
 | `UnearnedType` | integer (int64) | Of a split of unearned money. |
 | `Guarantor` | integer (int64) | Of a plan's charge: who pays the plan. A payment's split on the charge is theirs, and stored splits are found by them and not by `PatNum`; but with 4 in the preference `PayPlansVersion` both go by `PatNum`. |
-| `IsPlanned` | boolean | Of a plan's charge: the procedure that it is for is still planned. No credit pays such a charge by itself, only what is attached to it. The procedure is in `Charges` with `Planned`. |
+| `IsPlanned` | boolean | Of a plan's charge: the procedure that it is for is still planned, and planned procedures count here (`Planned`, or the preference `PrePayAllowedForTpProcs`). No credit pays such a charge by itself, only what is attached to it. |
 | `Date` | string (date), or null | **required** |
 | `PatNum` | integer (int64) | **required** |
 | `ProvNum` | integer (int64), or null | **required** |
