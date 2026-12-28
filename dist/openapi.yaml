@@ -81037,8 +81037,8 @@ paths:
         Preferences:
         - EasyNoClinics
         - OrthoAutoProcCodeNum
-        - OrthoBandingCodes
         - OrthoDefaultMonthsTreat
+        - OrthoPlacementProcsList
   /patplans/Summary:
     get:
       operationId: getPatientInsuranceSummary
