@@ -2407,12 +2407,12 @@ Operation: `getTreatPlanModule` · since 1.0 · permission: `TPModule`
 
 | May have changed after | Which |
 |---|---|
-| `patient.*`, `treatplan.*`, `treatplanattach.*`, `proctp.*`, `procedure.*`, `claimproc.*`, `claim.*`, `patplan.*`, `inssub.*`, `discountplansub.*`, `adjustment.*`, `appointment.*`, `orthocase.*`, `orthoproclink.*`, `document.*`, `toothinitial.*`, `orthohardware.*` | of a patient in `Covers.PatNums` |
+| `patient.*`, `treatplan.*`, `treatplanattach.*`, `proctp.*`, `procedure.*`, `claimproc.*`, `claim.*`, `patplan.*`, `inssub.*`, `discountplansub.*`, `adjustment.*`, `appointment.*`, `procmultivisit.*`, `orthocase.*`, `orthoproclink.*`, `document.*`, `toothinitial.*`, `orthohardware.*` | of a patient in `Covers.PatNums` |
 | `insplan.*`, `benefit.*`, `carrier.*`, `substitutionlink.*`, `insplanpreference.*`, `insbluebookrule.*`, `covcat.*`, `covspan.*`, `discountplan.*`, `fee.*`, `feesched.*`, `procedurecode.*`, `codegroup.*`, `definition.*`, `provider.*`, `clinic.*`, `referencedata.forksettings.changed` | any |
 | `system.screens_changed` | of a patient in `Covers.PatNums` |
 | without an event of its own | another day has begun |
 | without an event of its own | the caller's permissions or clinics changed |
-| without an event of its own | a preference changed: `InsChecksFrequency`, `TreatPlanSortByTooth`, `PracticeDefaultProv`, `AllowedFeeSchedsAutomate`, `InsPpoAlwaysUseUcrFee`, `InsPPOsecWriteoffs`, `InsPlanUseUcrFeeForExclusions`, `InsPlanExclusionsMarkDoNotBillIns`, `InsPlansZeroWriteOffsOnAnnualMax`, `InsPlansZeroWriteOffsOnFreqOrAging`, `FixedBenefitBlankLikeZero`, `InsOutOfNetworkBlankLikeZero`, `SalesTaxPercentage`, `LanguageAndRegion`, `PatientDOBMasked`, `PatientSSNMasked` |
+| without an event of its own | a preference changed: `InsChecksFrequency`, `TreatPlanSortByTooth`, `PracticeDefaultProv`, `AllowedFeeSchedsAutomate`, `InsPpoAlwaysUseUcrFee`, `InsPPOsecWriteoffs`, `InsPlanUseUcrFeeForExclusions`, `InsPlanExclusionsMarkDoNotBillIns`, `InsPlansZeroWriteOffsOnAnnualMax`, `InsPlansZeroWriteOffsOnFreqOrAging`, `FixedBenefitBlankLikeZero`, `InsOutOfNetworkBlankLikeZero`, `CoPay_FeeSchedule_BlankLikeZero`, `InsEstRecalcReceived`, `ClaimProcsAllowedToBackdate`, `EnterpriseHygProcUsePriProvFee`, `MedicalFeeUsedForNewProcs`, `InsBlueBookUsePlanNumOverride`, `InsBlueBookAllowedFeeMethod`, `InsBlueBookUcrFeePercent`, `SalesTaxPercentage`, `SalesTaxProcCode`, `AtoZfolderUsed`, `LanguageAndRegion`, `PatientDOBMasked`, `PatientSSNMasked` |
 
 | Response | Meaning |
 |---|---|

@@ -3147,10 +3147,10 @@ domains:
               Events:
                 - Types: [patient.*, patientnote.*, procedure.*, procnote.*, procmultivisit.*, claimproc.*, claim.*, claimpayment.*, payment.*, paysplit.*, adjustment.*, statement.*, payplan.*, payplancharge.*, payplanlink.*, installmentplan.*, repeatcharge.*, patplan.*, inssub.*, discountplansub.*, patfield.*, patientlink.*, commlog.*, emailmessage.*, sheet.*, formpat.*, document.*, orthocase.*, orthoproclink.*, orthoplanlink.*, popup.*, clearinghouse.delivery.*]
                   By: PatNum
-                - {Types: [insplan.*, benefit.*, carrier.*, definition.*, procedurecode.*, displayfield.*, deflink.*, patfielddef.*, discountplan.*, codegroup.*, program.*, programproperty.*, referencedata.forksettings.changed], By: All}
+                - {Types: [insplan.*, benefit.*, carrier.*, definition.*, procedurecode.*, displayfield.*, deflink.*, patfielddef.*, discountplan.*, codegroup.*, covcat.*, covspan.*, feesched.*, provider.*, program.*, programproperty.*, referencedata.forksettings.changed], By: All}
                 - {Types: [system.screens_changed], By: PatNum}
               Also: [Date, Rights, Preferences]
-              Preferences: [PayPlansVersion, BalancesDontSubtractIns, AgingProcLifo, PayPlanItemDateShowProc, SalesTaxProcCode, SalesTaxAdjustmentType, OrthoDefaultMonthsTreat, OrthoDebondProcCompletedSetsMonthsTreat, OrthoClaimUseDatePlacement, OrthoAutoProcCodeNum, OrthoPlacementProcsList, PatientDOBMasked, PatientSSNMasked, TitleBarShowSpecialty]
+              Preferences: [PayPlansVersion, PayPlansBillInAdvanceDays, BalancesDontSubtractIns, AgingProcLifo, PayPlanItemDateShowProc, SalesTaxProcCode, SalesTaxAdjustmentType, SalesTaxPercentage, SalesTaxDoAutomate, OrthoDefaultMonthsTreat, OrthoDebondProcCompletedSetsMonthsTreat, OrthoClaimUseDatePlacement, OrthoAutoProcCodeNum, OrthoPlacementProcsList, InsChecksFrequency, TreatPlanSortByTooth, PracticeDefaultProv, EnterpriseHygProcUsePriProvFee, MedicalFeeUsedForNewProcs, InsPpoAlwaysUseUcrFee, InsPPOsecWriteoffs, InsPlanUseUcrFeeForExclusions, InsPlanExclusionsMarkDoNotBillIns, InsPlansZeroWriteOffsOnAnnualMax, InsPlansZeroWriteOffsOnFreqOrAging, InsEstRecalcReceived, ClaimProcsAllowedToBackdate, FixedBenefitBlankLikeZero, InsOutOfNetworkBlankLikeZero, CoPay_FeeSchedule_BlankLikeZero, LanguageAndRegion, PatientDOBMasked, PatientSSNMasked, TitleBarShowSpecialty]
             response: AccountModule
             response_description: The account screen's data.
           - name: Aging

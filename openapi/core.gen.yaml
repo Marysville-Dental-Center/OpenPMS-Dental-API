@@ -4558,6 +4558,10 @@ paths:
           - patfielddef.*
           - discountplan.*
           - codegroup.*
+          - covcat.*
+          - covspan.*
+          - feesched.*
+          - provider.*
           - program.*
           - programproperty.*
           - referencedata.forksettings.changed
@@ -4571,16 +4575,36 @@ paths:
         - Preferences
         Preferences:
         - PayPlansVersion
+        - PayPlansBillInAdvanceDays
         - BalancesDontSubtractIns
         - AgingProcLifo
         - PayPlanItemDateShowProc
         - SalesTaxProcCode
         - SalesTaxAdjustmentType
+        - SalesTaxPercentage
+        - SalesTaxDoAutomate
         - OrthoDefaultMonthsTreat
         - OrthoDebondProcCompletedSetsMonthsTreat
         - OrthoClaimUseDatePlacement
         - OrthoAutoProcCodeNum
         - OrthoPlacementProcsList
+        - InsChecksFrequency
+        - TreatPlanSortByTooth
+        - PracticeDefaultProv
+        - EnterpriseHygProcUsePriProvFee
+        - MedicalFeeUsedForNewProcs
+        - InsPpoAlwaysUseUcrFee
+        - InsPPOsecWriteoffs
+        - InsPlanUseUcrFeeForExclusions
+        - InsPlanExclusionsMarkDoNotBillIns
+        - InsPlansZeroWriteOffsOnAnnualMax
+        - InsPlansZeroWriteOffsOnFreqOrAging
+        - InsEstRecalcReceived
+        - ClaimProcsAllowedToBackdate
+        - FixedBenefitBlankLikeZero
+        - InsOutOfNetworkBlankLikeZero
+        - CoPay_FeeSchedule_BlankLikeZero
+        - LanguageAndRegion
         - PatientDOBMasked
         - PatientSSNMasked
         - TitleBarShowSpecialty
@@ -120020,6 +120044,7 @@ paths:
           - discountplansub.*
           - adjustment.*
           - appointment.*
+          - procmultivisit.*
           - orthocase.*
           - orthoproclink.*
           - document.*
@@ -120065,7 +120090,17 @@ paths:
         - InsPlansZeroWriteOffsOnFreqOrAging
         - FixedBenefitBlankLikeZero
         - InsOutOfNetworkBlankLikeZero
+        - CoPay_FeeSchedule_BlankLikeZero
+        - InsEstRecalcReceived
+        - ClaimProcsAllowedToBackdate
+        - EnterpriseHygProcUsePriProvFee
+        - MedicalFeeUsedForNewProcs
+        - InsBlueBookUsePlanNumOverride
+        - InsBlueBookAllowedFeeMethod
+        - InsBlueBookUcrFeePercent
         - SalesTaxPercentage
+        - SalesTaxProcCode
+        - AtoZfolderUsed
         - LanguageAndRegion
         - PatientDOBMasked
         - PatientSSNMasked

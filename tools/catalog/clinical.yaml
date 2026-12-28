@@ -2256,12 +2256,12 @@ domains:
                   items: {$ref: '#/components/schemas/TreatPlanModulePart'}
             changed_by:
               Events:
-                - Types: [patient.*, treatplan.*, treatplanattach.*, proctp.*, procedure.*, claimproc.*, claim.*, patplan.*, inssub.*, discountplansub.*, adjustment.*, appointment.*, orthocase.*, orthoproclink.*, document.*, toothinitial.*, orthohardware.*]
+                - Types: [patient.*, treatplan.*, treatplanattach.*, proctp.*, procedure.*, claimproc.*, claim.*, patplan.*, inssub.*, discountplansub.*, adjustment.*, appointment.*, procmultivisit.*, orthocase.*, orthoproclink.*, document.*, toothinitial.*, orthohardware.*]
                   By: PatNum
                 - {Types: [insplan.*, benefit.*, carrier.*, substitutionlink.*, insplanpreference.*, insbluebookrule.*, covcat.*, covspan.*, discountplan.*, fee.*, feesched.*, procedurecode.*, codegroup.*, definition.*, provider.*, clinic.*, referencedata.forksettings.changed], By: All}
                 - {Types: [system.screens_changed], By: PatNum}
               Also: [Date, Rights, Preferences]
-              Preferences: [InsChecksFrequency, TreatPlanSortByTooth, PracticeDefaultProv, AllowedFeeSchedsAutomate, InsPpoAlwaysUseUcrFee, InsPPOsecWriteoffs, InsPlanUseUcrFeeForExclusions, InsPlanExclusionsMarkDoNotBillIns, InsPlansZeroWriteOffsOnAnnualMax, InsPlansZeroWriteOffsOnFreqOrAging, FixedBenefitBlankLikeZero, InsOutOfNetworkBlankLikeZero, SalesTaxPercentage, LanguageAndRegion, PatientDOBMasked, PatientSSNMasked]
+              Preferences: [InsChecksFrequency, TreatPlanSortByTooth, PracticeDefaultProv, AllowedFeeSchedsAutomate, InsPpoAlwaysUseUcrFee, InsPPOsecWriteoffs, InsPlanUseUcrFeeForExclusions, InsPlanExclusionsMarkDoNotBillIns, InsPlansZeroWriteOffsOnAnnualMax, InsPlansZeroWriteOffsOnFreqOrAging, FixedBenefitBlankLikeZero, InsOutOfNetworkBlankLikeZero, CoPay_FeeSchedule_BlankLikeZero, InsEstRecalcReceived, ClaimProcsAllowedToBackdate, EnterpriseHygProcUsePriProvFee, MedicalFeeUsedForNewProcs, InsBlueBookUsePlanNumOverride, InsBlueBookAllowedFeeMethod, InsBlueBookUcrFeePercent, SalesTaxPercentage, SalesTaxProcCode, AtoZfolderUsed, LanguageAndRegion, PatientDOBMasked, PatientSSNMasked]
             response: TreatPlanModule
             response_description: The treatment plan screen's data.
         schemas:
