@@ -444,13 +444,15 @@ Operation: `getAppointmentPeriod` · since 1.0 · permission: `AppointmentsModul
 | `OperatoryNums` | query | array of integer (int64) | The operatories of the view shown. |
 | `ProvNums` | query | array of integer (int64) | The providers of the view shown. |
 | `PinnedAptNums` | query | array of integer (int64) | The appointments on the pinboard. |
-| `Parts` | query | array of one of `Appointments`, `Schedules`, `Employees`, `Providers`, `LabCases`, `ProductionGoal`, `VerifyInsurance`, `WaitingRoom` | What the answer has. Left out: `Appointments` and `Schedules`. `VerifyInsurance` adds a mark to the appointments and is refused without them. |
+| `Parts` | query | array of one of `Appointments`, `Schedules`, `Employees`, `Providers`, `LabCases`, `ProductionGoal`, `VerifyInsurance`, `WaitingRoom`, `PatientPictures` | What the answer has. Left out: `Appointments` and `Schedules`. `VerifyInsurance` adds a mark to the appointments and is refused without them. `PatientPictures` adds `PictureDocNum` to the patients, for a practice whose appointment bubble shows a picture, and is refused without `Appointments` too. |
 
 | May have changed after | Which |
 |---|---|
 | `appointment.*`, `schedule.*`, `scheduleop.*` | of a day asked for |
 | `appointment.*`, `patient.*`, `procedure.*`, `claimproc.*`, `adjustment.*`, `apptfield.*`, `patfield.*`, `patplan.*`, `inssub.*`, `discountplansub.*`, `guardian.*`, `recall.*`, `refattache.*`, `disease.*`, `allergy.*`, `insverify.*`, `patrestriction.*`, `claim.created`, `claim.updated`, `claim.received`, `claim.deleted` | of a patient in `Covers` |
 | `labcase.*`, `laboratory.*`, `insplan.*`, `carrier.*`, `discountplan.*`, `procedurecode.*`, `provider.*`, `operatory.*`, `apptview.*`, `apptfielddef.*`, `patfielddef.*`, `referencedata.forksettings.changed` | any |
+| `document.*` | of a patient in `Covers`, only with `Parts` |
+| `definition.*` | any, only with `Parts` |
 | `system.screens_changed` | of a patient in `Covers` |
 | without an event of its own | another day has begun |
 | without an event of its own | the caller's permissions or clinics changed |
@@ -2166,6 +2168,7 @@ The facts of a patient that the schedule shows with their appointments.
 | Field | Type | Notes |
 |---|---|---|
 | `PatNum` | integer (int64) | **required** |
+| `PictureDocNum` | integer (int64), or null | With the part `PatientPictures`, else left out: the document that is the patient's picture, as `Picture` of `getFamilyModule`; `null` when there is none. Its small picture is asked for when it is shown (`getDocumentThumbnail`). |
 | `Guarantor` | integer (int64), or null | **required** |
 | `LName` | string | **required** |
 | `FName` | string | **required** |

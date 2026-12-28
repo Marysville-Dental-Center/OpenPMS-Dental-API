@@ -189,18 +189,20 @@ domains:
               - name: Parts
                 description: >-
                   What the answer has. Left out: `Appointments` and `Schedules`. `VerifyInsurance` adds a mark to the appointments and is
-                  refused without them.
+                  refused without them. `PatientPictures` adds `PictureDocNum` to the patients, for a practice whose appointment bubble shows a picture, and is refused without `Appointments` too.
                 style: form
                 explode: false
                 schema:
                   type: array
-                  items: {type: string, enum: [Appointments, Schedules, Employees, Providers, LabCases, ProductionGoal, VerifyInsurance, WaitingRoom]}
+                  items: {type: string, enum: [Appointments, Schedules, Employees, Providers, LabCases, ProductionGoal, VerifyInsurance, WaitingRoom, PatientPictures]}
             changed_by:
               Events:
                 - {Types: [appointment.*, schedule.*, scheduleop.*], By: Day}
                 - Types: [appointment.*, patient.*, procedure.*, claimproc.*, adjustment.*, apptfield.*, patfield.*, patplan.*, inssub.*, discountplansub.*, guardian.*, recall.*, refattache.*, disease.*, allergy.*, insverify.*, patrestriction.*, claim.created, claim.updated, claim.received, claim.deleted]
                   By: PatNum
                 - {Types: [labcase.*, laboratory.*, insplan.*, carrier.*, discountplan.*, procedurecode.*, provider.*, operatory.*, apptview.*, apptfielddef.*, patfielddef.*, referencedata.forksettings.changed], By: All}
+                - {Types: [document.*], By: PatNum, When: [Parts]}
+                - {Types: [definition.*], By: All, When: [Parts]}
                 - {Types: [system.screens_changed], By: PatNum}
               Also: [Date, Rights, Preferences]
               Preferences: [AllergiesIndicateNone, ApptExclamationShowForUnsentIns, ApptModuleAdjustmentsInProd, ApptModuleProductionUsesOps, InsVerifyBenefitEligibilityDays, InsVerifyBenefitEligibilityDaysMedicaid, InsVerifyExcludePatVerify, InsVerifyMedicaidFilingCodes, InsVerifyPatientEnrollmentDays, InsVerifyPatientEnrollmentDaysMedicaid, LanguageAndRegion, ProblemsIndicateNone, RecallTypeSpecialPerio, RecallTypeSpecialProphy]
@@ -1495,6 +1497,11 @@ domains:
             required: [PatNum, Guarantor, LName, FName, MiddleI, Preferred, AgeYears, AgeMonths, Address, Address2, City, State, Zip, AddrNote, HmPhone, WkPhone, WirelessPhone, Email, PreferConfirmMethod, PreferContactMethod, PreferRecallMethod, AskToArriveEarly, IsSchedulingRestricted, Language, Ward, BillingType, CreditType, ImageFolder, ApptModNote, MedUrgNote, Premed, HasMedicalAlert, FamFinUrgNote, HasFamilyBalance, HasInsurance, HasUnsentInsurance, DiscountPlanNum, DiscountPlan, Guardians, Referrals, PatFields]
             properties:
               PatNum: {type: integer, format: int64}
+              PictureDocNum:
+                type: [integer, 'null']
+                format: int64
+                description: >-
+                  With the part `PatientPictures`, else left out: the document that is the patient's picture, as `Picture` of `getFamilyModule`; `null` when there is none. Its small picture is asked for when it is shown (`getDocumentThumbnail`).
               Guarantor: {type: [integer, 'null'], format: int64}
               LName: {type: string}
               FName: {type: string}

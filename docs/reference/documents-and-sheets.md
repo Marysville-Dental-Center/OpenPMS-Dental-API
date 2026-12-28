@@ -357,6 +357,27 @@ Request body (`application/json`): object
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
+### `POST /documents/Captures/Find`
+
+**Which captures are filed already, and as what.**
+
+For a computer that kept images it could not file, or does not know whether it did: up to 500 at once. `fileCapture` says it too, but only when it is asked to file. Nothing is filed or changed here.
+
+A capture is found by its `CaptureKey`, which every image filed with `fileCapture` or `addCaptureOriginal` has. One that an older version of the program filed has none. For an image that may be one of those, name its patient: with `PatNum` it is also looked for among this patient's documents, by `CaptureId` in the pairs of 16-bit images, and by `DateCreated`, within a second. An image without a pair whose date was changed since is not found by either. So nothing found is then `Unknown` and not `NotFiled`: **a person looks at the patient's images before it is filed**, and a client never files it by itself.
+
+Operation: `findCaptures` · since 1.0 · permission: `ImagingModule` or `ImageCreate` or `ImageEdit` · only reads, so it may be sent again
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [CapturesFound](#capturesfound)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
 ### `POST /documents/Captures/Log`
 
 **Enter in the security log what happened in a capture session without saving an image.**
@@ -1071,7 +1092,9 @@ Request body (`application/json`): object
 
 The bytes as stored, with the media type of the file's extension, wherever the practice keeps its files. This is the file, not a picture of the document: a DICOM image is answered as DICOM (`application/dicom`), and the brightness and contrast, crop, rotation, flip, filters and drawings are in the record and not in the bytes. Who shows the image applies them. Every operation that gives or sends a picture makes one of a DICOM file and never hands out the file itself. The `ETag` stands for the content: with `If-None-Match` a client that keeps files is answered `304` when it has the current one. 404 `file_missing` when the record has no file or it is not in the store; 409 `file_damaged` when the practice keeps its files in the database and this one is not there whole: never answered in part; 503 `store_unavailable` when the store does not answer; 409 `files_not_accepted` while `AcceptsFiles` (`getDocumentStore`) is false. Pictures, PDF, plain text, sound, video and office documents have their own media type. Anything else is `application/octet-stream` and always answered as a file to be saved, also without `Attachment`: a page or a drawing that could run something (`.html`, `.svg`, `.xml`), or an extension the API does not know, is never shown by a browser. Never cached by anything between (`Cache-Control: private, no-cache`).
 
-Without `ImagingModule`: the patient's picture (`Picture` of `getFamilyModule`), which every module shows, with the permission of any module; and with `ChartModule` a chart letter's file. Another is 403.
+Without `ImagingModule`: the patient's picture (`Picture` of `getFamilyModule`), which every module shows, with the permission of any module; and with `ChartModule` a chart letter's file and that of an image the chart shows. Another is 403.
+
+**The images the chart shows**, as the program's Chart does: a document whose category is an image category marked for the chart (`X` in the `ItemValue` of the definition) and not hidden, and a document in a mount of such a category. The kind of file does not matter. None while the practice keeps its images in the database (`Kind` of `getDocumentStore`), where the program's chart shows none.
 
 Operation: `getDocumentFile` · since 1.0 · permission: `ImagingModule` or `ChartModule` or `FamilyModule` or `AppointmentsModule` or `AccountModule` or `TPModule` or `ManageModule`
 
@@ -1225,7 +1248,7 @@ Operation: `getDocumentSignature` · since 1.0 · permission: `ImagingModule`
 
 404 `no_thumbnail` when there is none for the document as it looks now: the client makes one from the file and gives it with `saveDocumentThumbnail`. Every change of how an image looks takes it away. `HasSmallPicture` of `getImagesModule` and `getChartModule` says whether there is one, so that nobody asks in vain. The `ETag` is `SmallPictureVersion` of those answers; with `If-None-Match` a client that keeps pictures is answered `304` when it has the current one. Kept by the client alone (`Cache-Control: private, no-cache`).
 
-With `ImagingModule` or `ChartModule`; with the permission of any other module only that of the patient's picture (`Picture` of `getFamilyModule`; 403 for another).
+Without `ImagingModule`: with `ChartModule` that of an image the chart shows (`getDocumentFile` says which), and with the permission of any module that of the patient's picture (`Picture` of `getFamilyModule`). Another is 403.
 
 Operation: `getDocumentThumbnail` · since 1.0 · permission: `ImagingModule` or `ChartModule` or `FamilyModule` or `AppointmentsModule` or `AccountModule` or `TPModule` or `ManageModule`
 
@@ -1251,7 +1274,9 @@ Operation: `getDocumentThumbnail` · since 1.0 · permission: `ImagingModule` or
 
 A picture made by a client for every client, no part of the record: neither logged nor an event. `If-Match` is the `ETag` of the document it was made of; when the document has changed since, it is refused with 412 and simply made again. JPEG or PNG, at most 256 KiB (422).
 
-Operation: `saveDocumentThumbnail` · since 1.0 · permission: `ImagingModule`
+With `ChartModule` alone, as the program's Chart does: only for an image the chart shows (`getDocumentFile`; 403 for another), and only where there is none that shows the image as it looks now. Where there is one, it stays and the answer is 409 `thumbnail_kept`: the client takes that one.
+
+Operation: `saveDocumentThumbnail` · since 1.0 · permission: `ImagingModule` or `ChartModule`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -1281,9 +1306,9 @@ The document, what is drawn on it, its display filters, the other image of its p
 
 Not in it: whether a signature is valid, because that needs the whole file (`getDocumentSignature`); the tasks it is attached to (`listTaskAttachments`); and what stands against a delete, which `deleteDocument` says.
 
-Reading changes nothing and is no entry in the security log: the opening of the patient's images is that of `getImagesModule`. 404 for a document that is gone.
+Reading changes nothing and is no entry in the security log: the opening of the patient's images is that of `getImagesModule`. With `ChartModule` alone only an image the chart shows (`getDocumentFile` says which; 403 for another). 404 for a document that is gone.
 
-Operation: `getDocumentView` · since 1.0 · permission: `ImagingModule`
+Operation: `getDocumentView` · since 1.0 · permission: `ImagingModule` or `ChartModule`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -1292,6 +1317,7 @@ Operation: `getDocumentView` · since 1.0 · permission: `ImagingModule`
 | May have changed after | Which |
 |---|---|
 | `document.*`, `imagedraw.*`, `documentadjust.*`, `mount.*`, `mountitem.*` | of a patient in `Covers` |
+| `system.screens_changed` | of a patient in `Covers` |
 | without an event of its own | the caller's permissions or clinics changed |
 
 | Response | Meaning |
@@ -2614,7 +2640,7 @@ Request body (`application/json`): object
 
 **Get the small picture of a mount.**
 
-As `getDocumentThumbnail`. Any change of the mount, its images or its drawings takes it away.
+As `getDocumentThumbnail`. Any change of the mount, its images or its drawings takes it away. With `ChartModule` alone that of a mount the chart shows, by its category as in `getDocumentFile` (403 for another).
 
 Operation: `getMountThumbnail` · since 1.0 · permission: `ImagingModule` or `ChartModule`
 
@@ -2668,9 +2694,9 @@ Request body (`application/json`): object
 
 The mount, its slots with their camera guides, the images in them with their filters, and the drawings on the mount, in one answer. It is the `Mount` of `Chosen` in `getImagesModule`. The images' files are asked for one by one (`getDocumentFile`). `getMountWhole` has the mount and its slots alone, for the window that changes the layout.
 
-Reading changes nothing and is no entry in the security log, as with `getDocumentView`. 404 for a mount that is gone.
+Reading changes nothing and is no entry in the security log, as with `getDocumentView`. With `ChartModule` alone only a mount of a category the chart shows (`getDocumentFile` says which; 403 for another). 404 for a mount that is gone.
 
-Operation: `getMountView` · since 1.0 · permission: `ImagingModule`
+Operation: `getMountView` · since 1.0 · permission: `ImagingModule` or `ChartModule`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -2679,6 +2705,7 @@ Operation: `getMountView` · since 1.0 · permission: `ImagingModule`
 | May have changed after | Which |
 |---|---|
 | `mount.*`, `mountitem.*`, `document.*`, `imagedraw.*`, `documentadjust.*` | of a patient in `Covers` |
+| `system.screens_changed` | of a patient in `Covers` |
 | without an event of its own | the caller's permissions or clinics changed |
 
 | Response | Meaning |
@@ -3467,6 +3494,12 @@ Operation: `getSheetWhole` · since 1.0 · permission: `FamilyModule` or `ChartM
 | `Document` | [Document](#document) | **required** |
 | `DocumentOriginal` | [Document](#document) | **required** |
 | `IsRepeated` | boolean | **required** · It had been added before; both documents are as they are now. |
+
+### CapturesFound
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of object | **required** · One for each that was asked for, in the same order. |
 
 ### ChartLetter
 
