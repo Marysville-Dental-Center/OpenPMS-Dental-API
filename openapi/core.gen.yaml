@@ -34557,9 +34557,15 @@ paths:
         A capture is found by its `CaptureKey`, which every image filed with `fileCapture` or `addCaptureOriginal` has. One
         that an older version of the program filed has none. For an image that may be one of those, name its patient: with
         `PatNum` it is also looked for among this patient''s documents, by `CaptureId` in the pairs of 16-bit images, and
-        by `DateCreated`, within a second. An image without a pair whose date was changed since is not found by either. So
-        nothing found is then `Unknown` and not `NotFiled`: **a person looks at the patient''s images before it is filed**,
-        and a client never files it by itself.'
+        by `DateCreated`: compared in whole seconds, and one second either way is the same. An image without a pair whose
+        date was changed since is not found by either. So nothing found is then `Unknown` and not `NotFiled`: **a person looks
+        at the patient''s images before it is filed**, and a client never files it by itself. `CandidateDocNums` says which
+        images to look at first: the X-rays and photos of this patient whose date was changed since they came in, and that
+        came in between one minute before and five minutes after this one was taken.
+
+
+        The same `CaptureKey` may stand twice, with a different `PatNum` each, as when a kept image is to be given to another
+        patient: each item is answered by itself.'
       x-reads-only: true
       requestBody:
         required: true
@@ -36081,6 +36087,12 @@ paths:
         is 403.
 
 
+        **With `SheetNum`**, from the version on that serves `getSheetWhole`: also a picture on this sheet, for whoever may
+        open the sheet there. The document is named by a `PatImage` field of the sheet as it is stored, or lies in a mount
+        that such a field names, is of the sheet''s patient, and is a picture (no letter and no PDF). When it is not, and
+        the caller may not open it without the sheet either, the answer is 404, the same as for a document that does not exist.
+
+
         **The images the chart shows**, as the program''s Chart does: a document whose category is an image category marked
         for the chart (`X` in the `ItemValue` of the definition) and not hidden, and a document in a mount of such a category.
         The kind of file does not matter. None while the practice keeps its images in the database (`Kind` of `getDocumentStore`),
@@ -36099,6 +36111,13 @@ paths:
         schema:
           type: boolean
           default: false
+      - name: SheetNum
+        in: query
+        description: The sheet that the picture is on, for a caller who opens it with the sheet.
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
       - name: Range
         in: header
         schema:
@@ -36576,8 +36595,13 @@ paths:
       - Documents and Sheets
       x-since: '1.0'
       x-permission:
-      - ImagingModule
+      - AppointmentsModule
+      - FamilyModule
+      - AccountModule
+      - TPModule
       - ChartModule
+      - ImagingModule
+      - ManageModule
       description: 'The document, what is drawn on it, its display filters, the other image of its pair, how far an analysis
         is, and its place in a mount, in one answer. It is the `Document` of `Chosen` in `getImagesModule`. The image itself
         is a file of its own (`getDocumentFile`), which a client asks for at the same time.
@@ -36588,12 +36612,20 @@ paths:
 
 
         Reading changes nothing and is no entry in the security log: the opening of the patient''s images is that of `getImagesModule`.
-        With `ChartModule` alone only an image the chart shows (`getDocumentFile` says which; 403 for another). 404 for a
-        document that is gone.'
+        With `ChartModule` alone only an image the chart shows (`getDocumentFile` says which; 403 for another). With `SheetNum`
+        also a picture on that sheet, with the right to the sheet, as in `getDocumentFile`; without `ImagingModule` and `ChartModule`
+        only that. 404 for a document that is gone.'
       parameters:
       - name: DocNum
         in: path
         required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - name: SheetNum
+        in: query
+        description: The sheet that the picture is on.
         schema:
           type: integer
           format: int64
@@ -39072,9 +39104,15 @@ paths:
       - Documents and Sheets
       x-since: '1.0'
       x-permission:
+      - AppointmentsModule
       - FamilyModule
+      - AccountModule
+      - TPModule
       - ChartModule
-      description: The `ETag` is what `saveEForm` takes.
+      - ImagingModule
+      - ManageModule
+      description: The `ETag` is what `saveEForm` takes. The permission of any module opens every eForm, as the list of the
+        patient's forms does (`getPatientForms`).
       parameters:
       - name: EFormNum
         in: path
@@ -68641,8 +68679,13 @@ paths:
       - Documents and Sheets
       x-since: '1.0'
       x-permission:
-      - ImagingModule
+      - AppointmentsModule
+      - FamilyModule
+      - AccountModule
+      - TPModule
       - ChartModule
+      - ImagingModule
+      - ManageModule
       description: 'The mount, its slots with their camera guides, the images in them with their filters, and the drawings
         on the mount, in one answer. It is the `Mount` of `Chosen` in `getImagesModule`. The images'' files are asked for
         one by one (`getDocumentFile`). `getMountWhole` has the mount and its slots alone, for the window that changes the
@@ -68650,11 +68693,20 @@ paths:
 
 
         Reading changes nothing and is no entry in the security log, as with `getDocumentView`. With `ChartModule` alone only
-        a mount of a category the chart shows (`getDocumentFile` says which; 403 for another). 404 for a mount that is gone.'
+        a mount of a category the chart shows (`getDocumentFile` says which; 403 for another). With `SheetNum` also a mount
+        that a `PatImage` field of that sheet names and that is of its patient, with the right to the sheet, as in `getDocumentFile`;
+        without `ImagingModule` and `ChartModule` only that. 404 for a mount that is gone.'
       parameters:
       - name: MountNum
         in: path
         required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - name: SheetNum
+        in: query
+        description: The sheet that the mount is on.
         schema:
           type: integer
           format: int64
@@ -103163,9 +103215,31 @@ paths:
       - Documents and Sheets
       x-since: '1.0'
       x-permission:
+      - AppointmentsModule
       - FamilyModule
+      - AccountModule
+      - TPModule
       - ChartModule
-      description: The `ETag` is what `saveSheet` takes.
+      - ImagingModule
+      - ManageModule
+      description: 'The `ETag` is what `saveSheet` takes.
+
+
+        **Whose permission opens which sheet:** each kind with those of the windows that lead to it (403 for another).
+
+        - `FamilyModule` or `ChartModule`: every sheet, a deleted one too.
+
+        - `AccountModule`: every sheet that is not deleted, except a prescription (`Rx`).
+
+        - The permission of any module: a sheet that is not deleted and is a `PatientForm`, a `MedicalHistory`, a `LabSlip`,
+        a `ReferralSlip`, a `Screening`, a `Consent` while the preference `PatientFormsShowConsent` is on, or of any kind
+        while it waits on the shared device (`ShowInTerminal` above 0).
+
+
+        Whoever may open the sheet may open the pictures on it (`Pictures`): `getDocumentFile`, `getDocumentView` and `getMountView`
+        with its `SheetNum`.
+
+        '
       parameters:
       - name: SheetNum
         in: path
@@ -127357,6 +127431,13 @@ components:
                 type: integer
                 format: int64
                 description: 'With `Filed`: where the document is now, when it is in a mount.'
+              CandidateDocNums:
+                type: array
+                items:
+                  type: integer
+                  format: int64
+                description: 'With `Unknown`, when there are any: documents of this patient that it may have been filed as,
+                  the likeliest first. Never sure: a person compares the pictures.'
       x-core: true
     CardTransaction:
       type: object
@@ -128860,8 +128941,9 @@ components:
                     $ref: '#/components/schemas/TreatPlanRowBrief'
         Images:
           type: array
-          description: The documents and mounts of the patient, by date, without their pictures. A picture that is part of
-            a mount has its place in it.
+          description: 'The documents and mounts of the patient, by date, without their pictures. A document that lies in
+            a mount is here too, with its place (`MountItemNum`), but it is no picture of its own in the chart''s strip: as
+            in `getImagesModule`, the mount stands for it.'
           items:
             type: object
             required:
@@ -184210,6 +184292,30 @@ components:
           items:
             $ref: '#/components/schemas/SheetGrid'
           description: The rows of its grids of chosen procedures, as these are now. Left out when it has none.
+        Pictures:
+          type: array
+          description: The pictures of its `PatImage` fields that are of its patient and still there, each opened with its
+            `SheetNum`, so that a client loads them all at the same time. Left out when it has none. Not part of the `ETag`.
+          items:
+            type: object
+            required:
+            - SheetFieldNum
+            properties:
+              SheetFieldNum:
+                type: integer
+                format: int64
+              DocNum:
+                type: integer
+                format: int64
+                description: Of a document; left out for a mount.
+              MountNum:
+                type: integer
+                format: int64
+                description: Of a mount; left out for a document.
+              Version:
+                type: string
+                description: 'With `DocNum`: the `ETag` with which `getDocumentFile` answers the file now, so that a client
+                  that keeps files asks only for one that it does not have. Left out when the store does not say it at once.'
       x-core: true
     SheetWithFields:
       type: object

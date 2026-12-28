@@ -3211,7 +3211,7 @@ domains:
                         Rows: {type: array, items: {$ref: '#/components/schemas/TreatPlanRowBrief'}}
               Images:
                 type: array
-                description: The documents and mounts of the patient, by date, without their pictures. A picture that is part of a mount has its place in it.
+                description: 'The documents and mounts of the patient, by date, without their pictures. A document that lies in a mount is here too, with its place (`MountItemNum`), but it is no picture of its own in the chart''s strip: as in `getImagesModule`, the mount stands for it.'
                 items:
                   type: object
                   required: [DocCategory, Description, DateCreated]
