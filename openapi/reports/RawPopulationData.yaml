@@ -21,7 +21,7 @@ Tables:
       - {Key: School, Kind: Text, Description: The patient's site (grade school).}
       - {Key: SchoolCode, Kind: Text, Description: 'The site''s note, where its code stands.'}
       - {Key: GradeLevel, Kind: Text, Description: 'The patient''s `GradeLevel`.'}
-      - {Key: PatientBirthdate, Kind: Date, Description: 'Their birth date, masked for who may not see it.'}
+      - {Key: PatientBirthdate, Kind: Date, Description: 'Their birth date, whole for whoever may run the report.'}
       - {Key: Races, Kind: Text, IsList: true, Description: Their races and ethnicities in words.}
       - {Key: RaceCodes, Kind: Text, IsList: true, Description: 'The codes of these, in the same order.'}
       - {Key: Gender, Kind: Text, Description: 'The patient''s `Gender`.'}

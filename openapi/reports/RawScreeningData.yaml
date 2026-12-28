@@ -23,7 +23,7 @@ Tables:
       - {Key: PlaceService, Kind: Text, Description: The site's place of service.}
       - {Key: GradeLevel, Kind: Text, Description: The person's grade.}
       - {Key: Age, Kind: Age, Description: 'Their age as it was written down, or null.'}
-      - {Key: PatientBirthdate, Kind: Date, Description: 'Their birth date, masked for who may not see it.'}
+      - {Key: PatientBirthdate, Kind: Date, Description: 'Their birth date, whole for whoever may run the report.'}
       - {Key: RaceOld, Kind: Text, Description: 'The race as it was written down (`RaceOld`).'}
       - {Key: Gender, Kind: Text, Description: 'Their `Gender`.'}
       - {Key: Urgency, Kind: Text, Description: How soon they need care (`Urgency`).}
