@@ -1064,6 +1064,31 @@ Request body (`application/json`): [PatientsForExportQuery](#patientsforexportqu
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
+### `POST /patients/ForLabels`
+
+**Get names and addresses for a sheet of labels.**
+
+What the program's window for labels prints: a row for each patient of whom all that is asked is true, by last name, first name and `PatNum`. With `ByFamily` a row for each family, with the guarantor's name and address. What is asked stands in the body, as a URL is kept in logs.
+
+**Names** are compared as `Last, First Middle`, and case is ignored: `NameFrom` and `NameTo` are the first and the last one, both included. `Smith` as `NameTo` ends before `Smith, Ann`; a client sends the whole name of the last patient.
+
+**Clinics:** a user who is limited to clinics gets the patients of theirs and those without a clinic, with `ByFamily` by the guarantor's clinic.
+
+Nothing here is an opening of a patient's record.
+
+Operation: `listPatientsForLabels` · since 1.0 · permission: any signed-in user · only reads, so it may be sent again
+
+Request body (`application/json`): [PatientsForLabelsQuery](#patientsforlabelsquery)
+
+| Response | Meaning |
+|---|---|
+| `200` | The patients. (application/json: [PatientsForLabels](#patientsforlabels)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
 ### `GET /patients/ForMailing`
 
 **Get patients by age, status, billing type and visits, for postcards.**
@@ -3790,6 +3815,28 @@ What to search by. Without any of it, all.
 | `PriProv` | integer (int64), or null |  |
 | `ClinicNum` | integer (int64), or null |  |
 | `SiteNum` | integer (int64), or null |  |
+| `Offset` | integer | Number of rows to skip. |
+| `Limit` | integer | The most rows to answer. |
+
+### PatientsForLabels
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of object | **required** |
+| `HasMore` | boolean | **required** · Whether more match after these. |
+| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
+
+### PatientsForLabelsQuery
+
+| Field | Type | Notes |
+|---|---|---|
+| `PatStatuses` | array of [PatientStatus](enums.md#patientstatus) | **required** · Only patients of these statuses. |
+| `NameFrom` | string, at most 255 characters | The first name of the range. Empty or left out, from the beginning. |
+| `NameTo` | string, at most 255 characters | The last name of the range. Empty or left out, to the end. |
+| `PriProvNums` | array of integer (int64) | Only patients with one of these primary providers (0 for none); with `ByFamily` the guarantor's. Left out, all, hidden ones too. |
+| `ByFamily` | boolean | One row for each family with a member whose name and status are asked for. It has the guarantor, whatever their own name and status. |
+| `BirthdayFrom` | string, or null | For birthday labels: only patients whose birthday is on this day of the year (month and day, `12-15`) or later, up to `BirthdayTo`. Both or neither; `400` with `ByFamily`. |
+| `BirthdayTo` | string, or null | The last day. Before `BirthdayFrom`, the range goes over the turn of the year. |
 | `Offset` | integer | Number of rows to skip. |
 | `Limit` | integer | The most rows to answer. |
 
