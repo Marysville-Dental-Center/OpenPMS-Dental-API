@@ -584,7 +584,7 @@ Operation: `listInsurancePayments` · since 1.0 · permission: `InsPayCreate` or
 |---|---|---|---|
 | `DateFrom` | query | string (date) | **required** · Payments dated on or after this day. |
 | `DateTo` | query | string (date) | **required** · Payments dated on or before this day. |
-| `ClinicNum` | query | integer (int64) | Only payments of this clinic. |
+| `ClinicNum` | query | integer (int64) | Only payments of this clinic; 403 `clinic_not_allowed` for one that the caller may not use. |
 | `PayGroup` | query | integer (int64) | Only payments of this group (a definition). |
 | `ItemsBefore` | query | string (date) | The older payments: those dated before this day. `ItemsNext` of the answer before. |
 
@@ -593,6 +593,7 @@ Operation: `listInsurancePayments` · since 1.0 · permission: `InsPayCreate` or
 | `claimpayment.*`, `eobattach.*` | any |
 | `system.screens_changed` | any |
 | without an event of its own | the caller's permissions or clinics changed |
+| without an event of its own | a preference changed: `EasyNoClinics` |
 
 | Response | Meaning |
 |---|---|
@@ -1273,6 +1274,7 @@ Operation: `getClaimProcEditData` · since 1.0 · permission: `ClaimView` or `Pr
 | `system.screens_changed` | of a patient in `Covers` |
 | without an event of its own | the caller's permissions or clinics changed |
 | without an event of its own | another day has begun |
+| without an event of its own | a preference changed: `AllowedFeeSchedsAutomate`, `InsBlueBookAllowedFeeMethod`, `InsBlueBookUcrFeePercent`, `InsBlueBookUsePlanNumOverride`, `PracticeDefaultProv` |
 
 | Response | Meaning |
 |---|---|
@@ -1511,6 +1513,7 @@ Operation: `getClaimHistory` · since 1.0 · permission: `ClaimSend`
 | `etrans.*`, `clearinghouse.created`, `clearinghouse.updated`, `clearinghouse.deleted` | any |
 | `system.screens_changed` | any |
 | without an event of its own | the caller's permissions or clinics changed |
+| without an event of its own | a preference changed: `EasyNoClinics`, `LanguageAndRegion` |
 
 | Response | Meaning |
 |---|---|
@@ -1747,7 +1750,7 @@ Operation: `listOutstandingClaims` · since 1.0 · permission: `InsPayCreate` or
 | `system.screens_changed` | of a patient in `Covers` |
 | without an event of its own | the caller's permissions or clinics changed |
 | without an event of its own | somebody newly belongs in the list: ask whenever it is opened or refreshed |
-| without an event of its own | a preference changed: `ClaimPaymentNoShowZeroDate` |
+| without an event of its own | a preference changed: `ClaimPaymentNoShowZeroDate`, `EasyNoClinics` |
 
 | Response | Meaning |
 |---|---|
@@ -1925,6 +1928,7 @@ Operation: `getClaimsToSend` · since 1.0 · permission: `ClaimSend`
 | `system.screens_changed` | of a patient in `Covers` |
 | without an event of its own | the caller's permissions or clinics changed |
 | without an event of its own | somebody newly belongs in the list: ask whenever it is opened or refreshed |
+| without an event of its own | a preference changed: `EasyNoClinics`, `ClearinghouseDefaultDent`, `ClearinghouseDefaultMed` |
 
 | Response | Meaning |
 |---|---|
@@ -1939,7 +1943,7 @@ Operation: `getClaimsToSend` · since 1.0 · permission: `ClaimSend`
 
 **List the claims with insurance amounts that are on no payment, for Insurance Payment Fix.**
 
-What the program's tool Insurance Payment Fix lists (`Claims.GetInsPayNotAttachedForFixTool`): the claims with received, supplemental or capitation rows that have an amount and are on no insurance payment; transfers do not count. By patient, then by the claim's number. `fixInsurancePayments` makes a payment for each.
+What the program's tool Insurance Payment Fix lists (`Claims.GetInsPayNotAttachedForFixTool`): the claims with received, supplemental or capitation rows that have an amount and are on no insurance payment; transfers do not count. By patient, then by the claim's number. `fixInsurancePayments` makes a payment for each. It is of all clinics that the caller may use and of no clinic.
 
 **What is new** in the list comes when it is opened or refreshed, which always asks the server: whoever has it open is told of changes to its own rows only.
 
@@ -1952,6 +1956,7 @@ Operation: `listClaimsWithUnattachedPayments` · since 1.0 · permission: `Setup
 | `system.screens_changed` | of a patient in `Covers` |
 | without an event of its own | the caller's permissions or clinics changed |
 | without an event of its own | somebody newly belongs in the list: ask whenever it is opened or refreshed |
+| without an event of its own | a preference changed: `EasyNoClinics` |
 
 | Response | Meaning |
 |---|---|
@@ -2169,6 +2174,7 @@ Operation: `getClaimEdit` · since 1.0 · permission: `ClaimView`
 | `insplan.*`, `carrier.*`, `clearinghouse.created`, `clearinghouse.updated`, `clearinghouse.deleted`, `substitutionlink.*` | any |
 | `system.screens_changed` | of a patient in `Covers` |
 | without an event of its own | the caller's permissions or clinics changed |
+| without an event of its own | a preference changed: `LanguageAndRegion`, `ClearinghouseDefaultDent`, `ClearinghouseDefaultMed`, `AllowedFeeSchedsAutomate`, `OrthoPlacementProcsList` |
 
 | Response | Meaning |
 |---|---|

@@ -18430,7 +18430,7 @@ paths:
         required: true
       - name: ClinicNum
         in: query
-        description: Only payments of this clinic.
+        description: Only payments of this clinic; 403 `clinic_not_allowed` for one that the caller may not use.
         schema:
           type: integer
           format: int64
@@ -18476,6 +18476,9 @@ paths:
           By: All
         Also:
         - Rights
+        - Preferences
+        Preferences:
+        - EasyNoClinics
   /claimpayments/{ClaimPaymentNum}:
     get:
       operationId: getClaimPayment
@@ -20643,6 +20646,13 @@ paths:
         Also:
         - Rights
         - Date
+        - Preferences
+        Preferences:
+        - AllowedFeeSchedsAutomate
+        - InsBlueBookAllowedFeeMethod
+        - InsBlueBookUcrFeePercent
+        - InsBlueBookUsePlanNumOverride
+        - PracticeDefaultProv
   /claimprocs/{ClaimProcNum}/PendingSupplemental:
     post:
       operationId: setPendingSupplementalClaimProc
@@ -21557,6 +21567,10 @@ paths:
           By: All
         Also:
         - Rights
+        - Preferences
+        Preferences:
+        - EasyNoClinics
+        - LanguageAndRegion
   /claims/LegacySends:
     post:
       operationId: beginLegacyClaimSend
@@ -22267,6 +22281,7 @@ paths:
         - Preferences
         Preferences:
         - ClaimPaymentNoShowZeroDate
+        - EasyNoClinics
   /claims/Owner:
     get:
       operationId: getClaimsOwner
@@ -22778,6 +22793,11 @@ paths:
         Also:
         - Rights
         - NewRows
+        - Preferences
+        Preferences:
+        - EasyNoClinics
+        - ClearinghouseDefaultDent
+        - ClearinghouseDefaultMed
   /claims/UnattachedPayments:
     get:
       operationId: listClaimsWithUnattachedPayments
@@ -22789,7 +22809,8 @@ paths:
       - Setup
       description: 'What the program''s tool Insurance Payment Fix lists (`Claims.GetInsPayNotAttachedForFixTool`): the claims
         with received, supplemental or capitation rows that have an amount and are on no insurance payment; transfers do not
-        count. By patient, then by the claim''s number. `fixInsurancePayments` makes a payment for each.
+        count. By patient, then by the claim''s number. `fixInsurancePayments` makes a payment for each. It is of all clinics
+        that the caller may use and of no clinic.
 
 
         **What is new** in the list comes when it is opened or refreshed, which always asks the server: whoever has it open
@@ -22829,6 +22850,9 @@ paths:
         Also:
         - Rights
         - NewRows
+        - Preferences
+        Preferences:
+        - EasyNoClinics
   /claims/Validate:
     post:
       operationId: validateClaims
@@ -23287,6 +23311,13 @@ paths:
           By: PatNum
         Also:
         - Rights
+        - Preferences
+        Preferences:
+        - LanguageAndRegion
+        - ClearinghouseDefaultDent
+        - ClearinghouseDefaultMed
+        - AllowedFeeSchedsAutomate
+        - OrthoPlacementProcsList
   /claims/{ClaimNum}/ReceivePayment:
     post:
       operationId: receiveClaimPayment
