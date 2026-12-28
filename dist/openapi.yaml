@@ -148946,7 +148946,6 @@ paths:
         - Key: Procedures
           When: null
           Description: A row for each procedure and capitation plan. One that is not to be billed to insurance is not in it.
-            One whose plan is not in the database any more is in it, without a carrier.
           Columns:
           - Key: ProcNum
             Kind: Procedure
@@ -148965,7 +148964,7 @@ paths:
             IsList: false
             IsSum: false
             When: null
-            Description: The carrier, or null for none.
+            Description: The carrier.
           - Key: Carrier
             Kind: Text
             IsList: false
