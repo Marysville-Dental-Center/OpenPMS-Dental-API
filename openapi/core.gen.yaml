@@ -22649,11 +22649,11 @@ paths:
         entry, a payment or a delivery changes the second and not the first, so it does not stop a save.
 
 
-        **The rows** in `ClaimProcs` are in the window''s order: by `LineNumber`; behind the numbered ones the rows by total.
-        A transfer (`IsTransfer`) stands directly behind the row of its procedure, or first when it has none. A lab procedure''s
-        row (Canada) stands behind the row of its procedure that has the same `Status` and `IsOverpay` and, for a supplemental
-        payment, the same `DateCP`. Rows that are typed and not saved are the client''s to add up; `Totals` is of what is
-        stored.
+        **The rows** in `ClaimProcs` are in the window''s order: by `LineNumber`, so those without one (0, as the rows by
+        total) come first. A transfer (`IsTransfer`) stands directly behind the row of its procedure, or first when it has
+        none. A lab procedure''s row (Canada) stands behind the row of its procedure that has the same `Status` and `IsOverpay`
+        and, for a supplemental payment, the same `DateCP`. Rows that are typed and not saved are the client''s to add up;
+        `Totals` is of what is stored.
 
 
         **A claim whose plan is gone** is answered, with `IsPlanGone`: the program names the repair and closes.
@@ -129700,7 +129700,8 @@ components:
             $ref: '#/components/schemas/InsBlueBookLog'
           description: The changes that the blue book made to its allowed fee, by number.
         NextInsBlueBookLog:
-          description: The change that the blue book would make now, not stored; null when there is none.
+          description: The change that the blue book would make now; null when there is none. It is not stored, so its number
+            is 0 and it has no time.
           oneOf:
           - $ref: '#/components/schemas/InsBlueBookLog'
           - type: 'null'

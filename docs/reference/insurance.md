@@ -2148,7 +2148,7 @@ What the program's Edit Claim window shows, in one answer: the claim or pre-auth
 
 **Two versions.** `Claim.ETag` is the claim's own, as `getClaim` has it: the one that `saveClaimEdit` takes in `If-Match`. The answer's `ETag` header is the whole window's and is only for asking whether anything in it changed. A new status entry, a payment or a delivery changes the second and not the first, so it does not stop a save.
 
-**The rows** in `ClaimProcs` are in the window's order: by `LineNumber`; behind the numbered ones the rows by total. A transfer (`IsTransfer`) stands directly behind the row of its procedure, or first when it has none. A lab procedure's row (Canada) stands behind the row of its procedure that has the same `Status` and `IsOverpay` and, for a supplemental payment, the same `DateCP`. Rows that are typed and not saved are the client's to add up; `Totals` is of what is stored.
+**The rows** in `ClaimProcs` are in the window's order: by `LineNumber`, so those without one (0, as the rows by total) come first. A transfer (`IsTransfer`) stands directly behind the row of its procedure, or first when it has none. A lab procedure's row (Canada) stands behind the row of its procedure that has the same `Status` and `IsOverpay` and, for a supplemental payment, the same `DateCP`. Rows that are typed and not saved are the client's to add up; `Totals` is of what is stored.
 
 **A claim whose plan is gone** is answered, with `IsPlanGone`: the program names the repair and closes.
 
@@ -5887,7 +5887,7 @@ What the window for a claim procedure shows.
 | `OtherInsurance` | object | **required** · What the insurances before this one pay for the procedure, by the coverages in `PatPlans`. All 0 for the first insurance. |
 | `PayPlans` | array of [PayPlan](#payplan) | **required** · The insurance payment plans that it may be paid on (`PayPlans.GetValidInsPayPlans`). |
 | `InsBlueBookLogs` | array of [InsBlueBookLog](#insbluebooklog) | **required** · The changes that the blue book made to its allowed fee, by number. |
-| `NextInsBlueBookLog` | [InsBlueBookLog](#insbluebooklog) or null | **required** · The change that the blue book would make now, not stored; null when there is none. |
+| `NextInsBlueBookLog` | [InsBlueBookLog](#insbluebooklog) or null | **required** · The change that the blue book would make now; null when there is none. It is not stored, so its number is 0 and it has no time. |
 | `IsOrthoLinked` | boolean | **required** · Its procedure belongs to an ortho case. |
 | `Covers` | [Covers](#covers) | **required** |
 
