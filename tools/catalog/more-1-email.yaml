@@ -553,6 +553,9 @@ domains:
               character, as in the window; `\%` and `\_` are the characters themselves.
 
 
+              The database ends a search after ten seconds (`503` `took_too_long`).
+
+
               The newest come first (`MsgDateTime`, then `EmailMessageNum`). The next page is the same request with `Offset` moved on by
               the rows received; `HasMore` says whether there is one.
 
