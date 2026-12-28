@@ -569,7 +569,7 @@ Request body (`application/json`): object
 
 ### DocumentAdjust
 
-The display filters saved for one image (gamma, sharpening, smoothing, automatic contrast, inverted), and for a video the trimmed start and end. At most one per image; without one the image shows unfiltered. Brightness and contrast are on the document itself.
+The display filters saved for one image (gamma, sharpening, smoothing, automatic contrast, inverted), and for a video the trimmed start and end. At most one per image; without one the image shows unfiltered. Brightness and contrast are on the document itself. An event names the patient whose image it is.
 
 | Field | Type | Notes |
 |---|---|---|
@@ -706,7 +706,7 @@ The ImageAdjustPreset fields to change; fields left out keep their value.
 
 ### ImageDraw
 
-A line, text, polygon or measuring scale drawn on one image (`DocNum`) or one mount (`MountNum`), in the original image's pixel coordinates (`DrawingSegment`), so cropping and rotating do not move it. Findings of an analysis service that have no place (`getImageAnalysis`) are not answered here: not in the list, and 404 by number.
+A line, text, polygon or measuring scale drawn on one image (`DocNum`) or one mount (`MountNum`), in the original image's pixel coordinates (`DrawingSegment`), so cropping and rotating do not move it. Findings of an analysis service that have no place (`getImageAnalysis`) are not answered here: not in the list, and 404 by number. An event names the patient whose image or mount it is.
 
 | Field | Type | Notes |
 |---|---|---|

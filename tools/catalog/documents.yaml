@@ -51,6 +51,7 @@ domains:
         exclude: [RawBase64, Thumbnail, ExternalSource]
         read_only: [UserNum, ChartLetterStatus, IsCropOld]
         permissions: {read: [ImagingModule], create: [], update: [ImageEdit, ImageCreate, ImagingModule], delete: [ImageDelete]}
+        screens: {create: [getImagesModule], update: [getImagesModule], delete: [getImagesModule]}
         descriptions:
           list: >-
             Newest first (`DateCreated`, then `DocNum`). `PatNum` with `DocCategory` and `Limit=1` gives a patient's
@@ -152,14 +153,38 @@ domains:
               `file_missing` when the record has no file or it is not in the store; 409 `file_damaged` when the practice keeps its files in the database and this one is not there whole: never answered in part; 503 `store_unavailable` when the store does not answer; 409 `files_not_accepted` while `AcceptsFiles` (`getDocumentStore`) is false.
               Pictures, PDF, plain text, sound, video and office documents have their own media type. Anything else is `application/octet-stream` and always answered as a file to be saved, also
               without `Attachment`: a page or a drawing that could run something (`.html`, `.svg`, `.xml`), or an extension the API does not know, is never shown by a browser.
-              Never cached by anything between (`Cache-Control: private, no-cache`). With `ChartModule` alone only a chart letter's file (403 for another).
-            permission: [ImagingModule, ChartModule]
+              Never cached by anything between (`Cache-Control: private, no-cache`).
+
+
+              Without `ImagingModule`: the patient's picture (`Picture` of `getFamilyModule`), which every module shows, with the permission of any module; and with `ChartModule` a chart letter's file. Another is 403.
+            permission: [ImagingModule, ChartModule, FamilyModule, AppointmentsModule, AccountModule, TPModule, ManageModule]
             file: true
             store: true
             query:
               - {name: Attachment, description: 'true: answered as a file to be saved, under its own name.', schema: {type: boolean, default: false}}
             response: none
             response_description: The file.
+          - name: View
+            scope: item
+            method: GET
+            operationId: getDocumentView
+            summary: Get everything a screen shows with an image.
+            description: >-
+              The document, what is drawn on it, its display filters, the other image of its pair, how far an analysis is, and its place in a mount, in one answer. It is the `Document` of `Chosen` in `getImagesModule`.
+              The image itself is a file of its own (`getDocumentFile`), which a client asks for at the same time.
+
+
+              Not in it: whether a signature is valid, because that needs the whole file (`getDocumentSignature`); the tasks it is attached to (`listTaskAttachments`); and what stands against a delete, which `deleteDocument` says.
+
+
+              Reading changes nothing and is no entry in the security log: the opening of the patient's images is that of `getImagesModule`. 404 for a document that is gone.
+            permission: [ImagingModule]
+            changed_by:
+              Events:
+                - {Types: [document.*, imagedraw.*, documentadjust.*, mount.*, mountitem.*], By: PatNum}
+              Also: [Rights]
+            response: DocumentView
+            response_description: The image as a screen shows it.
           - name: Thumbnail
             scope: item
             method: GET
@@ -167,8 +192,12 @@ domains:
             summary: Get the small picture of a document.
             description: >-
               404 `no_thumbnail` when there is none for the document as it looks now: the client makes one from the file and gives it with
-              `saveDocumentThumbnail`. Every change of how an image looks takes it away.
-            permission: [ImagingModule]
+              `saveDocumentThumbnail`. Every change of how an image looks takes it away. `HasSmallPicture` of `getImagesModule` and `getChartModule` says whether there is one, so that nobody asks in vain. The
+              `ETag` is `SmallPictureVersion` of those answers; with `If-None-Match` a client that keeps pictures is answered `304` when it has the current one. Kept by the client alone (`Cache-Control: private, no-cache`).
+
+
+              With `ImagingModule` or `ChartModule`; with the permission of any other module only that of the patient's picture (`Picture` of `getFamilyModule`; 403 for another).
+            permission: [ImagingModule, ChartModule, FamilyModule, AppointmentsModule, AccountModule, TPModule, ManageModule]
             file: true
             store: true
             response: none
@@ -200,8 +229,12 @@ domains:
               or the one its name begins with (`_12_` for the definition with number 12, which is taken off the name), with the file name as its description: a DICOM file as a radiograph with a heading, any other as a document.
               Hidden and temporary files, and files given to or named by the API in the last 24 hours that are not recorded yet, are left out. Documents and mounts of the patient whose category is not an image category any more go to the
               first one. Each new document is entered in the security log (`ImageEdit`). Two clients at the same time make one document of a
-              file. Emits `document.created` for each.
+              file. Emits `document.created` for each, and `document.updated` or `mount.updated` for each that got another category.
+
+              It looks through a folder of the file store, which can take long, so a client sends it after `getImagesModule`, behind the open screen, and never waits for it. With
+              `Openpms-Screen` the answer has a `Screen` only when something was found (`Items` is not empty, or `CountRecategorized` is above 0): else the screen is as it was.
             permission: [ImagingModule]
+            screens: [getImagesModule]
             store: true
             request:
               type: object
@@ -312,8 +345,9 @@ domains:
               `ImageDelete` with its date limit for each image (a mount's own date for the mount), and `SignedImageEdit` where one is signed; 409 `on_a_task`, `on_a_lab_order`, `on_a_sheet`, `on_a_statement` and `saved_treatment_plan`, with `DocNum`
               of the first refused; 409 `same_patient`; 412 when one has changed since it was read. Then every file is copied into the
               other patient's folder and compared, then the records change, all or none, then the old files go: a stop leaves a file too many, never an
-              image less. Entered in the security log of both patients. Emits `document.updated` for each, and `mount.updated`.
+              image less. Entered in the security log of both patients. Emits `document.updated` for each, and `mount.updated`, each of them once for either patient, so that the screens of both are known to be out of date.
             permission: [ImageDelete]
+            screens: [getImagesModule]
             store: true
             request: ImagesMove
             response: ImagesMoved
@@ -331,6 +365,7 @@ domains:
               (409 `file_missing`, 503 `store_unavailable`) nothing is left behind, and that holds for an original too. Only findings that need the image's size (`getImageAnalysis`), when it is not known, stop nothing: the image is
               copied, and `DocNumsWithoutFindings` names the copy. Out of a mount it has none of them; a single image's copy in a slot keeps them in its own pixels, where they do not show until it is taken out. Each new document is entered in the security log (`ImageCreate`). Emits `document.created` for each, and `mount.created`.
             permission: [ImageCreate]
+            screens: [getImagesModule]
             store: true
             request: ImagesCopy
             response: ImagesCopied
@@ -345,6 +380,7 @@ domains:
               `no_note_file` when the note holds neither, or somebody converted it already. Entered in the security log (`ImageCreate`). `runImagesMaintenanceCheck` converts all of the first kind.
               `ImagingModule` is enough, as a client converts such a document when somebody selects it.
             permission: [ImageCreate, ImagingModule]
+            screens: [getImagesModule]
             store: true
             request:
               type: object
@@ -396,6 +432,7 @@ domains:
               request's own (409 `analysis_changed`), so that a late answer never writes over a newer one's. Findings are always sent in the original
               image's own pixels, wherever the image is and whatever picture of it was sent (of a DICOM file one through its window): the server puts them where it is at that moment (`getImageAnalysis`), so an answer that comes after the image was moved, turned or cropped is right too, and the client need not know. A person's drawings are never touched, nor are findings without a place (`getImageAnalysis`). Not logged; one `document.updated` for all.
             permission: [ImagingModule]
+            screens: [getDocumentView, getMountView]
             if_match: true
             event: document.updated
             request: ImageAnalysisSave
@@ -410,6 +447,7 @@ domains:
               All of them, also those without a place (`getImageAnalysis`), of which an image may have nothing else. Needs `ImageEdit` with its date limit, and `SignedImageEdit` for a signed image, as erasing a drawing does. The image may then be sent again. A person's drawings stay. Not logged.
               Emits `document.updated`.
             permission: [ImageEdit]
+            screens: [getDocumentView, getMountView]
             if_match: true
             event: document.updated
             response: none
@@ -689,6 +727,7 @@ domains:
               Entered in the security log by the person who is signed in: each new document as every one (`ImageCreate`), then `LogText` (`ImageCreate`), which for a pair ends with the number of the original. `Recovery` adds, under the permission that was asked for, the line of an image that staff filed
               from those kept on a computer: the file, who took it and when, and for a reassigned one both patients, by number, and the reason.
             permission: [ImageCreate, ImageEdit]
+            screens: [getImagesModule]
             store: true
             event: document.created
             event_description: A document was created.
@@ -717,6 +756,7 @@ domains:
 
               Entered in the security log once (`ImageCreate`), with the numbers of both documents and `LogText`.
             permission: [ImageCreate]
+            screens: [getImagesModule]
             store: true
             event: document.created
             event_description: A document was created.
@@ -799,6 +839,7 @@ domains:
 
               The importer writes the file itself, so this needs a store that is a folder (409 `store_not_folder`).
             permission: [ImageCreate]
+            screens: [getImagesModule]
             event: documentimport.created
             event_description: An imaging program started an import (accepted or quarantined).
             request: DocumentImportRequest
@@ -1157,6 +1198,68 @@ domains:
               Valid: {type: [boolean, 'null']}
               KeyText: {type: [string, 'null'], description: 'The 16 characters in base 64.'}
               KeyTextWithoutFile: {type: string}
+          ImageDrawingShown:
+            description: A drawing as a screen shows it.
+            allOf:
+              - {$ref: '#/components/schemas/ImageDraw'}
+              - type: object
+                properties:
+                  Finding:
+                    type: object
+                    required: [Service, Layer]
+                    description: Of a finding of an analysis service; left out for a person's drawing.
+                    properties:
+                      Service: {type: string, enum: [Pearl, BetterDiagnostics, BetterDiagnosticsPatientView]}
+                      Layer: {type: integer, format: int32, description: 'Which of the service''s layers it is in, to show and hide them, as in `ImageFinding`.'}
+                      Details: {type: string, description: Shown when the pointer is over it. Left out when there is nothing.}
+          DocumentShown:
+            type: object
+            required: [Document, ETag, IsNoteFile, Adjustments, Pair, Analysis]
+            description: An image with what decides how it looks.
+            properties:
+              Document:
+                allOf: [{$ref: '#/components/schemas/Document'}]
+                description: Without `OcrResponseData`. `Note` is left out with `IsNoteFile`.
+              ETag: {type: string, description: 'The document''s own, for `If-Match`.'}
+              IsNoteFile: {type: boolean, description: 'The document has no file yet: its note holds the file, or an address to fetch it from. `convertDocumentNote` makes a file of it.'}
+              Adjustments: {oneOf: [{$ref: '#/components/schemas/DocumentAdjust'}, {type: 'null'}], description: '`null`: no filters.'}
+              Pair:
+                type: [object, 'null']
+                required: [DocNum, Is, IsGone]
+                description: The other image of a 16-bit pair; `null` when the document is in none.
+                properties:
+                  DocNum: {type: integer, format: int64, description: The other image's.}
+                  Is: {type: string, enum: [Original, Display], description: 'What the other image is: the 16-bit original, or the display image that is worked with.'}
+                  IsGone: {type: boolean, description: The other image is no document any more.}
+              Analysis:
+                type: [object, 'null']
+                required: [Status, DateTSent, DateTChecked]
+                description: 'The last request to an analysis service, as `getImageAnalysis` answers it; `null` when the image was never sent. What it found is among the drawings.'
+                properties:
+                  Status: {$ref: '#/components/schemas/ImageAnalysisStatus'}
+                  DateTSent: {type: [string, 'null'], format: date-time}
+                  DateTChecked: {type: [string, 'null'], format: date-time}
+          DocumentView:
+            description: An image as a screen shows it.
+            allOf:
+              - {$ref: '#/components/schemas/DocumentShown'}
+              - type: object
+                required: [Drawings, Place, Covers]
+                properties:
+                  Drawings:
+                    type: array
+                    description: By number. Those of the image, with the findings on it; those without a place (`getImageAnalysis`) are left out. A finding of an image in a mount has the mount's coordinates (`MountNum`).
+                    items: {$ref: '#/components/schemas/ImageDrawingShown'}
+                  Place:
+                    type: [object, 'null']
+                    required: [MountNum, Description, MountItemNum, ItemOrder]
+                    description: Where it is in a mount; `null` for a single image, and when the mount is gone.
+                    properties:
+                      MountNum: {type: integer, format: int64}
+                      Description: {type: string, description: The mount's.}
+                      MountItemNum: {type: integer, format: int64}
+                      ItemOrder: {type: integer, format: int32}
+                  Covers: {$ref: 'common.yaml#/components/schemas/Covers'}
           ImageSeen:
             type: object
             required: [DocNum, ETag]
@@ -1362,6 +1465,162 @@ domains:
               Next: {$ref: 'common.yaml#/components/schemas/NextLink'}
               ServerDateTime: {$ref: 'common.yaml#/components/schemas/ServerDateTime'}
 
+      # ------------------------------------------------------------------ the images screen
+      - path: imagesmodules
+        composite: true
+        key: PatNum
+        noun: ImagesModule
+        permissions: {read: [ImagingModule]}
+        actions:
+          - name: ""
+            scope: item
+            method: GET
+            operationId: getImagesModule
+            summary: Get everything the images screen shows for a patient.
+            description: >-
+              What the program's Images module shows for a patient, in one answer: the patient with their family, and one row for each document that is not in a mount and for each mount. With `DocNum` or `MountNum`
+              the item that is to show at once comes with it (`Chosen`). All rows, without pages: the client puts them under their categories and opens and closes those without asking.
+              Facts, not words: a category is its number here, as it is stored, also one that is hidden or gone.
+
+
+              **The pictures are files of their own.** Of the small ones `HasSmallPicture` says whether there is one that fits the item as it looks now (`getDocumentThumbnail`, `getMountThumbnail`), and
+              `SmallPictureVersion` which, so that a client that keeps them asks only for those it does not have. Where there is none, a client makes one and gives it (`saveDocumentThumbnail`, `saveMountThumbnail`). That is no
+              event, and does not make this screen out of date.
+
+
+              **Reading is an opening** of the patient's record: it is entered in the security log as a view of the images, before anything is
+              answered, and when that can't be done the answer is 503 and has nothing of the patient. `Openpms-Background` says when there is no
+              second entry; an answer beside a save (`Openpms-Screen`) of somebody in the same family makes none. It changes nothing else: files that somebody put into the patient's folder, and documents
+              and mounts whose category is no image category any more, are the matter of `adoptPatientFiles`, which a client sends when the screen is open.
+
+
+              **Masks** are those of `getFamilyModule`: `SSN`, and `Birthdate` of every patient in the answer; `showPatientField` answers the one that somebody asks to see, and the ages are always there (`MemberFacts`).
+
+
+              404 for a number that is no patient. An archived patient is refused to a caller without `ArchivedPatientSelect` (403 `patient_archived`), and
+              the opening is entered all the same. A deleted or merged patient is answered, as is one of another clinic.
+            permission: [ImagingModule]
+            query:
+              - name: Parts
+                description: 'What the answer has beside the family itself. Left out, it is `List`.'
+                style: form
+                explode: false
+                schema:
+                  type: array
+                  maxItems: 3
+                  items: {$ref: '#/components/schemas/ImagesModulePart'}
+              - {name: DocNum, schema: {type: integer, format: int64, minimum: 1}, description: 'The document to show at once: the answer has it as `Chosen`. Not together with `MountNum` (400).'}
+              - {name: MountNum, schema: {type: integer, format: int64, minimum: 1}, description: 'The mount to show at once: the answer has it as `Chosen`.'}
+            changed_by:
+              Events:
+                - {Types: [patient.*, patientlink.*, document.*, mount.*], By: PatNum}
+                - {Types: [mountitem.*], By: PatNum, When: [DocNum, MountNum, Parts]}
+                - {Types: [imagedraw.*, documentadjust.*], By: PatNum, When: [DocNum, MountNum]}
+                - {Types: [appointment.*], By: PatNum, When: [Parts]}
+                - {Types: [definition.*, deflink.*], By: All}
+                - {Types: [system.screens_changed], By: PatNum}
+              Also: [Date, Rights, Preferences]
+              Preferences: [PatientDOBMasked, PatientSSNMasked, TitleBarShowSpecialty]
+            response: ImagesModule
+            response_description: The images screen's data.
+        schemas:
+          ImagesModulePart:
+            type: string
+            description: >-
+              A part of `getImagesModule`:
+
+
+              - `List`: `Images`.
+
+              - `Mounted`: `MountedImages`, for a window in which somebody picks one image.
+
+              - `Capture`: `Capture`, for a window that takes images.
+            enum: [List, Mounted, Capture]
+          ImagesModuleRow:
+            type: object
+            required: [DocCategory, Description, DateCreated]
+            description: >-
+              A document or a mount. `IsSigned` is left out when it is `false`.
+            properties:
+              DocNum: {type: integer, format: int64, description: Of a document; left out for a mount.}
+              MountNum: {type: integer, format: int64, description: 'Of a mount; left out for a document.'}
+              DocCategory: {type: [integer, 'null'], format: int64, description: 'As stored: also one that is hidden, that is no image category any more, or below 0. Those the program shows in the first category.'}
+              Description: {type: string}
+              DateCreated: {type: [string, 'null'], format: date-time}
+              ImgType: {allOf: [{$ref: '#/components/schemas/ImageType'}], description: Of a document.}
+              FileName: {type: string, description: 'Of a document: its ending says what a click opens.'}
+              IsSigned: {type: boolean, description: 'The document has a signature. Whether it is valid is asked when somebody opens it (`getDocumentSignature`).'}
+              HasSmallPicture: {type: boolean, description: 'There is a small picture that shows the item as it looks now. Left out when the file store did not say so in time: then a client asks for the picture itself, and 404 `no_thumbnail` says that there is none.'}
+              SmallPictureVersion: {type: string, description: 'With `HasSmallPicture`: changes with the picture. It is the `ETag` with which that is answered.'}
+          MountedImageRow:
+            type: object
+            required: [DocNum, MountNum, MountItemNum, ItemOrder, DocCategory, Description, DateCreated, ImgType, FileName]
+            description: A document in a mount. `IsSigned` is left out when it is `false`.
+            properties:
+              DocNum: {type: integer, format: int64}
+              MountNum: {type: integer, format: int64}
+              MountItemNum: {type: integer, format: int64}
+              ItemOrder: {type: integer, format: int32, description: 'The slot''s place; -1 for the unmounted area.'}
+              DocCategory: {type: [integer, 'null'], format: int64}
+              Description: {type: string}
+              DateCreated: {type: [string, 'null'], format: date-time}
+              ImgType: {$ref: '#/components/schemas/ImageType'}
+              FileName: {type: string}
+              IsSigned: {type: boolean}
+              HasSmallPicture: {type: boolean, description: As in `ImagesModuleRow`.}
+              SmallPictureVersion: {type: string, description: As in `ImagesModuleRow`.}
+          ImagesModule:
+            type: object
+            x-table: patient
+            description: What the images screen shows for one patient. A part that was not asked for is left out.
+            required: [PatNum, Family, MemberFacts, ETags, Covers]
+            properties:
+              PatNum: {type: integer, format: int64}
+              Family:
+                allOf: [{$ref: '#/components/schemas/PatientFamily'}]
+                description: The patient and their family, deleted members too, as in `getFamilyModule` with `Parts`.
+              MemberFacts:
+                type: array
+                description: One for each member of `Family`, in the same order.
+                items: {$ref: '#/components/schemas/PatientMemberFacts'}
+              Images:
+                type: array
+                description: >-
+                  By `DateCreated`, the oldest first; at the same time documents before mounts, then by number. Without chart letters, which the chart lists, and without the documents in mounts.
+                items: {$ref: '#/components/schemas/ImagesModuleRow'}
+              MountedImages:
+                type: array
+                description: The documents in mounts, by mount, then by their place in it, then by number.
+                items: {$ref: '#/components/schemas/MountedImageRow'}
+              Capture:
+                type: object
+                required: [ProvNumRadiograph]
+                properties:
+                  ProvNumRadiograph:
+                    type: [integer, 'null']
+                    format: int64
+                    description: >-
+                      The provider a new X-ray starts with: that of the patient's appointment today, scheduled or complete, the hygienist of a hygiene appointment that has one; of several, the last one that has
+                      begun, else the first. Without one the patient's primary provider.
+              Chosen:
+                type: [object, 'null']
+                description: >-
+                  Only with `DocNum` or `MountNum`: the item, with exactly one of the two members. `null` when it is gone or another patient's: no error, because the list is right all the same.
+                properties:
+                  Document: {$ref: '#/components/schemas/DocumentView'}
+                  Mount: {$ref: '#/components/schemas/MountView'}
+              ETags:
+                type: array
+                description: The `ETag` that the row's own GET answers with, as in `getFamilyModule`; here the patient's.
+                items:
+                  type: object
+                  required: [Resource, Key, ETag]
+                  properties:
+                    Resource: {type: string, enum: [patients]}
+                    Key: {type: integer, format: int64}
+                    ETag: {type: string}
+              Covers: {$ref: 'common.yaml#/components/schemas/Covers'}
+
       - path: documentimports
         composite: true
         key: ImportNum
@@ -1401,6 +1660,7 @@ domains:
               the call is refused (409 `file_missing`, 422 `hash_mismatch`). Sent again, it answers the completed import;
               one in any other state is refused (409 `import_settled`, with its `Status`).
             permission: [ImageCreate]
+            screens: [getImagesModule]
             event: documentimport.completed
             event_description: An import was recorded as a document.
             response: DocumentImport
@@ -1416,6 +1676,7 @@ domains:
               any other state is refused (409 `import_settled`, with its `Status`), and so is a file that the importer has
               not written yet (409 `file_missing`) or that is not the one described (422 `hash_mismatch`).
             permission: [ImageCreate]
+            screens: [getImagesModule]
             event: documentimport.released
             event_description: A quarantined import was attached to a patient by staff.
             request:
@@ -1468,6 +1729,7 @@ domains:
               explode: false
               schema: {type: array, maxItems: 1000, items: {type: integer, format: int64, minimum: 1}}
         permissions: {read: [ImagingModule], create: [ImageCreate], update: [ImageEdit], delete: [ImageDelete, ImagingModule]}
+        screens: {update: [getImagesModule], delete: [getImagesModule], save: [getMountView, getImagesModule]}
         descriptions:
           list: A mount arranges a series of images (a full-mouth series, bitewings) in one layout; its positions are `mountitems`.
           update: >-
@@ -1499,6 +1761,7 @@ domains:
               Copies the layout's size and colours, one slot for each of its slots with its photo guide, and its measuring scale, all in one save. The same `MountKey` is always answered with the same mount, so that a
               capture that could not reach the API is safe to send later. With another patient or layout it is 409 `mount_key_used`; when that mount was deleted since, 404: none is made again. Entered in the security log.
             permission: [ImageCreate]
+            screens: [getImagesModule]
             event: mount.created
             event_description: A mount was created.
             request:
@@ -1520,6 +1783,7 @@ domains:
               Deletes an empty mount with its slots, guides and drawings. It needs `ImageCreate` only, because the user just made it: 409 `mount_has_images` when anything is in it (an unmounted image too), 409 `too_old` when it was made more than 24 hours ago;
               then `deleteMount` deletes it. A mount that is gone already is 404. Entered in the security log.
             permission: [ImageCreate]
+            screens: [getImagesModule]
             event: mount.deleted
             request:
               type: object
@@ -1543,6 +1807,7 @@ domains:
 
               The findings of an analysis service on each image move with it (`getImageAnalysis`). Drawings of a person stay where they are. Not logged but for a crop.
             permission: [ImageEdit]
+            screens: [getMountView, getImagesModule]
             event: mount.updated
             request: MountImagePlace
             response: MountImagesPlaced
@@ -1557,6 +1822,7 @@ domains:
               `ImageEdit` with its date limit against the image's own date, and against that of the image in the slot, if any, never the mount's; `SignedImageEdit` for each that is signed. Without `MountItemNum` `ImageCreate` is enough for a document that the same user made within the last hour, unsigned and not changed by
               somebody else: a file that is imported while the mount is full. 412 and the findings of an analysis service are as in `placeMountImage`. Each image that moved is entered in the security log.
             permission: [ImageEdit, ImageCreate]
+            screens: [getMountView, getImagesModule]
             event: mount.updated
             request:
               type: object
@@ -1576,6 +1842,7 @@ domains:
               The other image of a pair stays linked to it, as it is; the new image brings its own (`fileCapture`).
               With `CheckOnly` nothing is written: a client asks before the capture starts, never after an exposure. The new image is then saved as any other. 412 when the image is no longer the one the user saw, or not in a slot. Entered in the security log.
             permission: [ImageCreate]
+            screens: [getMountView, getImagesModule]
             event: mount.updated
             request:
               type: object
@@ -1595,6 +1862,7 @@ domains:
               It keeps its number, its file, the link to the other image of its pair, which stays as it is, and all that is on it, and has the mount's category. Without a description it gets the mount's and its slot (the slot's guide, else its teeth, else its number), and without teeth the slot's. Findings of an analysis service go back to the image's own pixels (`getImageAnalysis`). The slot stays, empty;
               an unmounted item goes. `ImageEdit` with its date limit for the image, and `SignedImageEdit` when it is signed. 412 when it has changed or moved. Entered in the security log.
             permission: [ImageEdit]
+            screens: [getMountView, getImagesModule]
             event: mount.updated
             request:
               type: object
@@ -1611,6 +1879,7 @@ domains:
               `takeImageOutOfMount` for all of them, unmounted ones too, in the order of the slots: all or none, with the permissions of each. The empty mount is then deleted, unless it has a note or drawings of its own other than its measuring scale. 412 when the images in it are not
               those the user saw. Entered in the security log, for each image and for the mount.
             permission: [ImageEdit]
+            screens: [getImagesModule]
             event: mount.updated
             request:
               type: object
@@ -1637,6 +1906,7 @@ domains:
               Of a layout (`MountDefNum`) or as a plain grid of `GridColumns` columns, whose slots have the size of the largest image after its rotation, at most 2000 on the longer side. The mount, its slots and every image in its place: all or none. Each image keeps its number, gets the mount's category, and the slot's teeth when it has none. The other image of a pair, unless it is named too, stays as `dropImageIntoMount` leaves it.
               Each must be this patient's, single and an image, as in `dropImageIntoMount`; 412 when one has changed. Needs `ImageCreate`, and for each image `ImageEdit` with its date limit and `SignedImageEdit` when it is signed. Entered in the security log, for the mount and each image.
             permission: [ImageCreate]
+            screens: [getImagesModule]
             event: mount.created
             request:
               type: object
@@ -1661,13 +1931,31 @@ domains:
                   items: {$ref: '#/components/schemas/ImageSeen'}
             response: self
             etag: true
+          - name: View
+            scope: item
+            method: GET
+            operationId: getMountView
+            summary: Get everything a screen shows with a mount.
+            description: >-
+              The mount, its slots with their camera guides, the images in them with their filters, and the drawings on the mount, in one answer. It is the `Mount` of `Chosen` in `getImagesModule`. The images' files are
+              asked for one by one (`getDocumentFile`). `getMountWhole` has the mount and its slots alone, for the window that changes the layout.
+
+
+              Reading changes nothing and is no entry in the security log, as with `getDocumentView`. 404 for a mount that is gone.
+            permission: [ImagingModule]
+            changed_by:
+              Events:
+                - {Types: [mount.*, mountitem.*, document.*, imagedraw.*, documentadjust.*], By: PatNum}
+              Also: [Rights]
+            response: MountView
+            response_description: The mount as a screen shows it.
           - name: Thumbnail
             scope: item
             method: GET
             operationId: getMountThumbnail
             summary: Get the small picture of a mount.
             description: As `getDocumentThumbnail`. Any change of the mount, its images or its drawings takes it away.
-            permission: [ImagingModule]
+            permission: [ImagingModule, ChartModule]
             file: true
             store: true
             response: none
@@ -1688,6 +1976,28 @@ domains:
                 Picture: {type: string, contentEncoding: base64, description: 'The JPEG or PNG.'}
             response: none
         schemas:
+          MountView:
+            type: object
+            x-table: mount
+            required: [Mount, ETag, Items, Guides, Documents, Drawings, Covers]
+            description: A mount as a screen shows it.
+            properties:
+              Mount: {$ref: '#/components/schemas/Mount'}
+              ETag: {type: string, description: 'That of `getMountWhole`, for `If-Match` of `saveMount`, `updateMount` and `saveMountThumbnail`.'}
+              Items:
+                type: array
+                description: The slots by `ItemOrder`, then by number. All unmounted images have -1, and all texts 0.
+                items: {$ref: '#/components/schemas/MountItem'}
+              Guides: {type: array, description: 'The camera guides of the slots, in the slots'' order, then by number.', items: {$ref: '#/components/schemas/MountItemGuide'}}
+              Documents:
+                type: array
+                description: The images in the slots, in the slots' order, then by number. A slot has one; where an old mount has several in a slot all are here, and the first is shown.
+                items: {$ref: '#/components/schemas/DocumentShown'}
+              Drawings:
+                type: array
+                description: By number. Those on the mount, a person's and the findings on its images. What a person drew on an image alone is not shown in the mount and is not here.
+                items: {$ref: '#/components/schemas/ImageDrawingShown'}
+              Covers: {$ref: 'common.yaml#/components/schemas/Covers'}
           MountChange:
             description: The fields to change, and what the user did.
             allOf:
@@ -1743,7 +2053,7 @@ domains:
         read_only: [MountNum]
         permissions: {read: [ImagingModule], create: [ImageEdit], update: [ImageEdit], delete: [ImageEdit]}
         descriptions:
-          list: A mount's positions in `ItemOrder`; the document in a position has that `MountItemNum`. -1 is an unmounted item, which holds an image out of the slots; 0 a text.
+          list: A mount's positions in `ItemOrder`; the document in a position has that `MountItemNum`. -1 is an unmounted item, which holds an image out of the slots; 0 a text. An event names the patient whose mount it is.
         actions:
           - name: RotateOnAcquire
             scope: item

@@ -32926,6 +32926,7 @@ paths:
           format: int64
           minimum: 1
       - $ref: common.yaml#/components/parameters/IdempotencyKey
+      - $ref: common.yaml#/components/parameters/Screen
       x-no-body: true
       responses:
         '200':
@@ -32948,6 +32949,8 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+      x-screens:
+      - getImagesModule
   /documentimports/{ImportNum}/Discard:
     post:
       operationId: discardDocumentImport
@@ -33024,6 +33027,7 @@ paths:
           format: int64
           minimum: 1
       - $ref: common.yaml#/components/parameters/IdempotencyKey
+      - $ref: common.yaml#/components/parameters/Screen
       requestBody:
         required: true
         content:
@@ -33064,6 +33068,8 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+      x-screens:
+      - getImagesModule
   /documentpairs:
     get:
       operationId: listDocumentPairs
@@ -33357,6 +33363,7 @@ paths:
       x-permission: []
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
+      - $ref: common.yaml#/components/parameters/Screen
       requestBody:
         required: true
         content:
@@ -33364,6 +33371,15 @@ paths:
             schema:
               $ref: '#/components/schemas/DocumentRecord'
       responses:
+        '200':
+          description: The same document was recorded before by the same request.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Document'
+          headers:
+            ETag:
+              $ref: common.yaml#/components/headers/ETag
         '201':
           description: Created.
           headers:
@@ -33385,19 +33401,10 @@ paths:
           $ref: common.yaml#/components/responses/Conflict
         '422':
           $ref: common.yaml#/components/responses/UnprocessableEntity
-        default:
-          $ref: common.yaml#/components/responses/Problem
-        '200':
-          description: The same document was recorded before by the same request.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Document'
-          headers:
-            ETag:
-              $ref: common.yaml#/components/headers/ETag
         '503':
           $ref: common.yaml#/components/responses/ServiceUnavailable
+        default:
+          $ref: common.yaml#/components/responses/Problem
       description: 'While the feature `ImagesArea` is listed on `/documents`, the program saves documents, mounts, captures,
         drawings and findings, chart letters, scanned EOBs and the settings of images through the API; it is listed only when
         the API serves every one of them, for a practice whose settings keep its files in a store that the API serves and
@@ -33414,6 +33421,8 @@ paths:
         Files from imaging programs go through `Import` instead, which adds the patient check. Entered in the security log
         (`ImageCreate`). **Permission.** `ImageCreate` (403 `not_granted`); with `Origin`, what is asked where the document
         comes from, and nothing else (`DocumentOrigin`).'
+      x-screens:
+      - getImagesModule
   /documents/Adjustments:
     post:
       operationId: saveImageAdjustments
@@ -33482,9 +33491,15 @@ paths:
         any other as a document. Hidden and temporary files, and files given to or named by the API in the last 24 hours that
         are not recorded yet, are left out. Documents and mounts of the patient whose category is not an image category any
         more go to the first one. Each new document is entered in the security log (`ImageEdit`). Two clients at the same
-        time make one document of a file. Emits `document.created` for each.'
+        time make one document of a file. Emits `document.created` for each, and `document.updated` or `mount.updated` for
+        each that got another category.
+
+        It looks through a folder of the file store, which can take long, so a client sends it after `getImagesModule`, behind
+        the open screen, and never waits for it. With `Openpms-Screen` the answer has a `Screen` only when something was found
+        (`Items` is not empty, or `CountRecategorized` is above 0): else the screen is as it was.'
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
+      - $ref: common.yaml#/components/parameters/Screen
       requestBody:
         required: true
         content:
@@ -33517,10 +33532,12 @@ paths:
           $ref: common.yaml#/components/responses/Conflict
         '422':
           $ref: common.yaml#/components/responses/UnprocessableEntity
-        default:
-          $ref: common.yaml#/components/responses/Problem
         '503':
           $ref: common.yaml#/components/responses/ServiceUnavailable
+        default:
+          $ref: common.yaml#/components/responses/Problem
+      x-screens:
+      - getImagesModule
   /documents/Allocate:
     post:
       operationId: allocateDocument
@@ -33687,6 +33704,7 @@ paths:
         '
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
+      - $ref: common.yaml#/components/parameters/Screen
       requestBody:
         required: true
         content:
@@ -33712,10 +33730,12 @@ paths:
           $ref: common.yaml#/components/responses/Conflict
         '422':
           $ref: common.yaml#/components/responses/UnprocessableEntity
-        default:
-          $ref: common.yaml#/components/responses/Problem
         '503':
           $ref: common.yaml#/components/responses/ServiceUnavailable
+        default:
+          $ref: common.yaml#/components/responses/Problem
+      x-screens:
+      - getImagesModule
   /documents/Captures/Discarded:
     post:
       operationId: logCaptureDiscarded
@@ -33889,6 +33909,7 @@ paths:
         '
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
+      - $ref: common.yaml#/components/parameters/Screen
       requestBody:
         required: true
         content:
@@ -33914,10 +33935,12 @@ paths:
           $ref: common.yaml#/components/responses/Conflict
         '422':
           $ref: common.yaml#/components/responses/UnprocessableEntity
-        default:
-          $ref: common.yaml#/components/responses/Problem
         '503':
           $ref: common.yaml#/components/responses/ServiceUnavailable
+        default:
+          $ref: common.yaml#/components/responses/Problem
+      x-screens:
+      - getImagesModule
   /documents/ChartLetters:
     get:
       operationId: listChartLetters
@@ -34143,6 +34166,7 @@ paths:
         `document.created` for each, and `mount.created`.'
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
+      - $ref: common.yaml#/components/parameters/Screen
       requestBody:
         required: true
         content:
@@ -34168,10 +34192,12 @@ paths:
           $ref: common.yaml#/components/responses/Conflict
         '422':
           $ref: common.yaml#/components/responses/UnprocessableEntity
-        default:
-          $ref: common.yaml#/components/responses/Problem
         '503':
           $ref: common.yaml#/components/responses/ServiceUnavailable
+        default:
+          $ref: common.yaml#/components/responses/Problem
+      x-screens:
+      - getImagesModule
   /documents/Files:
     post:
       operationId: uploadDocumentFile
@@ -34329,6 +34355,7 @@ paths:
         \ that is a folder (409 `store_not_folder`).\n"
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
+      - $ref: common.yaml#/components/parameters/Screen
       requestBody:
         required: true
         content:
@@ -34356,6 +34383,8 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+      x-screens:
+      - getImagesModule
   /documents/MaintenanceCheck:
     post:
       operationId: runImagesMaintenanceCheck
@@ -34453,9 +34482,11 @@ paths:
         with `DocNum` of the first refused; 409 `same_patient`; 412 when one has changed since it was read. Then every file
         is copied into the other patient''s folder and compared, then the records change, all or none, then the old files
         go: a stop leaves a file too many, never an image less. Entered in the security log of both patients. Emits `document.updated`
-        for each, and `mount.updated`.'
+        for each, and `mount.updated`, each of them once for either patient, so that the screens of both are known to be out
+        of date.'
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
+      - $ref: common.yaml#/components/parameters/Screen
       requestBody:
         required: true
         content:
@@ -34481,10 +34512,12 @@ paths:
           $ref: common.yaml#/components/responses/Conflict
         '422':
           $ref: common.yaml#/components/responses/UnprocessableEntity
-        default:
-          $ref: common.yaml#/components/responses/Problem
         '503':
           $ref: common.yaml#/components/responses/ServiceUnavailable
+        default:
+          $ref: common.yaml#/components/responses/Problem
+      x-screens:
+      - getImagesModule
   /documents/Store:
     get:
       operationId: getDocumentStore
@@ -34554,6 +34587,7 @@ paths:
       - ImagingModule
       parameters:
       - $ref: common.yaml#/components/parameters/IfMatch
+      - $ref: common.yaml#/components/parameters/Screen
       requestBody:
         required: true
         content:
@@ -34601,6 +34635,8 @@ paths:
         was made today needs `ImageCreate` (`DocumentChangeReason`). Changing a signed document needs `SignedImageEdit` as
         well; adding a note or signature to an unsigned one needs `ImageSignatureCreate`. Changing a signed document's note
         or file clears the signature's validity.
+      x-screens:
+      - getImagesModule
     delete:
       operationId: deleteDocument
       summary: Delete a document.
@@ -34611,6 +34647,7 @@ paths:
       - ImageDelete
       parameters:
       - $ref: common.yaml#/components/parameters/IfMatch
+      - $ref: common.yaml#/components/parameters/Screen
       - name: Reason
         in: query
         description: '`Cancelled`: the user made the document in the last hour and closed the window that asks for its details
@@ -34622,6 +34659,8 @@ paths:
           - Cancelled
           default: Deleted
       responses:
+        '200':
+          $ref: common.yaml#/components/responses/ScreenAlone
         '204':
           description: Deleted.
         '401':
@@ -34634,10 +34673,12 @@ paths:
           $ref: common.yaml#/components/responses/Conflict
         '412':
           $ref: common.yaml#/components/responses/PreconditionFailed
-        default:
-          $ref: common.yaml#/components/responses/Problem
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
         '503':
           $ref: common.yaml#/components/responses/ServiceUnavailable
+        default:
+          $ref: common.yaml#/components/responses/Problem
       description: 'All checks come first, for the other image of a pair too; then the file goes, then the record. The same
         call finishes a delete that was interrupted. A chart letter is never deleted here (409 `chart_letter`): `deleteChartLetter`
         keeps it for the audit trail. Removes the record and the file and its thumbnail from the store, with the other image
@@ -34647,6 +34688,8 @@ paths:
         of a saved treatment plan may be deleted: the plan keeps its `DocNum`. A file that cannot be removed is 409 `file_in_use`.
         `ImageDelete` keeps its date limit against `DateCreated`; a signed document also needs `SignedImageEdit`. Always entered
         in the security log, also when the file was gone already.'
+      x-screens:
+      - getImagesModule
     parameters:
     - name: DocNum
       in: path
@@ -34745,6 +34788,7 @@ paths:
           format: int64
           minimum: 1
       - $ref: common.yaml#/components/parameters/IfMatch
+      - $ref: common.yaml#/components/parameters/Screen
       requestBody:
         required: true
         content:
@@ -34771,12 +34815,15 @@ paths:
           $ref: common.yaml#/components/responses/NotFound
         '409':
           $ref: common.yaml#/components/responses/Conflict
-        '422':
-          $ref: common.yaml#/components/responses/UnprocessableEntity
         '412':
           $ref: common.yaml#/components/responses/PreconditionFailed
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+      x-screens:
+      - getDocumentView
+      - getMountView
     delete:
       operationId: deleteImageAnalysis
       summary: Delete an image's findings and its request.
@@ -34797,7 +34844,10 @@ paths:
           format: int64
           minimum: 1
       - $ref: common.yaml#/components/parameters/IfMatch
+      - $ref: common.yaml#/components/parameters/Screen
       responses:
+        '200':
+          $ref: common.yaml#/components/responses/ScreenAlone
         '204':
           description: Done.
         '400':
@@ -34810,8 +34860,13 @@ paths:
           $ref: common.yaml#/components/responses/NotFound
         '412':
           $ref: common.yaml#/components/responses/PreconditionFailed
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+      x-screens:
+      - getDocumentView
+      - getMountView
   /documents/{DocNum}/ChartLetter:
     get:
       operationId: getChartLetter
@@ -35126,6 +35181,7 @@ paths:
           format: int64
           minimum: 1
       - $ref: common.yaml#/components/parameters/IdempotencyKey
+      - $ref: common.yaml#/components/parameters/Screen
       requestBody:
         required: false
         content:
@@ -35159,10 +35215,12 @@ paths:
           $ref: common.yaml#/components/responses/Conflict
         '422':
           $ref: common.yaml#/components/responses/UnprocessableEntity
-        default:
-          $ref: common.yaml#/components/responses/Problem
         '503':
           $ref: common.yaml#/components/responses/ServiceUnavailable
+        default:
+          $ref: common.yaml#/components/responses/Problem
+      x-screens:
+      - getImagesModule
   /documents/{DocNum}/File:
     get:
       operationId: getDocumentFile
@@ -35173,6 +35231,11 @@ paths:
       x-permission:
       - ImagingModule
       - ChartModule
+      - FamilyModule
+      - AppointmentsModule
+      - AccountModule
+      - TPModule
+      - ManageModule
       description: 'The bytes as stored, with the media type of the file''s extension, wherever the practice keeps its files.
         This is the file, not a picture of the document: a DICOM image is answered as DICOM (`application/dicom`), and the
         brightness and contrast, crop, rotation, flip, filters and drawings are in the record and not in the bytes. Who shows
@@ -35184,7 +35247,11 @@ paths:
         PDF, plain text, sound, video and office documents have their own media type. Anything else is `application/octet-stream`
         and always answered as a file to be saved, also without `Attachment`: a page or a drawing that could run something
         (`.html`, `.svg`, `.xml`), or an extension the API does not know, is never shown by a browser. Never cached by anything
-        between (`Cache-Control: private, no-cache`). With `ChartModule` alone only a chart letter''s file (403 for another).'
+        between (`Cache-Control: private, no-cache`).
+
+
+        Without `ImagingModule`: the patient''s picture (`Picture` of `getFamilyModule`), which every module shows, with the
+        permission of any module; and with `ChartModule` a chart letter''s file. Another is 403.'
       parameters:
       - name: DocNum
         in: path
@@ -35552,8 +35619,21 @@ paths:
       x-since: '1.0'
       x-permission:
       - ImagingModule
+      - ChartModule
+      - FamilyModule
+      - AppointmentsModule
+      - AccountModule
+      - TPModule
+      - ManageModule
       description: '404 `no_thumbnail` when there is none for the document as it looks now: the client makes one from the
-        file and gives it with `saveDocumentThumbnail`. Every change of how an image looks takes it away.'
+        file and gives it with `saveDocumentThumbnail`. Every change of how an image looks takes it away. `HasSmallPicture`
+        of `getImagesModule` and `getChartModule` says whether there is one, so that nobody asks in vain. The `ETag` is `SmallPictureVersion`
+        of those answers; with `If-None-Match` a client that keeps pictures is answered `304` when it has the current one.
+        Kept by the client alone (`Cache-Control: private, no-cache`).
+
+
+        With `ImagingModule` or `ChartModule`; with the permission of any other module only that of the patient''s picture
+        (`Picture` of `getFamilyModule`; 403 for another).'
       parameters:
       - name: DocNum
         in: path
@@ -35649,6 +35729,62 @@ paths:
           $ref: common.yaml#/components/responses/Problem
         '503':
           $ref: common.yaml#/components/responses/ServiceUnavailable
+  /documents/{DocNum}/View:
+    get:
+      operationId: getDocumentView
+      summary: Get everything a screen shows with an image.
+      tags:
+      - Documents and Sheets
+      x-since: '1.0'
+      x-permission:
+      - ImagingModule
+      description: 'The document, what is drawn on it, its display filters, the other image of its pair, how far an analysis
+        is, and its place in a mount, in one answer. It is the `Document` of `Chosen` in `getImagesModule`. The image itself
+        is a file of its own (`getDocumentFile`), which a client asks for at the same time.
+
+
+        Not in it: whether a signature is valid, because that needs the whole file (`getDocumentSignature`); the tasks it
+        is attached to (`listTaskAttachments`); and what stands against a delete, which `deleteDocument` says.
+
+
+        Reading changes nothing and is no entry in the security log: the opening of the patient''s images is that of `getImagesModule`.
+        404 for a document that is gone.'
+      parameters:
+      - name: DocNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      responses:
+        '200':
+          description: The image as a screen shows it.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DocumentView'
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        default:
+          $ref: common.yaml#/components/responses/Problem
+      x-changed-by:
+        Events:
+        - Types:
+          - document.*
+          - imagedraw.*
+          - documentadjust.*
+          - mount.*
+          - mountitem.*
+          By: PatNum
+        Also:
+        - Rights
   /drugmanufacturers:
     get:
       operationId: listDrugManufacturers
@@ -53937,6 +54073,134 @@ paths:
         type: integer
         format: int64
         minimum: 1
+  /imagesmodules/{PatNum}:
+    get:
+      operationId: getImagesModule
+      summary: Get everything the images screen shows for a patient.
+      tags:
+      - Documents and Sheets
+      x-since: '1.0'
+      x-permission:
+      - ImagingModule
+      description: 'What the program''s Images module shows for a patient, in one answer: the patient with their family, and
+        one row for each document that is not in a mount and for each mount. With `DocNum` or `MountNum` the item that is
+        to show at once comes with it (`Chosen`). All rows, without pages: the client puts them under their categories and
+        opens and closes those without asking. Facts, not words: a category is its number here, as it is stored, also one
+        that is hidden or gone.
+
+
+        **The pictures are files of their own.** Of the small ones `HasSmallPicture` says whether there is one that fits the
+        item as it looks now (`getDocumentThumbnail`, `getMountThumbnail`), and `SmallPictureVersion` which, so that a client
+        that keeps them asks only for those it does not have. Where there is none, a client makes one and gives it (`saveDocumentThumbnail`,
+        `saveMountThumbnail`). That is no event, and does not make this screen out of date.
+
+
+        **Reading is an opening** of the patient''s record: it is entered in the security log as a view of the images, before
+        anything is answered, and when that can''t be done the answer is 503 and has nothing of the patient. `Openpms-Background`
+        says when there is no second entry; an answer beside a save (`Openpms-Screen`) of somebody in the same family makes
+        none. It changes nothing else: files that somebody put into the patient''s folder, and documents and mounts whose
+        category is no image category any more, are the matter of `adoptPatientFiles`, which a client sends when the screen
+        is open.
+
+
+        **Masks** are those of `getFamilyModule`: `SSN`, and `Birthdate` of every patient in the answer; `showPatientField`
+        answers the one that somebody asks to see, and the ages are always there (`MemberFacts`).
+
+
+        404 for a number that is no patient. An archived patient is refused to a caller without `ArchivedPatientSelect` (403
+        `patient_archived`), and the opening is entered all the same. A deleted or merged patient is answered, as is one of
+        another clinic.'
+      parameters:
+      - name: PatNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - name: Parts
+        in: query
+        description: What the answer has beside the family itself. Left out, it is `List`.
+        schema:
+          type: array
+          maxItems: 3
+          items:
+            $ref: '#/components/schemas/ImagesModulePart'
+        style: form
+        explode: false
+      - name: DocNum
+        in: query
+        description: 'The document to show at once: the answer has it as `Chosen`. Not together with `MountNum` (400).'
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - name: MountNum
+        in: query
+        description: 'The mount to show at once: the answer has it as `Chosen`.'
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      responses:
+        '200':
+          description: The images screen's data.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ImagesModule'
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        default:
+          $ref: common.yaml#/components/responses/Problem
+      x-changed-by:
+        Events:
+        - Types:
+          - patient.*
+          - patientlink.*
+          - document.*
+          - mount.*
+          By: PatNum
+        - Types:
+          - mountitem.*
+          By: PatNum
+          When:
+          - DocNum
+          - MountNum
+          - Parts
+        - Types:
+          - imagedraw.*
+          - documentadjust.*
+          By: PatNum
+          When:
+          - DocNum
+          - MountNum
+        - Types:
+          - appointment.*
+          By: PatNum
+          When:
+          - Parts
+        - Types:
+          - definition.*
+          - deflink.*
+          By: All
+        - Types:
+          - system.screens_changed
+          By: PatNum
+        Also:
+        - Date
+        - Rights
+        - Preferences
+        Preferences:
+        - PatientDOBMasked
+        - PatientSSNMasked
+        - TitleBarShowSpecialty
   /imagingdevices:
     get:
       operationId: listImagingDevices
@@ -65303,7 +65567,7 @@ paths:
         default:
           $ref: common.yaml#/components/responses/Problem
       description: A mount's positions in `ItemOrder`; the document in a position has that `MountItemNum`. -1 is an unmounted
-        item, which holds an image out of the slots; 0 a text.
+        item, which holds an image out of the slots; 0 a text. An event names the patient whose mount it is.
     post:
       operationId: createMountItem
       summary: Create a mount position.
@@ -65638,6 +65902,7 @@ paths:
         deleted since, 404: none is made again. Entered in the security log.'
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
+      - $ref: common.yaml#/components/parameters/Screen
       requestBody:
         required: true
         content:
@@ -65686,6 +65951,8 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+      x-screens:
+      - getImagesModule
   /mounts/Group:
     post:
       operationId: groupImagesIntoMount
@@ -65704,6 +65971,7 @@ paths:
         and each image.'
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
+      - $ref: common.yaml#/components/parameters/Screen
       requestBody:
         required: true
         content:
@@ -65784,6 +66052,8 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+      x-screens:
+      - getImagesModule
   /mounts/Save:
     post:
       operationId: saveMount
@@ -65813,6 +66083,7 @@ paths:
           type: string
         description: The `ETag` of the record with its rows as last read; required unless `MountNum` is 0 or left out. The
           save is refused with 412 if it has changed since.
+      - $ref: common.yaml#/components/parameters/Screen
       requestBody:
         required: true
         content:
@@ -65845,6 +66116,9 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+      x-screens:
+      - getMountView
+      - getImagesModule
   /mounts/{MountNum}:
     get:
       operationId: getMount
@@ -65880,6 +66154,7 @@ paths:
       x-permission: *id343
       parameters:
       - $ref: common.yaml#/components/parameters/IfMatch
+      - $ref: common.yaml#/components/parameters/Screen
       requestBody:
         required: true
         content:
@@ -65916,6 +66191,8 @@ paths:
         when it holds a signed image; a later `DateCreated` needs `ImageDelete` for the present date as well (403). `If-Match`
         is the `ETag` of `getMountWhole` or of the mount alone. A new category is that of its images too. Nothing changed
         is not logged; otherwise it is entered in the security log, and so is each signed image whose category changed.
+      x-screens:
+      - getImagesModule
     delete:
       operationId: deleteMount
       summary: Delete a mount.
@@ -65927,6 +66204,7 @@ paths:
       - ImagingModule
       parameters:
       - $ref: common.yaml#/components/parameters/IfMatch
+      - $ref: common.yaml#/components/parameters/Screen
       - name: WithImages
         in: query
         description: 'The documents in the mount as the user sees it, all of which go with it. A mount with a document that
@@ -65941,6 +66219,8 @@ paths:
         style: form
         explode: false
       responses:
+        '200':
+          $ref: common.yaml#/components/responses/ScreenAlone
         '204':
           description: Deleted.
         '401':
@@ -65953,6 +66233,8 @@ paths:
           $ref: common.yaml#/components/responses/Conflict
         '412':
           $ref: common.yaml#/components/responses/PreconditionFailed
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
       description: Removes the mount with its slots, their guides and its drawings. A mount with images is refused (409 `mount_has_images`)
@@ -65961,6 +66243,8 @@ paths:
         when a sheet shows the mount itself. Needs `ImageDelete` with its date limit against the mount's date when it has
         images, and `SignedImageEdit` when one is signed; for an empty mount `ImagingModule` is enough. Entered in the security
         log. Its rows go with it. `If-Match` is the `ETag` of `getMountWhole` or of the mount alone.
+      x-screens:
+      - getImagesModule
     parameters:
     - name: MountNum
       in: path
@@ -65991,6 +66275,7 @@ paths:
           format: int64
           minimum: 1
       - $ref: common.yaml#/components/parameters/IdempotencyKey
+      - $ref: common.yaml#/components/parameters/Screen
       requestBody:
         required: true
         content:
@@ -66013,6 +66298,8 @@ paths:
                   maxLength: 1000
                   description: 'With `SessionRefused`: why, for the log.'
       responses:
+        '200':
+          $ref: common.yaml#/components/responses/ScreenAlone
         '204':
           description: Done.
         '400':
@@ -66029,6 +66316,8 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+      x-screens:
+      - getImagesModule
   /mounts/{MountNum}/Drop:
     post:
       operationId: dropImageIntoMount
@@ -66057,6 +66346,7 @@ paths:
           format: int64
           minimum: 1
       - $ref: common.yaml#/components/parameters/IdempotencyKey
+      - $ref: common.yaml#/components/parameters/Screen
       requestBody:
         required: true
         content:
@@ -66100,6 +66390,9 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+      x-screens:
+      - getMountView
+      - getImagesModule
   /mounts/{MountNum}/Place:
     post:
       operationId: placeMountImage
@@ -66127,6 +66420,7 @@ paths:
           format: int64
           minimum: 1
       - $ref: common.yaml#/components/parameters/IdempotencyKey
+      - $ref: common.yaml#/components/parameters/Screen
       requestBody:
         required: true
         content:
@@ -66154,6 +66448,9 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+      x-screens:
+      - getMountView
+      - getImagesModule
   /mounts/{MountNum}/Retake:
     post:
       operationId: retakeMountImage
@@ -66178,6 +66475,7 @@ paths:
           format: int64
           minimum: 1
       - $ref: common.yaml#/components/parameters/IdempotencyKey
+      - $ref: common.yaml#/components/parameters/Screen
       requestBody:
         required: true
         content:
@@ -66226,6 +66524,9 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+      x-screens:
+      - getMountView
+      - getImagesModule
   /mounts/{MountNum}/Split:
     post:
       operationId: splitMount
@@ -66248,6 +66549,7 @@ paths:
           format: int64
           minimum: 1
       - $ref: common.yaml#/components/parameters/IdempotencyKey
+      - $ref: common.yaml#/components/parameters/Screen
       requestBody:
         required: true
         content:
@@ -66304,6 +66606,8 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+      x-screens:
+      - getImagesModule
   /mounts/{MountNum}/TakeOut:
     post:
       operationId: takeImageOutOfMount
@@ -66327,6 +66631,7 @@ paths:
           format: int64
           minimum: 1
       - $ref: common.yaml#/components/parameters/IdempotencyKey
+      - $ref: common.yaml#/components/parameters/Screen
       requestBody:
         required: true
         content:
@@ -66359,6 +66664,9 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+      x-screens:
+      - getMountView
+      - getImagesModule
   /mounts/{MountNum}/Thumbnail:
     get:
       operationId: getMountThumbnail
@@ -66368,6 +66676,7 @@ paths:
       x-since: '1.0'
       x-permission:
       - ImagingModule
+      - ChartModule
       description: As `getDocumentThumbnail`. Any change of the mount, its images or its drawings takes it away.
       parameters:
       - name: MountNum
@@ -66462,6 +66771,58 @@ paths:
           $ref: common.yaml#/components/responses/Problem
         '503':
           $ref: common.yaml#/components/responses/ServiceUnavailable
+  /mounts/{MountNum}/View:
+    get:
+      operationId: getMountView
+      summary: Get everything a screen shows with a mount.
+      tags:
+      - Documents and Sheets
+      x-since: '1.0'
+      x-permission:
+      - ImagingModule
+      description: 'The mount, its slots with their camera guides, the images in them with their filters, and the drawings
+        on the mount, in one answer. It is the `Mount` of `Chosen` in `getImagesModule`. The images'' files are asked for
+        one by one (`getDocumentFile`). `getMountWhole` has the mount and its slots alone, for the window that changes the
+        layout.
+
+
+        Reading changes nothing and is no entry in the security log, as with `getDocumentView`. 404 for a mount that is gone.'
+      parameters:
+      - name: MountNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      responses:
+        '200':
+          description: The mount as a screen shows it.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MountView'
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        default:
+          $ref: common.yaml#/components/responses/Problem
+      x-changed-by:
+        Events:
+        - Types:
+          - mount.*
+          - mountitem.*
+          - document.*
+          - imagedraw.*
+          - documentadjust.*
+          By: PatNum
+        Also:
+        - Rights
   /mounts/{MountNum}/Whole:
     get:
       operationId: getMountWhole
@@ -125454,6 +125815,12 @@ components:
                 type: boolean
               DegreesRotated:
                 type: number
+              HasSmallPicture:
+                type: boolean
+                description: As in `ImagesModuleRow`.
+              SmallPictureVersion:
+                type: string
+                description: As in `ImagesModuleRow`.
         ProcButtonQuicks:
           type: array
           description: By line and place.
@@ -135833,7 +136200,7 @@ components:
       type: object
       description: The display filters saved for one image (gamma, sharpening, smoothing, automatic contrast, inverted), and
         for a video the trimmed start and end. At most one per image; without one the image shows unfiltered. Brightness and
-        contrast are on the document itself.
+        contrast are on the document itself. An event names the patient whose image it is.
       x-table: documentadjust
       properties:
         DocumentAdjustNum:
@@ -136473,6 +136840,80 @@ components:
             description: 'Only with the `Origin` `TaskAttachment`: the task, once it is saved. It must be about this patient
               (422 `not_the_tasks_patient`).'
       x-core: true
+    DocumentShown:
+      type: object
+      required:
+      - Document
+      - ETag
+      - IsNoteFile
+      - Adjustments
+      - Pair
+      - Analysis
+      description: An image with what decides how it looks.
+      properties:
+        Document:
+          allOf:
+          - $ref: '#/components/schemas/Document'
+          description: Without `OcrResponseData`. `Note` is left out with `IsNoteFile`.
+        ETag:
+          type: string
+          description: The document's own, for `If-Match`.
+        IsNoteFile:
+          type: boolean
+          description: 'The document has no file yet: its note holds the file, or an address to fetch it from. `convertDocumentNote`
+            makes a file of it.'
+        Adjustments:
+          oneOf:
+          - $ref: '#/components/schemas/DocumentAdjust'
+          - type: 'null'
+          description: '`null`: no filters.'
+        Pair:
+          type:
+          - object
+          - 'null'
+          required:
+          - DocNum
+          - Is
+          - IsGone
+          description: The other image of a 16-bit pair; `null` when the document is in none.
+          properties:
+            DocNum:
+              type: integer
+              format: int64
+              description: The other image's.
+            Is:
+              type: string
+              enum:
+              - Original
+              - Display
+              description: 'What the other image is: the 16-bit original, or the display image that is worked with.'
+            IsGone:
+              type: boolean
+              description: The other image is no document any more.
+        Analysis:
+          type:
+          - object
+          - 'null'
+          required:
+          - Status
+          - DateTSent
+          - DateTChecked
+          description: The last request to an analysis service, as `getImageAnalysis` answers it; `null` when the image was
+            never sent. What it found is among the drawings.
+          properties:
+            Status:
+              $ref: '#/components/schemas/ImageAnalysisStatus'
+            DateTSent:
+              type:
+              - string
+              - 'null'
+              format: date-time
+            DateTChecked:
+              type:
+              - string
+              - 'null'
+              format: date-time
+      x-core: true
     DocumentSignature:
       type: object
       properties:
@@ -136610,6 +137051,48 @@ components:
         OcrResponseData: *id1101
         ImageCaptureType: *id1102
         PrintHeading: *id1103
+    DocumentView:
+      description: An image as a screen shows it.
+      allOf:
+      - $ref: '#/components/schemas/DocumentShown'
+      - type: object
+        required:
+        - Drawings
+        - Place
+        - Covers
+        properties:
+          Drawings:
+            type: array
+            description: By number. Those of the image, with the findings on it; those without a place (`getImageAnalysis`)
+              are left out. A finding of an image in a mount has the mount's coordinates (`MountNum`).
+            items:
+              $ref: '#/components/schemas/ImageDrawingShown'
+          Place:
+            type:
+            - object
+            - 'null'
+            required:
+            - MountNum
+            - Description
+            - MountItemNum
+            - ItemOrder
+            description: Where it is in a mount; `null` for a single image, and when the mount is gone.
+            properties:
+              MountNum:
+                type: integer
+                format: int64
+              Description:
+                type: string
+                description: The mount's.
+              MountItemNum:
+                type: integer
+                format: int64
+              ItemOrder:
+                type: integer
+                format: int32
+          Covers:
+            $ref: common.yaml#/components/schemas/Covers
+      x-core: true
     DocumentsAdopted:
       type: object
       required:
@@ -150210,7 +150693,8 @@ components:
       type: object
       description: 'A line, text, polygon or measuring scale drawn on one image (`DocNum`) or one mount (`MountNum`), in the
         original image''s pixel coordinates (`DrawingSegment`), so cropping and rotating do not move it. Findings of an analysis
-        service that have no place (`getImageAnalysis`) are not answered here: not in the list, and 404 by number.'
+        service that have no place (`getImageAnalysis`) are not answered here: not in the list, and 404 by number. An event
+        names the patient whose image or mount it is.'
       x-table: imagedraw
       properties:
         ImageDrawNum:
@@ -150324,6 +150808,33 @@ components:
         DrawText: *id1787
         FontSize: *id1788
         DrawType: *id1789
+    ImageDrawingShown:
+      description: A drawing as a screen shows it.
+      allOf:
+      - $ref: '#/components/schemas/ImageDraw'
+      - type: object
+        properties:
+          Finding:
+            type: object
+            required:
+            - Service
+            - Layer
+            description: Of a finding of an analysis service; left out for a person's drawing.
+            properties:
+              Service:
+                type: string
+                enum:
+                - Pearl
+                - BetterDiagnostics
+                - BetterDiagnosticsPatientView
+              Layer:
+                type: integer
+                format: int32
+                description: Which of the service's layers it is in, to show and hide them, as in `ImageFinding`.
+              Details:
+                type: string
+                description: Shown when the pointer is over it. Left out when there is nothing.
+      x-core: true
     ImageFinding:
       type: object
       required:
@@ -150525,6 +151036,149 @@ components:
         Log:
           type: string
           description: The program's log text for the check, IDs only.
+      x-core: true
+    ImagesModule:
+      type: object
+      x-table: patient
+      description: What the images screen shows for one patient. A part that was not asked for is left out.
+      required:
+      - PatNum
+      - Family
+      - MemberFacts
+      - ETags
+      - Covers
+      properties:
+        PatNum:
+          type: integer
+          format: int64
+        Family:
+          allOf:
+          - $ref: '#/components/schemas/PatientFamily'
+          description: The patient and their family, deleted members too, as in `getFamilyModule` with `Parts`.
+        MemberFacts:
+          type: array
+          description: One for each member of `Family`, in the same order.
+          items:
+            $ref: '#/components/schemas/PatientMemberFacts'
+        Images:
+          type: array
+          description: By `DateCreated`, the oldest first; at the same time documents before mounts, then by number. Without
+            chart letters, which the chart lists, and without the documents in mounts.
+          items:
+            $ref: '#/components/schemas/ImagesModuleRow'
+        MountedImages:
+          type: array
+          description: The documents in mounts, by mount, then by their place in it, then by number.
+          items:
+            $ref: '#/components/schemas/MountedImageRow'
+        Capture:
+          type: object
+          required:
+          - ProvNumRadiograph
+          properties:
+            ProvNumRadiograph:
+              type:
+              - integer
+              - 'null'
+              format: int64
+              description: 'The provider a new X-ray starts with: that of the patient''s appointment today, scheduled or complete,
+                the hygienist of a hygiene appointment that has one; of several, the last one that has begun, else the first.
+                Without one the patient''s primary provider.'
+        Chosen:
+          type:
+          - object
+          - 'null'
+          description: 'Only with `DocNum` or `MountNum`: the item, with exactly one of the two members. `null` when it is
+            gone or another patient''s: no error, because the list is right all the same.'
+          properties:
+            Document:
+              $ref: '#/components/schemas/DocumentView'
+            Mount:
+              $ref: '#/components/schemas/MountView'
+        ETags:
+          type: array
+          description: The `ETag` that the row's own GET answers with, as in `getFamilyModule`; here the patient's.
+          items:
+            type: object
+            required:
+            - Resource
+            - Key
+            - ETag
+            properties:
+              Resource:
+                type: string
+                enum:
+                - patients
+              Key:
+                type: integer
+                format: int64
+              ETag:
+                type: string
+        Covers:
+          $ref: common.yaml#/components/schemas/Covers
+      x-core: true
+    ImagesModulePart:
+      type: string
+      description: 'A part of `getImagesModule`:
+
+
+        - `List`: `Images`.
+
+        - `Mounted`: `MountedImages`, for a window in which somebody picks one image.
+
+        - `Capture`: `Capture`, for a window that takes images.'
+      enum:
+      - List
+      - Mounted
+      - Capture
+      x-core: true
+    ImagesModuleRow:
+      type: object
+      required:
+      - DocCategory
+      - Description
+      - DateCreated
+      description: A document or a mount. `IsSigned` is left out when it is `false`.
+      properties:
+        DocNum:
+          type: integer
+          format: int64
+          description: Of a document; left out for a mount.
+        MountNum:
+          type: integer
+          format: int64
+          description: Of a mount; left out for a document.
+        DocCategory:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: 'As stored: also one that is hidden, that is no image category any more, or below 0. Those the program
+            shows in the first category.'
+        Description:
+          type: string
+        DateCreated:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        ImgType:
+          allOf:
+          - $ref: '#/components/schemas/ImageType'
+          description: Of a document.
+        FileName:
+          type: string
+          description: 'Of a document: its ending says what a click opens.'
+        IsSigned:
+          type: boolean
+          description: The document has a signature. Whether it is valid is asked when somebody opens it (`getDocumentSignature`).
+        HasSmallPicture:
+          type: boolean
+          description: 'There is a small picture that shows the item as it looks now. Left out when the file store did not
+            say so in time: then a client asks for the picture itself, and 404 `no_thumbnail` says that there is none.'
+        SmallPictureVersion:
+          type: string
+          description: 'With `HasSmallPicture`: changes with the picture. It is the `ETag` with which that is answered.'
       x-core: true
     ImagesMove:
       type: object
@@ -157706,6 +158360,49 @@ components:
         ColorTextBack: *id2183
         FlipOnAcquire: *id2184
         AdjModeAfterSeries: *id2185
+    MountView:
+      type: object
+      x-table: mount
+      required:
+      - Mount
+      - ETag
+      - Items
+      - Guides
+      - Documents
+      - Drawings
+      - Covers
+      description: A mount as a screen shows it.
+      properties:
+        Mount:
+          $ref: '#/components/schemas/Mount'
+        ETag:
+          type: string
+          description: That of `getMountWhole`, for `If-Match` of `saveMount`, `updateMount` and `saveMountThumbnail`.
+        Items:
+          type: array
+          description: The slots by `ItemOrder`, then by number. All unmounted images have -1, and all texts 0.
+          items:
+            $ref: '#/components/schemas/MountItem'
+        Guides:
+          type: array
+          description: The camera guides of the slots, in the slots' order, then by number.
+          items:
+            $ref: '#/components/schemas/MountItemGuide'
+        Documents:
+          type: array
+          description: The images in the slots, in the slots' order, then by number. A slot has one; where an old mount has
+            several in a slot all are here, and the first is shown.
+          items:
+            $ref: '#/components/schemas/DocumentShown'
+        Drawings:
+          type: array
+          description: By number. Those on the mount, a person's and the findings on its images. What a person drew on an
+            image alone is not shown in the mount and is not here.
+          items:
+            $ref: '#/components/schemas/ImageDrawingShown'
+        Covers:
+          $ref: common.yaml#/components/schemas/Covers
+      x-core: true
     MountWhole:
       x-core: true
       description: A mount, with the rows below it.
@@ -157718,6 +158415,58 @@ components:
             items:
               $ref: '#/components/schemas/MountItem'
             description: The slots by `ItemOrder`, those of unmounted images (-1) first.
+    MountedImageRow:
+      type: object
+      required:
+      - DocNum
+      - MountNum
+      - MountItemNum
+      - ItemOrder
+      - DocCategory
+      - Description
+      - DateCreated
+      - ImgType
+      - FileName
+      description: A document in a mount. `IsSigned` is left out when it is `false`.
+      properties:
+        DocNum:
+          type: integer
+          format: int64
+        MountNum:
+          type: integer
+          format: int64
+        MountItemNum:
+          type: integer
+          format: int64
+        ItemOrder:
+          type: integer
+          format: int32
+          description: The slot's place; -1 for the unmounted area.
+        DocCategory:
+          type:
+          - integer
+          - 'null'
+          format: int64
+        Description:
+          type: string
+        DateCreated:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        ImgType:
+          $ref: '#/components/schemas/ImageType'
+        FileName:
+          type: string
+        IsSigned:
+          type: boolean
+        HasSmallPicture:
+          type: boolean
+          description: As in `ImagesModuleRow`.
+        SmallPictureVersion:
+          type: string
+          description: As in `ImagesModuleRow`.
+      x-core: true
     MyAlertItem:
       allOf:
       - $ref: '#/components/schemas/AlertItem'

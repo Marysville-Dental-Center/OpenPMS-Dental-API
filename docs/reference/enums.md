@@ -3426,6 +3426,16 @@ A database maintenance check of the program whose fix writes documents or sheets
 | `SheetsWithNoSheetFields` |  |
 | `CreateDocumentsFromBase64Notes` |  |
 
+## ImagesModulePart
+
+A part of `getImagesModule`:  - `List`: `Images`. - `Mounted`: `MountedImages`, for a window in which somebody picks one image. - `Capture`: `Capture`, for a window that takes images.
+
+| Value | Stored as |
+|---|---|
+| `List` |  |
+| `Mounted` |  |
+| `Capture` |  |
+
 ## InOutHL7
 
 
