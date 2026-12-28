@@ -1072,7 +1072,7 @@ Request body (`application/json`): object
 
 **Give planned procedures of a patient a percent discount.**
 
-As the Treatment Plan module's Discount: `Percent` of each fee as the plan shows it, for all units, from the version on that serves `getTreatPlanModule`; before it, of one unit's fee. 0 clears it. Needs `AdjustmentCreate` today, and the practice's treatment plan discount type open to the user. Procedures of an ortho case are skipped, with their number in `Warnings`. `409` `question` `discount_exists` when one has a discount already.
+As the Treatment Plan module's Discount: `Percent` of each fee as the plan shows it, for all units, from the version on that serves `getTreatPlanModule`; before it, of one unit's fee. From the version on that serves `getReferenceData` it is worked out in decimals and rounded to the cent, half a cent up: 10 percent of 33.35 is 3.34. 0 clears it. Needs `AdjustmentCreate` today, and the practice's treatment plan discount type open to the user. Procedures of an ortho case are skipped, with their number in `Warnings`. `409` `question` `discount_exists` when one has a discount already.
 
 Operation: `discountProcedures` · since 1.0 · permission: `TPModule` · can answer with `getChartModule` or `getTreatPlanModule` or `getAccountModule` (`Openpms-Screen`) · billing write (see the proposal, section 8)
 
@@ -2753,7 +2753,7 @@ What the chart shows for one patient. A part that was not asked for is left out;
 | `Problems` | array of object | The active ones, by number. |
 | `Medications` | array of object | Those without an end, and those that end today or later, by number. |
 | `TreatPlans` | array of [TreatPlanBrief](#treatplanbrief) and object | The active and the inactive plans, the active one first, then by number; the rows of each by `ProcNum`. |
-| `Images` | array of object | The documents and mounts of the patient, by date, without their pictures. A picture that is part of a mount has its place in it. |
+| `Images` | array of object | The documents and mounts of the patient, by date, without their pictures. A document that lies in a mount is here too, with its place (`MountItemNum`), but it is no picture of its own in the chart's strip: as in `getImagesModule`, the mount stands for it. |
 | `ProcButtonQuicks` | array of [ProcButtonQuick](#procbuttonquick) | By line and place. |
 | `ETags` | array of object | **required** · The `ETag` that the row's own GET answers with, for what the screen changes without a window that reads it again: the patient, their notes (with `PatientNote`), and the custom fields in `PatFields`. So a client can send `If-Match` without reading them. |
 | `Covers` | [Covers](#covers) | **required** |
