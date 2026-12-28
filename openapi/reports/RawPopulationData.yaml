@@ -10,7 +10,7 @@ Options:
   - {Name: BrokenAdjTypes, Kind: Definitions, Category: AdjTypes, Description: 'The types of the adjustments that stand for a broken appointment. `400` without it.'}
 Tables:
   - Key: Patients
-    Description: A row for each patient with a finished procedure or an adjustment of `BrokenAdjTypes` in the period.
+    Description: A row for each patient with a finished procedure or an adjustment of `BrokenAdjTypes` in the period. Patients of every status are in it, deleted ones too.
     Order: [Date, PatNum]
     Columns:
       - {Key: PatNum, Kind: Patient, Description: The patient.}

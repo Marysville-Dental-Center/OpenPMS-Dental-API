@@ -147517,7 +147517,9 @@ paths:
           DefaultPreference: null
           MayBeEmpty: false
           Description: Appointments that patients made online for a recall. With this or any of the next three, only appointments
-            of the kinds that are true are in the list.
+            of the kinds that are true are in the list. How an appointment was made is read from the log of the online services
+            (`eservicelog`); with a `DateFrom` on or before the day on which the practice came to version 21.1, from the audit
+            trail, for the whole period.
         - Name: OnlineNewPatient
           Kind: YesNo
           Values: null
@@ -147824,6 +147826,7 @@ paths:
             Description: The procedure's fee for one unit (`ProcFee`).
           GroupBy: ClinicNum
           Order:
+          - ClinicName
           - ClinicNum
           - Date
           - LastName
@@ -147883,6 +147886,7 @@ paths:
             Description: The adjustment's note.
           GroupBy: ClinicNum
           Order:
+          - ClinicName
           - ClinicNum
           - Date
           - LastName
@@ -147942,6 +147946,7 @@ paths:
             Description: Whether it was a hygiene appointment.
           GroupBy: ClinicNum
           Order:
+          - ClinicName
           - ClinicNum
           - AptDateTime
           - LastName
@@ -148216,11 +148221,12 @@ paths:
         Tables:
         - Key: Providers
           When: null
-          Description: A row for each provider who examined such a child in the year. A child counts who was born from January
+          Description: 'A row for each provider who examined such a child in the year. A child counts who was born from January
             1 nine years before the year to December 31 six years before it, had an oral evaluation (D0120, D0145, D0150,
             D0180 or D0191), and was found to have a moderate or high risk of caries (D0602, D0603, or the SNOMED codes for
-            it). One whose four first permanent molars all had a sealant, a restoration or decay before, or are missing, is
-            left out.
+            it). One is left out whose four first permanent molars all have something that speaks against a sealant: a sealant
+            up to December 31 of the year before; a restoration, decay or a tooth recorded as lost, up to December 31 of the
+            year itself; or a tooth that was recorded in the year as not erupted or not developed.'
           Columns:
           - Key: ProvNum
             Kind: Provider
@@ -148456,7 +148462,8 @@ paths:
         Tables:
         - Key: Patients
           When: null
-          Description: A row for each patient of the program whose last completed appointment is in the period.
+          Description: A row for each patient of the program whose last completed appointment is in the period. Patients of
+            every status are in it, deleted ones too.
           Columns:
           - Key: PatNum
             Kind: Patient
@@ -148475,7 +148482,8 @@ paths:
             IsList: false
             IsSum: false
             When: null
-            Description: The clinic of that appointment, or null for none.
+            Description: The clinic of their last completed appointment that has one, which may be before the period; null
+              when none has.
           - Key: SiteId
             Kind: Text
             IsList: false
@@ -148500,7 +148508,9 @@ paths:
             IsSum: false
             When: null
             Description: 'Their race and ethnicity as one: `Asian`, `HispanicLatino`, `HawaiiOrPacIsland`, `AfricanAmerican`,
-              `AmericanIndian`, `White` or `Other`.'
+              `AmericanIndian`, `White` or `Other`. Of several, the first of: `HispanicLatino` for white and Hispanic together,
+              `White`, `AfricanAmerican`, `AmericanIndian`, `Asian`, `HawaiiOrPacIsland`. Who is Hispanic and black, or Hispanic
+              with no race recorded, is `Other`.'
           - Key: Address
             Kind: Text
             IsList: false
@@ -148592,7 +148602,8 @@ paths:
         - Key: Visits
           When: null
           Description: A row for each completed appointment of these patients with at least one finished procedure that the
-            program pays for. The codes that it pays for are a setting of the server.
+            program pays for. The codes that it pays for are a setting of the server. Patients of every status are in it,
+            deleted ones too.
           Columns:
           - Key: AptNum
             Kind: Appointment
@@ -152517,6 +152528,7 @@ paths:
         - Key: Patients
           When: null
           Description: A row for each patient with a finished procedure or an adjustment of `BrokenAdjTypes` in the period.
+            Patients of every status are in it, deleted ones too.
           Columns:
           - Key: PatNum
             Kind: Patient
@@ -252830,8 +252842,9 @@ components:
             type: string
           description: 'The columns by which the rows are sorted. The last ones make the order the same in every run. One
             with a `-` before it goes from the largest to the smallest. `LastName`, `FirstName`, `CategoryOrder`, `ProviderAbbr`,
-            `ProviderOrder` and `ClinicOrder` are no columns: the parts of the patient''s name, which the table has as one
-            text, the place of the category, the provider or the clinic in its list, and the provider''s abbreviation.'
+            `ProviderOrder`, `ClinicName` and `ClinicOrder` are no columns: the parts of the patient''s name, which the table
+            has as one text, the place of the category, the provider or the clinic in its list, and the provider''s abbreviation
+            and the clinic''s name, of which the table has the number. What is null, such as no clinic, is first.'
     ReportTotal:
       type: object
       required:

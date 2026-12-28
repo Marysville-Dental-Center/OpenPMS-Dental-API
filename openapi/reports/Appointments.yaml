@@ -11,7 +11,7 @@ Fields:
 Options:
   - {Name: DateBy, Kind: Choice, Values: [AptDateTime, SecDateTEntry], Default: AptDateTime, Description: 'Which day `DateFrom` and `DateTo` compare: that of the visit, or that on which the appointment was made.'}
   - {Name: IncludeNotes, Kind: YesNo, Default: false, Description: 'Whether the notes for patients that stand on the schedule (`PtNote`, `PtNoteCompleted`) are in the list too.'}
-  - {Name: OnlineRecall, Kind: YesNo, Default: false, Description: 'Appointments that patients made online for a recall. With this or any of the next three, only appointments of the kinds that are true are in the list.'}
+  - {Name: OnlineRecall, Kind: YesNo, Default: false, Description: 'Appointments that patients made online for a recall. With this or any of the next three, only appointments of the kinds that are true are in the list. How an appointment was made is read from the log of the online services (`eservicelog`); with a `DateFrom` on or before the day on which the practice came to version 21.1, from the audit trail, for the whole period.'}
   - {Name: OnlineNewPatient, Kind: YesNo, Default: false, Description: Those that new patients made online.}
   - {Name: OnlineExistingPatient, Kind: YesNo, Default: false, Description: Those that patients of the practice made online.}
   - {Name: OnlineAsap, Kind: YesNo, Default: false, Description: Those that patients on the ASAP list moved to an earlier time online.}

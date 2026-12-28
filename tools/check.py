@@ -267,7 +267,7 @@ def check_reports(doc, reports, anyone, grantable, E):
                 if c["IsSum"]: summed[f"{t['Key']}.{c['Key']}"] = c["Kind"]
             if t["GroupBy"] and (t["GroupBy"] not in columns or [o for o in t["Order"] if o in columns][:1] != [t["GroupBy"]]): E(f"{w}: it is grouped by a column, and that is the first of its order")
             for o in (o.removeprefix("-") for o in t["Order"]):
-                if o not in columns + ["LastName", "FirstName", "CategoryOrder", "ProviderAbbr", "ProviderOrder", "ClinicOrder"]: E(f"{w}: the order names {o}, which is no column")
+                if o not in columns + ["LastName", "FirstName", "CategoryOrder", "ProviderAbbr", "ProviderOrder", "ClinicName", "ClinicOrder"]: E(f"{w}: the order names {o}, which is no column")
             if not t["Order"]: E(f"{w}: no order")
             if not any(c["Key"] == (t["Order"] or [None])[-1] or c["Key"] in t["Order"] and c["Kind"] in REPORT_KEYS for c in t["Columns"]): E(f"{w}: the order has no key")
         for t in r["Totals"]:

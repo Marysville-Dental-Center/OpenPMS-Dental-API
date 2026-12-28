@@ -108,7 +108,7 @@ Permission: `Reports` for `ODAppointments` · read by day · a line in the audit
 | `ProvNums` | | all | The appointment's provider or hygienist. |
 | `Options.DateBy` | one of `AptDateTime`, `SecDateTEntry` | `AptDateTime` | Which day `DateFrom` and `DateTo` compare: that of the visit, or that on which the appointment was made. |
 | `Options.IncludeNotes` | YesNo | `false` | Whether the notes for patients that stand on the schedule (`PtNote`, `PtNoteCompleted`) are in the list too. |
-| `Options.OnlineRecall` | YesNo | `false` | Appointments that patients made online for a recall. With this or any of the next three, only appointments of the kinds that are true are in the list. |
+| `Options.OnlineRecall` | YesNo | `false` | Appointments that patients made online for a recall. With this or any of the next three, only appointments of the kinds that are true are in the list. How an appointment was made is read from the log of the online services (`eservicelog`); with a `DateFrom` on or before the day on which the practice came to version 21.1, from the audit trail, for the whole period. |
 | `Options.OnlineNewPatient` | YesNo | `false` | Those that new patients made online. |
 | `Options.OnlineExistingPatient` | YesNo | `false` | Those that patients of the practice made online. |
 | `Options.OnlineAsap` | YesNo | `false` | Those that patients on the ASAP list moved to an earlier time online. |
@@ -168,7 +168,7 @@ Permission: `Reports` for `ODBrokenAppointments` · read by day · a line in the
 
 **Table `Procedures`.** With `CountedBy` `Procedures`. A row for each finished procedure with one of `Codes`. In a practice without clinics it is not cut into groups, and neither are the next two.
 
-Cut into groups by `ClinicNum`. In the order of `ClinicNum`, `Date`, `LastName`, `FirstName`, `ProcNum`.
+Cut into groups by `ClinicNum`. In the order of `ClinicName`, `ClinicNum`, `Date`, `LastName`, `FirstName`, `ProcNum`.
 
 | Column | Kind | Sum | Notes |
 |---|---|---|---|
@@ -183,7 +183,7 @@ Cut into groups by `ClinicNum`. In the order of `ClinicNum`, `Date`, `LastName`,
 
 **Table `Adjustments`.** With `CountedBy` `Adjustments`. A row for each adjustment of one of `AdjTypes`.
 
-Cut into groups by `ClinicNum`. In the order of `ClinicNum`, `Date`, `LastName`, `FirstName`, `AdjNum`.
+Cut into groups by `ClinicNum`. In the order of `ClinicName`, `ClinicNum`, `Date`, `LastName`, `FirstName`, `AdjNum`.
 
 | Column | Kind | Sum | Notes |
 |---|---|---|---|
@@ -198,7 +198,7 @@ Cut into groups by `ClinicNum`. In the order of `ClinicNum`, `Date`, `LastName`,
 
 **Table `Appointments`.** With `CountedBy` `AptStatus`. A row for each broken appointment.
 
-Cut into groups by `ClinicNum`. In the order of `ClinicNum`, `AptDateTime`, `LastName`, `FirstName`, `AptNum`.
+Cut into groups by `ClinicNum`. In the order of `ClinicName`, `ClinicNum`, `AptDateTime`, `LastName`, `FirstName`, `AptNum`.
 
 | Column | Kind | Sum | Notes |
 |---|---|---|---|
@@ -288,7 +288,7 @@ Permission: `Reports` for `ODDentalSealantMeasure` · read at once · a line in 
 |---|---|---|---|
 | `Options.Year` | Number | all | The calendar year, with four digits. Left out, this year. |
 
-**Table `Providers`.** A row for each provider who examined such a child in the year. A child counts who was born from January 1 nine years before the year to December 31 six years before it, had an oral evaluation (D0120, D0145, D0150, D0180 or D0191), and was found to have a moderate or high risk of caries (D0602, D0603, or the SNOMED codes for it). One whose four first permanent molars all had a sealant, a restoration or decay before, or are missing, is left out.
+**Table `Providers`.** A row for each provider who examined such a child in the year. A child counts who was born from January 1 nine years before the year to December 31 six years before it, had an oral evaluation (D0120, D0145, D0150, D0180 or D0191), and was found to have a moderate or high risk of caries (D0602, D0603, or the SNOMED codes for it). One is left out whose four first permanent molars all have something that speaks against a sealant: a sealant up to December 31 of the year before; a restoration, decay or a tooth recorded as lost, up to December 31 of the year itself; or a tooth that was recorded in the year as not erupted or not developed.
 
 In the order of `ProvNum`.
 
@@ -360,7 +360,7 @@ Permission: `Reports` for `ODEligibilityFile` · read at once · a line in the a
 | `DateFrom` | | `Today-1M` | The first day of the patient's last completed appointment. |
 | `DateTo` | | `Today` | The last day. |
 
-**Table `Patients`.** A row for each patient of the program whose last completed appointment is in the period.
+**Table `Patients`.** A row for each patient of the program whose last completed appointment is in the period. Patients of every status are in it, deleted ones too.
 
 In the order of `PatNum`.
 
@@ -368,11 +368,11 @@ In the order of `PatNum`.
 |---|---|---|---|
 | `PatNum` | Patient |  | The patient. |
 | `ProgramId` | Text |  | Their number in the program, the patient field `SPID#`; empty without one. |
-| `ClinicNum` | Clinic |  | The clinic of that appointment, or null for none. |
+| `ClinicNum` | Clinic |  | The clinic of their last completed appointment that has one, which may be before the period; null when none has. |
 | `SiteId` | Text |  | The five digits at the end of the clinic's description, after `_`; null when it has none. |
 | `PatientBirthdate` | Date |  | Their birth date, masked for who may not see it. |
 | `Position` | Text |  | The patient's `Position` (whether they are married). |
-| `Race` | Text |  | Their race and ethnicity as one: `Asian`, `HispanicLatino`, `HawaiiOrPacIsland`, `AfricanAmerican`, `AmericanIndian`, `White` or `Other`. |
+| `Race` | Text |  | Their race and ethnicity as one: `Asian`, `HispanicLatino`, `HawaiiOrPacIsland`, `AfricanAmerican`, `AmericanIndian`, `White` or `Other`. Of several, the first of: `HispanicLatino` for white and Hispanic together, `White`, `AfricanAmerican`, `AmericanIndian`, `Asian`, `HawaiiOrPacIsland`. Who is Hispanic and black, or Hispanic with no race recorded, is `Other`. |
 | `Address` | Text |  | The address. |
 | `Address2` | Text |  | Its second line. |
 | `City` | Text |  | The city. |
@@ -399,7 +399,7 @@ Permission: `Reports` for `ODEncounterFile` · read at once · a line in the aud
 | `DateFrom` | | `Today` | The first day of the appointments. |
 | `DateTo` | | `Today` | The last day. |
 
-**Table `Visits`.** A row for each completed appointment of these patients with at least one finished procedure that the program pays for. The codes that it pays for are a setting of the server.
+**Table `Visits`.** A row for each completed appointment of these patients with at least one finished procedure that the program pays for. The codes that it pays for are a setting of the server. Patients of every status are in it, deleted ones too.
 
 In the order of `PatNum`, `Date`, `AptNum`.
 
@@ -1383,7 +1383,7 @@ Permission: `Reports` and `UserQuery` for `ODRawPopulationData` · read at once 
 | `DateTo` | | `LastMonthLast` | The last day. |
 | `Options.BrokenAdjTypes` | Definitions of `AdjTypes` | all | The types of the adjustments that stand for a broken appointment. `400` without it. |
 
-**Table `Patients`.** A row for each patient with a finished procedure or an adjustment of `BrokenAdjTypes` in the period.
+**Table `Patients`.** A row for each patient with a finished procedure or an adjustment of `BrokenAdjTypes` in the period. Patients of every status are in it, deleted ones too.
 
 In the order of `Date`, `PatNum`.
 
@@ -2052,7 +2052,7 @@ The sum of each column with `IsSum`, by the column's `Key`. An amount has at mos
 | `Description` | string | **required** |
 | `Columns` | array of object | **required** |
 | `GroupBy` | string, or null | **required** |
-| `Order` | array of string | **required** · The columns by which the rows are sorted. The last ones make the order the same in every run. One with a `-` before it goes from the largest to the smallest. `LastName`, `FirstName`, `CategoryOrder`, `ProviderAbbr`, `ProviderOrder` and `ClinicOrder` are no columns: the parts of the patient's name, which the table has as one text, the place of the category, the provider or the clinic in its list, and the provider's abbreviation. |
+| `Order` | array of string | **required** · The columns by which the rows are sorted. The last ones make the order the same in every run. One with a `-` before it goes from the largest to the smallest. `LastName`, `FirstName`, `CategoryOrder`, `ProviderAbbr`, `ProviderOrder`, `ClinicName` and `ClinicOrder` are no columns: the parts of the patient's name, which the table has as one text, the place of the category, the provider or the clinic in its list, and the provider's abbreviation and the clinic's name, of which the table has the number. What is null, such as no clinic, is first. |
 
 ### ReportTotal
 

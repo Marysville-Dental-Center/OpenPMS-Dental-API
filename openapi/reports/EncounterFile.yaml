@@ -10,7 +10,7 @@ Fields:
   - {Name: DateTo, Default: Today, Description: The last day.}
 Tables:
   - Key: Visits
-    Description: 'A row for each completed appointment of these patients with at least one finished procedure that the program pays for. The codes that it pays for are a setting of the server.'
+    Description: 'A row for each completed appointment of these patients with at least one finished procedure that the program pays for. The codes that it pays for are a setting of the server. Patients of every status are in it, deleted ones too.'
     Order: [PatNum, Date, AptNum]
     Columns:
       - {Key: AptNum, Kind: Appointment, Description: The appointment.}
