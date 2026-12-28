@@ -3633,6 +3633,7 @@ A database maintenance check of the ledger, by the program's method name; `PaySp
 | `PaymentIncomeTransferIssues` |  |
 | `PaymentMissingPaySplit` |  |
 | `PayPlanChargeWithInvalidPayPlanNum` |  |
+| `PayPlanLinkWithInvalidPayPlanNum` |  |
 | `PaySplitAttachedToDeletedProc` |  |
 | `PaySplitAttachedToItself` |  |
 | `PaySplitTransfersWithNoUnearnedType` |  |

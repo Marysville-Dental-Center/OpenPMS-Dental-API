@@ -82379,6 +82379,12 @@ paths:
         `NumberFound` has the count and `PayPlanNums` the plans, for a person to look at, and `Fix` changes nothing either.
 
 
+        **`PayPlanLinkWithInvalidPayPlanNum`** (added 2026-12-28 within `v1`) finds the procedures and adjustments that are
+        linked (`payplanlink`) to a payment plan that does not exist, `PayPlanNum` 0 too. `Fix` deletes these links, each
+        with a row in the maintenance log that has the plan''s number as its key and names the link, the procedure or adjustment
+        and the plan. No aging is computed.
+
+
         **The program''s checks over every table** look at the ledger''s own here, at every row of them: `DatesNoZeros` at
         the dates of adjustments, payments, splits, deposits, payment plans with their charges and links, installment plans,
         repeating and recurring charges, saved cards, statements, X-Charge''s imported transactions and the messages to the
@@ -224688,6 +224694,7 @@ components:
       - PaymentIncomeTransferIssues
       - PaymentMissingPaySplit
       - PayPlanChargeWithInvalidPayPlanNum
+      - PayPlanLinkWithInvalidPayPlanNum
       - PaySplitAttachedToDeletedProc
       - PaySplitAttachedToItself
       - PaySplitTransfersWithNoUnearnedType
