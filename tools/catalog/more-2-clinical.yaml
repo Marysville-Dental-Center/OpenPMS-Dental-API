@@ -630,7 +630,7 @@ domains:
               Events:
                 - Types: [reactivation.*, commlog.*, appointment.*, procedure.*, patient.updated, patient.deleted, patient.family_changed]
                   By: PatNum
-                - {Types: [definition.*, clinic.*], By: All}
+                - {Types: [definition.*, clinic.*, procedurecode.*], By: All}
               Also: [Date, Rights, NewRows, Preferences]
               Preferences: [EasyNoClinics, ReactivationContactInterval, ReactivationCountContactMax]
             response: ReactivationListRowList

@@ -295,7 +295,7 @@ Operation: `listReactivationList` · since 1.0 · permission: `AppointmentsModul
 | May have changed after | Which |
 |---|---|
 | `reactivation.*`, `commlog.*`, `appointment.*`, `procedure.*`, `patient.updated`, `patient.deleted`, `patient.family_changed` | of a patient in `Covers` |
-| `definition.*`, `clinic.*` | any |
+| `definition.*`, `clinic.*`, `procedurecode.*` | any |
 | without an event of its own | another day has begun |
 | without an event of its own | the caller's permissions or clinics changed |
 | without an event of its own | somebody newly belongs in the list: ask whenever it is opened or refreshed |
