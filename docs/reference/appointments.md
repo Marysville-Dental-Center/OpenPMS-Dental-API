@@ -464,7 +464,9 @@ What the program's Appointments module shows for the days, in one answer: the ap
 
 **`Covers`** has the patients of the appointments, their guarantors (`FamFinUrgNote`, `HasFamilyBalance`) and guardians, and the patients waiting; with the preference `ApptExclamationShowForUnsentIns` also everybody in the families of those who are insured.
 
-**A user who is limited to clinics** gets what the program shows in one of them: the patients waiting and the lab cases of their operatories, the hours of the employees and providers that belong to them, and the notes and holidays of the practice and of these clinics. The appointments are those of the operatories and providers asked for. For everybody else a client picks by clinic itself.
+**A user who is limited to clinics** gets what the program shows in one of them: the patients waiting and the lab cases of their operatories, the hours of the employees and providers that belong to them, and the notes and holidays of the practice and of these clinics. For everybody else a client picks by clinic itself. What is asked for never widens it: an operatory is open to them when it belongs to one of their clinics (hidden ones too) or to none, or stands in an appointment view of one of their clinics or of none. An appointment is there when it is of one of their clinics or of none, or in an open operatory; so one of a provider asked for, in another clinic's operatory, is not, and nothing of its patient. One of `PinnedAptNums` is there also when its patient is of one of their clinics or of none.
+
+An operatory asked for, or in the view asked for, that is not open to them is no error, as a view may hold one that was moved to another clinic. The answer names it in `OperatoriesNotShown`, and none of the blocks that only such operatories have is there. **Show its column as not shown, never as empty:** somebody would book into it. A `ClinicNum` that is not theirs is refused: 403 `clinic_not_allowed`.
 
 **The medical alerts** (`MedicalAlerts`) also need `ChartModule` or `FamilyModule`, as the lists of allergies and problems do. For a user with neither, the answer is the same without them, and `MedicalAlertsShown` is false. When they can't be read, the whole request fails: an empty list never stands for something that wasn't read.
 
@@ -477,7 +479,7 @@ Operation: `getAppointmentPeriod` · since 1.0 · permission: `AppointmentsModul
 | `DateFrom` | query | string (date) | **required** · The first day. |
 | `DateTo` | query | string (date) | **required** · The last day, at most six days after the first. |
 | `ApptViewNum` | query | integer (int64) | An appointment view: its operatories and providers count beside those of the two lists. 0 is the view "none": every operatory that is not hidden, with the providers that belong to it. A view that is gone has none. |
-| `ClinicNum` | query | integer (int64) | With `ApptViewNum` 0 where clinics are used: only the operatories of this clinic. Left out or 0, those of all. |
+| `ClinicNum` | query | integer (int64) | With `ApptViewNum` 0 where clinics are used: only the operatories of this clinic. Left out or 0, those of all; for a user who is limited to clinics, those of theirs and of none. |
 | `OperatoryNums` | query | array of integer (int64) | The operatories of the view shown. |
 | `ProvNums` | query | array of integer (int64) | The providers of the view shown. |
 | `PinnedAptNums` | query | array of integer (int64) | The appointments on the pinboard. |
@@ -2178,10 +2180,11 @@ A day or a week of the schedule. A part that was not asked for is left out.
 | `Employees` | array of [AppointmentPeriodHours](#appointmentperiodhours) | The hours on the days of all employees who are not hidden, by day and start time. A note of an employee without hours is not among them. |
 | `Providers` | array of [AppointmentPeriodHours](#appointmentperiodhours) | The hours and notes on the days of all providers who are not hidden, by day and start time. |
 | `LabCases` | array of object | The lab cases not back yet, neither received nor checked, of the scheduled and complete appointments of the days in the whole practice (for a user limited to clinics, in theirs), counted by operatory. An operatory without one is left out: an empty list says that all are back. |
+| `OperatoriesNotShown` | array of integer (int64) | Only for a user who is limited to clinics, and only when there are any: the operatories asked for, by number or with the view, that are not open to them. Their columns are to say so, as what is in them is not in the answer. |
 | `WaitingRoom` | array of [WaitingPatient](#waitingpatient) | Who is waiting today, as in `getWaitingRoom`. |
 | `MedicalAlertsShown` | boolean | With the part `MedicalAlerts`, else left out. False: the caller may not see them, and `MedicalAlerts` is empty for that reason alone. A client says so wherever it would show them. |
 | `MedicalAlerts` | array of [AppointmentPeriodMedicalAlerts](#appointmentperiodmedicalalerts) | With the part `MedicalAlerts`: each patient of `Appointments` and `WaitingRoom` once, by number, also one without an entry. A patient who isn't here is one of whom nothing is known. |
-| `ProductionGoal` | number, money | What the providers are to produce on the days: the hours each is scheduled, those that overlap counted once, times the goal for an hour. The providers are those of `ProvNums` and the view, or, with the preference `ApptModuleProductionUsesOps`, those scheduled in the operatories asked for. When that list is empty, all providers. |
+| `ProductionGoal` | number, money | What the providers are to produce on the days: the hours each is scheduled, those that overlap counted once, times the goal for an hour. The providers are those of `ProvNums` and the view, or, with the preference `ApptModuleProductionUsesOps`, those scheduled in the operatories asked for. When that list is empty, all providers. For a user who is limited to clinics without the hours in operatories that are not open to them. |
 | `Covers` | [Covers](#covers) | **required** |
 
 ### AppointmentInPeriod

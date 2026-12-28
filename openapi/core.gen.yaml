@@ -9336,8 +9336,17 @@ paths:
 
         **A user who is limited to clinics** gets what the program shows in one of them: the patients waiting and the lab
         cases of their operatories, the hours of the employees and providers that belong to them, and the notes and holidays
-        of the practice and of these clinics. The appointments are those of the operatories and providers asked for. For everybody
-        else a client picks by clinic itself.
+        of the practice and of these clinics. For everybody else a client picks by clinic itself. What is asked for never
+        widens it: an operatory is open to them when it belongs to one of their clinics (hidden ones too) or to none, or stands
+        in an appointment view of one of their clinics or of none. An appointment is there when it is of one of their clinics
+        or of none, or in an open operatory; so one of a provider asked for, in another clinic''s operatory, is not, and nothing
+        of its patient. One of `PinnedAptNums` is there also when its patient is of one of their clinics or of none.
+
+
+        An operatory asked for, or in the view asked for, that is not open to them is no error, as a view may hold one that
+        was moved to another clinic. The answer names it in `OperatoriesNotShown`, and none of the blocks that only such operatories
+        have is there. **Show its column as not shown, never as empty:** somebody would book into it. A `ClinicNum` that is
+        not theirs is refused: 403 `clinic_not_allowed`.
 
 
         **The medical alerts** (`MedicalAlerts`) also need `ChartModule` or `FamilyModule`, as the lists of allergies and
@@ -9373,7 +9382,7 @@ paths:
       - name: ClinicNum
         in: query
         description: 'With `ApptViewNum` 0 where clinics are used: only the operatories of this clinic. Left out or 0, those
-          of all.'
+          of all; for a user who is limited to clinics, those of theirs and of none.'
         schema:
           type: integer
           format: int64
@@ -129909,6 +129918,15 @@ components:
               NotReceived:
                 type: integer
                 minimum: 1
+        OperatoriesNotShown:
+          type: array
+          minItems: 1
+          items:
+            type: integer
+            format: int64
+          description: 'Only for a user who is limited to clinics, and only when there are any: the operatories asked for,
+            by number or with the view, that are not open to them. Their columns are to say so, as what is in them is not
+            in the answer.'
         WaitingRoom:
           type: array
           items:
@@ -129929,7 +129947,8 @@ components:
           x-money: true
           description: 'What the providers are to produce on the days: the hours each is scheduled, those that overlap counted
             once, times the goal for an hour. The providers are those of `ProvNums` and the view, or, with the preference
-            `ApptModuleProductionUsesOps`, those scheduled in the operatories asked for. When that list is empty, all providers.'
+            `ApptModuleProductionUsesOps`, those scheduled in the operatories asked for. When that list is empty, all providers.
+            For a user who is limited to clinics without the hours in operatories that are not open to them.'
         Covers:
           $ref: common.yaml#/components/schemas/Covers
       x-core: true
