@@ -13,12 +13,13 @@ METHODS = ("get", "put", "post", "delete", "patch")
 PART_PREFIXES = ("System", "Auth", "Audit", "Scheduling", "Forms", "PatientMe", "Frontdesk", "Comm",
                  "Clearinghouse", "Workflow", "Speech", "Payments", "Analytics", "Report", "Reference")
 STANDARD_LOWER = {"Problem", "FieldError"}  # RFC 9457 member names stay lowercase
-FORBIDDEN_FIELD = re.compile(r"^(Password|PasswordHash|.*PassHash|.*PrivateKey|ApiKey|APIKeyHash)$", re.I)
-# The only answers that carry a credential (docs/decisions.md, 2026-12-24 and 2026-12-27): the schema, its field, and
+FORBIDDEN_FIELD = re.compile(r"^(Password|PasswordHash|.*PassHash|.*PrivateKey|ApiKey|APIKeyHash|XChargeToken|PayConnectToken|PaySimpleToken)$", re.I)
+# The only answers that carry a credential (docs/decisions.md, 2026-12-24, 2026-12-27 and 2026-12-28): the schema, its field, and
 # the one operation that may answer it. Nothing else may refer to that schema.
 SHOWN_CREDENTIALS = (
     ("SupplierPassword", "Password", "showSupplierPassword"),
     ("ErxCredentials", "Password", "showErxCredentials"),
+    ("XChargeToken", "Token", "showCreditCardXChargeToken"),
 )
 PASCAL = re.compile(r"^[A-Z][A-Za-z0-9]*$")
 COLUMN = re.compile(r"^[A-Z][A-Za-z0-9_]*$")  # core fields keep their database column names

@@ -498,6 +498,33 @@ Request body (`application/json`): object
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
+### `GET /creditcards/XChargeStored`
+
+**List the saved cards that X-Charge holds.**
+
+For the check in Database Maintenance: every patient's cards with the source `XServer` or `XServerPayConnect` that have a token, by `CreditCardNum`. A card with a token of PayConnect alone is among them, as the check counts it; it has none to show (409 `no_token`). The token is not in this answer (`showCreditCardXChargeToken`).
+
+Operation: `listCreditCardsStoredAtXCharge` · since 1.0 · permission: `Setup`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Offset` | query | integer | Number of rows to skip. |
+| `Limit` | query | integer | Maximum number of rows to return; 0 for the count alone. |
+
+| May have changed after | Which |
+|---|---|
+| `creditcard.*`, `patient.updated`, `system.screens_changed` | any |
+| without an event of its own | the caller's permissions or clinics changed |
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [XChargeStoredCards](#xchargestoredcards)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+
 ### `GET /creditcards/{CreditCardNum}`
 
 **Get one saved card.**
@@ -616,6 +643,30 @@ Request body (`application/json`): object
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /creditcards/{CreditCardNum}/ShowXChargeToken`
+
+**Show the token under which X-Charge holds a card.**
+
+For the check in Database Maintenance, one card at a time: the X-Charge program on the user's computer is asked for the card by its token, and the client compares the last four digits and the expiration. Only for a card with the source `XServer` or `XServerPayConnect` (409 `other_source`). Each look is an entry in the security log (`Setup`, with the patient and the card, "X-Charge token shown: <CCNumberMasked>."), which is written before the token is answered: when it cannot be written, there is no token in the answer (503 `audit_unavailable`). Refused with 409 `no_token` when X-Charge holds the card under none, without an entry. The answer has `Cache-Control: no-store` and is not kept for its `Idempotency-Key` either: the same request sent again is another look, with its own entry. The token is in no log, trace or event. A client hands it to the X-Charge program, and neither shows nor keeps it.
+
+Operation: `showCreditCardXChargeToken` · since 1.0 · permission: `Setup`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `CreditCardNum` | path | integer (int64) | **required** ·  |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [XChargeToken](#xchargetoken)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
@@ -965,3 +1016,21 @@ A split of a card's payment that was moved, with what it was to be on. The numbe
 | `AdjNum` | integer (int64), or null |  |
 | `PayPlanNum` | integer (int64), or null |  |
 | `PayPlanChargeNum` | integer (int64), or null |  |
+
+### XChargeStoredCards
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of object | **required** |
+| `Count` | integer | **required** · How many cards there are on all pages. |
+| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
+
+### ServerDateTime
+
+The server's time when the response was produced; use it as the next `DateTStamp`.
+
+### XChargeToken
+
+| Field | Type | Notes |
+|---|---|---|
+| `Token` | string | **required** · read-only · As X-Charge gave it. |
