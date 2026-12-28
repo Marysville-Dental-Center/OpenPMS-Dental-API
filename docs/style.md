@@ -183,7 +183,7 @@ serves the same list.
   - A column is a fact, not a word: the number of a provider, a clinic or a definition, and a state's code. A person's, a carrier's or a referral's name comes as text beside the number. Every table has the key of
     what a row is about, with `PatNum` where it is a patient's.
   - The same column has the same `Key` in every report: `PatNum` and `Patient`, `ProvNum` (`ProvNums` for several), `ClinicNum`, `Date`, `Amount`.
-  - `Order` ends with a key, so that two runs over the same records have the same rows in the same places. A table with `GroupBy` begins its order with that column.
+  - `Order` ends with a key, so that two runs over the same records have the same rows in the same places. A table with `GroupBy` begins its order with that column, or with `CategoryOrder` and then the column.
   - A sum over several tables is a `Total`: a client works out no figure.
   - A new column is added at the end, with `When` if not every client gets it. A client finds columns by `Key`, never by place.
 - **Nothing personal in a URL** (2026-12-27): `x-personal: true` on a query parameter that takes something personal of a patient or another person: a name, a phone

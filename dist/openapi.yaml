@@ -77475,6 +77475,52 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+  /patients/ForLabels:
+    post:
+      operationId: listPatientsForLabels
+      summary: Get names and addresses for a sheet of labels.
+      tags:
+      - Patients
+      x-since: '1.0'
+      x-permission: []
+      description: 'What the program''s window for labels prints: a row for each patient of whom all that is asked is true,
+        by last name, first name and `PatNum`. With `ByFamily` a row for each family, with the guarantor''s name and address.
+        What is asked stands in the body, as a URL is kept in logs.
+
+
+        **Names** are compared as `Last, First Middle`, and case is ignored: `NameFrom` and `NameTo` are the first and the
+        last one, both included. `Smith` as `NameTo` ends before `Smith, Ann`; a client sends the whole name of the last patient.
+
+
+        **Clinics:** a user who is limited to clinics gets the patients of theirs and those without a clinic, with `ByFamily`
+        by the guarantor''s clinic.
+
+
+        Nothing here is an opening of a patient''s record.'
+      x-reads-only: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatientsForLabelsQuery'
+      responses:
+        '200':
+          description: The patients.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PatientsForLabels'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
   /patients/ForMailing:
     get:
       operationId: listPatientsForMailing
@@ -148976,7 +149022,7 @@ paths:
           Default: null
           DefaultPreference: ReportsIncompleteProcsUnsigned
           MayBeEmpty: false
-          Description: Also procedures whose last note is not signed.
+          Description: Also procedures whose last note has text and no signature. One in either of its two boxes is enough.
         - Name: IncludeExcludedCodes
           Kind: YesNo
           Values: null
@@ -149057,7 +149103,7 @@ paths:
             IsList: false
             IsSum: false
             When: With `IncludeUnsigned`.
-            Description: Whether the last note, of one of the procedures, is not signed.
+            Description: Whether the last note, of one of the procedures, has text and no signature.
           - Key: ProcNum
             Kind: Procedure
             IsList: false
@@ -149901,7 +149947,8 @@ paths:
             IsSum: true
             When: null
             Description: The adjustments of the procedure, less what was paid on the adjustments themselves. In `Procedures`
-              those of the period; in `PriorProcedures` those up to its last day.
+              those whose procedure date (`ProcDate`) is in the period; in `PriorProcedures` those with one up to its last
+              day. The adjustment's own date (`AdjDate`) says nothing here.
           - Key: PatPaid
             Kind: Money
             IsList: false
@@ -149920,7 +149967,9 @@ paths:
             IsList: false
             IsSum: true
             When: null
-            Description: What of the procedure is on a patient's payment plan. `Uncollected` has it still.
+            Description: 'What of the procedure is on payment plans: its credits on a patient''s plan, and on a dynamic plan
+              the amount that is set for it there or, where none is set, what is left to pay of the procedure without the
+              plan''s own payments. `Uncollected` has it still.'
           - Key: ProcNum
             Kind: Procedure
             IsList: false
@@ -149988,7 +150037,8 @@ paths:
             IsSum: true
             When: null
             Description: The adjustments of the procedure, less what was paid on the adjustments themselves. In `Procedures`
-              those of the period; in `PriorProcedures` those up to its last day.
+              those whose procedure date (`ProcDate`) is in the period; in `PriorProcedures` those with one up to its last
+              day. The adjustment's own date (`AdjDate`) says nothing here.
           - Key: PatPaid
             Kind: Money
             IsList: false
@@ -150007,7 +150057,9 @@ paths:
             IsList: false
             IsSum: true
             When: null
-            Description: What of the procedure is on a patient's payment plan. `Uncollected` has it still.
+            Description: 'What of the procedure is on payment plans: its credits on a patient''s plan, and on a dynamic plan
+              the amount that is set for it there or, where none is set, what is left to pay of the procedure without the
+              plan''s own payments. `Uncollected` has it still.'
           - Key: ProcNum
             Kind: Procedure
             IsList: false
@@ -150021,7 +150073,8 @@ paths:
         Cut: None
       - Report: PatientNotes
         Description: 'The patients in whose notes a text is found: the address note, the family''s urgent financial note,
-          the medical urgent note, the appointment note or the employment note.'
+          the medical urgent note, the appointment note or the employment note. Patients of every status are in it, deleted
+          ones too.'
         Permissions:
         - Reports
         - UserQuery
@@ -150033,7 +150086,7 @@ paths:
         Fields:
         - Name: Text
           Default: null
-          Description: Part of one of the notes. `400` without it.
+          Description: Part of one of the notes. `400` without it. In it `%` stands for any text and `_` for any one character.
         Options: []
         Tables:
         - Key: Patients
@@ -150723,7 +150776,8 @@ paths:
         Fields:
         - Name: Text
           Default: null
-          Description: What the patient's last name begins with, or with `By` `Drug` the name of the drug.
+          Description: What the patient's last name begins with, or with `By` `Drug` the name of the drug. In it `%` stands
+            for any text and `_` for any one character.
         Options:
         - Name: By
           Kind: Choice
@@ -150781,7 +150835,7 @@ paths:
             IsList: false
             IsSum: false
             When: null
-            Description: The provider.
+            Description: The provider, or null when the database has none of this number.
           - Key: RxNum
             Kind: Number
             IsList: false
@@ -150839,7 +150893,7 @@ paths:
             IsList: false
             IsSum: false
             When: null
-            Description: The provider.
+            Description: The provider, or null when the database has none of this number.
           - Key: RxNum
             Kind: Number
             IsList: false
@@ -150903,7 +150957,8 @@ paths:
           Default: First
           DefaultPreference: null
           MayBeEmpty: false
-          Description: Which plan counts for a procedure that is in several, by their dates.
+          Description: Which plan counts for a procedure that is in several, by their dates. Of plans of the same date, `First`
+            is the one with the lowest `TreatPlanNum` and `Last` the one with the highest.
         - Name: Detailed
           Kind: YesNo
           Values: null
@@ -151048,7 +151103,8 @@ paths:
         Notes: []
         Cut: Day
       - Report: ProcOverpaid
-        Description: The completed procedures of a period for which more was paid and written off than they cost.
+        Description: The completed procedures of a period for which more was paid and written off than they cost. A procedure
+          with a negative fee is not in it.
         Permissions:
         - Reports
         Entries:
@@ -151201,8 +151257,9 @@ paths:
           Default: 0
           DefaultPreference: null
           MayBeEmpty: false
-          Description: The clinic whose own fees are shown; 0 is the fees that are for no clinic. Only these are shown, and
-            none takes the place of a missing one.
+          Description: The clinic whose own fees are shown; 0 is the fees that are for no clinic, which are open to everyone.
+            A user who is limited to clinics gets `403` `clinic_restricted` for another one. Only these are shown, and none
+            takes the place of a missing one.
         - Name: FeeProvNum
           Kind: Number
           Values: null
@@ -151314,6 +151371,7 @@ paths:
             Description: The fee, or null for none.
           GroupBy: CategoryDefNum
           Order:
+          - CategoryOrder
           - CategoryDefNum
           - ProcCode
           - CodeNum
@@ -151346,7 +151404,7 @@ paths:
           Description: The procedure's provider.
         - Name: Text
           Default: null
-          Description: Part of the procedure code.
+          Description: Part of the procedure code. In it `%` stands for any text and `_` for any one character.
         Options: []
         Tables:
         - Key: Procedures
@@ -151432,7 +151490,8 @@ paths:
         Cut: Day
       - Report: ProcsNotBilled
         Description: The completed procedures of insured patients that have a fee and are on no claim of one of the patient's
-          plans. Staff make claims from its rows (`createClaimsFromProcedures`).
+          plans. Staff make claims from its rows (`createClaimsFromProcedures`). In a Canadian practice (the preference `LanguageAndRegion`)
+          lab procedures are not in it.
         Permissions:
         - Reports
         Entries:
@@ -151625,7 +151684,7 @@ paths:
           Description: The procedure's provider.
         - Name: Text
           Default: null
-          Description: Part of the procedure code.
+          Description: Part of the procedure code. In it `%` stands for any text and `_` for any one character.
         Options: []
         Tables:
         - Key: Codes
@@ -152054,7 +152113,8 @@ paths:
         Cut: None
       - Report: TreatmentFinder
         Description: The patients with treatment that was planned in a period and is not done, with what their insurance still
-          has for them this benefit year. Staff write letters and labels from its rows.
+          has for them this benefit year. Only patients with the status `Patient` are in it, and only when the fees of their
+          planned treatment come to more than 0. Staff write letters and labels from its rows.
         Permissions:
         - Reports
         Entries:
@@ -152122,8 +152182,9 @@ paths:
           Default: 0
           DefaultPreference: null
           MayBeEmpty: false
-          Description: Only where the annual maximum less what is used is more than this amount (it may have cents), that
-            of the patient and that of the family. A plan without a maximum is always in the list. 0 is no limit.
+          Description: Only where the annual maximum less what is used is more than this amount (it may have cents; what is
+            pending is not taken off), that of the patient and that of the family. A plan without a maximum is always in the
+            list. 0 is no limit.
         - Name: BillingTypes
           Kind: Definitions
           Values: null
@@ -152380,7 +152441,8 @@ paths:
           Default: First
           DefaultPreference: null
           MayBeEmpty: false
-          Description: Which plan of the period counts for a procedure that is in several of them.
+          Description: Which plan of the period counts for a procedure that is in several of them, by their dates. Of plans
+            of the same date, `First` is the one with the lowest `TreatPlanNum` and `Last` the one with the highest.
         - Name: Net
           Kind: YesNo
           Values: null
@@ -232636,6 +232698,115 @@ components:
           - 'null'
           format: int64
           minimum: 1
+        Offset:
+          type: integer
+          minimum: 0
+          default: 0
+          description: Number of rows to skip.
+        Limit:
+          type: integer
+          minimum: 1
+          maximum: 1000
+          default: 1000
+          description: The most rows to answer.
+      x-core: true
+    PatientsForLabels:
+      type: object
+      required:
+      - Items
+      - HasMore
+      - ServerDateTime
+      properties:
+        Items:
+          type: array
+          items:
+            type: object
+            x-table: patient
+            required:
+            - PatNum
+            - LName
+            - FName
+            - MiddleI
+            - Address
+            - Address2
+            - City
+            - State
+            - Zip
+            properties:
+              PatNum:
+                type: integer
+                format: int64
+              LName:
+                type: string
+              FName:
+                type: string
+              MiddleI:
+                type: string
+              Address:
+                type: string
+              Address2:
+                type: string
+              City:
+                type: string
+              State:
+                type: string
+              Zip:
+                type: string
+        HasMore:
+          type: boolean
+          description: Whether more match after these.
+        ServerDateTime:
+          $ref: '#/components/schemas/ServerDateTime'
+      x-core: true
+    PatientsForLabelsQuery:
+      type: object
+      x-table: patient
+      required:
+      - PatStatuses
+      properties:
+        PatStatuses:
+          type: array
+          items:
+            $ref: '#/components/schemas/PatientStatus'
+          minItems: 1
+          maxItems: 10
+          description: Only patients of these statuses.
+        NameFrom:
+          type: string
+          maxLength: 255
+          description: The first name of the range. Empty or left out, from the beginning.
+        NameTo:
+          type: string
+          maxLength: 255
+          description: The last name of the range. Empty or left out, to the end.
+        PriProvNums:
+          type: array
+          items:
+            type: integer
+            format: int64
+            minimum: 0
+          minItems: 1
+          maxItems: 1000
+          description: Only patients with one of these primary providers (0 for none); with `ByFamily` the guarantor's. Left
+            out, all, hidden ones too.
+        ByFamily:
+          type: boolean
+          default: false
+          description: One row for each family with a member whose name and status are asked for. It has the guarantor, whatever
+            their own name and status.
+        BirthdayFrom:
+          type:
+          - string
+          - 'null'
+          pattern: ^(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$
+          description: 'For birthday labels: only patients whose birthday is on this day of the year (month and day, `12-15`)
+            or later, up to `BirthdayTo`. Both or neither; `400` with `ByFamily`.'
+        BirthdayTo:
+          type:
+          - string
+          - 'null'
+          pattern: ^(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$
+          description: The last day. Before `BirthdayFrom`, the range goes over the turn of the year.
         Offset:
           type: integer
           minimum: 0

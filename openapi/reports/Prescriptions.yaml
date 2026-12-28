@@ -4,7 +4,7 @@ Permissions: [Reports]
 Entries: [{InternalName: ODPrescriptions}]
 IsLogged: true
 Fields:
-  - {Name: Text, Description: 'What the patient''s last name begins with, or with `By` `Drug` the name of the drug.'}
+  - {Name: Text, Description: 'What the patient''s last name begins with, or with `By` `Drug` the name of the drug. In it `%` stands for any text and `_` for any one character.'}
 Options:
   - {Name: By, Kind: Choice, Values: [Patient, Drug], Default: Patient, Description: 'What `Text` compares and how the rows are sorted.'}
 Tables:
@@ -19,7 +19,7 @@ Tables:
       - {Key: Drug, Kind: Text, Description: The drug.}
       - {Key: Sig, Kind: Text, Description: The directions.}
       - {Key: Disp, Kind: Text, Description: How much is dispensed.}
-      - {Key: ProvNum, Kind: Provider, Description: The provider.}
+      - {Key: ProvNum, Kind: Provider, Description: 'The provider, or null when the database has none of this number.'}
       - {Key: RxNum, Kind: Number, Description: The prescription's number.}
   - Key: ByDrug
     When: With `By` `Drug`.
