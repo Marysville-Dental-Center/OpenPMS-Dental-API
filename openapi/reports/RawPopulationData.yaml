@@ -22,7 +22,7 @@ Tables:
       - {Key: SchoolCode, Kind: Text, Description: 'The site''s note, where its code stands.'}
       - {Key: GradeLevel, Kind: Text, Description: 'The patient''s `GradeLevel`.'}
       - {Key: PatientBirthdate, Kind: Date, Description: 'Their birth date, masked for who may not see it.'}
-      - {Key: RaceCodes, Kind: Text, Description: 'The codes of their races and ethnicities, several with `;` between them.'}
+      - {Key: RaceCodes, Kind: Text, IsList: true, Description: The codes of their races and ethnicities.}
       - {Key: Gender, Kind: Text, Description: 'The patient''s `Gender`.'}
       - {Key: Urgency, Kind: Text, Description: 'The patient''s `Urgency`.'}
       - {Key: BillingType, Kind: Definition, Description: Their billing type (`BillingTypes`).}

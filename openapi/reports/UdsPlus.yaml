@@ -39,15 +39,15 @@ Tables:
       - {Key: PatientBirthdate, Kind: Date, Description: 'Their birth date, masked for who may not see it.'}
       - {Key: Gender, Kind: Text, Description: 'The patient''s `Gender`.'}
       - {Key: Zip, Kind: Text, Description: The zip code.}
-      - {Key: Races, Kind: Text, Description: 'Their races in words, several with `; ` between them.'}
-      - {Key: RaceCodes, Kind: Text, Description: 'The codes of these, in the same order and form.'}
-      - {Key: Ethnicities, Kind: Text, Description: Their ethnicities in the same way.}
-      - {Key: EthnicityCodes, Kind: Text, Description: The codes of these.}
+      - {Key: Races, Kind: Text, IsList: true, Description: Their races in words.}
+      - {Key: RaceCodes, Kind: Text, IsList: true, Description: 'The codes of these, in the same order.'}
+      - {Key: Ethnicities, Kind: Text, IsList: true, Description: Their ethnicities in words.}
+      - {Key: EthnicityCodes, Kind: Text, IsList: true, Description: 'The codes of these, in the same order.'}
       - {Key: Language, Kind: Text, Description: The language they prefer.}
       - {Key: InsuranceType, Kind: Text, Description: 'What insurance they had on that day: `None`, `Medicaid`, `Medicare`, `MedicareAndMedicaid`, `OtherPublic` or `Private`. The filing code of the first plan that was in effect then decides; Medicare together with Medicaid is a type of its own.'}
       - {Key: InsuranceFilingCode, Kind: Text, Description: 'That plan''s filing code for electronic claims.'}
       - {Key: Date, Kind: Date, Description: The day of the visit.}
-      - {Key: ProcCodes, Kind: Text, Description: 'The codes done that day that count on the line, each once, with `;` between them.'}
+      - {Key: ProcCodes, Kind: Text, IsList: true, Description: 'The codes done that day that count on the line, each once, sorted.'}
       - {Key: LineOrder, Kind: Number, Description: The line's place in the setup.}
       - {Key: Line, Kind: Text, Description: Its number.}
       - {Key: Service, Kind: Text, Description: Its name.}

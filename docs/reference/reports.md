@@ -857,7 +857,7 @@ In the order of `Date`, `PatNum`.
 | `SchoolCode` | Text |  | The site's note, where its code stands. |
 | `GradeLevel` | Text |  | The patient's `GradeLevel`. |
 | `PatientBirthdate` | Date |  | Their birth date, masked for who may not see it. |
-| `RaceCodes` | Text |  | The codes of their races and ethnicities, several with `;` between them. |
+| `RaceCodes` | list of Text |  | The codes of their races and ethnicities. |
 | `Gender` | Text |  | The patient's `Gender`. |
 | `Urgency` | Text |  | The patient's `Urgency`. |
 | `BillingType` | Definition |  | Their billing type (`BillingTypes`). |
@@ -1064,15 +1064,15 @@ In the order of `PatNum`, `Date`, `LineOrder`.
 | `PatientBirthdate` | Date |  | Their birth date, masked for who may not see it. |
 | `Gender` | Text |  | The patient's `Gender`. |
 | `Zip` | Text |  | The zip code. |
-| `Races` | Text |  | Their races in words, several with `; ` between them. |
-| `RaceCodes` | Text |  | The codes of these, in the same order and form. |
-| `Ethnicities` | Text |  | Their ethnicities in the same way. |
-| `EthnicityCodes` | Text |  | The codes of these. |
+| `Races` | list of Text |  | Their races in words. |
+| `RaceCodes` | list of Text |  | The codes of these, in the same order. |
+| `Ethnicities` | list of Text |  | Their ethnicities in words. |
+| `EthnicityCodes` | list of Text |  | The codes of these, in the same order. |
 | `Language` | Text |  | The language they prefer. |
 | `InsuranceType` | Text |  | What insurance they had on that day: `None`, `Medicaid`, `Medicare`, `MedicareAndMedicaid`, `OtherPublic` or `Private`. The filing code of the first plan that was in effect then decides; Medicare together with Medicaid is a type of its own. |
 | `InsuranceFilingCode` | Text |  | That plan's filing code for electronic claims. |
 | `Date` | Date |  | The day of the visit. |
-| `ProcCodes` | Text |  | The codes done that day that count on the line, each once, with `;` between them. |
+| `ProcCodes` | list of Text |  | The codes done that day that count on the line, each once, sorted. |
 | `LineOrder` | Number |  | The line's place in the setup. |
 | `Line` | Text |  | Its number. |
 | `Service` | Text |  | Its name. |
@@ -1403,7 +1403,7 @@ The choices the run was made with, the defaults filled in. A choice that the rep
 
 ### ReportValue
 
-A value of a row: a text, a number, true or false, a list of numbers (`IsList`), or null for one that is empty. The column's `Kind` says which. It has no type of its own here.
+A value of a row: a text, a number, true or false, a list of these (`IsList`), or null for one that is empty. The column's `Kind` says which. It has no type of its own here.
 
 ### ServerDateTime
 

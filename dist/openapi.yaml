@@ -150415,10 +150415,10 @@ paths:
             Description: Their birth date, masked for who may not see it.
           - Key: RaceCodes
             Kind: Text
-            IsList: false
+            IsList: true
             IsSum: false
             When: null
-            Description: The codes of their races and ethnicities, several with `;` between them.
+            Description: The codes of their races and ethnicities.
           - Key: Gender
             Kind: Text
             IsList: false
@@ -151226,28 +151226,28 @@ paths:
             Description: The zip code.
           - Key: Races
             Kind: Text
-            IsList: false
+            IsList: true
             IsSum: false
             When: null
-            Description: Their races in words, several with `; ` between them.
+            Description: Their races in words.
           - Key: RaceCodes
             Kind: Text
-            IsList: false
+            IsList: true
             IsSum: false
             When: null
-            Description: The codes of these, in the same order and form.
+            Description: The codes of these, in the same order.
           - Key: Ethnicities
             Kind: Text
-            IsList: false
+            IsList: true
             IsSum: false
             When: null
-            Description: Their ethnicities in the same way.
+            Description: Their ethnicities in words.
           - Key: EthnicityCodes
             Kind: Text
-            IsList: false
+            IsList: true
             IsSum: false
             When: null
-            Description: The codes of these.
+            Description: The codes of these, in the same order.
           - Key: Language
             Kind: Text
             IsList: false
@@ -151276,10 +151276,10 @@ paths:
             Description: The day of the visit.
           - Key: ProcCodes
             Kind: Text
-            IsList: false
+            IsList: true
             IsSum: false
             When: null
-            Description: The codes done that day that count on the line, each once, with `;` between them.
+            Description: The codes done that day that count on the line, each once, sorted.
           - Key: LineOrder
             Kind: Number
             IsList: false
@@ -250118,8 +250118,8 @@ components:
           type: boolean
           description: Whether the report was read from a copy of the database, which can be some seconds behind.
     ReportValue:
-      description: 'A value of a row: a text, a number, true or false, a list of numbers (`IsList`), or null for one that
-        is empty. The column''s `Kind` says which. It has no type of its own here.'
+      description: 'A value of a row: a text, a number, true or false, a list of these (`IsList`), or null for one that is
+        empty. The column''s `Kind` says which. It has no type of its own here.'
     ReqNeeded:
       type: object
       description: A requirement students of a class must complete in a course, for example "Class II amalgam".

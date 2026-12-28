@@ -330,7 +330,7 @@ components:
         IsMasked: {type: boolean, description: 'Whether the values are null because the user may not see them.'}
     ReportValue:
       description: >-
-        A value of a row: a text, a number, true or false, a list of numbers (`IsList`), or null for one that is empty. The column's `Kind` says which. It has no type of its own here.
+        A value of a row: a text, a number, true or false, a list of these (`IsList`), or null for one that is empty. The column's `Kind` says which. It has no type of its own here.
     ReportGroup:
       type: object
       required: [Value, Count, Sums]
