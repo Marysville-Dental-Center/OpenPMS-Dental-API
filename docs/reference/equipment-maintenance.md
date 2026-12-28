@@ -369,9 +369,9 @@ Request body (`application/json`): [MaintItemSetupRequest](#maintitemsetupreques
 
 ### `GET /maintitems/{MaintItemNum}/Whole`
 
-**Get one maintenance item with its checklist, result fields and completions.**
+**Get one maintenance item with its checklist, its result fields and when it was last done.**
 
-What the program's window for a maintenance item shows. `Item` has the `ETag` that `saveMaintItemSetup` takes as `If-Match`; the answer's own is the whole window's. The ticks and results of a completion are read when it is opened (`listMaintRecordValues`).
+What the program's window for a maintenance item shows. `Item` has the `ETag` that `saveMaintItemSetup` takes as `If-Match`; the answer's own is the whole window's. When it was done is as in `getMaintBoard`. An item with a completion (`LastRecord`) is hidden, not deleted. The history has its own window: `listMaintRecords` with `MaintItemNum` and the days, in pages, and `listMaintRecordValues` for the ticks and results.
 
 Operation: `getMaintItemWhole` · since 1.0 · permission: any signed-in user
 
@@ -851,7 +851,10 @@ The MaintItem fields to change; fields left out keep their value.
 | `Item` | [MaintItem](#maintitem) and object | **required** |
 | `Steps` | array of [MaintStep](#maintstep) | **required** · By their place. |
 | `Fields` | array of [MaintField](#maintfield) | **required** · By their place. |
-| `Records` | array of [MaintRecord](#maintrecord) | **required** · Every completion, the latest first. An item that has one is hidden, not deleted. |
+| `DateLastDone` | string (date), or null | **required** · The latest day it was done; null when it never was. |
+| `DateCoveredThrough` | string (date), or null | **required** · The latest of the due dates closed and the days done; the next due date comes after it. |
+| `LastRecord` | [MaintRecord](#maintrecord) or null | **required** · The latest completion by its day, then the newest. |
+| `Records` | array of [MaintRecord](#maintrecord) | **required** · Always empty: `listMaintRecords` has the completions, in pages. |
 
 ### MaintRecord
 

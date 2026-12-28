@@ -825,10 +825,11 @@ domains:
           - name: Whole
             method: GET
             operationId: getMaintItemWhole
-            summary: Get one maintenance item with its checklist, result fields and completions.
+            summary: Get one maintenance item with its checklist, its result fields and when it was last done.
             description: >-
-              What the program's window for a maintenance item shows. `Item` has the `ETag` that `saveMaintItemSetup` takes as `If-Match`; the answer's own is the whole window's. The ticks and results
-              of a completion are read when it is opened (`listMaintRecordValues`).
+              What the program's window for a maintenance item shows. `Item` has the `ETag` that `saveMaintItemSetup` takes as `If-Match`; the answer's own is the whole window's. When it was done is as in
+              `getMaintBoard`. An item with a completion (`LastRecord`) is hidden, not deleted. The history has its own window: `listMaintRecords` with `MaintItemNum` and the days, in pages, and
+              `listMaintRecordValues` for the ticks and results.
             permission: []
             response: MaintItemWhole
             response_description: The item with its parts.
@@ -945,7 +946,7 @@ domains:
                 description: The latest completion by its day, then the newest.
           MaintItemWhole:
             type: object
-            required: [Item, Steps, Fields, Records]
+            required: [Item, Steps, Fields, DateLastDone, DateCoveredThrough, LastRecord, Records]
             properties:
               Item:
                 allOf:
@@ -956,7 +957,12 @@ domains:
                       ETag: {type: string, description: 'The `ETag` that `getMaintItem` answers with, so a client can send `If-Match` without reading it again.'}
               Steps: {type: array, items: {$ref: '#/components/schemas/MaintStep'}, description: By their place.}
               Fields: {type: array, items: {$ref: '#/components/schemas/MaintField'}, description: By their place.}
-              Records: {type: array, items: {$ref: '#/components/schemas/MaintRecord'}, description: 'Every completion, the latest first. An item that has one is hidden, not deleted.'}
+              DateLastDone: {type: [string, 'null'], format: date, x-computed: true, description: 'The latest day it was done; null when it never was.'}
+              DateCoveredThrough: {type: [string, 'null'], format: date, x-computed: true, description: 'The latest of the due dates closed and the days done; the next due date comes after it.'}
+              LastRecord:
+                oneOf: [{$ref: '#/components/schemas/MaintRecord'}, {type: 'null'}]
+                description: The latest completion by its day, then the newest.
+              Records: {type: array, deprecated: true, items: {$ref: '#/components/schemas/MaintRecord'}, description: 'Always empty: `listMaintRecords` has the completions, in pages.'}
           MaintWorkDays:
             type: object
             required: [DateFrom, DateTo, Weekdays, ScheduledDays, Holidays]

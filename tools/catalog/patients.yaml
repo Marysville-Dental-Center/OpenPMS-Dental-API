@@ -647,6 +647,9 @@ domains:
               **Each patient stands once** in a way of use, with `Times`, how often they have it there; a subscriber stands once for each carrier. By last name, first name and `PatNum`. Plans, recalls and entries are numbers alone: their `Items` is empty and
               `HasMore` false. The patients of a discount plan: `listDiscountPlanPatients`. Whether a record may be deleted needs no question: the delete refuses with 409 `in_use`.
 
+              **Whom it counts:** patients of every status, deleted ones too, with a medication, a carrier, an employer or a referral source; those of a fee schedule only when they are not deleted. A plan of a carrier or an
+              employer that nobody subscribes to is in no count, so `deleteCarrier` and `deleteEmployer` can be refused where every count is 0.
+
               A number that nothing uses, or that is gone, has counts of 0. It is no opening of a patient's record.
             permission: []
             query:

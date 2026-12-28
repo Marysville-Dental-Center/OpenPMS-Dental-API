@@ -27790,11 +27790,10 @@ paths:
       tags:
       - Setup
       x-since: '1.0'
-      x-permission:
-      - Setup
-      description: 'For the windows Computers and Database Maintenance: the server''s name and version, and how large the
-        practice''s database is. The version of the API''s server is in `getCapabilities`. No address, account or path is
-        answered.'
+      x-permission: []
+      description: 'For the windows About, Computers and Database Maintenance: the server''s name and version, and how large
+        the practice''s database is. The version of the API''s server is in `getCapabilities`. No address, account or path
+        is answered. Any signed-in user may read it; the size needs `Setup`.'
       responses:
         '200':
           description: The database server.
@@ -27822,7 +27821,7 @@ paths:
                     format: int64
                     minimum: 0
                     description: Data and indexes of the tables that the API's server uses, as the database server estimates
-                      them.
+                      them. 0 for a user without `Setup`.
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
@@ -63908,14 +63907,15 @@ paths:
   /maintitems/{MaintItemNum}/Whole:
     get:
       operationId: getMaintItemWhole
-      summary: Get one maintenance item with its checklist, result fields and completions.
+      summary: Get one maintenance item with its checklist, its result fields and when it was last done.
       tags:
       - Equipment Maintenance
       x-since: '1.0'
       x-permission: []
-      description: What the program's window for a maintenance item shows. `Item` has the `ETag` that `saveMaintItemSetup`
-        takes as `If-Match`; the answer's own is the whole window's. The ticks and results of a completion are read when it
-        is opened (`listMaintRecordValues`).
+      description: 'What the program''s window for a maintenance item shows. `Item` has the `ETag` that `saveMaintItemSetup`
+        takes as `If-Match`; the answer''s own is the whole window''s. When it was done is as in `getMaintBoard`. An item
+        with a completion (`LastRecord`) is hidden, not deleted. The history has its own window: `listMaintRecords` with `MaintItemNum`
+        and the days, in pages, and `listMaintRecordValues` for the ticks and results.'
       parameters:
       - name: MaintItemNum
         in: path
@@ -65322,6 +65322,45 @@ paths:
           $ref: '#/components/responses/Conflict'
         '422':
           $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
+  /medications/InUse:
+    get:
+      operationId: listMedicationsInUse
+      summary: List the numbers of the medications in use.
+      tags:
+      - Clinical
+      x-since: '1.0'
+      x-permission: []
+      description: 'For the mark "in use" in a list of medications: those that a patient''s list (of any status, stopped ones
+        too), an allergy definition or an education resource names, and the practice''s "no medications" setting. Numbers
+        alone, as clients have the medications (`getReferenceData`); who has one is `listRecordUses`. `deleteMedication` looks
+        at more: brands of a generic and prescription alerts.'
+      responses:
+        '200':
+          description: The numbers.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - MedicationNums
+                properties:
+                  MedicationNums:
+                    type: array
+                    description: By number, each once.
+                    items:
+                      type: integer
+                      format: int64
+                      minimum: 1
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
         default:
           $ref: '#/components/responses/Problem'
   /medications/Merge:
@@ -74239,6 +74278,13 @@ paths:
 
         `HasMore` false. The patients of a discount plan: `listDiscountPlanPatients`. Whether a record may be deleted needs
         no question: the delete refuses with 409 `in_use`.
+
+
+        **Whom it counts:** patients of every status, deleted ones too, with a medication, a carrier, an employer or a referral
+        source; those of a fee schedule only when they are not deleted. A plan of a carrier or an
+
+        employer that nobody subscribes to is in no count, so `deleteCarrier` and `deleteEmployer` can be refused where every
+        count is 0.
 
 
         A number that nothing uses, or that is gone, has counts of 0. It is no opening of a patient''s record.
@@ -203327,6 +203373,9 @@ components:
       - Item
       - Steps
       - Fields
+      - DateLastDone
+      - DateCoveredThrough
+      - LastRecord
       - Records
       properties:
         Item:
@@ -203350,11 +203399,31 @@ components:
           items:
             $ref: '#/components/schemas/MaintField'
           description: By their place.
+        DateLastDone:
+          type:
+          - string
+          - 'null'
+          format: date
+          x-computed: true
+          description: The latest day it was done; null when it never was.
+        DateCoveredThrough:
+          type:
+          - string
+          - 'null'
+          format: date
+          x-computed: true
+          description: The latest of the due dates closed and the days done; the next due date comes after it.
+        LastRecord:
+          oneOf:
+          - $ref: '#/components/schemas/MaintRecord'
+          - type: 'null'
+          description: The latest completion by its day, then the newest.
         Records:
           type: array
+          deprecated: true
           items:
             $ref: '#/components/schemas/MaintRecord'
-          description: Every completion, the latest first. An item that has one is hidden, not deleted.
+          description: 'Always empty: `listMaintRecords` has the completions, in pages.'
       x-core: true
     MaintRecord:
       type: object
