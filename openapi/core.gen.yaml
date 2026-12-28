@@ -98026,7 +98026,10 @@ paths:
         single day repeated skips weekends unless `IncludeWeekends`. Not onto its own dates once (`409` `same_dates`), and
         onto a weekend only with `IncludeWeekends` (`409` `weekend`). `ReplaceExisting` clears the target days first, and
         needs the delete permission. Otherwise a blockout in the way refuses the whole copy (`409` `blockout_overlap`): nothing
-        is copied. Entered in the security log, once for each kind. Emits one `schedule.changed`.'
+        is copied. From the version that serves `getAppointmentPeriod`, `ReplaceExisting` refuses the whole copy, before anything
+        is cleared, when a blockout that it would clear is also in operatories outside the view (without a view: hidden ones,
+        and those of other clinics than `ClinicNum`): `409` `blockout_outside_view`, with these operatories in `OperatoryNums`,
+        each once. Entered in the security log, once for each kind. Emits one `schedule.changed`.'
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
       - $ref: common.yaml#/components/parameters/Screen
