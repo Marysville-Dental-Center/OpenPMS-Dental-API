@@ -2,7 +2,7 @@ Report: EligibilityFile
 Description: >-
   What a state's primary care program asks about the eligibility of its patients. A client checks the values and writes the file with its fixed lengths. The program's patients are those with a plan of the carrier
   named `NOAH`, and their payments have the payment type of that name.
-Permissions: [Reports]
+Permissions: [Reports, PatientDOBView]
 Entries: [{InternalName: ODEligibilityFile}]
 IsLogged: true
 Fields:
@@ -17,7 +17,7 @@ Tables:
       - {Key: ProgramId, Kind: Text, Description: 'Their number in the program, the patient field `SPID#`; empty without one.'}
       - {Key: ClinicNum, Kind: Clinic, Description: 'The clinic of their last completed appointment that has one, which may be before the period; null when none has.'}
       - {Key: SiteId, Kind: Text, Description: 'The five digits at the end of the clinic''s description, after `_`; null when it has none.'}
-      - {Key: PatientBirthdate, Kind: Date, Description: 'Their birth date, masked for who may not see it.'}
+      - {Key: PatientBirthdate, Kind: Date, Description: 'Their birth date, whole also while the practice masks it on its screens (`PatientDOBMasked`): a file has no View.'}
       - {Key: Position, Kind: Text, Description: 'The patient''s `Position` (whether they are married).'}
       - {Key: Race, Kind: Text, Description: 'Their race and ethnicity as one: `Asian`, `HispanicLatino`, `HawaiiOrPacIsland`, `AfricanAmerican`, `AmericanIndian`, `White` or `Other`. Of several, the first of: `HispanicLatino` for white and Hispanic together, `White`, `AfricanAmerican`, `AmericanIndian`, `Asian`, `HawaiiOrPacIsland`. Who is Hispanic and black, or Hispanic with no race recorded, is `Other`.'}
       - {Key: Address, Kind: Text, Description: The address.}

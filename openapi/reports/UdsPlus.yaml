@@ -11,7 +11,7 @@ Fields:
   - {Name: ClinicNums, Description: The procedure's clinic.}
   - {Name: ProvNums, Description: The procedure's provider.}
 Options:
-  - {Name: IncludeVisits, Kind: YesNo, Default: false, Description: 'Whether the table `Visits` is in the answer, from which a client writes the file with a line for each patient, visit and service.'}
+  - {Name: IncludeVisits, Kind: YesNo, Default: false, Description: 'Whether the table `Visits` is in the answer, from which a client writes the file with a line for each patient, visit and service. It needs `PatientDOBView`, otherwise `403`.'}
 Tables:
   - Key: Lines
     Description: >-
@@ -36,7 +36,7 @@ Tables:
     Order: [PatNum, Date, LineOrder]
     Columns:
       - {Key: PatNum, Kind: Patient, Description: The patient.}
-      - {Key: PatientBirthdate, Kind: Date, Description: 'Their birth date, masked for who may not see it.'}
+      - {Key: PatientBirthdate, Kind: Date, Description: 'Their birth date, whole also while the practice masks it on its screens (`PatientDOBMasked`): a file has no View.'}
       - {Key: Gender, Kind: Text, Description: 'The patient''s `Gender`.'}
       - {Key: Zip, Kind: Text, Description: The zip code.}
       - {Key: Races, Kind: Text, IsList: true, Description: Their races in words.}

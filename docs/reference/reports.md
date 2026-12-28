@@ -581,7 +581,7 @@ In the order of `Date`, `PayPlanNum`, `LinkType`, `FKey`.
 
 What a state's primary care program asks about the eligibility of its patients. A client checks the values and writes the file with its fixed lengths. The program's patients are those with a plan of the carrier named `NOAH`, and their payments have the payment type of that name.
 
-Permission: `Reports` for `ODEligibilityFile` · read at once · a line in the audit trail
+Permission: `Reports` and `PatientDOBView` for `ODEligibilityFile` · read at once · a line in the audit trail
 
 | Choice | Kind | Left out | Notes |
 |---|---|---|---|
@@ -598,7 +598,7 @@ In the order of `PatNum`.
 | `ProgramId` | Text |  | Their number in the program, the patient field `SPID#`; empty without one. |
 | `ClinicNum` | Clinic |  | The clinic of their last completed appointment that has one, which may be before the period; null when none has. |
 | `SiteId` | Text |  | The five digits at the end of the clinic's description, after `_`; null when it has none. |
-| `PatientBirthdate` | Date |  | Their birth date, masked for who may not see it. |
+| `PatientBirthdate` | Date |  | Their birth date, whole also while the practice masks it on its screens (`PatientDOBMasked`): a file has no View. |
 | `Position` | Text |  | The patient's `Position` (whether they are married). |
 | `Race` | Text |  | Their race and ethnicity as one: `Asian`, `HispanicLatino`, `HawaiiOrPacIsland`, `AfricanAmerican`, `AmericanIndian`, `White` or `Other`. Of several, the first of: `HispanicLatino` for white and Hispanic together, `White`, `AfricanAmerican`, `AmericanIndian`, `Asian`, `HawaiiOrPacIsland`. Who is Hispanic and black, or Hispanic with no race recorded, is `Other`. |
 | `Address` | Text |  | The address. |
@@ -620,7 +620,7 @@ In the order of `PatNum`.
 
 The visits that a state's primary care program pays for. A client checks the values and writes the file with its fixed lengths. The program's patients are those with a plan of the carrier named `NOAH`, and their payments have the payment type of that name.
 
-Permission: `Reports` for `ODEncounterFile` · read at once · a line in the audit trail
+Permission: `Reports` and `PatientDOBView` for `ODEncounterFile` · read at once · a line in the audit trail
 
 | Choice | Kind | Left out | Notes |
 |---|---|---|---|
@@ -637,7 +637,7 @@ In the order of `PatNum`, `Date`, `AptNum`.
 | `Date` | Date |  | Its day. |
 | `PatNum` | Patient |  | The patient. |
 | `ProgramId` | Text |  | Their number in the program, the patient field `SPID#`; empty without one. |
-| `PatientBirthdate` | Date |  | Their birth date, masked for who may not see it. |
+| `PatientBirthdate` | Date |  | Their birth date, whole also while the practice masks it on its screens (`PatientDOBMasked`): a file has no View. |
 | `Gender` | Text |  | The patient's `Gender`. |
 | `Address` | Text |  | The address. |
 | `Address2` | Text |  | Its second line. |
@@ -2343,7 +2343,8 @@ In the order of `Date`, `PatNum`.
 | `SchoolCode` | Text |  | The site's note, where its code stands. |
 | `GradeLevel` | Text |  | The patient's `GradeLevel`. |
 | `PatientBirthdate` | Date |  | Their birth date, masked for who may not see it. |
-| `RaceCodes` | list of Text |  | The codes of their races and ethnicities. |
+| `Races` | list of Text |  | Their races and ethnicities in words. |
+| `RaceCodes` | list of Text |  | The codes of these, in the same order. |
 | `Gender` | Text |  | The patient's `Gender`. |
 | `Urgency` | Text |  | The patient's `Urgency`. |
 | `BillingType` | Definition |  | Their billing type (`BillingTypes`). |
@@ -2697,7 +2698,7 @@ Permission: `Reports` for `ODUdsPlus` · read by day · a line in the audit trai
 | `DateTo` | | `LastYearLast` | The last day. |
 | `ClinicNums` | | all | The procedure's clinic. |
 | `ProvNums` | | all | The procedure's provider. |
-| `Options.IncludeVisits` | YesNo | `false` | Whether the table `Visits` is in the answer, from which a client writes the file with a line for each patient, visit and service. |
+| `Options.IncludeVisits` | YesNo | `false` | Whether the table `Visits` is in the answer, from which a client writes the file with a line for each patient, visit and service. It needs `PatientDOBView`, otherwise `403`. |
 
 **Table `Lines`.** A row for each service line of the setup, also one without visits. Only finished procedures count, and none of deleted patients. A visit is one patient on one day; a service counts once in a visit, however often it was done.
 
@@ -2727,7 +2728,7 @@ In the order of `PatNum`, `Date`, `LineOrder`.
 | Column | Kind | Sum | Notes |
 |---|---|---|---|
 | `PatNum` | Patient |  | The patient. |
-| `PatientBirthdate` | Date |  | Their birth date, masked for who may not see it. |
+| `PatientBirthdate` | Date |  | Their birth date, whole also while the practice masks it on its screens (`PatientDOBMasked`): a file has no View. |
 | `Gender` | Text |  | The patient's `Gender`. |
 | `Zip` | Text |  | The zip code. |
 | `Races` | list of Text |  | Their races in words. |

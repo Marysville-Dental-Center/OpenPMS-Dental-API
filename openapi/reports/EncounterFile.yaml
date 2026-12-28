@@ -2,7 +2,7 @@ Report: EncounterFile
 Description: >-
   The visits that a state's primary care program pays for. A client checks the values and writes the file with its fixed lengths. The program's patients are those with a plan of the carrier named `NOAH`, and
   their payments have the payment type of that name.
-Permissions: [Reports]
+Permissions: [Reports, PatientDOBView]
 Entries: [{InternalName: ODEncounterFile}]
 IsLogged: true
 Fields:
@@ -17,7 +17,7 @@ Tables:
       - {Key: Date, Kind: Date, Description: Its day.}
       - {Key: PatNum, Kind: Patient, Description: The patient.}
       - {Key: ProgramId, Kind: Text, Description: 'Their number in the program, the patient field `SPID#`; empty without one.'}
-      - {Key: PatientBirthdate, Kind: Date, Description: 'Their birth date, masked for who may not see it.'}
+      - {Key: PatientBirthdate, Kind: Date, Description: 'Their birth date, whole also while the practice masks it on its screens (`PatientDOBMasked`): a file has no View.'}
       - {Key: Gender, Kind: Text, Description: 'The patient''s `Gender`.'}
       - {Key: Address, Kind: Text, Description: The address.}
       - {Key: Address2, Kind: Text, Description: Its second line.}
