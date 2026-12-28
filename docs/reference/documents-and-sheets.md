@@ -1858,7 +1858,7 @@ that is new, and empty for one that is cleared.
 Entered in the security log (`EFormEdit`), once for a save that changed something, with a word when signatures were cleared; a change of patient in both charts. With `IsAutoImportDue` in the answer, the client takes the answers that import by themselves over into the chart (`importPatientForm`,
 `EFormAuto`): only the save that makes the form says so. The copy of the form in Images is the client's (`createDocument`).
 
-Operation: `saveEForm` · since 1.0 · permission: any signed-in user · can answer with `getChartModule` (`Openpms-Screen`)
+Operation: `saveEForm` · since 1.0 · permission: any signed-in user · can answer with `getChartModule` or `getPatientForms` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -1931,7 +1931,7 @@ Request body (`application/json`): [EFormUpdate](#eformupdate)
 
 Deletes the form and its fields for good, signed or not. Documents made of it stay. Needs `EFormDelete` with its date limit against `DateTimeShown`; a form without a patient needs no permission. Entered in the security log, with the form's date and when it was submitted; one without a patient is not.
 
-Operation: `deleteEForm` · since 1.0 · permission: any signed-in user · can answer with `getChartModule` (`Openpms-Screen`)
+Operation: `deleteEForm` · since 1.0 · permission: any signed-in user · can answer with `getChartModule` or `getPatientForms` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -3421,7 +3421,7 @@ box names its own in `SignerUserNum`. `UserSigned` keeps that person when they a
 
 Entered in the security log (`SheetEdit`), once for a save that changed something; a change of patient in both charts. The copy of the sheet in Images is the client's (`createDocument`).
 
-Operation: `saveSheet` · since 1.0 · permission: any signed-in user · can answer with `getChartModule` (`Openpms-Screen`)
+Operation: `saveSheet` · since 1.0 · permission: any signed-in user · can answer with `getChartModule` or `getPatientForms` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -3520,7 +3520,7 @@ Request body (`application/json`): [SheetUpdate](#sheetupdate)
 
 Marks the sheet deleted (`IsDeleted`), signed or not; the row and its fields are kept, and `saveSheet` can restore it. It leaves the shared device's queue, and those of the patient behind it move up. The screening made from a screening sheet is deleted with it. Needs `SheetDelete` with its date limit against `DateTimeSheet`, unless the layout passes the limit (`BypassGlobalLock`); a sheet without a patient needs no permission, nor does one that the same user made with `saveSheet` within the hour and nobody else has changed since. The PDF that a referral letter is kept as (`DocNum`) is deleted with it, file and record, without a permission of its own, and that is entered in the security log too. When it cannot be deleted, because another sheet shows it or its file is in use, the letter is deleted all the same and the PDF stays: a client reads the document afterwards, and tells the user. Entered in the security log of the patient it is stored under.
 
-Operation: `deleteSheet` · since 1.0 · permission: any signed-in user · can answer with `getChartModule` (`Openpms-Screen`)
+Operation: `deleteSheet` · since 1.0 · permission: any signed-in user · can answer with `getChartModule` or `getPatientForms` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
