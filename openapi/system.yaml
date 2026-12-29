@@ -1712,7 +1712,7 @@ components:
             - `NotSetUp`: the server was not told of any backups. Then nothing below is known.
             - `Unknown`: it was, but the status file is missing, can't be read, has a time that is still to come, or was not written for a quarter longer than `ExpectedEveryHours`.
             - `Failed`: the last run failed.
-            - `Late`: the last good backup is a quarter older than `ExpectedEveryHours`, or there was none yet.
+            - `Late`: the last good backup is a quarter older than `ExpectedEveryHours`, there was none yet, or `Covers` doesn't name `PracticeRecords`, as a backup of something else is none of the records.
             - `Good`: none of these.
         CanStart: {type: boolean, description: '`startBackup` can ask for one.'}
         RecentEnoughHours: {type: integer, minimum: 1, maximum: 744, description: 'How old the last good backup may be before a step that can''t be taken back: 24, unless whoever looks after the server set another number.'}
