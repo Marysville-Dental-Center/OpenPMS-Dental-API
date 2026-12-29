@@ -2452,7 +2452,7 @@ domains:
               printed is then received as no payment, and the next insurance's claims asked about, as `sendClaims` does
               it (decision 2026-12-16): the question `next_insurance_claims`, answered in `Answers`, before anything is
               written. Claims printed from that question's `Print` are marked with `AskNextInsurance` false: received as
-              no payment if needed, not asked again, as the program prints them. The security log's line about the printing is the client's, which prints. Emits `claim.sent`. Feature
+              no payment if needed, not asked again, as the program prints them. The security log's line about the printing is the client's, which prints (`logPrinting`). Emits `claim.sent`. Feature
               `ClaimsArea` on `/claims`; `409` `claims_owned_by_program` while the program owns the area. **A claim waiting for its seat** (feature `ClaimSeatDate`, `SeatHold` `State` `Waiting`) is refused with `409` `claim_seat_held`, naming the claims, whatever its status: it goes by itself once released (`releaseClaimSeatHold`).
               Feature `ClaimsLegacySending`: `409` `claim_being_sent` for a claim the program is sending, or of which
               nobody knows whether it went (`LegacySend`).
@@ -2503,7 +2503,7 @@ domains:
             method: POST
             operationId: logClaimFormOutput
             summary: Enter in the security log that a claim's form was shown or printed.
-            description: The API writes the sentence, with the claim as the entry's record. That something went to a printer (`Printing`) is not entered here.
+            description: The API writes the sentence, with the claim as the entry's record. That something went to a printer (`Printing`) is entered with `logPrinting`.
             permission: [ClaimSend]
             request:
               type: object

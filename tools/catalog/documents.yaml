@@ -2452,7 +2452,7 @@ domains:
             method: POST
             operationId: logSheetOutput
             summary: Enter in the security log what was made of a sheet outside of it.
-            description: The API writes the sentence, with the sheet's description and date. A sheet that is made only to be printed is named by `PatNum`, `Description` and `DateTimeSheet` instead of `SheetNum`.
+            description: The API writes the sentence, with the sheet's description and date. A sheet that is made only to be printed is named by `PatNum`, `Description` and `DateTimeSheet` instead of `SheetNum`. That a sheet went to a printer is entered with `logPrinting`.
             permission: []
             request:
               type: object

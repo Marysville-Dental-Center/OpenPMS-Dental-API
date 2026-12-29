@@ -3501,7 +3501,7 @@ Request body (`application/json`): object
 
 **Enter in the security log what was made of a sheet outside of it.**
 
-The API writes the sentence, with the sheet's description and date. A sheet that is made only to be printed is named by `PatNum`, `Description` and `DateTimeSheet` instead of `SheetNum`.
+The API writes the sentence, with the sheet's description and date. A sheet that is made only to be printed is named by `PatNum`, `Description` and `DateTimeSheet` instead of `SheetNum`. That a sheet went to a printer is entered with `logPrinting`.
 
 Operation: `logSheetOutput` · since 1.0 · permission: any signed-in user
 
