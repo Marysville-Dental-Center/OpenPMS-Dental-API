@@ -5529,9 +5529,9 @@ Operation: `listOrthoAutoClaims` · since 1.0 · permission: `ClaimView`
 
 **Summarize a patient's coverage, with benefits used and remaining.**
 
-For each of the patient's coverages in order: the coverage, subscriber, plan and carrier, the subscriber's name, whether it is pending or terminated, and for the current benefit year (calendar or the plan's renewal month) the individual annual maximum and deductible, the insurance paid on received claims and recorded adjustments, and what remains. A patient-facing application shows this as the coverage card; staff see it on the family screen.
+For each of the patient's coverages in order: the coverage, subscriber, plan and carrier, the subscriber's name, whether it is pending or terminated, and for the current benefit year (calendar or the plan's renewal month) the individual annual maximum and deductible, the insurance paid on received claims and recorded adjustments, and what remains. A patient-facing application shows this as the coverage card; staff see it on the family screen. Any one of the permissions is enough, `AccountModule` from the version that serves `getTreatPlanModule`.
 
-Operation: `getPatientInsuranceSummary` · since 1.0 · permission: `FamilyModule` or `TPModule` or `ClaimView`
+Operation: `getPatientInsuranceSummary` · since 1.0 · permission: `FamilyModule` or `TPModule` or `ClaimView` or `AccountModule`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -8645,7 +8645,8 @@ Fields for a new PatPlan.
 | `InsSub` | [InsSub](#inssub) | **required** |
 | `InsPlan` | [InsPlan](#insplan) | **required** |
 | `Carrier` | [Carrier](#carrier) or null | **required** · Null when the plan's carrier no longer exists. |
-| `SubscriberName` | string | The subscriber's name as the practice shows it. |
+| `SubscriberName` | string | The subscriber's first name, the preferred name in quotes and the last name, without the middle initial, which `Subscriber` has. |
+| `Subscriber` | [PatientNames](#patientnames) or null | The subscriber's names in their parts; `null` when the record is gone. From the version that serves `getTreatPlanModule`, always there. |
 | `IsTerminated` | boolean | **required** · The subscriber's term date has passed. |
 | `BenefitYearStart` | string (date) |  |
 | `BenefitYearEnd` | string (date) |  |
@@ -8655,7 +8656,8 @@ Fields for a new PatPlan.
 | `Remaining` | number, money, or null | `AnnualMax` less `InsUsed`, not below zero; null without a maximum. `RemainingAfterPending` also takes off what is pending. |
 | `RemainingAfterPending` | number, money, or null | `AnnualMax` less `InsUsed` and `PendingInsEst`, not below zero; null without a maximum. As `Remaining` in `getTreatPlanModule` and `getAccountModule`; there from the version that serves them. |
 | `Deductible` | number, money, or null | The individual deductible for general services; null when the plan has none. From the version that serves `getTreatPlanModule`, of several the one that estimates go by, the lower, the patient's own in place of the plan's; one of 0.00 counts beside another only as the patient's own, waived. |
-| `DeductibleMet` | number, money |  |
+| `DeductibleMet` | number, money | The deductibles applied to this patient under this subscription in the benefit year, on claims received and sent and in adjustments to the benefits, for whatever codes and by whatever deductible. `Deductible` less this is not what is left: see `DeductibleRemaining`. |
+| `DeductibleRemaining` | number, money, or null | What is left of `Deductible` in the benefit year: the smaller of what is left of it after this patient's deductibles and of `FamilyDeductible` after those of everybody under this subscription, never below 0; null without `Deductible`. Where both of the patient's coverages are by the same plan, each counts the deductibles of the other too. As in `getTreatPlanModule`. From the version that serves `getTreatPlanModule`, always there. |
 | `FamilyAnnualMax` | number, money, or null | The family's annual maximum, by the rule of `AnnualMax`; null when the plan has none. Of several the one with the least left after what is paid and pending for the whole family under this subscription. As in `getTreatPlanModule`. From the version that serves `getTreatPlanModule`, always there. |
 | `FamilyDeductible` | number, money, or null | The family's deductible for general services, by the rule of `Deductible`; null when the plan has none. From the version that serves `getTreatPlanModule`, always there. |
 | `ServiceLimits` | array of [CoverageServiceLimit](#coverageservicelimit) | The limits by a number of services that the coverage has for a category, for a calendar year, a service year or the last 12 months, in the order of the plan's benefits. The patient's own (`PatPlanNum` of the benefit) are among them beside the plan's. From the version that serves `getTreatPlanModule`, always there; empty without any. |
