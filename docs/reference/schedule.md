@@ -1014,7 +1014,7 @@ Request body (`application/json`): [ProviderUpdate](#providerupdate)
 
 **Get the claims after a provider's last day that are not received yet.**
 
-What the program shows after a provider is saved whose term is over: the claims with a day of service after `DateTerm` that the provider bills, treats or ordered, and that are not received. Without a `DateTerm`, or with one that is not past, there are none. By the clinic's description, then by `PatNum` and `ClaimNum`. All clinics' are here, as the provider is the practice's. `Count` is the number of rows on all pages.
+What the program shows after a provider is saved whose term is over: the claims with a day of service after `DateTerm` that the provider bills, treats or ordered, and that are not received. Without a `DateTerm`, or with one that is not past, there are none. By the clinic's description, then by `PatNum` and `ClaimNum`. A user who is limited to clinics gets those of their clinics and those without a clinic; `CountElsewhere` says how many others there are. `Count` is the number of rows on all pages.
 
 Operation: `listProviderOpenClaims` · since 1.0 · permission: `ProviderEdit` or `AdminDentalStudents` or `AdminDentalInstructors`
 
@@ -1029,6 +1029,7 @@ Operation: `listProviderOpenClaims` · since 1.0 · permission: `ProviderEdit` o
 | `provider.*`, `claim.*`, `insplan.*`, `carrier.*`, `clinic.*` | any |
 | `patient.updated`, `patient.deleted`, `system.screens_changed` | of a patient in `Covers.PatNums` |
 | without an event of its own | it changes with time by itself |
+| without an event of its own | the caller's permissions or clinics changed |
 
 | Response | Meaning |
 |---|---|
@@ -3080,6 +3081,7 @@ Fields for a new Provider.
 |---|---|---|
 | `Items` | array of [ProviderOpenClaim](#provideropenclaim) | **required** |
 | `Count` | integer | **required** · How many rows all pages have. |
+| `CountElsewhere` | integer | **required** · How many more claims of this kind are in clinics that are not open to the user: 0 says that the list is complete, as it always is for a user who is limited to none. |
 | `Next` | [NextLink](#nextlink) | **required** |
 | `Covers` | [Covers](#covers) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
