@@ -1284,6 +1284,7 @@ Operation: `listTaskListCounts` · since 1.0 · permission: any signed-in user
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 
 ### `GET /tasklists/Tree`
 
@@ -1861,6 +1862,7 @@ Operation: `getTaskView` · since 1.0 · permission: any signed-in user
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 
 ### `GET /tasks/{TaskNum}`
 

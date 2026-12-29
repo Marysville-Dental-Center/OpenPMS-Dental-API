@@ -805,6 +805,30 @@ Operation: `deleteRxDef` · since 1.0 · permission: `Setup` or `RxEdit`
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `default` | An error. |
 
+### `GET /rxdefs/{RxDefNum}/AlertMatches`
+
+**List the alerts of a prescription template that concern a patient.**
+
+Asked before a prescription is written from the template. An alert concerns the patient by an active problem (`DiseaseDefNum`), an active allergy (`AllergyDefNum`) or a medication not stopped (`MedicationNum`); one whose stop date is today still counts. A medication that has no `MedicationNum`, as from an electronic prescribing service, counts by its `RxCui` when the alert's medication has the same. Hidden problems, allergies and medications count too. An alert for a medication that is gone concerns nobody.
+
+All that match are answered: whether only alerts of high significance are shown (`EhrRxAlertHighSeverity`, for medications), and in what words, is the client's. It changes nothing.
+
+Operation: `listRxAlertMatches` · since 1.0 · permission: `ChartModule`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `RxDefNum` | path | integer (int64) | **required** ·  |
+| `PatNum` | query | integer (int64) | **required** · The patient. |
+
+| Response | Meaning |
+|---|---|
+| `200` | The alerts that concern the patient. (application/json: [RxAlertMatches](#rxalertmatches)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+
 ### `GET /rxdefs/{RxDefNum}/Whole`
 
 **Get one prescription template with its rows.**
@@ -1092,6 +1116,26 @@ An alert shown when a prescription template is used for a patient who has a prob
 | `Items` | array of [RxAlert](#rxalert) | **required** |
 | `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
+
+### RxAlertMatches
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [RxAlertMatch](#rxalertmatch) | **required** · By `RxAlertNum`, then by the patient's row. A patient who has the same thing twice has two rows. |
+
+### RxAlertMatch
+
+An alert of a prescription template, with what of the patient it is about.
+
+| Field | Type | Notes |
+|---|---|---|
+| `RxAlertNum` | integer (int64) | **required** |
+| `Kind` | one of `Problem`, `Allergy`, `Medication` | **required** |
+| `DefNum` | integer (int64) | **required** · What the alert names: a `DiseaseDefNum`, `AllergyDefNum` or `MedicationNum`, by `Kind`. |
+| `RowNum` | integer (int64) | **required** · The patient's row that matches it: a `DiseaseNum`, `AllergyNum` or `MedicationPatNum`, by `Kind`. |
+| `Name` | string, or null | **required** · The name of the problem, allergy or medication; `null` when it is gone. |
+| `NotificationMsg` | string | **required** · The alert's own message; empty when it has none, and then the client makes one of `Name`. |
+| `IsHighSignificance` | boolean | **required** |
 
 ### RxDef
 

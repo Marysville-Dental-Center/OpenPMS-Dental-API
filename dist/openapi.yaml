@@ -18314,6 +18314,8 @@ paths:
           $ref: '#/components/responses/Conflict'
         '422':
           $ref: '#/components/responses/UnprocessableEntity'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
         default:
           $ref: '#/components/responses/Problem'
       x-screens:
@@ -49180,6 +49182,86 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '409':
           $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
+  /ehrtriggers/Match:
+    post:
+      operationId: matchEhrTriggers
+      summary: Say which decision support rules hold for what was entered for a patient.
+      tags:
+      - EHR Setup
+      x-since: '1.0'
+      x-permission:
+      - ChartModule
+      description: 'Asked when a problem, a medication, an allergy, a lab result or a vital sign is entered or changed for
+        a patient. Each of `Items` is one thing entered, and is answered by itself. It writes nothing.
+
+
+        **Which rules are asked.** Those that name what was entered: the problem by its own number or one of its codes (ICD-9,
+        ICD-10, SNOMED CT), the medication by its number or `RxCui`, the allergy by its number, the lab result by one of its
+        two LOINC codes, the vital sign by a condition on height, weight or BMI that it meets.
+
+
+        **When a rule holds** is its `Cardinality`. `One`: at once. The others count the conditions that the patient meets:
+        `TwoOrMore` needs two of any category, `OneOfEachCategory` one of each category that the rule has conditions of (problems,
+        medications, allergies, demographics, lab results, vital signs), and `All` every condition of the rule, also two of
+        one kind: each number and each code of each list, each age and gender, each limit of a vital sign. What a rule can''t
+        be read for (a limit without a number or without `<`, `>` or `=`) never holds.
+
+
+        **What the patient has:** active problems, active allergies, medications not stopped (one whose stop date is today
+        still counts), the results of all lab orders, age and gender. A problem or medication that meets a rule in several
+        ways counts once; the same thing recorded twice counts twice. Height, weight and BMI count only when a vital sign
+        was entered, and are that one''s. Several limits on the age count as one condition, which is met when all of them
+        are, and so do several on the height, the weight or the BMI. `<=` and `>=` include the value itself. A patient without
+        a birth date is 0 years old. Vaccines are not compared; `All` passes them over.
+
+
+        **What is entered and not stored yet** is counted as the patient''s with `IsNew`. For an entry that is only changed,
+        such as a stopped medication that is taken again, `IsNew` is false and the stored entries count.
+
+
+        **Who is shown the rules** is said by the user''s `cdspermissions` row: `ShowCDS` with the one for the kind (`ProblemCDS`,
+        `MedicationCDS`, `AllergyCDS`, `LabTestCDS`, `VitalCDS`). They are settings of what a client shows, not permissions
+        of this operation: the client reads them before it asks, and is answered whatever they say.'
+      x-reads-only: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - PatNum
+              - Items
+              properties:
+                PatNum:
+                  type: integer
+                  format: int64
+                  minimum: 1
+                Items:
+                  type: array
+                  minItems: 1
+                  maxItems: 200
+                  items:
+                    $ref: '#/components/schemas/EnteredForRules'
+                  description: 'What was entered: the results of a lab order, or the entries of a reconciliation, go in one
+                    request.'
+      responses:
+        '200':
+          description: The rules that hold, for each thing entered.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MatchedRules'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '422':
           $ref: '#/components/responses/UnprocessableEntity'
         default:
@@ -89274,6 +89356,8 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
         '412':
           $ref: '#/components/responses/PreconditionFailed'
         '422':
@@ -98606,6 +98690,8 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
         '412':
           $ref: '#/components/responses/PreconditionFailed'
         '422':
@@ -98988,6 +99074,8 @@ paths:
           $ref: '#/components/responses/NotFound'
         default:
           $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Conflict'
   /procgroupitems:
     get:
       operationId: listProcGroupItems
@@ -109865,6 +109953,57 @@ paths:
         type: integer
         format: int64
         minimum: 1
+  /rxdefs/{RxDefNum}/AlertMatches:
+    get:
+      operationId: listRxAlertMatches
+      summary: List the alerts of a prescription template that concern a patient.
+      tags:
+      - Chart Setup
+      x-since: '1.0'
+      x-permission:
+      - ChartModule
+      description: 'Asked before a prescription is written from the template. An alert concerns the patient by an active problem
+        (`DiseaseDefNum`), an active allergy (`AllergyDefNum`) or a medication not stopped (`MedicationNum`); one whose stop
+        date is today still counts. A medication that has no `MedicationNum`, as from an electronic prescribing service, counts
+        by its `RxCui` when the alert''s medication has the same. Hidden problems, allergies and medications count too. An
+        alert for a medication that is gone concerns nobody.
+
+
+        All that match are answered: whether only alerts of high significance are shown (`EhrRxAlertHighSeverity`, for medications),
+        and in what words, is the client''s. It changes nothing.'
+      parameters:
+      - name: RxDefNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - name: PatNum
+        in: query
+        description: The patient.
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+        required: true
+      responses:
+        '200':
+          description: The alerts that concern the patient.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RxAlertMatches'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        default:
+          $ref: '#/components/responses/Problem'
   /rxdefs/{RxDefNum}/Whole:
     get:
       operationId: getRxDefWhole
@@ -110830,6 +110969,58 @@ paths:
           $ref: '#/components/responses/Problem'
       x-screens:
       - getChartModule
+  /rxpats/NewEditData:
+    get:
+      operationId: getNewRxPatEdit
+      summary: Get what the edit window shows for a new prescription.
+      tags:
+      - Clinical
+      x-since: '1.0'
+      x-permission:
+      - ChartModule
+      description: As `getRxPatEdit`, for a prescription of the patient that is not stored yet, dated today. `RxPat`, `RowETag`
+        and `SheetNum` are `null`. What a template fills in is in `getRxDef`, which of its alerts concern the patient in `listRxAlertMatches`.
+      parameters:
+      - name: PatNum
+        in: query
+        description: The patient.
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+        required: true
+      responses:
+        '200':
+          description: The new prescription's window.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RxPatEditWindow'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        default:
+          $ref: '#/components/responses/Problem'
+      x-changed-by:
+        Events:
+        - Types:
+          - rxpat.*
+          - procedure.*
+          - procmultivisit.*
+          - sheet.*
+          - patient.*
+          By: PatNum
+        - Types:
+          - system.screens_changed
+          By: PatNum
+        Also:
+        - Date
+        - Rights
   /rxpats/PdmpAccess:
     post:
       operationId: recordPdmpAccess
@@ -111238,6 +111429,60 @@ paths:
         type: integer
         format: int64
         minimum: 1
+  /rxpats/{RxNum}/EditData:
+    get:
+      operationId: getRxPatEdit
+      summary: Get a prescription with all its edit window shows.
+      tags:
+      - Clinical
+      x-since: '1.0'
+      x-permission:
+      - ChartModule
+      description: 'What the program''s Edit Rx window shows of a stored prescription, in one answer: the prescription, the
+        sheet it was printed on, and the procedures it can be written for. `RowETag` is what `updateRxPat` takes as `If-Match`;
+        the answer''s own `ETag` is the whole window''s. It changes nothing and is no opening of the patient''s record. The
+        record of a monitoring report (`RxType`) is answered too, but no window changes it. One that is not stored yet has
+        `getNewRxPatEdit`.'
+      parameters:
+      - name: RxNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      responses:
+        '200':
+          description: The prescription's window.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RxPatEditWindow'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        default:
+          $ref: '#/components/responses/Problem'
+      x-changed-by:
+        Events:
+        - Types:
+          - rxpat.*
+          - procedure.*
+          - procmultivisit.*
+          - sheet.*
+          - patient.*
+          By: PatNum
+        - Types:
+          - system.screens_changed
+          By: PatNum
+        Also:
+        - Date
+        - Rights
   /scheduledprocesses:
     get:
       operationId: listScheduledProcesses
@@ -124114,6 +124359,8 @@ paths:
           $ref: '#/components/responses/NotFound'
         default:
           $ref: '#/components/responses/Problem'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
   /tasklists/Tree:
     get:
       operationId: getTaskListTree
@@ -125508,6 +125755,8 @@ paths:
           $ref: '#/components/responses/NotFound'
         default:
           $ref: '#/components/responses/Problem'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
       x-changed-by:
         Events:
         - Types:
@@ -211503,8 +211752,8 @@ components:
       type: object
       description: 'A clinical decision support rule: the problems, medications, allergies, vaccines, lab results, vital signs
         and demographics that trigger it (lists of codes or record numbers), how many of them must match (`Cardinality`),
-        and the instructions and bibliography shown when it does. The client checks the rules as records change. Rules are
-        written by a user with `SecurityAdmin` or whose `cdspermissions` row has `SetupCDS` (403 `not_granted`).'
+        and the instructions and bibliography shown when it does. The client checks the rules as records change (`matchEhrTriggers`).
+        Rules are written by a user with `SecurityAdmin` or whose `cdspermissions` row has `SetupCDS` (403 `not_granted`).'
       x-table: ehrtrigger
       properties:
         EhrTriggerNum:
@@ -214229,6 +214478,76 @@ components:
           - 'null'
           format: date
           description: Date the encounter occurred
+    EnteredForRules:
+      type: object
+      description: 'One thing entered. `Kind` says which of the others it has: `Problem` `DiseaseDefNum`; `Medication` `MedicationNum`;
+        `RxNorm`, a medication known by its code alone, `RxCui`; `Allergy` `AllergyDefNum`; `LabResult` a stored `EhrLabResultNum`
+        of the patient, or the result''s codes and texts; `VitalSign` a stored `VitalsignNum` of the patient, or `Height`
+        and `Weight`. One of another kind is refused (400), and so is a number that isn''t there (422 `not_found`).'
+      required:
+      - Kind
+      properties:
+        Kind:
+          type: string
+          enum:
+          - Problem
+          - Medication
+          - RxNorm
+          - Allergy
+          - LabResult
+          - VitalSign
+        IsNew:
+          type: boolean
+          default: false
+          description: 'It is being added and isn''t stored yet: it counts as one of the patient''s, unless the patient has
+            it already. Not for `VitalSign`, which always counts.'
+        DiseaseDefNum:
+          type: integer
+          format: int64
+          minimum: 1
+        MedicationNum:
+          type: integer
+          format: int64
+          minimum: 1
+        RxCui:
+          type: integer
+          format: int64
+          minimum: 1
+        AllergyDefNum:
+          type: integer
+          format: int64
+          minimum: 1
+        EhrLabResultNum:
+          type: integer
+          format: int64
+          minimum: 1
+        ObservationIdentifierID:
+          type: string
+          maxLength: 255
+          description: The result's LOINC code, as `EhrLabResult` has it.
+        ObservationIdentifierIDAlt:
+          type: string
+          maxLength: 255
+          description: Its other code.
+        ObservationIdentifierText:
+          type: string
+          maxLength: 255
+        ObservationIdentifierTextAlt:
+          type: string
+          maxLength: 255
+        VitalsignNum:
+          type: integer
+          format: int64
+          minimum: 1
+        Height:
+          type: number
+          minimum: 0
+          description: In inches.
+        Weight:
+          type: number
+          minimum: 0
+          description: In pounds.
+      x-core: true
     EnumAutomationTrigger:
       type: string
       enum:
@@ -236107,6 +236426,74 @@ components:
         OneOfEachCategory: 1
         TwoOrMore: 2
         All: 3
+    MatchedRule:
+      type: object
+      description: A decision support rule that holds.
+      required:
+      - EhrTrigger
+      - InterventionMessage
+      - References
+      properties:
+        EhrTrigger:
+          $ref: '#/components/schemas/EhrTrigger'
+        InterventionMessage:
+          type: string
+          description: 'What the window shows under Conditions: the rule''s `Description` and a colon, then a line for each
+            thing that met it, with its code and name. A code without an entry in its list is named by the code. Lines end
+            with CR LF.'
+        References:
+          type: array
+          description: What a reference can be looked up for, in the order of the lines. A problem has one for its own number
+            and one for each of its codes. Age, gender and vital signs have none.
+          items:
+            type: object
+            required:
+            - Type
+            - Code
+            - CodeSystem
+            - Description
+            properties:
+              Type:
+                type: string
+                description: '`Problem`, `Medication`, `Allergy`, `Lab Result`, or `Code` for a medication known by its code
+                  alone.'
+              Code:
+                type: string
+                description: Empty with `CodeSystem` `None`.
+              CodeSystem:
+                type: string
+                enum:
+                - None
+                - Snomed
+                - Icd9
+                - Icd10
+                - Loinc
+                - RxNorm
+                - ProblemDef
+                - AllergyDef
+              Description:
+                type: string
+      x-core: true
+    MatchedRules:
+      type: object
+      required:
+      - Items
+      properties:
+        Items:
+          type: array
+          description: One for each of the request's `Items`, in their order.
+          items:
+            type: object
+            required:
+            - Rules
+            properties:
+              Rules:
+                type: array
+                items:
+                  $ref: '#/components/schemas/MatchedRule'
+                description: Those with `Cardinality` `One` first, then the others, each by `EhrTriggerNum`; empty when none
+                  holds.
+      x-core: true
     MedLab:
       type: object
       description: 'One medical lab order with its status, as reported by the lab: the patient (0 until matched), the ordering
@@ -271364,6 +271751,57 @@ components:
           $ref: '#/components/schemas/NextLink'
         ServerDateTime:
           $ref: '#/components/schemas/ServerDateTime'
+    RxAlertMatch:
+      type: object
+      description: An alert of a prescription template, with what of the patient it is about.
+      required:
+      - RxAlertNum
+      - Kind
+      - DefNum
+      - RowNum
+      - Name
+      - NotificationMsg
+      - IsHighSignificance
+      properties:
+        RxAlertNum:
+          type: integer
+          format: int64
+        Kind:
+          type: string
+          enum:
+          - Problem
+          - Allergy
+          - Medication
+        DefNum:
+          type: integer
+          format: int64
+          description: 'What the alert names: a `DiseaseDefNum`, `AllergyDefNum` or `MedicationNum`, by `Kind`.'
+        RowNum:
+          type: integer
+          format: int64
+          description: 'The patient''s row that matches it: a `DiseaseNum`, `AllergyNum` or `MedicationPatNum`, by `Kind`.'
+        Name:
+          type:
+          - string
+          - 'null'
+          description: The name of the problem, allergy or medication; `null` when it is gone.
+        NotificationMsg:
+          type: string
+          description: The alert's own message; empty when it has none, and then the client makes one of `Name`.
+        IsHighSignificance:
+          type: boolean
+      x-core: true
+    RxAlertMatches:
+      type: object
+      required:
+      - Items
+      properties:
+        Items:
+          type: array
+          description: By `RxAlertNum`, then by the patient's row. A patient who has the same thing twice has two rows.
+          items:
+            $ref: '#/components/schemas/RxAlertMatch'
+      x-core: true
     RxAlertSave:
       type: object
       x-core: true
@@ -271970,6 +272408,63 @@ components:
       required:
       - PatNum
       - ProvNum
+    RxPatEditWindow:
+      type: object
+      x-table: rxpat
+      description: What the window of one prescription shows.
+      required:
+      - PatNum
+      - RxPat
+      - RowETag
+      - SheetNum
+      - PatientClinicNum
+      - PriProv
+      - Procedures
+      - Covers
+      properties:
+        PatNum:
+          type: integer
+          format: int64
+        RxPat:
+          oneOf:
+          - $ref: '#/components/schemas/RxPat'
+          - type: 'null'
+          description: '`null` for a new one.'
+        RowETag:
+          type:
+          - string
+          - 'null'
+          description: The `ETag` of `getRxPat`; `null` for a new one.
+        SheetNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: The sheet it was printed on, of several the first; `null` when there is none. A deleted sheet does
+            not count.
+        PatientClinicNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: The patient's clinic, which a new prescription begins with.
+        PriProv:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: The patient's primary provider, offered when the user is no provider.
+        Procedures:
+          type: array
+          description: 'The patient''s procedures that the prescription can be written for: the planned ones, those completed
+            on its day or in the year before it, and the one it names, whatever its status, unless that was deleted. For a
+            prescription without a day, and for a new one, the day is today. By the status''s name, then by the day (`DateComplete`
+            of a completed one, else `DateTP`), then by `ProcDate`. They are the same whatever `RxHasProc` says.'
+          items:
+            $ref: '#/components/schemas/RxPatProcedure'
+        Covers:
+          $ref: '#/components/schemas/Covers'
+      x-core: true
     RxPatList:
       type: object
       required:
@@ -271996,6 +272491,45 @@ components:
             - 'null'
             format: int64
             description: A prescription template to start from.
+      x-core: true
+    RxPatProcedure:
+      type: object
+      description: A procedure that a prescription can be written for.
+      required:
+      - ProcNum
+      - CodeNum
+      - ProcStatus
+      - DateTP
+      - DateComplete
+      - ToothNum
+      - Surf
+      - IsInProcess
+      properties:
+        ProcNum:
+          type: integer
+          format: int64
+        CodeNum:
+          type: integer
+          format: int64
+        ProcStatus:
+          $ref: '#/components/schemas/ProcStatOfRow'
+        DateTP:
+          type:
+          - string
+          - 'null'
+          format: date
+        DateComplete:
+          type:
+          - string
+          - 'null'
+          format: date
+        ToothNum:
+          type: string
+        Surf:
+          type: string
+        IsInProcess:
+          type: boolean
+          description: The procedure is complete and its treatment is not.
       x-core: true
     RxPatUpdate:
       type: object

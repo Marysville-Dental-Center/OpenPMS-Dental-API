@@ -2054,6 +2054,34 @@ Request body (`application/json`): object
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
+### `GET /rxpats/NewEditData`
+
+**Get what the edit window shows for a new prescription.**
+
+As `getRxPatEdit`, for a prescription of the patient that is not stored yet, dated today. `RxPat`, `RowETag` and `SheetNum` are `null`. What a template fills in is in `getRxDef`, which of its alerts concern the patient in `listRxAlertMatches`.
+
+Operation: `getNewRxPatEdit` · since 1.0 · permission: `ChartModule`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `PatNum` | query | integer (int64) | **required** · The patient. |
+
+| May have changed after | Which |
+|---|---|
+| `rxpat.*`, `procedure.*`, `procmultivisit.*`, `sheet.*`, `patient.*` | of a patient in `Covers.PatNums` |
+| `system.screens_changed` | of a patient in `Covers.PatNums` |
+| without an event of its own | another day has begun |
+| without an event of its own | the caller's permissions or clinics changed |
+
+| Response | Meaning |
+|---|---|
+| `200` | The new prescription's window. (application/json: [RxPatEditWindow](#rxpateditwindow)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+
 ### `POST /rxpats/PdmpAccess`
 
 **Record that a patient's prescription monitoring report was opened.**
@@ -2242,6 +2270,34 @@ Operation: `deleteRxPat` · since 1.0 · permission: `RxEdit` · can answer with
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `GET /rxpats/{RxNum}/EditData`
+
+**Get a prescription with all its edit window shows.**
+
+What the program's Edit Rx window shows of a stored prescription, in one answer: the prescription, the sheet it was printed on, and the procedures it can be written for. `RowETag` is what `updateRxPat` takes as `If-Match`; the answer's own `ETag` is the whole window's. It changes nothing and is no opening of the patient's record. The record of a monitoring report (`RxType`) is answered too, but no window changes it. One that is not stored yet has `getNewRxPatEdit`.
+
+Operation: `getRxPatEdit` · since 1.0 · permission: `ChartModule`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `RxNum` | path | integer (int64) | **required** ·  |
+
+| May have changed after | Which |
+|---|---|
+| `rxpat.*`, `procedure.*`, `procmultivisit.*`, `sheet.*`, `patient.*` | of a patient in `Covers.PatNums` |
+| `system.screens_changed` | of a patient in `Covers.PatNums` |
+| without an event of its own | another day has begun |
+| without an event of its own | the caller's permissions or clinics changed |
+
+| Response | Meaning |
+|---|---|
+| `200` | The prescription's window. (application/json: [RxPatEditWindow](#rxpateditwindow)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
 ### `GET /vitalsigns`
@@ -3298,6 +3354,21 @@ One Rx for one patient. Copied from rxdef rather than linked to it.
 | `UserNum` | integer (int64), or null | read-only · refers to `userod.UserNum` · FK to userod.UserNum. Used to log who is accessing pdmp bridge |
 | `RxType` | [RxTypes](enums.md#rxtypes) | to check what bridge is being used to access pdmp. Indexed in database |
 
+### RxPatEditWindow
+
+What the window of one prescription shows.
+
+| Field | Type | Notes |
+|---|---|---|
+| `PatNum` | integer (int64) | **required** |
+| `RxPat` | [RxPat](#rxpat) or null | **required** · `null` for a new one. |
+| `RowETag` | string, or null | **required** · The `ETag` of `getRxPat`; `null` for a new one. |
+| `SheetNum` | integer (int64), or null | **required** · The sheet it was printed on, of several the first; `null` when there is none. A deleted sheet does not count. |
+| `PatientClinicNum` | integer (int64), or null | **required** · The patient's clinic, which a new prescription begins with. |
+| `PriProv` | integer (int64), or null | **required** · The patient's primary provider, offered when the user is no provider. |
+| `Procedures` | array of [RxPatProcedure](#rxpatprocedure) | **required** · The patient's procedures that the prescription can be written for: the planned ones, those completed on its day or in the year before it, and the one it names, whatever its status, unless that was deleted. For a prescription without a day, and for a new one, the day is today. By the status's name, then by the day (`DateComplete` of a completed one, else `DateTP`), then by `ProcDate`. They are the same whatever `RxHasProc` says. |
+| `Covers` | [Covers](#covers) | **required** |
+
 ### RxPatList
 
 | Field | Type | Notes |
@@ -3339,6 +3410,21 @@ Fields for a new RxPat.
 | `PatientInstruction` | string, at most 65,535 bytes | Directions intended for the patient |
 | `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum |
 | `RxType` | [RxTypes](enums.md#rxtypes) | to check what bridge is being used to access pdmp. Indexed in database |
+
+### RxPatProcedure
+
+A procedure that a prescription can be written for.
+
+| Field | Type | Notes |
+|---|---|---|
+| `ProcNum` | integer (int64) | **required** |
+| `CodeNum` | integer (int64) | **required** |
+| `ProcStatus` | [ProcStatOfRow](enums.md#procstatofrow) | **required** |
+| `DateTP` | string (date), or null | **required** |
+| `DateComplete` | string (date), or null | **required** |
+| `ToothNum` | string | **required** |
+| `Surf` | string | **required** |
+| `IsInProcess` | boolean | **required** · The procedure is complete and its treatment is not. |
 
 ### RxPatUpdate
 

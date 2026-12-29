@@ -664,6 +664,35 @@ Request body (`application/json`): [EhrTriggerCreate](#ehrtriggercreate)
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
+### `POST /ehrtriggers/Match`
+
+**Say which decision support rules hold for what was entered for a patient.**
+
+Asked when a problem, a medication, an allergy, a lab result or a vital sign is entered or changed for a patient. Each of `Items` is one thing entered, and is answered by itself. It writes nothing.
+
+**Which rules are asked.** Those that name what was entered: the problem by its own number or one of its codes (ICD-9, ICD-10, SNOMED CT), the medication by its number or `RxCui`, the allergy by its number, the lab result by one of its two LOINC codes, the vital sign by a condition on height, weight or BMI that it meets.
+
+**When a rule holds** is its `Cardinality`. `One`: at once. The others count the conditions that the patient meets: `TwoOrMore` needs two of any category, `OneOfEachCategory` one of each category that the rule has conditions of (problems, medications, allergies, demographics, lab results, vital signs), and `All` every condition of the rule, also two of one kind: each number and each code of each list, each age and gender, each limit of a vital sign. What a rule can't be read for (a limit without a number or without `<`, `>` or `=`) never holds.
+
+**What the patient has:** active problems, active allergies, medications not stopped (one whose stop date is today still counts), the results of all lab orders, age and gender. A problem or medication that meets a rule in several ways counts once; the same thing recorded twice counts twice. Height, weight and BMI count only when a vital sign was entered, and are that one's. Several limits on the age count as one condition, which is met when all of them are, and so do several on the height, the weight or the BMI. `<=` and `>=` include the value itself. A patient without a birth date is 0 years old. Vaccines are not compared; `All` passes them over.
+
+**What is entered and not stored yet** is counted as the patient's with `IsNew`. For an entry that is only changed, such as a stopped medication that is taken again, `IsNew` is false and the stored entries count.
+
+**Who is shown the rules** is said by the user's `cdspermissions` row: `ShowCDS` with the one for the kind (`ProblemCDS`, `MedicationCDS`, `AllergyCDS`, `LabTestCDS`, `VitalCDS`). They are settings of what a client shows, not permissions of this operation: the client reads them before it asks, and is answered whatever they say.
+
+Operation: `matchEhrTriggers` · since 1.0 · permission: `ChartModule` · only reads, so it may be sent again
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The rules that hold, for each thing entered. (application/json: [MatchedRules](#matchedrules)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
 ### `GET /ehrtriggers/{EhrTriggerNum}`
 
 **Get one decision support rule.**
@@ -1149,7 +1178,7 @@ The EhrProvKey fields to change; fields left out keep their value.
 
 ### EhrTrigger
 
-A clinical decision support rule: the problems, medications, allergies, vaccines, lab results, vital signs and demographics that trigger it (lists of codes or record numbers), how many of them must match (`Cardinality`), and the instructions and bibliography shown when it does. The client checks the rules as records change. Rules are written by a user with `SecurityAdmin` or whose `cdspermissions` row has `SetupCDS` (403 `not_granted`).
+A clinical decision support rule: the problems, medications, allergies, vaccines, lab results, vital signs and demographics that trigger it (lists of codes or record numbers), how many of them must match (`Cardinality`), and the instructions and bibliography shown when it does. The client checks the rules as records change (`matchEhrTriggers`). Rules are written by a user with `SecurityAdmin` or whose `cdspermissions` row has `SetupCDS` (403 `not_granted`).
 
 | Field | Type | Notes |
 |---|---|---|
@@ -1295,6 +1324,12 @@ One of the health information exchange settings in `replaceHieClinics`: every fi
 | `PathExportCCD` | string, at most 255 characters | **required** · The path to export CCD. This field will not be blank when enabled |
 | `TimeOfDayExportCCD` | string (duration-hms) | **required** · The time to export CCD |
 | `IsEnabled` | boolean | **required** |
+
+### MatchedRules
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of object | **required** · One for each of the request's `Items`, in their order. |
 
 ### NextLink
 

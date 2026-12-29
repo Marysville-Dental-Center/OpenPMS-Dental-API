@@ -606,6 +606,7 @@ Request body (`application/json`): object
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `503` | A dependency is down (the database, the file store, an outside party). |
 | `default` | An error. |
 
 ### `POST /cardtransactions/{CardTransactionNum}/Send`
