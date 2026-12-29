@@ -2,7 +2,7 @@
 
 # Program Links
 
-Links from the client to other programs (imaging programs and other bridges, built in or added by the practice), their settings, the toolbar buttons that launch them, and providers' electronic prescribing enrollment. A link does nothing until the practice enables it. Settings that hold credentials are never returned or written through the API.
+Links from the client to other programs (imaging programs and other bridges, built in or added by the practice), their settings, the toolbar buttons that launch them, and providers' electronic prescribing enrollment. A link does nothing until the practice enables it. Settings that hold credentials are never returned with the others: `showProgramLinkCredentials` answers those of six links, for a call that only the user's computer can make.
 
 [Reference index](README.md)
 
