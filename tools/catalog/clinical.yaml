@@ -1433,7 +1433,7 @@ domains:
             properties:
               Signature: {type: string, description: As stored.}
               SigIsTopaz: {type: boolean, description: It was made by a pad that encrypts by itself.}
-              IsValid: {type: [boolean, 'null'], description: 'Whether it still belongs to the note, its day, its user and its procedures. A client shows one that does not as invalid. null: only the software of the pad can say.'}
+              IsValid: {type: [boolean, 'null'], description: 'Whether it still belongs to the note, its day, its user and its procedures. A client shows one that does not as invalid. Where a group note is linked to one procedure more than once, a signature over any order of that procedure''s links belongs to it too (up to 24 orders in all; with more, only the order of `ProcGroupItemNums`). null: only the software of the pad can say.'}
           ProcedureGroupNoteWindow:
             description: What the window for a group note shows.
             allOf:
