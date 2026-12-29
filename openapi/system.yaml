@@ -99,6 +99,89 @@ paths:
         "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
         "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
         default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /backups/Status:
+    get:
+      operationId: getBackupStatus
+      x-as-of: none
+      summary: Say when the practice's records were last backed up, and whether that is as it should be.
+      description: |
+        The server makes no backup itself. Whoever looks after its host sets that up, and what makes the backups there notes each in a status
+        file, which the server reads and never writes. From it the server works out `State` anew for each answer, so a backup that stopped is
+        never shown as good because its last note was.
+
+        A client's backup window shows this. No answer says where a backup is, on what computer or by what means it is made.
+
+        **Before a step that can't be taken back** (Database Maintenance, the family balancer that deletes income transfers, removing old data) a client looks at
+        `IsRecentEnough`. When it is false, the client asks for a backup where `CanStart` is true and waits for it, or tells the user and lets them decide. Whoever goes
+        on without one has a line in the security log (`logStepWithoutBackup`). The server refuses no operation for want of a backup.
+
+        How a backup is restored stands in the server's guide for its administrator. No operation does it: the server is stopped for it.
+      tags: [System]
+      x-since: "1.0"
+      x-permission: [Backup, Setup, SecurityAdmin]
+      responses:
+        "200":
+          description: What is known of the backups, also when that is nothing (`NotSetUp`, `Unknown`).
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SystemBackupStatus'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /backups/Start:
+    post:
+      operationId: startBackup
+      summary: Ask for a backup now.
+      description: |
+        Asks what makes the backups on the server's host for one more. It is only asked for: `getBackupStatus` tells when it is done, and how it went.
+        A client offers this only where `CanStart` of `getBackupStatus` is true.
+
+        `409` `backup_not_set_up`: the server knows of no backups. `409` `backup_by_host`: the host makes them by itself and takes no request; the detail
+        names the time of the last good one, if there is one.
+
+        Entered in the security log under `Backup` when one was asked for.
+      tags: [System]
+      x-since: "1.0"
+      x-permission: [Backup, Setup, SecurityAdmin]
+      parameters:
+        - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
+      responses:
+        "202":
+          description: Asked for. The status as it is now, before the new backup.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SystemBackupStatus'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "409": {$ref: 'common.yaml#/components/responses/Conflict'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /backups/StepsWithout:
+    post:
+      operationId: logStepWithoutBackup
+      summary: Enter in the security log that somebody goes on without a recent backup.
+      description: |
+        One line under `Backup`, before the step begins and once for each. The server writes the sentence and looks up the last good backup itself:
+        "Database Maintenance was begun without a recent backup. Last good backup: 03/06/2026 3:00 AM." (or "none known").
+
+        A line is entered whatever `IsRecentEnough` says by then, as somebody was asked and said yes. `204` once it is stored. When it can't be stored it is `503`
+        `audit_unavailable`: the client doesn't begin the step, and sends the request again with the same `Idempotency-Key`.
+      tags: [System]
+      x-since: "1.0"
+      x-permission: [Backup, Setup, SecurityAdmin]
+      parameters:
+        - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/SystemStepWithoutBackup'}
+      responses:
+        "204": {description: The line is stored.}
+        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "503": {$ref: 'common.yaml#/components/responses/ServiceUnavailable'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
   /events:
     get:
       operationId: streamEvents
@@ -1303,6 +1386,45 @@ components:
         UpdateComputerName: {type: [string, 'null'], description: The computer on which an update is running now.}
         IsUpdateFailed: {type: boolean, description: An update began and did not finish; the database must not be used.}
         ServerDateTime: {$ref: 'common.yaml#/components/schemas/ServerDateTime'}
+    SystemBackupStatus:
+      type: object
+      description: What is null is not known.
+      required: [State, CanStart, RecentEnoughHours, IsRecentEnough, Label, ExpectedEveryHours, Covers, LastGoodAt, LastRunAt, LastRunResult, LastFailure, LastElsewhereAt, LastTrialAt, LastTrialResult, NotedAt, ServerDateTime]
+      properties:
+        State:
+          type: string
+          enum: [NotSetUp, Unknown, Failed, Late, Good]
+          description: |
+            The first that holds, in this order:
+
+            - `NotSetUp`: the server was not told of any backups. Then nothing below is known.
+            - `Unknown`: it was, but the status file is missing, can't be read, has a time that is still to come, or was not written for a quarter longer than `ExpectedEveryHours`.
+            - `Failed`: the last run failed.
+            - `Late`: the last good backup is a quarter older than `ExpectedEveryHours`, or there was none yet.
+            - `Good`: none of these.
+        CanStart: {type: boolean, description: '`startBackup` can ask for one.'}
+        RecentEnoughHours: {type: integer, minimum: 1, maximum: 744, description: 'How old the last good backup may be before a step that can''t be taken back: 24, unless whoever looks after the server set another number.'}
+        IsRecentEnough: {type: boolean, description: 'The last good backup is no older than that. False when it isn''t known, so also when `State` is `NotSetUp` or `Unknown`; true also when a later run failed or is late.'}
+        Label: {type: [string, 'null'], maxLength: 100, description: 'What the person who set the backups up calls them.'}
+        ExpectedEveryHours: {type: [integer, 'null'], minimum: 1, maximum: 744, description: How often one is to be made.}
+        Covers:
+          type: array
+          description: 'What is backed up: the practice''s records, the server''s own records, the practice''s files. Empty when it is not known.'
+          items: {type: string, enum: [PracticeRecords, ServerRecords, Files]}
+        LastGoodAt: {type: [string, 'null'], format: date-time, description: 'The moment whose records the last good backup holds.'}
+        LastRunAt: {type: [string, 'null'], format: date-time, description: 'When the last run ended, good or not.'}
+        LastRunResult: {type: [string, 'null'], enum: [Good, Failed, null]}
+        LastFailure: {type: [string, 'null'], enum: [NoSpace, NotReachable, CheckFailed, Other, null], description: 'Why the last run failed. `NotReachable`: the place for the backup, or what is backed up. `CheckFailed`: it was made, and looking at it found it bad.'}
+        LastElsewhereAt: {type: [string, 'null'], format: date-time, description: The moment whose records the last copy outside the building holds.}
+        LastTrialAt: {type: [string, 'null'], format: date-time, description: When a backup was last restored for a trial.}
+        LastTrialResult: {type: [string, 'null'], enum: [Good, Failed, null]}
+        NotedAt: {type: [string, 'null'], format: date-time, description: When the status file was written.}
+        ServerDateTime: {$ref: 'common.yaml#/components/schemas/ServerDateTime'}
+    SystemStepWithoutBackup:
+      type: object
+      required: [Step]
+      properties:
+        Step: {type: string, enum: [DatabaseMaintenance, FamilyBalancer, RemoveOldData], description: What is begun.}
     SystemEventType:
       type: object
       required: [Type, Description]
