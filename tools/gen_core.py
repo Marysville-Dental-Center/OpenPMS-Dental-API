@@ -396,9 +396,17 @@ def table_schemas(cls, t, res, enums, used_enums, warnings):
     for name in res.get("update_writable", []):
         if name in props:
             update["properties"][name] = {k: copy.deepcopy(v) for k, v in props[name].items() if k != "readOnly"}
-    # answer_lengths: a field that an answer can have longer than its column, a mask with its dashes; what is sent keeps the column's.
-    for name, length in (res.get("answer_lengths") or {}).items():
-        props[name] = dict(props[name], maxLength=length)
+    # mask_lengths: a field that is answered as a mask, which its dashes make longer than the column. It may be sent back so.
+    for name, length in (res.get("mask_lengths") or {}).items():
+        stored = props[name]["maxLength"]
+        for of in (full, create, update):
+            f = (of or {}).get("properties", {}).get(name)
+            if f:
+                of["properties"][name] = dict(f, maxLength=length)
+                if of is not full:
+                    said = f.get("description", "").rstrip(".")
+                    of["properties"][name]["description"] = (f"{said}. " if said else "") + (
+                        f"At most {stored} characters are stored; a mask that was read may be sent back with its {length} and is no change.")
     return full, create, update, key
 
 # ---------------------------------------------------------------- paths
