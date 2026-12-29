@@ -877,7 +877,8 @@ paths:
       description: >-
         For a payment with a PaySimple transaction number (`ExternalId`) whose `PaymentStatus` is
         `PaySimpleAchPosted` or `PaySimpleAchSettled`, whatever its date: asks PaySimple for the payment
-        (`GET /v4/payment/{id}`, with its clinic's credentials) and applies the answer as the `PaySimpleAchStatus`
+        (`GET /v4/payment/{id}`, with the credentials of the account that was charged, where the server charged it, else its
+        clinic's) and applies the answer as the `PaySimpleAchStatus`
         job does (the new status, the note line, the security log entry, and for a failure the alert). Any other
         payment is answered with `SkipReason` and nothing is called; a clinic with no credentials,
         `SkippedNoCredentials` true. A PaySimple error for the payment is in `Problems`; the program link disabled is

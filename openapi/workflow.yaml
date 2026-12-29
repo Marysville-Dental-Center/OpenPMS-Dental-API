@@ -278,7 +278,8 @@ paths:
         always when started by `checkPaySimpleAchPayments`.
         - *Which payments:* each with a PaySimple transaction number (`ExternalId`) whose `PaymentStatus` is
           `PaySimpleAchPosted`, or `PaySimpleAchSettled` with `PayDate` in the last `DaysToTrackSettled` days, grouped by
-          the credentials of the payment's clinic (the clinic's, else the default; none: skipped and counted).
+          the credentials of the account that was charged, where the server charged it, else of the payment's clinic (the
+          clinic's, else the default; none: skipped and counted).
         - *Asking:* each posted payment with `GET /v4/payment/{id}`, about one a second; for the settled ones, one paged
           list per set of credentials of payments `Returned`, `ReverseNSF` or `ChargeBack` since that date (at most 50
           pages), matched by transaction number.
@@ -1325,7 +1326,9 @@ paths:
           duplicate check stays on unless the clinic's "force recurring charge" property of the processor says otherwise
           (`EdgeExpressForceRecurringCharge`, `XChargeForceRecurringCharge`, `GlobalPaymentsV2ForceRecurringCharge`; a
           window's run: its Force Duplicates box), as in the program. A card with no token, or one whose token another
-          card has, is not charged (`Failed` `ValidationFailed`, the program's message).
+          card has, is not charged (`Failed` `ValidationFailed`, the program's message). With PaySimple the server asks
+          first which account knows the saved card or bank account, that of its clinic, then that of the payment's, and
+          charges with that one; known in neither, or without a clear answer, it is not charged.
         - *Never charged twice.* (1) Each attempt has one reference, `RC<RecurringChargeNum>-<yyyyMMdd>`, kept by the API
           before the call and sent wherever the processor takes one (Global Payments V2's idempotency key and reference,
           PayConnect 2's invoice number, PaySimple's and EdgeExpress's order ID, X-Web's reference); a new attempt is only
