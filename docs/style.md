@@ -224,6 +224,9 @@ goes in the entry's `computed:` map (`{Field: schema}`); it is read only and mar
 implementation reads it some other way than as a column. A field that is written with the row but kept in a table of its
 own beside it (an auto note's procedure codes) goes in `beside:`, the same map, and is marked `x-beside: true`.
 
+A list whose rows can have more when it is asked for has `parts:` in the catalog entry (`{Name: what it is}`): the parameter `Parts`, which is no filter and has
+no `x-filter`. What it adds stands in `computed:` and says there that it comes only with it.
+
 A field that is answered as a mask, which its dashes make longer than the column, has that length in `mask_lengths:`
 (`{Field: length}`). The bodies take it too, so that a client can send back what it read, and say what is stored at most.
 

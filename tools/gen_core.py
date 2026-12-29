@@ -549,6 +549,11 @@ def build(catalog, tables, enums):
                     fp = filter_param(flt, props, cls)
                     if fp: params.append(compared(cls, tables[cls]["table"], fp))
                     else: warnings.append(f"{p}: filter {flt} is not a field")
+                # parts: {Name: what}: what else each row has when the list is asked for it. No filter, so without `x-filter`.
+                if res.get("parts"):
+                    said = " ".join(f"`{name}`: {what[0].lower()}{what[1:].strip()}" for name, what in res["parts"].items())
+                    params.append({"name": "Parts", "in": "query", "description": f"What else each item has. {said} Left out, nothing.", "style": "form", "explode": False,
+                                   "schema": {"type": "array", "items": {"type": "string", "enum": list(res["parts"])}}})
                 coll["get"] = {"operationId": opid("list" + plural), "summary": f"List {res.get('label', plural)}.",
                                "tags": [tag], "x-since": since, "x-permission": perms.get("read", []),
                                "parameters": params,

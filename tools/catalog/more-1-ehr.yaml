@@ -260,6 +260,9 @@ domains:
         permissions: {read: [ChartModule], create: [ChartModule], update: [ChartModule], delete: [ChartModule]}
         field_descriptions:
           IsCpoe: Set by a save of a user who is a provider with a reporting key (`ehrprovkeys`); never taken away.
+          OriginalPIDSegment: 'The patient segment of the HL7 message that the order came in, for the caller as that of a `MedLab`. Sent back as it was read, by anybody, it is no change; one that was left out is left out of the save too.'
+        computed:
+          ResultCount: {type: integer, minimum: 0, description: 'How many results the order has. In `listEhrLabs` and `getEhrLab`; no part of the `ETag`.'}
         descriptions:
           delete: >-
             Deletes the order and everything attached to it (clinical information, notes, specimens, results, copies, and which images are
