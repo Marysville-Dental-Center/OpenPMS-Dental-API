@@ -138405,8 +138405,9 @@ components:
         DateOtherQualifier: &id730
           allOf:
           - $ref: '#/components/schemas/DateOtherQualifier'
-          description: 3 digit code used in 1500 Medical Claim Form, 'Qual' box of field 15. Valid values are 090, 091, 304,
-            439, 444, 453,454, 455, and 471
+          description: 'The kind of date that `DateOther` is, for the box Qual. of field 15 of the 1500 claim form: 090, 091,
+            304, 439, 444, 453, 454, 455 or 471. A server before the version that serves `getClaimEdit` does not know `ReportStart`
+            (090) and `ReportEnd` (091): it reads them as `null` and refuses a save that names them.'
         IsOutsideLab: &id731
           type: boolean
           description: Used in 1500 Medical Claim Form field 20. Place an 'X' the 'Yes' if true and the 'No' if false
@@ -146004,6 +146005,8 @@ components:
       - Prescription
       x-enum-values:
         None: 0
+        ReportStart: 90
+        ReportEnd: 91
         LatestVisitConsult: 304
         Accident: 439
         FirstVisitConsult: 444
@@ -204458,8 +204461,8 @@ components:
               is not counted here.'
       x-core: true
     TreatPlanModuleSavedRow:
-      description: A row of a saved plan, with where its procedure is now. The last seven are `null`, `false` or 0 when the
-        procedure is gone.
+      description: A row of a saved plan, with where its procedure is now. The last seven are `null` or `false` when the procedure
+        is gone.
       allOf:
       - $ref: '#/components/schemas/ProcTP'
       - type: object
@@ -204496,11 +204499,12 @@ components:
             type: boolean
             description: As of a current plan's row, by the code in this one.
           ProcNumLab:
-            type: integer
+            type:
+            - integer
+            - 'null'
             format: int64
-            minimum: 0
             description: 'Of a Canadian lab procedure: its own procedure, so that a click on one of them selects the others
-              too; 0 for any other.'
+              too.'
       x-core: true
     TreatPlanNew:
       allOf:

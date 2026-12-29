@@ -4198,7 +4198,7 @@ The claim table holds information about individual claims. Each row represents o
 | `DateIllnessInjuryPreg` | string (date), or null | Date of Current Illness, Injury, or Pregnancy (LMP). (LMP = Last Menstrual Period) For use in 1500 Medical Claim Form box 14. Identifies the first date of onset of illness, the actual date of injury, or the LMP for pregnancy |
 | `DateIllnessInjuryPregQualifier` | [DateIllnessInjuryPregQualifier](enums.md#dateillnessinjurypregqualifier) | 3 digit code used in 1500 Medical Claim Form, 'Qual' box of field 14. Valid values are 431 or 484 |
 | `DateOther` | string (date), or null | Another date related to the patient's condition or treatment. For use in 1500 Medical Claim Form box 15 |
-| `DateOtherQualifier` | [DateOtherQualifier](enums.md#dateotherqualifier) | 3 digit code used in 1500 Medical Claim Form, 'Qual' box of field 15. Valid values are 090, 091, 304, 439, 444, 453,454, 455, and 471 |
+| `DateOtherQualifier` | [DateOtherQualifier](enums.md#dateotherqualifier) | The kind of date that `DateOther` is, for the box Qual. of field 15 of the 1500 claim form: 090, 091, 304, 439, 444, 453, 454, 455 or 471. A server before the version that serves `getClaimEdit` does not know `ReportStart` (090) and `ReportEnd` (091): it reads them as `null` and refuses a save that names them. |
 | `IsOutsideLab` | boolean | Used in 1500 Medical Claim Form field 20. Place an 'X' the 'Yes' if true and the 'No' if false |
 | `Narrative` | string, at most 65,535 bytes | A note that pertains to all attachments on the claim. Currently only applies to DentalXChange, but could be expanded. 2000 character limit put in place by DentalXChange |
 | `SeatHold` | [ClaimSeatHold](#claimseathold) or null | read-only · Feature `ClaimSeatDate` (decision 2026-12-19, "Claims dated on the seat"). The seat hold of the claim's procedures: present while the claim waits for its procedures' seat (`State` `Waiting`), and after it was released, so a reader sees why the claim's dates differ from the chart's; null for a claim whose procedures were never held. Not a column: the implementation keeps holds in its own records. |
@@ -5143,7 +5143,7 @@ All of: [TreatPlanRowBrief](#treatplanrowbrief), the fields below.
 
 ### TreatPlanModuleSavedRow
 
-A row of a saved plan, with where its procedure is now. The last seven are `null`, `false` or 0 when the procedure is gone.
+A row of a saved plan, with where its procedure is now. The last seven are `null` or `false` when the procedure is gone.
 
 All of: [ProcTP](#proctp), the fields below.
 
@@ -5155,7 +5155,7 @@ All of: [ProcTP](#proctp), the fields below.
 | `PlannedAptNum` | integer (int64), or null | **required** |
 | `IsLingualClassV` | boolean | **required** · As the procedure's. |
 | `HasSubstCode` | boolean | **required** · As of a current plan's row, by the code in this one. |
-| `ProcNumLab` | integer (int64) | **required** · Of a Canadian lab procedure: its own procedure, so that a click on one of them selects the others too; 0 for any other. |
+| `ProcNumLab` | integer (int64), or null | **required** · Of a Canadian lab procedure: its own procedure, so that a click on one of them selects the others too. |
 
 ### TreatPlanNew
 

@@ -1715,6 +1715,10 @@ domains:
           - {name: Outstanding, description: 'true: only claims sent and not yet received (status Sent or Waiting), the follow-up list; false: only the others.', schema: {type: boolean}}
           - ClaimNums
           - {name: ProvNum, description: 'Only claims that this provider bills or treats.', schema: {type: integer, format: int64, minimum: 1}}
+        field_descriptions:
+          DateOtherQualifier: >-
+            The kind of date that `DateOther` is, for the box Qual. of field 15 of the 1500 claim form: 090, 091, 304, 439, 444, 453, 454, 455 or 471. A server
+            before the version that serves `getClaimEdit` does not know `ReportStart` (090) and `ReportEnd` (091): it reads them as `null` and refuses a save that names them.
         create_required: [PatNum, ClaimType]
         create_request: ClaimWithProcs
         read_only: [ClaimFee, InsPayEst, InsPayAmt, DedApplied, WriteOff, ClaimIdentifier, OrigRefNum, CorrectionType, AttachedImages, AttachedModels]

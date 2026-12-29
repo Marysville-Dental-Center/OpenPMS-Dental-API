@@ -39,6 +39,15 @@ def strip_xml(text):
     text = re.sub(r"<[^>]+>", " ", text)
     return re.sub(r"\s+", " ", text).strip()
 
+def enum_value(text, members):
+    """A member's value as C# reads it: numbers, shifts and the names before it. None when that isn't enough."""
+    text = re.sub(r"(?<![\w.])(0[xXbB][0-9a-fA-F_]+|\d+)[uUlL]+\b", r"\1", text)
+    text = re.sub(r"(?<![\w.])0+(?=\d)", "", text)  # 090 is 90 there, and no number in Python
+    try:
+        return int(eval(text.strip(), {"__builtins__": {}}, {m: v for m, v in members if v is not None}))
+    except Exception:
+        return None
+
 def read_enums(opms):
     """name -> {members: [(name, value)], flags: bool, summary: str}"""
     enums = {}
@@ -68,10 +77,7 @@ def read_enums(opms):
                     continue
                 val = nxt
                 if mm.group(2):
-                    try:
-                        val = int(eval(mm.group(2).strip(), {"__builtins__": {}}, {}))  # numeric literals, shifts
-                    except Exception:
-                        val = None
+                    val = enum_value(mm.group(2), members)
                 members.append((mm.group(1), val))
                 nxt = (val + 1) if isinstance(val, int) else nxt + 1
             if members and name not in enums:
@@ -329,8 +335,11 @@ def field_schema(f, enums, used_enums, warnings, cls, table):
 
 def enum_schema(name, e):
     names = [m for m, _ in e["members"]]
-    s = {"type": "string", "enum": names,
-         "x-enum-values": {m: v for m, v in e["members"] if v is not None}}
+    # A server reads and stores the numbers: a name without one would be refused by it, and its rows answered as null.
+    unread = [m for m, v in e["members"] if v is None]
+    if unread:
+        sys.exit(f"error: enum {name}: the value of {', '.join(unread)} can't be worked out (enum_value)")
+    s = {"type": "string", "enum": names, "x-enum-values": dict(e["members"])}
     if e["summary"]:
         s["description"] = e["summary"]
     return s
