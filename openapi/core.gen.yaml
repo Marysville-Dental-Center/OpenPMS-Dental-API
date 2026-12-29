@@ -23482,11 +23482,11 @@ paths:
         about, as `sendClaims` does it (decision 2026-12-16): the question `next_insurance_claims`, answered in `Answers`,
         before anything is written. Claims printed from that question''s `Print` are marked with `AskNextInsurance` false:
         received as no payment if needed, not asked again, as the program prints them. The security log''s line about the
-        printing is the client''s, which prints. Emits `claim.sent`. Feature `ClaimsArea` on `/claims`; `409` `claims_owned_by_program`
-        while the program owns the area. **A claim waiting for its seat** (feature `ClaimSeatDate`, `SeatHold` `State` `Waiting`)
-        is refused with `409` `claim_seat_held`, naming the claims, whatever its status: it goes by itself once released (`releaseClaimSeatHold`).
-        Feature `ClaimsLegacySending`: `409` `claim_being_sent` for a claim the program is sending, or of which nobody knows
-        whether it went (`LegacySend`).'
+        printing is the client''s, which prints (`logPrinting`). Emits `claim.sent`. Feature `ClaimsArea` on `/claims`; `409`
+        `claims_owned_by_program` while the program owns the area. **A claim waiting for its seat** (feature `ClaimSeatDate`,
+        `SeatHold` `State` `Waiting`) is refused with `409` `claim_seat_held`, naming the claims, whatever its status: it
+        goes by itself once released (`releaseClaimSeatHold`). Feature `ClaimsLegacySending`: `409` `claim_being_sent` for
+        a claim the program is sending, or of which nobody knows whether it went (`LegacySend`).'
       x-billing-write: true
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
@@ -24574,7 +24574,7 @@ paths:
       x-permission:
       - ClaimSend
       description: The API writes the sentence, with the claim as the entry's record. That something went to a printer (`Printing`)
-        is not entered here.
+        is entered with `logPrinting`.
       parameters:
       - name: ClaimNum
         in: path
@@ -109005,7 +109005,8 @@ paths:
       x-since: '1.0'
       x-permission: []
       description: The API writes the sentence, with the sheet's description and date. A sheet that is made only to be printed
-        is named by `PatNum`, `Description` and `DateTimeSheet` instead of `SheetNum`.
+        is named by `PatNum`, `Description` and `DateTimeSheet` instead of `SheetNum`. That a sheet went to a printer is entered
+        with `logPrinting`.
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
       requestBody:

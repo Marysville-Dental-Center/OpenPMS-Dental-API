@@ -2,7 +2,7 @@
 
 # Audit
 
-Every write and every read of patient data through the API is recorded as an audit event, with the person, the client, the device, the session and the request ID; writes also go to the Open PMS security log under the real user. This part reads both: the API's own events and the security log (which also holds what the Open PMS client and other programs recorded), so a patient's request for the history of their record can be answered from one place.  **Read-only.** Nothing is ever changed or deleted through the API. Each audit event is chained to the one before it by a hash, and security log rows keep their own hash, so tampering can be detected (`GET /audit/events/Verify`). Reading the audit trail is itself audited.
+Every write and every read of patient data through the API is recorded as an audit event, with the person, the client, the device, the session and the request ID; writes also go to the Open PMS security log under the real user. This part reads both: the API's own events and the security log (which also holds what the Open PMS client and other programs recorded), so a patient's request for the history of their record can be answered from one place.  **Nothing is ever changed or deleted** through the API, and only one line is entered here: that a client printed something (`logPrinting`). Each audit event is chained to the one before it by a hash, and security log rows keep their own hash, so tampering can be detected (`GET /audit/events/Verify`). Reading the audit trail is itself audited.
 
 [Reference index](README.md)
 
@@ -141,6 +141,168 @@ Operation: `getRecordAuditTrail` · since 1.0 · permission: `ViewAppointmentAud
 | Response | Meaning |
 |---|---|
 | `200` | The lines, newest first. (application/json: [AuditTrailLines](#audittraillines)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `503` | A dependency is down (the database, the file store, an outside party). |
+| `default` | An error. |
+
+### `POST /audit/trail/Printing`
+
+**Enter in the security log that something was printed.**
+
+One line under `Printing`, for a client that prints. The service writes the sentence, so that it reads the same whoever prints: `Kind` says which one it is, and the client says by number what was printed. Any signed-in member of the staff may enter it.
+
+**When:** once for each print, as soon as the printer is chosen and the pages go to it. Several copies are one print. A print that was cancelled before has no line. With `Action` `Previewed` the word is "previewed" instead of
+"printed": for a viewer that can print by itself, so that the client doesn't learn whether paper came out. A preview of the client's own has no line until something is printed from it.
+
+**What a kind takes** is in the tables, and all of it is required. A member that the kind doesn't take is `400`, and so are a number and a patient that aren't there. A record's patient is known by the record, so such a kind takes no `PatNum`.
+
+**Of one record.** The line is its patient's, where it has one.
+
+| `Kind` | Takes | Words |
+|---|---|---|
+| `Claim` | `ClaimNum` | Claim from 1/5/2026 printed |
+| `MultipleClaims` | `ClaimNum` | Multiple claims printed |
+| `CdaClaimForm` | `ClaimNum` | CDA claim form printed |
+| `CcdDefaultForm` | `EtransNum` | Default form printed |
+| `CcdEob` | `EtransNum` | EOB form printed |
+| `CcdDentaideForm` | `EtransNum` | Dentaide form printed |
+| `CcdClaimAcknowledgement` | `EtransNum` | Claim acknowledgement form printed |
+| `CcdEmployerCertifiedForm` | `EtransNum` | Employer certified form printed |
+| `CcdPredeterminationAcknowledgement` | `EtransNum` | Predetermination acknowledgement form printed |
+| `CcdPredeterminationEob` | `EtransNum` | Predetermination EOB form printed |
+| `CcdEligibility` | `EtransNum` | Eligibility form printed |
+| `BenefitRequest` | `EtransNum` | Electronic benefit request from 1/5/2026 printed |
+| `EtransMessage` | `EtransNum` | Etrans message text from 1/5/2026 printed |
+| `EraProcedure` | `ProcNum`, or nothing when the payer's row belongs to none | Printed 835 Procedure D2391 #30 O, 1/5/2026 |
+| `Image` | `DocNum` | Patient image *description* from 1/5/2026 printed |
+| `ImagePdf` | `DocNum` | Patient PDF *description* from 1/5/2026 printed |
+| `Mount` | `MountNum` | Patient mount *description* from 1/5/2026 printed |
+| `AmendmentFile` | `EhrAmendmentNum` | Patient image *the amendment's description* printed |
+| `TreatPlan` | `TreatPlanNum` | Treatment plan *heading* from 1/5/2026 printed; without the date for one that isn't saved |
+| `SignedTreatPlan` | `TreatPlanNum` | Signed treatment plan from 1/5/2026 printed |
+| `Statement` | `StatementNum` | Statement from 1/5/2026 printed |
+| `PerioChart` | `PerioExamNum` | Perio chart from 1/5/2026 printed |
+| `Sheet` | `SheetNum`; for one that isn't stored `Date` with `SheetDefNum` or `Name`, and `PatNum` if it is a patient's | *description* sheet from 1/5/2026 printed |
+
+**Of a patient.** `PatNum` is required.
+
+| `Kind` | Takes | Words |
+|---|---|---|
+| `ProgressNotes` | `PatNum` | Progress notes printed |
+| `OrthoChart` | `PatNum` | Ortho chart printed |
+| `GraphicalPerioChart` | `PatNum` | Graphical perio chart printed |
+| `MedicationList` | `PatNum` | Medications printed |
+| `MedicalInformation` | `PatNum` | Medications information printed |
+| `HospitalDayReport` | `PatNum` | Day report for hospital printed |
+| `AppointmentCard` | `PatNum` | Appointment reminder postcard printed |
+| `LetterMerge` | `PatNum`, `LetterMergeNum` | Letter merge *description* printed |
+| `PayPlanCredits` | `PatNum` | Payment plan credits printed |
+| `PayPlanProduction` | `PatNum` | Attached PayPlan Production printed |
+| `Receipt` | `PatNum` | Receipt printed |
+| `GlobalPaymentsV1Receipt` | `PatNum` | Global Payments V1 receipt printed |
+| `GlobalPaymentsV2Receipt` | `PatNum` | Global Payments V2 receipt printed |
+| `XChargeReceipt` | `PatNum` | X-Charge receipt printed |
+| `PayConnectReceipt` | `PatNum` | PayConnect receipt printed |
+| `PaySimpleReceipt` | `PatNum` | PaySimple receipt printed |
+
+**Of something of the practice.** Without a patient.
+
+| `Kind` | Takes | Words |
+|---|---|---|
+| `TimeCard` | `EmployeeNum` | Time card for *last name*,*first name* printed |
+| `AccountHistory` | `AccountNum` | Accounting transaction history for *account* printed |
+| `Check` | `JournalEntryNum`, the check's row | Check #1001, $1,250.00, *payee* sheet from *today* printed |
+| `SupplyOrder` | `SupplyOrderNum` | Supplies order from 1/5/2026 printed |
+| `ClaimForm` | `ClaimFormNum`, or `Name` for one that isn't stored | Claim form *description* printed |
+| `SheetBatch` | `SheetDefNum`, or `Name` for a layout that isn't stored | Batch of *description* printed |
+| `DayView` | `Date` | Daily appointment view for 1/5/2026 printed |
+| `Report` | `Report`, a name of `listReportDefinitions` | Report printed *the report's name in words* |
+| `CustomReport` | `Name`, the name of the practice's own report file | Report printed *name* |
+
+**Lists and windows.** They take nothing.
+
+| `Kind` | Words |
+|---|---|
+| `AppointmentConflicts` | Operatory Merge - conflict appointment List printed. |
+| `AsapList` | ASAP list printed |
+| `AuditTrail` | Audit trail printed |
+| `BillingList` | Billing list printed |
+| `BirthdayPostcards` | Birthday report postcards printed |
+| `BlankClaim` | Blank claim printed |
+| `Certifications` | Certifications printed |
+| `ClaimHistory` | Claim history list printed |
+| `CollectionsExcluded` | TSI collections Excluded printed |
+| `CollectionsSent` | TSI collections sent printed |
+| `CollectionsUnsent` | TSI collections unsent printed |
+| `ConfirmationLabels` | Confirmation list labels printed |
+| `ConfirmationList` | Confirmation list printed |
+| `ConfirmationPostcards` | Confirmation list postcards printed |
+| `DatabaseMaintenance` | Database Maintenance log printed |
+| `EhrMeasures` | Meaningful Use measures printed |
+| `EhrPatientList` | Patient List Printed |
+| `EhrPatientList2014` | Printed patient list from EHR |
+| `Eob` | EOB printed |
+| `Equipment` | Equipment list printed |
+| `IncompleteProcNotes` | Incomplete Procedure Notes report printed |
+| `InsPayPlansPastDue` | Past due insurance payment plans report printed |
+| `InsPlanFees` | Check Insurance Plan Fees list printed |
+| `LabCases` | Lab case list printed |
+| `LaserLabels` | Laser labels printed |
+| `MaintenanceBoard` | Maintenance board printed |
+| `MaintenanceHistory` | Maintenance history printed |
+| `OutstandingInsClaims` | Outstanding insurance report printed |
+| `PatientsSharingEmail` | Patients sharing an e-mail address printed |
+| `PlannedTracker` | Planned appointment tracker list printed |
+| `PrintScreen` | Print screen printed |
+| `ReactivationLabels` | Reactivation list labels printed |
+| `ReactivationList` | Reactivation list printed |
+| `ReactivationPostcards` | Reactivation list postcards printed |
+| `RecallLabels` | Recall list labels printed |
+| `RecallList` | Recall list printed |
+| `RecallPostcards` | Recall list postcards printed |
+| `Reconcile` | Reconcile list printed |
+| `RecurringCharges` | CreditCard recurring charges list printed |
+| `ReferredProcedures` | Referred procedure tracking list printed |
+| `ServiceDateView` | Service date view printed |
+| `StaffSchedule` | Staff schedule printed |
+| `SuppliesNeeded` | Supplies needed list printed |
+| `SupplyList` | Supplies list printed |
+| `SupplyUsage` | Supply usage report printed |
+| `TimeCardGrid` | Printed employee time card grid. |
+| `TimeCards` | Employee time cards printed |
+| `TreatmentFinderLabels` | Treatment finder labels printed |
+| `TreatmentFinderList` | Treatment finder list printed |
+| `UnfinalizedInsPayments` | Unfinalized Payment report printed |
+| `UnscheduledList` | Unscheduled appointment list printed |
+
+`Report` is for a report without a kind of its own in the last table; the rows of `OutstandingInsClaims`, for example, are told as that kind.
+`MultipleClaims` is entered once for each claim of a batch, and each line is of that claim's patient.
+
+**No file's name** is in a line of an image, a mount or a PDF: the description and the date say which one it was. Without a description only the date does, and for an amendment's file the day the amendment was asked for.
+**`Name`** is only for what has no number. Line breaks and control characters in it become spaces, and card numbers are masked as in every note.
+
+**Which operation is for what.** This one is for what goes to a printer, and nothing else enters `Printing`. The others keep their own lines and take none of it over:
+
+- `logSheetOutput`: a sheet became a PDF, or its copy could not be saved at the shared device.
+- `logClaimFormOutput`: a claim's form was shown or printed from Edit Claim. That line is in the claim's own history; the print has its line here too (`Claim`).
+- `markClaimsPrinted` sets the claims to sent and enters no print.
+- A statement that is made, sent or mailed has the line of the operation that does it. Printed by a client, it has one here: `Statement`, or `Sheet` when it was drawn as a sheet, never both.
+
+The answer is `204` once the line is stored. When it can't be stored it is `503` `audit_unavailable`, and the client sends the request again with the same `Idempotency-Key`.
+
+Operation: `logPrinting` · since 1.0 · permission: any signed-in user
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+
+Request body (`application/json`): [AuditPrinting](#auditprinting)
+
+| Response | Meaning |
+|---|---|
+| `204` | The line is stored. |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
@@ -360,6 +522,36 @@ Operation: `getAuditExportFile` · since 1.0 · permission: `AuditTrail`
 | `Items` | array of [AuditExport](#auditexport) | **required** |
 | `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
+
+### AuditPrinting
+
+What was printed. `logPrinting` says which members a `Kind` takes; another one is `400`.
+
+| Field | Type | Notes |
+|---|---|---|
+| `Kind` | one of `Claim`, `MultipleClaims`, `CdaClaimForm`, `CcdDefaultForm`, `CcdEob`, `CcdDentaideForm`, `CcdClaimAcknowledgement`, `CcdEmployerCertifiedForm`, `CcdPredeterminationAcknowledgement`, `CcdPredeterminationEob`, `CcdEligibility`, `BenefitRequest`, `EtransMessage`, `EraProcedure`, `Image`, `ImagePdf`, `Mount`, `AmendmentFile`, `TreatPlan`, `SignedTreatPlan`, `Statement`, `PerioChart`, `Sheet`, `ProgressNotes`, `OrthoChart`, `GraphicalPerioChart`, `MedicationList`, `MedicalInformation`, `HospitalDayReport`, `AppointmentCard`, `LetterMerge`, `PayPlanCredits`, `PayPlanProduction`, `Receipt`, `GlobalPaymentsV1Receipt`, `GlobalPaymentsV2Receipt`, `XChargeReceipt`, `PayConnectReceipt`, `PaySimpleReceipt`, `TimeCard`, `AccountHistory`, `Check`, `SupplyOrder`, `ClaimForm`, `SheetBatch`, `DayView`, `Report`, `CustomReport`, `AppointmentConflicts`, `AsapList`, `AuditTrail`, `BillingList`, `BirthdayPostcards`, `BlankClaim`, `Certifications`, `ClaimHistory`, `CollectionsExcluded`, `CollectionsSent`, `CollectionsUnsent`, `ConfirmationLabels`, `ConfirmationList`, `ConfirmationPostcards`, `DatabaseMaintenance`, `EhrMeasures`, `EhrPatientList`, `EhrPatientList2014`, `Eob`, `Equipment`, `IncompleteProcNotes`, `InsPayPlansPastDue`, `InsPlanFees`, `LabCases`, `LaserLabels`, `MaintenanceBoard`, `MaintenanceHistory`, `OutstandingInsClaims`, `PatientsSharingEmail`, `PlannedTracker`, `PrintScreen`, `ReactivationLabels`, `ReactivationList`, `ReactivationPostcards`, `RecallLabels`, `RecallList`, `RecallPostcards`, `Reconcile`, `RecurringCharges`, `ReferredProcedures`, `ServiceDateView`, `StaffSchedule`, `SuppliesNeeded`, `SupplyList`, `SupplyUsage`, `TimeCardGrid`, `TimeCards`, `TreatmentFinderLabels`, `TreatmentFinderList`, `UnfinalizedInsPayments`, `UnscheduledList` | **required** · Which sentence it is; the tables of `logPrinting` have them all. |
+| `Action` | one of `Printed`, `Previewed` | **required** · `Previewed`: shown in a viewer that can print by itself. |
+| `PatNum` | integer (int64) | The patient, for a kind that takes one. |
+| `ClaimNum` | integer (int64) | The claim. |
+| `EtransNum` | integer (int64) | The electronic transaction. |
+| `ProcNum` | integer (int64) | The procedure that the row of the payer's answer belongs to. |
+| `DocNum` | integer (int64) | The image or PDF. |
+| `MountNum` | integer (int64) | The mount. |
+| `EhrAmendmentNum` | integer (int64) | The amendment whose file it is. |
+| `TreatPlanNum` | integer (int64) | The treatment plan. |
+| `StatementNum` | integer (int64) | The statement. |
+| `PerioExamNum` | integer (int64) | The perio exam. |
+| `SheetNum` | integer (int64) | The stored sheet. |
+| `SheetDefNum` | integer (int64) | The practice's own layout that a sheet was made from. |
+| `LetterMergeNum` | integer (int64) | The letter merge. |
+| `EmployeeNum` | integer (int64) | The employee whose time card it is. |
+| `AccountNum` | integer (int64) | The account of the chart of accounts. |
+| `JournalEntryNum` | integer (int64) | The check's row in its transaction. |
+| `SupplyOrderNum` | integer (int64) | The supply order. |
+| `ClaimFormNum` | integer (int64) | The stored claim form. |
+| `Report` | string, at most 60 characters | The report's name as `listReportDefinitions` has it. |
+| `Date` | string (date) | The day shown, or the day of a sheet that isn't stored. |
+| `Name` | string, at most 255 characters | What it is called, for something that has no number. Never a patient's name. |
 
 ### AuditTrailLines
 
