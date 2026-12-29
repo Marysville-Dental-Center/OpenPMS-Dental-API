@@ -832,7 +832,18 @@ paths:
           also recorded on the server's `sshhostkey` row and in the security log, and raises the alert
           `transworld_host_key_refused.<ClinicNum>`).
         - `PayConnect` and `MeetInTheCloud`: the test the program's setup window makes for that processor, which
-          charges nothing (decision 2026-12-12).
+          charges nothing (decision 2026-12-12). From the version that lists the feature `TestDetails` on `/programlinks`,
+          `Merchant` and `Accounts` have what that window shows of the answer, and it takes what is typed in the window
+          beside what is stored:
+          *PayConnect* has one `ApiKey` for the practice, and a `Secret` of the clinic, else the practice's. One of the
+          two may be sent alone, and the other is the stored one that belongs to it.
+          *Global Payments V2* (`MeetInTheCloud`): an `AppId` and its `AppKey` are used together, never one of a clinic with
+          one of another. `AppId` alone is for a window that wasn't told the stored key: it must be the app ID stored for
+          the clinic or for the practice, whose own key is taken with it. Any other `AppId` alone, and an `AppKey` alone,
+          is `Passed` false with `credentials_missing`, and nothing is sent.
+          `IsSandbox` says which of the processor's two environments is asked, as ticked in the window; left out, as
+          stored. It chooses between the two fixed addresses and nothing else: no address is taken from the request.
+          A test in another environment than the stored one isn't recorded in `Tests`.
         - `Podium`, `EdgeExpress` and `Xcharge`: the program has no test; `409` `test_not_offered`.
         A failed test says why in `FailureCode` (decision 2026-12-12, added within `v1`): a client branches on it,
         never on the wording of `Message`, which stays the text for staff.
@@ -1828,6 +1839,13 @@ components:
             answer. Added within `v1` (decision 2026-12-12); a client that does not know it reads `Message`.
         DateTimeTested: {type: string, format: date-time}
         UsedStoredCredentials: {type: boolean, description: False when the test used credentials sent with it (not recorded).}
+        IsSandbox: {type: boolean, description: 'For `PayConnect` and `MeetInTheCloud`: the test environment was asked. Feature `TestDetails`, as the next two.'}
+        Merchant:
+          $ref: '#/components/schemas/SystemProgramLinkMerchant'
+          description: 'Only for a `PayConnect` test that passed, in its own answer: never in `Tests`.'
+        Accounts:
+          $ref: '#/components/schemas/SystemProgramLinkAccounts'
+          description: 'Only for a `MeetInTheCloud` test that passed, in its own answer: never in `Tests`.'
     SystemProgramLink:
       type: object
       required: [ProgramNum, ProgName, Enabled, Usable, CredentialNames, Credentials, Tests]
@@ -1898,6 +1916,37 @@ components:
           x-secret: true
           description: Credentials to test instead of the stored ones (names as `CredentialNames`); not kept.
           additionalProperties: {type: string, maxLength: 2000}
+        IsSandbox:
+          type: boolean
+          description: >-
+            For `PayConnect` and `MeetInTheCloud`: the processor's test environment, as ticked; left out, as stored. 422 for
+            another program link. Only where `/programlinks` lists the feature `TestDetails`: an earlier server refuses the member.
+    SystemProgramLinkMerchant:
+      type: object
+      description: >-
+        The merchant whose key and secret were tested, as PayConnect describes it and the program's setup window shows it.
+        A member that PayConnect didn't send is left out. It is answered only: not stored, not logged.
+      properties:
+        MerchantID: {type: string}
+        Name: {type: string}
+        Status: {type: string}
+        Address1: {type: string}
+        Address2: {type: string}
+        City: {type: string}
+        State: {type: string}
+        Zip: {type: string}
+        Phone: {type: string}
+        Email: {type: string}
+        DxcGroupID: {type: string}
+        ReportingEmails: {type: array, items: {type: string}}
+        IsRefundWithoutReferenceEnabled: {type: boolean}
+    SystemProgramLinkAccounts:
+      type: object
+      description: 'The accounts that Global Payments gave the app ID access to, as the setup window shows them. Answered only: not stored, not logged.'
+      required: [Names, NameForCharges]
+      properties:
+        Names: {type: array, items: {type: string}}
+        NameForCharges: {type: string, description: 'The one that may charge a card, which the window fills in where its own field is empty; empty where there is none.'}
     SystemProgramLinkRunStarted:
       type: object
       required: [JobNum, RunNum]
