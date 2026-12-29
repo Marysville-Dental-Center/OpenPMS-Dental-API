@@ -909,6 +909,7 @@ Operation: `listVaccinePats` · since 1.0 · permission: `ChartModule`
 | `CompletionStatus` | query | [VaccineCompletionStatus](enums.md#vaccinecompletionstatus) | Only items whose CompletionStatus is this value. No index: use it beside another filter. |
 | `DateFrom` | query | string (date) | Only vaccines given on or after this date. No index: use it beside another filter. |
 | `DateTo` | query | string (date) | Only vaccines given on or before this date. No index: use it beside another filter. |
+| `Parts` | query | array of one of `Observations` | What else each item has. `Observations`: the observations of each vaccine, as `getVaccinePatWhole` has them. For a message or an export of several vaccines in one request. Left out, nothing. |
 
 | Response | Meaning |
 |---|---|
@@ -1472,6 +1473,7 @@ A vaccine given to a patient (amount, lot, route, site, the ordering and adminis
 | `ActionCode` | [VaccineAction](enums.md#vaccineaction) | Exported in HL7 RXA-21. Corresponds to HL7 table 0323 (guide page 225) |
 | `AdministrationRoute` | [VaccineAdministrationRoute](enums.md#vaccineadministrationroute) | Exported in HL7 RXR-1. Corresponds to HL7 table 0162 (guide page 200) |
 | `AdministrationSite` | [VaccineAdministrationSite](enums.md#vaccineadministrationsite) | Exported in HL7 RXR-2. Corresponds to HL7 table 0163 (guide page 201) |
+| `Observations` | array of [VaccineObs](#vaccineobs) | read-only · By `VaccineObsNumGroup`. In `listVaccinePats` only with `Parts=Observations`; an empty list without any. |
 
 ### VaccinePatCreate
 

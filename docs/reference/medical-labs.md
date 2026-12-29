@@ -327,7 +327,7 @@ Operation: `deleteMedLabReport` · since 1.0 · permission: `ChartModule`
 
 **Get the laboratory's message that an order came in.**
 
-The archived HL7 message (`FileName`) as text, as the program's window for an order shows it. Several orders can have come in one message; the client asks once for each `FileName`. It has a patient's name, birth date and results, so the answer has `Cache-Control: no-store`. 404 `file_missing` when the message is not in the store any more, or its stored name leads out of it; 503 `store_unavailable` when the store does not answer; 409 `files_not_accepted` while `AcceptsFiles` (`getDocumentStore`) is false. Reading is no entry in the security log. The files in a message are documents of their own (`DocNum` of `medlabresults`, `getDocumentFile`).
+The archived HL7 message (`FileName`) as text, as the program's window for an order shows it. Several orders can have come in one message; the client asks once for each `FileName`. It has a patient's name, birth date and results, so the answer has `Cache-Control: no-store`. 404 `file_missing` when the message is not in the store any more, or its stored name leads out of it; 503 `store_unavailable` when the store does not answer; 409 `files_not_accepted` while `AcceptsFiles` (`getDocumentStore`) is false. The message's PID segment is as `OriginalPIDSegment` of `MedLab` has it for the caller, and of a next of kin's segment NK1-16 (birth date) is empty without `PatientDOBView`, NK1-33 and NK1-37 (identifiers and social security number) without `PatientSSNView`; a message that can't be taken apart for certain has `IsLeftOut` and no `Text` for a caller without `PatientDOBView` or `PatientSSNView`. Reading is no entry in the security log. The files in a message are documents of their own (`DocNum` of `medlabresults`, `getDocumentFile`).
 
 Operation: `getMedLabMessage` · since 1.0 · permission: `ChartModule`
 
@@ -351,7 +351,7 @@ Operation: `getMedLabMessage` · since 1.0 · permission: `ChartModule`
 
 Sets the patient of this order and of the patient's other orders with the same specimen, moves the result documents extracted from the messages to that patient's folder, and emits `medlab.updated` for each. Used for results that did not match a patient, or matched the wrong one. A file that cannot be moved stays where it is, with its document, and is counted.
 
-Operation: `moveMedLabsToPatient` · since 1.0 · permission: `ChartModule` or `SheetEdit` · can answer with `listMedLabOrders` (`Openpms-Screen`)
+Operation: `moveMedLabsToPatient` · since 1.0 · permission: `ChartModule` or `SheetEdit` · can answer with `listMedLabOrders` or `getMedLabReport` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -379,7 +379,7 @@ Request body (`application/json`): object
 
 Writes the provider, with the names, national provider ID and number the practice has, into this order and the patient's other orders with the same specimen.
 
-Operation: `setMedLabProvider` · since 1.0 · permission: `ChartModule` · can answer with `listMedLabOrders` (`Openpms-Screen`)
+Operation: `setMedLabProvider` · since 1.0 · permission: `ChartModule` · can answer with `listMedLabOrders` or `getMedLabReport` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -398,6 +398,40 @@ Request body (`application/json`): object
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `GET /medlabs/{MedLabNum}/Report`
+
+**Get everything a client shows of a medical lab's report, in one read.**
+
+The report is all orders of the patient with the same `SpecimenID` and `SpecimenIDFiller` as this one, or, while it is attached to no patient, those that are attached to none; any of them asks for it. With their results, the laboratories that did them and the patient, so that a window needs nothing beside it.
+
+Facts, not words: which results a report shows, the numbers its laboratories get and what of the laboratory's message is compared with the patient are the client's.
+
+**Masks:** of the patient, `SSN` is masked for a caller without `PatientSSNView`, and `Birthdate` left out without `PatientDOBView`; both for everybody while the preference `PatientSSNMasked` or `PatientDOBMasked` is on. `showPatientField` with `Place` `MedLabEdit` answers the one that somebody asks to see. `OriginalPIDSegment` and `PatAge` of the orders go by the two permissions alone, as in `getMedLab`: a field that is empty there is no difference to the patient.
+
+Reading is no entry in the security log. 404 for a number that is no order. The report of a deleted or merged patient is answered, as is one of another clinic. A window in which somebody types says that the report has changed, and does not fill itself in again.
+
+Operation: `getMedLabReport` · since 1.0 · permission: `ChartModule`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `MedLabNum` | path | integer (int64) | **required** ·  |
+
+| May have changed after | Which |
+|---|---|
+| `medlab.*` | any |
+| `patient.updated`, `patient.deleted` | of a patient in `Covers.PatNums` |
+| without an event of its own | the caller's permissions or clinics changed |
+| without an event of its own | a preference changed: `PatientSSNMasked`, `PatientDOBMasked` |
+
+| Response | Meaning |
+|---|---|
+| `200` | The report. (application/json: [MedLabReport](#medlabreport)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
 ### `GET /medlabspecimens`
@@ -452,9 +486,9 @@ One medical lab order with its status, as reported by the lab: the patient (0 un
 | `SendingApp` | string, at most 255 characters | The application that sent the results, as named in the HL7 message. |
 | `SendingFacility` | string, at most 255 characters | The lab facility that sent the results, as named in the HL7 message. |
 | `PatNum` | integer (int64), or null | refers to `patient.PatNum` · The patient (PID.2, the practice's patient ID sent with the order); null until the results are matched to a patient. |
-| `PatIDLab` | string, at most 255 characters | The patient ID the lab assigned (PID.3). |
-| `PatIDAlt` | string, at most 255 characters | An alternate patient ID (PID.4). |
-| `PatAge` | string, at most 255 characters | The patient's age when the specimen was collected (PID.7), as years/months/days (`YYY/MM/DD`). |
+| `PatIDLab` | string, at most 255 characters | The patient ID the lab assigned (PID.3). Empty where `OriginalPIDSegment` has it empty for the caller. |
+| `PatIDAlt` | string, at most 255 characters | An alternate patient ID (PID.4). Empty where `OriginalPIDSegment` has it empty for the caller. |
+| `PatAge` | string, at most 255 characters | The patient's age when the specimen was collected (PID.7), as years/months/days (`YYY/MM/DD`). Empty for a caller without `PatientDOBView`, as it gives the birth date. |
 | `PatAccountNum` | string, at most 255 characters | The practice's account number with the lab (PID.18.1). |
 | `PatFasting` | [YN](enums.md#yn) | Whether the patient was fasting (PID.18.7); Unknown when not reported. |
 | `SpecimenID` | string, at most 255 characters | The practice's accession or specimen ID, sent on the specimen container (ORC.2 and OBR.2). |
@@ -480,7 +514,7 @@ One medical lab order with its status, as reported by the lab: the patient (0 un
 | `NotePat` | string, at most 65,535 bytes | NTE.3 - Comment Text, PID Level. The NTE segment is repeatable and the Comment Text component is limited to 78 characters. Multiple NTE segments can be used for longer comments. All NTE segments at the PID level will be concatenated and stored in this one field |
 | `NoteLab` | string, at most 65,535 bytes | NTE.3 - Comment Text, OBR level. The NTE segment is repeatable and the Comment Text component is limited to 78 characters. Multiple NTE segments can be used for longer comments. All NTE segments at the OBR level will be concatenated and stored in this one field |
 | `FileName` | string, at most 255 characters | The archived HL7 message the order came in, in the practice's file store; several orders can share one file. |
-| `OriginalPIDSegment` | string, at most 65,535 bytes | The patient segment of the HL7 message, kept to match the patient later. |
+| `OriginalPIDSegment` | string, at most 65,535 bytes | The patient segment of the HL7 message, kept to match the patient later. PID-7 (birth date) is empty for a caller without `PatientDOBView`; PID-19 (social security number), and in PID-2 to PID-4 the number of an identifier whose type says that it is one, for a caller without `PatientSSNView`. The separators and all else stay. An empty field is no difference to the patient. A segment that can't be taken apart for certain is left out for a caller without one of the two. |
 
 ### MedLabFacAttach
 
@@ -538,7 +572,8 @@ A lab facility that performed tests, with its address, phone and director, as re
 
 | Field | Type | Notes |
 |---|---|---|
-| `Text` | string | **required** · The message as it is stored; what is no UTF-8 in it is the replacement character. |
+| `Text` | string | **required** · The message as it is stored, but for the fields of its PID and NK1 segments that the caller may not see; what is no UTF-8 in it is the replacement character. |
+| `IsLeftOut` | boolean | True where the message is not shown to this caller: `Text` is empty. Left out otherwise. |
 | `ModifiedAt` | string (date-time), or null | **required** · When the file was last written, as far as the store says it. |
 
 ### MedLabOrders
@@ -579,6 +614,50 @@ The tests ordered on one specimen.
 | `ResultStatus` | [ResultStatus](enums.md#resultstatus) or null | **required** |
 | `IsPreliminary` | boolean | **required** · The order, one of its latest results or its specimen is preliminary. |
 | `ObsTestDescripts` | array of string | **required** · The names of the tests, each once. |
+
+### MedLabReport
+
+| Field | Type | Notes |
+|---|---|---|
+| `Reports` | array of [MedLabReportOrder](#medlabreportorder) | **required** · The orders of the specimen, the latest reported first, then the highest number. |
+| `Results` | array of [MedLabReportResult](#medlabreportresult) | **required** · The results of all of them: order by order as in `Reports`, and of one order by `ObsID`, `ObsIDSub` and the letter of `ResultStatus`, then the latest `DateTimeObs` first. One that only holds a file is here too. |
+| `Facilities` | array of [MedLabFacility](#medlabfacility) | **required** · The laboratories that did the results, each once, in the order in which `Results` names them. |
+| `Patient` | [MedLabReportPatient](#medlabreportpatient) or null | **required** · The patient of the report; `null` while it is attached to none, or when the patient's record is gone. |
+| `Covers` | [Covers](#covers) | **required** |
+| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
+
+### MedLabReportOrder
+
+An order of the report, as `getMedLab` has it.
+
+All of: [MedLab](#medlab), the fields below.
+
+| Field | Type | Notes |
+|---|---|---|
+| `ETag` | string | **required** · The `ETag` that `getMedLab` answers with. |
+
+### MedLabReportPatient
+
+| Field | Type | Notes |
+|---|---|---|
+| `PatNum` | integer (int64) | **required** |
+| `LName` | string | **required** |
+| `FName` | string | **required** |
+| `MiddleI` | string | **required** |
+| `Preferred` | string | **required** |
+| `SSN` | string | **required** · Masked without `PatientSSNView` or while `PatientSSNMasked` is on: all but the last four characters as `x`. |
+| `Birthdate` | string (date), or null | Null where none is stored; left out where it is masked for the caller. |
+| `Gender` | [PatientGender](enums.md#patientgender) | **required** |
+
+### MedLabReportResult
+
+A result of the report, as `getMedLabResult` has it.
+
+All of: [MedLabResult](#medlabresult), the fields below.
+
+| Field | Type | Notes |
+|---|---|---|
+| `FacilityNums` | array of integer (int64) | **required** · The laboratories that did it, in the order in which they were attached (`medlabfacattaches`): usually one, none when the message names none. Each is in `Facilities`. |
 
 ### MedLabResult
 
