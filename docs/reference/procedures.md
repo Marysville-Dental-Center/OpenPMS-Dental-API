@@ -4676,7 +4676,7 @@ A stored signature of a note, for the box that draws it.
 |---|---|---|
 | `Signature` | string | **required** · As stored. |
 | `SigIsTopaz` | boolean | **required** · It was made by a pad that encrypts by itself. |
-| `IsValid` | boolean, or null | **required** · Whether it still belongs to the note, its day, its user and its procedures. A client shows one that does not as invalid. null: only the software of the pad can say. |
+| `IsValid` | boolean, or null | **required** · Whether it still belongs to the note, its day, its user and its procedures. A client shows one that does not as invalid. Where a group note is linked to one procedure more than once, a signature over any order of that procedure's links belongs to it too (up to 24 orders in all; with more, only the order of `ProcGroupItemNums`). null: only the software of the pad can say. |
 
 ### ProcedureUpdate
 
