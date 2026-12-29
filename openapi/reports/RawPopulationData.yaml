@@ -22,8 +22,8 @@ Tables:
       - {Key: SchoolCode, Kind: Text, Description: 'The site''s note, where its code stands.'}
       - {Key: GradeLevel, Kind: Text, Description: 'The patient''s `GradeLevel`.'}
       - {Key: PatientBirthdate, Kind: Date, Description: 'Their birth date, whole for whoever may run the report.'}
-      - {Key: Races, Kind: Text, IsList: true, Description: Their races and ethnicities in words.}
-      - {Key: RaceCodes, Kind: Text, IsList: true, Description: 'The codes of these, in the same order.'}
+      - {Key: Races, Kind: Text, IsList: true, Description: 'Their races and ethnicities in words, each once, in the order in which they were entered: `DECLINED TO SPECIFY`, `MULTIRACIAL`, or the description of the code in `cdcrec`. A code without one stands here itself.'}
+      - {Key: RaceCodes, Kind: Text, IsList: true, Description: 'Their codes, each once, in the same order. Two codes can have the same words, so there may be more codes than words.'}
       - {Key: Gender, Kind: Text, Description: 'The patient''s `Gender`.'}
       - {Key: Urgency, Kind: Text, Description: 'The patient''s `Urgency`.'}
       - {Key: BillingType, Kind: Definition, Description: Their billing type (`BillingTypes`).}

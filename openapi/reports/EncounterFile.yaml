@@ -30,12 +30,12 @@ Tables:
       - {Key: StudentStatus, Kind: Text, Description: 'The patient''s `StudentStatus`: `f` full time, `p` part time, or something else for neither.'}
       - {Key: ProcCode, Kind: Text, Description: The code of the appointment's first procedure that the program pays for. The file has one for each visit.}
       - {Key: Fee, Kind: Money, Description: That procedure's fee for one unit (`ProcFee`).}
-      - {Key: TotalFee, Kind: Money, Description: The fees of all procedures of the appointment.}
-      - {Key: AmountPaid, Kind: Money, Description: 'What the patient has paid in all with the type `NOAH`.'}
+      - {Key: TotalFee, Kind: Money, Description: 'The fees of all finished procedures of the appointment, also of those that the program does not pay for.'}
+      - {Key: AmountPaid, Kind: Money, Description: 'The patient''s own part, by the splits, of all payments of the type `NOAH`, whoever they are entered under.'}
       - {Key: ClinicNum, Kind: Clinic, Description: 'The appointment''s clinic, or null for none.'}
       - {Key: SiteId, Kind: Text, Description: 'The five digits at the end of the clinic''s description, after `_`; null when it has none.'}
       - {Key: ProvNum, Kind: Provider, Description: The appointment's provider.}
-      - {Key: StateLicense, Kind: Text, Description: 'The provider''s state licence at that clinic, else their general one.'}
+      - {Key: StateLicense, Kind: Text, Description: 'The provider''s state licence for that clinic, else the default one for their clinics, also where it is blank (then null). Only a provider with neither has their general one.'}
       - {Key: ProvFName, Kind: Text, Description: The provider's first name.}
       - {Key: ProvMI, Kind: Text, Description: Their middle initial.}
       - {Key: ProvLName, Kind: Text, Description: Their last name.}

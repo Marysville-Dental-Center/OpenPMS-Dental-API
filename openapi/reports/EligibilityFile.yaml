@@ -27,7 +27,7 @@ Tables:
       - {Key: Zip, Kind: Text, Description: The zip code.}
       - {Key: HouseholdIncome, Kind: Text, Description: 'The patient field `Household Gross Income`, as it is written.'}
       - {Key: PercentOfPoverty, Kind: Text, Description: 'The patient field `Household % of Poverty`, as it is written.'}
-      - {Key: Copay, Kind: Money, Description: 'Their newest payment of the type `NOAH`, or null for none.'}
+      - {Key: Copay, Kind: Money, Description: 'Their own part, by its splits, of the newest payment of the type `NOAH` that has one for them, whoever it is entered under. Null for none.'}
       - {Key: DateEffective, Kind: Date, Description: 'The day from which the program''s plan is in effect, or null.'}
       - {Key: EligibilityStatus, Kind: Text, Description: 'The patient field `Eligibility Status`, as it is written.'}
 Notes:
