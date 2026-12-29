@@ -4606,9 +4606,9 @@ What a coverage has and what is left of it on a day, as the program's two insura
 |---|---|---|
 | `PatPlanNum` | integer (int64) | **required** |
 | `FamilyAnnualMax` | number, money, or null | **required** · `null` where the plan has none, as in the next five. |
-| `FamilyDeductible` | number, money, or null | **required** |
+| `FamilyDeductible` | number, money, or null | **required** · Of several the one that estimates go by, as `Deductible`. |
 | `AnnualMax` | number, money, or null | **required** |
-| `Deductible` | number, money, or null | **required** |
+| `Deductible` | number, money, or null | **required** · Of several the one that estimates go by, as in `getPatientInsuranceSummary`. |
 | `DeductibleRemaining` | number, money, or null | **required** · With `Deductible`. |
 | `Remaining` | number, money, or null | **required** · With `AnnualMax`: what is left of it after `InsUsed` and `PendingInsEst`, never below 0. |
 | `PendingInsEst` | number, money | **required** · Estimated on claims sent and not received. |
