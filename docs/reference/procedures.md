@@ -1215,6 +1215,42 @@ Request body (`application/json`): object
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
+### `GET /procedurelogs/InsuranceHistory/Edit`
+
+**Get what the Insurance History window of a coverage shows.**
+
+Everything the program's window Insurance History shows, in one answer, to save it with `saveProcedureInsuranceHistory`: a row for each code group marked Show In History, in the order of the code groups, retired ones too, and for one kept by perio quadrants four rows (`UL`, `UR`, `LL`, `LR`). `CodeGroupNum` and `Quadrant` name the row in the save, `ProcNum` a date of it. No row at all means that no code group is marked.
+
+**Which dates:** those of the patient's completed and existing-other procedures that are insurance history of the coverage or received on it (`ClaimProcs`), and whose code is one of the row's code group or its History Proc Code; for a quadrant's row the procedure's surface has the quadrant too. Of these a row has the last two, the latest first, and of one day a completed procedure before another. Older ones are not shown, and history on another coverage isn't either. `getProcedureInsuranceHistory` goes by the same procedures in the same order, so both say the same latest date.
+
+**What can be changed:** a completed procedure is changed in the Chart, never here. `MayChange` and `MayRemove` say it for this user and today, with the date limits of `ProcExistingEdit` and `ProcDelete`; the save checks them again. A procedure that can't be deleted for another reason, such as a claim it is on, is named by the save. A new date can be saved in every row that has `HasValidHistProcCode`.
+
+400 `not_found` when `PatNum` is no patient or `InsSubNum` no coverage of the patient. It is no opening of the patient's record.
+
+Operation: `getProcedureInsuranceHistoryEdit` · since 1.0 · permission: `FamilyModule` or `ChartModule` or `TPModule` or `AccountModule` or `ClaimView` or `InsuranceVerification` or `InsPlanEdit`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `PatNum` | query | integer (int64) | **required** · The patient. |
+| `InsSubNum` | query | integer (int64) | **required** · The coverage: a subscription that the patient is on. |
+
+| May have changed after | Which |
+|---|---|
+| `patient.*`, `patplan.*`, `inssub.*`, `procedure.*`, `claimproc.*`, `claim.received`, `claim.deleted`, `system.screens_changed` | of a patient in `Covers.PatNums` |
+| `insplan.*`, `carrier.*`, `codegroup.*`, `procedurecode.*` | any |
+| without an event of its own | another day has begun |
+| without an event of its own | the caller's permissions or clinics changed |
+| without an event of its own | a preference changed: `InsHistPerioScalingCode` |
+
+| Response | Meaning |
+|---|---|
+| `200` | The window's rows with their dates. (application/json: [ProcedureInsuranceHistoryEdit](#procedureinsurancehistoryedit)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+
 ### `POST /procedurelogs/InsuranceHistory/Save`
 
 **Save the Insurance History window's dates.**
@@ -4571,6 +4607,48 @@ All of: [ProcedureGroupNote](#proceduregroupnote), the fields below.
 | `PatNum` | integer (int64) | **required** |
 | `InsSubNum` | integer (int64) | **required** |
 | `Items` | array of object | **required** |
+
+### ProcedureInsuranceHistoryEdit
+
+What the Insurance History window of a coverage shows.
+
+| Field | Type | Notes |
+|---|---|---|
+| `PatNum` | integer (int64) | **required** |
+| `InsSubNum` | integer (int64) | **required** |
+| `PlanNum` | integer (int64) | **required** |
+| `CarrierName` | string | **required** · Empty when the plan or the carrier is gone. |
+| `GroupName` | string | **required** |
+| `GroupNum` | string | **required** · The plan's group number. |
+| `Subscriber` | [PatientNames](#patientnames) or null | **required** · `null` when they are gone. |
+| `Rows` | array of [ProcedureInsuranceHistoryRow](#procedureinsurancehistoryrow) | **required** · In the order of the code groups; empty when none is marked Show In History. |
+| `Covers` | [Covers](#covers) | **required** |
+
+### ProcedureInsuranceHistoryRow
+
+| Field | Type | Notes |
+|---|---|---|
+| `CodeGroupNum` | integer (int64) | **required** |
+| `Quadrant` | one of ``, `UL`, `UR`, `LL`, `LR` | **required** · Blank for a group that is not kept by quadrants. |
+| `Description` | string | **required** · The row's label: the group's name, with the quadrant where there is one; the quadrants of the category scaling and root planing are "Perio Scaling" and the quadrant. |
+| `HistProcCode` | string | **required** · The code that a new date is entered with: the group's History Proc Code or, for perio scaling, the code that the preference `InsHistPerioScalingCode` names. Blank when there is none. |
+| `HasValidHistProcCode` | boolean | **required** · Whether `HistProcCode` is a procedure code of the practice. Without one the row's dates are shown, and a new one is not saved. |
+| `Dates` | array of [ProcedureInsuranceHistoryDate](#procedureinsurancehistorydate) | **required** · The latest date and the one before it. |
+
+### ProcedureInsuranceHistoryDate
+
+| Field | Type | Notes |
+|---|---|---|
+| `ProcNum` | integer (int64) | **required** |
+| `ProcStatus` | one of `C`, `EO` | **required** |
+| `CodeNum` | integer (int64) | **required** |
+| `ProcCode` | string | **required** |
+| `Surf` | string | **required** · As stored. |
+| `ProcDate` | string (date), or null | **required** · `null` when the procedure has no valid date: the window shows an empty box for it, and a date saved there is this procedure's. |
+| `IsInsHist` | boolean | **required** · An existing-other procedure with an insurance history row on the coverage: recorded as history, by a person or from an eligibility answer. The two are not told apart. False for work done here and for an existing-other procedure that only has a received row. |
+| `ClaimProcs` | array of object | **required** · The procedure's rows on the coverage by which it counts, by number. |
+| `MayChange` | boolean | **required** · Whether the caller may give it another date now: an existing-other procedure that isn't locked, and `saveProcedureInsuranceHistory` and `ProcExistingEdit` with its date limit. |
+| `MayRemove` | boolean | **required** · Whether the caller may remove it now: an existing-other procedure, and `saveProcedureInsuranceHistory` and `ProcDelete` with its date limit. |
 
 ### ProcedureList
 
