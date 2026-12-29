@@ -30,7 +30,7 @@ domains:
         label_one: supplier
         event: supplier
         description: >-
-          A company the practice buys supplies from. The sign-in kept for the supplier's website is saved with the supplier. No read of a supplier has it: its user name is answered by `getSupplierSignIn`, and the password by `showSupplierPassword` alone, when somebody asks to see it.
+          A company the practice buys supplies from. The sign-in kept for the supplier's website is saved with the supplier. No other read of a supplier has it: its user name is answered by `getSupplierSignIn` and `listSuppliersShown`, and the password by `showSupplierPassword` alone, when somebody asks to see it.
         ops: [list, get, create, update, delete]
         exclude: [UserName]
         create_required: [Name]
@@ -47,6 +47,20 @@ domains:
           delete: >-
             Refused with 409 `in_use` while an order ("Supplier is already in use on an order. Not allowed to delete.") or a supply ("Supplier is already in use on a supply. Not allowed to delete.") refers to it. The problem's `UsedBy` has every kind that there is, `SupplyOrder` and `Supply`, and `count` how many there are together.
         actions:
+          - name: Shown
+            scope: collection
+            method: GET
+            operationId: listSuppliersShown
+            summary: List the suppliers as the program's window shows them.
+            description: >-
+              What the Suppliers window shows: all suppliers by name, those of one name by number, each with the user name for its website and whether a password is kept. The password itself is not in this answer (`showSupplierPassword`), and in no log or
+              event. Each has the `ETag` that `updateSupplier` and `deleteSupplier` take, so that the window that edits it opens without another call.
+            permission: [SupplierEdit]
+            changed_by:
+              Events:
+                - {Types: [supplier.*], By: All}
+            response: SuppliersShown
+            response_description: The suppliers.
           - name: SignIn
             method: GET
             operationId: getSupplierSignIn
@@ -90,6 +104,20 @@ domains:
             properties:
               UserName: {type: string}
               HasPassword: {type: boolean}
+          SuppliersShown:
+            type: object
+            required: [Items]
+            properties:
+              Items: {type: array, items: {$ref: '#/components/schemas/SupplierShown'}}
+          SupplierShown:
+            allOf:
+              - {$ref: '#/components/schemas/Supplier'}
+              - type: object
+                required: [UserName, HasPassword, ETag]
+                properties:
+                  UserName: {type: string, description: 'The user name for its website; empty when none is kept.'}
+                  HasPassword: {type: boolean, description: 'Whether a password for its website is kept.'}
+                  ETag: {type: string, description: 'The `ETag` that `getSupplier` answers with, so a client can send `If-Match` without reading it again. It says nothing of the sign-in.'}
 
       - path: supplies
         table: Supply
