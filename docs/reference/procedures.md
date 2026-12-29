@@ -4556,6 +4556,7 @@ All of: [ProcedureGroupNote](#proceduregroupnote), the fields below.
 | `ProcStatus` | [ProcStatOfRow](enums.md#procstatofrow) | **required** |
 | `DateEntryC` | string (date), or null | **required** |
 | `AptNum` | integer (int64), or null | **required** |
+| `ProcGroupItemNums` | array of integer (int64) | **required** · The numbers of the note's links, each beside its procedure in `ProcNums`: by the procedure's number, then by their own. It is the order of the text that a signature is made over, and `IsValid` is worked out with it. That text is `ProcDate`, `DateEntryC`, the signer (`UserNum`, for the second box `UserNum2`), `Note` and these numbers, one after the other with nothing between. A day is a short date (no day is that of the year 1), no signer is 0, and each line break is a single line feed. |
 | `Procedures` | array of object | **required** · Those of `ProcNums`, by number, whatever their status. |
 | `Signed` | [ProcedureNoteSigned](#procedurenotesigned) or null | **required** · The first signature; null when `IsSigned` is false. |
 | `Signed2` | [ProcedureNoteSigned](#procedurenotesigned) or null | **required** · The second. |
