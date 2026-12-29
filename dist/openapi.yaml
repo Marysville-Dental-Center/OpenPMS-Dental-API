@@ -97901,8 +97901,9 @@ paths:
       - AdminDentalInstructors
       description: 'What the program shows after a provider is saved whose term is over: the claims with a day of service
         after `DateTerm` that the provider bills, treats or ordered, and that are not received. Without a `DateTerm`, or with
-        one that is not past, there are none. By the clinic''s description, then by `PatNum` and `ClaimNum`. All clinics''
-        are here, as the provider is the practice''s. `Count` is the number of rows on all pages.'
+        one that is not past, there are none. By the clinic''s description, then by `PatNum` and `ClaimNum`. A user who is
+        limited to clinics gets those of their clinics and those without a clinic; `CountElsewhere` says how many others there
+        are. `Count` is the number of rows on all pages.'
       parameters:
       - name: ProvNum
         in: path
@@ -97959,6 +97960,7 @@ paths:
           By: PatNum
         Also:
         - Clock
+        - Rights
   /providers/{ProvNum}/Uses:
     get:
       operationId: countProviderUses
@@ -256786,6 +256788,7 @@ components:
       required:
       - Items
       - Count
+      - CountElsewhere
       - Next
       - Covers
       - ServerDateTime
@@ -256798,6 +256801,11 @@ components:
           type: integer
           minimum: 0
           description: How many rows all pages have.
+        CountElsewhere:
+          type: integer
+          minimum: 0
+          description: 'How many more claims of this kind are in clinics that are not open to the user: 0 says that the list
+            is complete, as it always is for a user who is limited to none.'
         Next:
           $ref: '#/components/schemas/NextLink'
         Covers:

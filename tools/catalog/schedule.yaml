@@ -688,7 +688,7 @@ domains:
             summary: Get the claims after a provider's last day that are not received yet.
             description: >-
               What the program shows after a provider is saved whose term is over: the claims with a day of service after `DateTerm` that the provider bills, treats or ordered, and that are not received. Without a `DateTerm`, or with one that is not past,
-              there are none. By the clinic's description, then by `PatNum` and `ClaimNum`. All clinics' are here, as the provider is the practice's. `Count` is the number of rows on all pages.
+              there are none. By the clinic's description, then by `PatNum` and `ClaimNum`. A user who is limited to clinics gets those of their clinics and those without a clinic; `CountElsewhere` says how many others there are. `Count` is the number of rows on all pages.
             permission: [ProviderEdit, AdminDentalStudents, AdminDentalInstructors]
             query:
               - {name: Offset, description: Number of rows to skip., schema: {type: integer, minimum: 0, default: 0}}
@@ -697,7 +697,7 @@ domains:
               Events:
                 - {Types: [provider.*, claim.*, insplan.*, carrier.*, clinic.*], By: All}
                 - {Types: [patient.updated, patient.deleted, system.screens_changed], By: PatNum}
-              Also: [Clock]
+              Also: [Clock, Rights]
             response: ProviderOpenClaims
             response_description: The claims.
           - name: Merge
@@ -876,10 +876,11 @@ domains:
               CarrierName: {type: string}
           ProviderOpenClaims:
             type: object
-            required: [Items, Count, Next, Covers, ServerDateTime]
+            required: [Items, Count, CountElsewhere, Next, Covers, ServerDateTime]
             properties:
               Items: {type: array, items: {$ref: '#/components/schemas/ProviderOpenClaim'}}
               Count: {type: integer, minimum: 0, description: How many rows all pages have.}
+              CountElsewhere: {type: integer, minimum: 0, description: 'How many more claims of this kind are in clinics that are not open to the user: 0 says that the list is complete, as it always is for a user who is limited to none.'}
               Next: {$ref: 'common.yaml#/components/schemas/NextLink'}
               Covers: {$ref: 'common.yaml#/components/schemas/Covers'}
               ServerDateTime: {$ref: 'common.yaml#/components/schemas/ServerDateTime'}
