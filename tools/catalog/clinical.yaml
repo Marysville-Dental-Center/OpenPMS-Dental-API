@@ -3077,7 +3077,7 @@ domains:
               Events:
                 - {Types: [patient.*, patientnote.*, medicationpat.*, disease.*, allergy.*, vitalsign.*, familyhealth.*, ehrmeasureevent.*, intervention.*, ehrnotperformed.*], By: PatNum}
                 - {Types: [allergydef.*], By: All}
-                - {Types: [ehrcode.updated], By: All, When: [Parts]}
+                - {Types: [ehrcode.updated, codesystem.updated], By: All, When: [Parts]}
                 - {Types: [system.screens_changed], By: PatNum}
               Also: [Date]
             response: MedicalHistory
@@ -3099,7 +3099,7 @@ domains:
             request:
               type: object
               properties:
-                SmokingSnoMed: {type: string, maxLength: 32, description: 'The status as its SNOMED CT code; empty for none.'}
+                SmokingSnoMed: {type: string, maxLength: 32, description: 'The status as its SNOMED CT code (6 to 18 digits); empty for none. Anything else is refused (400), unless it is what is stored.'}
                 Premed: {type: boolean}
                 MedUrgNote: {type: string, maxLength: 255}
                 Medical: {type: string, maxLength: 65535, description: The medical summary.}
@@ -3753,7 +3753,7 @@ domains:
             type: object
             x-table: patient
             description: What the medical window shows for one patient. A part that was not asked for is left out.
-            required: [PatNum, Patient, PatientNote, Medications, Problems, Allergies, Vitalsigns, DocumentedToday, ETags]
+            required: [PatNum, Patient, PatientNote, Medications, Problems, Allergies, Vitalsigns, DocumentedToday, ETags, Covers]
             properties:
               PatNum: {type: integer, format: int64}
               Patient:
@@ -3799,6 +3799,9 @@ domains:
                     Resource: {type: string, enum: [patients, patientnotes, medicationpats, diseases, allergies, vitalsigns, familyhealths, ehrmeasureevents, interventions]}
                     Key: {type: integer, format: int64}
                     ETag: {type: string}
+              Covers:
+                allOf: [{$ref: 'common.yaml#/components/schemas/Covers'}]
+                description: The patient, and the guarantor, with whom the family financial note of `PatientNote` is stored.
           MedicalHistoryTobacco:
             type: object
             description: >-
