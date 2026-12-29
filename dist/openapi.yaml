@@ -96842,22 +96842,24 @@ paths:
       - InsPlanEdit
       description: 'Everything the program''s window Insurance History shows, in one answer, to save it with `saveProcedureInsuranceHistory`:
         a row for each code group marked Show In History, in the order of the code groups, retired ones too, and for one kept
-        by perio quadrants four rows (`UL`, `UR`, `LL`, `LR`). `CodeGroupNum` and `Quadrant` name the row in the save, `ProcNum`
-        a date of it. No row at all means that no code group is marked.
+        by perio quadrants four rows (`UL`, `UR`, `LL`, `LR`); a row without a date is there too. `CodeGroupNum` and `Quadrant`
+        name the row in the save, `ProcNum` a date of it. No row at all means that no code group is marked.
 
 
         **Which dates:** those of the patient''s completed and existing-other procedures that are insurance history of the
         coverage or received on it (`ClaimProcs`), and whose code is one of the row''s code group or its History Proc Code;
-        for a quadrant''s row the procedure''s surface has the quadrant too. Of these a row has the last two, the latest first,
-        and of one day a completed procedure before another. Older ones are not shown, and history on another coverage isn''t
-        either. `getProcedureInsuranceHistory` goes by the same procedures in the same order, so both say the same latest
-        date.
+        for a quadrant''s row the procedure''s surface has the quadrant too. Of these a row has the last two: the latest day
+        first, of one day a completed procedure before an existing-other one, and then the higher `ProcNum`. One without a
+        valid date (none, or a year before 1880) comes last and takes one of the two places. Older ones are not shown, and
+        history on another coverage isn''t either. One procedure can stand in two rows. `getProcedureInsuranceHistory` goes
+        by the same procedures in the same order, so both say the same latest date.
 
 
         **What can be changed:** a completed procedure is changed in the Chart, never here. `MayChange` and `MayRemove` say
         it for this user and today, with the date limits of `ProcExistingEdit` and `ProcDelete`; the save checks them again.
         A procedure that can''t be deleted for another reason, such as a claim it is on, is named by the save. A new date
-        can be saved in every row that has `HasValidHistProcCode`.
+        can be saved in every row that has `HasValidHistProcCode`; in another one the dates it has can still be changed and
+        removed.
 
 
         400 `not_found` when `PatNum` is no patient or `InsSubNum` no coverage of the patient. It is no opening of the patient''s
@@ -262265,6 +262267,7 @@ components:
       - ProcCode
       - Surf
       - ProcDate
+      - DateEntryC
       - IsInsHist
       - ClaimProcs
       - MayChange
@@ -262291,8 +262294,14 @@ components:
           - string
           - 'null'
           format: date
-          description: '`null` when the procedure has no valid date: the window shows an empty box for it, and a date saved
-            there is this procedure''s.'
+          description: '`null` when the procedure has no valid date, or one before 1880: the window shows an empty box for
+            it, and a date saved there is this procedure''s.'
+        DateEntryC:
+          type:
+          - string
+          - 'null'
+          format: date
+          description: The day the procedure was entered, by which the date limits of `MayChange` and `MayRemove` go.
         IsInsHist:
           type: boolean
           description: 'An existing-other procedure with an insurance history row on the coverage: recorded as history, by
