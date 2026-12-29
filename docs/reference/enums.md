@@ -530,6 +530,16 @@ Used in the benefit table. Corresponds to X12 EB06.
 | `Years` | 4 |
 | `NumberInLast12Months` | 5 |
 
+## BenefitYearlyMaximum
+
+Whether what is paid under this limit counts toward the yearly maximum, a person's and the family's. Only a limitation with an amount and without a quantity, for a code, a code group or a category other than General, can have one; every other benefit is `Undecided`.  - `Counts`: it does, and a procedure under the limit gets no more than is left of the yearly maximum. - `Separate`: it doesn't. - `Undecided`: nobody has said. The estimate goes by the kind of the limit: toward a person's maximum without a category   counts what is paid under a code group's limit, and under no other limit of the person's; toward one on General, under none   of these. What is paid under a limit of the family's counts toward the person's maximum. Toward the family's maximum   counts everything in General. Beside a maximum on General a limit on a hidden category isn't looked at.  Of several limits of one procedure the closest decides: the code's, then the code group's, then the lowest category's; of limits equally close `Counts`, then `Separate`. What isn't in General, such as orthodontics, is outside the person's maximum when it has a limit, and always outside the family's, except with `Counts`. An override of a patient's has its own.  Where the practice's database doesn't keep it yet, every benefit is `Undecided`, and another value is refused with 409 `not_available`. Taken by a server that lists the feature `BenefitYearlyMaximum` on `/insplans` (`getCapabilities`); an earlier one refuses the field, and loses nothing, as it has none. Added 2026-12-29 within `v1`.
+
+| Value | Stored as |
+|---|---|
+| `Undecided` |  |
+| `Counts` |  |
+| `Separate` |  |
+
 ## BypassLockStatus
 
 The conditions when the global lock date can be bypassed.

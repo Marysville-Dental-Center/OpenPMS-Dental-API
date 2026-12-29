@@ -42,7 +42,7 @@ Operation: `listBenefits` · since 1.0 · permission: `FamilyModule` or `TPModul
 
 **Create a benefit.**
 
-Exactly one of `PlanNum` (the plan's benefit) and `PatPlanNum` (an override for one patient) is required. The rules follow the benefit's type: `Percent` (0 to 100) only for co-insurance, `MonetaryAmt` only for deductibles, copayments and limitations, `CodeNum` only when no coverage category is given, a waiting period counted in months or years, an age limit with a positive `Quantity`, `TreatArea` only for frequency limitations and `ToothRange` only for age limits and exclusions. `TimePeriod` defaults to the plan's benefit year. A field the benefit does not use is `null`.
+Exactly one of `PlanNum` (the plan's benefit) and `PatPlanNum` (an override for one patient) is required. The rules follow the benefit's type: `Percent` (0 to 100) only for co-insurance, `MonetaryAmt` only for deductibles, copayments and limitations, `CodeNum` only when no coverage category is given, a waiting period counted in months or years, an age limit with a positive `Quantity`, `TreatArea` only for frequency limitations and `ToothRange` only for age limits and exclusions. `TimePeriod` defaults to the plan's benefit year. A field the benefit does not use is `null`. Without `YearlyMaximum` it is `Undecided`; on a benefit that can't have one, 422 `not_a_limit`.
 
 Operation: `createBenefit` · since 1.0 · permission: `InsPlanEdit`
 
@@ -84,7 +84,7 @@ Operation: `getBenefit` · since 1.0 · permission: `FamilyModule` or `TPModule`
 
 **Update a benefit: only the fields sent change.**
 
-The owner (`PlanNum` or `PatPlanNum`) cannot change. The estimates of the patients covered are recomputed after every write of a benefit.
+The owner (`PlanNum` or `PatPlanNum`) cannot change. The estimates of the patients covered are recomputed after every write of a benefit, its `YearlyMaximum` too. `YearlyMaximum` left out stays; on a benefit that can't have one it is 422 `not_a_limit`, and a benefit that has `Counts` or `Separate` becomes one that can't only with `Undecided` in the same request (422 `yearly_maximum_is_set`).
 
 Operation: `updateBenefit` · since 1.0 · permission: `InsPlanEdit`
 
@@ -102,6 +102,7 @@ Request body (`application/json`): [BenefitUpdate](#benefitupdate)
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
@@ -109,6 +110,8 @@ Request body (`application/json`): [BenefitUpdate](#benefitupdate)
 ### `DELETE /benefits/{BenefitNum}`
 
 **Delete a benefit.**
+
+Its `YearlyMaximum` goes with it.
 
 Operation: `deleteBenefit` · since 1.0 · permission: `InsPlanEdit`
 
@@ -4286,7 +4289,7 @@ Request body (`application/json`): [InsPlanCreate](#insplancreate)
 
 **Update the plan of a Trojan ID from Trojan's plan file.**
 
-The program reads the file and sends each plan in it. The plan with `TrojanID` gets the carrier with exactly these details (made when there is none), the employer of that name (made too), `GroupName` and `GroupNum`; every subscription of it gets `BenefitNotes`. With `Benefits` those replace the plan's benefits, and the estimates of everyone it covers follow. `PlanNote` replaces the note when sent. When no plan has the ID, nothing is written and `PlanNum` is `null`. Everything is checked before the first write.
+The program reads the file and sends each plan in it. The plan with `TrojanID` gets the carrier with exactly these details (made when there is none), the employer of that name (made too), `GroupName` and `GroupNum`; every subscription of it gets `BenefitNotes`. With `Benefits` those replace the plan's benefits, and the estimates of everyone it covers follow; one of them without `YearlyMaximum` takes it from the benefit it replaces, as in `saveInsPlanEdit`. `PlanNote` replaces the note when sent. When no plan has the ID, nothing is written and `PlanNum` is `null`. Everything is checked before the first write.
 
 Operation: `applyTrojanPlan` · since 1.0 · permission: any signed-in user
 
@@ -4492,6 +4495,8 @@ The Save of the program's Edit Insurance Plan window as one operation: the cover
 **Questions** are asked with 409 `question` and answered `Yes` or `No` in `Answers`: `blue_book_deleted` (the plan stops being eligible for the Blue Book, whose rows of the plan are deleted), `carrier_received_claims` (the carrier's name changes and received claims are on the plan), `hidden_fee_sched` (a hidden fee schedule stays on the plan).
 
 The carrier, the employer and, with Legacy Blue Book, a new plan's out-of-network schedule are found or made last, after every check and answer. A new carrier takes what the window does not show (tax ID, ERA settings and so on) from the carrier shown before it was typed over: `Plan.CarrierNum` when one was picked, else the plan's, and only when the name or the electronic ID is still that carrier's. With `IsBlankPlan` the plan's carrier was not shown: a new one takes nothing, unless a carrier was picked after Blank Plan (`Plan.CarrierNum`), and the log entries say that the plan had none.
+
+**Whether a limit counts toward the yearly maximum** (`YearlyMaximum` of a benefit; feature `BenefitYearlyMaximum` on `/insplans`): left out of a stored benefit it stays. A plan of its own gets it with its copies. A new benefit without the member takes it from the one benefit that the same save deletes and that says the same: code, code group or category, level and kind of period, while the amount may differ; with none or several it is `Undecided`. On a benefit that can't have one it is 422 `not_a_limit`, and a benefit that has `Counts` or `Separate` becomes such a one only with `Undecided` sent (422 `yearly_maximum_is_set`).
 
 **Send an `Idempotency-Key`.** Nothing rolls back: a save that fails after its first write answers `save_stopped` (500, or 503 with the database away), and the same request sent again with the same key goes on from the step it reached, writing nothing twice. Without a key it cannot be finished: the next request is a save of its own, checked against what is there then (412 with the old `ETag` when the plan changed). Either way the problem's `stopped` says what was written: `Finished` (the steps done: `Made`, `Assignment`, `Coverage`, `Opened`, `Plan`, `Benefits`, `Links`, `Subscription`, `References`, `Logs`, `Estimates`, `Appointments`), `Failed` (the step that failed, which may be done in part; `null` when all is saved and only the answer failed), `CarrierNum`, `EmployerNum` and `FeeSchedNum` (made by it), `PlanNum` with `IsNewPlan` and `BenefitsAdded`, `DeletedPlanNum`, `InsSubNum` and `PatPlanNum`; `null` for what it had not come to.
 
@@ -5800,6 +5805,7 @@ Corresponds to the benefit table in the database which replaces the old covpat t
 | `CodeGroupNum` | integer (int64), or null | refers to `codegroup.CodeGroupNum` · FK to codegroup.CodeGroupNum The group of procedure codes that apply to this frequency limitation benefit |
 | `TreatArea` | [TreatmentArea](enums.md#treatmentarea) | Only for frequency limitations, ignored for all other benefits. Enforced by the UI. Example 3 fillings per year [mouth]. Tests: 140 through 147. 0 means default |
 | `ToothRange` | string, at most 255 characters | Added in Open Dental 25.3: comma-separated tooth numbers this benefit row is limited to. Empty for benefits that apply to every tooth. The column is nullable (varchar(255) DEFAULT NULL), which loads as an empty string |
+| `YearlyMaximum` | [BenefitYearlyMaximum](enums.md#benefityearlymaximum) |  |
 
 ### BenefitCreate
 
@@ -5821,6 +5827,7 @@ Fields for a new Benefit.
 | `CodeGroupNum` | integer (int64), or null | refers to `codegroup.CodeGroupNum` · FK to codegroup.CodeGroupNum The group of procedure codes that apply to this frequency limitation benefit |
 | `TreatArea` | [TreatmentArea](enums.md#treatmentarea) | Only for frequency limitations, ignored for all other benefits. Enforced by the UI. Example 3 fillings per year [mouth]. Tests: 140 through 147. 0 means default |
 | `ToothRange` | string, at most 255 characters | Added in Open Dental 25.3: comma-separated tooth numbers this benefit row is limited to. Empty for benefits that apply to every tooth. The column is nullable (varchar(255) DEFAULT NULL), which loads as an empty string |
+| `YearlyMaximum` | [BenefitYearlyMaximum](enums.md#benefityearlymaximum) |  |
 
 ### BenefitList
 
@@ -5848,6 +5855,7 @@ The Benefit fields to change; fields left out keep their value.
 | `CodeGroupNum` | integer (int64), or null | refers to `codegroup.CodeGroupNum` · FK to codegroup.CodeGroupNum The group of procedure codes that apply to this frequency limitation benefit |
 | `TreatArea` | [TreatmentArea](enums.md#treatmentarea) | Only for frequency limitations, ignored for all other benefits. Enforced by the UI. Example 3 fillings per year [mouth]. Tests: 140 through 147. 0 means default |
 | `ToothRange` | string, at most 255 characters | Added in Open Dental 25.3: comma-separated tooth numbers this benefit row is limited to. Empty for benefits that apply to every tooth. The column is nullable (varchar(255) DEFAULT NULL), which loads as an empty string |
+| `YearlyMaximum` | [BenefitYearlyMaximum](enums.md#benefityearlymaximum) |  |
 
 ### CanadianCarrierImport
 
@@ -7994,6 +8002,7 @@ A benefit as the list holds it, every field with its meaning in `Benefit`.
 | `CodeGroupNum` | integer (int64), or null |  |
 | `TreatArea` | [TreatmentArea](enums.md#treatmentarea) |  |
 | `ToothRange` | string, at most 255 characters |  |
+| `YearlyMaximum` | [BenefitYearlyMaximum](enums.md#benefityearlymaximum) |  |
 
 ### InsPlanEditFamilyMember
 
