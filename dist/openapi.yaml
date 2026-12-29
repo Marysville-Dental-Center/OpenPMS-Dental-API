@@ -34461,7 +34461,9 @@ paths:
         \ and comes after the save, so a deposit is never there and not here. When QuickBooks has taken it, the client saves\
         \ the deposit again with\n`SentToQuickBooks`: that writes the log entry and, for QuickBooks Online, sets the mark\
         \ on the deposit, which is never taken off. When QuickBooks refuses it, the user decides whether to keep the deposit\
-        \ or\ndelete it.\n"
+        \ or\ndelete it. From the version that serves `sendDepositToQuickBooksOnline`, that operation sends the deposit to\
+        \ QuickBooks Online and sets the mark itself; `SentToQuickBooks` `Desktop` stays the client's.\nWhile it is sending,\
+        \ a changed date or memo is 409 `send_in_progress`, here and in `updateDeposit`.\n"
       x-billing-write: true
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
@@ -34577,6 +34579,8 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      description: 'From the version that serves `sendDepositToQuickBooksOnline`: while the server is sending the deposit
+        to QuickBooks Online, a changed date or memo is 409 `send_in_progress`.'
       x-screens:
       - getDepositList
       - getDepositWhole
@@ -34591,6 +34595,17 @@ paths:
       parameters:
       - $ref: '#/components/parameters/IfMatch'
       - $ref: '#/components/parameters/Screen'
+      - name: Confirm
+        in: query
+        description: 'The questions answered yes: the `Reason` of each `confirm_required` refusal.'
+        schema:
+          type: array
+          items:
+            type: string
+            enum:
+            - send_in_doubt
+        style: form
+        explode: false
       responses:
         '200':
           $ref: '#/components/responses/ScreenAlone'
@@ -34615,7 +34630,14 @@ paths:
 
 
         **Refused,** before anything is written: with an accounting transaction that is in the locked time, reconciled or
-        more than 48 hours old (409 `accounting_locked`); it is detached or deleted in the accounting part first.
+        more than 48 hours old (409 `accounting_locked`); it is detached or deleted in the accounting part first. From the
+        version that serves `sendDepositToQuickBooksOnline`, also while the server is sending it to QuickBooks Online (409
+        `send_in_progress`).
+
+
+        **A question,** from the same version on, comes as 409 `confirm_required` with its `Reason`: `send_in_doubt`, when
+        it isn''t known whether QuickBooks Online has the deposit from its last send. After a yes in `Confirm` it is deleted,
+        and the alert of that send stays until somebody has looked.
 
 
         **Written, in this order:** one security log entry (`DepositSlips`: its date, "Deleted", the amount, and how many
@@ -34635,6 +34657,201 @@ paths:
         type: integer
         format: int64
         minimum: 1
+  /deposits/{DepositNum}/QuickBooksOnlineSend:
+    get:
+      operationId: getDepositQuickBooksOnlineSend
+      summary: Get what became of a deposit's last send to QuickBooks Online.
+      tags:
+      - Account
+      x-since: '1.0'
+      x-permission:
+      - DepositSlips
+      description: 'The last send by `sendDepositToQuickBooksOnline`, also of a deposit that was deleted since; 404 when the
+        server sent none. With `Look` the server also asks Intuit for the deposits of the same date and amount and answers
+        them in `Found`, so that a person can compare them when a send is in doubt. That they are alike proves nothing: somebody
+        may have entered one by hand. `Look` is refused as said at `sendDepositToQuickBooksOnline`, "The connection". `DepositSlips`,
+        at the deposit''s date.'
+      parameters:
+      - name: DepositNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - name: Look
+        in: query
+        description: Look in QuickBooks Online, too.
+        schema:
+          type: boolean
+          default: false
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DepositQuickBooksOnlineSend'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        default:
+          $ref: '#/components/responses/Problem'
+  /deposits/{DepositNum}/ResolveQuickBooksOnlineSend:
+    post:
+      operationId: resolveDepositQuickBooksOnlineSend
+      summary: Say whether QuickBooks Online has a deposit whose send is in doubt.
+      tags:
+      - Account
+      x-since: '1.0'
+      x-permission:
+      - DepositSlips
+      description: 'For a send that is `InDoubt`, after a person looked in QuickBooks Online; any other is 409 `not_in_doubt`.
+        `Created`: it is there; the send is `Sent`, and the mark and the line in the security log follow as after any other.
+        `NotCreated`: it isn''t there; the send is `Refused`, and the next one is a new one. The answer that was given already,
+        said again, is no error. Closes the alert. Emits `deposit.updated`. Of a deposit that was deleted since, only the
+        send and the alert are settled. `DepositSlips`, at the deposit''s date.'
+      parameters:
+      - name: DepositNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - Outcome
+              properties:
+                Outcome:
+                  type: string
+                  enum:
+                  - Created
+                  - NotCreated
+                QuickBooksID:
+                  type:
+                  - string
+                  - 'null'
+                  maxLength: 50
+                  description: 'With `Created`: the `ID` of the one in `Found`, when the person chose one.'
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DepositQuickBooksOnlineSend'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
+  /deposits/{DepositNum}/SendToQuickBooksOnline:
+    post:
+      operationId: sendDepositToQuickBooksOnline
+      summary: Send a deposit to QuickBooks Online.
+      tags:
+      - Account
+      x-since: '1.0'
+      x-permission:
+      - DepositSlips
+      description: "The Send QBO of the program's Edit Deposit Slip window, for a deposit that is saved; for a new one `saveDeposit`\
+        \ comes first. The server makes one deposit in the connected company: a line for each payment on it with its amount,\
+        \ all of them to the income account chosen and with the class chosen, on `DateDeposit`, with the memo. Intuit\ngets\
+        \ nothing else: no patient, no check number.\n\n**Checked, in this order,** before anything is sent:\n- `DepositSlips`\
+        \ at `DateDeposit`.\n- The deposit is no draft (409 `deposit_not_saved`), and the same that the client shows (`If-Match`,\
+        \ the `ETag` of `getDepositWhole`).\n- QuickBooks Online is the practice's deposit software (409 `not_the_deposit_software`),\
+        \ and the accounts and the class are among those saved for the link (422 `account_not_offered`).\n- The payments come\
+        \ to more than 0 (422 `amount_not_positive`).\n- One is not being sent at this moment (409 `send_in_progress`).\n\
+        - Its last send is not in doubt (409 `quickbooks_send_in_doubt`, below).\n- *A question:* the deposit was sent already\
+        \ (`IsSentToQuickBooksOnline`): 409 `confirm_required` with `Reason` `already_sent`. It is sent again only when it\
+        \ is missing in QuickBooks Online: a yes makes a second deposit there.\n- **The connection:** 409 `quickbooks_not_connected`;\
+        \ 409 `quickbooks_reconnect_needed` when Intuit no longer takes it; 422 `credentials_refused` when Intuit does not\
+        \ take the link's keys; 502 `link_unreachable`, and 503 `quickbooks_busy` when Intuit or the server's own turn takes\
+        \ too long. After each of these nothing was sent.\n\n**What became of it** is `State`:\n- `Sent`: QuickBooks Online\
+        \ has it. The server marks the deposit (`IsSentToQuickBooksOnline`) and writes \"Deposit slip sent to QuickBooks Online.\"\
+        \ with its date and amount in the security log (`DepositSlips`); a client doesn't send `SentToQuickBooks` for it.\
+        \ Emits `deposit.updated`. With `IsClassMissing` Intuit\n  left the class out, because class tracking is off there.\n\
+        - `Refused`: Intuit said no, for `Message`, and has nothing. Only a refusal that can be read as Intuit's own counts\
+        \ as one. For a new deposit the client asks whether to keep it here or to delete it.\n- `Sending`: the server is still\
+        \ at it. Nobody enters the deposit in QuickBooks Online by hand meanwhile. The end is told by `deposit.updated`, and\
+        \ `getDepositQuickBooksOnlineSend` has it. How long the server tries by itself may differ by its version and settings.\n\
+        - `InDoubt`: no clear answer came. The deposit may be there or not, and the server raises the alert `quickbooks_send_in_doubt.<DepositNum>`.\n\
+        \n**Never twice.** Each send has a number of its own that Intuit gets with the request, kept before the first try,\
+        \ and every repetition of the server's has the same number. A client that got no answer sends the same request with\
+        \ the same `Idempotency-Key`,\nor reads `getDepositQuickBooksOnlineSend`.\n\n**After a doubt** another send is 409\
+        \ `quickbooks_send_in_doubt`: a person looks in QuickBooks Online and says what is there (`resolveDepositQuickBooksOnlineSend`).\
+        \ A server may instead repeat the very same send with the number it had and so settle the doubt; a client must be\
+        \ ready for the refusal.\n\n**The deposit here meanwhile.** While a send is `Sending`, the deposit isn't deleted,\
+        \ and its date and memo aren't changed: 409 `send_in_progress`. While one is `InDoubt`, `deleteDeposit` asks first\
+        \ (`send_in_doubt`). If the deposit is gone all the same when the answer comes, an alert has its date and amount.\n\
+        \n**Changed later.** A date, memo or bank account changed here after the deposit was sent, or the deposit deleted\
+        \ here, changes nothing in QuickBooks Online; somebody does that there.\n"
+      parameters:
+      - name: DepositNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - $ref: '#/components/parameters/IdempotencyKey'
+      - name: If-Match
+        in: header
+        required: false
+        schema:
+          type: string
+        description: The `ETag` the record was read with; required unless the request makes a new one. Refused with 412 if
+          it has changed since.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DepositQuickBooksOnlineRequest'
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DepositQuickBooksOnlineSend'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
+        default:
+          $ref: '#/components/responses/Problem'
   /deposits/{DepositNum}/Whole:
     get:
       operationId: getDepositWhole
@@ -97408,7 +97625,8 @@ paths:
         while the stored one is still `ValueOld`: `409` `changed_elsewhere` when another computer was first, and that one''s
         is then the token to use. Neither value is repeated in an answer, a log or an event. `RefreshTokenExpires` is stored
         with it, as the link''s setting of that name; when only that changed, `ValueNew` is `ValueOld`. Any signed-in user''s
-        client does this, and it leaves no line in the security log.'
+        client does this, and it leaves no line in the security log. From the version that serves `startQuickBooksOnlineSignIn`,
+        the server alone holds and renews this token, and every call here is `409` `changed_elsewhere`.'
       parameters:
       - name: ProgramNum
         in: path
@@ -99514,6 +99732,277 @@ paths:
         type: integer
         format: int64
         minimum: 1
+  /quickbooksonline:
+    get:
+      operationId: getQuickBooksOnline
+      summary: Get the state of the connection to QuickBooks Online.
+      tags:
+      - Accounting Setup
+      x-since: '1.0'
+      x-permission: []
+      description: 'Whether the practice''s QuickBooks Online company is connected, for the setup window and for a client
+        that warns before the connection ends. Nothing is asked of Intuit for it. The settings themselves (`Client ID`, `Environment`,
+        `Redirect URI`, `Relay Port` and the lists of accounts and classes offered) are those of the program link `QuickBooksOnline`
+        (`getProgramWhole`, `saveProgramLink`), and none of its credentials is answered by any operation.
+
+
+        Any signed-in member of the staff (403 `staff_only`).'
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QuickBooksOnlineConnection'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        default:
+          $ref: '#/components/responses/Problem'
+  /quickbooksonline/CancelSignIn:
+    post:
+      operationId: cancelQuickBooksOnlineSignIn
+      summary: Give up a sign-in that is not finished.
+      tags:
+      - Accounting Setup
+      x-since: '1.0'
+      x-permission:
+      - AccountingEdit
+      description: Ends the user's sign-in with this `State`. What Intuit had granted for another company is given back there;
+        an error of that changes nothing. The connection there is stays. One that is not there, or has ended, is no error.
+        Rights as for `startQuickBooksOnlineSignIn`.
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - State
+              properties:
+                State:
+                  type: string
+                  minLength: 1
+                  maxLength: 200
+      responses:
+        '204':
+          description: Ended.
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
+  /quickbooksonline/CompleteSignIn:
+    post:
+      operationId: completeQuickBooksOnlineSignIn
+      summary: Finish connecting with what Intuit's page sent back.
+      tags:
+      - Accounting Setup
+      x-since: '1.0'
+      x-permission:
+      - AccountingEdit
+      description: 'The server checks that `State` is the user''s own sign-in, unused and not ended (409 `sign_in_not_pending`),
+        and exchanges the code at Intuit itself. The tokens stay in the server''s key store and are answered by nothing.
+
+
+        **Another company.** When a company was connected before, the new one is another, and accounts or classes are saved
+        for the link, it is 409 `confirm_required` with `Reason` `different_company` and the new company''s `CompanyName`:
+        those lists belong to the old company and are emptied. After a yes the client sends the
+
+        same request with `different_company` in `Confirm`; after a no it calls `cancelQuickBooksOnlineSignIn`. The connection
+        there was stays until then.
+
+
+        **Written, in this order:** the connection; the link''s settings of its end and its company''s name, and for another
+        company the emptied lists; the line "QuickBooks Online connected" in the security log (`Setup`); the refresh signal.
+        Emits `program.updated`.
+
+
+        A sign-in counts once. The same request again, after an answer that was lost, answers the connection it made. When
+        the server stopped after the exchange, it is 409 `sign_in_not_pending`, and the person signs in again. Refused: 422
+        `sign_in_refused` when Intuit''s page sent an `Error` or Intuit does not take the code,
+
+        409 `settings_changed` when the link''s keys or address changed since the beginning, 422 `credentials_refused` when
+        Intuit does not take the keys, 502 `link_unreachable` when it can''t be reached. The code is in no log, trace or event,
+        nor kept. Rights as for `startQuickBooksOnlineSignIn`.
+
+        '
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/QuickBooksOnlineSignInResult'
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QuickBooksOnlineConnection'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
+  /quickbooksonline/Disconnect:
+    post:
+      operationId: disconnectQuickBooksOnline
+      summary: Disconnect QuickBooks Online.
+      tags:
+      - Accounting Setup
+      x-since: '1.0'
+      x-permission:
+      - AccountingEdit
+      description: 'Gives the connection back at Intuit, then removes it here: the tokens, the company, the end and the company''s
+        name. The accounts and classes saved for the link stay. An error at Intuit doesn''t stop it, as somebody may have
+        disconnected the app there before; `IsRevoked` says whether Intuit confirmed it. A client that saves another `Client
+        ID` or `Environment` disconnects first, since a connection counts only with the keys it was made with: after such
+        a change `State` is `NotConnected`. Without a connection nothing happens. Security log (`Setup`): "QuickBooks Online
+        disconnected". Emits `program.updated`. Rights as for `startQuickBooksOnlineSignIn`.'
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      x-no-body: true
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QuickBooksOnlineDisconnected'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
+  /quickbooksonline/Lists:
+    get:
+      operationId: getQuickBooksOnlineLists
+      summary: Get the accounts and classes of the connected company.
+      tags:
+      - Accounting Setup
+      x-since: '1.0'
+      x-permission:
+      - AccountingEdit
+      - Setup
+      description: 'Asked of Intuit each time, for the setup window, in which the practice chooses which of them are offered
+        (`saveProgramLink`). It is also the test of the connection. Active ones alone, each list by name: for deposits the
+        accounts of the types Bank and Other Current Asset, for income those of Income and Other Income. Every page Intuit
+        has is read, at most 50,000 of a kind.
+
+
+        `AccountingEdit`, or `Setup`. Refused as said at `sendDepositToQuickBooksOnline`, "The connection". Intuit counts
+        such reads, so a client asks when the window opens and not on a timer.'
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QuickBooksOnlineLists'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        default:
+          $ref: '#/components/responses/Problem'
+  /quickbooksonline/SignIn:
+    post:
+      operationId: startQuickBooksOnlineSignIn
+      summary: Begin connecting a QuickBooks Online company.
+      tags:
+      - Accounting Setup
+      x-since: '1.0'
+      x-permission:
+      - AccountingEdit
+      description: 'Uses the settings of the program link as they are saved: a client saves them first. The answer has the
+        address of Intuit''s page, with a new `state` of the server''s. The client opens it in the system''s browser; the
+        person signs in there and chooses the company, and Intuit sends
+
+        the browser to `RedirectUri` with `code`, `state` and `realmId`. The client passes these to `completeQuickBooksOnlineSignIn`.
+        It gets them in one of three ways: from its own listener on this computer, when `RedirectUri` is an `http://localhost`
+        address (Intuit takes one with sandbox keys only);
+
+        from that listener on `RelayPort`, when the practice''s own page at `RedirectUri` sends the browser on to it; else
+        the person pastes the address the browser ended at, or its query part alone: all three stand in it.
+
+
+        The sign-in is this user''s, counts once, and ends after 30 minutes (`ExpiresAt`) or when the same user begins another.
+        The connection there is stays until the new one is complete.
+
+
+        Refused before anything is begun: 409 `not_configured` without a `Client ID` or `Client Secret`, and 422 `redirect_not_allowed`
+        for a `Redirect URI` that Intuit would not take: production keys need an `https` address that is neither this computer
+        nor a number; sandbox keys may have an
+
+        `http` one on this computer. `AccountingEdit`, without its date limit; `Setup` as well while the program link is not
+        enabled.
+
+        '
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      x-no-body: true
+      responses:
+        '200':
+          description: 'The page to open. With `Cache-Control: no-store`.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QuickBooksOnlineSignIn'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
   /quickpastecats:
     get:
       operationId: listQuickPasteCats
@@ -196000,6 +196489,129 @@ components:
             - 'null'
             format: int64
       x-core: true
+    DepositQuickBooksOnlineRequest:
+      type: object
+      required:
+      - DepositAccountID
+      - IncomeAccountID
+      properties:
+        DepositAccountID:
+          type: string
+          minLength: 1
+          maxLength: 50
+          description: The account at Intuit that it goes into; one of the link's `Deposit Accounts`.
+        IncomeAccountID:
+          type: string
+          minLength: 1
+          maxLength: 50
+          description: The account at Intuit that it comes from; one of the link's `Income Accounts`.
+        ClassID:
+          type:
+          - string
+          - 'null'
+          maxLength: 50
+          description: One of the link's `Class Refs`; left out, no class.
+        DateDeposit:
+          type: string
+          format: date
+          description: As the window shows it. Left out, the deposit's. It is not saved here.
+        Memo:
+          type: string
+          description: As the window shows it. Left out, the deposit's. It is not saved here. Intuit takes 4,000 characters;
+            what is longer is cut. A card number in it is masked, as `saveDeposit` does. Write no patient's name here.
+          maxLength: 255
+        Confirm:
+          type: array
+          items:
+            type: string
+            enum:
+            - already_sent
+          description: 'The questions answered yes: the `Reason` of each `confirm_required` refusal.'
+      x-core: true
+    DepositQuickBooksOnlineSend:
+      type: object
+      required:
+      - DepositNum
+      - State
+      - StartedAt
+      - UserNum
+      - QuickBooksID
+      - IsClassMissing
+      - Message
+      - IntuitTid
+      properties:
+        DepositNum:
+          type: integer
+          format: int64
+        State:
+          type: string
+          enum:
+          - Sending
+          - Sent
+          - Refused
+          - InDoubt
+          description: See `sendDepositToQuickBooksOnline`.
+        StartedAt:
+          type: string
+          format: date-time
+        UserNum:
+          type: integer
+          format: int64
+          description: Who sent it.
+        QuickBooksID:
+          type:
+          - string
+          - 'null'
+          description: The deposit's number at Intuit. Null also when a person said that it is there without choosing one.
+        IsClassMissing:
+          type: boolean
+          description: Intuit left the class out.
+        IntuitTid:
+          type:
+          - string
+          - 'null'
+          description: Intuit's own number of its last answer (`intuit_tid`), which its support asks for; null when none came.
+        Message:
+          type:
+          - string
+          - 'null'
+          description: 'For `Refused`: why, in Intuit''s words, to show the user; null when a person said that it isn''t there.'
+        Found:
+          type: array
+          description: With `Look`. By creation, newest first.
+          items:
+            type: object
+            required:
+            - ID
+            - CreatedAt
+            - TotalAmt
+            - AccountName
+            - Memo
+            - IsSinceSend
+            properties:
+              ID:
+                type: string
+              CreatedAt:
+                type:
+                - string
+                - 'null'
+                format: date-time
+              TotalAmt:
+                type: number
+                x-money: true
+              AccountName:
+                type:
+                - string
+                - 'null'
+                description: The account it went into.
+              Memo:
+                type:
+                - string
+                - 'null'
+              IsSinceSend:
+                type: boolean
+                description: Made there after this send began. One made before it is another deposit.
+      x-core: true
     DepositSave:
       type: object
       required:
@@ -196164,6 +196776,12 @@ components:
           description: By date, then number.
         IsDraft:
           type: boolean
+        QuickBooksOnlineState:
+          type: string
+          enum:
+          - Sending
+          - InDoubt
+          description: Its last send to QuickBooks Online is not settled (`sendDepositToQuickBooksOnline`); else left out.
         TransactionNum:
           type:
           - integer
@@ -252699,6 +253317,10 @@ components:
           description: 'For `409` with `code` `confirm_required`: which question `detail` asks, for example `definition_in_use`.
             The client asks the user and, on yes, sends the same request again with it in `Confirm`. Nothing was written.
             An operation that asks this way names its reasons at `Confirm`. Added 2026-12-22 within `v1`.'
+        CompanyName:
+          type: string
+          description: 'For `409` with `code` `confirm_required` and `Reason` `different_company` (`completeQuickBooksOnlineSignIn`):
+            the company that would be connected. Added 2026-12-29 within `v1`.'
         Appointments:
           type: array
           description: 'For `409` with `code` `future_appointments`: the scheduled appointments of `AptNums` with their times,
@@ -259667,6 +260289,155 @@ components:
           type: string
           x-max-bytes: 65535
           description: The answer to the question in text form
+    QuickBooksOnlineConnection:
+      type: object
+      required:
+      - State
+      - CompanyName
+      - Environment
+      - ExpiresAt
+      properties:
+        State:
+          type: string
+          enum:
+          - NotConnected
+          - Connected
+          - NeedsReconnect
+          description: '`NeedsReconnect`: there is a connection, but Intuit no longer takes it. Only a person can connect
+            again; the server doesn''t ask Intuit before that.'
+        CompanyName:
+          type:
+          - string
+          - 'null'
+          description: The connected company, as Intuit named it when it was connected.
+        Environment:
+          type: string
+          enum:
+          - Production
+          - Sandbox
+        ExpiresAt:
+          type:
+          - string
+          - 'null'
+          format: date-time
+          description: 'When the connection ends: the nearer of the day it would end unused and the last day that Intuit allows
+            it, where Intuit names one. Each renewal moves the first on, and the server renews by itself at least every 30
+            days; after the second a person connects again.'
+      x-core: true
+    QuickBooksOnlineDisconnected:
+      type: object
+      required:
+      - IsRevoked
+      properties:
+        IsRevoked:
+          type: boolean
+          description: Intuit confirmed it. If not, the practice can take the app away in QuickBooks Online itself.
+      x-core: true
+    QuickBooksOnlineItem:
+      type: object
+      required:
+      - ID
+      - Name
+      - IsStorable
+      properties:
+        ID:
+          type: string
+          description: Its number at Intuit.
+        Name:
+          type: string
+          description: 'With the names above it: `Parent:Child`.'
+        IsStorable:
+          type: boolean
+          description: False for a name with a comma or a vertical bar, which the link's settings can't hold.
+      x-core: true
+    QuickBooksOnlineLists:
+      type: object
+      required:
+      - DepositAccounts
+      - IncomeAccounts
+      - Classes
+      properties:
+        DepositAccounts:
+          type: array
+          items:
+            $ref: '#/components/schemas/QuickBooksOnlineItem'
+        IncomeAccounts:
+          type: array
+          items:
+            $ref: '#/components/schemas/QuickBooksOnlineItem'
+        Classes:
+          type: array
+          items:
+            $ref: '#/components/schemas/QuickBooksOnlineItem'
+      x-core: true
+    QuickBooksOnlineSignIn:
+      type: object
+      required:
+      - AuthorizeUrl
+      - State
+      - RedirectUri
+      - RelayPort
+      - ExpiresAt
+      properties:
+        AuthorizeUrl:
+          type: string
+          description: Intuit's page, for the system's browser.
+        State:
+          type: string
+          description: What the browser must bring back as `state`.
+        RedirectUri:
+          type: string
+          description: Where Intuit sends the browser.
+        RelayPort:
+          type:
+          - integer
+          - 'null'
+          minimum: 1
+          maximum: 65535
+          description: The port of this computer to which the practice's own page sends the browser on.
+        ExpiresAt:
+          type: string
+          format: date-time
+      x-core: true
+    QuickBooksOnlineSignInResult:
+      type: object
+      required:
+      - State
+      properties:
+        State:
+          type: string
+          minLength: 1
+          maxLength: 200
+          description: The `state` that came back.
+        Code:
+          type:
+          - string
+          - 'null'
+          maxLength: 2000
+          writeOnly: true
+          x-secret: true
+          description: The `code`. Left out with `Error`.
+        RealmID:
+          type:
+          - string
+          - 'null'
+          maxLength: 64
+          pattern: ^[A-Za-z0-9]+$
+          description: 'The `realmId`: the company''s number at Intuit. Left out with `Error`.'
+        Error:
+          type:
+          - string
+          - 'null'
+          maxLength: 200
+          description: The `error` that came back in place of a code.
+        Confirm:
+          type: array
+          items:
+            type: string
+            enum:
+            - different_company
+          description: 'The questions answered yes: the `Reason` of each `confirm_required` refusal.'
+      x-core: true
     QuickBooksSetup:
       type: object
       required:

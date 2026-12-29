@@ -408,6 +408,155 @@ Operation: `getAccountRegister` · since 1.0 · permission: `Accounting`
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
+### `GET /quickbooksonline`
+
+**Get the state of the connection to QuickBooks Online.**
+
+Whether the practice's QuickBooks Online company is connected, for the setup window and for a client that warns before the connection ends. Nothing is asked of Intuit for it. The settings themselves (`Client ID`, `Environment`, `Redirect URI`, `Relay Port` and the lists of accounts and classes offered) are those of the program link `QuickBooksOnline` (`getProgramWhole`, `saveProgramLink`), and none of its credentials is answered by any operation.
+
+Any signed-in member of the staff (403 `staff_only`).
+
+Operation: `getQuickBooksOnline` · since 1.0 · permission: any signed-in user
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [QuickBooksOnlineConnection](#quickbooksonlineconnection)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+
+### `POST /quickbooksonline/CancelSignIn`
+
+**Give up a sign-in that is not finished.**
+
+Ends the user's sign-in with this `State`. What Intuit had granted for another company is given back there; an error of that changes nothing. The connection there is stays. One that is not there, or has ended, is no error. Rights as for `startQuickBooksOnlineSignIn`.
+
+Operation: `cancelQuickBooksOnlineSignIn` · since 1.0 · permission: `AccountingEdit`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `204` | Ended. |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /quickbooksonline/CompleteSignIn`
+
+**Finish connecting with what Intuit's page sent back.**
+
+The server checks that `State` is the user's own sign-in, unused and not ended (409 `sign_in_not_pending`), and exchanges the code at Intuit itself. The tokens stay in the server's key store and are answered by nothing.
+
+**Another company.** When a company was connected before, the new one is another, and accounts or classes are saved for the link, it is 409 `confirm_required` with `Reason` `different_company` and the new company's `CompanyName`: those lists belong to the old company and are emptied. After a yes the client sends the
+same request with `different_company` in `Confirm`; after a no it calls `cancelQuickBooksOnlineSignIn`. The connection there was stays until then.
+
+**Written, in this order:** the connection; the link's settings of its end and its company's name, and for another company the emptied lists; the line "QuickBooks Online connected" in the security log (`Setup`); the refresh signal. Emits `program.updated`.
+
+A sign-in counts once. The same request again, after an answer that was lost, answers the connection it made. When the server stopped after the exchange, it is 409 `sign_in_not_pending`, and the person signs in again. Refused: 422 `sign_in_refused` when Intuit's page sent an `Error` or Intuit does not take the code,
+409 `settings_changed` when the link's keys or address changed since the beginning, 422 `credentials_refused` when Intuit does not take the keys, 502 `link_unreachable` when it can't be reached. The code is in no log, trace or event, nor kept. Rights as for `startQuickBooksOnlineSignIn`.
+
+Operation: `completeQuickBooksOnlineSignIn` · since 1.0 · permission: `AccountingEdit`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+
+Request body (`application/json`): [QuickBooksOnlineSignInResult](#quickbooksonlinesigninresult)
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [QuickBooksOnlineConnection](#quickbooksonlineconnection)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /quickbooksonline/Disconnect`
+
+**Disconnect QuickBooks Online.**
+
+Gives the connection back at Intuit, then removes it here: the tokens, the company, the end and the company's name. The accounts and classes saved for the link stay. An error at Intuit doesn't stop it, as somebody may have disconnected the app there before; `IsRevoked` says whether Intuit confirmed it. A client that saves another `Client ID` or `Environment` disconnects first, since a connection counts only with the keys it was made with: after such a change `State` is `NotConnected`. Without a connection nothing happens. Security log (`Setup`): "QuickBooks Online disconnected". Emits `program.updated`. Rights as for `startQuickBooksOnlineSignIn`.
+
+Operation: `disconnectQuickBooksOnline` · since 1.0 · permission: `AccountingEdit`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [QuickBooksOnlineDisconnected](#quickbooksonlinedisconnected)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `GET /quickbooksonline/Lists`
+
+**Get the accounts and classes of the connected company.**
+
+Asked of Intuit each time, for the setup window, in which the practice chooses which of them are offered (`saveProgramLink`). It is also the test of the connection. Active ones alone, each list by name: for deposits the accounts of the types Bank and Other Current Asset, for income those of Income and Other Income. Every page Intuit has is read, at most 50,000 of a kind.
+
+`AccountingEdit`, or `Setup`. Refused as said at `sendDepositToQuickBooksOnline`, "The connection". Intuit counts such reads, so a client asks when the window opens and not on a timer.
+
+Operation: `getQuickBooksOnlineLists` · since 1.0 · permission: `AccountingEdit` or `Setup`
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [QuickBooksOnlineLists](#quickbooksonlinelists)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+
+### `POST /quickbooksonline/SignIn`
+
+**Begin connecting a QuickBooks Online company.**
+
+Uses the settings of the program link as they are saved: a client saves them first. The answer has the address of Intuit's page, with a new `state` of the server's. The client opens it in the system's browser; the person signs in there and chooses the company, and Intuit sends
+the browser to `RedirectUri` with `code`, `state` and `realmId`. The client passes these to `completeQuickBooksOnlineSignIn`. It gets them in one of three ways: from its own listener on this computer, when `RedirectUri` is an `http://localhost` address (Intuit takes one with sandbox keys only);
+from that listener on `RelayPort`, when the practice's own page at `RedirectUri` sends the browser on to it; else the person pastes the address the browser ended at, or its query part alone: all three stand in it.
+
+The sign-in is this user's, counts once, and ends after 30 minutes (`ExpiresAt`) or when the same user begins another. The connection there is stays until the new one is complete.
+
+Refused before anything is begun: 409 `not_configured` without a `Client ID` or `Client Secret`, and 422 `redirect_not_allowed` for a `Redirect URI` that Intuit would not take: production keys need an `https` address that is neither this computer nor a number; sandbox keys may have an
+`http` one on this computer. `AccountingEdit`, without its date limit; `Setup` as well while the program link is not enabled.
+
+Operation: `startQuickBooksOnlineSignIn` · since 1.0 · permission: `AccountingEdit`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+
+| Response | Meaning |
+|---|---|
+| `200` | The page to open. With `Cache-Control: no-store`. (application/json: [QuickBooksOnlineSignIn](#quickbooksonlinesignin)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
 ## Schemas
 
 ### Account
@@ -575,6 +724,57 @@ One debit or credit of one accounting transaction to one account. Debits and cre
 ### NextLink
 
 The URL of the next page, or null on the last page.
+
+### QuickBooksOnlineConnection
+
+| Field | Type | Notes |
+|---|---|---|
+| `State` | one of `NotConnected`, `Connected`, `NeedsReconnect` | **required** · `NeedsReconnect`: there is a connection, but Intuit no longer takes it. Only a person can connect again; the server doesn't ask Intuit before that. |
+| `CompanyName` | string, or null | **required** · The connected company, as Intuit named it when it was connected. |
+| `Environment` | one of `Production`, `Sandbox` | **required** |
+| `ExpiresAt` | string (date-time), or null | **required** · When the connection ends: the nearer of the day it would end unused and the last day that Intuit allows it, where Intuit names one. Each renewal moves the first on, and the server renews by itself at least every 30 days; after the second a person connects again. |
+
+### QuickBooksOnlineDisconnected
+
+| Field | Type | Notes |
+|---|---|---|
+| `IsRevoked` | boolean | **required** · Intuit confirmed it. If not, the practice can take the app away in QuickBooks Online itself. |
+
+### QuickBooksOnlineLists
+
+| Field | Type | Notes |
+|---|---|---|
+| `DepositAccounts` | array of [QuickBooksOnlineItem](#quickbooksonlineitem) | **required** |
+| `IncomeAccounts` | array of [QuickBooksOnlineItem](#quickbooksonlineitem) | **required** |
+| `Classes` | array of [QuickBooksOnlineItem](#quickbooksonlineitem) | **required** |
+
+### QuickBooksOnlineItem
+
+| Field | Type | Notes |
+|---|---|---|
+| `ID` | string | **required** · Its number at Intuit. |
+| `Name` | string | **required** · With the names above it: `Parent:Child`. |
+| `IsStorable` | boolean | **required** · False for a name with a comma or a vertical bar, which the link's settings can't hold. |
+
+### QuickBooksOnlineSignIn
+
+| Field | Type | Notes |
+|---|---|---|
+| `AuthorizeUrl` | string | **required** · Intuit's page, for the system's browser. |
+| `State` | string | **required** · What the browser must bring back as `state`. |
+| `RedirectUri` | string | **required** · Where Intuit sends the browser. |
+| `RelayPort` | integer, or null | **required** · The port of this computer to which the practice's own page sends the browser on. |
+| `ExpiresAt` | string (date-time) | **required** |
+
+### QuickBooksOnlineSignInResult
+
+| Field | Type | Notes |
+|---|---|---|
+| `State` | string, at most 200 characters | **required** · The `state` that came back. |
+| `Code` | string, at most 2,000 characters, or null | The `code`. Left out with `Error`. |
+| `RealmID` | string, at most 64 characters, or null | The `realmId`: the company's number at Intuit. Left out with `Error`. |
+| `Error` | string, at most 200 characters, or null | The `error` that came back in place of a code. |
+| `Confirm` | array of one of `different_company` | The questions answered yes: the `Reason` of each `confirm_required` refusal. |
 
 ### QuickBooksSetup
 
