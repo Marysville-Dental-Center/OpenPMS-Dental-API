@@ -20749,7 +20749,16 @@ paths:
         is the date a procedure is estimated as of (a scheduled procedure''s appointment, a dated treatment plan), with the
         patient''s age then. When any procedure of the call has an `EstimateDate`, the call follows the recompute''s dated
         rules (`recomputeClaimEstimates`'' `ProcedureOptions` `EstimateDate`), and a procedure of it without one is estimated
-        as of today; only a call with no date at all estimates each procedure as of its own date (decision 2026-12-17). Answers
+        as of today; only a call with no date at all estimates each procedure as of its own date (decision 2026-12-17). **One
+        row alone** (`OnlyRow`): the figures of the Claim Procedure window while somebody types an override, also of a row
+        that a payment is being typed for (`FormClaimProc.ComputeAmounts`, `ClaimProcs.ComputeBaseEst`). Nothing but the one
+        row in `ClaimProcs` is worked out, and nothing else is in the answer: no other row of its procedure is estimated,
+        added or left out, and what the insurances before this one pay and write off is taken as it is stored (`OtherInsurance`
+        of `getClaimProcEditData`). The row''s `Status` is taken as it is typed and never judged, so a received, supplemental
+        or pre-authorization row is asked in the same way. Which of its figures are worked out anew follows the status, as
+        in the window: all of an estimate and of a row that is not received; of a received row only when the preference `InsEstRecalcReceived`
+        is on; of a supplemental, a pre-authorization and a finished capitation row none, so it comes back as it was sent.
+        The same is true of a row marked `NoBillIns` that is not of capitation, and of the row of a lab procedure. Answers
         with each procedure''s estimate rows as the program''s list holds them after the computation: `ClaimProcNum` 0 for
         a row that does not exist. Read only: not a billing write. Feature `ClaimsArea` on `/claims` (decision 2026-12-16);
         `409` `claims_owned_by_program` while the program owns the area (it then computes its own).'
@@ -138587,13 +138596,13 @@ components:
                 x-money: true
                 description: 'The fee that the practice charges for the procedure as sent, by its code, provider, clinic and
                   the patient''s first plan (`Procedures.GetProcFee`): what the window fills in after another code is chosen.
-                  A procedure completed before today keeps its own. Only in the answer for one procedure.'
+                  A procedure completed before today keeps its own. Only in the answer for one procedure, and not with `OnlyRow`.'
               ClaimProcs:
                 type: array
                 items:
                   $ref: '#/components/schemas/ClaimProc'
-                description: Its estimate rows, `ClaimProcNum` 0 for a row that does not exist; `EstimateNote` carries the
-                  program's notes (a frequency limitation, for example).
+                description: Its estimate rows, with `OnlyRow` the one row; `ClaimProcNum` 0 for a row that does not exist;
+                  `EstimateNote` carries the program's notes (a frequency limitation, for example).
       x-core: true
     ClaimEstimatePreviewRequest:
       type: object
@@ -138675,6 +138684,16 @@ components:
           type: boolean
           default: false
           description: Each procedure counts the pending benefits of those before it (the Treatment Plan's loop list).
+        OnlyRow:
+          type: boolean
+          default: false
+          description: 'True: works out the one row in `ClaimProcs` alone, whatever its status, and answers it alone. `Procedures`
+            then has the one saved procedure of the row, and `ClaimProcs` exactly that row, both as the window holds them
+            (400 otherwise). `History` is false for a row that was opened from a claim or from entering a payment, where the
+            deductible stays as the row has it and no maximum is counted; true for one opened from Edit Procedure, where the
+            history is as of today; `TreatPlanNum` goes with it as described there. Not with `Cumulative`, `EstimateDate`,
+            `UseProcDateOnProc` or `IsInitialEntry` (400). Left out or false, nothing is different from before; a server without
+            it refuses it with 400.'
         TreatPlanNum:
           type: integer
           format: int64
