@@ -5952,6 +5952,9 @@ paths:
       x-since: '1.0'
       x-permission:
       - AccountModule
+      - ChartModule
+      - TPModule
+      - AppointmentsModule
       - PaymentCreate
       - PaymentEdit
       - SplitCreatePastLockDate
