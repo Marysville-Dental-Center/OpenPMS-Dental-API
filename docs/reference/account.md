@@ -2621,7 +2621,7 @@ it is saved. The amortization schedule is the client's work: it sends every char
 - An insurance plan has its `PlanNum` and `InsSubNum`; a stored plan does not change from one kind to the other. The guarantor doesn't change while a payment is on the plan, or while it keeps charges (409).
 - A new insurance plan for a family that is with the collection agency needs `Billing` too, and is asked about (`collections_suspended`); the client then suspends the account
   with `updateTransworldAccountStatus`.
-- A credit (`ChargeType` `Credit`) names a procedure of the patient where the practice enforces rigorous accounting fully, unless it is an adjustment's. One that this save adds is on no other plan (409 `on_other_plan`), as in `saveDynamicPayPlan`.
+- A credit (`ChargeType` `Credit`) names a procedure of the patient where the practice enforces rigorous accounting fully, unless it is an adjustment's. One that this save adds is on no dynamic plan (409 `on_other_plan`), closed ones too, whether that plan has charged it or not. Another plan that isn't dynamic may hold the same procedure; how much of it both take is not checked, and the client shows what is left.
   No credit is sent for an insurance plan: it has one, of `CompletedAmt`.
 - A charge that has a payment is not left out (409 `charge_has_payments`, naming them), except in a save with `Close` or `IsNewSchedule`; see below.
 - `Adjustments`, only the new ones: not on a closed plan; the practice's type for payment plans is set (`PayPlanAdjType`), its use allowed, and `AdjustmentCreate` reaches today.
@@ -3576,6 +3576,7 @@ A procedure, an adjustment or a payment plan's charge; with `Transfer` a payment
 | `Procedure` | object | Of a procedure. |
 | `AdjType` | integer (int64) | Of an adjustment. |
 | `PlanPart` | one of `Principal`, `Interest` | Of a plan's charge. |
+| `IsDynamic` | boolean | Of a plan's charge: whether its plan is a dynamic one. |
 | `IsOffset` | boolean | Of a plan's charge that takes back what was charged too much. |
 
 ### AccountChargeSplit
@@ -4997,6 +4998,8 @@ What the window of one payment plan shows.
 | `InsurancePlan` | object, or null | **required** · The insurance that an insurance plan expects its money from; `null` for the others, and when the insurance plan or the subscription is gone. |
 | `Production` | array of [PayPlanProduction](#payplanproduction) | **required** · What a dynamic plan is for, in the program's order. |
 | `Projected` | array of [PayPlanCharge](#payplancharge) | **required** · A dynamic plan's charges to come, as `listProjectedPayPlanCharges` has them. Empty for the others and for a closed one. |
+| `PeriodsSkipped` | array of string (date) | The dates of a dynamic plan's periods that get no charge, because the period's charge was deleted or moved to another day, by date. `Projected` leaves them out already; a client that works out terms that are not saved yet leaves them out too, except for a down payment. Empty for the others. |
+| `CreditedProcedures` | array of object | The procedures that the credits of a plan that isn't dynamic name, by number. `closePayPlan` takes off the credits of those that are not completed, so a client can say so before it closes the plan. |
 | `ChargesDue` | boolean | **required** · `issueDynamicPayPlanCharges` has something to do. |
 | `OrthoCaseNum` | integer (int64), or null | **required** · The ortho case it belongs to; `null` without one. |
 | `Signature` | [PayPlanSignatureState](#payplansignaturestate) or null | **required** · As `getPayPlanSignature` has it; `null` for a new one. |
@@ -5090,6 +5093,7 @@ A procedure or an adjustment on a dynamic plan.
 | `ProvNum` | integer (int64), or null | **required** |
 | `ClinicNum` | integer (int64), or null | **required** |
 | `CodeNum` | integer (int64), or null | **required** · Of a procedure. |
+| `ProcStatus` | [ProcStatOfRow](enums.md#procstatofrow) or null | Of a procedure; `null` for an adjustment. A plan with `DynamicPayPlanTPOption` `AwaitComplete` charges nothing but a down payment for a procedure that is still planned. |
 | `ToothNum` | string | **required** · Of a procedure; empty for an adjustment. |
 | `Descript` | string | **required** · The procedure's description; empty for an adjustment, which is told by its type. |
 | `AdjType` | integer (int64), or null | **required** · Of an adjustment. |

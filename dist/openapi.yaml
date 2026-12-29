@@ -90015,24 +90015,25 @@ paths:
         \ agency needs `Billing` too, and is asked about (`collections_suspended`); the client then suspends the account\n\
         \  with `updateTransworldAccountStatus`.\n- A credit (`ChargeType` `Credit`) names a procedure of the patient where\
         \ the practice enforces rigorous accounting fully, unless it is an adjustment's. One that this save adds is on no\
-        \ other plan (409 `on_other_plan`), as in `saveDynamicPayPlan`.\n  No credit is sent for an insurance plan: it has\
-        \ one, of `CompletedAmt`.\n- A charge that has a payment is not left out (409 `charge_has_payments`, naming them),\
-        \ except in a save with `Close` or `IsNewSchedule`; see below.\n- `Adjustments`, only the new ones: not on a closed\
-        \ plan; the practice's type for payment plans is set (`PayPlanAdjType`), its use allowed, and `AdjustmentCreate` reaches\
-        \ today.\n- Questions: `amounts_differ`, the charges' total is not that of the treatment credits, or for an insurance\
-        \ plan not `CompletedAmt`; not asked where the practice's plans count no credits.\n\n**Written, in this order:** a\
-        \ new plan; its charges, those added, changed, and last those deleted; the adjustments, each with its log entry; for\
-        \ a stored plan the plan's row; the security log, one entry for each thing that changed (created,\nreopened, guarantor,\
-        \ completed amount, down payment, insurance plan, note, sheet, signature invalidated by other terms, closed) and one\
-        \ for each charge; then the aging. The completed amount of a patient plan is worked out\nby the server from the credits\
-        \ due by today. This is a ledger save: `Idempotency-Key` is required.\n*A stop* leaves a new plan without all its\
-        \ charges, or a stored one with its old terms and a mix of old and new charges. The same request sent again finishes\
-        \ it; no charge and no adjustment is ever there twice. A change by\nsomeone else since the `ETag` is 412, and nothing\
-        \ is written.\n\n**Payments on a charge that goes.** A schedule that is made anew, recalculated or closed loses charges,\
-        \ also paid ones. Their payments stay on the plan and count as before; only the number of the\ncharge that is gone\
-        \ is taken off the splits (step `Splits`, before the charge is deleted), so none names a charge that isn't there.\n\
-        \n**`Close`** closes the plan in the same save, as `closePayPlan` says. **`IsClosed` false** opens a closed plan again;\
-        \ left out, a closed plan stays closed.\n"
+        \ dynamic plan (409 `on_other_plan`), closed ones too, whether that plan has charged it or not. Another plan that\
+        \ isn't dynamic may hold the same procedure; how much of it both take is not checked, and the client shows what is\
+        \ left.\n  No credit is sent for an insurance plan: it has one, of `CompletedAmt`.\n- A charge that has a payment\
+        \ is not left out (409 `charge_has_payments`, naming them), except in a save with `Close` or `IsNewSchedule`; see\
+        \ below.\n- `Adjustments`, only the new ones: not on a closed plan; the practice's type for payment plans is set (`PayPlanAdjType`),\
+        \ its use allowed, and `AdjustmentCreate` reaches today.\n- Questions: `amounts_differ`, the charges' total is not\
+        \ that of the treatment credits, or for an insurance plan not `CompletedAmt`; not asked where the practice's plans\
+        \ count no credits.\n\n**Written, in this order:** a new plan; its charges, those added, changed, and last those deleted;\
+        \ the adjustments, each with its log entry; for a stored plan the plan's row; the security log, one entry for each\
+        \ thing that changed (created,\nreopened, guarantor, completed amount, down payment, insurance plan, note, sheet,\
+        \ signature invalidated by other terms, closed) and one for each charge; then the aging. The completed amount of a\
+        \ patient plan is worked out\nby the server from the credits due by today. This is a ledger save: `Idempotency-Key`\
+        \ is required.\n*A stop* leaves a new plan without all its charges, or a stored one with its old terms and a mix of\
+        \ old and new charges. The same request sent again finishes it; no charge and no adjustment is ever there twice. A\
+        \ change by\nsomeone else since the `ETag` is 412, and nothing is written.\n\n**Payments on a charge that goes.**\
+        \ A schedule that is made anew, recalculated or closed loses charges, also paid ones. Their payments stay on the plan\
+        \ and count as before; only the number of the\ncharge that is gone is taken off the splits (step `Splits`, before\
+        \ the charge is deleted), so none names a charge that isn't there.\n\n**`Close`** closes the plan in the same save,\
+        \ as `closePayPlan` says. **`IsClosed` false** opens a closed plan again; left out, a closed plan stays closed.\n"
       x-billing-write: true
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
@@ -167963,6 +167964,9 @@ components:
               Principal:
                 type: number
                 x-money: true
+              IsDynamic:
+                type: boolean
+                description: Whether that plan is a dynamic one; it can be here before it has charged anything.
         Procedure:
           type: object
           description: Of a procedure.
@@ -168031,6 +168035,9 @@ components:
           - Principal
           - Interest
           description: Of a plan's charge.
+        IsDynamic:
+          type: boolean
+          description: 'Of a plan''s charge: whether its plan is a dynamic one.'
         IsOffset:
           type: boolean
           description: Of a plan's charge that takes back what was charged too much.
@@ -250229,6 +250236,29 @@ components:
             $ref: '#/components/schemas/PayPlanCharge'
           description: A dynamic plan's charges to come, as `listProjectedPayPlanCharges` has them. Empty for the others and
             for a closed one.
+        PeriodsSkipped:
+          type: array
+          items:
+            type: string
+            format: date
+          description: The dates of a dynamic plan's periods that get no charge, because the period's charge was deleted or
+            moved to another day, by date. `Projected` leaves them out already; a client that works out terms that are not
+            saved yet leaves them out too, except for a down payment. Empty for the others.
+        CreditedProcedures:
+          type: array
+          description: The procedures that the credits of a plan that isn't dynamic name, by number. `closePayPlan` takes
+            off the credits of those that are not completed, so a client can say so before it closes the plan.
+          items:
+            type: object
+            required:
+            - ProcNum
+            - ProcStatus
+            properties:
+              ProcNum:
+                type: integer
+                format: int64
+              ProcStatus:
+                $ref: '#/components/schemas/ProcStatOfRow'
         ChargesDue:
           type: boolean
           description: '`issueDynamicPayPlanCharges` has something to do.'
@@ -250550,6 +250580,12 @@ components:
           - 'null'
           format: int64
           description: Of a procedure.
+        ProcStatus:
+          oneOf:
+          - $ref: '#/components/schemas/ProcStatOfRow'
+          - type: 'null'
+          description: Of a procedure; `null` for an adjustment. A plan with `DynamicPayPlanTPOption` `AwaitComplete` charges
+            nothing but a down payment for a procedure that is still planned.
         ToothNum:
           type: string
           description: Of a procedure; empty for an adjustment.

@@ -1261,7 +1261,7 @@ domains:
               - An insurance plan has its `PlanNum` and `InsSubNum`; a stored plan does not change from one kind to the other. The guarantor doesn't change while a payment is on the plan, or while it keeps charges (409).
               - A new insurance plan for a family that is with the collection agency needs `Billing` too, and is asked about (`collections_suspended`); the client then suspends the account
                 with `updateTransworldAccountStatus`.
-              - A credit (`ChargeType` `Credit`) names a procedure of the patient where the practice enforces rigorous accounting fully, unless it is an adjustment's. One that this save adds is on no other plan (409 `on_other_plan`), as in `saveDynamicPayPlan`.
+              - A credit (`ChargeType` `Credit`) names a procedure of the patient where the practice enforces rigorous accounting fully, unless it is an adjustment's. One that this save adds is on no dynamic plan (409 `on_other_plan`), closed ones too, whether that plan has charged it or not. Another plan that isn't dynamic may hold the same procedure; how much of it both take is not checked, and the client shows what is left.
                 No credit is sent for an insurance plan: it has one, of `CompletedAmt`.
               - A charge that has a payment is not left out (409 `charge_has_payments`, naming them), except in a save with `Close` or `IsNewSchedule`; see below.
               - `Adjustments`, only the new ones: not on a closed plan; the practice's type for payment plans is set (`PayPlanAdjType`), its use allowed, and `AdjustmentCreate` reaches today.
@@ -1715,6 +1715,16 @@ domains:
                   Subscriber: {type: integer, format: int64, description: 'Named in `Patients`.'}
               Production: {type: array, items: {$ref: '#/components/schemas/PayPlanProduction'}, description: 'What a dynamic plan is for, in the program''s order.'}
               Projected: {type: array, items: {$ref: '#/components/schemas/PayPlanCharge'}, description: 'A dynamic plan''s charges to come, as `listProjectedPayPlanCharges` has them. Empty for the others and for a closed one.'}
+              PeriodsSkipped: {type: array, items: {type: string, format: date}, description: 'The dates of a dynamic plan''s periods that get no charge, because the period''s charge was deleted or moved to another day, by date. `Projected` leaves them out already; a client that works out terms that are not saved yet leaves them out too, except for a down payment. Empty for the others.'}
+              CreditedProcedures:
+                type: array
+                description: 'The procedures that the credits of a plan that isn''t dynamic name, by number. `closePayPlan` takes off the credits of those that are not completed, so a client can say so before it closes the plan.'
+                items:
+                  type: object
+                  required: [ProcNum, ProcStatus]
+                  properties:
+                    ProcNum: {type: integer, format: int64}
+                    ProcStatus: {$ref: '#/components/schemas/ProcStatOfRow'}
               ChargesDue: {type: boolean, description: '`issueDynamicPayPlanCharges` has something to do.'}
               OrthoCaseNum: {type: [integer, 'null'], format: int64, description: 'The ortho case it belongs to; `null` without one.'}
               Signature: {oneOf: [{$ref: '#/components/schemas/PayPlanSignatureState'}, {type: 'null'}], description: 'As `getPayPlanSignature` has it; `null` for a new one.'}
@@ -1737,6 +1747,7 @@ domains:
               ProvNum: {type: [integer, 'null'], format: int64}
               ClinicNum: {type: [integer, 'null'], format: int64}
               CodeNum: {type: [integer, 'null'], format: int64, description: 'Of a procedure.'}
+              ProcStatus: {oneOf: [{$ref: '#/components/schemas/ProcStatOfRow'}, {type: 'null'}], description: 'Of a procedure; `null` for an adjustment. A plan with `DynamicPayPlanTPOption` `AwaitComplete` charges nothing but a down payment for a procedure that is still planned.'}
               ToothNum: {type: string, description: 'Of a procedure; empty for an adjustment.'}
               Descript: {type: string, description: 'The procedure''s description; empty for an adjustment, which is told by its type.'}
               AdjType: {type: [integer, 'null'], format: int64, description: 'Of an adjustment.'}
@@ -4003,6 +4014,7 @@ domains:
                   properties:
                     PayPlanNum: {type: integer, format: int64}
                     Principal: {type: number, x-money: true}
+                    IsDynamic: {type: boolean, description: 'Whether that plan is a dynamic one; it can be here before it has charged anything.'}
               Procedure:
                 type: object
                 description: Of a procedure.
@@ -4023,6 +4035,7 @@ domains:
                   PatientPaid: {type: number, x-money: true, description: 'The splits on it.'}
               AdjType: {type: integer, format: int64, description: 'Of an adjustment.'}
               PlanPart: {type: string, enum: [Principal, Interest], description: 'Of a plan''s charge.'}
+              IsDynamic: {type: boolean, description: 'Of a plan''s charge: whether its plan is a dynamic one.'}
               IsOffset: {type: boolean, description: 'Of a plan''s charge that takes back what was charged too much.'}
           AccountChargeSplit:
             type: object
