@@ -536,6 +536,7 @@ A row of the reactivation list.
 | `Guarantor` | integer (int64) | **required** |
 | `GuarantorLName` | string |  |
 | `GuarantorFName` | string |  |
+| `GuarantorPreferred` | string | **required** · The guarantor's preferred name, for a letter to the family. Empty without one, and when the guarantor's record is gone. |
 | `GuarantorEmail` | string |  |
 | `DateLastSeen` | string (date), or null | **required** |
 | `PriProv` | integer (int64), or null |  |

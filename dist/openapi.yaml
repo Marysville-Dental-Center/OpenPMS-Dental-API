@@ -262643,6 +262643,7 @@ components:
       - MiddleI
       - Preferred
       - Guarantor
+      - GuarantorPreferred
       - PatStatus
       - AgeYears
       - DateLastSeen
@@ -262685,6 +262686,11 @@ components:
           type: string
         GuarantorFName:
           type: string
+        GuarantorPreferred:
+          type: string
+          x-computed: true
+          description: The guarantor's preferred name, for a letter to the family. Empty without one, and when the guarantor's
+            record is gone.
         GuarantorEmail:
           type: string
         DateLastSeen:
