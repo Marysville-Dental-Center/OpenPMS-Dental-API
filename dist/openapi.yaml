@@ -82331,6 +82331,84 @@ paths:
           $ref: '#/components/responses/Problem'
       x-screens:
       - getFamilyModule
+  /patients/{PatNum}/TreatPlanEdit:
+    get:
+      operationId: getTreatPlanEdit
+      summary: Get what the edit window of an active, inactive or new treatment plan shows.
+      tags:
+      - Patients
+      x-since: '1.0'
+      x-permission:
+      - TPModule
+      - ChartModule
+      description: 'For the window in which somebody chooses the procedures of an active or inactive plan: the plan itself
+        and every planned procedure of the patient, with the plans that it is on. No amounts are worked out, and nothing is
+        stored: the plans are not brought in step (`synchronizeTreatPlans` does it).
+
+
+        **On the plan** are the procedures that have it in `TreatPlanNums`; on the active plan also those with an `AptNum`
+        or a `PlannedAptNum`, which can''t be taken off it. The others can be added.
+
+
+        **Saving:** `saveTreatPlanEdit` and `deleteTreatPlan` take `TreatPlanETag` as `If-Match`, so a client doesn''t read
+        the plan again; a new plan is made with `createTreatPlan`. A procedure that is no longer planned by then is refused
+        there.
+
+
+        404 for a number that is no patient, and when `TreatPlanNum` is no plan of the patient. 409 `plan_saved` for a saved
+        plan, which has a window of its own. It is no opening of the patient''s record.
+
+        '
+      parameters:
+      - name: PatNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - name: TreatPlanNum
+        in: query
+        description: The plan. Left out, it is a new one.
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      responses:
+        '200':
+          description: The plan and the patient's planned procedures.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TreatPlanEditWindow'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        default:
+          $ref: '#/components/responses/Problem'
+      x-changed-by:
+        Events:
+        - Types:
+          - patient.*
+          - treatplan.*
+          - treatplanattach.*
+          - procedure.*
+          - appointment.*
+          - discountplansub.*
+          - system.screens_changed
+          By: PatNum
+        - Types:
+          - procedurecode.*
+          By: All
+        Also:
+        - Preferences
+        Preferences:
+        - LanguageAndRegion
   /patients/{PatNum}/TrophyFolder:
     post:
       operationId: setPatientTrophyFolder
@@ -282776,6 +282854,133 @@ components:
             when loading
       required:
       - PatNum
+    TreatPlanEditProcedure:
+      type: object
+      description: A planned procedure, on whichever plans it is.
+      required:
+      - ProcNum
+      - ProcStatus
+      - Priority
+      - CodeNum
+      - ToothNum
+      - ToothRange
+      - Surf
+      - IsLingualClassV
+      - ProcNumLab
+      - ProcDate
+      - AptNum
+      - AptStatus
+      - PlannedAptNum
+      - PlannedAptStatus
+      - TreatPlanNums
+      properties:
+        ProcNum:
+          type: integer
+          format: int64
+        ProcStatus:
+          $ref: '#/components/schemas/ProcStatOfRow'
+        Priority:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: The procedure's own, by which the window sorts, not the one that it has on a plan (`TreatPlanAttach`).
+        CodeNum:
+          type: integer
+          format: int64
+        ToothNum:
+          type: string
+          description: As stored, as the next two are.
+        ToothRange:
+          type: string
+        Surf:
+          type: string
+        IsLingualClassV:
+          type: boolean
+          description: As the procedure's.
+        ProcNumLab:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: 'Of a Canadian lab procedure: its own procedure.'
+        ProcDate:
+          type:
+          - string
+          - 'null'
+          format: date
+        AptNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+        AptStatus:
+          oneOf:
+          - $ref: '#/components/schemas/ApptStatus'
+          - type: 'null'
+          description: Of `AptNum`; `null` without one, and when it is gone.
+        PlannedAptNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+        PlannedAptStatus:
+          oneOf:
+          - $ref: '#/components/schemas/ApptStatus'
+          - type: 'null'
+          description: Of `PlannedAptNum`; `null` without one, and when it is gone.
+        TreatPlanNums:
+          type: array
+          items:
+            type: integer
+            format: int64
+          description: The active and inactive plans it is on, that of `TreatPlanNumUnassigned` too, by number.
+      x-core: true
+    TreatPlanEditWindow:
+      type: object
+      x-table: treatplan
+      description: What the edit window of an active, inactive or new treatment plan shows.
+      required:
+      - PatNum
+      - TreatPlan
+      - TreatPlanETag
+      - TreatPlanNumUnassigned
+      - HasDiscountPlan
+      - Procedures
+      - Covers
+      properties:
+        PatNum:
+          type: integer
+          format: int64
+        TreatPlan:
+          oneOf:
+          - $ref: '#/components/schemas/TreatPlan'
+          - type: 'null'
+          description: As in `getTreatPlan`, without `ResponsPartyName` and `Document`; `null` without `TreatPlanNum`.
+        TreatPlanETag:
+          type:
+          - string
+          - 'null'
+          description: The `ETag` of `getTreatPlan`; `null` without `TreatPlanNum`.
+        TreatPlanNumUnassigned:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: 'The plan of planned procedures on no other plan, which doesn''t count as a plan that a procedure is
+            on. `null` while the patient has none: it is not made here.'
+        HasDiscountPlan:
+          type: boolean
+          description: The patient has a discount plan. A new plan is then of the type `Discount`, else `Insurance`, as with
+            `createTreatPlan`.
+        Procedures:
+          type: array
+          description: The patient's planned procedures (`TP` and `TPi`), each once, by number.
+          items:
+            $ref: '#/components/schemas/TreatPlanEditProcedure'
+        Covers:
+          $ref: '#/components/schemas/Covers'
+      x-core: true
     TreatPlanList:
       type: object
       required:
@@ -283438,8 +283643,8 @@ components:
               is not counted here.'
       x-core: true
     TreatPlanModuleSavedRow:
-      description: A row of a saved plan, with where its procedure is now. The last six are `null` or `false` when the procedure
-        is gone.
+      description: A row of a saved plan, with where its procedure is now. The last seven are `null`, `false` or 0 when the
+        procedure is gone.
       allOf:
       - $ref: '#/components/schemas/ProcTP'
       - type: object
@@ -283450,6 +283655,7 @@ components:
         - PlannedAptNum
         - IsLingualClassV
         - HasSubstCode
+        - ProcNumLab
         properties:
           IsDone:
             type: boolean
@@ -283474,6 +283680,12 @@ components:
           HasSubstCode:
             type: boolean
             description: As of a current plan's row, by the code in this one.
+          ProcNumLab:
+            type: integer
+            format: int64
+            minimum: 0
+            description: 'Of a Canadian lab procedure: its own procedure, so that a click on one of them selects the others
+              too; 0 for any other.'
       x-core: true
     TreatPlanNew:
       allOf:

@@ -5143,7 +5143,7 @@ All of: [TreatPlanRowBrief](#treatplanrowbrief), the fields below.
 
 ### TreatPlanModuleSavedRow
 
-A row of a saved plan, with where its procedure is now. The last six are `null` or `false` when the procedure is gone.
+A row of a saved plan, with where its procedure is now. The last seven are `null`, `false` or 0 when the procedure is gone.
 
 All of: [ProcTP](#proctp), the fields below.
 
@@ -5155,6 +5155,7 @@ All of: [ProcTP](#proctp), the fields below.
 | `PlannedAptNum` | integer (int64), or null | **required** |
 | `IsLingualClassV` | boolean | **required** · As the procedure's. |
 | `HasSubstCode` | boolean | **required** · As of a current plan's row, by the code in this one. |
+| `ProcNumLab` | integer (int64) | **required** · Of a Canadian lab procedure: its own procedure, so that a click on one of them selects the others too; 0 for any other. |
 
 ### TreatPlanNew
 
