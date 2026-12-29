@@ -1063,8 +1063,8 @@ The questionnaire answers kept in the medical note (and on the archived PDF).
 | `DateTerm` | string (date), or null |  |
 | `IsTerminated` | boolean | The coverage ended before today (its `DateTerm` passed): kept on file, no longer coverage. |
 | `AnnualMax` | number, money, or null |  |
-| `InsUsed` | number, money, or null | What this plan paid in the benefit year so far (received and supplemental payments). |
-| `AnnualRemaining` | number, money, or null |  |
+| `InsUsed` | number, money, or null | What was paid under this coverage in the benefit year so far. From the version that serves `getTreatPlanModule`, without what doesn't count toward the annual maximum, such as orthodontics with a limit of its own. |
+| `AnnualRemaining` | number, money, or null | `AnnualMax` less `InsUsed`, not below zero; null without a maximum. Payments that are still expected are not taken off. |
 | `CardDocNums` | array of integer (int64) |  |
 
 ### PatientMePreferences

@@ -1696,8 +1696,8 @@ components:
         DateTerm: {type: [string, 'null'], format: date}
         IsTerminated: {type: boolean, description: 'The coverage ended before today (its `DateTerm` passed): kept on file, no longer coverage.'}
         AnnualMax: {type: [number, 'null'], x-money: true}
-        InsUsed: {type: [number, 'null'], x-money: true, description: What this plan paid in the benefit year so far (received and supplemental payments).}
-        AnnualRemaining: {type: [number, 'null'], x-money: true}
+        InsUsed: {type: [number, 'null'], x-money: true, description: 'What was paid under this coverage in the benefit year so far. From the version that serves `getTreatPlanModule`, without what doesn''t count toward the annual maximum, such as orthodontics with a limit of its own.'}
+        AnnualRemaining: {type: [number, 'null'], x-money: true, description: '`AnnualMax` less `InsUsed`, not below zero; null without a maximum. Payments that are still expected are not taken off.'}
         CardDocNums: {type: array, items: {type: integer, format: int64}}
     PatientMeHealthItem:
       type: object
