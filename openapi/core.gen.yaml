@@ -128576,6 +128576,7 @@ components:
             - ProcDate
             - CodeNum
             - ToothNum
+            - Surf
             - ProcStatus
             properties:
               ClaimNum:
@@ -128594,6 +128595,10 @@ components:
                 format: int64
               ToothNum:
                 type: string
+              Surf:
+                type: string
+                description: 'As stored: surfaces, a quadrant, a sextant or an arch, by the `TreatArea` of the code; empty
+                  when there are none.'
               ProcStatus:
                 $ref: '#/components/schemas/ProcStatOfRow'
         PayPlans:
