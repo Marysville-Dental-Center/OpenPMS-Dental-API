@@ -1654,6 +1654,8 @@ As `runClaimsMaintenanceCheck`, for the checks of the program's Database Mainten
 
 **`StatementDateRangeMax` and `StatementsWithInvalidDocNum`** (added 2026-12-29 within `v1`) find statements that run to the last day a date can have (9999-12-31), which `Fix` makes 2200-01-01, and statements whose stored document is gone, whose `DocNum` it makes 0. Only the rows change: no statement is made or sent again.
 
+**Checks that only show** what a person has to correct (added 2026-12-29 within `v1`; the program's "Manual fix needed"): `ClaimProcAttachedToPatientPaymentPlans`, `DepositsWithIncorrectAmount`, `PaymentAmtNotMatchPaySplitTotal`, `PayPlanChargeProvNum`, `PaySplitAttachedToInsurancePaymentPlan`, `PaySplitWithInvalidPrePayNum` and `TransactionsWithFutureDates`, which finds nothing where the practice allows future dates. `Check` and `Fix` both answer how many they found and change nothing. `Breakdown` lists what was found, at most 2000 of them: for these and `PaymentIncomeTransferIssues`; for another check it is refused (400).
+
 **The program's checks over every table** look at the ledger's own here, at every row of them: `DatesNoZeros` at the dates of adjustments, payments, splits, deposits, payment plans with their charges and links, installment plans, repeating and recurring charges, saved cards, statements, X-Charge's imported transactions and the messages to the collection agency, where a date of zeros becomes the column's default, the empty date;
 `TablesWithClinicNumNegative` at the clinic of adjustments, payments, splits and plan charges, where one below 0 becomes 0 (the program looks for it in none of them);
 `SpecialCharactersInNotes` at the notes of adjustments and payments, where the program takes only the character 0 out. Its `Fix` is the window's Spec Char button. The program's Notes White Space goes over no column of the ledger.
@@ -4512,10 +4514,11 @@ An entry that is on no statement yet.
 | Field | Type | Notes |
 |---|---|---|
 | `Check` | [LedgerMaintenanceCheckName](enums.md#ledgermaintenancecheckname) | **required** |
-| `Mode` | one of `Check`, `Fix` | **required** |
+| `Mode` | one of `Check`, `Breakdown`, `Fix` | **required** |
 | `NumberFound` | integer | **required** · The rows the check found (for `Fix`, the rows it fixed). |
 | `PayPlanNums` | array of integer (int64) | For `PaySplitWithMissingPayPlanCharge`: the plans the splits are on. |
 | `Log` | string | **required** · The program's log text for the check, IDs only. |
+| `References` | array of [RecordReference](#recordreference) | Of a check that only shows, and of a break down: the records that `Log` names, at most 1000, with a name for who may see it. |
 
 ### LedgerSave
 

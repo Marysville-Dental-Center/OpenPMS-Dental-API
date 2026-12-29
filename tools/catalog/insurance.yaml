@@ -735,7 +735,10 @@ domains:
               (`dbmlog`) under the caller. `DatesNoZeros` looks at these tables only, the edit logs and the verification history among them.
               `CanadaCarriersCdaMissingInfo` finds nothing outside Canada, as in the program. `BenefitsWithExactDuplicatesForInsPlan`: two
               benefits that differ in `YearlyMaximum` are no duplicates, and both stay. `BenefitYearlyMaxWithInvalidBenefit` is the API's
-              own: what was said for a limit (`YearlyMaximum`) whose benefit is gone, which counts for nothing and is deleted. A fix that changed something emits one
+              own: what was said for a limit (`YearlyMaximum`) whose benefit is gone, which counts for nothing and is deleted. `BenefitsWithPartialDuplicatesForInsPlan`,
+              `ClearinghouseInvalidCommBridge`, `ClearinghouseInvalidFormat` and `PatPlanOrdinalDuplicates` only show what a person has to
+              correct (the program's "Manual fix needed"): `Check` and `Fix` both answer how many they found and change nothing. `Breakdown`
+              lists what was found, at most 2000 of them: for these, `FeeDeleteDuplicates` and `InsPlanInvalidCarrier`. A fix that changed something emits one
               `<noun>.updated` without a number for what it changed.
             permission: [Setup]
             event: insplan.updated
@@ -744,7 +747,7 @@ domains:
               required: [Check, Mode]
               properties:
                 Check: {$ref: '#/components/schemas/InsuranceMaintenanceCheckName'}
-                Mode: {type: string, enum: [Check, Fix], description: '`Check` finds, `Fix` fixes.'}
+                Mode: {type: string, enum: [Check, Breakdown, Fix], description: '`Check` finds, `Fix` fixes.'}
                 Verbose: {type: boolean, default: false, description: 'A log line even when nothing is found.'}
             response: InsuranceMaintenanceCheckResult
         schemas:
@@ -870,14 +873,19 @@ domains:
               - PatPlanDeleteWithInvalidPatNum
               - PatPlanOrdinalTwoToOne
               - PatPlanOrdinalZeroToOne
+              - BenefitsWithPartialDuplicatesForInsPlan
+              - ClearinghouseInvalidCommBridge
+              - ClearinghouseInvalidFormat
+              - PatPlanOrdinalDuplicates
           InsuranceMaintenanceCheckResult:
             type: object
             required: [Check, Mode, NumberFound, Log]
             properties:
               Check: {$ref: '#/components/schemas/InsuranceMaintenanceCheckName'}
-              Mode: {type: string, enum: [Check, Fix]}
+              Mode: {type: string, enum: [Check, Breakdown, Fix]}
               NumberFound: {type: integer, minimum: 0, description: 'The rows the check found (for `Fix`, the rows it fixed).'}
               Log: {type: string, description: 'The program''s log text for the check, IDs only.'}
+              References: {type: array, items: {$ref: 'common.yaml#/components/schemas/RecordReference'}, description: 'Of a check that only shows, and of a break down: the records that `Log` names, at most 1000, with a name for who may see it.'}
           InsPlanCount:
             type: object
             required: [Count]
@@ -3406,8 +3414,12 @@ domains:
               the area's tables only, and by the program over the rest. A check marked patient-specific in the program
               (`HasPatNum`) takes `PatNum` as Database Maintenance's patient mode does; a Canadian check
               (`CanadaClaimProcForWrongPatient`, `EtransInvalidRotResponses`) finds nothing outside Canada, as in the program.
-              The checks that only report (the program's "Manual fix needed") and every breakdown stay the program's: they
-              read. In patient mode (`PatNum`) each check answers as the program's does before any fix where the program
+              The checks that only show what a person has to correct (the program's "Manual fix needed": `ClaimMissingProcedures`,
+              `ClaimPaymentsNotPartialWithNoClaimProcs`, `ClaimProcPreauthNotMatchClaim`, `ClaimProcStatusNotMatchClaim`,
+              `ClaimProcWriteOffNegative`, `ProcedurelogMultipleClaimProcForInsSub` and `ProcedurelogTpAttachedToClaim`) answer with `Check`
+              and with `Fix` how many they found and change nothing. `Breakdown` lists what was found, at most 2000 of them: for these, and for
+              `ClaimWithInvalidInsSub`, `ClaimProcDateNotMatchPayment`, `ClaimProcWithInvalidClaimNum`, `InsPlanInvalidNum` and
+              `InsSubNumMismatchPlanNum`; for another check it is refused (400). In patient mode (`PatNum`) each check answers as the program's does before any fix where the program
               stops there ("No insurance plans on file for patient..." or "... cannot be fixed on a patient specific level",
               `InsPlanInvalidNum` and the checks of the same pattern), fixing nothing where the program fixes nothing
               (decision 2026-12-17, S23). The answer carries the program's log text with IDs only, never a patient's name. Database Maintenance's
@@ -3423,7 +3435,7 @@ domains:
               required: [Check, Mode]
               properties:
                 Check: {$ref: '#/components/schemas/ClaimsMaintenanceCheckName'}
-                Mode: {type: string, enum: [Check, Fix], description: 'The program''s `DbmMode`: `Check` finds, `Fix` fixes.'}
+                Mode: {type: string, enum: [Check, Breakdown, Fix], description: 'The program''s `DbmMode`: `Check` finds, `Fix` fixes.'}
                 PatNum: {type: [integer, "null"], format: int64, description: 'Only this patient''s rows, for a patient-specific check.'}
                 Verbose: {type: boolean, default: false, description: 'The program''s verbose log: a line even when nothing is found.'}
             response: ClaimsMaintenanceCheckResult
@@ -4743,14 +4755,22 @@ domains:
               - EtransInvalidRotResponses
               - InsPlanInvalidNum
               - InsSubNumMismatchPlanNum
+              - ClaimMissingProcedures
+              - ClaimPaymentsNotPartialWithNoClaimProcs
+              - ClaimProcPreauthNotMatchClaim
+              - ClaimProcStatusNotMatchClaim
+              - ClaimProcWriteOffNegative
+              - ProcedurelogMultipleClaimProcForInsSub
+              - ProcedurelogTpAttachedToClaim
           ClaimsMaintenanceCheckResult:
             type: object
             required: [Check, Mode, NumberFound, Log]
             properties:
               Check: {$ref: '#/components/schemas/ClaimsMaintenanceCheckName'}
-              Mode: {type: string, enum: [Check, Fix]}
+              Mode: {type: string, enum: [Check, Breakdown, Fix]}
               NumberFound: {type: integer, minimum: 0, description: 'The rows the check found (for `Fix`, the rows it fixed).'}
               Log: {type: string, description: 'The program''s log text for the check, IDs only.'}
+              References: {type: array, items: {$ref: 'common.yaml#/components/schemas/RecordReference'}, description: 'Of a check that only shows, and of a break down: the records that `Log` names, at most 1000, with a name for who may see it.'}
       - path: claimprocs
         screens: {update: [getAccountModule, getClaimEdit], delete: [getAccountModule, getClaimEdit]}
         table: ClaimProc

@@ -11163,12 +11163,14 @@ paths:
       description: 'The checks of the program''s Database Maintenance (`DatabaseMaintenances`) whose fixes write appointments,
         the schedule, operatories, appointment views, lab cases or laboratories, each the program''s own query and fix: `Check`
         counts what it finds and writes nothing; `Fix` writes the fix, and its maintenance log rows (`dbmlog`) where the program
-        writes them, under the caller. The checks that only report (the program''s "Manual fix needed") stay the program''s:
-        they read. The answer carries the program''s log text with numbers only, never a name. `DatesNoZeros`, `TablesWithClinicNumNegative`
-        and `SpecialCharactersInNotes`, which the program runs over every table, look here at appointments and their history,
-        the schedule, recalls, operatories and lab cases. The last looks at appointments'' notes and their descriptions of
-        the procedures, and its log shows each such character; its `Fix` is the window''s Spec Char button: it takes them
-        out and says nothing.'
+        writes them, under the caller. Two checks only show what a person has to correct (the program''s "Manual fix needed"):
+        `Check` and `Fix` both answer how many they found and change nothing, and `Breakdown`, which only these have, lists
+        them, at most 2000. `AuditTrailDeleteDuplicateApptCreate` counts the appointments with several entries of their making
+        in the Audit Trail and deletes none: entries go only with the removal of old data. The answer carries the program''s
+        log text with numbers only, never a name. `DatesNoZeros`, `TablesWithClinicNumNegative` and `SpecialCharactersInNotes`,
+        which the program runs over every table, look here at appointments and their history, the schedule, recalls, operatories
+        and lab cases. The last looks at appointments'' notes and their descriptions of the procedures, and its log shows
+        each such character; its `Fix` is the window''s Spec Char button: it takes them out and says nothing.'
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
@@ -11187,6 +11189,7 @@ paths:
                   type: string
                   enum:
                   - Check
+                  - Breakdown
                   - Fix
                   description: The program's `DbmMode`.
                 Verbose:
@@ -16953,8 +16956,12 @@ paths:
       - Setup
       description: 'For Global Payments V2''s setup window, "Test terminal": a request that moves no money and shows nothing
         on the terminal. With the clinic''s stored app ID and key, or with those typed in the window and not saved yet, which
-        are treated as in `listCardTerminals`. `Status` is Global Payments'' word for it. The same 409s as `listCardTerminals`.
-        Feature `CardWaitsByServer` on `/cardtransactions`.'
+        are kept as little as in `listCardTerminals`. `Status` is Global Payments'' word for it. **An app ID and its key are
+        used together,** never one of a clinic with one of another. Without either it is the clinic''s own pair, or the practice''s
+        where the clinic has no app ID of its own. `AppKey` without `AppId` is 422. `AppId` without `AppKey` is for a window
+        that wasn''t told the stored key: it must be the app ID stored for the clinic or for the practice, whose own key is
+        taken with it; any other is 422, and nothing is sent to Global Payments. The same 409s as `listCardTerminals`. Feature
+        `CardWaitsByServer` on `/cardtransactions`.'
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
@@ -16979,13 +16986,13 @@ paths:
                 AppId:
                   type: string
                   maxLength: 1000
-                  description: As typed; left out, the stored one.
+                  description: As typed; left out with `AppKey`, the stored pair.
                 AppKey:
                   type: string
                   maxLength: 1000
                   writeOnly: true
                   x-secret: true
-                  description: As typed; left out, the stored one.
+                  description: As typed, and only with `AppId`; left out, the stored one of that `AppId`.
                 IsSandbox:
                   type: boolean
                   description: Global Payments' test environment, as ticked; left out, as stored.
@@ -17253,8 +17260,13 @@ paths:
         a transaction that the server sends. `CreditCardNum` with `TerminalID` is 422 there: the card is the one that is held
         to the terminal.
 
-        A charge at a terminal or on a page goes to the account of `ClinicNum`; on a page with a saved card, to that of the
-        card, as told below.
+        With clinics in use it must be a terminal of exactly that clinic; one of the practice (`ClinicNum` 0) doesn''t stand
+        in. Where the practice has switched its clinics off, Global Payments V2 has only the practice''s account and terminals,
+        and Global Payments V1''s page only its account, also for a payment that still has a clinic''s number. PayConnect
+        goes by the payment''s number even then.
+
+        A charge at a terminal or on a page goes to the account of `ClinicNum`, but as just told without clinics; on a page
+        with a saved card, to that of the card, as told below.
 
 
         **A card to be saved** from a terminal or a page (`SaveCardChosen`) is saved with the approval, as `SavedCard` of
@@ -17458,9 +17470,11 @@ paths:
       description: 'For PayConnect''s setup window, "Import terminals": asks PayConnect, with the clinic''s stored key and
         secret, or with those typed in the window and not saved yet. Those that were typed are used for this one request:
         they are kept nowhere and are in no answer, log, trace, event or error. Nothing is stored: the client adds those it
-        wants with `createPayTerminal`. 409 `processor_refused`: PayConnect refused the key or the secret, or the request;
-        `detail` has its words. 409 `processor_unclear`: it gave no answer that could be read. 409 `not_set_up`: there is
-        no key or no secret for the clinic. Feature `CardWaitsByServer` on `/cardtransactions`.'
+        wants with `createPayTerminal`. The key is the practice''s, one for all clinics; the secret is the clinic''s, else
+        the practice''s. So one of the two may be sent alone, and the other is the stored one that belongs to it. 409 `processor_refused`:
+        PayConnect refused the key or the secret, or the request; `detail` has its words. 409 `processor_unclear`: it gave
+        no answer that could be read. 409 `not_set_up`: there is no key or no secret for the clinic. Feature `CardWaitsByServer`
+        on `/cardtransactions`.'
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
@@ -17482,13 +17496,13 @@ paths:
                   maxLength: 1000
                   writeOnly: true
                   x-secret: true
-                  description: As typed; left out, the stored one.
+                  description: As typed; left out, the stored one of the practice.
                 Secret:
                   type: string
                   maxLength: 1000
                   writeOnly: true
                   x-secret: true
-                  description: As typed; left out, the stored one of the clinic.
+                  description: As typed; left out, the stored one of the clinic, else the practice's.
                 IsSandbox:
                   type: boolean
                   description: PayConnect's test environment, as ticked; left out, as stored.
@@ -17635,7 +17649,8 @@ paths:
 
         An error is no such answer; then it stays `Sent` and is asked for until its time is over. With `InBrowser` the page
         is open in a browser that the client can''t close, so it can still be paid, and the server goes on asking until its
-        time is over.
+        time is over. For a `SaveCard` on PayConnect''s page `InBrowser` is 422: the card''s token reaches only the client''s
+        own window.
 
         A new page for the same payment, for another amount or because staff changed "Save card", is a new transaction: the
         client leaves the old one first.
@@ -17644,7 +17659,8 @@ paths:
         **While it is `Sent`,** left or not, the same amount for the same patient is refused (`card_transaction_open`) and
         its terminal is busy.
 
-        A signature can no longer be passed on after this call: 409 `signature_too_late` in `signCardTransaction`.
+        A signature can no longer be passed on after this call (409 `signature_too_late` in `signCardTransaction`), so a client
+        that has one for PayConnect sends it first.
 
         Who may leave it: the client that started it, as for `runCardTransaction`; anybody else is 403 `not_yours`. 409 `by_workstation`
         for one that the client sends itself, and 409 `not_waited_for` for one that was started without `CanWait`.
@@ -17678,7 +17694,7 @@ paths:
                   - InBrowser
                   description: '`StoppedWaiting`: a terminal, or any other call. For a page: `Closed`, the client''s own window
                     showed it and closed it; `NotShown`, it was never shown; `InBrowser`, it is open in the computer''s browser.
-                    422 for the wrong kind of transaction.'
+                    422 for the wrong kind of transaction, and `InBrowser` for a `SaveCard` on PayConnect''s page.'
                 IfApproved:
                   type: string
                   enum:
@@ -17985,10 +18001,17 @@ paths:
         the page was left. `ReturnUrl` is where Global Payments V1''s page sends the browser when the customer has finished:
         an address of the client''s own computer
 
-        (`http` on `127.0.0.1` or `[::1]`), or exactly the one of the clinic''s setup, or the built-in one that the program
-        uses where the setup has none; any other is 422. Left out, it is the clinic''s, else the built-in one. Nothing that
+        (`http` on `127.0.0.1` or `[::1]`), or exactly the one that is set up, or the built-in one that the program uses where
+        none is; any other is 422. The one that is set up is that of the clinic whose account is asked (`AccountClinicNum`:
+        for a saved card the card''s), else the practice''s. Left out, it is that one, else the built-in one. Nothing that
         the return brings is read. PayConnect''s page has none, and one that is not on PayConnect''s own domain is not handed
         out.
+
+        **Approved for less than was asked,** on a page as at a terminal, it is `Approved` with `IsPartial`: `AmountApproved`
+        is what the card was charged, and the splits are cut to it. An `Authorize` approved for less is that too: `AmountApproved`
+        is what is held on the card, and so what a `Force` can charge, and nothing is written for it.
+
+        The surcharge that PayConnect added at the terminal or on its page is `MerchantFee`, as with a saved card.
 
         For a `SaveCard` on PayConnect''s page only the page itself tells the card''s token, to the client: there the client
         records the result with `recordCardTransactionResult`, and without one it is `NotSent` when the page''s time is over.
@@ -26004,15 +26027,20 @@ paths:
         and `TablesWithClinicNumNegative`, which the program runs over every table, are run here over the area''s tables only,
         and by the program over the rest. A check marked patient-specific in the program (`HasPatNum`) takes `PatNum` as Database
         Maintenance''s patient mode does; a Canadian check (`CanadaClaimProcForWrongPatient`, `EtransInvalidRotResponses`)
-        finds nothing outside Canada, as in the program. The checks that only report (the program''s "Manual fix needed")
-        and every breakdown stay the program''s: they read. In patient mode (`PatNum`) each check answers as the program''s
-        does before any fix where the program stops there ("No insurance plans on file for patient..." or "... cannot be fixed
-        on a patient specific level", `InsPlanInvalidNum` and the checks of the same pattern), fixing nothing where the program
-        fixes nothing (decision 2026-12-17, S23). The answer carries the program''s log text with IDs only, never a patient''s
-        name. Database Maintenance''s permission `Setup` (the family balancer''s tools, `SecurityAdmin`, are elsewhere). Feature
-        `ClaimsArea` on `/claims` (decision 2026-12-16); `409` `claims_owned_by_program` while the program owns the area.
-        Feature `ClaimsLegacySending`: a claim the program is sending, or of which nobody knows whether it went (`LegacySend`),
-        is skipped by a fix that would delete it or change its status or rows, and named in the text.'
+        finds nothing outside Canada, as in the program. The checks that only show what a person has to correct (the program''s
+        "Manual fix needed": `ClaimMissingProcedures`, `ClaimPaymentsNotPartialWithNoClaimProcs`, `ClaimProcPreauthNotMatchClaim`,
+        `ClaimProcStatusNotMatchClaim`, `ClaimProcWriteOffNegative`, `ProcedurelogMultipleClaimProcForInsSub` and `ProcedurelogTpAttachedToClaim`)
+        answer with `Check` and with `Fix` how many they found and change nothing. `Breakdown` lists what was found, at most
+        2000 of them: for these, and for `ClaimWithInvalidInsSub`, `ClaimProcDateNotMatchPayment`, `ClaimProcWithInvalidClaimNum`,
+        `InsPlanInvalidNum` and `InsSubNumMismatchPlanNum`; for another check it is refused (400). In patient mode (`PatNum`)
+        each check answers as the program''s does before any fix where the program stops there ("No insurance plans on file
+        for patient..." or "... cannot be fixed on a patient specific level", `InsPlanInvalidNum` and the checks of the same
+        pattern), fixing nothing where the program fixes nothing (decision 2026-12-17, S23). The answer carries the program''s
+        log text with IDs only, never a patient''s name. Database Maintenance''s permission `Setup` (the family balancer''s
+        tools, `SecurityAdmin`, are elsewhere). Feature `ClaimsArea` on `/claims` (decision 2026-12-16); `409` `claims_owned_by_program`
+        while the program owns the area. Feature `ClaimsLegacySending`: a claim the program is sending, or of which nobody
+        knows whether it went (`LegacySend`), is skipped by a fix that would delete it or change its status or rows, and named
+        in the text.'
       x-billing-write: true
       x-billing-write-when: when Mode is Fix
       parameters:
@@ -26033,6 +26061,7 @@ paths:
                   type: string
                   enum:
                   - Check
+                  - Breakdown
                   - Fix
                   description: 'The program''s `DbmMode`: `Check` finds, `Fix` fixes.'
                 PatNum:
@@ -50936,7 +50965,10 @@ paths:
                   type: string
                   enum:
                   - Check
+                  - Breakdown
                   - Fix
+                  description: '`Breakdown` only for `EmailmessageInvalidCharactersInBodyText`: the first 100 messages it
+                    found, by number.'
       responses:
         '200':
           description: The result.
@@ -50954,6 +50986,11 @@ paths:
                   Log:
                     type: string
                     description: The line the program's Database Maintenance shows; no message content.
+                  References:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/RecordReference'
+                    description: 'Of a break down: the patients that `Log` names, with a name for who may see it.'
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
@@ -64390,7 +64427,11 @@ paths:
         history among them. `CanadaCarriersCdaMissingInfo` finds nothing outside Canada, as in the program. `BenefitsWithExactDuplicatesForInsPlan`:
         two benefits that differ in `YearlyMaximum` are no duplicates, and both stay. `BenefitYearlyMaxWithInvalidBenefit`
         is the API''s own: what was said for a limit (`YearlyMaximum`) whose benefit is gone, which counts for nothing and
-        is deleted. A fix that changed something emits one `<noun>.updated` without a number for what it changed.'
+        is deleted. `BenefitsWithPartialDuplicatesForInsPlan`, `ClearinghouseInvalidCommBridge`, `ClearinghouseInvalidFormat`
+        and `PatPlanOrdinalDuplicates` only show what a person has to correct (the program''s "Manual fix needed"): `Check`
+        and `Fix` both answer how many they found and change nothing. `Breakdown` lists what was found, at most 2000 of them:
+        for these, `FeeDeleteDuplicates` and `InsPlanInvalidCarrier`. A fix that changed something emits one `<noun>.updated`
+        without a number for what it changed.'
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
@@ -64409,6 +64450,7 @@ paths:
                   type: string
                   enum:
                   - Check
+                  - Breakdown
                   - Fix
                   description: '`Check` finds, `Fix` fixes.'
                 Verbose:
@@ -82007,10 +82049,13 @@ paths:
         there for `PatFieldsDeleteDuplicates`, `PatientUnDeleteWithBalance` and `ClaimPaymentCheckAmt`, and `ClaimPaymentCheckAmt`
         has no other mode here (`runClaimsMaintenanceCheck` checks and fixes it): as in the program, its breakdown marks the
         payments partial and makes a patient who is missing. `PatientMissing` has only `Fix`: it makes a patient for each
-        number that records name and no patient has. A mode a check does not have is refused (400). `DatesNoZeros`, `TablesWithClinicNumNegative`
-        and `SpecialCharactersInNotes`, which the program runs over every table, look at the tables of patients and families
-        here; the `Fix` of the last is the window''s Spec Char button. The answer carries the program''s log text with patient
-        numbers only, never a name. 422 `no_default_provider` or `no_billing_type` when the practice has none to give.'
+        number that records name and no patient has. `PatientNoClinicSet` (nothing where the practice has no clinics), `PatientPriProvHidden`
+        and `RecallDuplicatesWarn` only show what a person has to correct (the program''s "Manual fix needed"): `Check` and
+        `Fix` both answer how many they found and change nothing, and `Breakdown` lists them, at most 2000. A mode a check
+        does not have is refused (400). `DatesNoZeros`, `TablesWithClinicNumNegative` and `SpecialCharactersInNotes`, which
+        the program runs over every table, look at the tables of patients and families here; the `Fix` of the last is the
+        window''s Spec Char button. The answer carries the program''s log text with patient numbers only, never a name. 422
+        `no_default_provider` or `no_billing_type` when the practice has none to give.'
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
@@ -86718,6 +86763,14 @@ paths:
         is gone, whose `DocNum` it makes 0. Only the rows change: no statement is made or sent again.
 
 
+        **Checks that only show** what a person has to correct (added 2026-12-29 within `v1`; the program''s "Manual fix needed"):
+        `ClaimProcAttachedToPatientPaymentPlans`, `DepositsWithIncorrectAmount`, `PaymentAmtNotMatchPaySplitTotal`, `PayPlanChargeProvNum`,
+        `PaySplitAttachedToInsurancePaymentPlan`, `PaySplitWithInvalidPrePayNum` and `TransactionsWithFutureDates`, which
+        finds nothing where the practice allows future dates. `Check` and `Fix` both answer how many they found and change
+        nothing. `Breakdown` lists what was found, at most 2000 of them: for these and `PaymentIncomeTransferIssues`; for
+        another check it is refused (400).
+
+
         **The program''s checks over every table** look at the ledger''s own here, at every row of them: `DatesNoZeros` at
         the dates of adjustments, payments, splits, deposits, payment plans with their charges and links, installment plans,
         repeating and recurring charges, saved cards, statements, X-Charge''s imported transactions and the messages to the
@@ -86750,8 +86803,9 @@ paths:
                   type: string
                   enum:
                   - Check
+                  - Breakdown
                   - Fix
-                  description: '`Check` finds, `Fix` fixes.'
+                  description: '`Check` finds, `Breakdown` lists, `Fix` fixes.'
                 PatNum:
                   type:
                   - integer
@@ -90882,6 +90936,11 @@ paths:
       x-since: '1.0'
       x-permission:
       - AccountModule
+      - PaymentCreate
+      - PaymentEdit
+      - InsPayCreate
+      - InsPayEdit
+      - Setup
       parameters:
       - $ref: '#/components/parameters/Offset'
       - $ref: '#/components/parameters/Limit'
@@ -90911,6 +90970,12 @@ paths:
           $ref: '#/components/responses/BadRequest'
         default:
           $ref: '#/components/responses/Problem'
+      description: 'What a payment window and the setup windows offer to choose from: the terminals of one clinic (`ClinicNum`,
+        0 for none) and of one processor (`CCIntegration`: `MeetInTheCloud` for Global Payments V2, `PayConnect` or empty
+        for PayConnect). A terminal is shown by its `Name`, or by its `TerminalID` where it has none. The list is not limited
+        to the user''s clinics: a payment may be of any clinic, and its window offers that clinic''s terminals. From the version
+        that serves `getTreatPlanModule`, any one of these permissions is enough here and in `getPayTerminal`; before, both
+        need `AccountModule`.'
     post:
       operationId: createPayTerminal
       summary: Create a payment terminal.
@@ -90962,6 +91027,11 @@ paths:
       x-since: '1.0'
       x-permission:
       - AccountModule
+      - PaymentCreate
+      - PaymentEdit
+      - InsPayCreate
+      - InsPayEdit
+      - Setup
       responses:
         '200':
           description: The item.
@@ -96623,17 +96693,20 @@ paths:
       description: 'The checks of the program''s Database Maintenance (`DatabaseMaintenances`) whose fixes write procedures,
         group notes or procedure codes, each the program''s own query and fix: `Check` counts what it finds and writes nothing;
         `Fix` writes the fix and a maintenance log row (`dbmlog`) for each procedure or code, as the program does, under the
-        caller. `Breakdown` lists what is found, for `ProcedurelogLabAttachedToDeletedProc` only; a mode a check does not
-        have is refused (400). `ProcedurelogCodeNumInvalid` and `ProcedurelogFixInvalidToothranges` take `PatNum`, as Database
-        Maintenance''s patient mode does; the others refuse it (400). The checks that only report (the program''s "Manual
-        fix needed") stay the program''s: they read. The answer carries the program''s log text with numbers only, never a
-        name. 422 `no_default_provider` when `ProcedurelogWithInvalidProvNum` needs the practice''s default provider and there
-        is none. `DatesNoZeros`, `TablesWithClinicNumNegative` and `SpecialCharactersInNotes`, which the program runs over
-        every table, look here at procedures, their notes and codes, and ortho cases. The last looks at procedure notes for
-        the character 0; its `Fix`, the window''s Spec Char button, takes it out, and also takes what is not plain text out
-        of the procedures'' surfaces, which the program''s check does not count. A signed note stays as it is, because the
-        signature is made over the text: `Log` names its key, in a line for each column, and `NumberFound` does not count
-        it. So does `DatesNoZeros` with the dates of a group note''s procedure once a note of it is signed.'
+        caller. `Breakdown` lists what is found, for `ProcedurelogLabAttachedToDeletedProc` and the checks that only show;
+        a mode a check does not have is refused (400). `ProcedurecodeCodeHasSeparator`, `ProcedurelogDeletedWithAttachedIncome`,
+        `ProcedurelogNotCompletedAttachedToReceivedClaimprocOrPaySplitOrAdj` and `ProcedurelogProvNumMissing` only show what
+        a person has to correct (the program''s "Manual fix needed"): `Check` and `Fix` both answer how many they found and
+        change nothing. `ProcedurelogCodeNumInvalid`, `ProcedurelogFixInvalidToothranges` and the third of these take `PatNum`,
+        as Database Maintenance''s patient mode does; `ProcedurelogDeletedWithAttachedIncome` needs it, and looks at the patient''s
+        whole family; the others refuse it (400). The answer carries the program''s log text with numbers only, never a name.
+        422 `no_default_provider` when `ProcedurelogWithInvalidProvNum` needs the practice''s default provider and there is
+        none. `DatesNoZeros`, `TablesWithClinicNumNegative` and `SpecialCharactersInNotes`, which the program runs over every
+        table, look here at procedures, their notes and codes, and ortho cases. The last looks at procedure notes for the
+        character 0; its `Fix`, the window''s Spec Char button, takes it out, and also takes what is not plain text out of
+        the procedures'' surfaces, which the program''s check does not count. A signed note stays as it is, because the signature
+        is made over the text: `Log` names its key, in a line for each column, and `NumberFound` does not count it. So does
+        `DatesNoZeros` with the dates of a group note''s procedure once a note of it is signed.'
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
@@ -99717,8 +99790,10 @@ paths:
         stored that is another one, or taken away), a client certificate imported, chosen or removed. A client therefore writes
         none itself. A credential is stored as the program reads it and, for a link whose outside calls the API makes, in
         the API''s key store; one that only the API uses is kept in the key store alone. X-Charge''s `AuthKey` is always marked
-        high security. Refused: a discontinued link enabled, a web address that is not a full `https://` one, and Headquarters''
-        `Location ID` of `XDR` from a user restricted to clinics (403 `clinic_not_allowed`). Emits `program.updated`, or `program.created`.
+        high security. Refused: a discontinued link enabled, `eClinicalWorks` enabled without an enabled HL7 definition when
+        the program saves through the API and the API does not exchange its messages yet (409 `hl7_not_exchanged`), a web
+        address that is not a full `https://` one, and Headquarters'' `Location ID` of `XDR` from a user restricted to clinics
+        (403 `clinic_not_allowed`). Emits `program.updated`, or `program.created`.
 
 
         `Preferences` are the program preferences that the link''s window saves with it, and those only: `AccountingSoftware`
@@ -130148,6 +130223,10 @@ paths:
         - `UserodWithoutPassword`: names the shown users who can''t sign in because they have no password. A user with a `DomainUser`
         isn''t named while the sign-in by the directory is on. It repairs nothing, and `Fix` says the same as `Check`.
 
+        - `ProviderHiddenWithClaimPayments` and `UserodDuplicateUser`: the hidden providers with claim payments, and the names
+        that several shown users have. They only show what a person has to correct (the program''s "Manual fix needed"): `Check`
+        and `Fix` both answer how many and change nothing, and `Breakdown`, which only these have, lists them.
+
         - `DatesNoZeros`, which the program runs over every table, looks here at users, both tables of groups'' permissions,
         clinics, providers and the keys of SFTP servers: a date of zeros becomes the empty date, a time stamp the time now.
 
@@ -130179,6 +130258,7 @@ paths:
                   type: string
                   enum:
                   - Check
+                  - Breakdown
                   - Fix
                 Verbose:
                   type: boolean
@@ -174277,6 +174357,9 @@ components:
       - SpecialCharactersInNotes
       - TablesWithClinicNumNegative
       - UnscheduledApptsWithInvalidOpNum
+      - AppointmentCompleteWithTpAttached
+      - AppointmentScheduledWithCompletedProcs
+      - AuditTrailDeleteDuplicateApptCreate
       x-core: true
     AppointmentsMaintenanceCheckResult:
       type: object
@@ -174293,6 +174376,7 @@ components:
           type: string
           enum:
           - Check
+          - Breakdown
           - Fix
         NumberFound:
           type: integer
@@ -174301,6 +174385,12 @@ components:
         Log:
           type: string
           description: The program's log text, with numbers only.
+        References:
+          type: array
+          items:
+            $ref: '#/components/schemas/RecordReference'
+          description: 'Of a check that only shows, and of a break down: the records that `Log` names, at most 1000, with
+            a name for who may see it.'
       x-core: true
     ApptField:
       type: object
@@ -188575,6 +188665,13 @@ components:
       - EtransInvalidRotResponses
       - InsPlanInvalidNum
       - InsSubNumMismatchPlanNum
+      - ClaimMissingProcedures
+      - ClaimPaymentsNotPartialWithNoClaimProcs
+      - ClaimProcPreauthNotMatchClaim
+      - ClaimProcStatusNotMatchClaim
+      - ClaimProcWriteOffNegative
+      - ProcedurelogMultipleClaimProcForInsSub
+      - ProcedurelogTpAttachedToClaim
       x-core: true
     ClaimsMaintenanceCheckResult:
       type: object
@@ -188590,6 +188687,7 @@ components:
           type: string
           enum:
           - Check
+          - Breakdown
           - Fix
         NumberFound:
           type: integer
@@ -188598,6 +188696,12 @@ components:
         Log:
           type: string
           description: The program's log text for the check, IDs only.
+        References:
+          type: array
+          items:
+            $ref: '#/components/schemas/RecordReference'
+          description: 'Of a check that only shows, and of a break down: the records that `Log` names, at most 1000, with
+            a name for who may see it.'
       x-core: true
     ClaimsOwner:
       type: object
@@ -230449,6 +230553,10 @@ components:
       - PatPlanDeleteWithInvalidPatNum
       - PatPlanOrdinalTwoToOne
       - PatPlanOrdinalZeroToOne
+      - BenefitsWithPartialDuplicatesForInsPlan
+      - ClearinghouseInvalidCommBridge
+      - ClearinghouseInvalidFormat
+      - PatPlanOrdinalDuplicates
       x-core: true
     InsuranceMaintenanceCheckResult:
       type: object
@@ -230464,6 +230572,7 @@ components:
           type: string
           enum:
           - Check
+          - Breakdown
           - Fix
         NumberFound:
           type: integer
@@ -230472,6 +230581,12 @@ components:
         Log:
           type: string
           description: The program's log text for the check, IDs only.
+        References:
+          type: array
+          items:
+            $ref: '#/components/schemas/RecordReference'
+          description: 'Of a check that only shows, and of a break down: the records that `Log` names, at most 1000, with
+            a name for who may see it.'
       x-core: true
     InsurancePaymentList:
       type: object
@@ -232764,6 +232879,13 @@ components:
       - StatementsWithInvalidDocNum
       - SpecialCharactersInNotes
       - TablesWithClinicNumNegative
+      - ClaimProcAttachedToPatientPaymentPlans
+      - DepositsWithIncorrectAmount
+      - PaymentAmtNotMatchPaySplitTotal
+      - PayPlanChargeProvNum
+      - PaySplitAttachedToInsurancePaymentPlan
+      - PaySplitWithInvalidPrePayNum
+      - TransactionsWithFutureDates
       x-core: true
     LedgerMaintenanceCheckResult:
       type: object
@@ -232779,6 +232901,7 @@ components:
           type: string
           enum:
           - Check
+          - Breakdown
           - Fix
         NumberFound:
           type: integer
@@ -232793,6 +232916,12 @@ components:
         Log:
           type: string
           description: The program's log text for the check, IDs only.
+        References:
+          type: array
+          items:
+            $ref: '#/components/schemas/RecordReference'
+          description: 'Of a check that only shows, and of a break down: the records that `Log` names, at most 1000, with
+            a name for who may see it.'
       x-core: true
     LedgerSave:
       type: object
@@ -248308,6 +248437,9 @@ components:
       - RefAttachesWithDuplicateOrder
       - SpecialCharactersInNotes
       - TablesWithClinicNumNegative
+      - PatientNoClinicSet
+      - PatientPriProvHidden
+      - RecallDuplicatesWarn
       x-core: true
     PatientsMaintenanceCheckResult:
       type: object
@@ -248333,6 +248465,12 @@ components:
         Log:
           type: string
           description: The program's log text, with patient numbers only.
+        References:
+          type: array
+          items:
+            $ref: '#/components/schemas/RecordReference'
+          description: 'Of a check that only shows, and of a break down: the records that `Log` names, at most 1000, with
+            a name for who may see it.'
       x-core: true
     PatientsToMerge:
       type: object
@@ -262082,6 +262220,10 @@ components:
       - ProcedurelogWithInvalidProvNum
       - SpecialCharactersInNotes
       - TablesWithClinicNumNegative
+      - ProcedurecodeCodeHasSeparator
+      - ProcedurelogDeletedWithAttachedIncome
+      - ProcedurelogNotCompletedAttachedToReceivedClaimprocOrPaySplitOrAdj
+      - ProcedurelogProvNumMissing
       x-core: true
     ProceduresMaintenanceCheckResult:
       type: object
@@ -262109,6 +262251,12 @@ components:
         Log:
           type: string
           description: The program's log text, with numbers only.
+        References:
+          type: array
+          items:
+            $ref: '#/components/schemas/RecordReference'
+          description: 'Of a check that only shows, and of a break down: the records that `Log` names, at most 1000, with
+            a name for who may see it.'
       x-core: true
     ProceduresReferred:
       type: object
@@ -274899,6 +275047,8 @@ components:
       - UserodInvalidClinicNum
       - UserodInvalidRestrictedClinic
       - UserodWithoutPassword
+      - ProviderHiddenWithClaimPayments
+      - UserodDuplicateUser
       x-core: true
     SecurityMaintenanceCheckResult:
       type: object
@@ -274914,6 +275064,7 @@ components:
           type: string
           enum:
           - Check
+          - Breakdown
           - Fix
         NumberFound:
           type: integer
@@ -274922,6 +275073,12 @@ components:
         Log:
           type: string
           description: The program's log text.
+        References:
+          type: array
+          items:
+            $ref: '#/components/schemas/RecordReference'
+          description: 'Of a check that only shows, and of a break down: the records that `Log` names, at most 1000, with
+            a name for who may see it.'
       x-core: true
     SegmentNameHL7:
       type: string
@@ -302414,16 +302571,31 @@ x-events:
   Description: A payment terminal was created.
   Permission:
   - AccountModule
+  - PaymentCreate
+  - PaymentEdit
+  - InsPayCreate
+  - InsPayEdit
+  - Setup
 - Type: payterminal.updated
   Resource: /payterminals
   Description: A payment terminal was updated.
   Permission:
   - AccountModule
+  - PaymentCreate
+  - PaymentEdit
+  - InsPayCreate
+  - InsPayEdit
+  - Setup
 - Type: payterminal.deleted
   Resource: /payterminals
   Description: A payment terminal was deleted.
   Permission:
   - AccountModule
+  - PaymentCreate
+  - PaymentEdit
+  - InsPayCreate
+  - InsPayEdit
+  - Setup
 - Type: xchargetransaction.updated
   Resource: /xchargetransactions
   Description: A transaction of X-Charge's report was updated.

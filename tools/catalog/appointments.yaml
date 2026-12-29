@@ -1191,9 +1191,11 @@ domains:
             description: >-
               The checks of the program's Database Maintenance (`DatabaseMaintenances`) whose fixes write appointments, the schedule, operatories,
               appointment views, lab cases or laboratories, each the program's own query and fix: `Check` counts what it finds and writes nothing;
-              `Fix` writes the fix, and its maintenance log rows (`dbmlog`) where the program writes them, under the caller. The checks that
-              only report (the program's "Manual fix needed") stay the program's: they read. The answer carries the program's
-              log text with numbers only, never a name. `DatesNoZeros`, `TablesWithClinicNumNegative` and
+              `Fix` writes the fix, and its maintenance log rows (`dbmlog`) where the program writes them, under the caller. Two checks
+              only show what a person has to correct (the program's "Manual fix needed"): `Check` and `Fix` both answer how many they found
+              and change nothing, and `Breakdown`, which only these have, lists them, at most 2000. `AuditTrailDeleteDuplicateApptCreate`
+              counts the appointments with several entries of their making in the Audit Trail and deletes none: entries go only with
+              the removal of old data. The answer carries the program's log text with numbers only, never a name. `DatesNoZeros`, `TablesWithClinicNumNegative` and
               `SpecialCharactersInNotes`, which the program runs over every table, look here at appointments and their history, the schedule,
               recalls, operatories and lab cases. The last looks at appointments' notes and their descriptions of the procedures, and its log shows
               each such character; its `Fix` is the window's Spec Char button: it takes them out and says nothing.
@@ -1203,7 +1205,7 @@ domains:
               required: [Check, Mode]
               properties:
                 Check: {$ref: '#/components/schemas/AppointmentsMaintenanceCheckName'}
-                Mode: {type: string, enum: [Check, Fix], description: 'The program''s `DbmMode`.'}
+                Mode: {type: string, enum: [Check, Breakdown, Fix], description: 'The program''s `DbmMode`.'}
                 Verbose: {type: boolean, default: false, description: 'The program''s verbose log: a line even when nothing is found.'}
             response: AppointmentsMaintenanceCheckResult
             response_description: What the check found or fixed.
@@ -1256,15 +1258,19 @@ domains:
               - SpecialCharactersInNotes
               - TablesWithClinicNumNegative
               - UnscheduledApptsWithInvalidOpNum
+              - AppointmentCompleteWithTpAttached
+              - AppointmentScheduledWithCompletedProcs
+              - AuditTrailDeleteDuplicateApptCreate
           AppointmentsMaintenanceCheckResult:
             type: object
             description: What a maintenance check found or fixed.
             required: [Check, Mode, NumberFound, Log]
             properties:
               Check: {$ref: '#/components/schemas/AppointmentsMaintenanceCheckName'}
-              Mode: {type: string, enum: [Check, Fix]}
+              Mode: {type: string, enum: [Check, Breakdown, Fix]}
               NumberFound: {type: integer, format: int64, description: The rows found or fixed.}
               Log: {type: string, description: 'The program''s log text, with numbers only.'}
+              References: {type: array, items: {$ref: 'common.yaml#/components/schemas/RecordReference'}, description: 'Of a check that only shows, and of a break down: the records that `Log` names, at most 1000, with a name for who may see it.'}
           AppointmentAnswers:
             type: object
             description: The answers to an operation's questions, by the question's code.

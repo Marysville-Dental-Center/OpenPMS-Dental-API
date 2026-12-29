@@ -1188,7 +1188,7 @@ Request body (`application/json`): [PatientHl7Import](#patienthl7import)
 
 **Run one of the program's database maintenance checks that write patients, as Database Maintenance runs it.**
 
-The checks of the program's Database Maintenance (`DatabaseMaintenances`) whose fixes write patients, their fields and their referrals, each the program's own query and fix: `Check` counts what it finds and writes nothing; `Breakdown` lists it; `Fix` writes the fix and its maintenance log rows (`dbmlog`) under the caller. `Breakdown` is there for `PatFieldsDeleteDuplicates`, `PatientUnDeleteWithBalance` and `ClaimPaymentCheckAmt`, and `ClaimPaymentCheckAmt` has no other mode here (`runClaimsMaintenanceCheck` checks and fixes it): as in the program, its breakdown marks the payments partial and makes a patient who is missing. `PatientMissing` has only `Fix`: it makes a patient for each number that records name and no patient has. A mode a check does not have is refused (400). `DatesNoZeros`, `TablesWithClinicNumNegative` and `SpecialCharactersInNotes`, which the program runs over every table, look at the tables of patients and families here; the `Fix` of the last is the window's Spec Char button. The answer carries the program's log text with patient numbers only, never a name. 422 `no_default_provider` or `no_billing_type` when the practice has none to give.
+The checks of the program's Database Maintenance (`DatabaseMaintenances`) whose fixes write patients, their fields and their referrals, each the program's own query and fix: `Check` counts what it finds and writes nothing; `Breakdown` lists it; `Fix` writes the fix and its maintenance log rows (`dbmlog`) under the caller. `Breakdown` is there for `PatFieldsDeleteDuplicates`, `PatientUnDeleteWithBalance` and `ClaimPaymentCheckAmt`, and `ClaimPaymentCheckAmt` has no other mode here (`runClaimsMaintenanceCheck` checks and fixes it): as in the program, its breakdown marks the payments partial and makes a patient who is missing. `PatientMissing` has only `Fix`: it makes a patient for each number that records name and no patient has. `PatientNoClinicSet` (nothing where the practice has no clinics), `PatientPriProvHidden` and `RecallDuplicatesWarn` only show what a person has to correct (the program's "Manual fix needed"): `Check` and `Fix` both answer how many they found and change nothing, and `Breakdown` lists them, at most 2000. A mode a check does not have is refused (400). `DatesNoZeros`, `TablesWithClinicNumNegative` and `SpecialCharactersInNotes`, which the program runs over every table, look at the tables of patients and families here; the `Fix` of the last is the window's Spec Char button. The answer carries the program's log text with patient numbers only, never a name. 422 `no_default_provider` or `no_billing_type` when the practice has none to give.
 
 Operation: `runPatientsMaintenanceCheck` · since 1.0 · permission: `Setup`
 
@@ -4191,6 +4191,7 @@ What a maintenance check found or fixed.
 | `Mode` | one of `Check`, `Breakdown`, `Fix` | **required** |
 | `NumberFound` | integer (int64) | **required** · The rows found or fixed. |
 | `Log` | string | **required** · The program's log text, with patient numbers only. |
+| `References` | array of [RecordReference](#recordreference) | Of a check that only shows, and of a break down: the records that `Log` names, at most 1000, with a name for who may see it. |
 
 ### PatientsToMerge
 
@@ -4335,6 +4336,18 @@ A length of time in years, months, weeks and days, as a recall interval is.
 | `Months` | integer |  |
 | `Weeks` | integer |  |
 | `Days` | integer |  |
+
+### RecordReference
+
+A record a text names by number, with the exact words that name it (added 2026-12-19). A client shows the record the way staff know it in place of every whole occurrence of `Text`, and keeps the number for support; the text itself keeps numbers only and no patient data. An implementation adds a reference wherever it puts a record's number into a text that carries references.
+
+| Field | Type | Notes |
+|---|---|---|
+| `Kind` | [RecordKind](enums.md#recordkind) | **required** |
+| `Num` | integer (int64) | **required** |
+| `Text` | string, at most 200 characters | **required** · The exact words, such as `claim 1234` or `delivery 12`. |
+| `Name` | string, at most 400 characters | The record named the way staff know it, which a client shows in place of `Text` (added 2026-12-19 within `v1`): a claim by its patient, date of service, carrier and which insurance, amount and status ("the claim of Sampleton, Alex, 06/10/2026, Example Dental Benefits (primary), $412.00, Sent 06/12/2026"), a patient as Open Dental's lists name one ("Sampleton, 'Al' Alex J"), and the other kinds as the program names them. Put together when the text is read, from the record as it is then, never stored with the text; dates and amounts in the practice's formats. Present on an alert's and a run item's references; absent where the caller may not see the record under the permission its window checks. A problem's references carry it too (`name`, in the problem's lowercase style), beside the message: the problem's own texts keep numbers only. A record that is gone is named by its kind ("a deleted claim"). |
+| `Withheld` | boolean | True when the implementation leaves `Name` out for this caller on purpose: the caller may not see the record under the permission its window checks, the record is in a clinic the caller is restricted from, or the caller is a patient's token or a shared device (added 2026-12-19 within `v1`). A client then shows the record by its kind alone and reads no name of its own. A reference with neither `Name` nor `Withheld` comes from an implementation that does not name records; a client may name it by its own rules. |
 
 ### RecordUses
 
