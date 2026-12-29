@@ -71,6 +71,12 @@ domains:
           - StudentNum
           - InstructNum
           - SchoolCourseNum
+          - name: InstructNums
+            description: Only evaluations by these instructors. An instructor without `AdminDentalEvaluations` gets their own, and 403 `not_granted` for another's number here or in `InstructNum`.
+            schema: {type: array, items: {type: integer, format: int64, minimum: 1}, maxItems: 1000}
+          - name: SchoolCourseNums
+            description: Only evaluations of these courses.
+            schema: {type: array, items: {type: integer, format: int64, minimum: 1}, maxItems: 1000}
           - name: DateStart
             description: Only evaluations on or after this date.
             schema: {type: string, format: date}
@@ -127,6 +133,8 @@ domains:
           description: >-
             409 `in_use` while an evaluation uses the scale: its grades would change with it. The description must be unique (400 `duplicate`). A scale that
             is no `PickList` has no grades: those it had are deleted, and `Items` must be empty. A grade without `GradeShowing` shows its number.
+          whole:
+            IsInUse: {type: boolean, description: 'Whether an evaluation, or a row of one, uses the scale. A client then opens it only to look at: a change is refused (409 `in_use`), and so is deleting it. A form that uses it does not count here. `If-Match` of a save does not compare it.'}
           children:
             - as: Items
               table: GradingScaleItem
