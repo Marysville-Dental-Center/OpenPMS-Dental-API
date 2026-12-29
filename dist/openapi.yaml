@@ -265,8 +265,8 @@ tags:
     The client talks to the card processor; the API is told before and after, so that no charge is without a trace and an
     approved one is on the account whatever happens to the client. No card number is ever sent to the API, and no answer,
     log, error or kept request holds a token, except the one answer that starts a charge on a saved card. Not the `payments/`
-    part, whose charges the API makes itself. A void or a return that needs nothing beside the user can be sent by the server
-    instead, for a client that asks for it (`runCardTransaction`).
+    part, whose charges the API makes itself. A void, a return or a sale on a saved card that needs nothing beside the user
+    can be sent by the server instead, for a client that asks for it (`runCardTransaction`).
 - name: Chart Setup
   description: 'How the Chart module is set up: procedure buttons (each charting one or more codes or auto codes) and the
     quick buttons, providers'' default notes and times per code, the colours that mark procedure codes on appointments, prescription
@@ -16475,6 +16475,14 @@ paths:
 
         | `MeetInTheCloudTerminal` | `Void`; `Refund` on a saved card (`CreditCardNum`, no `TerminalID`) |
 
+        | `PaySimple` | `Sale` on a saved card (`CreditCardNum`) that PaySimple holds |
+
+        | `PaySimpleACH` | `Sale` on a saved bank account (`CreditCardNum`) that PaySimple holds |
+
+
+        A sale on a card or an account whose number staff type stays the client''s, and so does one where the `Source` is
+        the other of these two than the saved one is.
+
 
         There may be more later: a client goes by `RunBy`, never by this table.
 
@@ -16483,9 +16491,10 @@ paths:
         account with the processor is found by the server: for a `Void`, and for a `Refund` that names what it gives back,
         the one that was charged, as its card transaction, the processor''s answers kept
 
-        here or its payment name it; for a `Refund` on a saved card without an original, the one the card was saved with (`CreditCard.ClinicNum`).
-        Where nothing here says it, it is that of `ClinicNum`. No other account is tried. When it is of another clinic than
-        `ClinicNum`, `AccountClinicNum` names it, and a client shows
+        here or its payment name it; for a `Refund` on a saved card without an original, and for a `Sale` on a saved card
+        or bank account, the one the card was saved with (`CreditCard.ClinicNum`). Where nothing here says it, it is that
+        of `ClinicNum`. No other account is tried. When it is of another clinic than `ClinicNum`, `AccountClinicNum` names
+        it, and a client shows
 
         it before it runs the transaction. Nobody is refused because that clinic is not open to them: they don''t choose it.
 
@@ -16951,6 +16960,16 @@ paths:
         |
 
 
+        **A sale at PaySimple whose answer didn''t come** is looked for there by its `Reference`, which PaySimple was given
+        as the order ID, among the payments of the customer whom the saved card or account belongs to. The server does so
+        at once, and again when the processor''s time is over, also after a stop of its own. Until then the transaction is
+        `Sent`.
+
+        Found, it is what PaySimple says of it: approved or declined. Only when its time is over and PaySimple has given the
+        whole list without it is it `NotSent`, with the `ResultCode` `NotFound`: staff may charge again. Where the list can''t
+        be had, or not whole, it is `InDoubt`. The other kinds can''t be looked up.
+
+
         `ResultCode` says why, for the client to act on; `ResultText` has the processor''s own words, for staff.
 
 
@@ -16965,6 +16984,9 @@ paths:
         The receipt is on the payment, for the processors that have one, and in `ReceiptText`, also where there is no payment.
         It has no name and no expiration that somebody typed for it: what the original''s receipt says of the card, else nothing.
 
+        The receipt of a sale on a saved card has the patient''s name, and the last four digits and the expiration of the
+        saved card; a bank account''s has no expiration.
+
         `AdjustmentNotes` are used at once and not kept: when the server stops before they are written, the adjustments are
         written without them, and `NotesMissing` says so.
 
@@ -16972,6 +16994,10 @@ paths:
         **X-Web''s own row and card.** An approved void or return with `XWeb` gets its row in `xwebresponse`, as the program''s
         own have it: the status (`DtgPaymentVoided`, `DtgPaymentReturned`), the clinic whose account was asked, what staff
         typed, and the payment, once there is one. One that was refused, or that nobody knows the outcome of, gets none.
+
+        A bank account charged at PaySimple is not settled yet when it is approved: its payment has the `PaymentStatus` `PaySimpleAchPosted`
+        and PaySimple''s number as `ExternalId`, as the program''s own have it. Where PaySimple''s answer has another number
+        for the saved card or account than it had, that takes the old one''s place.
 
         When X-Web''s answer to a return has a new expiration or a new masked number of the saved card, the card gets it;
         what the answer leaves out, or what can''t be read, stays as it is.
@@ -16987,8 +17013,9 @@ paths:
         | Before `Sent` is stored | `Prepared`. Nothing was sent | The client calls again; else it is `NotSent` after 15 minutes,
         a setting |
 
-        | After it, and before an answer is stored | `Sent`; `InDoubt` when the server runs again | A person. The server never
-        sends it a second time |
+        | After it, and before an answer is stored | `Sent`; `InDoubt` when the server runs again. A sale at PaySimple is
+        looked up then, as told above | A person, where the processor can''t be asked. The server never sends it a second
+        time |
 
         | The answer is stored, the payment is not, or not all | `Approved`, `Unfinished` | The server, by itself |
 
@@ -32498,7 +32525,21 @@ paths:
         in the same call: that one `xwebresponse` row, named by `XWebResponseNum`, gets an empty `Alias` and the note "Deleted
         CreditCard: <CreditCardNum>". No other row''s alias is touched, because a return finds the card by it. Written in
         this order: that row, the security log, the card, the others'' order. The same request with the same `If-Match` finishes
-        a delete that stopped, and answers 204. While a card transaction on the card is open it is 409 `card_transaction_open`.'
+        a delete that stopped, and answers 204. While a card transaction on the card is open it is 409 `card_transaction_open`.
+
+
+        **With `AtProcessor`** the server has the processor remove it first, and the client asks nobody: feature `RemovedAtProcessor`
+        on `/creditcards`. It is for the cards and bank accounts that PaySimple holds (`CCSource` `PaySimple`, `PaySimpleACH`
+        and `PaySimplePaymentPortalACH`), where the practice has switched PaySimple over to the server. PaySimple is asked
+        with the account of the clinic that the card was saved with (`ClinicNum`). For a card that the client has to remove
+        itself it is 409 `by_workstation`, and nothing is done: the client goes on as without `AtProcessor`. Nobody is asked,
+        and the card is deleted here, while another saved card has the same token, and for a card that no processor is asked
+        about. The answer waits for the processor, at most half a minute. 409 `processor_refused`: it said no, and `detail`
+        has its words. The card stays here as it was. 409 `processor_unclear`: it was not removed as far as anybody can tell,
+        because the processor couldn''t be reached, didn''t answer or not clearly, doesn''t know the card, or refused the
+        practice''s key, or because its setup is not complete; `detail` says which. The card stays too, and the client asks
+        whether it is to be deleted here all the same. A yes is the same call without `AtProcessor`. Asked again with it,
+        the processor is asked again: that charges nothing.'
       parameters:
       - name: CreditCardNum
         in: path
@@ -32514,6 +32555,13 @@ paths:
           type: integer
           format: int64
           minimum: 1
+      - name: AtProcessor
+        in: query
+        description: 'The server has the processor remove the card first. Only with the feature `RemovedAtProcessor`: an earlier
+          server refuses the parameter.'
+        schema:
+          type: boolean
+          default: false
       - $ref: '#/components/parameters/IfMatch'
       - $ref: '#/components/parameters/Screen'
       responses:
@@ -176920,11 +176968,13 @@ components:
           - NoAnswer
           - OriginalUnknown
           - VoidTooLate
+          - NotFound
           description: 'Why a transaction that the server sent has no approval; left out otherwise. `Declined`: refused, `ResultText`
             says why. `KeyRefused`: the processor refused the practice''s key, so nothing was done. `NothingSent`: it could
             not be reached. `NoAnswer`: nobody knows the outcome (`InDoubt`). `OriginalUnknown`: the processor doesn''t know
             the original''s number in this account. `VoidTooLate`: it can''t be voided any more; a return can still be made.
-            There may be more codes later: a client shows one it does not know with `ResultText`.'
+            `NotFound`: the answer didn''t come, and the processor, asked afterwards, has no such charge (`NotSent`). There
+            may be more codes later: a client shows one it does not know with `ResultText`.'
         ResultText:
           type: string
           description: 'With `ResultCode`: the processor''s own words, for staff; empty where it said nothing. Without any
