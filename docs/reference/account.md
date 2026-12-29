@@ -220,7 +220,7 @@ Every procedure, adjustment and payment plan charge of a patient, a family or a 
 
 Of a patient outside the asked group only the charges of a plan are there that somebody of the group guarantees, and with `ExceptPayNum` what that payment is on. It changes nothing and is no opening of the patient's record.
 
-Operation: `getAccountCharges` · since 1.0 · permission: `AccountModule` or `PaymentCreate` or `PaymentEdit` or `SplitCreatePastLockDate` or `AdjustmentCreate` or `PayPlanEdit`
+Operation: `getAccountCharges` · since 1.0 · permission: `AccountModule` or `ChartModule` or `TPModule` or `AppointmentsModule` or `PaymentCreate` or `PaymentEdit` or `SplitCreatePastLockDate` or `AdjustmentCreate` or `PayPlanEdit`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|

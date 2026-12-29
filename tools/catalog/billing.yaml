@@ -3194,7 +3194,7 @@ domains:
 
 
               Of a patient outside the asked group only the charges of a plan are there that somebody of the group guarantees, and with `ExceptPayNum` what that payment is on. It changes nothing and is no opening of the patient's record.
-            permission: [AccountModule, PaymentCreate, PaymentEdit, SplitCreatePastLockDate, AdjustmentCreate, PayPlanEdit]
+            permission: [AccountModule, ChartModule, TPModule, AppointmentsModule, PaymentCreate, PaymentEdit, SplitCreatePastLockDate, AdjustmentCreate, PayPlanEdit]
             query:
               - {name: Scope, description: 'Whose charges come.', schema: {type: string, enum: [Patient, Family, SuperFamily], default: Family}}
               - {name: Transfer, description: 'As an income transfer sees the account.', schema: {type: boolean, default: false}}
