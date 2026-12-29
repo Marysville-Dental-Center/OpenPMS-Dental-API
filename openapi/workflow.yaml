@@ -959,10 +959,10 @@ paths:
         a connection.
 
         *Database backups* (`DatabaseBackups`; every 30 minutes by default; does nothing while `State` of `getBackupStatus` is `NotSetUp`).
-        When `State` is not `Good`, and the last good backup is older than `ExpectedEveryHours` and `HoursBeforeAlert` (24) together, or none is
-        known: a `NeedsPerson`, `Warning` alert for the holders of `Backup` (`RecipientPermission`), code `database_backups`, title "No good backup of the
+        When no good backup of the practice's records is known, or `State` is not `Good` and the last one is older than `ExpectedEveryHours` and
+        `HoursBeforeAlert` (24) together: a `NeedsPerson`, `Warning` alert for the holders of `Backup` (`RecipientPermission`), code `database_backups`, title "No good backup of the
         practice's records since 2026-03-06 03:00", or "It is not known whether the practice's records are backed up" without such a time; its detail says
-        what `State` found. Resolved when that no longer holds.
+        what `State` found. A backup whose `Covers` doesn't name `PracticeRecords` is none of the records. Resolved when that no longer holds.
 
         **The attendance policy** (`AttendancePolicy`, decision 2026-12-20). A visit booked with an `AttendanceAgreement`
         (scheduling: `POST /scheduling/bookings`, a link's or a release's booking, an intake's) is kept with what was
