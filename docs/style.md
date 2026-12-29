@@ -130,6 +130,7 @@ serves the same list.
   answer. An approval is stored before anything is written to the ledger and is never refused, but
   it is written by itself only when the client that started the transaction reports it, else a person settles it; one whose outcome is not known is never sent
   again and waits for a person. The table "What a stop leaves" in `recordCardTransactionResult` holds for every operation that writes a payment for a charge.
+  One that the server sends itself (`RunBy`, 2026-12-28) is run with `runCardTransaction` instead of the last two: sent once, whoever calls again, and never by the client.
 - **An answer with a secret** (2026-12-24): where an answer has to hold a token (`x-secret: true`), the answer kept for `Idempotency-Key` is without it,
   and it is read again for the same request sent again. A secret in a request is left out of what is kept and of the request's fingerprint; everything else is in it, so
   the same key with another amount is still refused (422). No secret is in a log, an error or an event.

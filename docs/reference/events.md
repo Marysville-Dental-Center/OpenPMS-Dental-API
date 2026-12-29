@@ -533,7 +533,7 @@ Every event type the server emits, on `GET /events` and to webhook subscriptions
 | `payterminal.deleted` | `/payterminals` | A payment terminal was deleted. | `AccountModule` |
 | `xchargetransaction.updated` | `/xchargetransactions` | A transaction of X-Charge's report was updated. | any signed-in user |
 | `statementprod.updated` | `/statementprods` | A statement production item was updated. | `AccountModule` |
-| `cardtransaction.recorded` | `/cardtransactions` | The result of a card transaction was recorded, or changed later. | `AccountModule` |
+| `cardtransaction.recorded` | `/cardtransactions` | Have the server send a card transaction to the processor. | `AccountModule` |
 | `creditcard.created` | `/creditcards` | A saved card was added. | `AccountModule` |
 | `creditcard.updated` | `/creditcards` | A saved card changed, or its recurring charge, its patient or its place in their order. | `AccountModule` |
 | `creditcard.deleted` | `/creditcards` | A saved card was deleted. | `AccountModule` |
