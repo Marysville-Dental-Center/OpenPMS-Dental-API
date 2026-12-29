@@ -240098,17 +240098,27 @@ components:
         InsUsed:
           type: number
           x-money: true
-          description: Paid on received claims and recorded adjustments this benefit year.
+          description: Paid on received claims and recorded adjustments this benefit year. From the version that serves `getTreatPlanModule`,
+            without what doesn't count toward the annual maximum, such as orthodontics with a limit of its own.
         PendingInsEst:
           type: number
           x-money: true
-          description: Estimated on claims sent and not yet received.
+          description: Estimated on claims sent and not yet received. From the version that serves `getTreatPlanModule`, without
+            what doesn't count toward the annual maximum, such as orthodontics with a limit of its own.
         Remaining:
           type:
           - number
           - 'null'
           x-money: true
-          description: The annual maximum less what was used, not below zero; null without a maximum.
+          description: The annual maximum less what was used, not below zero; null without a maximum. `RemainingAfterPending`
+            also takes off what is pending.
+        RemainingAfterPending:
+          type:
+          - number
+          - 'null'
+          x-money: true
+          description: The annual maximum less `InsUsed` and `PendingInsEst`, not below zero; null without a maximum. As `Remaining`
+            in `getTreatPlanModule` and `getAccountModule`; there from the version that serves them.
         Deductible:
           type:
           - number
@@ -242848,12 +242858,15 @@ components:
           - number
           - 'null'
           x-money: true
-          description: What this plan paid in the benefit year so far (received and supplemental payments).
+          description: What was paid under this coverage in the benefit year so far. From the version that serves `getTreatPlanModule`,
+            without what doesn't count toward the annual maximum, such as orthodontics with a limit of its own.
         AnnualRemaining:
           type:
           - number
           - 'null'
           x-money: true
+          description: '`AnnualMax` less `InsUsed`, not below zero; null without a maximum. Payments that are still expected
+            are not taken off.'
         CardDocNums:
           type: array
           items:

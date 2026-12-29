@@ -8635,9 +8635,10 @@ Fields for a new PatPlan.
 | `BenefitYearStart` | string (date) |  |
 | `BenefitYearEnd` | string (date) |  |
 | `AnnualMax` | number, money, or null | The individual annual maximum; null when the plan has none. |
-| `InsUsed` | number, money | Paid on received claims and recorded adjustments this benefit year. |
-| `PendingInsEst` | number, money | Estimated on claims sent and not yet received. |
-| `Remaining` | number, money, or null | The annual maximum less what was used, not below zero; null without a maximum. |
+| `InsUsed` | number, money | Paid on received claims and recorded adjustments this benefit year. From the version that serves `getTreatPlanModule`, without what doesn't count toward the annual maximum, such as orthodontics with a limit of its own. |
+| `PendingInsEst` | number, money | Estimated on claims sent and not yet received. From the version that serves `getTreatPlanModule`, without what doesn't count toward the annual maximum, such as orthodontics with a limit of its own. |
+| `Remaining` | number, money, or null | The annual maximum less what was used, not below zero; null without a maximum. `RemainingAfterPending` also takes off what is pending. |
+| `RemainingAfterPending` | number, money, or null | The annual maximum less `InsUsed` and `PendingInsEst`, not below zero; null without a maximum. As `Remaining` in `getTreatPlanModule` and `getAccountModule`; there from the version that serves them. |
 | `Deductible` | number, money, or null | The individual deductible for general services. |
 | `DeductibleMet` | number, money |  |
 
