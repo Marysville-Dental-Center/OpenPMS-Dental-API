@@ -178667,8 +178667,9 @@ components:
         DateOtherQualifier:
           allOf:
           - $ref: '#/components/schemas/DateOtherQualifier'
-          description: 3 digit code used in 1500 Medical Claim Form, 'Qual' box of field 15. Valid values are 090, 091, 304,
-            439, 444, 453,454, 455, and 471
+          description: 'The kind of date that `DateOther` is, for the box Qual. of field 15 of the 1500 claim form: 090, 091,
+            304, 439, 444, 453, 454, 455 or 471. A server before the version that serves `getClaimEdit` does not know `ReportStart`
+            (090) and `ReportEnd` (091): it reads them as `null` and refuses a save that names them.'
         IsOutsideLab:
           type: boolean
           description: Used in 1500 Medical Claim Form field 20. Place an 'X' the 'Yes' if true and the 'No' if false
@@ -179439,8 +179440,9 @@ components:
         DateOtherQualifier:
           allOf:
           - $ref: '#/components/schemas/DateOtherQualifier'
-          description: 3 digit code used in 1500 Medical Claim Form, 'Qual' box of field 15. Valid values are 090, 091, 304,
-            439, 444, 453,454, 455, and 471
+          description: 'The kind of date that `DateOther` is, for the box Qual. of field 15 of the 1500 claim form: 090, 091,
+            304, 439, 444, 453, 454, 455 or 471. A server before the version that serves `getClaimEdit` does not know `ReportStart`
+            (090) and `ReportEnd` (091): it reads them as `null` and refuses a save that names them.'
         IsOutsideLab:
           type: boolean
           description: Used in 1500 Medical Claim Form field 20. Place an 'X' the 'Yes' if true and the 'No' if false
@@ -183623,8 +183625,9 @@ components:
         DateOtherQualifier:
           allOf:
           - $ref: '#/components/schemas/DateOtherQualifier'
-          description: 3 digit code used in 1500 Medical Claim Form, 'Qual' box of field 15. Valid values are 090, 091, 304,
-            439, 444, 453,454, 455, and 471
+          description: 'The kind of date that `DateOther` is, for the box Qual. of field 15 of the 1500 claim form: 090, 091,
+            304, 439, 444, 453, 454, 455 or 471. A server before the version that serves `getClaimEdit` does not know `ReportStart`
+            (090) and `ReportEnd` (091): it reads them as `null` and refuses a save that names them.'
         IsOutsideLab:
           type: boolean
           description: Used in 1500 Medical Claim Form field 20. Place an 'X' the 'Yes' if true and the 'No' if false
@@ -194088,6 +194091,8 @@ components:
       - Prescription
       x-enum-values:
         None: 0
+        ReportStart: 90
+        ReportEnd: 91
         LatestVisitConsult: 304
         Accident: 439
         FirstVisitConsult: 444

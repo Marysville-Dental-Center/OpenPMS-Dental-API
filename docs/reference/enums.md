@@ -1533,8 +1533,8 @@ Used for 1500 Medical Claim Form, 'Qual' box portion of fields 14 and 15. Popula
 | Value | Stored as |
 |---|---|
 | `None` | 0 |
-| `ReportStart` |  |
-| `ReportEnd` |  |
+| `ReportStart` | 90 |
+| `ReportEnd` | 91 |
 | `LatestVisitConsult` | 304 |
 | `Accident` | 439 |
 | `FirstVisitConsult` | 444 |
