@@ -81399,6 +81399,66 @@ paths:
         default:
           $ref: '#/components/responses/Problem'
   /patients/Merge:
+    get:
+      operationId: getPatientsToMerge
+      summary: Get the two patients of a merge, to compare them before `mergePatients`.
+      tags:
+      - Patients
+      x-since: '1.0'
+      x-permission:
+      - PatientMerge
+      description: 'What the program''s window Merge Patients shows of whom staff chose: name, birth date, gender and age,
+        by which they see that two charts are one person''s. A client asks when a patient was chosen, for that one alone,
+        and shows what it has of the other.
+
+
+        **`Birthdate` is whole here** for everybody who may call this, also where the answers of other screens leave it out
+        (`searchPatients`). For a caller without `PatientDOBView` each patient answered with a birth date has a line in the
+        security log first ("Date of birth unmasked in Merge Patients"); when it can''t be written, the answer is 503 `audit_unavailable`
+        and has nobody. `Cache-Control: no-store`: a client keeps it no longer than the window is open.
+
+
+        *Clinics:* only patients whom the caller may open, as `MayOpen` of `searchPatients` says it; else 403 `clinic_restricted`,
+        and nobody is answered.
+
+
+        404 for a number that is no patient, 409 `patient_deleted` for a deleted one, whom `mergePatients` refuses too. It
+        is no opening of the patient''s record.
+
+        '
+      parameters:
+      - name: PatNums
+        in: query
+        description: The one or the two patients that were chosen.
+        schema:
+          type: array
+          minItems: 1
+          maxItems: 2
+          uniqueItems: true
+          items:
+            type: integer
+            format: int64
+            minimum: 1
+        required: true
+        style: form
+        explode: false
+      responses:
+        '200':
+          description: The patients, in the order asked.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PatientsToMerge'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        default:
+          $ref: '#/components/responses/Problem'
     post:
       operationId: mergePatients
       summary: Merge one patient's chart into another's.
@@ -81463,10 +81523,10 @@ paths:
         \ file in `From`'s folder is copied to `Into`'s (a name\n    already there gets `<From>_` before it, then a time stamp\
         \ after it until it is free), its `document` row\n    moved with the new name, and the original deleted (one that\
         \ cannot be deleted is left; one that cannot be\n    copied keeps its row on `From`). When the two charts share one\
-        \ folder, only the rows move. A client\n    counts the documents left on `From` to say \"Some files belonging to the\
-        \ from patient were not copied.\"\n    as the program does.\n18. *Signals and the security log:* the tasks' refresh\
-        \ signals (the patient's task list, each task moved);\n    then `PatientMerge` for `Into`: \"Patient: <From's name,\
-        \ first name first, as the program writes it>\n    PatNum From: <From> PatNum To: <Into>\" (each part on its own line).\
+        \ folder, only the rows move. `FilesNotMoved`\n    of the answer counts the documents left on `From`, for \"Some files\
+        \ belonging to the from patient were not copied.\"\n18. *Signals and the security log:* the tasks' refresh signals\
+        \ (the patient's task list, each task moved);\n    then `PatientMerge` for `Into`: \"Patient: <From's name, first\
+        \ name first, as the program writes it>\n    PatNum From: <From> PatNum To: <Into>\" (each part on its own line).\
         \ When a step fails: \"Error occurred\n    while merging Patient: ...\" with the same lines, and 500.\n\nThe practice\
         \ tables do not take part in transactions, so the steps are not one: the API runs merges one at a\ntime and records\
         \ each change in the merge's record before making it (the program had no record and tried up to\nfive times). A merge\
@@ -81521,7 +81581,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Patient'
+                $ref: '#/components/schemas/PatientMerged'
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
@@ -245494,6 +245554,20 @@ components:
           description: The clinic specialty, a definition; with several, the first by name. Left out while the preference
             `TitleBarShowSpecialty` is off.
       x-core: true
+    PatientMerged:
+      description: The patient who kept the records, and what stayed with the other.
+      allOf:
+      - $ref: '#/components/schemas/Patient'
+      - type: object
+        properties:
+          FilesNotMoved:
+            type: integer
+            minimum: 0
+            description: How many documents the merged patient still has, because their file could not be copied or was not
+              in the patient's folder. A file without a document is not counted. 0 when all of them moved, and always when
+              the practice keeps its images in the database, as they move with their records. Left out by a server that doesn't
+              tell it, or that could not count them after the merge, which is done all the same.
+      x-core: true
     PatientMergedInto:
       type: object
       required:
@@ -247273,6 +247347,40 @@ components:
         Log:
           type: string
           description: The program's log text, with patient numbers only.
+      x-core: true
+    PatientsToMerge:
+      type: object
+      required:
+      - Patients
+      properties:
+        Patients:
+          type: array
+          items:
+            allOf:
+            - $ref: '#/components/schemas/PatientNames'
+            - type: object
+              required:
+              - Title
+              - Birthdate
+              - Gender
+              - Age
+              properties:
+                Title:
+                  type: string
+                Birthdate:
+                  type:
+                  - string
+                  - 'null'
+                  format: date
+                  description: Never masked in this answer. Null when none is stored.
+                Gender:
+                  $ref: '#/components/schemas/PatientGender'
+                Age:
+                  type:
+                  - integer
+                  - 'null'
+                  minimum: 0
+                  description: In years, today. Null without a birth date.
       x-core: true
     PayPeriod:
       type: object

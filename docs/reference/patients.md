@@ -1209,6 +1209,33 @@ Request body (`application/json`): object
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
+### `GET /patients/Merge`
+
+**Get the two patients of a merge, to compare them before `mergePatients`.**
+
+What the program's window Merge Patients shows of whom staff chose: name, birth date, gender and age, by which they see that two charts are one person's. A client asks when a patient was chosen, for that one alone, and shows what it has of the other.
+
+**`Birthdate` is whole here** for everybody who may call this, also where the answers of other screens leave it out (`searchPatients`). For a caller without `PatientDOBView` each patient answered with a birth date has a line in the security log first ("Date of birth unmasked in Merge Patients"); when it can't be written, the answer is 503 `audit_unavailable` and has nobody. `Cache-Control: no-store`: a client keeps it no longer than the window is open.
+
+*Clinics:* only patients whom the caller may open, as `MayOpen` of `searchPatients` says it; else 403 `clinic_restricted`, and nobody is answered.
+
+404 for a number that is no patient, 409 `patient_deleted` for a deleted one, whom `mergePatients` refuses too. It is no opening of the patient's record.
+
+Operation: `getPatientsToMerge` · since 1.0 · permission: `PatientMerge`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `PatNums` | query | array of integer (int64) | **required** · The one or the two patients that were chosen. |
+
+| Response | Meaning |
+|---|---|
+| `200` | The patients, in the order asked. (application/json: [PatientsToMerge](#patientstomerge)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+
 ### `POST /patients/Merge`
 
 **Merge one patient's chart into another's.**
@@ -1282,9 +1309,8 @@ The steps, with `From` the merged chart and `Into` the kept one:
 17. *Image files* (images stored in a folder): each file in `From`'s folder is copied to `Into`'s (a name
     already there gets `<From>_` before it, then a time stamp after it until it is free), its `document` row
     moved with the new name, and the original deleted (one that cannot be deleted is left; one that cannot be
-    copied keeps its row on `From`). When the two charts share one folder, only the rows move. A client
-    counts the documents left on `From` to say "Some files belonging to the from patient were not copied."
-    as the program does.
+    copied keeps its row on `From`). When the two charts share one folder, only the rows move. `FilesNotMoved`
+    of the answer counts the documents left on `From`, for "Some files belonging to the from patient were not copied."
 18. *Signals and the security log:* the tasks' refresh signals (the patient's task list, each task moved);
     then `PatientMerge` for `Into`: "Patient: <From's name, first name first, as the program writes it>
     PatNum From: <From> PatNum To: <Into>" (each part on its own line). When a step fails: "Error occurred
@@ -1308,7 +1334,7 @@ Request body (`application/json`): object
 
 | Response | Meaning |
 |---|---|
-| `200` | The patient who kept the records. (application/json: [Patient](#patient)) |
+| `200` | The patient who kept the records. (application/json: [PatientMerged](#patientmerged)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
@@ -3679,6 +3705,16 @@ Who an HL7 message saved.
 | `IsMerged` | boolean | **required** · The patient was merged into another chart, and nobody was merged into them later. The program does not list them. |
 | `Specialty` | integer (int64), or null | The clinic specialty, a definition; with several, the first by name. Left out while the preference `TitleBarShowSpecialty` is off. |
 
+### PatientMerged
+
+The patient who kept the records, and what stayed with the other.
+
+All of: [Patient](#patient), the fields below.
+
+| Field | Type | Notes |
+|---|---|---|
+| `FilesNotMoved` | integer | How many documents the merged patient still has, because their file could not be copied or was not in the patient's folder. A file without a document is not counted. 0 when all of them moved, and always when the practice keeps its images in the database, as they move with their records. Left out by a server that doesn't tell it, or that could not count them after the merge, which is done all the same. |
+
 ### PatientMergedInto
 
 | Field | Type | Notes |
@@ -4153,6 +4189,12 @@ What a maintenance check found or fixed.
 | `Mode` | one of `Check`, `Breakdown`, `Fix` | **required** |
 | `NumberFound` | integer (int64) | **required** · The rows found or fixed. |
 | `Log` | string | **required** · The program's log text, with patient numbers only. |
+
+### PatientsToMerge
+
+| Field | Type | Notes |
+|---|---|---|
+| `Patients` | array of [PatientNames](#patientnames) and object | **required** |
 
 ### PayorType
 
