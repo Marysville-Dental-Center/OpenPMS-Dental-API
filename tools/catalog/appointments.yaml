@@ -1193,7 +1193,7 @@ domains:
               appointment views, lab cases or laboratories, each the program's own query and fix: `Check` counts what it finds and writes nothing;
               `Fix` writes the fix, and its maintenance log rows (`dbmlog`) where the program writes them, under the caller. Two checks
               only show what a person has to correct (the program's "Manual fix needed"): `Check` and `Fix` both answer how many they found
-              and change nothing, and `Breakdown`, which only these have, lists them, at most 2000. `AuditTrailDeleteDuplicateApptCreate`
+              and change nothing, and `Breakdown`, which only these and `DatesNoZeros` have, lists them, at most 2000. `AuditTrailDeleteDuplicateApptCreate`
               counts the appointments with several entries of their making in the Audit Trail and deletes none: entries go only with
               the removal of old data. The answer carries the program's log text with numbers only, never a name. `DatesNoZeros`, `TablesWithClinicNumNegative` and
               `SpecialCharactersInNotes`, which the program runs over every table, look here at appointments and their history, the schedule,
@@ -1205,7 +1205,7 @@ domains:
               required: [Check, Mode]
               properties:
                 Check: {$ref: '#/components/schemas/AppointmentsMaintenanceCheckName'}
-                Mode: {type: string, enum: [Check, Breakdown, Fix], description: 'The program''s `DbmMode`.'}
+                Mode: {type: string, enum: [Check, Breakdown, Fix], description: 'The program''s `DbmMode`. `Breakdown` of `DatesNoZeros` has the keys of the rows, column by column, at most 2000.'}
                 Verbose: {type: boolean, default: false, description: 'The program''s verbose log: a line even when nothing is found.'}
             response: AppointmentsMaintenanceCheckResult
             response_description: What the check found or fixed.

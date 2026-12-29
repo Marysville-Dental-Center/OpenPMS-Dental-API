@@ -684,7 +684,7 @@ The AccountingAutoPay fields to change; fields left out keep their value.
 | Field | Type | Notes |
 |---|---|---|
 | `Check` | [AccountingMaintenanceCheckName](enums.md#accountingmaintenancecheckname) | **required** |
-| `Mode` | one of `Check`, `Fix` | **required** |
+| `Mode` | one of `Check`, `Breakdown`, `Fix` | **required** |
 | `NumberFound` | integer | **required** · Rows found, or fixed. |
 | `Log` | string | **required** · The program's log text. |
 

@@ -3473,7 +3473,7 @@ The Task fields to change; fields left out keep their value.
 | Field | Type | Notes |
 |---|---|---|
 | `Check` | [TasksMaintenanceCheckName](enums.md#tasksmaintenancecheckname) | **required** |
-| `Mode` | one of `Check`, `Fix` | **required** |
+| `Mode` | one of `Check`, `Breakdown`, `Fix` | **required** |
 | `NumberFound` | integer | **required** |
 | `Log` | string | **required** |
 

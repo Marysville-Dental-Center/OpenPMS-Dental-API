@@ -359,7 +359,7 @@ domains:
 
               **`StatementDateRangeMax` and `StatementsWithInvalidDocNum`** (added 2026-12-29 within `v1`) find statements that run to the last day a date can have (9999-12-31), which `Fix` makes 2200-01-01, and statements whose stored document is gone, whose `DocNum` it makes 0. Only the rows change: no statement is made or sent again.
 
-              **Checks that only show** what a person has to correct (added 2026-12-29 within `v1`; the program's "Manual fix needed"): `ClaimProcAttachedToPatientPaymentPlans`, `DepositsWithIncorrectAmount`, `PaymentAmtNotMatchPaySplitTotal`, `PayPlanChargeProvNum`, `PaySplitAttachedToInsurancePaymentPlan`, `PaySplitWithInvalidPrePayNum` and `TransactionsWithFutureDates`, which finds nothing where the practice allows future dates. `Check` and `Fix` both answer how many they found and change nothing. `Breakdown` lists what was found, at most 2000 of them: for these and `PaymentIncomeTransferIssues`; for another check it is refused (400).
+              **Checks that only show** what a person has to correct (added 2026-12-29 within `v1`; the program's "Manual fix needed"): `ClaimProcAttachedToPatientPaymentPlans`, `DepositsWithIncorrectAmount`, `PaymentAmtNotMatchPaySplitTotal`, `PayPlanChargeProvNum`, `PaySplitAttachedToInsurancePaymentPlan`, `PaySplitWithInvalidPrePayNum` and `TransactionsWithFutureDates`, which finds nothing where the practice allows future dates. `Check` and `Fix` both answer how many they found and change nothing. `Breakdown` lists what was found, at most 2000 of them: for these, `DatesNoZeros` and `PaymentIncomeTransferIssues`; for another check it is refused (400).
 
               **The program's checks over every table** look at the ledger's own here, at every row of them: `DatesNoZeros` at the dates of adjustments, payments, splits, deposits, payment plans with their charges and links, installment plans, repeating and recurring charges, saved cards, statements, X-Charge's imported transactions and the messages to the collection agency, where a date of zeros becomes the column's default, the empty date;
               `TablesWithClinicNumNegative` at the clinic of adjustments, payments, splits and plan charges, where one below 0 becomes 0 (the program looks for it in none of them);
@@ -372,7 +372,7 @@ domains:
               required: [Check, Mode]
               properties:
                 Check: {$ref: '#/components/schemas/LedgerMaintenanceCheckName'}
-                Mode: {type: string, enum: [Check, Breakdown, Fix], description: '`Check` finds, `Breakdown` lists, `Fix` fixes.'}
+                Mode: {type: string, enum: [Check, Breakdown, Fix], description: '`Check` finds, `Breakdown` lists, `Fix` fixes. `Breakdown` of `DatesNoZeros` has the keys of the rows, column by column, at most 2000.'}
                 PatNum: {type: [integer, "null"], format: int64, description: 'Only this patient''s rows; for `PaySplitUnearnedAttachedToCompletedProcedures`, `PaySplitWithInvalidPayNum` and `PaySplitWithMissingPayPlanCharge`.'}
                 Verbose: {type: boolean, default: false, description: 'A log line even when nothing is found.'}
             response: LedgerMaintenanceCheckResult
@@ -432,6 +432,7 @@ domains:
             properties:
               PayNum: {type: integer, format: int64}
               PatNum: {type: integer, format: int64}
+              PatientName: {oneOf: [{$ref: '#/components/schemas/PatientNames'}, {type: 'null'}], description: 'The names of `PatNum`; `null` when the patient is gone.'}
               PayDate: {type: [string, "null"], format: date, description: 'Null for one without a valid date.'}
               DateEntry: {type: [string, "null"], format: date}
               SplitCounts:

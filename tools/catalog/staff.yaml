@@ -276,7 +276,7 @@ domains:
               - `UserodInvalidClinicNum`: a user whose own clinic doesn't exist gets none; a user who is restricted to clinics gets the shown one of theirs with the lowest number, or none where they have none.
               - `UserodInvalidRestrictedClinic`: a user who is restricted to clinics and has no clinic of their own gets one of theirs in the same way. Whoever has none to give is named in the log, in both modes: the restriction is never taken off, and only an administrator can say which clinics are theirs.
               - `UserodWithoutPassword`: names the shown users who can't sign in because they have no password. A user with a `DomainUser` isn't named while the sign-in by the directory is on. It repairs nothing, and `Fix` says the same as `Check`.
-              - `ProviderHiddenWithClaimPayments` and `UserodDuplicateUser`: the hidden providers with claim payments, and the names that several shown users have. They only show what a person has to correct (the program's "Manual fix needed"): `Check` and `Fix` both answer how many and change nothing, and `Breakdown`, which only these have, lists them.
+              - `ProviderHiddenWithClaimPayments` and `UserodDuplicateUser`: the hidden providers with claim payments, and the names that several shown users have. They only show what a person has to correct (the program's "Manual fix needed"): `Check` and `Fix` both answer how many and change nothing, and `Breakdown`, which only these and `DatesNoZeros` have, lists them.
               - `DatesNoZeros`, which the program runs over every table, looks here at users, both tables of groups' permissions, clinics, providers and the keys of SFTP servers: a date of zeros becomes the empty date, a time stamp the time now.
 
               Of the other two checks that go over every table none is here: they look at none of these tables but the security log, whose entries never change. The dates of the security log and of the maintenance log stay as they are for the same reason.
@@ -288,7 +288,7 @@ domains:
               required: [Check, Mode]
               properties:
                 Check: {$ref: '#/components/schemas/SecurityMaintenanceCheckName'}
-                Mode: {type: string, enum: [Check, Breakdown, Fix]}
+                Mode: {type: string, enum: [Check, Breakdown, Fix], description: '`Breakdown` of `DatesNoZeros` has the keys of the rows, column by column, at most 2000.'}
                 Verbose: {type: boolean, default: false, description: A line even when nothing is found.}
             response: SecurityMaintenanceCheckResult
             response_description: What the check found or fixed.
@@ -1039,7 +1039,7 @@ domains:
               required: [Check, Mode]
               properties:
                 Check: {$ref: '#/components/schemas/TimeCardMaintenanceCheckName'}
-                Mode: {type: string, enum: [Check, Fix]}
+                Mode: {type: string, enum: [Check, Breakdown, Fix], description: '`Breakdown` only for `DatesNoZeros`: the keys of the rows, column by column, at most 2000.'}
                 Verbose: {type: boolean, default: false, description: A line even when nothing is found.}
             response: TimeCardMaintenanceCheckResult
         schemas:
@@ -1191,7 +1191,7 @@ domains:
             required: [Check, Mode, NumberFound, Log]
             properties:
               Check: {$ref: '#/components/schemas/TimeCardMaintenanceCheckName'}
-              Mode: {type: string, enum: [Check, Fix]}
+              Mode: {type: string, enum: [Check, Breakdown, Fix]}
               NumberFound: {type: integer, description: 'Rows found, or fixed.'}
               Log: {type: string, description: The program's log text.}
 
