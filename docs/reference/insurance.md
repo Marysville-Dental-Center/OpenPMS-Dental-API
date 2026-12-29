@@ -3585,6 +3585,8 @@ Operation: `getEtransMessageText` · since 1.0 · permission: `ClaimView`
 
 The log of every claim, eligibility, status and remittance transaction, and of claims printed or sent outside the clearinghouse. Read-only here: rows are written by the clearinghouse part, by `Sent` and by the client. The raw text is in `etransmessagetexts`.
 
+The benefit requests that were made for one coverage: `PlanNum` and `InsSubNum`, with `Etype` `BenefitInquiry270` or, in Canada, `Eligibility_CA`. Both filters come from the version that serves `getTreatPlanModule`.
+
 Operation: `listEtrans` · since 1.0 · permission: `ClaimView`
 
 | Parameter | In | Type | Notes |
@@ -3594,6 +3596,8 @@ Operation: `listEtrans` · since 1.0 · permission: `ClaimView`
 | `PatNum` | query | integer (int64) | Only items of this patient. |
 | `ClaimNum` | query | integer (int64) | Only items whose ClaimNum is this value. |
 | `CarrierNum` | query | integer (int64) | Only items whose CarrierNum is this value. |
+| `PlanNum` | query | integer (int64) | Only items whose PlanNum is this value. |
+| `InsSubNum` | query | integer (int64) | Only items whose InsSubNum is this value. |
 | `Etype` | query | [EtransType](enums.md#etranstype) | Only items whose Etype is this value. |
 | `BatchNumber` | query | integer (int32) | Only items whose BatchNumber is this value. No index: use it beside another filter. |
 | `ClearingHouseNum` | query | integer (int64) | Only items whose ClearingHouseNum is this value. |
@@ -5532,7 +5536,7 @@ Operation: `getPatientInsuranceSummary` · since 1.0 · permission: `FamilyModul
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `PatNum` | query | integer (int64) | **required** · The patient. |
-| `AsOf` | query | string (date) | The day whose benefit year is reported; today if left out. |
+| `AsOf` | query | string (date) | The day whose benefit year is reported; today if left out. Followed from the version that serves `getTreatPlanModule`: an older one always reports today's. |
 
 | Response | Meaning |
 |---|---|
@@ -8650,6 +8654,20 @@ Fields for a new PatPlan.
 | `RemainingAfterPending` | number, money, or null | `AnnualMax` less `InsUsed` and `PendingInsEst`, not below zero; null without a maximum. As `Remaining` in `getTreatPlanModule` and `getAccountModule`; there from the version that serves them. |
 | `Deductible` | number, money, or null | The individual deductible for general services; null when the plan has none. From the version that serves `getTreatPlanModule`, of several the one that estimates go by, the lower, the patient's own in place of the plan's; one of 0.00 counts beside another only as the patient's own, waived. |
 | `DeductibleMet` | number, money |  |
+| `FamilyAnnualMax` | number, money, or null | The family's annual maximum, by the rule of `AnnualMax`; null when the plan has none. Of several the one with the least left after what is paid and pending for the whole family under this subscription. As in `getTreatPlanModule`. From the version that serves `getTreatPlanModule`, always there. |
+| `FamilyDeductible` | number, money, or null | The family's deductible for general services, by the rule of `Deductible`; null when the plan has none. From the version that serves `getTreatPlanModule`, always there. |
+| `ServiceLimits` | array of [CoverageServiceLimit](#coverageservicelimit) | The limits by a number of services that the coverage has for a category, for a calendar year, a service year or the last 12 months, in the order of the plan's benefits. The patient's own (`PatPlanNum` of the benefit) are among them beside the plan's. From the version that serves `getTreatPlanModule`, always there; empty without any. |
+
+### CoverageServiceLimit
+
+| Field | Type | Notes |
+|---|---|---|
+| `BenefitNum` | integer (int64) | **required** |
+| `CovCatNum` | integer (int64) | **required** · The category, also a hidden one. |
+| `CoverageLevel` | [BenefitCoverageLevel](enums.md#benefitcoveragelevel) | **required** |
+| `TimePeriod` | [BenefitTimePeriod](enums.md#benefittimeperiod) | **required** |
+| `Quantity` | integer | **required** · How many services the limit allows. |
+| `Used` | number | **required** · How much of it is used: the sum of `CanadaTimeUnits` of the codes of the patient's completed procedures that fall into a span of the category, each procedure once. Those count that this coverage has a claim procedure for, whatever its status, and that were done in the period up to the day asked for: from 1 January, from the first of the plan's `MonthRenew`, or in the last 12 months, where a day exactly a year ago is out. It can be a fraction (`0.5`), and is 0 for codes whose `CanadaTimeUnits` is 0. Only the patient's own procedures count, for a `Family` limit too. What is left is `Quantity` less `Used`, not below zero. |
 
 ### PatPlanUpdate
 
