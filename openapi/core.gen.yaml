@@ -15441,6 +15441,30 @@ paths:
         is a question, never a refusal. The payment the transaction is started from (`Payment.PayNum`) is not counted. An
         original that was voided whole already is 409 `card_transaction_voided`.
 
+        A `SaveCard` without an amount charges nothing: it holds back no other transaction, and none holds it back.
+
+
+        **When it can be tried again.** `Until` beside `card_transaction_open` is the time from which the same charge can
+        be tried again, and `Retry-After` the seconds until then. It is left out where only a person can end it (`settleCardTransaction`).
+        The one in `references` can be read with `getCardTransaction`.
+
+
+        **After a page was closed.** A page that was left with `Closed` or `NotShown` can end as `NotSent` or `Declined` and
+        still become `Approved` until its `DateTimeWaitEnds` (`leaveCardTransaction`). So until then a `Sale`, `Authorize`,
+        `Force` or `DebitSale` of the same patient (or insurer''s card), processor and amount is held back, on a page, at
+        a terminal or on a saved card, whoever starts it at whatever computer:
+
+        - For two minutes after a page was closed, a setting, it is 409 `card_transaction_open` with `Until`.
+
+        - After that, and from the beginning where the page was `NotShown`, the question `page_may_be_paid` is asked. Its
+        text says when the page was closed and until when it can still be paid, and `references` names it. With `Yes` both
+        charges stand if the first one is still approved.
+
+        `runCardTransaction` looks again, and asks only about a page that was left after the transaction was started; `sendCardTransaction`
+        only refuses. A client that was refused can read the first one with `getCardTransaction`, without `Watching`: once
+        it is `Approved` and `Written`, the payment is there, and its `LateApproval` is closed with `settleCardTransaction`
+        (`Close`).
+
 
         **The token.** With `CreditCardNum` the answer has that card''s token for the processor, to charge it and to be forgotten
         then. It
@@ -15679,6 +15703,14 @@ paths:
 
         A new page for the same payment, for another amount or because staff changed "Save card", is a new transaction: the
         client leaves the old one first.
+
+        **`NotSent` and `Declined` of a page that was left are not final before `DateTimeWaitEnds`.** A card that was entered
+        just before the page was closed may be approved a moment later. So the server goes on asking the processor until then
+        and once after it, for either processor. An approval found then makes the transaction `Approved` with `LateApproval`,
+        and it is treated as the table above says. Until then `startCardTransaction` holds back the same charge.
+
+        `NotShown` is for a page that could not be drawn at all. One that was drawn and closed before anything was typed was
+        shown: `Closed`.
 
 
         **While it is `Sent`,** left or not, the same amount for the same patient is refused (`card_transaction_open`) and
@@ -16003,8 +16035,9 @@ paths:
 
         When the last one at that terminal ended as `InDoubt` less than 10 minutes ago, a setting, the question `terminal_clear`
         is asked, with its amount and time: whether the terminal''s screen is clear. `No` sends nothing, and it stays `Prepared`.
-        The server sees only what is started through it: a charge that another program sends to the terminal is refused by
-        the terminal alone.
+        A page of the same payment that was closed since the start is asked about too (`page_may_be_paid`), or refused (`card_transaction_open`),
+        as `startCardTransaction` tells it. The server sees only what is started through it: a charge that another program
+        sends to the terminal is refused by the terminal alone.
 
         A terminal has 4 minutes, a setting. In that time the server asks the processor again and again, also after a stop
         of its own. With `MeetInTheCloudTerminal` it asks by the number of the command that Global Payments gave for it: when
@@ -16250,7 +16283,7 @@ paths:
                     enum:
                     - 'Yes'
                     - 'No'
-                  description: 'The questions answered, by code: `terminal_clear`.'
+                  description: 'The questions answered, by code: `terminal_clear`, `page_may_be_paid`.'
       responses:
         '200':
           description: The result.
@@ -139235,7 +139268,8 @@ components:
           - 'null'
           format: date-time
           description: 'With `Progress`, at a terminal or on a page: when its time is over; a page''s is a few minutes after
-            its `DateTimeEnds`. The server has its end about a minute later at the latest.'
+            its `DateTimeEnds`. The server has its end about a minute later at the latest. Without `Progress`, on a page that
+            was left with `Closed` or `NotShown` and ended as `NotSent` or `Declined`: until when it may still become `Approved`.'
         DateTimeLeft:
           type: string
           format: date-time

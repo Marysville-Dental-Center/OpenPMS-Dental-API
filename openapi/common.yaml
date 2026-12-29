@@ -706,7 +706,8 @@ components:
           format: date-time
           description: >-
             For `409` with `code` `clocked_in_until` (`punchClockEvent`): the time of the clock-out that was entered ahead. Added 2026-12-29 within
-            `v1`.
+            `v1`. For `409` with `code` `card_transaction_open` (`startCardTransaction`, `sendCardTransaction`, `runCardTransaction`): from when the
+            same charge can be tried again; left out where only a person can end the open one.
         question:
           type: object
           description: >-
