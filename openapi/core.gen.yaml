@@ -15665,6 +15665,9 @@ paths:
         same card and amount since `DateTimeSent` that has no order ID, by its number and time; or that the payments couldn''t
         be read.
 
+        The look goes to the account that was charged. When its user name, key or environment here is another one by then,
+        the server doesn''t look, and it stays `InDoubt`, with that in `ResultText`.
+
         When the look after an hour finds an approval of one that a person has settled as `NotCharged` meanwhile, nothing
         is changed and no payment is written: the alert `card_transaction_found.<CardTransactionNum>` gives PaySimple''s number
         of the payment, its amount and its time to a person.
