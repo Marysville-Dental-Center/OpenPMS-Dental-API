@@ -217,12 +217,67 @@ domains:
             description: >-
               The patient's own fields, employer, emergency contact, EHR details, races, relationships of the family, scheduling
               restriction, specialty and opt-outs, with which "same for family" boxes start checked. Fields other screens and the ledger
-              write (balances, `HasIns`, appointment and medical notes, the orthodontic chart's lock) are not in it, so they do
-              not get in the way of a save. `SSN` and `Birthdate` are sent as on the patient.
+              write (balances, `HasIns`, appointment and medical notes, the orthodontic chart's lock) are not in `Patient`, so they do
+              not get in the way of a save.
+
+
+              Beside them is what the window only shows, so it opens with one request: the family with the ages, the names of patients of other
+              families, the patient's referrals and the names of the race codes. The `ETag` is for `If-Match` of the save, which compares the parts
+              that it writes and nothing of these: a change of another member doesn't refuse it.
+
+
+              **Masks:** `SSN` is masked for a caller without `PatientSSNView`, and for everybody while the preference `PatientSSNMasked` is on;
+              `Birthdate` is left out for a caller without `PatientDOBView`, and for everybody while `PatientDOBMasked` is on. That holds for every
+              patient in the answer. `showPatientField` answers the one that somebody asks to see; the ages are always there (`MemberFacts`).
+
+
+              404 for a number that is no patient. It is no opening of the patient's record. The next free chart number is answered by `getNextChartNumber`, when somebody asks for it.
             permission: [PatientEdit]
             etag: true
-            response: PatientEdit
-            response_description: The parts, with one `ETag` for them all.
+            changed_by:
+              Events:
+                - {Types: [patient.*, patientnote.*, ehrpatient.*, guardian.*, patrestriction.*, refattache.*, patientlink.*, system.screens_changed], By: PatNum}
+                - {Types: [employer.*, deflink.*, definition.*, referral.*, codesystem.updated], By: All}
+              Also: [Date, Rights, Preferences]
+              Preferences: [PatientAllSuperFamilySync, PatientDOBMasked, PatientSSNMasked, SameForFamilyCheckboxesUnchecked, ShowFeatureSuperfamilies, TitleBarShowSpecialty]
+            response: PatientEditWindow
+            response_description: The window's data. The `ETag` is the one that the save takes.
+          - name: Referrals
+            scope: item
+            method: GET
+            operationId: getPatientReferrals
+            summary: Get what the window of a patient's referrals shows.
+            description: >-
+              The patient's referrals in their order, with what each row and its own window show beside the names of the sources, which a client has from
+              `getReferenceData` (`Referrals`). For a procedure's window a client shows those with its `ProcNum`. A referral whose source is gone is left out,
+              as in `getFamilyModule`.
+
+
+              404 for a number that is no patient. It is no opening of the patient's record.
+            permission: [FamilyModule, ChartModule]
+            changed_by:
+              Events:
+                - {Types: [patient.*, refattache.*, procedure.*, appointment.*, sheet.*, system.screens_changed], By: PatNum}
+                - {Types: [referral.*], By: All}
+              Also: [Clock]
+            response: PatientReferrals
+            response_description: The referrals, with what belongs to them.
+          - name: NextChartNumber
+            scope: collection
+            method: GET
+            operationId: getNextChartNumber
+            summary: Get the next free chart number.
+            description: >-
+              One more than the highest chart number that has digits only, `1` when there is none. Nothing is reserved: the save still refuses one that
+              somebody else has by then (409 `chart_number_taken`). Refused with 409 `chart_number_too_large` when the highest is too large for another
+              one; `references` of the error names the patient who has it.
+            permission: [PatientEdit]
+            response:
+              type: object
+              required: [ChartNumber]
+              properties:
+                ChartNumber: {type: string, description: Digits only.}
+            response_description: The number.
           - name: Save
             scope: item
             operationId: savePatientEdit
@@ -236,10 +291,10 @@ domains:
               those new or changed are checked: one whose guardian is gone does not get in the way.
 
               Refused with 409: `patient_deleted`; `not_new` (`IsNew` on a patient that was not started, or is saved);
-              `chart_number_taken`; `email_taken`; `patient_merged` (the status of an archived patient who was merged into another).
+              `chart_number_taken` (`references` of the error names the patient who has it); `email_taken`; `patient_merged` (the status of an archived patient who was merged into another).
               Questions to ask staff, 409 until answered: `duplicate_patient` (a new patient with the name of another and the same birth
               date, or when either has none; `DuplicateOk`), and `future_appointments` (a patient set to `Deceased` with scheduled
-              appointments, listed in `AptNums`; `DeleteFutureAppointments`: the client deletes them after the save).
+              appointments, listed in `AptNums`, and in `Appointments` with their times; `DeleteFutureAppointments`: the client deletes them after the save).
 
               `SameForFamily` copies a group of fields to every member of the family, or the super family, as staff checked the boxes;
               archived members only with `ArchivedPatientEdit`, providers only with `PatPriProvEdit`, never the e-mail address. The
@@ -248,6 +303,8 @@ domains:
 
               When `TxtMsgOk` goes from `Yes` to `No`, the patient may get one text that confirms it, also when the box for the phones
               copies it to the family: `OptOutText` of the answer says what became of it.
+
+              The answer masks `SSN` and `Birthdate` as `getPatientEdit` does. An `SSN` sent back as it was masked is no change.
             permission: [PatientEdit]
             if_match: true
             etag: true
@@ -1567,6 +1624,81 @@ domains:
               OptOutText:
                 description: 'After a save by a signed-in member of staff that turned the patient''s `TxtMsgOk` from `Yes` to `No`.'
                 allOf: [{$ref: 'common.yaml#/components/schemas/OptOutText'}]
+          PatientEditWindow:
+            description: What `getPatientEdit` answers, the parts that the save takes and what the window shows beside them.
+            allOf:
+              - {$ref: '#/components/schemas/PatientEdit'}
+              - type: object
+                required: [RaceNames, Family, MemberFacts, OtherPatients, RefAttaches, Covers]
+                properties:
+                  RaceNames:
+                    type: array
+                    description: One for each of `Races`, in the same order. A code that the practice's table of them doesn't have is there with empty texts.
+                    items:
+                      type: object
+                      required: [CdcrecCode, Description, HeirarchicalCode]
+                      properties:
+                        CdcrecCode: {type: string}
+                        Description: {type: string}
+                        HeirarchicalCode: {type: string, description: 'Its place among the codes; one that begins with `E` is an ethnicity.'}
+                  Family:
+                    allOf: [{$ref: '#/components/schemas/PatientFamily'}]
+                    description: The patient and their family, deleted members too, in the order of `getFamilyModule`. Without `SuperFamilyGuarantors`.
+                  MemberFacts:
+                    type: array
+                    description: One for each member of `Family`, in the same order.
+                    items: {$ref: '#/components/schemas/PatientMemberFacts'}
+                  OtherPatients:
+                    type: array
+                    description: The names of the patients outside the family that the answer names by number, as the responsible party, a guardian or the head of the super family. One who is gone is left out.
+                    items: {$ref: '#/components/schemas/PatientNames'}
+                  RefAttaches:
+                    type: array
+                    description: The patient's, by `ItemOrder`, without those whose referral is gone.
+                    items: {$ref: '#/components/schemas/RefAttach'}
+                  Covers: {$ref: 'common.yaml#/components/schemas/Covers'}
+          PatientReferrals:
+            type: object
+            required: [PatNum, RefAttaches, Procedures, Slips, PriProv, LastVisitProvNum, Covers]
+            properties:
+              PatNum: {type: integer, format: int64}
+              RefAttaches:
+                type: array
+                description: By `ItemOrder`, of equal ones the older first.
+                items:
+                  allOf:
+                    - {$ref: '#/components/schemas/RefAttach'}
+                    - type: object
+                      required: [ETag]
+                      properties:
+                        ETag: {type: string, description: 'The `ETag` of `getRefAttach`, for `If-Match` without reading it again.'}
+              Procedures:
+                type: array
+                description: What the description of each procedure in `RefAttaches` is made of, with the code from `getReferenceData`. One that is gone is left out.
+                items:
+                  type: object
+                  required: [ProcNum, CodeNum, ToothNum, Surf, ToothRange, UnitQty, UnitQtyType]
+                  properties:
+                    ProcNum: {type: integer, format: int64}
+                    CodeNum: {type: integer, format: int64}
+                    ToothNum: {type: string}
+                    Surf: {type: string}
+                    ToothRange: {type: string}
+                    UnitQty: {type: integer, format: int32}
+                    UnitQtyType: {$ref: '#/components/schemas/ProcUnitQtyType'}
+              Slips:
+                type: array
+                description: The patient's referral slips that are not deleted, the oldest first. Those with the `ReferralNum` of a referral are its slips.
+                items:
+                  type: object
+                  required: [SheetNum, DateTimeSheet, ReferralNum]
+                  properties:
+                    SheetNum: {type: integer, format: int64}
+                    DateTimeSheet: {type: [string, 'null'], format: date-time}
+                    ReferralNum: {type: integer, format: int64, description: The source it was made for.}
+              PriProv: {type: [integer, 'null'], format: int64, description: The patient's primary provider.}
+              LastVisitProvNum: {type: [integer, 'null'], format: int64, description: 'The provider of the last appointment that has begun by now, completed or still scheduled. The program offers for a new referral out the user''s own provider, else this one, else `PriProv`.'}
+              Covers: {$ref: 'common.yaml#/components/schemas/Covers'}
           PatientEditSave:
             type: object
             properties:

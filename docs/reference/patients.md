@@ -1365,6 +1365,23 @@ Request body (`application/json`): object
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
+### `GET /patients/NextChartNumber`
+
+**Get the next free chart number.**
+
+One more than the highest chart number that has digits only, `1` when there is none. Nothing is reserved: the save still refuses one that somebody else has by then (409 `chart_number_taken`). Refused with 409 `chart_number_too_large` when the highest is too large for another one; `references` of the error names the patient who has it.
+
+Operation: `getNextChartNumber` · since 1.0 · permission: `PatientEdit`
+
+| Response | Meaning |
+|---|---|
+| `200` | The number. (application/json: object) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+
 ### `POST /patients/ReassignPrimaryProviders`
 
 **Give each patient of some providers the provider they saw most.**
@@ -1875,7 +1892,13 @@ Operation: `disbandSuperFamily` · since 1.0 · permission: `SuperFamilyDisband`
 
 **Get everything the edit patient screen shows, to save it as one.**
 
-The patient's own fields, employer, emergency contact, EHR details, races, relationships of the family, scheduling restriction, specialty and opt-outs, with which "same for family" boxes start checked. Fields other screens and the ledger write (balances, `HasIns`, appointment and medical notes, the orthodontic chart's lock) are not in it, so they do not get in the way of a save. `SSN` and `Birthdate` are sent as on the patient.
+The patient's own fields, employer, emergency contact, EHR details, races, relationships of the family, scheduling restriction, specialty and opt-outs, with which "same for family" boxes start checked. Fields other screens and the ledger write (balances, `HasIns`, appointment and medical notes, the orthodontic chart's lock) are not in `Patient`, so they do not get in the way of a save.
+
+Beside them is what the window only shows, so it opens with one request: the family with the ages, the names of patients of other families, the patient's referrals and the names of the race codes. The `ETag` is for `If-Match` of the save, which compares the parts that it writes and nothing of these: a change of another member doesn't refuse it.
+
+**Masks:** `SSN` is masked for a caller without `PatientSSNView`, and for everybody while the preference `PatientSSNMasked` is on; `Birthdate` is left out for a caller without `PatientDOBView`, and for everybody while `PatientDOBMasked` is on. That holds for every patient in the answer. `showPatientField` answers the one that somebody asks to see; the ages are always there (`MemberFacts`).
+
+404 for a number that is no patient. It is no opening of the patient's record. The next free chart number is answered by `getNextChartNumber`, when somebody asks for it.
 
 Operation: `getPatientEdit` · since 1.0 · permission: `PatientEdit`
 
@@ -1883,9 +1906,17 @@ Operation: `getPatientEdit` · since 1.0 · permission: `PatientEdit`
 |---|---|---|---|
 | `PatNum` | path | integer (int64) | **required** ·  |
 
+| May have changed after | Which |
+|---|---|
+| `patient.*`, `patientnote.*`, `ehrpatient.*`, `guardian.*`, `patrestriction.*`, `refattache.*`, `patientlink.*`, `system.screens_changed` | of a patient in `Covers.PatNums` |
+| `employer.*`, `deflink.*`, `definition.*`, `referral.*`, `codesystem.updated` | any |
+| without an event of its own | another day has begun |
+| without an event of its own | the caller's permissions or clinics changed |
+| without an event of its own | a preference changed: `PatientAllSuperFamilySync`, `PatientDOBMasked`, `PatientSSNMasked`, `SameForFamilyCheckboxesUnchecked`, `ShowFeatureSuperfamilies`, `TitleBarShowSpecialty` |
+
 | Response | Meaning |
 |---|---|
-| `200` | The parts, with one `ETag` for them all. (application/json: [PatientEdit](#patientedit)) |
+| `200` | The window's data. The `ETag` is the one that the save takes. (application/json: [PatientEditWindow](#patienteditwindow)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
@@ -2185,6 +2216,35 @@ Operation: `getPerioChart` · since 1.0 · permission: `ChartModule`
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
+### `GET /patients/{PatNum}/Referrals`
+
+**Get what the window of a patient's referrals shows.**
+
+The patient's referrals in their order, with what each row and its own window show beside the names of the sources, which a client has from `getReferenceData` (`Referrals`). For a procedure's window a client shows those with its `ProcNum`. A referral whose source is gone is left out, as in `getFamilyModule`.
+
+404 for a number that is no patient. It is no opening of the patient's record.
+
+Operation: `getPatientReferrals` · since 1.0 · permission: `FamilyModule` or `ChartModule`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `PatNum` | path | integer (int64) | **required** ·  |
+
+| May have changed after | Which |
+|---|---|
+| `patient.*`, `refattache.*`, `procedure.*`, `appointment.*`, `sheet.*`, `system.screens_changed` | of a patient in `Covers.PatNums` |
+| `referral.*` | any |
+| without an event of its own | it changes with time by itself |
+
+| Response | Meaning |
+|---|---|
+| `200` | The referrals, with what belongs to them. (application/json: [PatientReferrals](#patientreferrals)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+
 ### `POST /patients/{PatNum}/RemoveFromSuperFamily`
 
 **Take the patient's family out of its super family.**
@@ -2221,10 +2281,10 @@ birth date other than the one stored `PatientDOBView` (not a first one, nor a ne
 those new or changed are checked: one whose guardian is gone does not get in the way.
 
 Refused with 409: `patient_deleted`; `not_new` (`IsNew` on a patient that was not started, or is saved);
-`chart_number_taken`; `email_taken`; `patient_merged` (the status of an archived patient who was merged into another).
+`chart_number_taken` (`references` of the error names the patient who has it); `email_taken`; `patient_merged` (the status of an archived patient who was merged into another).
 Questions to ask staff, 409 until answered: `duplicate_patient` (a new patient with the name of another and the same birth
 date, or when either has none; `DuplicateOk`), and `future_appointments` (a patient set to `Deceased` with scheduled
-appointments, listed in `AptNums`; `DeleteFutureAppointments`: the client deletes them after the save).
+appointments, listed in `AptNums`, and in `Appointments` with their times; `DeleteFutureAppointments`: the client deletes them after the save).
 
 `SameForFamily` copies a group of fields to every member of the family, or the super family, as staff checked the boxes;
 archived members only with `ArchivedPatientEdit`, providers only with `PatPriProvEdit`, never the e-mail address. The
@@ -2233,6 +2293,8 @@ health information exchange follow. Emits `patient.updated` for each patient cha
 
 When `TxtMsgOk` goes from `Yes` to `No`, the patient may get one text that confirms it, also when the box for the phones
 copies it to the family: `OptOutText` of the answer says what became of it.
+
+The answer masks `SSN` and `Birthdate` as `getPatientEdit` does. An `SSN` sent back as it was masked is no change.
 
 Operation: `savePatientEdit` · since 1.0 · permission: `PatientEdit` · can answer with `getFamilyModule` (`Openpms-Screen`)
 
@@ -3236,6 +3298,21 @@ The kinds of automated texts and email the patient opted out of, as `CommOptOuts
 | `DeleteFutureAppointments` | boolean |  |
 | `SavedWithRequiredFieldsMissing` | boolean | Staff saved although fields the practice requires are missing, which the security log says. |
 
+### PatientEditWindow
+
+What `getPatientEdit` answers, the parts that the save takes and what the window shows beside them.
+
+All of: [PatientEdit](#patientedit), the fields below.
+
+| Field | Type | Notes |
+|---|---|---|
+| `RaceNames` | array of object | **required** · One for each of `Races`, in the same order. A code that the practice's table of them doesn't have is there with empty texts. |
+| `Family` | [PatientFamily](#patientfamily) | **required** · The patient and their family, deleted members too, in the order of `getFamilyModule`. Without `SuperFamilyGuarantors`. |
+| `MemberFacts` | array of [PatientMemberFacts](#patientmemberfacts) | **required** · One for each member of `Family`, in the same order. |
+| `OtherPatients` | array of [PatientNames](#patientnames) | **required** · The names of the patients outside the family that the answer names by number, as the responsible party, a guardian or the head of the super family. One who is gone is left out. |
+| `RefAttaches` | array of [RefAttach](#refattach) | **required** · The patient's, by `ItemOrder`, without those whose referral is gone. |
+| `Covers` | [Covers](#covers) | **required** |
+
 ### PatientFamily
 
 A family (every patient sharing a guarantor), and its super family.
@@ -3582,6 +3659,18 @@ One race or ethnicity of a patient, as a CDC race and ethnicity code (`CdcrecCod
 | `Items` | array of [PatientRace](#patientrace) | **required** |
 | `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
+
+### PatientReferrals
+
+| Field | Type | Notes |
+|---|---|---|
+| `PatNum` | integer (int64) | **required** |
+| `RefAttaches` | array of [RefAttach](#refattach) and object | **required** · By `ItemOrder`, of equal ones the older first. |
+| `Procedures` | array of object | **required** · What the description of each procedure in `RefAttaches` is made of, with the code from `getReferenceData`. One that is gone is left out. |
+| `Slips` | array of object | **required** · The patient's referral slips that are not deleted, the oldest first. Those with the `ReferralNum` of a referral are its slips. |
+| `PriProv` | integer (int64), or null | **required** · The patient's primary provider. |
+| `LastVisitProvNum` | integer (int64), or null | **required** · The provider of the last appointment that has begun by now, completed or still scheduled. The program offers for a new referral out the user's own provider, else this one, else `PriProv`. |
+| `Covers` | [Covers](#covers) | **required** |
 
 ### PatientSaved
 

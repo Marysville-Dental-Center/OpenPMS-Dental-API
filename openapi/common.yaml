@@ -380,6 +380,17 @@ components:
             For `409` with `code` `confirm_required`: which question `detail` asks, for example `definition_in_use`. The client asks the
             user and, on yes, sends the same request again with it in `Confirm`. Nothing was written. An operation that asks
             this way names its reasons at `Confirm`. Added 2026-12-22 within `v1`.
+        Appointments:
+          type: array
+          description: >-
+            For `409` with `code` `future_appointments`: the scheduled appointments of `AptNums` with their times, in the same order, so that a client can say
+            them in its question. Added 2026-12-28 within `v1`.
+          items:
+            type: object
+            required: [AptNum, AptDateTime]
+            properties:
+              AptNum: {type: integer, format: int64}
+              AptDateTime: {type: string, format: date-time}
         Accounts:
           type: array
           description: >-

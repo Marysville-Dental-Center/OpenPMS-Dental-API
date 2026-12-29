@@ -79,6 +79,7 @@ Operation: `getReferenceData` · since 1.0 · permission: any signed-in user
 | `Clinics` | [Clinic](#clinic) | `ItemOrder` | In the order of `Abbr` instead while the preference `ClinicListIsAlphabetical` is on. Without `BankNumber`. | `clinic.*`, `preference.updated` |
 | `CodeGroups` | [CodeGroup](#codegroup) | `ItemOrder` |  | `codegroup.*` |
 | `Computers` | [Computer](#computer) | `CompName` | Without `LastHeartBeat`. | `computer.*` |
+| `Counties` | [County](#county) | `CountyName` |  | `county.*` |
 | `CovCats` | [CovCat](#covcat) | `CovOrder`, `CovCatNum` |  | `covcat.*` |
 | `CovSpans` | [CovSpan](#covspan) | `FromCode` |  | `covspan.*` |
 | `Defs` | [Def](#def) | `Category`, `ItemOrder` |  | `definition.*` |
@@ -620,6 +621,16 @@ A workstation that has run the Open PMS client, with the time it last reported i
 | `ComputerNum` | integer (int64) | read-only · Primary key |
 | `CompName` | string, at most 100 characters | read-only · Name of the computer |
 | `LastHeartBeat` | string (date-time), or null | read-only · Allows us to tell which computers are running. All workstations record a heartbeat here at an interval of 3 minutes. So if the heartbeat is fairly fresh, then that's an accurate indicator of whether Open Dental is running on that computer |
+
+### County
+
+A county a patient can live in, for public health reporting. Patients store the county's name.
+
+| Field | Type | Notes |
+|---|---|---|
+| `CountyNum` | integer (int64) | read-only · Primary Key |
+| `CountyName` | string, at most 255 characters | Frequently used as the primary key of this table. But it's allowed to change. Change is programmatically synchronized |
+| `CountyCode` | string, at most 255 characters | Optional. Usage varies |
 
 ### CovCat
 

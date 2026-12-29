@@ -5885,6 +5885,7 @@ A list of `getReferenceData`. What it holds is in that operation's table of list
 | `Clinics` |  |
 | `CodeGroups` |  |
 | `Computers` |  |
+| `Counties` |  |
 | `CovCats` |  |
 | `CovSpans` |  |
 | `Defs` |  |

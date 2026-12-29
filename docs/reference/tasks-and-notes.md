@@ -860,7 +860,7 @@ Operation: `listRefAttachs` · since 1.0 · permission: `FamilyModule` or `Chart
 
 **Create a patient referral.**
 
-Operation: `createRefAttach` · since 1.0 · permission: `RefAttachAdd` · can answer with `getFamilyModule` or `getProcedureEditData` (`Openpms-Screen`)
+Operation: `createRefAttach` · since 1.0 · permission: `RefAttachAdd` · can answer with `getFamilyModule` or `getPatientReferrals` or `getProcedureEditData` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -933,7 +933,7 @@ Operation: `getRefAttach` · since 1.0 · permission: `FamilyModule` or `ChartMo
 
 Only a referral out (`RefTo`) keeps a `ProvNum`. The change is entered in the security log. Emits `refattache.updated`.
 
-Operation: `updateRefAttach` · since 1.0 · permission: `RefAttachAdd` · can answer with `getFamilyModule` or `getProcedureEditData` or `listProceduresReferred` (`Openpms-Screen`)
+Operation: `updateRefAttach` · since 1.0 · permission: `RefAttachAdd` · can answer with `getFamilyModule` or `getPatientReferrals` or `getProcedureEditData` or `listProceduresReferred` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -960,7 +960,7 @@ Request body (`application/json`): [RefAttachUpdate](#refattachupdate)
 
 Those after it on the patient's list move up one. Emits `refattache.deleted`.
 
-Operation: `deleteRefAttach` · since 1.0 · permission: `RefAttachDelete` · can answer with `getFamilyModule` or `getProcedureEditData` or `listProceduresReferred` (`Openpms-Screen`)
+Operation: `deleteRefAttach` · since 1.0 · permission: `RefAttachDelete` · can answer with `getFamilyModule` or `getPatientReferrals` or `getProcedureEditData` or `listProceduresReferred` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -986,7 +986,7 @@ Operation: `deleteRefAttach` · since 1.0 · permission: `RefAttachDelete` · ca
 
 It changes places with the one before or after it; the first does not move up, nor the last down. With `ProcNum` the list is the referrals of that procedure, as its window shows them: the one before or after is of the same procedure.
 
-Operation: `moveRefAttach` · since 1.0 · permission: `RefAttachAdd` · can answer with `getFamilyModule` (`Openpms-Screen`)
+Operation: `moveRefAttach` · since 1.0 · permission: `RefAttachAdd` · can answer with `getFamilyModule` or `getPatientReferrals` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -1161,11 +1161,20 @@ Operation: `deleteReferral` · since 1.0 · permission: `ReferralEdit`
 
 What the program's window for a referral source shows. The patients referred to it and by it come with `listRecordUses` (`Kind=Referral`).
 
+**Masks:** the `SSN` of a source that is a patient (`PatNum`) is masked for a caller without `PatientSSNView`, and for everybody while the preference `PatientSSNMasked` is on. `showPatientField` with `Place` `ReferralEdit` answers it. That of any other source is not masked. A mask sent back in `updateReferral` is no change.
+
 Operation: `getReferralWhole` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `ReferralNum` | path | integer (int64) | **required** ·  |
+
+| May have changed after | Which |
+|---|---|
+| `referral.*` | of this record |
+| `commlog.*`, `system.screens_changed` | of a patient in `Covers.PatNums` |
+| without an event of its own | the caller's permissions or clinics changed |
+| without an event of its own | a preference changed: `PatientSSNMasked` |
 
 | Response | Meaning |
 |---|---|
@@ -2792,6 +2801,7 @@ All of: [ReferralCreate](#referralcreate), the fields below.
 |---|---|---|
 | `ClinicNums` | array of integer (int64) | The clinics it is offered in; left out or empty, every clinic. |
 | `CommlogNums` | array of integer (int64) | Commlog entries written about it before it was saved; those of no referral yet become its own. |
+| `SSNFromPatient` | boolean | `true` with `PatNum`, for a patient who is made a referral source: the server copies the patient's Social Security number, which a client that masks it does not have. `SSN` is not sent then (400). The number in the answer is masked as in `getReferralWhole`. Left out or `false`, nothing is copied. From the next version of the server on. |
 | `DuplicateOk` | boolean | `false` refuses a referral with the same last and first name as another (`409` `duplicate_referral`), so staff can be asked. Left out or `true`, it is added. |
 
 ### ReferralCreate
@@ -2864,6 +2874,7 @@ The Referral fields to change; fields left out keep their value.
 
 | Field | Type | Notes |
 |---|---|---|
+| `Covers` | [Covers](#covers) | **required** · The patient whom the source is, or nobody. The events of its own entries (`Commlogs`) have no patient, so they concern every such window. |
 | `Referral` | [Referral](#referral) and object | **required** |
 | `ClinicNums` | array of integer (int64) | **required** · The clinics it is offered in, those the caller may not use too; empty, every clinic. |
 | `Commlogs` | array of [Commlog](#commlog) | **required** · The entries about it, the oldest first. |
