@@ -41761,7 +41761,8 @@ paths:
         with `For` and `PatNum` also an image that somebody chooses, as there; without `ImagingModule` and `ChartModule` only
         these. A caller who may open it only in one of these ways gets what decides how it looks and nothing that somebody
         wrote about it but its description: `Note`, `Signature` and `SigIsTopaz` of the `Document` are left out, `Pair`, `Analysis`
-        and `Place` are `null`, and a `Finding` has no `Details`. 404 for a document that is gone.'
+        and `Place` are `null`, `IsPairOfAnotherPatient` is left out, and a `Finding` has no `Details`. 404 for a document
+        that is gone.'
       parameters:
       - name: DocNum
         in: path
@@ -83492,7 +83493,8 @@ paths:
   /patients/{PatNum}/ImagesToChoose:
     get:
       operationId: getImagesToChoose
-      summary: Get the images of a patient that somebody can choose from for a sheet, an e-mail, a task, a claim or the medications.
+      summary: Get the images of a patient that somebody can choose from for a sheet, an e-mail, a task, a claim, the medications
+        or a lab order.
       tags:
       - Patients
       x-since: '1.0'
@@ -83512,9 +83514,10 @@ paths:
         chart letters are left out, and a category is its number as it is stored, also one that is hidden or gone.
 
 
-        With `Claim` and `Medications` each document is a row of its own, also one in a mount (`MountItemNum`) and a chart
-        letter (`IsChartLetter`). `Claim` has the mounts besides, and of each document its teeth (`ToothNumbers`); `Medications`
-        has no mounts.
+        With `Claim`, `Medications` and `LabOrder` each document is a row of its own, also one in a mount (`MountItemNum`)
+        and a chart letter (`IsChartLetter`). `Claim` has the mounts besides, and of each document its teeth (`ToothNumbers`);
+        `Medications` and `LabOrder` have no mounts. `LabOrder` has only documents whose file is a picture by its extension
+        (such as `.jpg`, `.png`, `.tif`; no PDF and no DICOM file).
 
 
         **`For` says what the image is chosen for, and that decides who may choose.** Exactly this:
@@ -83533,8 +83536,9 @@ paths:
         - `Claim`: an attachment of a claim or a pre-authorization. `ClaimView`. With `ClaimNum`, a stored one: 404 when it
         is another patient''s.
 
-        - `Medications`: a list of medications to compare with the chart''s, or an image of a laboratory order (`setEhrLabImages`).
-        `ChartModule`.
+        - `Medications`: a list of medications to compare with the chart''s. `ChartModule`.
+
+        - `LabOrder`: an image of a laboratory order (`setEhrLabImages`). `ChartModule`.
 
 
         Without it the answer is 403, and nothing says then which numbers are patients, sheets, tasks or claims.
@@ -201902,7 +201906,7 @@ components:
           - DocNum
           - Is
           - IsGone
-          description: The other image of a 16-bit pair; `null` when the document is in none.
+          description: The other image of a 16-bit pair; `null` when the document is in none, and with `IsPairOfAnotherPatient`.
           properties:
             DocNum:
               type: integer
@@ -201917,6 +201921,10 @@ components:
             IsGone:
               type: boolean
               description: The other image is no document any more.
+        IsPairOfAnotherPatient:
+          type: boolean
+          description: The document is one of a 16-bit pair whose other image belongs to another patient. Nothing else is
+            said of that image, and `Pair` is `null`. Left out when it is `false`.
         Analysis:
           type:
           - object
@@ -202215,6 +202223,12 @@ components:
               ItemOrder:
                 type: integer
                 format: int32
+          FileSize:
+            type: integer
+            format: int64
+            minimum: 0
+            description: The size of the file in bytes. Left out when the file store did not say it in time, which never holds
+              up the answer for long, and when there is no such file.
           Covers:
             $ref: '#/components/schemas/Covers'
       x-core: true
@@ -225204,6 +225218,7 @@ components:
       - Task
       - Claim
       - Medications
+      - LabOrder
       description: What somebody chooses an image for; `getImagesToChoose` says who may.
       x-core: true
     ImageDraw:
@@ -225771,12 +225786,12 @@ components:
         MountItemNum:
           type: integer
           format: int64
-          description: 'Only in `getImagesToChoose` with `Claim` or `Medications`: the slot in which the document lies; left
-            out for one that is in no mount.'
+          description: 'Only in `getImagesToChoose` with `Claim`, `Medications` or `LabOrder`: the slot in which the document
+            lies; left out for one that is in no mount.'
         IsChartLetter:
           type: boolean
-          description: 'Only in `getImagesToChoose` with `Claim` or `Medications`: the document is a chart letter. Left out
-            when it is `false`.'
+          description: 'Only in `getImagesToChoose` with `Claim`, `Medications` or `LabOrder`: the document is a chart letter.
+            Left out when it is `false`.'
         ToothNumbers:
           type: string
           description: 'Only in `getImagesToChoose` with `Claim`: the teeth of the document, or those of its slot when it

@@ -1185,11 +1185,11 @@ domains:
             scope: item
             method: GET
             operationId: getImagesToChoose
-            summary: Get the images of a patient that somebody can choose from for a sheet, an e-mail, a task, a claim or the medications.
+            summary: Get the images of a patient that somebody can choose from for a sheet, an e-mail, a task, a claim, the medications or a lab order.
             description: |
               For a window in which somebody picks one of the patient's images, without the images screen: one row for each document that is not in a mount and for each mount. All rows, without pages. It is the list `Images` of `getImagesModule`: chart letters are left out, and a category is its number as it is stored, also one that is hidden or gone.
 
-              With `Claim` and `Medications` each document is a row of its own, also one in a mount (`MountItemNum`) and a chart letter (`IsChartLetter`). `Claim` has the mounts besides, and of each document its teeth (`ToothNumbers`); `Medications` has no mounts.
+              With `Claim`, `Medications` and `LabOrder` each document is a row of its own, also one in a mount (`MountItemNum`) and a chart letter (`IsChartLetter`). `Claim` has the mounts besides, and of each document its teeth (`ToothNumbers`); `Medications` and `LabOrder` have no mounts. `LabOrder` has only documents whose file is a picture by its extension (such as `.jpg`, `.png`, `.tif`; no PDF and no DICOM file).
 
               **`For` says what the image is chosen for, and that decides who may choose.** Exactly this:
               - `Sheet` with `SheetNum`: a `PatImage` field of a stored sheet. Whoever may save this sheet now: `SheetEdit` with its date limit, or the user who made the sheet within the hour, as in `saveSheet`. 404 when the sheet is of another patient or is gone.
@@ -1197,7 +1197,8 @@ domains:
               - `Email`: an attachment of an e-mail. `EmailSend`.
               - `Task`: an attachment of a task. The permission of any module. With `TaskNum`, a stored task: 404 when it is not about this patient.
               - `Claim`: an attachment of a claim or a pre-authorization. `ClaimView`. With `ClaimNum`, a stored one: 404 when it is another patient's.
-              - `Medications`: a list of medications to compare with the chart's, or an image of a laboratory order (`setEhrLabImages`). `ChartModule`.
+              - `Medications`: a list of medications to compare with the chart's. `ChartModule`.
+              - `LabOrder`: an image of a laboratory order (`setEhrLabImages`). `ChartModule`.
 
               Without it the answer is 403, and nothing says then which numbers are patients, sheets, tasks or claims.
 
@@ -1452,7 +1453,7 @@ domains:
               EmailsLeftOut: {type: array, items: {type: integer, format: int64}, description: The patients whose e-mail address another chart holds.}
           ImageChosenFor:
             type: string
-            enum: [Sheet, Email, Task, Claim, Medications]
+            enum: [Sheet, Email, Task, Claim, Medications, LabOrder]
             description: What somebody chooses an image for; `getImagesToChoose` says who may.
           ImagesToChoose:
             type: object
