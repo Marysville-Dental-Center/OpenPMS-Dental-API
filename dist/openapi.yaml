@@ -16491,7 +16491,8 @@ paths:
         not one of the `Source`.
 
         PayConnect''s receipt of a `Sale`, an `Authorize` or a `Refund` that the server sends has its line for a signature.
-        A client that has a signature on its pad for PayConnect sends it itself, so it leaves `CanRun` out for that one.
+        A client that has a signature on its pad sends it with `signCardTransaction` after the approval. Where `/cardtransactions`
+        doesn''t list the feature `SignedByServer`, it sends it to PayConnect itself, so it leaves `CanRun` out for that one.
 
 
         There may be more later: a client goes by `RunBy`, never by this table.
@@ -17354,6 +17355,109 @@ paths:
       x-screens:
       - getAccountModule
       - listCardTransactions
+  /cardtransactions/{CardTransactionNum}/Sign:
+    post:
+      operationId: signCardTransaction
+      summary: Have the server pass a signature on to the processor.
+      tags:
+      - Card Transactions
+      x-since: '1.0'
+      x-permission:
+      - PaymentCreate
+      - PaymentEdit
+      - InsPayCreate
+      - InsPayEdit
+      - AccountModule
+      description: 'For an approved `Sale`, `Authorize` or `Refund` with `PayConnect` that the server sent (`RunBy` `Server`)
+        for a patient: the picture that the customer signed on the client''s pad. Feature `SignedByServer` on `/cardtransactions`.
+        A client calls it once `runCardTransaction` or `getCardTransaction` has the approval, and only
+
+        where somebody has signed; it prints the receipt after this answer. Nobody has to sign: without this call the receipt
+        keeps its line for a signature.
+
+
+        **The approval stands whatever happens here.** The transaction, its payment, the amount and the splits are the same
+        before and after, and no lock, date or later change of the payment refuses a signature. Signing moves no money.
+
+
+        **PayConnect has it** when its answer says "Processed". Then the server stores that it is signed (`IsSigned`), and
+        the receipt has "Electronically signed" in place of its line: in `ReceiptText`, and on the payment, where there is
+        one and its receipt is still that of this transaction. Where the payment is
+
+        still being written (`Unfinished`), it is written with that receipt. The payment''s `ETag` changes with its receipt
+        (`payment.updated`). Where the server stops after PayConnect''s answer was stored, it finishes the receipt by itself.
+
+
+        **Without that** the receipt keeps its line, and staff can have it signed on paper. 409 `processor_refused`: PayConnect
+        said no, `detail` has its words. 409 `processor_unclear`: it couldn''t be reached, didn''t answer or not clearly within
+        half a minute, or refused the practice''s key; `detail` says which.
+
+        The client may send the picture again, with a new `Idempotency-Key`: PayConnect is then asked again, about the same
+        transaction and in the account that was charged. Once `IsSigned` is set, the call answers the transaction as it is
+        and sends nothing.
+
+
+        **409 `card_transaction_state`:** it is not approved, or was voided. 409 `by_workstation`: the client sent this one,
+        and sends its signature too. 409 `not_signable`: any other processor or `Kind`, or an insurer''s card. 409 `signature_too_late`:
+        the approval is more than an hour old, a setting.
+
+
+        **Who may sign it:** the client that started it, as for `runCardTransaction`; anybody else is 403 `not_yours`.
+
+
+        **The picture is passed on and forgotten.** It is stored nowhere, not with the transaction or the payment either,
+        and is in no answer, log, trace, event or error. What is kept for the `Idempotency-Key` has neither the picture nor
+        anything computed from it: the same key sent again is answered as before, whatever picture comes with it.
+
+        '
+      parameters:
+      - name: CardTransactionNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/Screen'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - Signature
+              properties:
+                Signature:
+                  type: string
+                  format: byte
+                  writeOnly: true
+                  maxLength: 400000
+                  description: The picture, a JPEG, as Base64, at most 300 KB; anything else is 422. Never kept.
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CardTransaction'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
+      x-screens:
+      - getAccountModule
   /carriers:
     get:
       operationId: listCarriers
@@ -178179,6 +178283,10 @@ components:
           - 'null'
           format: int64
           description: The saved card charged, or made.
+        IsSigned:
+          type: boolean
+          description: The processor has the customer's signature, by `signCardTransaction`; left out where it has none from
+            there. Feature `SignedByServer`.
         IsCardSaved:
           type: boolean
         OriginalTransactionNum:

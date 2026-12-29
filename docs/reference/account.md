@@ -5413,6 +5413,7 @@ One try to charge, refund, void or save a card at the desk. No token and no card
 | `PayNum` | integer (int64), or null | The payment it made, or was linked to. |
 | `PossiblePayNum` | integer (int64), or null | With `NeedsPerson`: the payment that may be this one. `listOpenCardApprovals` also looks for one that names the processor's number. |
 | `CreditCardNum` | integer (int64), or null | The saved card charged, or made. |
+| `IsSigned` | boolean | The processor has the customer's signature, by `signCardTransaction`; left out where it has none from there. Feature `SignedByServer`. |
 | `IsCardSaved` | boolean |  |
 | `OriginalTransactionNum` | integer (int64), or null |  |
 | `VoidedByTransactionNum` | integer (int64), or null | The approved void of it. |
