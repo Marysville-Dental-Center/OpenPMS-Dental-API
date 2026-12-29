@@ -244,7 +244,10 @@ RefAttach	RefDateStart	From	RefDate
 Referral	BusinessName	Contains	BusinessName
 Referral	Phone	Special
 RepeatCharge	ActiveOn	Special
+RxNorm	HasDigits	Special
+RxNorm	HasMmslCode	Special
 RxNorm	Search	Special
+RxNorm	SearchBy	Special
 RxPat	RxDateFrom	From	RxDate
 RxPat	RxDateTo	To	RxDate
 Schedule	ClinicNums	In	ClinicNum

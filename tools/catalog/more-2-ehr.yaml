@@ -680,7 +680,14 @@ domains:
         ops: [list, get]
         filters:
           - RxCui
-          - {name: Search, description: 'Only concepts whose code or description contains this text.', schema: {type: string, minLength: 2, maxLength: 255}}
+          - {name: Search, description: 'Only concepts whose code or description contains this text, or as `SearchBy` says.', schema: {type: string, minLength: 1, maxLength: 255}}
+          - name: SearchBy
+            description: >-
+              How `Search` finds: `Text`, the code or the description contains the text; `Words`, the code contains the text or the description each of its words, in any
+              order; `Exact`, the code or the description is the text. Upper and lower case are the same. Nothing without `Search`.
+            schema: {type: string, enum: [Text, Words, Exact], default: Text}
+          - {name: HasMmslCode, description: 'Only concepts with an `MmslCode` (true) or without one (false). The program''s window for choosing a concept shows those without.', schema: {type: boolean}}
+          - {name: HasDigits, description: 'Only concepts with a digit in the description, such as a strength (true), or without any (false).', schema: {type: boolean}}
         field_descriptions:
           MmslCode: A second code for the medication from another drug vocabulary, when the import file has one; empty otherwise.
         permissions: {read: []}

@@ -2252,11 +2252,11 @@ domains:
                 explode: false
                 schema:
                   type: array
-                  maxItems: 5
+                  maxItems: 6
                   items: {$ref: '#/components/schemas/TreatPlanModulePart'}
             changed_by:
               Events:
-                - Types: [patient.*, treatplan.*, treatplanattach.*, proctp.*, procedure.*, claimproc.*, claim.*, patplan.*, inssub.*, discountplansub.*, adjustment.*, appointment.*, procmultivisit.*, orthocase.*, orthoproclink.*, document.*, toothinitial.*, orthohardware.*]
+                - Types: [patient.*, treatplan.*, treatplanattach.*, proctp.*, procedure.*, claimproc.*, claim.*, patplan.*, inssub.*, discountplansub.*, adjustment.*, appointment.*, procmultivisit.*, orthocase.*, orthoproclink.*, document.*, toothinitial.*, orthohardware.*, popup.*]
                   By: PatNum
                 - {Types: [insplan.*, benefit.*, carrier.*, substitutionlink.*, insplanpreference.*, insbluebookrule.*, covcat.*, covspan.*, discountplan.*, fee.*, feesched.*, procedurecode.*, codegroup.*, definition.*, provider.*, clinic.*, referencedata.forksettings.changed], By: All}
                 - {Types: [system.screens_changed], By: PatNum}
@@ -2280,11 +2280,13 @@ domains:
               - `ToothChart`: `ToothChart`, for printing, e-mailing and signing a plan.
 
               - `Signatures`: `Signatures` of the plan `TreatPlanNum`, for the window in which it is signed. Refused without `TreatPlanNum` (400).
-            enum: [Summary, PreAuths, SavedRows, ToothChart, Signatures]
+
+              - `PopUps`: `PopUps`.
+            enum: [Summary, PreAuths, SavedRows, ToothChart, Signatures, PopUps]
           TreatPlanModule:
             type: object
             x-table: patient
-            description: What the treatment plan screen shows for one patient. A part that was not asked for is left out; one that was asked for and has nothing is empty or `null`. `Covers` has the patient and, where a plan of theirs has a limit for the family, everybody whose claims count toward it.
+            description: What the treatment plan screen shows for one patient. A part that was not asked for is left out; one that was asked for and has nothing is empty or `null`. `Covers` has the patient and, where a plan of theirs has a limit for the family, everybody whose claims count toward it; with `PopUps` also the family and the super family.
             required: [PatNum, Patient, AsOf, IsSortedByTooth, IsInStep, PatPlans, HasInvalidPatPlans, InvalidPatPlans, DiscountPlanSub, DiscountPlan, TreatPlans, ETags, Covers]
             properties:
               PatNum: {type: integer, format: int64}
@@ -2328,14 +2330,17 @@ domains:
                 description: The patient's pre-authorizations, by `DateSent`, then by number.
                 items:
                   type: object
-                  required: [ClaimNum, DateSent, ClaimStatus, PlanNum, CarrierNum, ProcNums]
+                  required: [ClaimNum, DateSent, ClaimStatus, PlanNum, CarrierNum, ClinicNum, MedType, ProcNums]
                   properties:
                     ClaimNum: {type: integer, format: int64}
                     DateSent: {type: [string, 'null'], format: date}
                     ClaimStatus: {type: string, description: As the claim's.}
                     PlanNum: {type: [integer, 'null'], format: int64}
                     CarrierNum: {type: [integer, 'null'], format: int64, description: 'The plan''s, also of a plan that covers nobody in the family any more; `null` when the plan is gone.'}
+                    ClinicNum: {type: [integer, 'null'], format: int64, description: 'The claim''s; `null` for none. With the carrier and `MedType` it says which clearinghouse takes it.'}
+                    MedType: {$ref: '#/components/schemas/EnumClaimMedType'}
                     ProcNums: {type: array, items: {type: integer, format: int64}, description: The procedures on it.}
+              PopUps: {type: array, description: As in `getFamilyModule`., items: {$ref: '#/components/schemas/Popup'}}
               ToothChart:
                 type: object
                 required: [Procedures, ToothInitials, OrthoHardwares]
@@ -2423,7 +2428,7 @@ domains:
             allOf:
               - {$ref: '#/components/schemas/TreatPlanRowBrief'}
               - type: object
-                required: [CodeNum, MedicalCode, ProcNumLab, ProcStatus, ToothNum, ToothRange, Surf, IsLingualClassV, Dx, Prognosis, ProvNum, ClinicNum, DateTP, NoBillIns, AptNum, AptStatus, PlannedAptNum, FeeAmt, CatPercUCR, TaxAmt, ProcDiscount, DiscountPlanAmt, IsOverFrequency, IsOverAnnualMax, WriteOff, FeeAllowed, Coverages, PatAmt, PatAmtWithoutMax, EstimateDate, IsByAppointment, EstimateNotes, HasSubstCode, PreAuthNeed]
+                required: [CodeNum, MedicalCode, ProcNumLab, ProcStatus, ToothNum, ToothRange, Surf, IsLingualClassV, Dx, Prognosis, ProvNum, ClinicNum, DateTP, ProcDate, NoBillIns, AptNum, AptStatus, PlannedAptNum, FeeAmt, CatPercUCR, TaxAmt, ProcDiscount, DiscountPlanAmt, IsOverFrequency, IsOverAnnualMax, WriteOff, FeeAllowed, Coverages, PatAmt, PatAmtWithoutMax, EstimateDate, IsByAppointment, EstimateNotes, HasSubstCode, PreAuthNeed]
                 properties:
                   CodeNum: {type: integer, format: int64}
                   MedicalCode: {type: string}
@@ -2438,6 +2443,7 @@ domains:
                   ProvNum: {type: [integer, 'null'], format: int64}
                   ClinicNum: {type: [integer, 'null'], format: int64}
                   DateTP: {type: [string, 'null'], format: date}
+                  ProcDate: {type: [string, 'null'], format: date, description: 'The procedure''s own day as stored, whatever day it is estimated for (`EstimateDate`). After the priority the rows come by it and then by number, where they are not sorted by tooth.'}
                   NoBillIns: {type: boolean}
                   AptNum: {type: [integer, 'null'], format: int64}
                   AptStatus: {oneOf: [{$ref: '#/components/schemas/ApptStatus'}, {type: 'null'}], description: 'Of `AptNum`; `null` without one, and when it is gone.'}
@@ -2477,7 +2483,7 @@ domains:
               HasEstimate: {type: boolean, description: 'There is an estimate; without one the amounts are 0.'}
               NoBillIns: {type: boolean, description: The procedure is not billed to this plan.}
               InsEst: {type: number, x-money: true, description: 'What it pays with the maximum and deductible, or what somebody entered as the estimate.'}
-              BaseEst: {type: number, x-money: true, description: 'What it would pay without them; 0 for a frequency limit, as in `InsEst`.'}
+              BaseEst: {type: number, x-money: true, description: 'What it would pay without them; 0 for a frequency limit, as in `InsEst`. An amount that somebody entered counts here only where such a limit of the plan''s benefits is met, and then with every coverage.'}
               DeductibleApplied: {type: number, x-money: true, description: '0 for none.'}
               IsZeroForFrequency: {type: boolean, description: A frequency limit of the plan makes it 0.}
               FrequencyNote: {type: string, description: 'With `IsZeroForFrequency`: the whole sentence that says why, in English; else empty.'}
