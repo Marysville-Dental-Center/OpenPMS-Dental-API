@@ -302,7 +302,7 @@ def check_filters(doc, op, w, E, slow):
     fields = resolve(doc, answer["properties"]["Items"]["items"]["$ref"])["properties"]
     for p in params:
         f, at = p.get("x-filter"), f"{w}: filter {p.get('name')}"
-        if p.get("in") != "query" or p["name"] in ("Offset", "Limit") or f == "Special": continue
+        if p.get("in") != "query" or p["name"] in ("Offset", "Limit", "Parts") or f == "Special": continue
         if not isinstance(f, dict) or set(f) != {"Column", "Compare", "Key"}:
             E(f"{at}: x-filter is Special, or Column, Compare and Key (tools/filters.tsv)"); continue
         if f["Compare"] not in COMPARES: E(f"{at}: compares {f['Compare']}")

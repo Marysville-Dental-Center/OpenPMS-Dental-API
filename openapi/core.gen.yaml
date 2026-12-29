@@ -38241,13 +38241,18 @@ paths:
       tags:
       - Documents and Sheets
       x-since: '1.0'
-      x-permission:
-      - ImagingModule
-      description: Which kind of store the practice has chosen, whether the API reaches it now, and whether clients give their
-        files to the API (`AcceptsFiles`). Where the store is a folder that clients reach, also its root (the practice's image
-        folder setting, as each kind of client reaches it) and how paths are written in it. No address, account or credential
+      x-permission: []
+      description: 'Which kind of store the practice has chosen, whether the API reaches it now, and whether clients give
+        their files to the API (`AcceptsFiles`). Where the store is a folder that clients reach, also its root (the practice''s
+        image folder setting, as each kind of client reaches it) and how paths are written in it. No address, account or credential
         of an SFTP server or a Dropbox account is ever answered. `Allocate` and a file written by the client itself work with
         `Folder` alone; `uploadDocumentFile` works with every kind once `AcceptsFiles` is true.
+
+
+        From the version that serves `getTreatPlanModule`, any signed-in member of the staff asks (403 `staff_only`): every
+        program that gives a file goes by `AcceptsFiles` and `MaxFileBytes`. `Roots` and `QuarantineFolder` are left out for
+        a caller without `ImagingModule`. An older version asks for `ImagingModule` for the whole answer (403) and answers
+        `Kind` and `Roots` alone. The answer never waits for a slow store: `IsAvailable` is what the last check saw.'
       responses:
         '200':
           description: The result.
@@ -53982,6 +53987,35 @@ paths:
         x-filter:
           Column: SchoolCourseNum
           Compare: Equals
+          Key: SchoolCourseNum
+      - name: InstructNums
+        in: query
+        description: Only evaluations by these instructors. An instructor without `AdminDentalEvaluations` gets their own,
+          and 403 `not_granted` for another's number here or in `InstructNum`.
+        schema:
+          type: array
+          items:
+            type: integer
+            format: int64
+            minimum: 1
+          maxItems: 1000
+        x-filter:
+          Column: InstructNum
+          Compare: In
+          Key: InstructNum
+      - name: SchoolCourseNums
+        in: query
+        description: Only evaluations of these courses.
+        schema:
+          type: array
+          items:
+            type: integer
+            format: int64
+            minimum: 1
+          maxItems: 1000
+        x-filter:
+          Column: SchoolCourseNum
+          Compare: In
           Key: SchoolCourseNum
       - name: DateStart
         in: query
@@ -71052,8 +71086,11 @@ paths:
         orders can have come in one message; the client asks once for each `FileName`. It has a patient''s name, birth date
         and results, so the answer has `Cache-Control: no-store`. 404 `file_missing` when the message is not in the store
         any more, or its stored name leads out of it; 503 `store_unavailable` when the store does not answer; 409 `files_not_accepted`
-        while `AcceptsFiles` (`getDocumentStore`) is false. Reading is no entry in the security log. The files in a message
-        are documents of their own (`DocNum` of `medlabresults`, `getDocumentFile`).'
+        while `AcceptsFiles` (`getDocumentStore`) is false. The message''s PID segment is as `OriginalPIDSegment` of `MedLab`
+        has it for the caller, and of a next of kin''s segment NK1-16 (birth date) is empty without `PatientDOBView`, NK1-33
+        and NK1-37 (identifiers and social security number) without `PatientSSNView`; a message that can''t be taken apart
+        for certain has `IsLeftOut` and no `Text` for a caller without `PatientDOBView` or `PatientSSNView`. Reading is no
+        entry in the security log. The files in a message are documents of their own (`DocNum` of `medlabresults`, `getDocumentFile`).'
       parameters:
       - name: MedLabNum
         in: path
@@ -71155,6 +71192,7 @@ paths:
           $ref: common.yaml#/components/responses/Problem
       x-screens:
       - listMedLabOrders
+      - getMedLabReport
   /medlabs/{MedLabNum}/Provider:
     post:
       operationId: setMedLabProvider
@@ -71219,6 +71257,74 @@ paths:
           $ref: common.yaml#/components/responses/Problem
       x-screens:
       - listMedLabOrders
+      - getMedLabReport
+  /medlabs/{MedLabNum}/Report:
+    get:
+      operationId: getMedLabReport
+      summary: Get everything a client shows of a medical lab's report, in one read.
+      tags:
+      - Medical Labs
+      x-since: '1.0'
+      x-permission:
+      - ChartModule
+      description: 'The report is all orders of the patient with the same `SpecimenID` and `SpecimenIDFiller` as this one,
+        or, while it is attached to no patient, those that are attached to none; any of them asks for it. With their results,
+        the laboratories that did them and the patient, so that a window needs nothing beside it.
+
+
+        Facts, not words: which results a report shows, the numbers its laboratories get and what of the laboratory''s message
+        is compared with the patient are the client''s.
+
+
+        **Masks:** of the patient, `SSN` is masked for a caller without `PatientSSNView`, and `Birthdate` left out without
+        `PatientDOBView`; both for everybody while the preference `PatientSSNMasked` or `PatientDOBMasked` is on. `showPatientField`
+        with `Place` `MedLabEdit` answers the one that somebody asks to see. `OriginalPIDSegment` and `PatAge` of the orders
+        go by the two permissions alone, as in `getMedLab`: a field that is empty there is no difference to the patient.
+
+
+        Reading is no entry in the security log. 404 for a number that is no order. The report of a deleted or merged patient
+        is answered, as is one of another clinic. A window in which somebody types says that the report has changed, and does
+        not fill itself in again.'
+      parameters:
+      - name: MedLabNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      responses:
+        '200':
+          description: The report.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MedLabReport'
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        default:
+          $ref: common.yaml#/components/responses/Problem
+      x-changed-by:
+        Events:
+        - Types:
+          - medlab.*
+          By: All
+        - Types:
+          - patient.updated
+          - patient.deleted
+          By: PatNum
+        Also:
+        - Rights
+        - Preferences
+        Preferences:
+        - PatientSSNMasked
+        - PatientDOBMasked
   /medlabspecimens:
     get:
       operationId: listMedLabSpecimens
@@ -79108,6 +79214,66 @@ paths:
         default:
           $ref: common.yaml#/components/responses/Problem
   /patients/Merge:
+    get:
+      operationId: getPatientsToMerge
+      summary: Get the two patients of a merge, to compare them before `mergePatients`.
+      tags:
+      - Patients
+      x-since: '1.0'
+      x-permission:
+      - PatientMerge
+      description: 'What the program''s window Merge Patients shows of whom staff chose: name, birth date, gender and age,
+        by which they see that two charts are one person''s. A client asks when a patient was chosen, for that one alone,
+        and shows what it has of the other.
+
+
+        **`Birthdate` is whole here** for everybody who may call this, also where the answers of other screens leave it out
+        (`searchPatients`). For a caller without `PatientDOBView` each patient answered with a birth date has a line in the
+        security log first ("Date of birth unmasked in Merge Patients"); when it can''t be written, the answer is 503 `audit_unavailable`
+        and has nobody. `Cache-Control: no-store`: a client keeps it no longer than the window is open.
+
+
+        *Clinics:* only patients whom the caller may open, as `MayOpen` of `searchPatients` says it; else 403 `clinic_restricted`,
+        and nobody is answered.
+
+
+        404 for a number that is no patient, 409 `patient_deleted` for a deleted one, whom `mergePatients` refuses too. It
+        is no opening of the patient''s record.
+
+        '
+      parameters:
+      - name: PatNums
+        in: query
+        description: The one or the two patients that were chosen.
+        schema:
+          type: array
+          minItems: 1
+          maxItems: 2
+          uniqueItems: true
+          items:
+            type: integer
+            format: int64
+            minimum: 1
+        required: true
+        style: form
+        explode: false
+      responses:
+        '200':
+          description: The patients, in the order asked.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PatientsToMerge'
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        default:
+          $ref: common.yaml#/components/responses/Problem
     post:
       operationId: mergePatients
       summary: Merge one patient's chart into another's.
@@ -79172,10 +79338,10 @@ paths:
         \ file in `From`'s folder is copied to `Into`'s (a name\n    already there gets `<From>_` before it, then a time stamp\
         \ after it until it is free), its `document` row\n    moved with the new name, and the original deleted (one that\
         \ cannot be deleted is left; one that cannot be\n    copied keeps its row on `From`). When the two charts share one\
-        \ folder, only the rows move. A client\n    counts the documents left on `From` to say \"Some files belonging to the\
-        \ from patient were not copied.\"\n    as the program does.\n18. *Signals and the security log:* the tasks' refresh\
-        \ signals (the patient's task list, each task moved);\n    then `PatientMerge` for `Into`: \"Patient: <From's name,\
-        \ first name first, as the program writes it>\n    PatNum From: <From> PatNum To: <Into>\" (each part on its own line).\
+        \ folder, only the rows move. `FilesNotMoved`\n    of the answer counts the documents left on `From`, for \"Some files\
+        \ belonging to the from patient were not copied.\"\n18. *Signals and the security log:* the tasks' refresh signals\
+        \ (the patient's task list, each task moved);\n    then `PatientMerge` for `Into`: \"Patient: <From's name, first\
+        \ name first, as the program writes it>\n    PatNum From: <From> PatNum To: <Into>\" (each part on its own line).\
         \ When a step fails: \"Error occurred\n    while merging Patient: ...\" with the same lines, and 500.\n\nThe practice\
         \ tables do not take part in transactions, so the steps are not one: the API runs merges one at a\ntime and records\
         \ each change in the merge's record before making it (the program had no record and tried up to\nfive times). A merge\
@@ -79230,7 +79396,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Patient'
+                $ref: '#/components/schemas/PatientMerged'
         '400':
           $ref: common.yaml#/components/responses/BadRequest
         '401':
@@ -89998,8 +90164,8 @@ paths:
       description: 'The files that lie in the folder itself, by name: those in folders below it are left out, but can be asked
         for by their name (`getPracticeFile`). Of the pictures'' folders the pictures alone, by their extension: `.jpg`, `.jpeg`,
         `.tga`, `.bmp`, `.tif`, `.tiff`, `.gif`, `.emf`, `.exif`, `.ico`, `.png`, `.wmf` and `.tig`; of `LetterTemplates`
-        and `Forms` every file but Windows'' own `Thumbs.db`. All of them, without pages. A folder that nobody made yet has
-        none.
+        and `Forms` every file but Windows'' own `Thumbs.db`. What else lies in the wiki''s folder, such as a PDF, isn''t
+        listed; `getPracticeFile` has it by its name. All of them, without pages. A folder that nobody made yet has none.
 
 
         For any signed-in member of the staff (403 `staff_only`); `Forms` needs `ImagingModule`. The backgrounds of claim
@@ -90043,11 +90209,12 @@ paths:
       - Documents and Sheets
       x-since: '1.0'
       x-permission: []
-      description: 'The bytes as stored, wherever the practice keeps its files. With `If-None-Match` a client that keeps files
-        is answered `304` when it has the current one. 404 `file_missing` when it is not in the store; 503 `store_unavailable`
-        when the store does not answer; 409 `files_not_accepted` while `AcceptsFiles` (`getDocumentStore`) is false. Never
-        cached by anything between (`Cache-Control: private, no-cache`). 409 `store_not_folder` where the practice keeps its
-        files in the database, `folder_not_served` for letter templates that are kept outside the store (`PracticeFolder`).
+      description: 'The bytes as stored, wherever the practice keeps its files, and of any type: a PDF or a document in the
+        folder of `Wiki` too. With `If-None-Match` a client that keeps files is answered `304` when it has the current one.
+        404 `file_missing` when it is not in the store; 503 `store_unavailable` when the store does not answer; 409 `files_not_accepted`
+        while `AcceptsFiles` (`getDocumentStore`) is false. Never cached by anything between (`Cache-Control: private, no-cache`).
+        409 `store_not_folder` where the practice keeps its files in the database, `folder_not_served` for letter templates
+        that are kept outside the store (`PracticeFolder`).
 
 
         **The name** is the one that a record has: a field of a sheet or a layout, an item of a claim form, the text of an
@@ -90061,6 +90228,11 @@ paths:
         stored claim form names (`ImageFileName`); a name that no stored item has yet needs `Setup` (403). `Forms` needs `ImagingModule`.
         No name leads to a patient''s folder, or to a folder that has an operation or a `Folder` of its own (attachments,
         EOBs, amendments, laboratory files, maintenance): 404 `file_missing`.
+
+
+        **In a browser** nothing of a file runs: `X-Content-Type-Options: nosniff` and a `Content-Security-Policy` with `sandbox`
+        come with each. An HTML page or an SVG drawing is always `application/octet-stream`, to be saved. Pictures, PDFs and
+        plain texts are shown unless `Attachment` is true.
 
 
         A picture that a program has built in is not here. Never here either: a page''s link to a file or a folder of the
@@ -90141,11 +90313,14 @@ paths:
         when the store does not answer; 409 `files_not_accepted` while `AcceptsFiles` is false.
 
 
-        The file keeps the name that is sent, a plain one, because records name it so. The same name with the same content
-        is answered as stored already, which makes the call safe to repeat; with another content it is 409 `name_in_use`,
-        also when the two names differ only in capitals. 422 `not_this_type` for a file that is no picture by its extension
-        (`listPracticeFiles` says which are), and for a letter template that is no `.docx`, `.docm`, `.dotx`, `.dotm`, `.doc`,
-        `.dot`, `.rtf` or `.odt`.
+        The file keeps the name that is sent, because records name it so: a plain one, and for `LetterTemplates` one that
+        can have folders before it (`recalls/letter.docx`), as `getPracticeFile` takes it. A folder that is there is taken
+        whatever its capitals, one that isn''t is made; `Name` of the answer has the folders as the store spells them, with
+        `/`. A name that leads out of the folder is 400, and 409 `name_in_use` when a file has the name of one of the folders.
+        The same name with the same content is answered as stored already, which makes the call safe to repeat; with another
+        content it is 409 `name_in_use`, also when the two names differ only in capitals. 422 `not_this_type` for a file that
+        is no picture by its extension (`listPracticeFiles` says which are), and for a letter template that is no `.docx`,
+        `.docm`, `.dotx`, `.dotm`, `.doc`, `.dot`, `.rtf` or `.odt`.
 
 
         **A letter template that was changed** goes over the stored one with `Replaces`, the `Sha256` of the file that the
@@ -104778,6 +104953,60 @@ paths:
         default:
           $ref: common.yaml#/components/responses/Problem
       description: '`Descript` and `SchoolCourseNum` are copied from the requirement when left out.'
+  /reqstudents/ClassCounts:
+    get:
+      operationId: listClassRequirements
+      summary: Count the requirements of a class's students in a course.
+      tags:
+      - Dental School
+      x-since: '1.0'
+      x-permission: []
+      description: 'What the program''s window for the requirements of many students shows: every student of the class, by
+        last name, first name and number, with how many requirements of the course they have and how many of those are completed.
+        A student without any is there with 0. For a caller who is a provider (403 `not_granted`); one who is a student gets
+        their own row only. Students are providers, so `Covers` names no patient.'
+      parameters:
+      - name: SchoolClassNum
+        in: query
+        description: The class.
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+        required: true
+      - name: SchoolCourseNum
+        in: query
+        description: The course.
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+        required: true
+      responses:
+        '200':
+          description: The students.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClassRequirements'
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        default:
+          $ref: common.yaml#/components/responses/Problem
+      x-changed-by:
+        Events:
+        - Types:
+          - reqstudent.*
+          - provider.*
+          By: All
+        Also:
+        - Rights
   /reqstudents/OfStudent:
     get:
       operationId: listStudentRequirements
@@ -104787,7 +105016,8 @@ paths:
       x-since: '1.0'
       x-permission: []
       description: What the program's window for a student's requirements shows, by course, then by the requirement's text
-        and number. A user whose provider is a student gets their own only (403 `not_granted`).
+        and number. For a caller who is a provider (403 `not_granted`). A user whose provider is a student gets their own
+        only (403 `not_granted`).
       parameters:
       - name: ProvNum
         in: query
@@ -128054,6 +128284,18 @@ paths:
           Column: DateTimeStart
           Compare: To
           Key: none
+      - name: Parts
+        in: query
+        description: 'What else each item has. `Observations`: the observations of each vaccine, as `getVaccinePatWhole` has
+          them. For a message or an export of several vaccines in one request. Left out, nothing.'
+        style: form
+        explode: false
+        schema:
+          type: array
+          items:
+            type: string
+            enum:
+            - Observations
       responses:
         '200':
           description: A page of items.
@@ -138166,9 +138408,9 @@ components:
             `CardCallsByServer`.
         PaymentETag:
           type: string
-          description: The `ETag` of the payment (`PayNum`) as it is now, as `getPayment` has it. Of a transaction that the
-            server sent, in the answers of `runCardTransaction` and `getCardTransaction` only, once the payment is written;
-            left out else. Feature `CardCallsByServer`.
+          description: 'The `ETag` of the payment (`PayNum`) as it is now with its splits, which `savePayment` compares: the
+            one of `getPaymentWhole`. Of a transaction that the server sent, in the answers of `runCardTransaction` and `getCardTransaction`
+            only, once the payment is written; left out else. Feature `CardCallsByServer`.'
         LedgerSaveNum:
           type:
           - integer
@@ -144925,6 +145167,57 @@ components:
         Covers:
           $ref: '#/components/schemas/Covers'
       x-core: true
+    ClassRequirementCount:
+      type: object
+      x-table: provider
+      description: A student of a class, and their requirements in a course.
+      required:
+      - ProvNum
+      - LName
+      - FName
+      - CountCompleted
+      - Count
+      properties:
+        ProvNum:
+          type: integer
+          format: int64
+        LName:
+          type: string
+        FName:
+          type: string
+        CountCompleted:
+          type: integer
+          minimum: 0
+          description: Those with a `DateCompleted`.
+        Count:
+          type: integer
+          minimum: 0
+          description: All of them, the completed ones too.
+      x-core: true
+    ClassRequirements:
+      type: object
+      required:
+      - SchoolClassNum
+      - SchoolCourseNum
+      - Items
+      - Covers
+      - ServerDateTime
+      properties:
+        SchoolClassNum:
+          type: integer
+          format: int64
+        SchoolCourseNum:
+          type: integer
+          format: int64
+        Items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ClassRequirementCount'
+        Covers:
+          $ref: common.yaml#/components/schemas/Covers
+        ServerDateTime:
+          $ref: common.yaml#/components/schemas/ServerDateTime
+      x-core: true
     Clearinghouse:
       type: object
       description: 'A connection the client sends electronic claims and eligibility requests through: the claim format, the
@@ -146227,6 +146520,7 @@ components:
           format: date
         ClockEvents:
           type: array
+          description: All clock events of the period, the breaks too (`ClockStatus` `Break`), and one that is not finished.
           items:
             $ref: '#/components/schemas/ClockEventShown'
         TimeAdjusts:
@@ -151637,21 +151931,24 @@ components:
             have a limit of their own, which is in this number; an EOB's is smaller (`attachEob`).
         IsAvailable:
           type: boolean
-          description: Whether the last check reached the store and could write to it.
+          description: 'Whether the last check reached the store and could write to it. It isn''t made for this call: `CheckedAt`
+            says when it was. Left out while the first one after the server''s start hasn''t come back; that says nothing
+            about the store.'
         CheckedAt:
           type:
           - string
           - 'null'
           format: date-time
-          description: When that was.
+          description: When that was. Null while there was none, and for `Other`.
         Roots:
           type: array
-          description: The store's root as clients reach it, in the practice's order of preference.
+          description: The store's root as clients reach it, in the practice's order of preference. Left out for a caller
+            without `ImagingModule`.
           items:
             type: string
         QuarantineFolder:
           type: string
-          description: Where quarantined imports wait, relative to the root.
+          description: Where quarantined imports wait, relative to the root. Left out for a caller without `ImagingModule`.
       x-core: true
     DocumentUpdate:
       type: object
@@ -154025,7 +154322,14 @@ components:
         OriginalPIDSegment: &id1327
           type: string
           x-max-bytes: 65535
-          description: The PID Segment from the HL7 message used to generate or update the lab order
+          description: The patient segment of the HL7 message that the order came in, for the caller as that of a `MedLab`.
+            Sent back as it was read, by anybody, it is no change; one that was left out is left out of the save too.
+        ResultCount:
+          type: integer
+          minimum: 0
+          description: How many results the order has. In `listEhrLabs` and `getEhrLab`; no part of the `ETag`.
+          readOnly: true
+          x-computed: true
       x-key: EhrLabNum
     EhrLabClinicalInfo:
       type: object
@@ -164318,6 +164622,11 @@ components:
       - $ref: '#/components/schemas/GradingScale'
       - type: object
         properties:
+          IsInUse:
+            type: boolean
+            description: 'Whether an evaluation, or a row of one, uses the scale. A client then opens it only to look at:
+              a change is refused (409 `in_use`), and so is deleting it. A form that uses it does not count here. `If-Match`
+              of a save does not compare it.'
           Items:
             type: array
             items:
@@ -174055,15 +174364,16 @@ components:
         PatIDLab: &id2098
           type: string
           maxLength: 255
-          description: The patient ID the lab assigned (PID.3).
+          description: The patient ID the lab assigned (PID.3). Empty where `OriginalPIDSegment` has it empty for the caller.
         PatIDAlt: &id2099
           type: string
           maxLength: 255
-          description: An alternate patient ID (PID.4).
+          description: An alternate patient ID (PID.4). Empty where `OriginalPIDSegment` has it empty for the caller.
         PatAge: &id2100
           type: string
           maxLength: 255
-          description: The patient's age when the specimen was collected (PID.7), as years/months/days (`YYY/MM/DD`).
+          description: The patient's age when the specimen was collected (PID.7), as years/months/days (`YYY/MM/DD`). Empty
+            for a caller without `PatientDOBView`, as it gives the birth date.
         PatAccountNum: &id2101
           type: string
           maxLength: 255
@@ -174182,7 +174492,11 @@ components:
         OriginalPIDSegment: &id2126
           type: string
           x-max-bytes: 65535
-          description: The patient segment of the HL7 message, kept to match the patient later.
+          description: The patient segment of the HL7 message, kept to match the patient later. PID-7 (birth date) is empty
+            for a caller without `PatientDOBView`; PID-19 (social security number), and in PID-2 to PID-4 the number of an
+            identifier whose type says that it is one, for a caller without `PatientSSNView`. The separators and all else
+            stay. An empty field is no difference to the patient. A segment that can't be taken apart for certain is left
+            out for a caller without one of the two.
       x-key: MedLabNum
     MedLabCreate:
       type: object
@@ -174396,7 +174710,11 @@ components:
       properties:
         Text:
           type: string
-          description: The message as it is stored; what is no UTF-8 in it is the replacement character.
+          description: The message as it is stored, but for the fields of its PID and NK1 segments that the caller may not
+            see; what is no UTF-8 in it is the replacement character.
+        IsLeftOut:
+          type: boolean
+          description: 'True where the message is not shown to this caller: `Text` is empty. Left out otherwise.'
         ModifiedAt:
           type:
           - string
@@ -174504,6 +174822,110 @@ components:
           $ref: common.yaml#/components/schemas/Covers
         ServerDateTime:
           $ref: common.yaml#/components/schemas/ServerDateTime
+      x-core: true
+    MedLabReport:
+      type: object
+      required:
+      - Reports
+      - Results
+      - Facilities
+      - Patient
+      - Covers
+      - ServerDateTime
+      properties:
+        Reports:
+          type: array
+          minItems: 1
+          description: The orders of the specimen, the latest reported first, then the highest number.
+          items:
+            $ref: '#/components/schemas/MedLabReportOrder'
+        Results:
+          type: array
+          description: 'The results of all of them: order by order as in `Reports`, and of one order by `ObsID`, `ObsIDSub`
+            and the letter of `ResultStatus`, then the latest `DateTimeObs` first. One that only holds a file is here too.'
+          items:
+            $ref: '#/components/schemas/MedLabReportResult'
+        Facilities:
+          type: array
+          description: The laboratories that did the results, each once, in the order in which `Results` names them.
+          items:
+            $ref: '#/components/schemas/MedLabFacility'
+        Patient:
+          description: The patient of the report; `null` while it is attached to none, or when the patient's record is gone.
+          oneOf:
+          - $ref: '#/components/schemas/MedLabReportPatient'
+          - type: 'null'
+        Covers:
+          $ref: common.yaml#/components/schemas/Covers
+        ServerDateTime:
+          $ref: common.yaml#/components/schemas/ServerDateTime
+      x-core: true
+    MedLabReportOrder:
+      description: An order of the report, as `getMedLab` has it.
+      allOf:
+      - $ref: '#/components/schemas/MedLab'
+      - type: object
+        required:
+        - MedLabNum
+        - ETag
+        properties:
+          ETag:
+            type: string
+            description: The `ETag` that `getMedLab` answers with.
+      x-core: true
+    MedLabReportPatient:
+      type: object
+      x-table: patient
+      required:
+      - PatNum
+      - LName
+      - FName
+      - MiddleI
+      - Preferred
+      - SSN
+      - Gender
+      properties:
+        PatNum:
+          type: integer
+          format: int64
+        LName:
+          type: string
+        FName:
+          type: string
+        MiddleI:
+          type: string
+        Preferred:
+          type: string
+        SSN:
+          type: string
+          description: 'Masked without `PatientSSNView` or while `PatientSSNMasked` is on: all but the last four characters
+            as `x`.'
+        Birthdate:
+          type:
+          - string
+          - 'null'
+          format: date
+          description: Null where none is stored; left out where it is masked for the caller.
+        Gender:
+          $ref: '#/components/schemas/PatientGender'
+      x-core: true
+    MedLabReportResult:
+      description: A result of the report, as `getMedLabResult` has it.
+      allOf:
+      - $ref: '#/components/schemas/MedLabResult'
+      - type: object
+        required:
+        - MedLabResultNum
+        - MedLabNum
+        - FacilityNums
+        properties:
+          FacilityNums:
+            type: array
+            items:
+              type: integer
+              format: int64
+            description: 'The laboratories that did it, in the order in which they were attached (`medlabfacattaches`): usually
+              one, none when the message names none. Each is in `Facilities`.'
       x-core: true
     MedLabResult:
       type: object
@@ -178598,6 +179020,7 @@ components:
           - number
           - 'null'
           x-money: true
+          description: Of several the one that estimates go by, as `Deductible`.
         AnnualMax:
           type:
           - number
@@ -178608,6 +179031,7 @@ components:
           - number
           - 'null'
           x-money: true
+          description: Of several the one that estimates go by, as in `getPatientInsuranceSummary`.
         DeductibleRemaining:
           type:
           - number
@@ -178810,27 +179234,42 @@ components:
           - number
           - 'null'
           x-money: true
-          description: The individual annual maximum; null when the plan has none.
+          description: The individual annual maximum; null when the plan has none. From the version that serves `getTreatPlanModule`,
+            of those that estimates go by the one with the least left after what is paid and pending, the patient's own in
+            place of the plan's; `InsUsed`, `PendingInsEst`, `Remaining` and `RemainingAfterPending` are of this one, as each
+            maximum counts different payments.
         InsUsed:
           type: number
           x-money: true
-          description: Paid on received claims and recorded adjustments this benefit year.
+          description: Paid on received claims and recorded adjustments this benefit year. From the version that serves `getTreatPlanModule`,
+            without what doesn't count toward the maximum in `AnnualMax`, such as orthodontics with a limit of its own.
         PendingInsEst:
           type: number
           x-money: true
-          description: Estimated on claims sent and not yet received.
+          description: Estimated on claims sent and not yet received. From the version that serves `getTreatPlanModule`, without
+            what doesn't count toward the maximum in `AnnualMax`, such as orthodontics with a limit of its own.
         Remaining:
           type:
           - number
           - 'null'
           x-money: true
-          description: The annual maximum less what was used, not below zero; null without a maximum.
+          description: '`AnnualMax` less `InsUsed`, not below zero; null without a maximum. `RemainingAfterPending` also takes
+            off what is pending.'
+        RemainingAfterPending:
+          type:
+          - number
+          - 'null'
+          x-money: true
+          description: '`AnnualMax` less `InsUsed` and `PendingInsEst`, not below zero; null without a maximum. As `Remaining`
+            in `getTreatPlanModule` and `getAccountModule`; there from the version that serves them.'
         Deductible:
           type:
           - number
           - 'null'
           x-money: true
-          description: The individual deductible for general services.
+          description: The individual deductible for general services; null when the plan has none. From the version that
+            serves `getTreatPlanModule`, of several the one that estimates go by, the lower, the patient's own in place of
+            the plan's; one of 0.00 counts beside another only as the patient's own, waived.
         DeductibleMet:
           type: number
           x-money: true
@@ -180495,6 +180934,20 @@ components:
           description: The clinic specialty, a definition; with several, the first by name. Left out while the preference
             `TitleBarShowSpecialty` is off.
       x-core: true
+    PatientMerged:
+      description: The patient who kept the records, and what stayed with the other.
+      allOf:
+      - $ref: '#/components/schemas/Patient'
+      - type: object
+        properties:
+          FilesNotMoved:
+            type: integer
+            minimum: 0
+            description: How many documents the merged patient still has, because their file could not be copied or was not
+              in the patient's folder. A file without a document is not counted. 0 when all of them moved, and always when
+              the practice keeps its images in the database, as they move with their records. Left out by a server that doesn't
+              tell it, or that could not count them after the merge, which is done all the same.
+      x-core: true
     PatientMergedInto:
       type: object
       required:
@@ -181928,6 +182381,40 @@ components:
         Log:
           type: string
           description: The program's log text, with patient numbers only.
+      x-core: true
+    PatientsToMerge:
+      type: object
+      required:
+      - Patients
+      properties:
+        Patients:
+          type: array
+          items:
+            allOf:
+            - $ref: '#/components/schemas/PatientNames'
+            - type: object
+              required:
+              - Title
+              - Birthdate
+              - Gender
+              - Age
+              properties:
+                Title:
+                  type: string
+                Birthdate:
+                  type:
+                  - string
+                  - 'null'
+                  format: date
+                  description: Never masked in this answer. Null when none is stored.
+                Gender:
+                  $ref: '#/components/schemas/PatientGender'
+                Age:
+                  type:
+                  - integer
+                  - 'null'
+                  minimum: 0
+                  description: In years, today. Null without a birth date.
       x-core: true
     PayPeriod:
       type: object
@@ -186277,7 +186764,9 @@ components:
           minLength: 1
           maxLength: 255
           description: 'The plain name of a file, with its extension: no separator, no `:`, no control character, not only
-            dots and spaces, and no name that Windows keeps for a device.'
+            dots and spaces, and no name that Windows keeps for a device. With `LetterTemplates` it can have folders before
+            it, separated by `/` or a backslash, each a plain name that doesn''t end with a dot or a space; no `..`, no drive
+            and no separator at its start. At most 255 characters in all, as `TemplateName` of a letter merge.'
         Sha256:
           type: string
           pattern: ^[0-9a-f]{64}$
@@ -186298,12 +186787,12 @@ components:
       - Forms
       description: 'Files of the practice that belong to no patient. `SheetImages`: the pictures of sheets and their layouts.
         `ClaimForms`: the backgrounds of claim forms. `EmailImages`: the pictures in e-mails and e-mail templates. `Wiki`:
-        the pictures of the wiki''s pages. `LetterTemplates`: the templates of letter merges, in the folder of the preference
-        `LetterMergePath`. That one can be anywhere on the practice''s network; the API has it only when it is inside the
-        store (below one of the `Roots` of `getDocumentStore`), and is 409 `folder_not_served` otherwise: the client then
-        opens it itself. `Forms`: the practice''s blank forms, which the images module copies into a patient''s chart. The
-        copy is a new document as any other: the client gets the form here, gives it with `uploadDocumentFile` and records
-        it with `createDocument`, both with the `Origin` `ImagesForm`.'
+        the pictures of the wiki''s pages, and other files that lie there. `LetterTemplates`: the templates of letter merges,
+        in the folder of the preference `LetterMergePath`. That one can be anywhere on the practice''s network; the API has
+        it only when it is inside the store (below one of the `Roots` of `getDocumentStore`), and is 409 `folder_not_served`
+        otherwise: the client then opens it itself. `Forms`: the practice''s blank forms, which the images module copies into
+        a patient''s chart. The copy is a new document as any other: the client gets the form here, gives it with `uploadDocumentFile`
+        and records it with `createDocument`, both with the `Origin` `ImagesForm`.'
       x-core: true
     Pref:
       type: object
@@ -194421,6 +194910,7 @@ components:
       - MiddleI
       - Preferred
       - Guarantor
+      - GuarantorPreferred
       - PatStatus
       - AgeYears
       - DateLastSeen
@@ -194463,6 +194953,11 @@ components:
           type: string
         GuarantorFName:
           type: string
+        GuarantorPreferred:
+          type: string
+          x-computed: true
+          description: The guarantor's preferred name, for a letter to the family. Empty without one, and when the guarantor's
+            record is gone.
         GuarantorEmail:
           type: string
         DateLastSeen:
@@ -210739,6 +211234,14 @@ components:
           allOf:
           - $ref: '#/components/schemas/VaccineAdministrationSite'
           description: Exported in HL7 RXR-2. Corresponds to HL7 table 0163 (guide page 201)
+        Observations:
+          type: array
+          items:
+            $ref: '#/components/schemas/VaccineObs'
+          description: By `VaccineObsNumGroup`. In `listVaccinePats` only with `Parts=Observations`; an empty list without
+            any.
+          readOnly: true
+          x-computed: true
       x-key: VaccinePatNum
     VaccinePatCreate:
       type: object

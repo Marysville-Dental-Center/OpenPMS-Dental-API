@@ -135,6 +135,10 @@ domains:
           - CompletionStatus
           - {name: DateFrom, description: 'Only vaccines given on or after this date.', schema: {type: string, format: date}}
           - {name: DateTo, description: 'Only vaccines given on or before this date.', schema: {type: string, format: date}}
+        parts:
+          Observations: 'The observations of each vaccine, as `getVaccinePatWhole` has them. For a message or an export of several vaccines in one request.'
+        computed:
+          Observations: {type: array, items: {$ref: '#/components/schemas/VaccineObs'}, description: 'By `VaccineObsNumGroup`. In `listVaccinePats` only with `Parts=Observations`; an empty list without any.'}
         create_required: [PatNum]
         read_only: [PatNum, UserNum]
         permissions: {read: [ChartModule], create: [ChartModule], update: [ChartModule], delete: [ChartModule]}
@@ -286,9 +290,9 @@ domains:
           SendingApp: The application that sent the results, as named in the HL7 message.
           SendingFacility: The lab facility that sent the results, as named in the HL7 message.
           PatNum: The patient (PID.2, the practice's patient ID sent with the order); null until the results are matched to a patient.
-          PatIDLab: The patient ID the lab assigned (PID.3).
-          PatIDAlt: An alternate patient ID (PID.4).
-          PatAge: The patient's age when the specimen was collected (PID.7), as years/months/days (`YYY/MM/DD`).
+          PatIDLab: 'The patient ID the lab assigned (PID.3). Empty where `OriginalPIDSegment` has it empty for the caller.'
+          PatIDAlt: 'An alternate patient ID (PID.4). Empty where `OriginalPIDSegment` has it empty for the caller.'
+          PatAge: 'The patient''s age when the specimen was collected (PID.7), as years/months/days (`YYY/MM/DD`). Empty for a caller without `PatientDOBView`, as it gives the birth date.'
           PatAccountNum: The practice's account number with the lab (PID.18.1).
           PatFasting: Whether the patient was fasting (PID.18.7); Unknown when not reported.
           SpecimenID: The practice's accession or specimen ID, sent on the specimen container (ORC.2 and OBR.2).
@@ -308,7 +312,10 @@ domains:
           DateTimeReported: When the lab released the results (OBR.22).
           ResultStatus: The order's result status (OBR.25), such as final, preliminary, corrected or cancelled. Left out when the laboratory sent none.
           FileName: The archived HL7 message the order came in, in the practice's file store; several orders can share one file.
-          OriginalPIDSegment: The patient segment of the HL7 message, kept to match the patient later.
+          OriginalPIDSegment: >-
+            The patient segment of the HL7 message, kept to match the patient later. PID-7 (birth date) is empty for a caller without `PatientDOBView`; PID-19 (social security number), and in PID-2 to PID-4 the
+            number of an identifier whose type says that it is one, for a caller without `PatientSSNView`. The separators and all else stay. An empty field is no difference to the patient. A segment that can't be taken apart for
+            certain is left out for a caller without one of the two.
         permissions: {read: [ChartModule]}
         actions:
           - name: Message
@@ -319,7 +326,9 @@ domains:
             description: >-
               The archived HL7 message (`FileName`) as text, as the program's window for an order shows it. Several orders can have come in one message; the client asks once for each `FileName`. It has a patient's name, birth date and results, so
               the answer has `Cache-Control: no-store`. 404 `file_missing` when the message is not in the store any more, or its stored name leads out of it; 503 `store_unavailable` when the store does not answer; 409 `files_not_accepted` while
-              `AcceptsFiles` (`getDocumentStore`) is false. Reading is no entry in the security log. The files in a message are documents of their own (`DocNum` of `medlabresults`, `getDocumentFile`).
+              `AcceptsFiles` (`getDocumentStore`) is false. The message's PID segment is as `OriginalPIDSegment` of `MedLab` has it for the caller, and of a next of kin's segment NK1-16 (birth date) is empty without `PatientDOBView`, NK1-33 and NK1-37
+              (identifiers and social security number) without `PatientSSNView`; a message that can't be taken apart for
+              certain has `IsLeftOut` and no `Text` for a caller without `PatientDOBView` or `PatientSSNView`. Reading is no entry in the security log. The files in a message are documents of their own (`DocNum` of `medlabresults`, `getDocumentFile`).
             permission: [ChartModule]
             store: true
             response: MedLabMessage
@@ -361,9 +370,36 @@ domains:
               Preferences: [EasyNoClinics]
             response: MedLabOrders
             response_description: The orders.
+          - name: Report
+            scope: item
+            method: GET
+            operationId: getMedLabReport
+            summary: Get everything a client shows of a medical lab's report, in one read.
+            description: >-
+              The report is all orders of the patient with the same `SpecimenID` and `SpecimenIDFiller` as this one, or, while it is attached to no patient, those that are attached to none; any of them asks for it. With their results, the
+              laboratories that did them and the patient, so that a window needs nothing beside it.
+
+
+              Facts, not words: which results a report shows, the numbers its laboratories get and what of the laboratory's message is compared with the patient are the client's.
+
+
+              **Masks:** of the patient, `SSN` is masked for a caller without `PatientSSNView`, and `Birthdate` left out without `PatientDOBView`; both for everybody while the preference `PatientSSNMasked` or `PatientDOBMasked` is on.
+              `showPatientField` with `Place` `MedLabEdit` answers the one that somebody asks to see. `OriginalPIDSegment` and `PatAge` of the orders go by the two permissions alone, as in `getMedLab`: a field that is empty there is no difference to the patient.
+
+
+              Reading is no entry in the security log. 404 for a number that is no order. The report of a deleted or merged patient is answered, as is one of another clinic. A window in which somebody types says that the report has changed, and does not fill itself in again.
+            permission: [ChartModule]
+            changed_by:
+              Events:
+                - {Types: [medlab.*], By: All}
+                - {Types: [patient.updated, patient.deleted], By: PatNum}
+              Also: [Rights, Preferences]
+              Preferences: [PatientSSNMasked, PatientDOBMasked]
+            response: MedLabReport
+            response_description: The report.
           - name: Patient
             operationId: moveMedLabsToPatient
-            screens: [listMedLabOrders]
+            screens: [listMedLabOrders, getMedLabReport]
             store: true
             summary: Attach a lab order and its related orders to a patient.
             description: >-
@@ -385,7 +421,7 @@ domains:
             response_description: The orders as stored.
           - name: Provider
             operationId: setMedLabProvider
-            screens: [listMedLabOrders]
+            screens: [listMedLabOrders, getMedLabReport]
             summary: Set the ordering provider of a lab order and its related orders.
             description: >-
               Writes the provider, with the names, national provider ID and number the practice has, into this order and the patient's other orders
@@ -528,8 +564,63 @@ domains:
             type: object
             required: [Text, ModifiedAt]
             properties:
-              Text: {type: string, description: 'The message as it is stored; what is no UTF-8 in it is the replacement character.'}
+              Text: {type: string, description: 'The message as it is stored, but for the fields of its PID and NK1 segments that the caller may not see; what is no UTF-8 in it is the replacement character.'}
+              IsLeftOut: {type: boolean, description: 'True where the message is not shown to this caller: `Text` is empty. Left out otherwise.'}
               ModifiedAt: {type: [string, 'null'], format: date-time, description: 'When the file was last written, as far as the store says it.'}
+          MedLabReport:
+            type: object
+            required: [Reports, Results, Facilities, Patient, Covers, ServerDateTime]
+            properties:
+              Reports:
+                type: array
+                minItems: 1
+                description: 'The orders of the specimen, the latest reported first, then the highest number.'
+                items: {$ref: '#/components/schemas/MedLabReportOrder'}
+              Results:
+                type: array
+                description: 'The results of all of them: order by order as in `Reports`, and of one order by `ObsID`, `ObsIDSub` and the letter of `ResultStatus`, then the latest `DateTimeObs` first. One that only holds a file is here too.'
+                items: {$ref: '#/components/schemas/MedLabReportResult'}
+              Facilities:
+                type: array
+                description: 'The laboratories that did the results, each once, in the order in which `Results` names them.'
+                items: {$ref: '#/components/schemas/MedLabFacility'}
+              Patient:
+                description: The patient of the report; `null` while it is attached to none, or when the patient's record is gone.
+                oneOf: [{$ref: '#/components/schemas/MedLabReportPatient'}, {type: 'null'}]
+              Covers: {$ref: 'common.yaml#/components/schemas/Covers'}
+              ServerDateTime: {$ref: 'common.yaml#/components/schemas/ServerDateTime'}
+          MedLabReportOrder:
+            description: An order of the report, as `getMedLab` has it.
+            allOf:
+              - {$ref: '#/components/schemas/MedLab'}
+              - type: object
+                required: [MedLabNum, ETag]
+                properties:
+                  ETag: {type: string, description: 'The `ETag` that `getMedLab` answers with.'}
+          MedLabReportResult:
+            description: A result of the report, as `getMedLabResult` has it.
+            allOf:
+              - {$ref: '#/components/schemas/MedLabResult'}
+              - type: object
+                required: [MedLabResultNum, MedLabNum, FacilityNums]
+                properties:
+                  FacilityNums:
+                    type: array
+                    items: {type: integer, format: int64}
+                    description: 'The laboratories that did it, in the order in which they were attached (`medlabfacattaches`): usually one, none when the message names none. Each is in `Facilities`.'
+          MedLabReportPatient:
+            type: object
+            x-table: patient
+            required: [PatNum, LName, FName, MiddleI, Preferred, SSN, Gender]
+            properties:
+              PatNum: {type: integer, format: int64}
+              LName: {type: string}
+              FName: {type: string}
+              MiddleI: {type: string}
+              Preferred: {type: string}
+              SSN: {type: string, description: 'Masked without `PatientSSNView` or while `PatientSSNMasked` is on: all but the last four characters as `x`.'}
+              Birthdate: {type: [string, 'null'], format: date, description: 'Null where none is stored; left out where it is masked for the caller.'}
+              Gender: {$ref: '#/components/schemas/PatientGender'}
           MedLabOrder:
             type: object
             x-table: medlab

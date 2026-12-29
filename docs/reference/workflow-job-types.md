@@ -46,6 +46,7 @@ and lists only what it can run):
 | `ClockCheck` | While the program's database server clock check is on, compares the database server's clock with the time server the practice names, and alerts when it is off by more than a set number of seconds; never sets a clock. One job per practice; below |
 | `RadiologyOrders` | While the program's radiology order alerts are on (EHR), keeps a `Reminder` alert for each provider with scheduled radiology procedures that have no order entered, for the provider's users. One job per practice; below |
 | `DatabaseConnections` | Alerts when the database server's open connections pass a share of its maximum (half by default). One job per practice; below |
+| `DatabaseBackups` | Alerts when the practice's records have had no good backup for too long, where the server is told of the backups (`getBackupStatus`). One job per practice; below |
 | `AttendancePolicy` | Settles each visit booked under the practice's attendance policy (`AttendanceAgreement` on a booking) once it is kept, cancelled, missed or deleted, and restricts the scheduling of a patient who missed it or cancelled it inside the cancellation window, as the program's Patient Restrictions do, with a commlog saying why. One job per practice, made by the implementation; "The attendance policy" below (decision 2026-12-20) |
 | `SignalPurge` | The program's weekly signal purge, which the Open PMS program ran at start-up: once a week, deletes the program's refresh signals (`signalod`) older than two days and the messaging buttons' messages (`sigmessage`) acknowledged more than two days ago, as `Signalods.ClearOldSignals` did. One job per practice, made by the implementation; "The weekly signal purge" below (decision 2026-12-16) |
 | `ClaimSnapshot` | Claim snapshots at a set time, as Open Dental's service took them: each day, for the procedures completed that day, the fee, write-off and expected insurance payment of their primary claim procedure as they are then (`claimsnapshot`, `SnapshotTrigger` `Service`), for the reports that compare estimates with what was paid. **Its schedule is the practice's** (`TriggerFrom` `Practice`): daily at the program's `ClaimSnapshotRunTime`, only while `ClaimSnapshotEnabled` is on and `ClaimSnapshotTriggerType` is `Service`, when the program takes no snapshot at claim creation or payment, so the table has one writer at a time. One job per practice, made by the implementation; "Claim snapshots at a set time" below (decision 2026-12-12) |
@@ -345,7 +346,9 @@ set so that the insurance used and the deductible used outside the practice's cl
 - *The plan's amounts:* its individual general annual maximum and individual general deductible, as the program
   reads them (`Benefits.IsAnnualMax`, `IsGeneralDeductible`: a `benefit` of the plan, not of the patient plan,
   with no procedure code or code group, in the general coverage category or none, no quantity, a calendar or
-  service year, coverage level individual; of several, the last added).
+  service year, coverage level individual; of several, the last added). From the version that serves
+  `getTreatPlanModule`: the annual maximum and the deductible that `getPatientInsuranceSummary` shows (`AnnualMax`
+  and `Deductible`), which estimates go by, a patient's own in place of the plan's.
 - *The payer's remaining amounts:* for the deductible, the last line with `EB01` `C`, `EB02` `IND`, `EB03` none or
   `35`, `EB06` `29` and an amount (`EB07`) no greater than the plan's individual deductible; for the maximum, the
   same with `EB01` `F` and the plan's individual annual maximum. A line without an amount is not read.
@@ -762,7 +765,7 @@ practice's exchange picks up. Nothing is sent to an outside party; the folder is
 - Feature `HieExport` on `/workflow/jobs`, listed once the jobs, the queueing and `checkHieExportFolder` do all of
   the above.
 
-**The practice's alert checks** (decision 2026-12-12). Five job types keep workflow alerts (`/workflow/alerts`) equal to
+**The practice's alert checks** (decision 2026-12-12; `DatabaseBackups` 2026-12-29). Six job types keep workflow alerts (`/workflow/alerts`) equal to
 a condition of the practice, in place of the alerts the program raised on its own computers (and of two that Open
 Dental's own service raised, which nothing raised since). What they share:
 - *The job:* one per practice of each type (`AllowsMultiple` false, category `Practice`, it sends nothing), made by
@@ -772,7 +775,7 @@ Dental's own service raised, which nothing raised since). What they share:
   read from the practice database at every run (a change applies at the next run): it never writes that setting.
 - *Settings* (`SettingsSchema`, edited like any job's): `ClockCheck` has `MaxOffsetSeconds` (default 5, 1 to 3600),
   `RepeatAfterHours` (24, 1 to 168) and `FailuresBeforeAlert` (6, 1 to 100); `DatabaseConnections` has
-  `PercentOfMax` (50, 1 to 100); the others have none.
+  `PercentOfMax` (50, 1 to 100); `DatabaseBackups` has `HoursBeforeAlert` (24, 0 to 168); the others have none.
 - *A pass:* each run works out the alerts the condition calls for, each by its code, and makes the open alerts of
   the job's codes equal to them. An alert called for and not open is raised (`workflow.alert.raised`); one open whose
   title, detail, severity or recipient differs is changed in place, keeping its state, acknowledgement and occurrences
@@ -790,7 +793,7 @@ Dental's own service raised, which nothing raised since). What they share:
   (feature `PermissionRecipients`); a client shows it only to that user, the group's members or the permission's
   holders, and they may acknowledge it. `Reminder` and `Stock` alerts resolve only on their own: their condition goes when the
   work is done (`resolveWorkflowAlert` is `409` `resolves_itself`); they file no staff task (`AlertTask`). The
-  `NeedsPerson` alerts of `ClockCheck` and `DatabaseConnections` do, as any other.
+  `NeedsPerson` alerts of `ClockCheck`, `DatabaseConnections` and `DatabaseBackups` do, as any other.
 - *The program's own alerts it replaces:* each pass also deletes the program's alerts of the types the job replaces,
   with their read marks (`alertitem` and `alertread`), so a computer that has not yet taken the release that stopped
   raising them leaves no copy behind: `MaintenanceReminders` alert types 127 (Maintenance Due Soon) and 126
@@ -800,7 +803,7 @@ Dental's own service raised, which nothing raised since). What they share:
 - *Text:* titles and details carry no patient data; item, supply and lot names are the practice's own words. Dates in
   text are `yyyy-MM-dd`.
 - *Features* on `/workflow/alerts`, each listed once its job does all that is described for it: `MaintenanceReminders`,
-  `InventoryAlerts`, `ClockCheck`, `RadiologyOrders` and `DatabaseConnections`. While one is listed a client raises
+  `InventoryAlerts`, `ClockCheck`, `RadiologyOrders`, `DatabaseConnections` and `DatabaseBackups`. While one is listed a client raises
   none of those alerts itself.
 
 *Maintenance reminders* (`MaintenanceReminders`; every 10 minutes by default; always on). The maintenance board's rule,
@@ -894,6 +897,12 @@ open", detail: the most it has had open since it started (`Max_used_connections`
 many computers, or a server set too low, is the usual cause; changed in place as the count moves; resolved when a
 check finds it at or below the share. It reads the server's status and variables only, which need no privilege beyond
 a connection.
+
+*Database backups* (`DatabaseBackups`; every 30 minutes by default; does nothing while `State` of `getBackupStatus` is `NotSetUp`).
+When no good backup of the practice's records is known, or `State` is not `Good` and the last one is older than `ExpectedEveryHours` and
+`HoursBeforeAlert` (24) together: a `NeedsPerson`, `Warning` alert for the holders of `Backup` (`RecipientPermission`), code `database_backups`, title "No good backup of the
+practice's records since 2026-03-06 03:00", or "It is not known whether the practice's records are backed up" without such a time; its detail says
+what `State` found. A backup whose `Covers` doesn't name `PracticeRecords` is none of the records. Resolved when that no longer holds.
 
 **The attendance policy** (`AttendancePolicy`, decision 2026-12-20). A visit booked with an `AttendanceAgreement`
 (scheduling: `POST /scheduling/bookings`, a link's or a release's booking, an intake's) is kept with what was

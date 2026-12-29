@@ -84,7 +84,8 @@ paths:
         computer slept, as it may have missed `workstation.shutdown`. These are facts; whether this program may go on is the program's own rule, as only it knows its build.
 
         Needs only the certificate of a registered client that signs its users in, no token, so a program asks before anybody is signed in. The
-        server also answers this while the database's version is not the one that it needs and it answers nothing else (`503` `database_version`).
+        server also answers this while the database's version is not the one that it needs and it answers nothing else but the release itself (`503` `database_version`; `getPublishedRelease`,
+        `downloadReleaseFiles`). A program of any release is answered, also one that is newer than the published release because it is about to publish itself.
       tags: [System]
       x-since: "1.0"
       x-permission: []
@@ -98,6 +99,350 @@ paths:
               schema: {$ref: '#/components/schemas/SystemProgramStatus'}
         "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
         "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /programrelease:
+    get:
+      operationId: getPublishedRelease
+      x-as-of: none
+      summary: Get the published release of the Open PMS program, for a computer that updates itself.
+      description: |
+        The four texts of the release that `getProgramStatus` names, all of one moment, and which files go with them. The `ETag` is over all of them. A computer's updater reads
+        this, checks the signature and that the release is newer, fetches the files (`downloadReleaseFiles`), checks each, and installs.
+
+        **The server vouches for nothing.** An updater trusts the release key that an administrator confirmed on that computer, and only that. `ReleaseKey` here is for people: to
+        be shown, and to be compared by them when a computer is to trust a new key. No client may take it as the trusted key by itself, or whoever can change this answer could
+        have anything installed.
+
+        **Always there for a program that must update.** It needs only the certificate of a registered client that signs its users in, no token. It answers while the database's
+        version is not the one that the server needs, as `getProgramStatus` does, and whatever release the program that asks is of. The same holds for `downloadReleaseFiles`.
+
+        A new release takes the place of the old one in one step, when all of it is here; until then the old one is answered. `503` `release_not_ready` with `Retry-After`: there is a
+        release, and the server hasn't its files yet.
+
+        **Where it isn't served, or the server can't be reached:** a program that still has a way to the database may take the release from there, and then all of it from there, never one part from
+        each. Without that way it stays as it is and asks again when it next starts. Installing with the setup needs neither.
+      tags: [System]
+      x-since: "1.0"
+      x-permission: []
+      security:
+        - clientCertificate: []
+      responses:
+        "200":
+          description: The release; all null when none is published.
+          headers:
+            ETag: {$ref: 'common.yaml#/components/headers/ETag'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SystemPublishedRelease'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "503": {$ref: 'common.yaml#/components/responses/ServiceUnavailable'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /programrelease/Files:
+    get:
+      operationId: downloadReleaseFiles
+      x-as-of: none
+      summary: Get an archive of the published release, or a part of it.
+      description: |
+        The archive with the SHA-256 that `getPublishedRelease` names, as the bytes that were published. As the address names the content, a download never mixes two releases, and a broken
+        one goes on where it stopped, with `Range`. `ETag` is the SHA-256, and `If-Range` holds.
+
+        **Many computers update at once,** so a client asks for parts of 8 MiB, one after the other. Only a few are sent at a time: `503` `busy` with `Retry-After` for the next. The client
+        waits so long, and a little longer by chance.
+
+        The files of the release before stay for 24 hours after a new one is published. After that, and for any other SHA-256, `404` `release_replaced`: the client begins again with
+        `getPublishedRelease`. `416` for a range beyond the end.
+
+        Needs what `getPublishedRelease` needs, and is there when that is.
+      tags: [System]
+      x-since: "1.0"
+      x-permission: []
+      security:
+        - clientCertificate: []
+      parameters:
+        - {name: Sha256, in: query, required: true, description: 'The archive, as `getPublishedRelease` names it.', schema: {type: string, pattern: '^[0-9a-f]{64}$'}}
+        - {name: Range, in: header, description: One range of bytes., schema: {type: string, examples: ['bytes=0-8388607']}}
+        - {name: If-Range, in: header, description: 'The `ETag` of the part before.', schema: {type: string}}
+      responses:
+        "200":
+          description: The archive.
+          headers:
+            ETag: {$ref: 'common.yaml#/components/headers/ETag'}
+          content:
+            application/octet-stream:
+              schema: {type: string, contentMediaType: application/octet-stream}
+        "206":
+          description: The part that `Range` asks for.
+          headers:
+            ETag: {$ref: 'common.yaml#/components/headers/ETag'}
+          content:
+            application/octet-stream:
+              schema: {type: string, contentMediaType: application/octet-stream}
+        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        "416": {$ref: 'common.yaml#/components/responses/Problem'}
+        "503": {$ref: 'common.yaml#/components/responses/ServiceUnavailable'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /programrelease/Parts:
+    post:
+      operationId: publishReleasePart
+      summary: Give the server a part of an archive of a release that is to be published.
+      description: |
+        The computer that publishes sends its archives in parts of at most 8 MiB, in any order, and then calls `finishReleasePublish`. Until that nothing is published and nothing
+        anybody sees has changed: the parts wait on the server's disk.
+
+        `PublishKey` is a UUID that the client makes for one publish and uses for all its parts. The same part sent again is answered as the first time; another content at a place
+        that has one is `409` `part_differs`. The answer says how far the archive is there without a gap, so a client that was cut off sends its last part again and goes on
+        from there. What isn't finished within 24 hours is deleted.
+
+        **The runtime** is an archive of its own, sent only when the published one is another: when `RuntimeArchiveSha256` of the new manifest is not the `Runtime` that `getPublishedRelease` names.
+
+        `409` `publish_running`: another publish is under way. `422` `sha256_mismatch`: what arrived is not what `Sha256` says; send it again. `422` `too_large`: an archive may have at most 512 MiB. `503`
+        `store_unavailable`: the server's disk hasn't the room.
+      tags: [System]
+      x-since: "1.0"
+      x-permission: [UpdateInstall]
+      parameters:
+        - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [Part, File]
+              properties:
+                Part: {$ref: '#/components/schemas/SystemReleasePart'}
+                File: {type: string, contentMediaType: application/octet-stream}
+            encoding:
+              Part: {contentType: application/json}
+              File: {contentType: application/octet-stream}
+      responses:
+        "200":
+          description: The part is kept.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SystemReleaseReceived'}
+        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "409": {$ref: 'common.yaml#/components/responses/Conflict'}
+        "422": {$ref: 'common.yaml#/components/responses/UnprocessableEntity'}
+        "503": {$ref: 'common.yaml#/components/responses/ServiceUnavailable'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /programrelease/Publish:
+    post:
+      operationId: finishReleasePublish
+      summary: Publish the release whose parts were sent.
+      description: |
+        Checks everything first and changes nothing before all of it holds. Then the release takes the place of the published one, in one step for every client of these operations.
+
+        **Who and when.** A signed-in person with `UpdateInstall`, on the computer that publishes. That computer already runs the new release while the published one is still the old: signing
+        in, `getProgramStatus` and `getPublishedRelease` don't depend on which release a client is of, and none is refused for being newer or older than the published one. Whether a
+        computer may publish is the program's own rule, as it knows its build and whether it is the update server.
+
+        **What is checked:**
+
+        | Refused with | When |
+        |---|---|
+        | `422` `invalid_release` | a text isn't a manifest, a signature or a runtime manifest of this program, or they don't belong together |
+        | `409` `parts_missing` | an archive isn't here whole, or its SHA-256 isn't the manifest's; the detail says which and from where |
+        | `409` `release_not_newer` | the published release is known to be newer. One whose order can't be told is replaced |
+        | `409` `release_wrong_signature` | the signature names the published release key, and it isn't that key's over this manifest |
+        | `409` `release_not_signed` | a release key is published, and the release is without a signature by it. No request changes that (`PublishUnsigned` does nothing): it is signed with that key, or not published |
+
+        **Without a published release key** a release goes out unsigned, and every computer needs an administrator to install it.
+
+        **When the key was lost,** the update server makes a new one and `replaceReleaseKey` publishes it first. Then a release signed with the new key is published. Each computer refuses it
+        until an administrator confirms the new key there.
+
+        The signature is checked to prevent a mistake, not to vouch for the release (`getPublishedRelease`).
+
+        **Stopped in between.** The server finishes what it began to publish by itself, also after a restart; the same request again, with the same `PublishKey`, is answered with
+        the result. While it is at it, `UpdateComputerName` of `getProgramStatus` names the computer.
+
+        Entered in the security log under `UpdateInstall`: the release and its build, the number of files, and "signed with the office's release key" or "unsigned"; the program's update history gets the release. The client writes neither.
+      tags: [System]
+      x-since: "1.0"
+      x-permission: [UpdateInstall]
+      parameters:
+        - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/SystemReleasePublish'}
+      responses:
+        "200":
+          description: Published.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SystemPublishedRelease'}
+        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "409": {$ref: 'common.yaml#/components/responses/Conflict'}
+        "422": {$ref: 'common.yaml#/components/responses/UnprocessableEntity'}
+        "503": {$ref: 'common.yaml#/components/responses/ServiceUnavailable'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /programrelease/Key:
+    post:
+      operationId: replaceReleaseKey
+      summary: Publish the public part of the practice's release key, in place of the one before.
+      description: |
+        After the update server made a new key, also when the one before was lost: from then on only releases signed with the new one are published (`finishReleasePublish`). The private part never leaves that computer, and nothing here asks for it. Every computer goes on trusting the key it trusted, and refuses what
+        the new one signed, until an administrator confirms the new one there. The published release and its signature stay as they are.
+
+        `422` `invalid_key`: the text isn't a release key of this program, its fingerprint isn't its key's, or the key isn't of the kind that the program makes. `409` `publish_running` while a
+        release is being published. The key that is published already is `204` and changes nothing.
+
+        Entered in the security log under `UpdateInstall`: created or replaced, on which computer, and the fingerprint.
+      tags: [System]
+      x-since: "1.0"
+      x-permission: [SecurityAdmin]
+      parameters:
+        - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/SystemReleaseKeyReplace'}
+      responses:
+        "204": {description: Published.}
+        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "409": {$ref: 'common.yaml#/components/responses/Conflict'}
+        "422": {$ref: 'common.yaml#/components/responses/UnprocessableEntity'}
+        "503": {$ref: 'common.yaml#/components/responses/ServiceUnavailable'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /programrelease/Refusals:
+    post:
+      operationId: logReleaseRefusal
+      summary: Enter in the security log that a computer's updater refused the published release for its signature.
+      description: |
+        So that the practice sees when a release was published unsigned or with a wrong signature. A computer often updates before anybody is signed in, so the certificate of a
+        registered client that signs its users in is enough; with a token the line has the user, else none.
+
+        One line under `UpdateInstall`, whose sentence the server writes: "The updater refused release 0.6.0 (build 1a2b3c4d5e6f): not-signed. The update was offered with an administrator
+        instead." The release's number is the server's own.
+
+        **One line for each computer and build:** the same again is answered `204` too and enters nothing, whichever code it has. The computer's name is what the client says it is; the server vouches for it as little as for the refusal.
+
+        **Only for a release that computers can be getting:** the published one, and the one before it while its files stay (`downloadReleaseFiles`). For any other build `409`
+        `release_replaced`, and no line. `429` with `Retry-After` when there were too many in all.
+
+        When the line can't be stored it is `503` `audit_unavailable`. The client goes on with its update whatever the answer is.
+      tags: [System]
+      x-since: "1.0"
+      x-permission: []
+      security:
+        - clientCertificate: []
+          bearerToken: []
+        - clientCertificate: []
+      parameters:
+        - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/SystemReleaseRefusal'}
+      responses:
+        "204": {description: 'The line is stored, now or before.'}
+        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "409": {$ref: 'common.yaml#/components/responses/Conflict'}
+        "429": {$ref: 'common.yaml#/components/responses/TooManyRequests'}
+        "503": {$ref: 'common.yaml#/components/responses/ServiceUnavailable'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /backups/Status:
+    get:
+      operationId: getBackupStatus
+      x-as-of: none
+      summary: Say when the practice's records were last backed up, and whether that is as it should be.
+      description: |
+        The server makes no backup itself. Whoever looks after its host sets that up, and what makes the backups there notes each in a status
+        file, which the server reads and never writes. From it the server works out `State` anew for each answer, so a backup that stopped is
+        never shown as good because its last note was.
+
+        A client's backup window shows this. No answer says where a backup is, on what computer or by what means it is made.
+
+        **Before a step that can't be taken back** (Database Maintenance, the family balancer that deletes income transfers, removing old data), and before unused fee schedules are hidden, a client looks at
+        `IsRecentEnough`. When it is false, the client asks for a backup where `CanStart` is true and waits for it, or tells the user and lets them decide. Whoever goes
+        on without one has a line in the security log (`logStepWithoutBackup`). The server refuses no operation for want of a backup.
+
+        How a backup is restored stands in the server's guide for its administrator. No operation does it: the server is stopped for it.
+      tags: [System]
+      x-since: "1.0"
+      x-permission: [Backup, Setup, SecurityAdmin, FeeSchedEdit]
+      responses:
+        "200":
+          description: What is known of the backups, also when that is nothing (`NotSetUp`, `Unknown`).
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SystemBackupStatus'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /backups/Start:
+    post:
+      operationId: startBackup
+      x-no-body: true
+      summary: Ask for a backup now.
+      description: |
+        Asks what makes the backups on the server's host for one more. It is only asked for: `getBackupStatus` tells when it is done, and how it went.
+        A client offers this only where `CanStart` of `getBackupStatus` is true.
+
+        A user who may only edit fee schedules can't ask for one: unused fee schedules that were hidden can be shown again in the same window, so the last good backup is enough there.
+
+        `409` `backup_not_set_up`: the server knows of no backups. `409` `backup_by_host`: the host makes them by itself and takes no request; the detail
+        names the time of the last good one, if there is one.
+
+        Entered in the security log under `Backup` when one was asked for.
+      tags: [System]
+      x-since: "1.0"
+      x-permission: [Backup, Setup, SecurityAdmin]
+      parameters:
+        - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
+      responses:
+        "202":
+          description: Asked for. The status as it is now, before the new backup.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SystemBackupStatus'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "409": {$ref: 'common.yaml#/components/responses/Conflict'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /backups/StepsWithout:
+    post:
+      operationId: logStepWithoutBackup
+      summary: Enter in the security log that somebody goes on without a recent backup.
+      description: |
+        One line under `Backup`, before the step begins and once for each. The server writes the sentence and looks up the last good backup itself:
+        "Database Maintenance was begun without a recent backup. Last good backup: 03/06/2026 3:00 AM." (or "none known").
+
+        A line is entered whatever `IsRecentEnough` says by then, as somebody was asked and said yes. `204` once it is stored. When it can't be stored it is `503`
+        `audit_unavailable`: the client doesn't begin the step, and sends the request again with the same `Idempotency-Key`.
+      tags: [System]
+      x-since: "1.0"
+      x-permission: [Backup, Setup, SecurityAdmin, FeeSchedEdit]
+      parameters:
+        - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/SystemStepWithoutBackup'}
+      responses:
+        "204": {description: The line is stored.}
+        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "503": {$ref: 'common.yaml#/components/responses/ServiceUnavailable'}
         default: {$ref: 'common.yaml#/components/responses/Problem'}
   /events:
     get:
@@ -1303,6 +1648,100 @@ components:
         UpdateComputerName: {type: [string, 'null'], description: The computer on which an update is running now.}
         IsUpdateFailed: {type: boolean, description: An update began and did not finish; the database must not be used.}
         ServerDateTime: {$ref: 'common.yaml#/components/schemas/ServerDateTime'}
+    SystemPublishedRelease:
+      type: object
+      description: 'The published release. The texts are base64 of the exact bytes that the publisher gave, as a signature is over bytes. What is null isn''t there: all of them without a published release, but a release key may be there before the first.'
+      required: [ReleaseVersion, BuildId, Manifest, Signature, RuntimeManifest, ReleaseKey, Program, Runtime]
+      properties:
+        ReleaseVersion: {type: [string, 'null'], description: As the manifest names it.}
+        BuildId: {type: [string, 'null'], description: As the manifest names it.}
+        Manifest: {type: [string, 'null'], contentEncoding: base64, description: 'The release''s manifest: its files with their SHA-256, and that of each archive.'}
+        Signature: {type: [string, 'null'], contentEncoding: base64, description: 'The signature over `Manifest`, with the fingerprint of its key. Null for a release that was published unsigned, before there was a release key.'}
+        RuntimeManifest: {type: [string, 'null'], contentEncoding: base64, description: 'The manifest of the runtime that the release needs, which has an archive of its own.'}
+        ReleaseKey: {type: [string, 'null'], contentEncoding: base64, description: 'The public part of the practice''s release key, with its fingerprint. **Only to be shown:** never the key that a computer trusts, which is the one an administrator confirmed on it.'}
+        Program: {oneOf: [{$ref: '#/components/schemas/SystemReleaseArchive'}, {type: 'null'}]}
+        Runtime: {oneOf: [{$ref: '#/components/schemas/SystemReleaseArchive'}, {type: 'null'}], description: 'Needed only by a computer whose own runtime is another.'}
+    SystemReleaseArchive:
+      type: object
+      required: [Sha256, Size]
+      properties:
+        Sha256: {type: string, pattern: '^[0-9a-f]{64}$', description: 'Asks `downloadReleaseFiles` for it. A client compares it with the manifest''s.'}
+        Size: {type: integer, format: int64, minimum: 1, description: In bytes.}
+    SystemReleasePart:
+      type: object
+      required: [PublishKey, Archive, ArchiveSize, Position, Sha256]
+      properties:
+        PublishKey: {type: string, format: uuid}
+        Archive: {type: string, enum: [Program, Runtime]}
+        ArchiveSize: {type: integer, format: int64, minimum: 1, maximum: 536870912, description: 'The whole archive''s, in bytes; the same with each of its parts.'}
+        Position: {type: integer, format: int64, minimum: 0, multipleOf: 8388608, description: 'Where in the archive this part begins. Each part but the last has 8,388,608 bytes.'}
+        Sha256: {type: string, pattern: '^[0-9a-f]{64}$', description: Of this part.}
+    SystemReleaseReceived:
+      type: object
+      required: [Received, IsComplete]
+      properties:
+        Received: {type: integer, format: int64, minimum: 0, description: 'How many bytes of the archive are there from its beginning without a gap.'}
+        IsComplete: {type: boolean}
+    SystemReleasePublish:
+      type: object
+      required: [PublishKey, Manifest, Signature, RuntimeManifest]
+      properties:
+        PublishKey: {type: string, format: uuid}
+        Manifest: {type: string, contentEncoding: base64, maxLength: 5592408}
+        Signature: {type: [string, 'null'], contentEncoding: base64, maxLength: 10924}
+        RuntimeManifest: {type: [string, 'null'], contentEncoding: base64, maxLength: 5592408, description: 'Null for a release without a runtime of its own. Given also when the published runtime is the same and no part of it was sent.'}
+        PublishUnsigned: {type: boolean, default: false, deprecated: true, description: 'Changes nothing: while a release key is published, a release without its signature is refused whatever this says (`409` `release_not_signed`), and without a published key none is asked for.'}
+    SystemReleaseKeyReplace:
+      type: object
+      required: [ReleaseKey]
+      properties:
+        ReleaseKey: {type: string, contentEncoding: base64, maxLength: 10924, description: 'The text that the update server made of its key''s public part.'}
+    SystemReleaseRefusal:
+      type: object
+      required: [CompName, BuildId, Code]
+      properties:
+        CompName: {type: string, minLength: 1, maxLength: 255, description: 'The computer, as in `recordComputerHeartbeat`. Control characters become spaces.'}
+        BuildId: {type: string, minLength: 1, maxLength: 100, description: 'The refused release''s, as its manifest names it.'}
+        Code: {type: string, enum: [not-signed, wrong-signature], description: 'The updater''s own code. Its other refusals are no matter of the release and are not entered.'}
+    SystemBackupStatus:
+      type: object
+      description: What is null is not known.
+      required: [State, CanStart, RecentEnoughHours, IsRecentEnough, Label, ExpectedEveryHours, Covers, LastGoodAt, LastRunAt, LastRunResult, LastFailure, LastElsewhereAt, LastTrialAt, LastTrialResult, NotedAt, ServerDateTime]
+      properties:
+        State:
+          type: string
+          enum: [NotSetUp, Unknown, Failed, Late, Good]
+          description: |
+            The first that holds, in this order:
+
+            - `NotSetUp`: the server was not told of any backups. Then nothing below is known.
+            - `Unknown`: it was, but the status file is missing, can't be read, has a time that is still to come, or was not written for a quarter longer than `ExpectedEveryHours`.
+            - `Failed`: the last run failed.
+            - `Late`: the last good backup is a quarter older than `ExpectedEveryHours`, there was none yet, or `Covers` doesn't name `PracticeRecords`, as a backup of something else is none of the records.
+            - `Good`: none of these.
+        CanStart: {type: boolean, description: '`startBackup` can ask for one.'}
+        RecentEnoughHours: {type: integer, minimum: 1, maximum: 744, description: 'How old the last good backup may be before a step that can''t be taken back: 24, unless whoever looks after the server set another number.'}
+        IsRecentEnough: {type: boolean, description: 'The last good backup is no older than that. False when it isn''t known, so also when `State` is `NotSetUp` or `Unknown`, and when `Covers` doesn''t name `PracticeRecords`; true also when a later run failed or is late.'}
+        Label: {type: [string, 'null'], maxLength: 100, description: 'What the person who set the backups up calls them.'}
+        ExpectedEveryHours: {type: [integer, 'null'], minimum: 1, maximum: 744, description: How often one is to be made.}
+        Covers:
+          type: array
+          description: 'What is backed up: the practice''s records, the server''s own records, the practice''s files. Empty when it is not known.'
+          items: {type: string, enum: [PracticeRecords, ServerRecords, Files]}
+        LastGoodAt: {type: [string, 'null'], format: date-time, description: 'The moment whose records the last good backup holds.'}
+        LastRunAt: {type: [string, 'null'], format: date-time, description: 'When the last run ended, good or not.'}
+        LastRunResult: {type: [string, 'null'], enum: [Good, Failed, null]}
+        LastFailure: {type: [string, 'null'], enum: [NoSpace, NotReachable, CheckFailed, Other, null], description: 'Why the last run failed. `NotReachable`: the place for the backup, or what is backed up. `CheckFailed`: it was made, and looking at it found it bad.'}
+        LastElsewhereAt: {type: [string, 'null'], format: date-time, description: The moment whose records the last copy outside the building holds.}
+        LastTrialAt: {type: [string, 'null'], format: date-time, description: When a backup was last restored for a trial.}
+        LastTrialResult: {type: [string, 'null'], enum: [Good, Failed, null]}
+        NotedAt: {type: [string, 'null'], format: date-time, description: When the status file was written.}
+        ServerDateTime: {$ref: 'common.yaml#/components/schemas/ServerDateTime'}
+    SystemStepWithoutBackup:
+      type: object
+      required: [Step]
+      properties:
+        Step: {type: string, enum: [DatabaseMaintenance, FamilyBalancer, RemoveOldData, HideUnusedFeeSchedules], description: 'What is begun. `HideUnusedFeeSchedules`: Hide Unused in Fee Schedules.'}
     SystemEventType:
       type: object
       required: [Type, Description]

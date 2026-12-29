@@ -738,7 +738,9 @@ Request body (`application/json`): [ImagesMove](#imagesmove)
 
 Which kind of store the practice has chosen, whether the API reaches it now, and whether clients give their files to the API (`AcceptsFiles`). Where the store is a folder that clients reach, also its root (the practice's image folder setting, as each kind of client reaches it) and how paths are written in it. No address, account or credential of an SFTP server or a Dropbox account is ever answered. `Allocate` and a file written by the client itself work with `Folder` alone; `uploadDocumentFile` works with every kind once `AcceptsFiles` is true.
 
-Operation: `getDocumentStore` · since 1.0 · permission: `ImagingModule`
+From the version that serves `getTreatPlanModule`, any signed-in member of the staff asks (403 `staff_only`): every program that gives a file goes by `AcceptsFiles` and `MaxFileBytes`. `Roots` and `QuarantineFolder` are left out for a caller without `ImagingModule`. An older version asks for `ImagingModule` for the whole answer (403) and answers `Kind` and `Roots` alone. The answer never waits for a slow store: `IsAvailable` is what the last check saw.
+
+Operation: `getDocumentStore` · since 1.0 · permission: any signed-in user
 
 | Response | Meaning |
 |---|---|
@@ -2803,7 +2805,7 @@ Operation: `getMountWhole` · since 1.0 · permission: `ImagingModule`
 
 **List the pictures, letter templates or blank forms that somebody can choose from.**
 
-The files that lie in the folder itself, by name: those in folders below it are left out, but can be asked for by their name (`getPracticeFile`). Of the pictures' folders the pictures alone, by their extension: `.jpg`, `.jpeg`, `.tga`, `.bmp`, `.tif`, `.tiff`, `.gif`, `.emf`, `.exif`, `.ico`, `.png`, `.wmf` and `.tig`; of `LetterTemplates` and `Forms` every file but Windows' own `Thumbs.db`. All of them, without pages. A folder that nobody made yet has none.
+The files that lie in the folder itself, by name: those in folders below it are left out, but can be asked for by their name (`getPracticeFile`). Of the pictures' folders the pictures alone, by their extension: `.jpg`, `.jpeg`, `.tga`, `.bmp`, `.tif`, `.tiff`, `.gif`, `.emf`, `.exif`, `.ico`, `.png`, `.wmf` and `.tig`; of `LetterTemplates` and `Forms` every file but Windows' own `Thumbs.db`. What else lies in the wiki's folder, such as a PDF, isn't listed; `getPracticeFile` has it by its name. All of them, without pages. A folder that nobody made yet has none.
 
 For any signed-in member of the staff (403 `staff_only`); `Forms` needs `ImagingModule`. The backgrounds of claim forms have no list: their folder is the store's root, with every patient's folder in it.
 
@@ -2829,11 +2831,13 @@ Operation: `listPracticeFiles` · since 1.0 · permission: any signed-in user
 
 **Get a picture, a letter template or a blank form by its name.**
 
-The bytes as stored, wherever the practice keeps its files. With `If-None-Match` a client that keeps files is answered `304` when it has the current one. 404 `file_missing` when it is not in the store; 503 `store_unavailable` when the store does not answer; 409 `files_not_accepted` while `AcceptsFiles` (`getDocumentStore`) is false. Never cached by anything between (`Cache-Control: private, no-cache`). 409 `store_not_folder` where the practice keeps its files in the database, `folder_not_served` for letter templates that are kept outside the store (`PracticeFolder`).
+The bytes as stored, wherever the practice keeps its files, and of any type: a PDF or a document in the folder of `Wiki` too. With `If-None-Match` a client that keeps files is answered `304` when it has the current one. 404 `file_missing` when it is not in the store; 503 `store_unavailable` when the store does not answer; 409 `files_not_accepted` while `AcceptsFiles` (`getDocumentStore`) is false. Never cached by anything between (`Cache-Control: private, no-cache`). 409 `store_not_folder` where the practice keeps its files in the database, `folder_not_served` for letter templates that are kept outside the store (`PracticeFolder`).
 
 **The name** is the one that a record has: a field of a sheet or a layout, an item of a claim form, the text of an e-mail or a wiki page, a letter. It can have folders of its own before it (`logos/north.png`). Each part is the plain name of a file or a folder: with `..`, a drive, a share or a separator at its start it leads nowhere, and the answer is 404 `file_missing`, as for a file that is not there. A file whose name differs only in capitals is found when it is the only one.
 
 **Who may read:** any signed-in member of the staff (403 `staff_only`). Of `ClaimForms` they get what an item of a stored claim form names (`ImageFileName`); a name that no stored item has yet needs `Setup` (403). `Forms` needs `ImagingModule`. No name leads to a patient's folder, or to a folder that has an operation or a `Folder` of its own (attachments, EOBs, amendments, laboratory files, maintenance): 404 `file_missing`.
+
+**In a browser** nothing of a file runs: `X-Content-Type-Options: nosniff` and a `Content-Security-Policy` with `sandbox` come with each. An HTML page or an SVG drawing is always `application/octet-stream`, to be saved. Pictures, PDFs and plain texts are shown unless `Attachment` is true.
 
 A picture that a program has built in is not here. Never here either: a page's link to a file or a folder of the practice's network (`[[file:…]]`), which the client opens itself.
 
@@ -2864,7 +2868,7 @@ Operation: `getPracticeFile` · since 1.0 · permission: any signed-in user
 
 `multipart/form-data` with an `About` JSON part and a `File` part. The API writes the file, reads it back and compares it before it has its name. 422 `hash_mismatch` when the bytes that came are not those of `Sha256`, `empty_file` without any, `file_too_large` above `MaxFileBytes` (`getDocumentStore`); 503 `store_unavailable`, with `Retry-After`, when the store does not answer; 409 `files_not_accepted` while `AcceptsFiles` is false.
 
-The file keeps the name that is sent, a plain one, because records name it so. The same name with the same content is answered as stored already, which makes the call safe to repeat; with another content it is 409 `name_in_use`, also when the two names differ only in capitals. 422 `not_this_type` for a file that is no picture by its extension (`listPracticeFiles` says which are), and for a letter template that is no `.docx`, `.docm`, `.dotx`, `.dotm`, `.doc`, `.dot`, `.rtf` or `.odt`.
+The file keeps the name that is sent, because records name it so: a plain one, and for `LetterTemplates` one that can have folders before it (`recalls/letter.docx`), as `getPracticeFile` takes it. A folder that is there is taken whatever its capitals, one that isn't is made; `Name` of the answer has the folders as the store spells them, with `/`. A name that leads out of the folder is 400, and 409 `name_in_use` when a file has the name of one of the folders. The same name with the same content is answered as stored already, which makes the call safe to repeat; with another content it is 409 `name_in_use`, also when the two names differ only in capitals. 422 `not_this_type` for a file that is no picture by its extension (`listPracticeFiles` says which are), and for a letter template that is no `.docx`, `.docm`, `.dotx`, `.dotm`, `.doc`, `.dot`, `.rtf` or `.odt`.
 
 **A letter template that was changed** goes over the stored one with `Replaces`, the `Sha256` of the file that the change began with: 409 `file_changed` when the stored one is another by now, and nothing is written. A picture is never replaced: sheets and messages that were sent show it.
 
@@ -4007,10 +4011,10 @@ Fields for a new Document.
 | `Kind` | one of `Folder`, `Database`, `Other`, `Sftp`, `Dropbox` | **required** · How the practice keeps images. `Other`: a kind this server does not serve. |
 | `AcceptsFiles` | boolean | Whether `uploadDocumentFile` and the operations that copy, move and serve files are in use here. The practice's setting `Files.AcceptsFiles`; as long as nobody has set it, on where `ImagesArea` is listed and the store is a folder or the database. |
 | `MaxFileBytes` | integer (int64), or null | The largest file taken, in bytes, by every operation that takes one, as the practice has set it. A client goes by it and assumes no limit of its own; a larger file is 422 `file_too_large`. Images in the database have a limit of their own, which is in this number; an EOB's is smaller (`attachEob`). |
-| `IsAvailable` | boolean | Whether the last check reached the store and could write to it. |
-| `CheckedAt` | string (date-time), or null | When that was. |
-| `Roots` | array of string | The store's root as clients reach it, in the practice's order of preference. |
-| `QuarantineFolder` | string | Where quarantined imports wait, relative to the root. |
+| `IsAvailable` | boolean | Whether the last check reached the store and could write to it. It isn't made for this call: `CheckedAt` says when it was. Left out while the first one after the server's start hasn't come back; that says nothing about the store. |
+| `CheckedAt` | string (date-time), or null | When that was. Null while there was none, and for `Other`. |
+| `Roots` | array of string | The store's root as clients reach it, in the practice's order of preference. Left out for a caller without `ImagingModule`. |
+| `QuarantineFolder` | string | Where quarantined imports wait, relative to the root. Left out for a caller without `ImagingModule`. |
 
 ### DocumentUpdate
 

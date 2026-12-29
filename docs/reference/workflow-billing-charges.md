@@ -364,6 +364,7 @@ A run of a billing charge job (`RepeatingCharges`, `PayPlanCharges`, `RecurringC
 | `AdjustmentsTotal` | number, money |  |
 | `AdjustmentsDeleted` | integer |  |
 | `SkippedPatNums` | array of integer (int64) | For an undo: the patients whose charge stays because of a payment or a payment plan. |
+| `SkippedPatients` | array of [WorkflowSkippedPatient](#workflowskippedpatient) | For an undo: the patients of `SkippedPatNums`, each with the name that staff know, in the order of `PatNum`; the first 500, while `SkippedPatNums` has them all. One whom the caller may not see is among them without a name (`Withheld`), so a client can say how many aren't shown. From the version that serves `getTreatPlanModule`. |
 | `PaidSince` | integer | For a run that went on with another: the charges that were not made because nothing was owed any more, with those of the runs it continued. |
 | `PaidSincePatNums` | array of integer (int64) | The patients of `PaidSince`, each once. |
 | `LeftOut` | array of [WorkflowLeftOutAccount](#workflowleftoutaccount) | For `FinanceCharges` and `LateCharges`: the accounts that were not charged because their records have to be corrected first, each once, with those of the runs it continued. Absent from a server that leaves none out. |
@@ -567,3 +568,12 @@ A patient's name, for a list that staff read.
 | `PayNum` | integer (int64), or null | **required** |
 | `PaymentExists` | boolean | **required** · `false` with a `PayNum`: the payment was deleted. |
 | `ErrorMsg` | string | **required** · Why it failed or was declined; empty otherwise. Card numbers in it are masked. |
+
+### WorkflowSkippedPatient
+
+A patient whose charge an undo left.
+
+| Field | Type | Notes |
+|---|---|---|
+| `PatNum` | integer (int64) | **required** |
+| `References` | array of [RecordReference](#recordreference) | **required** · The patient, one `RecordReference` with `Text` `patient <PatNum>`: `Name`, or `Withheld` where the caller may not see the patient, of a clinic not open to them too. |

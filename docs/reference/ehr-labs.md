@@ -1135,7 +1135,8 @@ One lab order for a patient with its placer and filler order numbers, the orderi
 | `TQ1DateTimeStart` | string, at most 255 characters | Stored as string in the format YYYY[MM[DD[HH[MM[SS]]]]] where bracketed values are optional. TQ1.7 |
 | `TQ1DateTimeEnd` | string, at most 255 characters | Stored as string in the format YYYY[MM[DD[HH[MM[SS]]]]] where bracketed values are optional. TQ1.8 |
 | `IsCpoe` | boolean | Set by a save of a user who is a provider with a reporting key (`ehrprovkeys`); never taken away. |
-| `OriginalPIDSegment` | string, at most 65,535 bytes | The PID Segment from the HL7 message used to generate or update the lab order |
+| `OriginalPIDSegment` | string, at most 65,535 bytes | The patient segment of the HL7 message that the order came in, for the caller as that of a `MedLab`. Sent back as it was read, by anybody, it is no change; one that was left out is left out of the save too. |
+| `ResultCount` | integer | read-only · How many results the order has. In `listEhrLabs` and `getEhrLab`; no part of the `ETag`. |
 
 ### EhrLabClinicalInfo
 
@@ -1257,7 +1258,7 @@ Fields for a new EhrLab.
 | `TQ1DateTimeStart` | string, at most 255 characters | Stored as string in the format YYYY[MM[DD[HH[MM[SS]]]]] where bracketed values are optional. TQ1.7 |
 | `TQ1DateTimeEnd` | string, at most 255 characters | Stored as string in the format YYYY[MM[DD[HH[MM[SS]]]]] where bracketed values are optional. TQ1.8 |
 | `IsCpoe` | boolean | Set by a save of a user who is a provider with a reporting key (`ehrprovkeys`); never taken away. |
-| `OriginalPIDSegment` | string, at most 65,535 bytes | The PID Segment from the HL7 message used to generate or update the lab order |
+| `OriginalPIDSegment` | string, at most 65,535 bytes | The patient segment of the HL7 message that the order came in, for the caller as that of a `MedLab`. Sent back as it was read, by anybody, it is no change; one that was left out is left out of the save too. |
 
 ### EhrLabImage
 
@@ -1684,7 +1685,7 @@ A lab order as it is to be. A field left out keeps its value; on a new row it ta
 | `TQ1SetId` | integer (int64) | Enumerates the TQ1 segments within a single message starting with 1. TQ1.1 |
 | `TQ1DateTimeStart` | string, at most 255 characters | Stored as string in the format YYYY[MM[DD[HH[MM[SS]]]]] where bracketed values are optional. TQ1.7 |
 | `TQ1DateTimeEnd` | string, at most 255 characters | Stored as string in the format YYYY[MM[DD[HH[MM[SS]]]]] where bracketed values are optional. TQ1.8 |
-| `OriginalPIDSegment` | string, at most 65,535 bytes | The PID Segment from the HL7 message used to generate or update the lab order |
+| `OriginalPIDSegment` | string, at most 65,535 bytes | The patient segment of the HL7 message that the order came in, for the caller as that of a `MedLab`. Sent back as it was read, by anybody, it is no change; one that was left out is left out of the save too. |
 | `Source` | one of `Window`, `Message` | Who entered it. |
 | `AutoOrderNumber` | boolean | Only with `Window`: the order gets the next number as its placer order number, under the practice's object identifier for lab orders; 400 when that is not set up. |
 | `IsNewOrder` | boolean | Only with `Window`: the user orders the test now, which is counted as entered by the ordering person (`ehrmeasureevents`, `CPOE_LabOrdered`, or `CPOE_RadOrdered` when `UsiID` is a LOINC code of radiology). |
@@ -2107,7 +2108,7 @@ The EhrLab fields to change; fields left out keep their value.
 | `TQ1DateTimeStart` | string, at most 255 characters | Stored as string in the format YYYY[MM[DD[HH[MM[SS]]]]] where bracketed values are optional. TQ1.7 |
 | `TQ1DateTimeEnd` | string, at most 255 characters | Stored as string in the format YYYY[MM[DD[HH[MM[SS]]]]] where bracketed values are optional. TQ1.8 |
 | `IsCpoe` | boolean | Set by a save of a user who is a provider with a reporting key (`ehrprovkeys`); never taken away. |
-| `OriginalPIDSegment` | string, at most 65,535 bytes | The PID Segment from the HL7 message used to generate or update the lab order |
+| `OriginalPIDSegment` | string, at most 65,535 bytes | The patient segment of the HL7 message that the order came in, for the caller as that of a `MedLab`. Sent back as it was read, by anybody, it is no change; one that was left out is left out of the save too. |
 
 ### EhrLabWhole
 

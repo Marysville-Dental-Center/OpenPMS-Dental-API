@@ -4606,9 +4606,9 @@ What a coverage has and what is left of it on a day, as the program's two insura
 |---|---|---|
 | `PatPlanNum` | integer (int64) | **required** |
 | `FamilyAnnualMax` | number, money, or null | **required** · `null` where the plan has none, as in the next five. |
-| `FamilyDeductible` | number, money, or null | **required** |
+| `FamilyDeductible` | number, money, or null | **required** · Of several the one that estimates go by, as `Deductible`. |
 | `AnnualMax` | number, money, or null | **required** |
-| `Deductible` | number, money, or null | **required** |
+| `Deductible` | number, money, or null | **required** · Of several the one that estimates go by, as in `getPatientInsuranceSummary`. |
 | `DeductibleRemaining` | number, money, or null | **required** · With `Deductible`. |
 | `Remaining` | number, money, or null | **required** · With `AnnualMax`: what is left of it after `InsUsed` and `PendingInsEst`, never below 0. |
 | `PendingInsEst` | number, money | **required** · Estimated on claims sent and not received. |
@@ -5426,7 +5426,7 @@ One try to charge, refund, void or save a card at the desk. No token and no card
 | `UnallocatedSplits` | array of [UnallocatedSplit](#unallocatedsplit) | The splits that became unallocated when the payment was written, because what they were on was gone by then; empty otherwise. |
 | `NoteText` | string | The processor's answer in the words of the program's payment note. |
 | `ReceiptText` | string | The receipt of a transaction that the server sent, to print, also where no payment is written; empty for a processor that has none (`XWeb`). In the answers of `runCardTransaction` and `getCardTransaction` only, and masked as told in `recordCardTransactionResult`. Without a payment it is kept as long as the splits. Feature `CardCallsByServer`. |
-| `PaymentETag` | string | The `ETag` of the payment (`PayNum`) as it is now, as `getPayment` has it. Of a transaction that the server sent, in the answers of `runCardTransaction` and `getCardTransaction` only, once the payment is written; left out else. Feature `CardCallsByServer`. |
+| `PaymentETag` | string | The `ETag` of the payment (`PayNum`) as it is now with its splits, which `savePayment` compares: the one of `getPaymentWhole`. Of a transaction that the server sent, in the answers of `runCardTransaction` and `getCardTransaction` only, once the payment is written; left out else. Feature `CardCallsByServer`. |
 | `LedgerSaveNum` | integer (int64), or null | The ledger save that writes it. |
 | `DateNextDue` | string (date), or null | Only in the answer to `NotCharged` for a recurring charge: as in `resolveRecurringChargeInDoubt`. |
 
