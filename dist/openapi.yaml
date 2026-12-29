@@ -1107,8 +1107,11 @@ paths:
         Needs only the certificate of a registered client that signs its users in, no token, so a program asks before anybody
         is signed in. The
 
-        server also answers this while the database''s version is not the one that it needs and it answers nothing else (`503`
-        `database_version`).
+        server also answers this while the database''s version is not the one that it needs and it answers nothing else but
+        the release itself (`503` `database_version`; `getPublishedRelease`,
+
+        `downloadReleaseFiles`). A program of any release is answered, also one that is newer than the published release because
+        it is about to publish itself.
 
         '
       tags:
@@ -1128,6 +1131,511 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
+        default:
+          $ref: '#/components/responses/Problem'
+  /programrelease:
+    get:
+      operationId: getPublishedRelease
+      x-as-of: none
+      summary: Get the published release of the Open PMS program, for a computer that updates itself.
+      description: 'The four texts of the release that `getProgramStatus` names, all of one moment, and which files go with
+        them. The `ETag` is over all of them. A computer''s updater reads
+
+        this, checks the signature and that the release is newer, fetches the files (`downloadReleaseFiles`), checks each,
+        and installs.
+
+
+        **The server vouches for nothing.** An updater trusts the release key that an administrator confirmed on that computer,
+        and only that. `ReleaseKey` here is for people: to
+
+        be shown, and to be compared by them when a computer is to trust a new key. No client may take it as the trusted key
+        by itself, or whoever can change this answer could
+
+        have anything installed.
+
+
+        **Always there for a program that must update.** It needs only the certificate of a registered client that signs its
+        users in, no token. It answers while the database''s
+
+        version is not the one that the server needs, as `getProgramStatus` does, and whatever release the program that asks
+        is of. The same holds for `downloadReleaseFiles`.
+
+
+        A new release takes the place of the old one in one step, when all of it is here; until then the old one is answered.
+        `503` `release_not_ready` with `Retry-After`: there is a
+
+        release, and the server hasn''t its files yet.
+
+
+        **Where it isn''t served, or the server can''t be reached:** a program that still has a way to the database may take
+        the release from there, and then all of it from there, never one part from
+
+        each. Without that way it stays as it is and asks again when it next starts. Installing with the setup needs neither.
+
+        '
+      tags:
+      - System
+      x-since: '1.0'
+      x-permission: []
+      security:
+      - clientCertificate: []
+      responses:
+        '200':
+          description: The release; all null when none is published.
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SystemPublishedRelease'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+        default:
+          $ref: '#/components/responses/Problem'
+  /programrelease/Files:
+    get:
+      operationId: downloadReleaseFiles
+      x-as-of: none
+      summary: Get an archive of the published release, or a part of it.
+      description: 'The archive with the SHA-256 that `getPublishedRelease` names, as the bytes that were published. As the
+        address names the content, a download never mixes two releases, and a broken
+
+        one goes on where it stopped, with `Range`. `ETag` is the SHA-256, and `If-Range` holds.
+
+
+        **Many computers update at once,** so a client asks for parts of 8 MiB, one after the other. Only a few are sent at
+        a time: `503` `busy` with `Retry-After` for the next. The client
+
+        waits so long, and a little longer by chance.
+
+
+        The files of the release before stay for 24 hours after a new one is published. After that, and for any other SHA-256,
+        `404` `release_replaced`: the client begins again with
+
+        `getPublishedRelease`. `416` for a range beyond the end.
+
+
+        Needs what `getPublishedRelease` needs, and is there when that is.
+
+        '
+      tags:
+      - System
+      x-since: '1.0'
+      x-permission: []
+      security:
+      - clientCertificate: []
+      parameters:
+      - name: Sha256
+        in: query
+        required: true
+        description: The archive, as `getPublishedRelease` names it.
+        schema:
+          type: string
+          pattern: ^[0-9a-f]{64}$
+      - name: Range
+        in: header
+        description: One range of bytes.
+        schema:
+          type: string
+          examples:
+          - bytes=0-8388607
+      - name: If-Range
+        in: header
+        description: The `ETag` of the part before.
+        schema:
+          type: string
+      responses:
+        '200':
+          description: The archive.
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                contentMediaType: application/octet-stream
+        '206':
+          description: The part that `Range` asks for.
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                contentMediaType: application/octet-stream
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '416':
+          $ref: '#/components/responses/Problem'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+        default:
+          $ref: '#/components/responses/Problem'
+  /programrelease/Parts:
+    post:
+      operationId: publishReleasePart
+      summary: Give the server a part of an archive of a release that is to be published.
+      description: 'The computer that publishes sends its archives in parts of at most 8 MiB, in any order, and then calls
+        `finishReleasePublish`. Until that nothing is published and nothing
+
+        anybody sees has changed: the parts wait on the server''s disk.
+
+
+        `PublishKey` is a UUID that the client makes for one publish and uses for all its parts. The same part sent again
+        is answered as the first time; another content at a place
+
+        that has one is `409` `part_differs`. The answer says how far the archive is there without a gap, so a client that
+        was cut off sends its last part again and goes on
+
+        from there. What isn''t finished within 24 hours is deleted.
+
+
+        **The runtime** is an archive of its own, sent only when the published one is another: when `RuntimeArchiveSha256`
+        of the new manifest is not the `Runtime` that `getPublishedRelease` names.
+
+
+        `409` `publish_running`: another publish is under way. `422` `sha256_mismatch`: what arrived is not what `Sha256`
+        says; send it again. `422` `too_large`: an archive may have at most 512 MiB. `503`
+
+        `store_unavailable`: the server''s disk hasn''t the room.
+
+        '
+      tags:
+      - System
+      x-since: '1.0'
+      x-permission:
+      - UpdateInstall
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+              - Part
+              - File
+              properties:
+                Part:
+                  $ref: '#/components/schemas/SystemReleasePart'
+                File:
+                  type: string
+                  contentMediaType: application/octet-stream
+            encoding:
+              Part:
+                contentType: application/json
+              File:
+                contentType: application/octet-stream
+      responses:
+        '200':
+          description: The part is kept.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SystemReleaseReceived'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+        default:
+          $ref: '#/components/responses/Problem'
+  /programrelease/Publish:
+    post:
+      operationId: finishReleasePublish
+      summary: Publish the release whose parts were sent.
+      description: 'Checks everything first and changes nothing before all of it holds. Then the release takes the place of
+        the published one, in one step for every client of these operations.
+
+
+        **Who and when.** A signed-in person with `UpdateInstall`, on the computer that publishes. That computer already runs
+        the new release while the published one is still the old: signing
+
+        in, `getProgramStatus` and `getPublishedRelease` don''t depend on which release a client is of, and none is refused
+        for being newer or older than the published one. Whether a
+
+        computer may publish is the program''s own rule, as it knows its build and whether it is the update server.
+
+
+        **What is checked:**
+
+
+        | Refused with | When |
+
+        |---|---|
+
+        | `422` `invalid_release` | a text isn''t a manifest, a signature or a runtime manifest of this program, or they don''t
+        belong together |
+
+        | `409` `parts_missing` | an archive isn''t here whole, or its SHA-256 isn''t the manifest''s; the detail says which
+        and from where |
+
+        | `409` `release_not_newer` | the published release is known to be newer. One whose order can''t be told is replaced
+        |
+
+        | `409` `release_wrong_signature` | the signature names the published release key, and it isn''t that key''s over
+        this manifest |
+
+        | `409` `release_not_signed` | a release key is published, and the release is without a signature by it. **It is a
+        question:** without the signature every computer needs an administrator to install it. The client asks, and sends
+        `PublishUnsigned` after a yes |
+
+
+        The signature is checked to prevent a mistake, not to vouch for the release (`getPublishedRelease`).
+
+
+        **Stopped in between.** The server finishes what it began to publish by itself, also after a restart; the same request
+        again, with the same `PublishKey`, is answered with
+
+        the result. While it is at it, `UpdateComputerName` of `getProgramStatus` names the computer.
+
+
+        Entered in the security log under `UpdateInstall`: the release and its build, the number of files, and "signed with
+        the office''s release key" or "unsigned"; the program''s update history gets the release. The client writes neither.
+
+        '
+      tags:
+      - System
+      x-since: '1.0'
+      x-permission:
+      - UpdateInstall
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SystemReleasePublish'
+      responses:
+        '200':
+          description: Published.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SystemPublishedRelease'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+        default:
+          $ref: '#/components/responses/Problem'
+  /programrelease/Key:
+    post:
+      operationId: replaceReleaseKey
+      summary: Publish the public part of the practice's release key, in place of the one before.
+      description: 'After the update server made a new key. The private part never leaves that computer, and nothing here
+        asks for it. Every computer goes on trusting the key it trusted, and refuses what
+
+        the new one signed, until an administrator confirms the new one there. The published release and its signature stay
+        as they are.
+
+
+        `422` `invalid_key`: the text isn''t a release key of this program, its fingerprint isn''t its key''s, or the key
+        isn''t of the kind that the program makes. `409` `publish_running` while a
+
+        release is being published. The key that is published already is `204` and changes nothing.
+
+
+        Entered in the security log under `UpdateInstall`: created or replaced, on which computer, and the fingerprint.
+
+        '
+      tags:
+      - System
+      x-since: '1.0'
+      x-permission:
+      - SecurityAdmin
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SystemReleaseKeyReplace'
+      responses:
+        '204':
+          description: Published.
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+        default:
+          $ref: '#/components/responses/Problem'
+  /backups/Status:
+    get:
+      operationId: getBackupStatus
+      x-as-of: none
+      summary: Say when the practice's records were last backed up, and whether that is as it should be.
+      description: 'The server makes no backup itself. Whoever looks after its host sets that up, and what makes the backups
+        there notes each in a status
+
+        file, which the server reads and never writes. From it the server works out `State` anew for each answer, so a backup
+        that stopped is
+
+        never shown as good because its last note was.
+
+
+        A client''s backup window shows this. No answer says where a backup is, on what computer or by what means it is made.
+
+
+        **Before a step that can''t be taken back** (Database Maintenance, the family balancer that deletes income transfers,
+        removing old data) a client looks at
+
+        `IsRecentEnough`. When it is false, the client asks for a backup where `CanStart` is true and waits for it, or tells
+        the user and lets them decide. Whoever goes
+
+        on without one has a line in the security log (`logStepWithoutBackup`). The server refuses no operation for want of
+        a backup.
+
+
+        How a backup is restored stands in the server''s guide for its administrator. No operation does it: the server is
+        stopped for it.
+
+        '
+      tags:
+      - System
+      x-since: '1.0'
+      x-permission:
+      - Backup
+      - Setup
+      - SecurityAdmin
+      responses:
+        '200':
+          description: What is known of the backups, also when that is nothing (`NotSetUp`, `Unknown`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SystemBackupStatus'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        default:
+          $ref: '#/components/responses/Problem'
+  /backups/Start:
+    post:
+      operationId: startBackup
+      x-no-body: true
+      summary: Ask for a backup now.
+      description: 'Asks what makes the backups on the server''s host for one more. It is only asked for: `getBackupStatus`
+        tells when it is done, and how it went.
+
+        A client offers this only where `CanStart` of `getBackupStatus` is true.
+
+
+        `409` `backup_not_set_up`: the server knows of no backups. `409` `backup_by_host`: the host makes them by itself and
+        takes no request; the detail
+
+        names the time of the last good one, if there is one.
+
+
+        Entered in the security log under `Backup` when one was asked for.
+
+        '
+      tags:
+      - System
+      x-since: '1.0'
+      x-permission:
+      - Backup
+      - Setup
+      - SecurityAdmin
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '202':
+          description: Asked for. The status as it is now, before the new backup.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SystemBackupStatus'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        default:
+          $ref: '#/components/responses/Problem'
+  /backups/StepsWithout:
+    post:
+      operationId: logStepWithoutBackup
+      summary: Enter in the security log that somebody goes on without a recent backup.
+      description: 'One line under `Backup`, before the step begins and once for each. The server writes the sentence and
+        looks up the last good backup itself:
+
+        "Database Maintenance was begun without a recent backup. Last good backup: 03/06/2026 3:00 AM." (or "none known").
+
+
+        A line is entered whatever `IsRecentEnough` says by then, as somebody was asked and said yes. `204` once it is stored.
+        When it can''t be stored it is `503`
+
+        `audit_unavailable`: the client doesn''t begin the step, and sends the request again with the same `Idempotency-Key`.
+
+        '
+      tags:
+      - System
+      x-since: '1.0'
+      x-permission:
+      - Backup
+      - Setup
+      - SecurityAdmin
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SystemStepWithoutBackup'
+      responses:
+        '204':
+          description: The line is stored.
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
         default:
           $ref: '#/components/responses/Problem'
   /events:
@@ -144886,40 +145394,42 @@ paths:
         \ | While the program's radiology order alerts are on (EHR), keeps a `Reminder` alert for each provider with scheduled\
         \ radiology procedures that have no order entered, for the provider's users. One job per practice; below |\n| `DatabaseConnections`\
         \ | Alerts when the database server's open connections pass a share of its maximum (half by default). One job per\
-        \ practice; below |\n| `AttendancePolicy` | Settles each visit booked under the practice's attendance policy (`AttendanceAgreement`\
-        \ on a booking) once it is kept, cancelled, missed or deleted, and restricts the scheduling of a patient who missed\
-        \ it or cancelled it inside the cancellation window, as the program's Patient Restrictions do, with a commlog saying\
-        \ why. One job per practice, made by the implementation; \"The attendance policy\" below (decision 2026-12-20) |\n\
-        | `SignalPurge` | The program's weekly signal purge, which the Open PMS program ran at start-up: once a week, deletes\
-        \ the program's refresh signals (`signalod`) older than two days and the messaging buttons' messages (`sigmessage`)\
-        \ acknowledged more than two days ago, as `Signalods.ClearOldSignals` did. One job per practice, made by the implementation;\
-        \ \"The weekly signal purge\" below (decision 2026-12-16) |\n| `ClaimSnapshot` | Claim snapshots at a set time, as\
-        \ Open Dental's service took them: each day, for the procedures completed that day, the fee, write-off and expected\
-        \ insurance payment of their primary claim procedure as they are then (`claimsnapshot`, `SnapshotTrigger` `Service`),\
-        \ for the reports that compare estimates with what was paid. **Its schedule is the practice's** (`TriggerFrom` `Practice`):\
-        \ daily at the program's `ClaimSnapshotRunTime`, only while `ClaimSnapshotEnabled` is on and `ClaimSnapshotTriggerType`\
-        \ is `Service`, when the program takes no snapshot at claim creation or payment, so the table has one writer at a\
-        \ time. One job per practice, made by the implementation; \"Claim snapshots at a set time\" below (decision 2026-12-12)\
-        \ |\n| `HieExport` | The health information exchange export, as Open Dental's service did it: for one HIE setting\
-        \ (`/hieclinics`), every 5 minutes for an hour from its `TimeOfDayExportCCD`, a summary of care (a CCD) for each patient\
-        \ queued for it, written as a file into the setting's export folder, the queue rows then removed. **Its schedule is\
-        \ the practice's** (`TriggerFrom` `Practice`, the program's HIE Setup). One job per HIE setting, made by the implementation,\
-        \ which also queues patients after its own appointment and patient writes where the program does; \"HIE export\" below\
-        \ (decision 2026-12-12) |\n| `EmailInbox` | Downloads the inbox of every practice address that is downloaded (POP3,\
-        \ Google, Microsoft), at the program's Inbox Receive Interval, and sends each address's oldest Direct acknowledgement\
-        \ not yet sent, as `receiveEmailMessages` does for one address. **Its schedule is the practice's** (`TriggerFrom`\
-        \ `Practice`): every `EmailInboxCheckInterval` minutes. One job per practice, made by the implementation; \"The email\
-        \ inbox\" below (decision 2026-12-12) |\n| `ClaimStatusTracking` | Asks for the status of sent claims (276s), and\
-        \ files a task for staff when a claim is denied, pended or overdue |\n| `PredeterminationFollowUp` | Watches the predeterminations\
-        \ providers decided (`workflow/predeterminations`): when an answer raised the patient's portion by more than a tolerance,\
-        \ files a staff task to tell the patient; when no answer is back a set number of working days before the appointment\
-        \ that holds the procedure (unless only treatment options the patient declined hold it, `DeclinedOption`), files a\
-        \ staff task to go ahead or move it; marks an estimate lapsed after its lapse date (`WorkflowPredeterminationSettings`)\
-        \ |\n| `ClearinghouseDelivery` | Sends claims and attachments to payers on the channel each payer offers (electronic,\
-        \ fax, mail); retries a failed electronic part by itself by the failure's class, while the API owns the claims area\
-        \ (the site's trouble when the site is up again; a fault in how the site is worked once after the fix ships), looks\
-        \ for a part that may be with the payer in the site's recent claims before anything is sent again, and holds a claim\
-        \ with a procedure whose attachments its provider has not completed (decision 2026-12-16; `ClearinghouseFailureClass`,\
+        \ practice; below |\n| `DatabaseBackups` | Alerts when the practice's records have had no good backup for too long,\
+        \ where the server is told of the backups (`getBackupStatus`). One job per practice; below |\n| `AttendancePolicy`\
+        \ | Settles each visit booked under the practice's attendance policy (`AttendanceAgreement` on a booking) once it\
+        \ is kept, cancelled, missed or deleted, and restricts the scheduling of a patient who missed it or cancelled it inside\
+        \ the cancellation window, as the program's Patient Restrictions do, with a commlog saying why. One job per practice,\
+        \ made by the implementation; \"The attendance policy\" below (decision 2026-12-20) |\n| `SignalPurge` | The program's\
+        \ weekly signal purge, which the Open PMS program ran at start-up: once a week, deletes the program's refresh signals\
+        \ (`signalod`) older than two days and the messaging buttons' messages (`sigmessage`) acknowledged more than two days\
+        \ ago, as `Signalods.ClearOldSignals` did. One job per practice, made by the implementation; \"The weekly signal purge\"\
+        \ below (decision 2026-12-16) |\n| `ClaimSnapshot` | Claim snapshots at a set time, as Open Dental's service took\
+        \ them: each day, for the procedures completed that day, the fee, write-off and expected insurance payment of their\
+        \ primary claim procedure as they are then (`claimsnapshot`, `SnapshotTrigger` `Service`), for the reports that compare\
+        \ estimates with what was paid. **Its schedule is the practice's** (`TriggerFrom` `Practice`): daily at the program's\
+        \ `ClaimSnapshotRunTime`, only while `ClaimSnapshotEnabled` is on and `ClaimSnapshotTriggerType` is `Service`, when\
+        \ the program takes no snapshot at claim creation or payment, so the table has one writer at a time. One job per practice,\
+        \ made by the implementation; \"Claim snapshots at a set time\" below (decision 2026-12-12) |\n| `HieExport` | The\
+        \ health information exchange export, as Open Dental's service did it: for one HIE setting (`/hieclinics`), every\
+        \ 5 minutes for an hour from its `TimeOfDayExportCCD`, a summary of care (a CCD) for each patient queued for it, written\
+        \ as a file into the setting's export folder, the queue rows then removed. **Its schedule is the practice's** (`TriggerFrom`\
+        \ `Practice`, the program's HIE Setup). One job per HIE setting, made by the implementation, which also queues patients\
+        \ after its own appointment and patient writes where the program does; \"HIE export\" below (decision 2026-12-12)\
+        \ |\n| `EmailInbox` | Downloads the inbox of every practice address that is downloaded (POP3, Google, Microsoft),\
+        \ at the program's Inbox Receive Interval, and sends each address's oldest Direct acknowledgement not yet sent, as\
+        \ `receiveEmailMessages` does for one address. **Its schedule is the practice's** (`TriggerFrom` `Practice`): every\
+        \ `EmailInboxCheckInterval` minutes. One job per practice, made by the implementation; \"The email inbox\" below (decision\
+        \ 2026-12-12) |\n| `ClaimStatusTracking` | Asks for the status of sent claims (276s), and files a task for staff when\
+        \ a claim is denied, pended or overdue |\n| `PredeterminationFollowUp` | Watches the predeterminations providers decided\
+        \ (`workflow/predeterminations`): when an answer raised the patient's portion by more than a tolerance, files a staff\
+        \ task to tell the patient; when no answer is back a set number of working days before the appointment that holds\
+        \ the procedure (unless only treatment options the patient declined hold it, `DeclinedOption`), files a staff task\
+        \ to go ahead or move it; marks an estimate lapsed after its lapse date (`WorkflowPredeterminationSettings`) |\n|\
+        \ `ClearinghouseDelivery` | Sends claims and attachments to payers on the channel each payer offers (electronic, fax,\
+        \ mail); retries a failed electronic part by itself by the failure's class, while the API owns the claims area (the\
+        \ site's trouble when the site is up again; a fault in how the site is worked once after the fix ships), looks for\
+        \ a part that may be with the payer in the site's recent claims before anything is sent again, and holds a claim with\
+        \ a procedure whose attachments its provider has not completed (decision 2026-12-16; `ClearinghouseFailureClass`,\
         \ `getProcedureAttachments`) |\n| `ClearinghouseCollection` | Collects replies from payers (acknowledgements, status,\
         \ remittance, and predeterminations' answers as 835s with `CLP02` 25, each line's estimate an `OA 101` adjustment,\
         \ which the client posts to its preauthorization) into `clearinghouse/reports`; keeps an answer's lapse date and notes\
@@ -145591,123 +146101,129 @@ paths:
         \ with an empty `SameForFamily` or the source `Ins834`, and\n  `createPatient` with the source `Ins834`, `Hl7`, `EForm`\
         \ or `Clone`. The program keeps queueing after its own writes\n  until its appointments and patients areas move.\n\
         - Feature `HieExport` on `/workflow/jobs`, listed once the jobs, the queueing and `checkHieExportFolder` do all of\n\
-        \  the above.\n\n**The practice's alert checks** (decision 2026-12-12). Five job types keep workflow alerts (`/workflow/alerts`)\
-        \ equal to\na condition of the practice, in place of the alerts the program raised on its own computers (and of two\
-        \ that Open\nDental's own service raised, which nothing raised since). What they share:\n- *The job:* one per practice\
-        \ of each type (`AllowsMultiple` false, category `Practice`, it sends nothing), made by\n  the implementation, enabled,\
-        \ when it lists the type's feature and the practice has none. A person may pause it, change\n  its schedule and its\
-        \ settings, but not delete it (`409` `job_required`). Its schedule is its own (`TriggerFrom`\n  `Job`, an `Interval`\
-        \ trigger; the default is given for each). Whether it does anything is the program's own setting,\n  read from the\
-        \ practice database at every run (a change applies at the next run): it never writes that setting.\n- *Settings* (`SettingsSchema`,\
-        \ edited like any job's): `ClockCheck` has `MaxOffsetSeconds` (default 5, 1 to 3600),\n  `RepeatAfterHours` (24, 1\
-        \ to 168) and `FailuresBeforeAlert` (6, 1 to 100); `DatabaseConnections` has\n  `PercentOfMax` (50, 1 to 100); the\
-        \ others have none.\n- *A pass:* each run works out the alerts the condition calls for, each by its code, and makes\
-        \ the open alerts of\n  the job's codes equal to them. An alert called for and not open is raised (`workflow.alert.raised`);\
-        \ one open whose\n  title, detail, severity or recipient differs is changed in place, keeping its state, acknowledgement\
-        \ and occurrences\n  (`workflow.alert.updated`); one open that is no longer called for is resolved (`ResolvedBy` `Automatic`,\n\
-        \  `workflow.alert.cleared`). A pass never counts another occurrence on an open alert, except as `ClockCheck` says.\n\
-        \  An acknowledged alert stays acknowledged while it is still called for. Two runs never overlap (one run at a time\
-        \ per\n  job), and running it again changes nothing.\n- *What a run shows:* an item for each alert raised (`Done`,\
-        \ step `Raise`), changed (`Update`) or resolved\n  (`Resolve`), with the alert's code in `ReasonDetail` and the related\
-        \ resource in `Resource`; a pass that changes\n  nothing records no item. `Considered` counts what was examined (items,\
-        \ supplies and lots, checks, providers). With\n  its setting off, a run resolves the job's open alerts and records\
-        \ one `Skipped` item saying the setting is off.\n  A failure is the run's (`JobFailed`, resolved when the job next\
-        \ runs well).\n- *Recipients:* an alert for one user or user group carries `RecipientUserNum` or `RecipientUserGroupNum`\n\
-        \  (feature `AlertRecipients` on `/workflow/alerts`), and one for the holders of a permission `RecipientPermission`\n\
-        \  (feature `PermissionRecipients`); a client shows it only to that user, the group's members or the permission's\n\
-        \  holders, and they may acknowledge it. `Reminder` and `Stock` alerts resolve only on their own: their condition\
-        \ goes when the\n  work is done (`resolveWorkflowAlert` is `409` `resolves_itself`); they file no staff task (`AlertTask`).\
-        \ The\n  `NeedsPerson` alerts of `ClockCheck` and `DatabaseConnections` do, as any other.\n- *The program's own alerts\
-        \ it replaces:* each pass also deletes the program's alerts of the types the job replaces,\n  with their read marks\
-        \ (`alertitem` and `alertread`), so a computer that has not yet taken the release that stopped\n  raising them leaves\
-        \ no copy behind: `MaintenanceReminders` alert types 127 (Maintenance Due Soon) and 126\n  (Maintenance Overdue);\
-        \ `InventoryAlerts` 119 (Inventory Low Stock) and 118 (Inventory Expiring). The time check's\n  own were generic alerts\
-        \ a person deletes, and the radiology and connections alerts were never raised by the\n  program: none is deleted\
-        \ for them.\n- *Text:* titles and details carry no patient data; item, supply and lot names are the practice's own\
-        \ words. Dates in\n  text are `yyyy-MM-dd`.\n- *Features* on `/workflow/alerts`, each listed once its job does all\
-        \ that is described for it: `MaintenanceReminders`,\n  `InventoryAlerts`, `ClockCheck`, `RadiologyOrders` and `DatabaseConnections`.\
-        \ While one is listed a client raises\n  none of those alerts itself.\n\n*Maintenance reminders* (`MaintenanceReminders`;\
-        \ every 10 minutes by default; always on). The maintenance board's rule,\nas the program applies it today (`MaintAlerts`,\
-        \ routine maintenance's \"Alerts\" and work days):\n- *Today* is the database server's date (`CURDATE()`), so the\
-        \ alerts agree with what every computer shows.\n- *Each item* not hidden (`maintitem.IsHidden` false) gets its due\
-        \ date from its completions (`maintrecord`): the\n  schedule's next occurrence after the day the completions cover\
-        \ (`Interval`, `Weekdays`), or the latest date done\n  plus the interval (`AfterCompletion`), the first being `DateAnchor`;\
-        \ then moved to a work day of the work-day\n  calendar (`getMaintWorkDays` from 400 days back to 800 days ahead, and\
-        \ its weekdays setting): an interval's\n  occurrence to the last work day on or before it (at most 31 days back),\
-        \ a weekday schedule to its first checked day\n  that is a work day, an after-completion date to the last work day\
-        \ on or before it, or the first work day after it\n  when that is not after the date done (at most 366 days ahead);\
-        \ with no work day found, the date as the schedule gives\n  it. An item whose schedule gives no date gets nothing.\n\
-        - *At once after a maintenance write:* besides its schedule, the job runs (unless a run of it is running or\n  queued)\
-        \ right after the implementation's own writes of the maintenance area (an item created, saved, hidden,\n  shown or\
-        \ deleted, a completion recorded or corrected, the work days changed), so a recorded check's reminder\n  goes away\
-        \ as soon as it is recorded, as the program's board did.\n- *Its status:* overdue when the due date is before today\
-        \ (`Reminder`, `Error`, code\n  `maint_overdue.<MaintItemNum>.<yyyy-MM-dd>.<recipient>`, title \"Maintenance overdue\
-        \ since 2026-12-14: Autoclave\n  spore test\"); due soon from `LeadDays` before the due date through the due date\
-        \ (`Reminder`, `Info`, code\n  `maint_due.<MaintItemNum>.<yyyy-MM-dd>.<recipient>`, title \"Maintenance due 2026-12-14:\
-        \ Autoclave spore test\");\n  otherwise none. The item's name is cut so the title is at most 200 characters; a renamed\
-        \ item's alert is changed in\n  place. The due date is part of the code: once a completion moves the due date on,\
-        \ the old alert is resolved and the\n  next one, when it is due soon, is new and unacknowledged. Overdue replaces\
-        \ due soon.\n- *Recipients* (`<recipient>` is `u<UserNum>` or `g<UserGroupNum>`): the assigned user (`UserNumAssigned`),\
-        \ when not\n  hidden (none when hidden); else the assigned user group (`UserGroupNumAssigned`), one alert for the\
-        \ group; else, with\n  nobody assigned, one alert for each user who is not hidden and holds `MaintenanceSetup` through\
-        \ one of their user\n  groups. A change of assignee resolves the old recipients' alerts and raises the new ones'.\n\
-        - `Resource` `/maintitems/<MaintItemNum>`; `ClinicNum` null (maintenance belongs to the whole practice).\n\n*Inventory*\
-        \ (`InventoryAlerts`; every 5 minutes by default). On while the program's setting\n`InventoryTrackingEnabled` (`forksetting`,\
-        \ `1`) is on. The rule of the program's inventory tracking:\n- *Low stock:* each supply not hidden whose reorder level\
-        \ (`supplysetting.ReorderLevel`) is above 0 and whose\n  `LevelOnHand` is at or below it, both rounded to two decimals:\
-        \ `Stock`, `Warning`, code `stock_low.<SupplyNum>`,\n  title \"Low stock: Nitrile gloves, medium (reorder level 2)\"\
-        \ (the level without trailing zeros).\n- *Expiring:* with the lead days of the program's setting `InventoryExpiryAlertDays`\
-        \ (`forksetting`; 30 when there\n  is no row; 0 or less, or not a number: no expiring alerts), each lot (`supplylot`)\
-        \ with stock (`QtyOnHand` above 0,\n  rounded to two decimals) and an expiry date (`DateExpiry` from 1880 on) no later\
-        \ than today plus the lead days, of a\n  supply not hidden: `Stock`, `Warning`, code `stock_expiring.<SupplyLotNum>`,\
-        \ title \"Expires 2026-12-30: Composite\n  A2, lot 4471\" before its date and \"Expired 2026-12-30: ...\" from the\
-        \ day after (changed in place). Today is the\n  database server's date.\n- `Resource` `/supplies/<SupplyNum>` for\
-        \ both (a lot's supply); `ClinicNum` null.\n- *Recipients:* the holders of `InventoryAdjust` (`RecipientPermission`\
-        \ `InventoryAdjust`, one shared alert;\n  decision 2026-12-12, \"Inventory users only\"); the feature `InventoryAlerts`\
-        \ is listed only with\n  `PermissionRecipients`.\n- It only reads the inventory tables; the program's inventory windows\
-        \ stay their writer.\n\n*The database server's clock* (`ClockCheck`; every 4 hours by default). On while the program's\
-        \ setting `TimeSyncMode`\n(`forksetting`, `1`, Warn) is on; the time server is the program's preference `NistTimeServerUrl`.\
-        \ The check measures\nthe clock the database writes its times with, wherever the implementation runs:\n- *One check:*\
-        \ one NTP (version 4, UDP port 123) request to the time server gives the implementation's clock's offset\n  from it;\
-        \ one `SELECT UTC_TIMESTAMP(6)`, timed on the implementation's clock, gives the database server's offset from\n  it\
-        \ (its reading against the implementation's clock halfway through the query); their difference is the database server's\
-        \ offset from the time\n  server. The check is valid when the NTP reply is (RFC 5905: at least 48 bytes, version 3\
-        \ or 4, mode 4, its\n  originate time the request's transmit time, stratum 1 to 15, leap indicator not 3, receive\
-        \ and transmit times set,\n  a round trip of at most 1 second, root delay / 2 + root dispersion below 1 second) and\
-        \ the database answered\n  within 1 second.\n- *Off:* when a valid check shows the database server more than `MaxOffsetSeconds`\
-        \ (5) off: a `NeedsPerson`,\n  `Warning` alert, code `clock_off`, title \"The database server's clock is 7.2 seconds\
-        \ behind time.example.org\",\n  detail: ahead or behind, the round trip and stratum, and what to do (set the database\
-        \ server's computer to keep its\n  clock from the time server with its own time service, for example Windows Time\
-        \ with `w32tm /config\n  /manualpeerlist:<server> /syncfromflags:manual /update`). It is raised at most once in `RepeatAfterHours`\
-        \ (24): while\n  it is open, a later check that still finds the clock off counts an occurrence (and opens it again\
-        \ when it was\n  acknowledged) only once that long has passed since it last occurred; after it resolved on its own,\
-        \ a new one is\n  raised only once that long has passed since the last one occurred. One a person resolved does not\
-        \ wait.\n- *Back in time:* a valid check within the limit resolves `clock_off` and `clock_check_failed`.\n- *Failing:*\
-        \ a check with no valid reply (no reply within 2 seconds, an invalid reply, no server set, the database\n  slow) is\
-        \ a `Failed` item with its reason; each `FailuresBeforeAlert` (6, about a day) failed checks in a row raise\n  `clock_check_failed`\
-        \ (`NeedsPerson`, `Warning`, title \"The check of the database server's clock has failed for a\n  day\", detail: the\
-        \ server, the count and the last reason, and that the implementation's computer must reach the\n  server on UDP port\
-        \ 123), counted as an occurrence when it is open.\n- *A kiss-o'-death reply* (stratum 0 with a code): no more requests\
-        \ to that server until its name changes; each run\n  records a `Skipped` item saying so.\n- It never sets a clock,\
-        \ the implementation's or the database server's. `Resource` null; `ClinicNum` null; no\n  recipient (everyone).\n\n\
-        *Radiology orders* (`RadiologyOrders`; every 10 minutes by default). On while the program's preference\n`IsAlertRadiologyProcsEnabled`\
-        \ is on (EHR; the program turns it on with the first EHR provider key). The count of\nOpen Dental's service, per provider:\
-        \ the treatment-planned procedures (`ProcStatus` `TP`) that are not orders\n(`IsCpoe` false), whose procedure code\
-        \ is a radiology code (`procedurecode.IsRadiology`), on scheduled appointments\n(`AptStatus` `Scheduled`) from today\
-        \ on (the database server's date), of providers with a first and last name that\nmatch an EHR provider key (`ehrprovkey`).\
-        \ For each provider with a count, one alert for each user who is not hidden\nwhose provider (`userod.ProvNum`) it\
-        \ is: `Reminder`, `Warning`, code `radiology_orders.<ProvNum>.u<UserNum>`, title\n\"3 scheduled radiology procedures\
-        \ have no order\", `Resource` `/providers/<ProvNum>` (a client opens its radiology\norder list); a new count changes\
-        \ it in place; a provider with no user gets none.\n\n*Database connections* (`DatabaseConnections`; every 5 minutes\
-        \ by default; always on). The database server's open\nconnections (its status `Threads_connected`) against its `max_connections`:\
-        \ above `PercentOfMax` (50) of it, a\n`NeedsPerson`, `Warning` alert, code `db_connections`, title \"The database\
-        \ server has 81 of its 151 connections\nopen\", detail: the most it has had open since it started (`Max_used_connections`)\
-        \ and that a program left open on\nmany computers, or a server set too low, is the usual cause; changed in place as\
-        \ the count moves; resolved when a\ncheck finds it at or below the share. It reads the server's status and variables\
-        \ only, which need no privilege beyond\na connection.\n\n**The attendance policy** (`AttendancePolicy`, decision 2026-12-20).\
-        \ A visit booked with an `AttendanceAgreement`\n(scheduling: `POST /scheduling/bookings`, a link's or a release's\
-        \ booking, an intake's) is kept with what was\nagreed: the policy's version, when, the visit's time, and the rule\
-        \ set's cancellation window (`Cancellation.Window`,\nelse the practice's broken appointment interval) and `ExemptIfBookedInsideWindow`\
+        \  the above.\n\n**The practice's alert checks** (decision 2026-12-12; `DatabaseBackups` 2026-12-29). Six job types\
+        \ keep workflow alerts (`/workflow/alerts`) equal to\na condition of the practice, in place of the alerts the program\
+        \ raised on its own computers (and of two that Open\nDental's own service raised, which nothing raised since). What\
+        \ they share:\n- *The job:* one per practice of each type (`AllowsMultiple` false, category `Practice`, it sends nothing),\
+        \ made by\n  the implementation, enabled, when it lists the type's feature and the practice has none. A person may\
+        \ pause it, change\n  its schedule and its settings, but not delete it (`409` `job_required`). Its schedule is its\
+        \ own (`TriggerFrom`\n  `Job`, an `Interval` trigger; the default is given for each). Whether it does anything is\
+        \ the program's own setting,\n  read from the practice database at every run (a change applies at the next run): it\
+        \ never writes that setting.\n- *Settings* (`SettingsSchema`, edited like any job's): `ClockCheck` has `MaxOffsetSeconds`\
+        \ (default 5, 1 to 3600),\n  `RepeatAfterHours` (24, 1 to 168) and `FailuresBeforeAlert` (6, 1 to 100); `DatabaseConnections`\
+        \ has\n  `PercentOfMax` (50, 1 to 100); `DatabaseBackups` has `HoursBeforeAlert` (24, 0 to 168); the others have none.\n\
+        - *A pass:* each run works out the alerts the condition calls for, each by its code, and makes the open alerts of\n\
+        \  the job's codes equal to them. An alert called for and not open is raised (`workflow.alert.raised`); one open whose\n\
+        \  title, detail, severity or recipient differs is changed in place, keeping its state, acknowledgement and occurrences\n\
+        \  (`workflow.alert.updated`); one open that is no longer called for is resolved (`ResolvedBy` `Automatic`,\n  `workflow.alert.cleared`).\
+        \ A pass never counts another occurrence on an open alert, except as `ClockCheck` says.\n  An acknowledged alert stays\
+        \ acknowledged while it is still called for. Two runs never overlap (one run at a time per\n  job), and running it\
+        \ again changes nothing.\n- *What a run shows:* an item for each alert raised (`Done`, step `Raise`), changed (`Update`)\
+        \ or resolved\n  (`Resolve`), with the alert's code in `ReasonDetail` and the related resource in `Resource`; a pass\
+        \ that changes\n  nothing records no item. `Considered` counts what was examined (items, supplies and lots, checks,\
+        \ providers). With\n  its setting off, a run resolves the job's open alerts and records one `Skipped` item saying\
+        \ the setting is off.\n  A failure is the run's (`JobFailed`, resolved when the job next runs well).\n- *Recipients:*\
+        \ an alert for one user or user group carries `RecipientUserNum` or `RecipientUserGroupNum`\n  (feature `AlertRecipients`\
+        \ on `/workflow/alerts`), and one for the holders of a permission `RecipientPermission`\n  (feature `PermissionRecipients`);\
+        \ a client shows it only to that user, the group's members or the permission's\n  holders, and they may acknowledge\
+        \ it. `Reminder` and `Stock` alerts resolve only on their own: their condition goes when the\n  work is done (`resolveWorkflowAlert`\
+        \ is `409` `resolves_itself`); they file no staff task (`AlertTask`). The\n  `NeedsPerson` alerts of `ClockCheck`,\
+        \ `DatabaseConnections` and `DatabaseBackups` do, as any other.\n- *The program's own alerts it replaces:* each pass\
+        \ also deletes the program's alerts of the types the job replaces,\n  with their read marks (`alertitem` and `alertread`),\
+        \ so a computer that has not yet taken the release that stopped\n  raising them leaves no copy behind: `MaintenanceReminders`\
+        \ alert types 127 (Maintenance Due Soon) and 126\n  (Maintenance Overdue); `InventoryAlerts` 119 (Inventory Low Stock)\
+        \ and 118 (Inventory Expiring). The time check's\n  own were generic alerts a person deletes, and the radiology and\
+        \ connections alerts were never raised by the\n  program: none is deleted for them.\n- *Text:* titles and details\
+        \ carry no patient data; item, supply and lot names are the practice's own words. Dates in\n  text are `yyyy-MM-dd`.\n\
+        - *Features* on `/workflow/alerts`, each listed once its job does all that is described for it: `MaintenanceReminders`,\n\
+        \  `InventoryAlerts`, `ClockCheck`, `RadiologyOrders`, `DatabaseConnections` and `DatabaseBackups`. While one is listed\
+        \ a client raises\n  none of those alerts itself.\n\n*Maintenance reminders* (`MaintenanceReminders`; every 10 minutes\
+        \ by default; always on). The maintenance board's rule,\nas the program applies it today (`MaintAlerts`, routine maintenance's\
+        \ \"Alerts\" and work days):\n- *Today* is the database server's date (`CURDATE()`), so the alerts agree with what\
+        \ every computer shows.\n- *Each item* not hidden (`maintitem.IsHidden` false) gets its due date from its completions\
+        \ (`maintrecord`): the\n  schedule's next occurrence after the day the completions cover (`Interval`, `Weekdays`),\
+        \ or the latest date done\n  plus the interval (`AfterCompletion`), the first being `DateAnchor`; then moved to a\
+        \ work day of the work-day\n  calendar (`getMaintWorkDays` from 400 days back to 800 days ahead, and its weekdays\
+        \ setting): an interval's\n  occurrence to the last work day on or before it (at most 31 days back), a weekday schedule\
+        \ to its first checked day\n  that is a work day, an after-completion date to the last work day on or before it, or\
+        \ the first work day after it\n  when that is not after the date done (at most 366 days ahead); with no work day found,\
+        \ the date as the schedule gives\n  it. An item whose schedule gives no date gets nothing.\n- *At once after a maintenance\
+        \ write:* besides its schedule, the job runs (unless a run of it is running or\n  queued) right after the implementation's\
+        \ own writes of the maintenance area (an item created, saved, hidden,\n  shown or deleted, a completion recorded or\
+        \ corrected, the work days changed), so a recorded check's reminder\n  goes away as soon as it is recorded, as the\
+        \ program's board did.\n- *Its status:* overdue when the due date is before today (`Reminder`, `Error`, code\n  `maint_overdue.<MaintItemNum>.<yyyy-MM-dd>.<recipient>`,\
+        \ title \"Maintenance overdue since 2026-12-14: Autoclave\n  spore test\"); due soon from `LeadDays` before the due\
+        \ date through the due date (`Reminder`, `Info`, code\n  `maint_due.<MaintItemNum>.<yyyy-MM-dd>.<recipient>`, title\
+        \ \"Maintenance due 2026-12-14: Autoclave spore test\");\n  otherwise none. The item's name is cut so the title is\
+        \ at most 200 characters; a renamed item's alert is changed in\n  place. The due date is part of the code: once a\
+        \ completion moves the due date on, the old alert is resolved and the\n  next one, when it is due soon, is new and\
+        \ unacknowledged. Overdue replaces due soon.\n- *Recipients* (`<recipient>` is `u<UserNum>` or `g<UserGroupNum>`):\
+        \ the assigned user (`UserNumAssigned`), when not\n  hidden (none when hidden); else the assigned user group (`UserGroupNumAssigned`),\
+        \ one alert for the group; else, with\n  nobody assigned, one alert for each user who is not hidden and holds `MaintenanceSetup`\
+        \ through one of their user\n  groups. A change of assignee resolves the old recipients' alerts and raises the new\
+        \ ones'.\n- `Resource` `/maintitems/<MaintItemNum>`; `ClinicNum` null (maintenance belongs to the whole practice).\n\
+        \n*Inventory* (`InventoryAlerts`; every 5 minutes by default). On while the program's setting\n`InventoryTrackingEnabled`\
+        \ (`forksetting`, `1`) is on. The rule of the program's inventory tracking:\n- *Low stock:* each supply not hidden\
+        \ whose reorder level (`supplysetting.ReorderLevel`) is above 0 and whose\n  `LevelOnHand` is at or below it, both\
+        \ rounded to two decimals: `Stock`, `Warning`, code `stock_low.<SupplyNum>`,\n  title \"Low stock: Nitrile gloves,\
+        \ medium (reorder level 2)\" (the level without trailing zeros).\n- *Expiring:* with the lead days of the program's\
+        \ setting `InventoryExpiryAlertDays` (`forksetting`; 30 when there\n  is no row; 0 or less, or not a number: no expiring\
+        \ alerts), each lot (`supplylot`) with stock (`QtyOnHand` above 0,\n  rounded to two decimals) and an expiry date\
+        \ (`DateExpiry` from 1880 on) no later than today plus the lead days, of a\n  supply not hidden: `Stock`, `Warning`,\
+        \ code `stock_expiring.<SupplyLotNum>`, title \"Expires 2026-12-30: Composite\n  A2, lot 4471\" before its date and\
+        \ \"Expired 2026-12-30: ...\" from the day after (changed in place). Today is the\n  database server's date.\n- `Resource`\
+        \ `/supplies/<SupplyNum>` for both (a lot's supply); `ClinicNum` null.\n- *Recipients:* the holders of `InventoryAdjust`\
+        \ (`RecipientPermission` `InventoryAdjust`, one shared alert;\n  decision 2026-12-12, \"Inventory users only\"); the\
+        \ feature `InventoryAlerts` is listed only with\n  `PermissionRecipients`.\n- It only reads the inventory tables;\
+        \ the program's inventory windows stay their writer.\n\n*The database server's clock* (`ClockCheck`; every 4 hours\
+        \ by default). On while the program's setting `TimeSyncMode`\n(`forksetting`, `1`, Warn) is on; the time server is\
+        \ the program's preference `NistTimeServerUrl`. The check measures\nthe clock the database writes its times with,\
+        \ wherever the implementation runs:\n- *One check:* one NTP (version 4, UDP port 123) request to the time server gives\
+        \ the implementation's clock's offset\n  from it; one `SELECT UTC_TIMESTAMP(6)`, timed on the implementation's clock,\
+        \ gives the database server's offset from\n  it (its reading against the implementation's clock halfway through the\
+        \ query); their difference is the database server's offset from the time\n  server. The check is valid when the NTP\
+        \ reply is (RFC 5905: at least 48 bytes, version 3 or 4, mode 4, its\n  originate time the request's transmit time,\
+        \ stratum 1 to 15, leap indicator not 3, receive and transmit times set,\n  a round trip of at most 1 second, root\
+        \ delay / 2 + root dispersion below 1 second) and the database answered\n  within 1 second.\n- *Off:* when a valid\
+        \ check shows the database server more than `MaxOffsetSeconds` (5) off: a `NeedsPerson`,\n  `Warning` alert, code\
+        \ `clock_off`, title \"The database server's clock is 7.2 seconds behind time.example.org\",\n  detail: ahead or behind,\
+        \ the round trip and stratum, and what to do (set the database server's computer to keep its\n  clock from the time\
+        \ server with its own time service, for example Windows Time with `w32tm /config\n  /manualpeerlist:<server> /syncfromflags:manual\
+        \ /update`). It is raised at most once in `RepeatAfterHours` (24): while\n  it is open, a later check that still finds\
+        \ the clock off counts an occurrence (and opens it again when it was\n  acknowledged) only once that long has passed\
+        \ since it last occurred; after it resolved on its own, a new one is\n  raised only once that long has passed since\
+        \ the last one occurred. One a person resolved does not wait.\n- *Back in time:* a valid check within the limit resolves\
+        \ `clock_off` and `clock_check_failed`.\n- *Failing:* a check with no valid reply (no reply within 2 seconds, an invalid\
+        \ reply, no server set, the database\n  slow) is a `Failed` item with its reason; each `FailuresBeforeAlert` (6, about\
+        \ a day) failed checks in a row raise\n  `clock_check_failed` (`NeedsPerson`, `Warning`, title \"The check of the\
+        \ database server's clock has failed for a\n  day\", detail: the server, the count and the last reason, and that the\
+        \ implementation's computer must reach the\n  server on UDP port 123), counted as an occurrence when it is open.\n\
+        - *A kiss-o'-death reply* (stratum 0 with a code): no more requests to that server until its name changes; each run\n\
+        \  records a `Skipped` item saying so.\n- It never sets a clock, the implementation's or the database server's. `Resource`\
+        \ null; `ClinicNum` null; no\n  recipient (everyone).\n\n*Radiology orders* (`RadiologyOrders`; every 10 minutes by\
+        \ default). On while the program's preference\n`IsAlertRadiologyProcsEnabled` is on (EHR; the program turns it on\
+        \ with the first EHR provider key). The count of\nOpen Dental's service, per provider: the treatment-planned procedures\
+        \ (`ProcStatus` `TP`) that are not orders\n(`IsCpoe` false), whose procedure code is a radiology code (`procedurecode.IsRadiology`),\
+        \ on scheduled appointments\n(`AptStatus` `Scheduled`) from today on (the database server's date), of providers with\
+        \ a first and last name that\nmatch an EHR provider key (`ehrprovkey`). For each provider with a count, one alert\
+        \ for each user who is not hidden\nwhose provider (`userod.ProvNum`) it is: `Reminder`, `Warning`, code `radiology_orders.<ProvNum>.u<UserNum>`,\
+        \ title\n\"3 scheduled radiology procedures have no order\", `Resource` `/providers/<ProvNum>` (a client opens its\
+        \ radiology\norder list); a new count changes it in place; a provider with no user gets none.\n\n*Database connections*\
+        \ (`DatabaseConnections`; every 5 minutes by default; always on). The database server's open\nconnections (its status\
+        \ `Threads_connected`) against its `max_connections`: above `PercentOfMax` (50) of it, a\n`NeedsPerson`, `Warning`\
+        \ alert, code `db_connections`, title \"The database server has 81 of its 151 connections\nopen\", detail: the most\
+        \ it has had open since it started (`Max_used_connections`) and that a program left open on\nmany computers, or a\
+        \ server set too low, is the usual cause; changed in place as the count moves; resolved when a\ncheck finds it at\
+        \ or below the share. It reads the server's status and variables only, which need no privilege beyond\na connection.\n\
+        \n*Database backups* (`DatabaseBackups`; every 30 minutes by default; does nothing while `State` of `getBackupStatus`\
+        \ is `NotSetUp`).\nWhen `State` is not `Good`, and the last good backup is older than `ExpectedEveryHours` and `HoursBeforeAlert`\
+        \ (24) together, or none is\nknown: a `NeedsPerson`, `Warning` alert for the holders of `Backup` (`RecipientPermission`),\
+        \ code `database_backups`, title \"No good backup of the\npractice's records since 2026-03-06 03:00\", or \"It is\
+        \ not known whether the practice's records are backed up\" without such a time; its detail says\nwhat `State` found.\
+        \ Resolved when that no longer holds.\n\n**The attendance policy** (`AttendancePolicy`, decision 2026-12-20). A visit\
+        \ booked with an `AttendanceAgreement`\n(scheduling: `POST /scheduling/bookings`, a link's or a release's booking,\
+        \ an intake's) is kept with what was\nagreed: the policy's version, when, the visit's time, and the rule set's cancellation\
+        \ window (`Cancellation.Window`,\nelse the practice's broken appointment interval) and `ExemptIfBookedInsideWindow`\
         \ as they were at booking. The job\nsettles each such visit by the appointment as the program left it, reading its\
         \ history (`histappointment`):\n- *Kept:* the appointment is complete.\n- *Missed:* it was broken with the program's\
         \ missed history (`HistApptAction` Missed, the D9986 break), or broken\n  or sent to the unscheduled list at or after\
@@ -282092,6 +282608,146 @@ components:
           - 'null'
           description: How many procedures of the code it was used for.
       x-core: true
+    SystemBackupStatus:
+      type: object
+      description: What is null is not known.
+      required:
+      - State
+      - CanStart
+      - RecentEnoughHours
+      - IsRecentEnough
+      - Label
+      - ExpectedEveryHours
+      - Covers
+      - LastGoodAt
+      - LastRunAt
+      - LastRunResult
+      - LastFailure
+      - LastElsewhereAt
+      - LastTrialAt
+      - LastTrialResult
+      - NotedAt
+      - ServerDateTime
+      properties:
+        State:
+          type: string
+          enum:
+          - NotSetUp
+          - Unknown
+          - Failed
+          - Late
+          - Good
+          description: 'The first that holds, in this order:
+
+
+            - `NotSetUp`: the server was not told of any backups. Then nothing below is known.
+
+            - `Unknown`: it was, but the status file is missing, can''t be read, has a time that is still to come, or was
+            not written for a quarter longer than `ExpectedEveryHours`.
+
+            - `Failed`: the last run failed.
+
+            - `Late`: the last good backup is a quarter older than `ExpectedEveryHours`, or there was none yet.
+
+            - `Good`: none of these.
+
+            '
+        CanStart:
+          type: boolean
+          description: '`startBackup` can ask for one.'
+        RecentEnoughHours:
+          type: integer
+          minimum: 1
+          maximum: 744
+          description: 'How old the last good backup may be before a step that can''t be taken back: 24, unless whoever looks
+            after the server set another number.'
+        IsRecentEnough:
+          type: boolean
+          description: The last good backup is no older than that. False when it isn't known, so also when `State` is `NotSetUp`
+            or `Unknown`, and when `Covers` doesn't name `PracticeRecords`; true also when a later run failed or is late.
+        Label:
+          type:
+          - string
+          - 'null'
+          maxLength: 100
+          description: What the person who set the backups up calls them.
+        ExpectedEveryHours:
+          type:
+          - integer
+          - 'null'
+          minimum: 1
+          maximum: 744
+          description: How often one is to be made.
+        Covers:
+          type: array
+          description: 'What is backed up: the practice''s records, the server''s own records, the practice''s files. Empty
+            when it is not known.'
+          items:
+            type: string
+            enum:
+            - PracticeRecords
+            - ServerRecords
+            - Files
+        LastGoodAt:
+          type:
+          - string
+          - 'null'
+          format: date-time
+          description: The moment whose records the last good backup holds.
+        LastRunAt:
+          type:
+          - string
+          - 'null'
+          format: date-time
+          description: When the last run ended, good or not.
+        LastRunResult:
+          type:
+          - string
+          - 'null'
+          enum:
+          - Good
+          - Failed
+          - null
+        LastFailure:
+          type:
+          - string
+          - 'null'
+          enum:
+          - NoSpace
+          - NotReachable
+          - CheckFailed
+          - Other
+          - null
+          description: 'Why the last run failed. `NotReachable`: the place for the backup, or what is backed up. `CheckFailed`:
+            it was made, and looking at it found it bad.'
+        LastElsewhereAt:
+          type:
+          - string
+          - 'null'
+          format: date-time
+          description: The moment whose records the last copy outside the building holds.
+        LastTrialAt:
+          type:
+          - string
+          - 'null'
+          format: date-time
+          description: When a backup was last restored for a trial.
+        LastTrialResult:
+          type:
+          - string
+          - 'null'
+          enum:
+          - Good
+          - Failed
+          - null
+        NotedAt:
+          type:
+          - string
+          - 'null'
+          format: date-time
+          description: When the status file was written.
+        ServerDateTime:
+          $ref: '#/components/schemas/ServerDateTime'
     SystemCapabilities:
       type: object
       required:
@@ -283095,6 +283751,170 @@ components:
           description: An update began and did not finish; the database must not be used.
         ServerDateTime:
           $ref: '#/components/schemas/ServerDateTime'
+    SystemPublishedRelease:
+      type: object
+      description: 'The published release. The texts are base64 of the exact bytes that the publisher gave, as a signature
+        is over bytes. What is null isn''t there: all of them without a published release, but a release key may be there
+        before the first.'
+      required:
+      - ReleaseVersion
+      - BuildId
+      - Manifest
+      - Signature
+      - RuntimeManifest
+      - ReleaseKey
+      - Program
+      - Runtime
+      properties:
+        ReleaseVersion:
+          type:
+          - string
+          - 'null'
+          description: As the manifest names it.
+        BuildId:
+          type:
+          - string
+          - 'null'
+          description: As the manifest names it.
+        Manifest:
+          type:
+          - string
+          - 'null'
+          contentEncoding: base64
+          description: 'The release''s manifest: its files with their SHA-256, and that of each archive.'
+        Signature:
+          type:
+          - string
+          - 'null'
+          contentEncoding: base64
+          description: The signature over `Manifest`, with the fingerprint of its key. Null for a release that was published
+            unsigned.
+        RuntimeManifest:
+          type:
+          - string
+          - 'null'
+          contentEncoding: base64
+          description: The manifest of the runtime that the release needs, which has an archive of its own.
+        ReleaseKey:
+          type:
+          - string
+          - 'null'
+          contentEncoding: base64
+          description: The public part of the practice's release key, with its fingerprint. **Only to be shown:** never the
+            key that a computer trusts, which is the one an administrator confirmed on it.
+        Program:
+          oneOf:
+          - $ref: '#/components/schemas/SystemReleaseArchive'
+          - type: 'null'
+        Runtime:
+          oneOf:
+          - $ref: '#/components/schemas/SystemReleaseArchive'
+          - type: 'null'
+          description: Needed only by a computer whose own runtime is another.
+    SystemReleaseArchive:
+      type: object
+      required:
+      - Sha256
+      - Size
+      properties:
+        Sha256:
+          type: string
+          pattern: ^[0-9a-f]{64}$
+          description: Asks `downloadReleaseFiles` for it. A client compares it with the manifest's.
+        Size:
+          type: integer
+          format: int64
+          minimum: 1
+          description: In bytes.
+    SystemReleaseKeyReplace:
+      type: object
+      required:
+      - ReleaseKey
+      properties:
+        ReleaseKey:
+          type: string
+          contentEncoding: base64
+          maxLength: 10924
+          description: The text that the update server made of its key's public part.
+    SystemReleasePart:
+      type: object
+      required:
+      - PublishKey
+      - Archive
+      - ArchiveSize
+      - Position
+      - Sha256
+      properties:
+        PublishKey:
+          type: string
+          format: uuid
+        Archive:
+          type: string
+          enum:
+          - Program
+          - Runtime
+        ArchiveSize:
+          type: integer
+          format: int64
+          minimum: 1
+          maximum: 536870912
+          description: The whole archive's, in bytes; the same with each of its parts.
+        Position:
+          type: integer
+          format: int64
+          minimum: 0
+          multipleOf: 8388608
+          description: Where in the archive this part begins. Each part but the last has 8,388,608 bytes.
+        Sha256:
+          type: string
+          pattern: ^[0-9a-f]{64}$
+          description: Of this part.
+    SystemReleasePublish:
+      type: object
+      required:
+      - PublishKey
+      - Manifest
+      - Signature
+      - RuntimeManifest
+      properties:
+        PublishKey:
+          type: string
+          format: uuid
+        Manifest:
+          type: string
+          contentEncoding: base64
+          maxLength: 5592408
+        Signature:
+          type:
+          - string
+          - 'null'
+          contentEncoding: base64
+          maxLength: 10924
+        RuntimeManifest:
+          type:
+          - string
+          - 'null'
+          contentEncoding: base64
+          maxLength: 5592408
+          description: Null for a release without a runtime of its own. Given also when the published runtime is the same
+            and no part of it was sent.
+        PublishUnsigned:
+          type: boolean
+          default: false
+          description: After a person said yes to `409` `release_not_signed`.
+    SystemReleaseReceived:
+      type: object
+      required:
+      - Received
+      - IsComplete
+      properties:
+        Received:
+          type: integer
+          format: int64
+          minimum: 0
+          description: How many bytes of the archive are there from its beginning without a gap.
+        IsComplete:
+          type: boolean
     SystemSetting:
       type: object
       required:
@@ -283377,6 +284197,18 @@ components:
         2026-12-23); and `Workflow.LegacySend.UnwrittenAlertMinutes` (an `Integer` of minutes, 5 to 1440, default 60, changed
         with `WorkflowSetup`): how long a known result of a send may stay unwritten before the alert `claim_legacy_send_unwritten.<LegacySendNum>`
         tells it. The alert closes by itself.'
+    SystemStepWithoutBackup:
+      type: object
+      required:
+      - Step
+      properties:
+        Step:
+          type: string
+          enum:
+          - DatabaseMaintenance
+          - FamilyBalancer
+          - RemoveOldData
+          description: What is begun.
     SystemSubscription:
       type: object
       required:

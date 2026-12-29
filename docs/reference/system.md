@@ -44,7 +44,8 @@ What a program compares itself with before it goes on: at its start, and each ti
 computer slept, as it may have missed `workstation.shutdown`. These are facts; whether this program may go on is the program's own rule, as only it knows its build.
 
 Needs only the certificate of a registered client that signs its users in, no token, so a program asks before anybody is signed in. The
-server also answers this while the database's version is not the one that it needs and it answers nothing else (`503` `database_version`).
+server also answers this while the database's version is not the one that it needs and it answers nothing else but the release itself (`503` `database_version`; `getPublishedRelease`,
+`downloadReleaseFiles`). A program of any release is answered, also one that is newer than the published release because it is about to publish itself.
 
 Operation: `getProgramStatus` · since 1.0 · client certificate only, no token · the answer says nothing about its age (`Openpms-As-Of`)
 
@@ -53,6 +54,261 @@ Operation: `getProgramStatus` · since 1.0 · client certificate only, no token 
 | `200` | The practice's release and the state of its database. (application/json: [SystemProgramStatus](#systemprogramstatus)) |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `default` | An error. |
+
+### `GET /programrelease`
+
+**Get the published release of the Open PMS program, for a computer that updates itself.**
+
+The four texts of the release that `getProgramStatus` names, all of one moment, and which files go with them. The `ETag` is over all of them. A computer's updater reads
+this, checks the signature and that the release is newer, fetches the files (`downloadReleaseFiles`), checks each, and installs.
+
+**The server vouches for nothing.** An updater trusts the release key that an administrator confirmed on that computer, and only that. `ReleaseKey` here is for people: to
+be shown, and to be compared by them when a computer is to trust a new key. No client may take it as the trusted key by itself, or whoever can change this answer could
+have anything installed.
+
+**Always there for a program that must update.** It needs only the certificate of a registered client that signs its users in, no token. It answers while the database's
+version is not the one that the server needs, as `getProgramStatus` does, and whatever release the program that asks is of. The same holds for `downloadReleaseFiles`.
+
+A new release takes the place of the old one in one step, when all of it is here; until then the old one is answered. `503` `release_not_ready` with `Retry-After`: there is a
+release, and the server hasn't its files yet.
+
+**Where it isn't served, or the server can't be reached:** a program that still has a way to the database may take the release from there, and then all of it from there, never one part from
+each. Without that way it stays as it is and asks again when it next starts. Installing with the setup needs neither.
+
+Operation: `getPublishedRelease` · since 1.0 · client certificate only, no token · the answer says nothing about its age (`Openpms-As-Of`)
+
+| Response | Meaning |
+|---|---|
+| `200` | The release; all null when none is published. (application/json: [SystemPublishedRelease](#systempublishedrelease)) |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `503` | A dependency is down (the database, the file store, an outside party). |
+| `default` | An error. |
+
+### `GET /programrelease/Files`
+
+**Get an archive of the published release, or a part of it.**
+
+The archive with the SHA-256 that `getPublishedRelease` names, as the bytes that were published. As the address names the content, a download never mixes two releases, and a broken
+one goes on where it stopped, with `Range`. `ETag` is the SHA-256, and `If-Range` holds.
+
+**Many computers update at once,** so a client asks for parts of 8 MiB, one after the other. Only a few are sent at a time: `503` `busy` with `Retry-After` for the next. The client
+waits so long, and a little longer by chance.
+
+The files of the release before stay for 24 hours after a new one is published. After that, and for any other SHA-256, `404` `release_replaced`: the client begins again with
+`getPublishedRelease`. `416` for a range beyond the end.
+
+Needs what `getPublishedRelease` needs, and is there when that is.
+
+Operation: `downloadReleaseFiles` · since 1.0 · client certificate only, no token · the answer says nothing about its age (`Openpms-As-Of`)
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Sha256` | query | string | **required** · The archive, as `getPublishedRelease` names it. |
+| `Range` | header | string | One range of bytes. |
+| `If-Range` | header | string | The `ETag` of the part before. |
+
+| Response | Meaning |
+|---|---|
+| `200` | The archive. (application/octet-stream: string) |
+| `206` | The part that `Range` asks for. (application/octet-stream: string) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `416` | An error. |
+| `503` | A dependency is down (the database, the file store, an outside party). |
+| `default` | An error. |
+
+### `POST /programrelease/Parts`
+
+**Give the server a part of an archive of a release that is to be published.**
+
+The computer that publishes sends its archives in parts of at most 8 MiB, in any order, and then calls `finishReleasePublish`. Until that nothing is published and nothing
+anybody sees has changed: the parts wait on the server's disk.
+
+`PublishKey` is a UUID that the client makes for one publish and uses for all its parts. The same part sent again is answered as the first time; another content at a place
+that has one is `409` `part_differs`. The answer says how far the archive is there without a gap, so a client that was cut off sends its last part again and goes on
+from there. What isn't finished within 24 hours is deleted.
+
+**The runtime** is an archive of its own, sent only when the published one is another: when `RuntimeArchiveSha256` of the new manifest is not the `Runtime` that `getPublishedRelease` names.
+
+`409` `publish_running`: another publish is under way. `422` `sha256_mismatch`: what arrived is not what `Sha256` says; send it again. `422` `too_large`: an archive may have at most 512 MiB. `503`
+`store_unavailable`: the server's disk hasn't the room.
+
+Operation: `publishReleasePart` · since 1.0 · permission: `UpdateInstall`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+
+Request body (`multipart/form-data`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The part is kept. (application/json: [SystemReleaseReceived](#systemreleasereceived)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `503` | A dependency is down (the database, the file store, an outside party). |
+| `default` | An error. |
+
+### `POST /programrelease/Publish`
+
+**Publish the release whose parts were sent.**
+
+Checks everything first and changes nothing before all of it holds. Then the release takes the place of the published one, in one step for every client of these operations.
+
+**Who and when.** A signed-in person with `UpdateInstall`, on the computer that publishes. That computer already runs the new release while the published one is still the old: signing
+in, `getProgramStatus` and `getPublishedRelease` don't depend on which release a client is of, and none is refused for being newer or older than the published one. Whether a
+computer may publish is the program's own rule, as it knows its build and whether it is the update server.
+
+**What is checked:**
+
+| Refused with | When |
+|---|---|
+| `422` `invalid_release` | a text isn't a manifest, a signature or a runtime manifest of this program, or they don't belong together |
+| `409` `parts_missing` | an archive isn't here whole, or its SHA-256 isn't the manifest's; the detail says which and from where |
+| `409` `release_not_newer` | the published release is known to be newer. One whose order can't be told is replaced |
+| `409` `release_wrong_signature` | the signature names the published release key, and it isn't that key's over this manifest |
+| `409` `release_not_signed` | a release key is published, and the release is without a signature by it. **It is a question:** without the signature every computer needs an administrator to install it. The client asks, and sends `PublishUnsigned` after a yes |
+
+The signature is checked to prevent a mistake, not to vouch for the release (`getPublishedRelease`).
+
+**Stopped in between.** The server finishes what it began to publish by itself, also after a restart; the same request again, with the same `PublishKey`, is answered with
+the result. While it is at it, `UpdateComputerName` of `getProgramStatus` names the computer.
+
+Entered in the security log under `UpdateInstall`: the release and its build, the number of files, and "signed with the office's release key" or "unsigned"; the program's update history gets the release. The client writes neither.
+
+Operation: `finishReleasePublish` · since 1.0 · permission: `UpdateInstall`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+
+Request body (`application/json`): [SystemReleasePublish](#systemreleasepublish)
+
+| Response | Meaning |
+|---|---|
+| `200` | Published. (application/json: [SystemPublishedRelease](#systempublishedrelease)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `503` | A dependency is down (the database, the file store, an outside party). |
+| `default` | An error. |
+
+### `POST /programrelease/Key`
+
+**Publish the public part of the practice's release key, in place of the one before.**
+
+After the update server made a new key. The private part never leaves that computer, and nothing here asks for it. Every computer goes on trusting the key it trusted, and refuses what
+the new one signed, until an administrator confirms the new one there. The published release and its signature stay as they are.
+
+`422` `invalid_key`: the text isn't a release key of this program, its fingerprint isn't its key's, or the key isn't of the kind that the program makes. `409` `publish_running` while a
+release is being published. The key that is published already is `204` and changes nothing.
+
+Entered in the security log under `UpdateInstall`: created or replaced, on which computer, and the fingerprint.
+
+Operation: `replaceReleaseKey` · since 1.0 · permission: `SecurityAdmin`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+
+Request body (`application/json`): [SystemReleaseKeyReplace](#systemreleasekeyreplace)
+
+| Response | Meaning |
+|---|---|
+| `204` | Published. |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `503` | A dependency is down (the database, the file store, an outside party). |
+| `default` | An error. |
+
+### `GET /backups/Status`
+
+**Say when the practice's records were last backed up, and whether that is as it should be.**
+
+The server makes no backup itself. Whoever looks after its host sets that up, and what makes the backups there notes each in a status
+file, which the server reads and never writes. From it the server works out `State` anew for each answer, so a backup that stopped is
+never shown as good because its last note was.
+
+A client's backup window shows this. No answer says where a backup is, on what computer or by what means it is made.
+
+**Before a step that can't be taken back** (Database Maintenance, the family balancer that deletes income transfers, removing old data) a client looks at
+`IsRecentEnough`. When it is false, the client asks for a backup where `CanStart` is true and waits for it, or tells the user and lets them decide. Whoever goes
+on without one has a line in the security log (`logStepWithoutBackup`). The server refuses no operation for want of a backup.
+
+How a backup is restored stands in the server's guide for its administrator. No operation does it: the server is stopped for it.
+
+Operation: `getBackupStatus` · since 1.0 · permission: `Backup` or `Setup` or `SecurityAdmin` · the answer says nothing about its age (`Openpms-As-Of`)
+
+| Response | Meaning |
+|---|---|
+| `200` | What is known of the backups, also when that is nothing (`NotSetUp`, `Unknown`). (application/json: [SystemBackupStatus](#systembackupstatus)) |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `default` | An error. |
+
+### `POST /backups/Start`
+
+**Ask for a backup now.**
+
+Asks what makes the backups on the server's host for one more. It is only asked for: `getBackupStatus` tells when it is done, and how it went.
+A client offers this only where `CanStart` of `getBackupStatus` is true.
+
+`409` `backup_not_set_up`: the server knows of no backups. `409` `backup_by_host`: the host makes them by itself and takes no request; the detail
+names the time of the last good one, if there is one.
+
+Entered in the security log under `Backup` when one was asked for.
+
+Operation: `startBackup` · since 1.0 · permission: `Backup` or `Setup` or `SecurityAdmin`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+
+| Response | Meaning |
+|---|---|
+| `202` | Asked for. The status as it is now, before the new backup. (application/json: [SystemBackupStatus](#systembackupstatus)) |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `default` | An error. |
+
+### `POST /backups/StepsWithout`
+
+**Enter in the security log that somebody goes on without a recent backup.**
+
+One line under `Backup`, before the step begins and once for each. The server writes the sentence and looks up the last good backup itself:
+"Database Maintenance was begun without a recent backup. Last good backup: 03/06/2026 3:00 AM." (or "none known").
+
+A line is entered whatever `IsRecentEnough` says by then, as somebody was asked and said yes. `204` once it is stored. When it can't be stored it is `503`
+`audit_unavailable`: the client doesn't begin the step, and sends the request again with the same `Idempotency-Key`.
+
+Operation: `logStepWithoutBackup` · since 1.0 · permission: `Backup` or `Setup` or `SecurityAdmin`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+
+Request body (`application/json`): [SystemStepWithoutBackup](#systemstepwithoutbackup)
+
+| Response | Meaning |
+|---|---|
+| `204` | The line is stored. |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `503` | A dependency is down (the database, the file store, an outside party). |
 | `default` | An error. |
 
 ### `GET /events`
@@ -229,6 +485,33 @@ Operation: `deleteSubscription` · since 1.0 · permission: `ApiSubscription`
 
 ## Schemas
 
+### SystemBackupStatus
+
+What is null is not known.
+
+| Field | Type | Notes |
+|---|---|---|
+| `State` | one of `NotSetUp`, `Unknown`, `Failed`, `Late`, `Good` | **required** · The first that holds, in this order:  - `NotSetUp`: the server was not told of any backups. Then nothing below is known. - `Unknown`: it was, but the status file is missing, can't be read, has a time that is still to come, or was not written for a quarter longer than `ExpectedEveryHours`. - `Failed`: the last run failed. - `Late`: the last good backup is a quarter older than `ExpectedEveryHours`, or there was none yet. - `Good`: none of these. |
+| `CanStart` | boolean | **required** · `startBackup` can ask for one. |
+| `RecentEnoughHours` | integer | **required** · How old the last good backup may be before a step that can't be taken back: 24, unless whoever looks after the server set another number. |
+| `IsRecentEnough` | boolean | **required** · The last good backup is no older than that. False when it isn't known, so also when `State` is `NotSetUp` or `Unknown`, and when `Covers` doesn't name `PracticeRecords`; true also when a later run failed or is late. |
+| `Label` | string, at most 100 characters, or null | **required** · What the person who set the backups up calls them. |
+| `ExpectedEveryHours` | integer, or null | **required** · How often one is to be made. |
+| `Covers` | array of one of `PracticeRecords`, `ServerRecords`, `Files` | **required** · What is backed up: the practice's records, the server's own records, the practice's files. Empty when it is not known. |
+| `LastGoodAt` | string (date-time), or null | **required** · The moment whose records the last good backup holds. |
+| `LastRunAt` | string (date-time), or null | **required** · When the last run ended, good or not. |
+| `LastRunResult` | one of `Good`, `Failed`, `None`, or null | **required** |
+| `LastFailure` | one of `NoSpace`, `NotReachable`, `CheckFailed`, `Other`, `None`, or null | **required** · Why the last run failed. `NotReachable`: the place for the backup, or what is backed up. `CheckFailed`: it was made, and looking at it found it bad. |
+| `LastElsewhereAt` | string (date-time), or null | **required** · The moment whose records the last copy outside the building holds. |
+| `LastTrialAt` | string (date-time), or null | **required** · When a backup was last restored for a trial. |
+| `LastTrialResult` | one of `Good`, `Failed`, `None`, or null | **required** |
+| `NotedAt` | string (date-time), or null | **required** · When the status file was written. |
+| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
+
+### ServerDateTime
+
+The server's time when the response was produced; use it as the next `DateTStamp`.
+
 ### SystemCapabilities
 
 | Field | Type | Notes |
@@ -249,10 +532,6 @@ Operation: `deleteSubscription` · since 1.0 · permission: `ApiSubscription`
 | `Status` | one of `Ok`, `Degraded`, `Down` | **required** |
 | `Dependencies` | array of object | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
-### ServerDateTime
-
-The server's time when the response was produced; use it as the next `DateTStamp`.
 
 ### SystemPart
 
@@ -281,6 +560,57 @@ What is null is not stored.
 | `UpdateComputerName` | string, or null | **required** · The computer on which an update is running now. |
 | `IsUpdateFailed` | boolean | **required** · An update began and did not finish; the database must not be used. |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
+
+### SystemPublishedRelease
+
+The published release. The texts are base64 of the exact bytes that the publisher gave, as a signature is over bytes. What is null isn't there: all of them without a published release, but a release key may be there before the first.
+
+| Field | Type | Notes |
+|---|---|---|
+| `ReleaseVersion` | string, or null | **required** · As the manifest names it. |
+| `BuildId` | string, or null | **required** · As the manifest names it. |
+| `Manifest` | string, or null | **required** · The release's manifest: its files with their SHA-256, and that of each archive. |
+| `Signature` | string, or null | **required** · The signature over `Manifest`, with the fingerprint of its key. Null for a release that was published unsigned. |
+| `RuntimeManifest` | string, or null | **required** · The manifest of the runtime that the release needs, which has an archive of its own. |
+| `ReleaseKey` | string, or null | **required** · The public part of the practice's release key, with its fingerprint. **Only to be shown:** never the key that a computer trusts, which is the one an administrator confirmed on it. |
+| `Program` | [SystemReleaseArchive](#systemreleasearchive) or null | **required** |
+| `Runtime` | [SystemReleaseArchive](#systemreleasearchive) or null | **required** · Needed only by a computer whose own runtime is another. |
+
+### SystemReleaseArchive
+
+| Field | Type | Notes |
+|---|---|---|
+| `Sha256` | string | **required** · Asks `downloadReleaseFiles` for it. A client compares it with the manifest's. |
+| `Size` | integer (int64) | **required** · In bytes. |
+
+### SystemReleaseKeyReplace
+
+| Field | Type | Notes |
+|---|---|---|
+| `ReleaseKey` | string, at most 10,924 characters | **required** · The text that the update server made of its key's public part. |
+
+### SystemReleasePublish
+
+| Field | Type | Notes |
+|---|---|---|
+| `PublishKey` | string (uuid) | **required** |
+| `Manifest` | string, at most 5,592,408 characters | **required** |
+| `Signature` | string, at most 10,924 characters, or null | **required** |
+| `RuntimeManifest` | string, at most 5,592,408 characters, or null | **required** · Null for a release without a runtime of its own. Given also when the published runtime is the same and no part of it was sent. |
+| `PublishUnsigned` | boolean | After a person said yes to `409` `release_not_signed`. |
+
+### SystemReleaseReceived
+
+| Field | Type | Notes |
+|---|---|---|
+| `Received` | integer (int64) | **required** · How many bytes of the archive are there from its beginning without a gap. |
+| `IsComplete` | boolean | **required** |
+
+### SystemStepWithoutBackup
+
+| Field | Type | Notes |
+|---|---|---|
+| `Step` | one of `DatabaseMaintenance`, `FamilyBalancer`, `RemoveOldData` | **required** · What is begun. |
 
 ### SystemSubscription
 
