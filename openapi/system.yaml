@@ -603,6 +603,33 @@ paths:
         "502": {$ref: 'common.yaml#/components/responses/Problem'}
         "503": {$ref: 'common.yaml#/components/responses/ServiceUnavailable'}
         default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /carecredit/merchants:
+    get:
+      operationId: listCareCreditMerchants
+      summary: List the providers with a CareCredit merchant number of their own, and whether each number can be used.
+      description: |
+        Which number a page is opened with is worked out by `openCareCreditPage`. A window for a patient also shows before that whether there is a number and whether
+        it is closed, and offers the providers who have one at a clinic. The numbers themselves are not in the answer: Edit Provider has them (`getProviderWhole`, `saveProvider`).
+
+        One row for each provider and clinic with a number, of every provider and clinic; `ClinicNum` 0 is the provider's default, which holds for each clinic where
+        the provider has no row here. By provider, then by clinic. They count only while the program link's `CareCreditIsMerchantNumberByProv` is on and the
+        practice uses clinics; otherwise the number is the program link's own `CareCreditMerchantNumber`.
+      tags: [CareCredit]
+      x-since: "1.0"
+      x-permission: [AccountModule, AppointmentsModule, FamilyModule, TPModule, ChartModule, ImagingModule, ManageModule, PaymentCreate, Setup]
+      x-changed-by:
+        Events:
+          - {Types: [providerclinic.*], By: All}
+        Also: [Rights]
+      responses:
+        "200":
+          description: The providers' numbers, by their state.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SystemCareCreditMerchantList'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
   /carecredit/responses:
     get:
       operationId: listCareCreditResponses
@@ -1521,6 +1548,22 @@ components:
         FName: {type: string}
         MiddleI: {type: string}
         Preferred: {type: string}
+    SystemCareCreditMerchantList:
+      type: object
+      required: [Items]
+      properties:
+        Items: {type: array, items: {$ref: '#/components/schemas/SystemCareCreditMerchant'}}
+    SystemCareCreditMerchant:
+      type: object
+      description: The state of the merchant number that a provider has at a clinic. The number is not in it.
+      required: [ProvNum, ClinicNum, State]
+      properties:
+        ProvNum: {type: integer, format: int64}
+        ClinicNum: {type: integer, format: int64, description: '0: the provider''s default.'}
+        State:
+          type: string
+          enum: [Usable, Closed, Invalid]
+          description: '`Closed`: CareCredit closed the merchant number (an `x` in front of it). `Invalid`: it is not 16 digits. `openCareCreditPage` refuses both with `422` `merchant_number_unusable`.'
     SystemCareCreditResponseList:
       type: object
       required: [TotalCount, Items, Covers]

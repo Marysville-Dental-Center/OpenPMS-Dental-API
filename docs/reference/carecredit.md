@@ -90,6 +90,31 @@ Request body (`application/json`): [SystemCareCreditPageRequest](#systemcarecred
 | `503` | A dependency is down (the database, the file store, an outside party). |
 | `default` | An error. |
 
+### `GET /carecredit/merchants`
+
+**List the providers with a CareCredit merchant number of their own, and whether each number can be used.**
+
+Which number a page is opened with is worked out by `openCareCreditPage`. A window for a patient also shows before that whether there is a number and whether
+it is closed, and offers the providers who have one at a clinic. The numbers themselves are not in the answer: Edit Provider has them (`getProviderWhole`, `saveProvider`).
+
+One row for each provider and clinic with a number, of every provider and clinic; `ClinicNum` 0 is the provider's default, which holds for each clinic where
+the provider has no row here. By provider, then by clinic. They count only while the program link's `CareCreditIsMerchantNumberByProv` is on and the
+practice uses clinics; otherwise the number is the program link's own `CareCreditMerchantNumber`.
+
+Operation: `listCareCreditMerchants` · since 1.0 · permission: `AccountModule` or `AppointmentsModule` or `FamilyModule` or `TPModule` or `ChartModule` or `ImagingModule` or `ManageModule` or `PaymentCreate` or `Setup`
+
+| May have changed after | Which |
+|---|---|
+| `providerclinic.*` | any |
+| without an event of its own | the caller's permissions or clinics changed |
+
+| Response | Meaning |
+|---|---|
+| `200` | The providers' numbers, by their state. (application/json: [SystemCareCreditMerchantList](#systemcarecreditmerchantlist)) |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `default` | An error. |
+
 ### `GET /carecredit/responses`
 
 **List the CareCredit transactions, the batch's QuickScreens or its errors, with the patients' names.**
@@ -259,6 +284,22 @@ Request body (`application/json`): [SystemCareCreditResponseNums](#systemcarecre
 | `default` | An error. |
 
 ## Schemas
+
+### SystemCareCreditMerchantList
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [SystemCareCreditMerchant](#systemcarecreditmerchant) | **required** |
+
+### SystemCareCreditMerchant
+
+The state of the merchant number that a provider has at a clinic. The number is not in it.
+
+| Field | Type | Notes |
+|---|---|---|
+| `ProvNum` | integer (int64) | **required** |
+| `ClinicNum` | integer (int64) | **required** · 0: the provider's default. |
+| `State` | one of `Usable`, `Closed`, `Invalid` | **required** · `Closed`: CareCredit closed the merchant number (an `x` in front of it). `Invalid`: it is not 16 digits. `openCareCreditPage` refuses both with `422` `merchant_number_unusable`. |
 
 ### SystemCareCreditPage
 

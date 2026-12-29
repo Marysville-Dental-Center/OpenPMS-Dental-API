@@ -648,7 +648,7 @@ domains:
         filters:
           - LoincCode
           - ClassType
-          - {name: Search, description: 'Only codes whose code or names contain this text.', schema: {type: string, minLength: 2, maxLength: 255}}
+          - {name: Search, description: 'Only codes whose code or names contain this text. One character is enough, with every version.', schema: {type: string, minLength: 1, maxLength: 255}}
           - LoincCodes
         field_descriptions:
           ExternalCopyrightNotice: A copyright notice that applies to the code, from the code system's file.
@@ -665,7 +665,7 @@ domains:
         ops: [list, get]
         filters:
           - SnomedCode
-          - {name: Search, description: 'Only concepts whose code or description contains this text.', schema: {type: string, minLength: 2, maxLength: 255}}
+          - {name: Search, description: 'Only concepts whose code or description contains this text. One character is enough, with every version.', schema: {type: string, minLength: 1, maxLength: 255}}
           - SnomedCodes
         permissions: {read: []}
 
