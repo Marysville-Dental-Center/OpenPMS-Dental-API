@@ -2813,7 +2813,7 @@ Fields for a new Referral.
 | `LName` | string, at most 100 characters | **required** · Last name |
 | `FName` | string, at most 100 characters | First name |
 | `MName` | string, at most 100 characters | Middle name or initial |
-| `SSN` | string, at most 9 characters | SSN or TIN, no punctuation. For Canada, this holds the referring provider CDA num for claims |
+| `SSN` | string, at most 11 characters | SSN or TIN, no punctuation. For Canada, this holds the referring provider CDA num for claims. At most 9 characters are stored; a mask that was read may be sent back with its 11 and is no change. |
 | `UsingTIN` | boolean | Specificies if SSN is real SSN |
 | `Specialty` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum |
 | `ST` | string, at most 2 characters | State |
@@ -2846,7 +2846,7 @@ The Referral fields to change; fields left out keep their value.
 | `LName` | string, at most 100 characters | Last name |
 | `FName` | string, at most 100 characters | First name |
 | `MName` | string, at most 100 characters | Middle name or initial |
-| `SSN` | string, at most 9 characters | SSN or TIN, no punctuation. For Canada, this holds the referring provider CDA num for claims |
+| `SSN` | string, at most 11 characters | SSN or TIN, no punctuation. For Canada, this holds the referring provider CDA num for claims. At most 9 characters are stored; a mask that was read may be sent back with its 11 and is no change. |
 | `UsingTIN` | boolean | Specificies if SSN is real SSN |
 | `Specialty` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum |
 | `ST` | string, at most 2 characters | State |

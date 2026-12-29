@@ -224,8 +224,8 @@ goes in the entry's `computed:` map (`{Field: schema}`); it is read only and mar
 implementation reads it some other way than as a column. A field that is written with the row but kept in a table of its
 own beside it (an auto note's procedure codes) goes in `beside:`, the same map, and is marked `x-beside: true`.
 
-A field that an answer can have longer than its column (a mask with its dashes) has that length in `answer_lengths:`
-(`{Field: length}`); the bodies that are sent keep the column's.
+A field that is answered as a mask, which its dashes make longer than the column, has that length in `mask_lengths:`
+(`{Field: length}`). The bodies take it too, so that a client can send back what it read, and say what is stored at most.
 
 ## Values
 

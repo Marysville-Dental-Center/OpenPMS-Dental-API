@@ -264880,8 +264880,9 @@ components:
           description: Middle name or initial
         SSN:
           type: string
-          maxLength: 9
-          description: SSN or TIN, no punctuation. For Canada, this holds the referring provider CDA num for claims
+          maxLength: 11
+          description: SSN or TIN, no punctuation. For Canada, this holds the referring provider CDA num for claims. At most
+            9 characters are stored; a mask that was read may be sent back with its 11 and is no change.
         UsingTIN:
           type: boolean
           description: Specificies if SSN is real SSN
@@ -265068,8 +265069,9 @@ components:
           description: Middle name or initial
         SSN:
           type: string
-          maxLength: 9
-          description: SSN or TIN, no punctuation. For Canada, this holds the referring provider CDA num for claims
+          maxLength: 11
+          description: SSN or TIN, no punctuation. For Canada, this holds the referring provider CDA num for claims. At most
+            9 characters are stored; a mask that was read may be sent back with its 11 and is no change.
         UsingTIN:
           type: boolean
           description: Specificies if SSN is real SSN
