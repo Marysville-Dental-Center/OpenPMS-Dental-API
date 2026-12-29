@@ -358,6 +358,12 @@ def main():
                 chk_broken_description(v, f"{where}/{i}")
     chk_broken_description(doc, "")
 
+    # A client's language may make one name of two that differ only in capitals (`Count` beside `count`).
+    seen = {}
+    for name in doc["components"]["schemas"]["Problem"]["properties"]:
+        other = seen.setdefault(name.lower(), name)
+        if other != name: E(f"Problem: {name} and {other} differ only in capitals")
+
     # YAML 1.1 also turns a bare Yes/No/On/Off key or required name into a boolean: a property is always named by a string
     def chk_bool_names(node, where):
         for k in node:

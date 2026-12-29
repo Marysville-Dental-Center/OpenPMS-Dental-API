@@ -57,7 +57,7 @@ Operation: `getDocumentImport` · since 1.0 · permission: `ImagingModule`
 
 **Record an accepted import once its file is written.**
 
-Checks the file at the allocated path (and its SHA-256 when the request gave one) and records the document with the import's details. If the file is missing or differs the import stays accepted and the call is refused (409 `file_missing`, 422 `hash_mismatch`). Sent again, it answers the completed import; one in any other state is refused (409 `import_settled`, with its `Status`).
+Checks the file at the allocated path (and its SHA-256 when the request gave one) and records the document with the import's details. If the file is missing or differs the import stays accepted and the call is refused (409 `file_missing`, 422 `hash_mismatch`). Sent again, it answers the completed import; one in any other state is refused (409 `import_settled`, with its state in `Status`, since 2026-12-29 also as `ImportStatus`; the old name stays within `v1`).
 
 Operation: `completeDocumentImport` · since 1.0 · permission: `ImageCreate` · can answer with `getImagesModule` (`Openpms-Screen`)
 
@@ -82,7 +82,7 @@ Operation: `completeDocumentImport` · since 1.0 · permission: `ImageCreate` ·
 
 **Discard a quarantined import.**
 
-Removes the quarantined file and closes the import and its alert; the decision is logged. `ImageDelete` keeps its date limit, against the day the import began. An import in any other state is refused (409 `import_settled`, with its `Status`), and one whose release was stopped after the image was in a chart is not discarded (409 `import_in_chart`): release it to the same patient again, and delete the image there.
+Removes the quarantined file and closes the import and its alert; the decision is logged. `ImageDelete` keeps its date limit, against the day the import began. An import in any other state is refused (409 `import_settled`, with its state in `Status`, since 2026-12-29 also as `ImportStatus`; the old name stays within `v1`), and one whose release was stopped after the image was in a chart is not discarded (409 `import_in_chart`): release it to the same patient again, and delete the image there.
 
 Operation: `discardDocumentImport` · since 1.0 · permission: `ImageDelete`
 
@@ -108,7 +108,7 @@ Request body (`application/json`): object
 
 **Attach a quarantined import to the patient a person confirmed.**
 
-Staff decide which patient the file belongs to (the one named, or another). The server moves the file from quarantine into that patient's folder under a new name, records the document, and clears the workflow alert. The decision is logged with the user. A release that was stopped is finished by the same request. One in any other state is refused (409 `import_settled`, with its `Status`), and so is a file that the importer has not written yet (409 `file_missing`) or that is not the one described (422 `hash_mismatch`).
+Staff decide which patient the file belongs to (the one named, or another). The server moves the file from quarantine into that patient's folder under a new name, records the document, and clears the workflow alert. The decision is logged with the user. A release that was stopped is finished by the same request. One in any other state is refused (409 `import_settled`, with its state in `Status`, since 2026-12-29 also as `ImportStatus`; the old name stays within `v1`), and so is a file that the importer has not written yet (409 `file_missing`) or that is not the one described (422 `hash_mismatch`).
 
 Operation: `releaseDocumentImport` · since 1.0 · permission: `ImageCreate` · can answer with `getImagesModule` (`Openpms-Screen`)
 

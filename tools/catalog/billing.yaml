@@ -248,7 +248,7 @@ domains:
               the program makes the transfer with what could be worked out, and so does this, with the reasons in `Errors`.
 
 
-              Refused with 409 `transfer_refused` and the reasons in `Errors`: a payment plan of the family that doesn't add up, negative production that must be allocated by hand, income
+              Refused with 409 `transfer_refused` and the reasons in `Errors`, since 2026-12-29 also as `Reasons` (the old name stays within `v1`): a payment plan of the family that doesn't add up, negative production that must be allocated by hand, income
               on a deleted procedure. What can't be moved because the practice allows no prepayment with a provider is in `Warnings`. Nothing to move writes nothing, and `Payment` is `null`.
 
 

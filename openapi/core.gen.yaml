@@ -35832,7 +35832,8 @@ paths:
       description: Checks the file at the allocated path (and its SHA-256 when the request gave one) and records the document
         with the import's details. If the file is missing or differs the import stays accepted and the call is refused (409
         `file_missing`, 422 `hash_mismatch`). Sent again, it answers the completed import; one in any other state is refused
-        (409 `import_settled`, with its `Status`).
+        (409 `import_settled`, with its state in `Status`, since 2026-12-29 also as `ImportStatus`; the old name stays within
+        `v1`).
       parameters:
       - name: ImportNum
         in: path
@@ -35878,8 +35879,9 @@ paths:
       - ImageDelete
       description: 'Removes the quarantined file and closes the import and its alert; the decision is logged. `ImageDelete`
         keeps its date limit, against the day the import began. An import in any other state is refused (409 `import_settled`,
-        with its `Status`), and one whose release was stopped after the image was in a chart is not discarded (409 `import_in_chart`):
-        release it to the same patient again, and delete the image there.'
+        with its state in `Status`, since 2026-12-29 also as `ImportStatus`; the old name stays within `v1`), and one whose
+        release was stopped after the image was in a chart is not discarded (409 `import_in_chart`): release it to the same
+        patient again, and delete the image there.'
       parameters:
       - name: ImportNum
         in: path
@@ -35932,8 +35934,9 @@ paths:
       description: Staff decide which patient the file belongs to (the one named, or another). The server moves the file from
         quarantine into that patient's folder under a new name, records the document, and clears the workflow alert. The decision
         is logged with the user. A release that was stopped is finished by the same request. One in any other state is refused
-        (409 `import_settled`, with its `Status`), and so is a file that the importer has not written yet (409 `file_missing`)
-        or that is not the one described (422 `hash_mismatch`).
+        (409 `import_settled`, with its state in `Status`, since 2026-12-29 also as `ImportStatus`; the old name stays within
+        `v1`), and so is a file that the importer has not written yet (409 `file_missing`) or that is not the one described
+        (422 `hash_mismatch`).
       parameters:
       - name: ImportNum
         in: path
@@ -72892,8 +72895,8 @@ paths:
         patient notes of `OperatoryNums`, of all time, move to `OperatoryNumInto`, and the operatories they leave are hidden.
         Schedules, blockouts and appointment views stay as they are. Where appointments may not overlap (the practice''s preference),
         any that would, in the operatory they come to, refuses the whole with `409` `appointment_conflicts`: `AptNums` has
-        the first 200 of them by number, and `Count` how many there are (from the version that serves `listCareCreditMerchants`;
-        an earlier one names all in `AptNums` and has no `Count`). Question, answered in `Answers`: `appointments_moved`,
+        the first 200 of them by number, and `count` how many there are (from the version that serves `listCareCreditMerchants`;
+        an earlier one names all in `AptNums` and has no `count`). Question, answered in `Answers`: `appointments_moved`,
         with how many there are; there is no way back. Entered in the security log. Emits `appointment.updated` and `operatory.updated`.'
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
@@ -82700,9 +82703,10 @@ paths:
         in `Errors`.
 
 
-        Refused with 409 `transfer_refused` and the reasons in `Errors`: a payment plan of the family that doesn''t add up,
-        negative production that must be allocated by hand, income on a deleted procedure. What can''t be moved because the
-        practice allows no prepayment with a provider is in `Warnings`. Nothing to move writes nothing, and `Payment` is `null`.
+        Refused with 409 `transfer_refused` and the reasons in `Errors`, since 2026-12-29 also as `Reasons` (the old name
+        stays within `v1`): a payment plan of the family that doesn''t add up, negative production that must be allocated
+        by hand, income on a deleted procedure. What can''t be moved because the practice allows no prepayment with a provider
+        is in `Warnings`. Nothing to move writes nothing, and `Payment` is `null`.
 
 
         **Written, in this order:** the payment, its splits, the security log (with the logic used); then the aging. This
