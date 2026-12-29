@@ -53453,6 +53453,26 @@ paths:
           Column: CarrierNum
           Compare: Equals
           Key: CarrierNum
+      - name: PlanNum
+        in: query
+        description: Only items whose PlanNum is this value.
+        schema:
+          type: integer
+          format: int64
+        x-filter:
+          Column: PlanNum
+          Compare: Equals
+          Key: PlanNum
+      - name: InsSubNum
+        in: query
+        description: Only items whose InsSubNum is this value.
+        schema:
+          type: integer
+          format: int64
+        x-filter:
+          Column: InsSubNum
+          Compare: Equals
+          Key: InsSubNum
       - name: Etype
         in: query
         description: Only items whose Etype is this value.
@@ -53571,7 +53591,11 @@ paths:
           $ref: '#/components/responses/Problem'
       description: 'The log of every claim, eligibility, status and remittance transaction, and of claims printed or sent
         outside the clearinghouse. Read-only here: rows are written by the clearinghouse part, by `Sent` and by the client.
-        The raw text is in `etransmessagetexts`.'
+        The raw text is in `etransmessagetexts`.
+
+
+        The benefit requests that were made for one coverage: `PlanNum` and `InsSubNum`, with `Etype` `BenefitInquiry270`
+        or, in Canada, `Eligibility_CA`. Both filters come from the version that serves `getTreatPlanModule`.'
   /etranss/AcknowledgeEras:
     post:
       operationId: acknowledgeEras
@@ -85322,7 +85346,8 @@ paths:
         required: true
       - name: AsOf
         in: query
-        description: The day whose benefit year is reported; today if left out.
+        description: 'The day whose benefit year is reported; today if left out. Followed from the version that serves `getTreatPlanModule`:
+          an older one always reports today''s.'
         schema:
           type: string
           format: date
@@ -197673,6 +197698,43 @@ components:
         IsInsSubCreated:
           type: boolean
       x-core: true
+    CoverageServiceLimit:
+      type: object
+      required:
+      - BenefitNum
+      - CovCatNum
+      - CoverageLevel
+      - TimePeriod
+      - Quantity
+      - Used
+      properties:
+        BenefitNum:
+          type: integer
+          format: int64
+        CovCatNum:
+          type: integer
+          format: int64
+          description: The category, also a hidden one.
+        CoverageLevel:
+          $ref: '#/components/schemas/BenefitCoverageLevel'
+          description: '`Individual` or `Family`.'
+        TimePeriod:
+          $ref: '#/components/schemas/BenefitTimePeriod'
+          description: '`CalendarYear`, `ServiceYear` or `NumberInLast12Months`.'
+        Quantity:
+          type: integer
+          minimum: 0
+          maximum: 255
+          description: How many services the limit allows.
+        Used:
+          type: number
+          description: 'How much of it is used: the sum of `CanadaTimeUnits` of the codes of the patient''s completed procedures
+            that fall into a span of the category, each procedure once. Those count that this coverage has a claim procedure
+            for, whatever its status, and that were done in the period up to the day asked for: from 1 January, from the first
+            of the plan''s `MonthRenew`, or in the last 12 months, where a day exactly a year ago is out. It can be a fraction
+            (`0.5`), and is 0 for codes whose `CanadaTimeUnits` is 0. Only the patient''s own procedures count, for a `Family`
+            limit too. What is left is `Quantity` less `Used`, not below zero.'
+      x-core: true
     Covers:
       type: object
       description: 'Whose data the answer shows or depends on, as the member `Covers` of a GET whose `x-changed-by` compares
@@ -241709,6 +241771,29 @@ components:
         DeductibleMet:
           type: number
           x-money: true
+        FamilyAnnualMax:
+          type:
+          - number
+          - 'null'
+          x-money: true
+          description: The family's annual maximum, by the rule of `AnnualMax`; null when the plan has none. Of several the
+            one with the least left after what is paid and pending for the whole family under this subscription. As in `getTreatPlanModule`.
+            From the version that serves `getTreatPlanModule`, always there.
+        FamilyDeductible:
+          type:
+          - number
+          - 'null'
+          x-money: true
+          description: The family's deductible for general services, by the rule of `Deductible`; null when the plan has none.
+            From the version that serves `getTreatPlanModule`, always there.
+        ServiceLimits:
+          type: array
+          description: The limits by a number of services that the coverage has for a category, for a calendar year, a service
+            year or the last 12 months, in the order of the plan's benefits. The patient's own (`PatPlanNum` of the benefit)
+            are among them beside the plan's. From the version that serves `getTreatPlanModule`, always there; empty without
+            any.
+          items:
+            $ref: '#/components/schemas/CoverageServiceLimit'
       x-core: true
     PatPlanUpdate:
       type: object
