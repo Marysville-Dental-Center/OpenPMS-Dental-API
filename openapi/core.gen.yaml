@@ -187882,8 +187882,8 @@ components:
             description: 'The numbers of the note''s links, each beside its procedure in `ProcNums`: by the procedure''s number,
               then by their own. It is the order of the text that a signature is made over, and `IsValid` is worked out with
               it. That text is `ProcDate`, `DateEntryC`, the signer (`UserNum`, for the second box `UserNum2`), `Note` and
-              these numbers, one after the other with nothing between. A day is a short date (no day is that of the year 1),
-              no signer is 0, and each line break is a single line feed.'
+              these numbers, one after the other with nothing between. A day is a short date in the session''s `LogFormat`
+              (no day is that of the year 1), no signer is 0, and each line break is a single line feed.'
             items:
               type: integer
               format: int64
