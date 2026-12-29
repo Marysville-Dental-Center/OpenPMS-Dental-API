@@ -244,6 +244,151 @@ domains:
               ClassRefsEnabled: {type: boolean}
               ClassRefs: {type: array, maxItems: 200, items: {type: string, minLength: 1}, description: 'Names of classes in QuickBooks.'}
 
+      - path: quickbooksonline
+        composite: true
+        noun: QuickBooksOnline
+        permissions: {read: [AccountingEdit]}
+        actions:
+          - name: ""
+            scope: collection
+            method: GET
+            operationId: getQuickBooksOnline
+            summary: Get the state of the connection to QuickBooks Online.
+            description: >-
+              Whether the practice's QuickBooks Online company is connected, for the setup window and for a client that warns before the connection ends. Nothing is asked of Intuit for it. The settings
+              themselves (`Client ID`, `Environment`, `Redirect URI`, `Relay Port` and the lists of accounts and classes offered) are those of the program link `QuickBooksOnline` (`getProgramWhole`, `saveProgramLink`), and none of
+              its credentials is answered by any operation.
+
+
+              Any signed-in member of the staff (403 `staff_only`).
+            permission: []
+            response: QuickBooksOnlineConnection
+          - name: SignIn
+            scope: collection
+            operationId: startQuickBooksOnlineSignIn
+            summary: Begin connecting a QuickBooks Online company.
+            description: |
+              Uses the settings of the program link as they are saved: a client saves them first. The answer has the address of Intuit's page, with a new `state` of the server's. The client opens it in the system's browser; the person signs in there and chooses the company, and Intuit sends
+              the browser to `RedirectUri` with `code`, `state` and `realmId`. The client passes these to `completeQuickBooksOnlineSignIn`. It gets them in one of three ways: from its own listener on this computer, when `RedirectUri` is an `http://localhost` address (Intuit takes one with sandbox keys only);
+              from that listener on `RelayPort`, when the practice's own page at `RedirectUri` sends the browser on to it; else the person pastes the address the browser ended at.
+
+              The sign-in is this user's, counts once, and ends after 30 minutes (`ExpiresAt`) or when the same user begins another. The connection there is stays until the new one is complete.
+
+              Refused before anything is begun: 409 `not_configured` without a `Client ID` or `Client Secret`, and 422 `redirect_not_allowed` for a `Redirect URI` that Intuit would not take: production keys need an `https` address that is neither this computer nor a number; sandbox keys may have an
+              `http` one on this computer. `AccountingEdit`, without its date limit; `Setup` as well while the program link is not enabled.
+            permission: [AccountingEdit]
+            request: none
+            response: QuickBooksOnlineSignIn
+            response_description: 'The page to open. With `Cache-Control: no-store`.'
+          - name: CompleteSignIn
+            scope: collection
+            operationId: completeQuickBooksOnlineSignIn
+            summary: Finish connecting with what Intuit's page sent back.
+            description: |
+              The server checks that `State` is the user's own sign-in, unused and not ended (409 `sign_in_not_pending`), and exchanges the code at Intuit itself. The tokens stay in the server's key store and are answered by nothing.
+
+              **Another company.** When a company was connected before, the new one is another, and accounts or classes are saved for the link, it is 409 `confirm_required` with `Reason` `different_company` and the new company's `CompanyName`: those lists belong to the old company and are emptied. After a yes the client sends the
+              same request with `different_company` in `Confirm`; after a no it calls `cancelQuickBooksOnlineSignIn`. The connection there was stays until then.
+
+              **Written, in this order:** the connection; the link's settings of its end and its company's name, and for another company the emptied lists; the line "QuickBooks Online connected" in the security log (`Setup`); the refresh signal. Emits `program.updated`.
+
+              A sign-in counts once. The same request again, after an answer that was lost, answers the connection it made. When the server stopped after the exchange, it is 409 `sign_in_not_pending`, and the person signs in again. Refused: 422 `sign_in_refused` when Intuit's page sent an `Error` or Intuit does not take the code,
+              409 `settings_changed` when the link's keys or address changed since the beginning, 422 `credentials_refused` when Intuit does not take the keys, 502 `link_unreachable` when it can't be reached. The code is in no log, trace or event, nor kept. Rights as for `startQuickBooksOnlineSignIn`.
+            permission: [AccountingEdit]
+            request: QuickBooksOnlineSignInResult
+            response: QuickBooksOnlineConnection
+          - name: CancelSignIn
+            scope: collection
+            operationId: cancelQuickBooksOnlineSignIn
+            summary: Give up a sign-in that is not finished.
+            description: >-
+              Ends the user's sign-in with this `State`. What Intuit had granted for another company is given back there; an error of that changes nothing. The connection there is stays. One that is not there, or has ended, is no error. Rights as for `startQuickBooksOnlineSignIn`.
+            permission: [AccountingEdit]
+            request:
+              type: object
+              required: [State]
+              properties:
+                State: {type: string, minLength: 1, maxLength: 200}
+            response: none
+            response_description: Ended.
+          - name: Disconnect
+            scope: collection
+            operationId: disconnectQuickBooksOnline
+            summary: Disconnect QuickBooks Online.
+            description: >-
+              Gives the connection back at Intuit, then removes it here: the tokens, the company, the end and the company's name. The accounts and classes saved for the link stay. An error at Intuit doesn't stop it, as somebody may have disconnected the app there before; `IsRevoked` says whether Intuit confirmed it. A client that saves another
+              `Client ID` or `Environment` disconnects first, since a connection counts only with the keys it was made with: after such a change `State` is `NotConnected`. Without a connection nothing happens. Security log (`Setup`): "QuickBooks Online disconnected". Emits `program.updated`. Rights as for `startQuickBooksOnlineSignIn`.
+            permission: [AccountingEdit]
+            request: none
+            response: QuickBooksOnlineDisconnected
+          - name: Lists
+            scope: collection
+            method: GET
+            operationId: getQuickBooksOnlineLists
+            summary: Get the accounts and classes of the connected company.
+            description: >-
+              Asked of Intuit each time, for the setup window, in which the practice chooses which of them are offered (`saveProgramLink`). Active ones alone, each list by name: for deposits the accounts of the types Bank and Other Current Asset, for income those of Income and Other Income. Every page Intuit has is read, at most 50,000 of a kind.
+
+
+              `AccountingEdit`, or `Setup`. Refused as said at `sendDepositToQuickBooksOnline`, "The connection". Intuit counts such reads, so a client asks when the window opens and not on a timer.
+            permission: [AccountingEdit, Setup]
+            response: QuickBooksOnlineLists
+          - name: Test
+            scope: collection
+            operationId: testQuickBooksOnline
+            summary: Test the connection to QuickBooks Online.
+            description: >-
+              Asks Intuit for the name of the connected company and answers the connection with it. A name that differs from the stored one is stored. Rights and refusals as for `getQuickBooksOnlineLists`.
+            permission: [AccountingEdit, Setup]
+            request: none
+            response: QuickBooksOnlineConnection
+        schemas:
+          QuickBooksOnlineConnection:
+            type: object
+            required: [State, CompanyName, Environment, ExpiresAt]
+            properties:
+              State: {type: string, enum: [NotConnected, Connected, NeedsReconnect], description: '`NeedsReconnect`: there is a connection, but Intuit no longer takes it. Only a person can connect again; the server doesn''t ask Intuit before that.'}
+              CompanyName: {type: [string, 'null'], description: 'The connected company, as Intuit named it when it was connected.'}
+              Environment: {type: string, enum: [Production, Sandbox]}
+              ExpiresAt: {type: [string, 'null'], format: date-time, description: 'When the connection ends unless it is used before. Each use moves it on, up to a limit of Intuit''s.'}
+          QuickBooksOnlineSignIn:
+            type: object
+            required: [AuthorizeUrl, State, RedirectUri, RelayPort, ExpiresAt]
+            properties:
+              AuthorizeUrl: {type: string, description: 'Intuit''s page, for the system''s browser.'}
+              State: {type: string, description: 'What the browser must bring back as `state`.'}
+              RedirectUri: {type: string, description: 'Where Intuit sends the browser.'}
+              RelayPort: {type: [integer, 'null'], minimum: 1, maximum: 65535, description: 'The port of this computer to which the practice''s own page sends the browser on.'}
+              ExpiresAt: {type: string, format: date-time}
+          QuickBooksOnlineSignInResult:
+            type: object
+            required: [State]
+            properties:
+              State: {type: string, minLength: 1, maxLength: 200, description: 'The `state` that came back.'}
+              Code: {type: [string, 'null'], maxLength: 2000, writeOnly: true, x-secret: true, description: 'The `code`. Left out with `Error`.'}
+              RealmID: {type: [string, 'null'], maxLength: 64, pattern: '^[A-Za-z0-9]+$', description: 'The `realmId`: the company''s number at Intuit. Left out with `Error`.'}
+              Error: {type: [string, 'null'], maxLength: 200, description: 'The `error` that came back in place of a code.'}
+              Confirm: {type: array, items: {type: string, enum: [different_company]}, description: 'The questions answered yes: the `Reason` of each `confirm_required` refusal.'}
+          QuickBooksOnlineDisconnected:
+            type: object
+            required: [IsRevoked]
+            properties:
+              IsRevoked: {type: boolean, description: 'Intuit confirmed it. If not, the practice can take the app away in QuickBooks Online itself.'}
+          QuickBooksOnlineLists:
+            type: object
+            required: [DepositAccounts, IncomeAccounts, Classes]
+            properties:
+              DepositAccounts: {type: array, items: {$ref: '#/components/schemas/QuickBooksOnlineItem'}}
+              IncomeAccounts: {type: array, items: {$ref: '#/components/schemas/QuickBooksOnlineItem'}}
+              Classes: {type: array, items: {$ref: '#/components/schemas/QuickBooksOnlineItem'}}
+          QuickBooksOnlineItem:
+            type: object
+            required: [ID, Name, IsStorable]
+            properties:
+              ID: {type: string, description: 'Its number at Intuit.'}
+              Name: {type: string, description: 'With the names above it: `Parent:Child`.'}
+              IsStorable: {type: boolean, description: 'False for a name with a comma or a vertical bar, which the link''s settings can''t hold.'}
+
   - tag: Billing Setup
     description: >-
       How statements are produced: the dunning messages printed on them by account age and billing type, and

@@ -2084,13 +2084,76 @@ domains:
 
               **QuickBooks** stays the client's work and comes after the save, so a deposit is never there and not here. When QuickBooks has taken it, the client saves the deposit again with
               `SentToQuickBooks`: that writes the log entry and, for QuickBooks Online, sets the mark on the deposit, which is never taken off. When QuickBooks refuses it, the user decides whether to keep the deposit or
-              delete it.
+              delete it. From the version that serves `sendDepositToQuickBooksOnline`, that operation sends the deposit to QuickBooks Online and sets the mark itself; `SentToQuickBooks` `Desktop` stays the client's.
             permission: [DepositSlips]
             billing_write: true
             if_match: optional
             etag: true
             request: {$ref: '#/components/schemas/DepositSave'}
             response: DepositSaved
+          - name: SendToQuickBooksOnline
+            scope: item
+            operationId: sendDepositToQuickBooksOnline
+            summary: Send a deposit to QuickBooks Online.
+            description: |
+              The Send QBO of the program's Edit Deposit Slip window, for a deposit that is saved; for a new one `saveDeposit` comes first. The server makes one deposit in the connected company: a line for each payment on it with its amount, all of them to the income account chosen and with the class chosen, on `DateDeposit`, with the memo. Intuit
+              gets nothing else: no patient, no check number.
+
+              **Checked, in this order,** before anything is sent:
+              - `DepositSlips` at `DateDeposit`.
+              - The deposit is no draft (409 `deposit_not_saved`), and the same that the client shows (`If-Match`, the `ETag` of `getDepositWhole`).
+              - QuickBooks Online is the practice's deposit software (409 `not_the_deposit_software`), and the accounts and the class are among those saved for the link (422 `account_not_offered`).
+              - The payments come to more than 0 (422 `amount_not_positive`).
+              - One is not being sent at this moment (409 `send_in_progress`).
+              - Its last send is not in doubt, or this one is the same (below).
+              - *A question:* the deposit was sent already (`IsSentToQuickBooksOnline`): 409 `confirm_required` with `Reason` `already_sent`. It is sent again only when it is missing in QuickBooks Online: a yes makes a second deposit there.
+              - **The connection:** 409 `quickbooks_not_connected`; 409 `quickbooks_reconnect_needed` when Intuit no longer takes it; 422 `credentials_refused` when Intuit does not take the link's keys; 502 `link_unreachable`, and 503 `quickbooks_busy` when Intuit or the server's own turn takes too long. After each of these nothing was sent.
+
+              **What became of it** is `State`:
+              - `Sent`: QuickBooks Online has it. The server marks the deposit (`IsSentToQuickBooksOnline`) and writes "Deposit slip sent to QuickBooks Online." with its date and amount in the security log (`DepositSlips`); a client doesn't send `SentToQuickBooks` for it. Emits `deposit.updated`. With `IsClassMissing` Intuit
+                left the class out, because class tracking is off there.
+              - `Refused`: Intuit said no, for `Message`, and has nothing. For a new deposit the client asks whether to keep it here or to delete it.
+              - `Sending`: no clear answer came yet. The server repeats the same request by itself for up to 15 minutes from the beginning, also after a restart. Nobody enters the deposit in QuickBooks Online by hand meanwhile. The end is told by `deposit.updated`, and `getDepositQuickBooksOnlineSend` has it.
+              - `InDoubt`: still no clear answer. The deposit may be there or not, and the server raises the alert `quickbooks_send_in_doubt.<DepositNum>`.
+
+              **Never twice.** Each send has a number of its own that Intuit gets with the request, kept before the first try; the same number again never makes a second deposit there. Every repetition of the server's has the same number. A client that got no answer sends the same request with the same `Idempotency-Key`,
+              or reads `getDepositQuickBooksOnlineSend`.
+
+              **After a doubt.** The same send again (accounts, class, date, memo and payments, to the same company) within 12 hours goes with the number it had, and settles the doubt without a question. Later, or with something else in it, it is 409 `quickbooks_send_in_doubt`: a person looks in QuickBooks Online and says what is there
+              (`resolveDepositQuickBooksOnlineSend`).
+
+              **Changed later.** A date, memo or bank account changed here after the deposit was sent, or the deposit deleted here, changes nothing in QuickBooks Online; somebody does that there.
+            permission: [DepositSlips]
+            if_match: optional
+            request: DepositQuickBooksOnlineRequest
+            response: DepositQuickBooksOnlineSend
+          - name: QuickBooksOnlineSend
+            scope: item
+            method: GET
+            operationId: getDepositQuickBooksOnlineSend
+            summary: Get what became of a deposit's last send to QuickBooks Online.
+            description: >-
+              The last send by `sendDepositToQuickBooksOnline`; 404 when the server sent none. With `Look` the server also asks Intuit for the deposits of the same date and amount and answers them in `Found`, so that a person can compare them when a send is in doubt. That they are alike proves nothing: somebody may have
+              entered one by hand. `Look` is refused as said at `sendDepositToQuickBooksOnline`, "The connection". `DepositSlips`, at the deposit's date.
+            permission: [DepositSlips]
+            query:
+              - {name: Look, description: 'Look in QuickBooks Online, too.', schema: {type: boolean, default: false}}
+            response: DepositQuickBooksOnlineSend
+          - name: ResolveQuickBooksOnlineSend
+            scope: item
+            operationId: resolveDepositQuickBooksOnlineSend
+            summary: Say whether QuickBooks Online has a deposit whose send is in doubt.
+            description: >-
+              For a send that is `InDoubt`, after a person looked in QuickBooks Online; any other is 409 `not_in_doubt`. `Created`: it is there; the send is `Sent`, and the mark and the line in the security log follow as after any other. `NotCreated`: it isn't there; the send is `Refused`, and the next one is a new one. The answer that was given already, said
+              again, is no error. Closes the alert. Emits `deposit.updated`. `DepositSlips`, at the deposit's date.
+            permission: [DepositSlips]
+            request:
+              type: object
+              required: [Outcome]
+              properties:
+                Outcome: {type: string, enum: [Created, NotCreated]}
+                QuickBooksID: {type: [string, 'null'], maxLength: 50, description: 'With `Created`: the `ID` of the one in `Found`, when the person chose one.'}
+            response: DepositQuickBooksOnlineSend
         schemas:
           DepositSave:
             type: object
@@ -2108,6 +2171,40 @@ domains:
               IsDraft: {type: boolean, default: false, description: 'Printed before it is saved; see the operation.'}
               SentToQuickBooks: {type: string, enum: [Desktop, Online], description: 'QuickBooks has just taken this stored deposit.'}
               Answers: {type: object, additionalProperties: {type: string, enum: ['Yes', 'No']}, description: 'The questions answered, by code.'}
+          DepositQuickBooksOnlineRequest:
+            type: object
+            required: [DepositAccountID, IncomeAccountID]
+            properties:
+              DepositAccountID: {type: string, minLength: 1, maxLength: 50, description: 'The account at Intuit that it goes into; one of the link''s `Deposit Accounts`.'}
+              IncomeAccountID: {type: string, minLength: 1, maxLength: 50, description: 'The account at Intuit that it comes from; one of the link''s `Income Accounts`.'}
+              ClassID: {type: [string, 'null'], maxLength: 50, description: 'One of the link''s `Class Refs`; left out, no class.'}
+              DateDeposit: {type: string, format: date, description: 'As the window shows it. Left out, the deposit''s. It is not saved here.'}
+              Memo: {type: string, description: 'As the window shows it. Left out, the deposit''s. It is not saved here. Intuit takes 4,000 characters; what is longer is cut. A card number in it is masked, as `saveDeposit` does. Write no patient''s name here.'}
+              Confirm: {type: array, items: {type: string, enum: [already_sent]}, description: 'The questions answered yes: the `Reason` of each `confirm_required` refusal.'}
+          DepositQuickBooksOnlineSend:
+            type: object
+            required: [DepositNum, State, StartedAt, UserNum, QuickBooksID, IsClassMissing, Message]
+            properties:
+              DepositNum: {type: integer, format: int64}
+              State: {type: string, enum: [Sending, Sent, Refused, InDoubt], description: 'See `sendDepositToQuickBooksOnline`.'}
+              StartedAt: {type: string, format: date-time}
+              UserNum: {type: integer, format: int64, description: 'Who sent it.'}
+              QuickBooksID: {type: [string, 'null'], description: 'The deposit''s number at Intuit. Null also when a person said that it is there without choosing one.'}
+              IsClassMissing: {type: boolean, description: 'Intuit left the class out.'}
+              Message: {type: [string, 'null'], description: 'For `Refused`: why, in Intuit''s words, to show the user; null when a person said that it isn''t there.'}
+              Found:
+                type: array
+                description: With `Look`. By creation, newest first.
+                items:
+                  type: object
+                  required: [ID, CreatedAt, TotalAmt, AccountName, Memo, IsSinceSend]
+                  properties:
+                    ID: {type: string}
+                    CreatedAt: {type: [string, 'null'], format: date-time}
+                    TotalAmt: {type: number, x-money: true}
+                    AccountName: {type: [string, 'null'], description: 'The account it went into.'}
+                    Memo: {type: [string, 'null']}
+                    IsSinceSend: {type: boolean, description: 'Made there after this send began. One made before it is another deposit.'}
           DepositSavePayment:
             type: object
             required: [PayNum, PayAmt]
@@ -2128,6 +2225,7 @@ domains:
               Payments: {type: array, items: {$ref: '#/components/schemas/DepositPayment'}, description: 'By date, then number.'}
               ClaimPayments: {type: array, items: {$ref: '#/components/schemas/DepositClaimPayment'}, description: 'By date, then number.'}
               IsDraft: {type: boolean}
+              QuickBooksOnlineState: {type: string, enum: [Sending, InDoubt], description: 'Its last send to QuickBooks Online is not settled (`sendDepositToQuickBooksOnline`); else left out.'}
               TransactionNum: {type: [integer, "null"], format: int64, description: 'Its accounting transaction.'}
               AccountNum: {type: [integer, "null"], format: int64, description: 'The account it was deposited into.'}
               AccountingDate: {type: [string, "null"], format: date, description: 'The date of the accounting transaction''s entry on that account.'}
