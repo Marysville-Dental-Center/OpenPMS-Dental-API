@@ -16480,9 +16480,18 @@ paths:
 
         | `PaySimpleACH` | `Sale` on a saved bank account (`CreditCardNum`) that PaySimple holds |
 
+        | `MeetInTheCloudTerminal` | `Sale` on a saved card (`CreditCardNum`, no `TerminalID`) that Global Payments V2 holds
+        |
 
-        A sale on a card or an account whose number staff type stays the client''s, and so does one where the `Source` is
-        the other of these two than the saved one is.
+        | `PayConnect` | `Sale` and `Authorize` on a saved card (`CreditCardNum`, no `TerminalID`) that PayConnect holds;
+        `Void`; `Refund` |
+
+
+        A sale on a card or an account whose number staff type stays the client''s, and so does one where the saved card is
+        not one of the `Source`.
+
+        PayConnect''s receipt of a `Sale`, an `Authorize` or a `Refund` that the server sends has its line for a signature.
+        A client that has a signature on its pad for PayConnect sends it itself, so it leaves `CanRun` out for that one.
 
 
         There may be more later: a client goes by `RunBy`, never by this table.
@@ -16492,11 +16501,28 @@ paths:
         account with the processor is found by the server: for a `Void`, and for a `Refund` that names what it gives back,
         the one that was charged, as its card transaction, the processor''s answers kept
 
-        here or its payment name it; for a `Refund` on a saved card without an original, the one the card was saved with (`CreditCard.ClinicNum`;
-        0 is the practice''s own account). Where nothing here says it, it is that of `ClinicNum`. No other account is tried.
+        here or its payment name it; for a `Refund` on a saved card without an original, the card''s own, as told below (a
+        `ClinicNum` of 0 is the practice''s own account). Where nothing here says which account was charged, it is that of
+        `ClinicNum`; for one that goes by a saved card it never is. No other account is tried.
 
-        For a `Sale` on a saved card or bank account the start asks PaySimple which account knows it: that of the card''s
-        clinic, and where it is not known there, that of `ClinicNum`. That charges nothing.
+        For a `Sale` on a card or bank account saved at PaySimple the start asks PaySimple which account knows it: that of
+        the card''s clinic, and where it is not known there, that of `ClinicNum`. That charges nothing.
+
+        **A card saved at PayConnect, Global Payments V2 or X-Web is known only to one account,** and nobody can be asked
+        which. For a `Sale`, an `Authorize`, and a `Refund` that goes by the card, it is the account of the newest approved
+        transaction with that processor here that names this card, recurring charges too; where there is none, that of the
+        card''s `ClinicNum`.
+
+        Where the two differ, the card''s `ClinicNum` becomes the clinic of the account once the processor has approved. A
+        card that gets a new token gets the clinic of its account with it.
+
+        Where that clinic has no account with the processor, the start is 409 `card_account_missing`: nothing is started,
+        no other account is asked, and staff save the card once more. `detail` names the clinic only to a user who may see
+        it. A card that the processor doesn''t know in this account is refused (`Declined`), and staff save it once more too.
+
+        With PayConnect a clinic that has no secret has the practice''s; one whose secret is stored empty has none. With X-Web
+        every clinic has only what is stored for itself, and Global Payments V2 has its own rule: a clinic without an app
+        ID and key has the practice''s.
 
         A clinic without a user name, a key or an environment of its own at PaySimple has the practice''s, each by itself.
         The clinic of the card counts as it is there also while the practice''s clinics are switched off, and when it is hidden
@@ -16555,7 +16581,10 @@ paths:
         card it has the `ClaimPaymentCarrier`, as a sale has. `OriginalTransactionID` is the number staff typed.
 
         A `Refund` without an original has a `Payment` as before, and may have the number too, where the processor needs one:
-        with `PaySimple` that the server sends it is required (422).
+        with `PaySimple` and `PayConnect` that the server sends it is required (422).
+
+        A `Refund` with `PayConnect` that the server sends always tells PayConnect the amount: `Amount`, else the original''s
+        as it is known here; without either it is 422 on `Amount`.
 
         **Beside an original,** with `CanRun`, the number must be the original''s own, spaces at its ends aside: another one
         is 422 on `OriginalTransactionID`, and nothing is started. Where the server has no number of the original, or two
@@ -16588,8 +16617,9 @@ paths:
         **Never charged twice.** While a transaction of the same patient, processor and amount is `Sent` or `InDoubt`, another
         is refused
 
-        with 409 `card_transaction_open`, and `references` names the one there is. That holds for every processor. When the
-        patient has a completed
+        with 409 `card_transaction_open`, and `references` names the one there is. That holds for every processor. So does
+        one of the same amount on the same saved card (`CreditCardNum`) at any other processor, since a card can have the
+        tokens of two. When the patient has a completed
 
         card payment of the amount dated today, by any processor, `same_amount_today` is asked before a `Sale`, `Force` or
         `DebitSale`; it
@@ -16975,15 +17005,46 @@ paths:
         and `ResultText` says which. Staff may start another, which looks for the account anew.
 
 
+        **`Duplicate`:** X-Web refuses the same amount on the same card shortly after another one. Nothing was charged or
+        given back by this one. Where an earlier transaction of this card and amount is `Sent` or `InDoubt`, `ResultText`
+        says that it probably did go through; it stays as it is, and a person looks at X-Web and settles it.
+
+
+        **A sale or an authorization on a card saved at PayConnect** has the amount and the surcharge (`MerchantFee`) that
+        PayConnect says of it when it is asked after the approval, else those of the approval itself. An `Authorize` moves
+        no money, and nothing is written to the ledger for it.
+
+        The saved card stays as it is, unless the start says `SaveCardChosen`: then it takes the token, the last four digits,
+        the expiration and the ZIP that PayConnect''s answer has, as the program''s own window does it with "Save card".
+
+
+        **PayConnect''s answers.** A `Sale` or an `Authorize` is approved with the status Processed, Authorized or Approved,
+        in any capitals, and refused with Declined, Error or Voided; without a status, or with any other, it is a doubt. A
+        `Void` is approved with Voided alone; with anything else that is no refusal the server looks at the original, and
+        unless that is Voided it is a doubt.
+
+        A `Refund` has as its amount what PayConnect says was refunded, and as `MerchantFee` what it authorized above the
+        amount of the refund.
+
+
         **A sale at PaySimple whose answer didn''t come** is looked for there by its `Reference`, which PaySimple was given
         as the order ID, among the payments of the customer whom the saved card or account belongs to at PaySimple. The server
         does so at once, when its own request has ended; again when the processor''s time is over, also after a stop of its
-        own; and once more about an hour after it was sent, a setting. The other kinds can''t be looked up.
+        own; and once more about an hour after it was sent, a setting.
+
+        **At PayConnect** the same three looks are made: for a `Sale` or an `Authorize` in PayConnect''s list of transactions,
+        by the `Reference`, which it was given as the invoice number; for a `Void` at the original, which is approved when
+        PayConnect says that it is voided. The list is that of the day before the transaction and since; where the server
+        doesn''t get to its end, it has not looked. All that follows here holds for them too, but that nothing is said of
+        another payment without a number.
+
+        The other kinds, and all of Global Payments V2 and X-Web, can''t be looked up: without a clear answer they are `InDoubt`,
+        and a person says what became of them.
 
         Found, it is what PaySimple says of it: approved or declined, and it settles by itself, also when it was `InDoubt`
-        by then. One that was voided or given back at PaySimple meanwhile, or that has no status there, is `InDoubt`. Until
-        the processor''s time is over it is `Sent`, and without having been found it is `InDoubt` then: not to be found is
-        no proof that it was not charged.
+        by then. One that was voided or given back there meanwhile, or that has no status there, is `InDoubt`. Until the processor''s
+        time is over it is `Sent`, and without having been found it is `InDoubt` then: not to be found is no proof that it
+        was not charged.
 
         `ResultText` and the alert say what the server saw: no payment with this order ID; or, beside that, a payment of the
         same card and amount since `DateTimeSent` that has no order ID, by its number and time; or that the payments couldn''t
@@ -16993,8 +17054,8 @@ paths:
         the server doesn''t look, and it stays `InDoubt`, with that in `ResultText`.
 
         When the look after an hour finds an approval of one that a person has settled as `NotCharged` meanwhile, nothing
-        is changed and no payment is written: the alert `card_transaction_found.<CardTransactionNum>` gives PaySimple''s number
-        of the payment, its amount and its time to a person.
+        is changed and no payment is written: the alert `card_transaction_found.<CardTransactionNum>` gives the processor''s
+        number of the payment, its amount and its time to a person.
 
 
         `ResultCode` says why, for the client to act on; `ResultText` has the processor''s own words, for staff.
@@ -17013,6 +17074,9 @@ paths:
 
         The receipt of a sale on a saved card has the patient''s name, and the last four digits and the expiration of the
         saved card; a bank account''s has no expiration.
+
+        Once the payment is written, `PaymentETag` is its new `ETag`: a window that has the payment open saves it with that
+        one.
 
         `AdjustmentNotes` are used at once and not kept: when the server stops before they are written, the adjustments are
         written without them, and `NotesMissing` says so.
@@ -17042,9 +17106,9 @@ paths:
         | Before `Sent` is stored | `Prepared`. Nothing was sent | The client calls again; else it is `NotSent` after 15 minutes,
         a setting |
 
-        | After it, and before an answer is stored | `Sent`; `InDoubt` when the server runs again. A sale at PaySimple is
-        looked up then, as told above | A person, where the processor can''t be asked. The server never sends it a second
-        time |
+        | After it, and before an answer is stored | `Sent`; `InDoubt` when the server runs again. What can be looked up at
+        PaySimple or PayConnect is looked up then, as told above | A person, where the processor can''t be asked. The server
+        never sends it a second time |
 
         | The answer is stored, the payment is not, or not all | `Approved`, `Unfinished` | The server, by itself |
 
@@ -17117,9 +17181,10 @@ paths:
 
 
         Two that were started before either was sent are caught here: while another of the same patient (or an insurer''s
-        card), processor and amount, or one of the two without an amount, is `Sent` or `InDoubt`, this one is 409 `card_transaction_open`,
-        `references` names the other, and this one stays `Prepared`. One that is only `Prepared` is in nobody''s way: the
-        first to be sent wins. The look and the change to `Sent` are one step, so of two sent at the same moment one passes.
+        card), processor and amount, or one of the two without an amount, is `Sent` or `InDoubt`, or another on the same saved
+        card at any processor, this one is 409 `card_transaction_open`, `references` names the other, and this one stays `Prepared`.
+        One that is only `Prepared` is in nobody''s way: the first to be sent wins. The look and the change to `Sent` are
+        one step, so of two sent at the same moment one passes.
 
 
         Where the processor is given another number than the `Reference` as its order or invoice number, `ProcessorReference`
@@ -32482,6 +32547,36 @@ paths:
         with the next card transaction.
 
 
+        **With `AtProcessor`** the server tells the processor a new expiration first, and the client asks nobody: feature
+        `ChangedAtProcessor` on `/creditcards`. Only the month and the year are told, and only where one of them changes.
+        In this order:
+
+        1. Neither changes, the card has no token of X-Charge, X-Web or Global Payments V1, or neither Global Payments V1
+        nor X-Charge is in use: nobody is asked, and the change is made here alone. So it is for every card of PaySimple,
+        PayConnect and Global Payments V2.
+
+        2. A card of X-Charge (a token of the gateway, and a `CCSource` that is none of Global Payments V1, V2 and X-Web,
+        mostly `XServer` or `XServerPayConnect`): 409 `by_workstation`, and nothing is done. The client changes it itself,
+        as before.
+
+        3. A card of Global Payments V1 or X-Web, while Global Payments V1 is in use and switched over to the server: the
+        server asks its web service, in the account of the card (`startCardTransaction`, "Whose account"; without one it is
+        409 `processor_unclear`).
+
+        4. Any other: 409 `by_workstation`.
+
+
+        The program for Global Payments V1''s terminal is on the user''s computer and is asked by the client first, as before:
+        where that has said yes, the client calls without `AtProcessor`.
+
+        Everything that can refuse the change, the questions too, is checked before the processor is asked. Where it says
+        no (409 `processor_refused`, `detail` has its words), or nobody can tell (409 `processor_unclear`), nothing changes
+        here, and the client asks staff whether to change the card here all the same. A yes is the same call without `AtProcessor`.
+
+        Where the server stops between the processor''s yes and the change here, the card has its old expiration here and
+        its new one there. The same call finishes it: the processor is told the same once more, which charges nothing.
+
+
         The card is locked while it changes, so no recurring charge runs on it meanwhile (409 `record_busy`). In the security
         log, what changed, from
 
@@ -32503,6 +32598,13 @@ paths:
           type: integer
           format: int64
           minimum: 1
+      - name: AtProcessor
+        in: query
+        description: 'The server tells the processor a new expiration first. Only with the feature `ChangedAtProcessor`: an
+          earlier server refuses the parameter.'
+        schema:
+          type: boolean
+          default: false
       - $ref: '#/components/parameters/IdempotencyKey'
       - $ref: '#/components/parameters/IfMatch'
       - $ref: '#/components/parameters/Screen'
@@ -32565,10 +32667,24 @@ paths:
         has to remove itself, or whose processor is not switched over, it is 409 `by_workstation`, and nothing is done: the
         client goes on as without `AtProcessor`. A card of these three sources that also has a token of X-Charge or Global
         Payments V1 is none of those: the client removes that token at its processor first, and then calls with `AtProcessor`.
+        **So are the cards of X-Web and of Global Payments V1**, each where the practice has switched that processor over.
+        The account is that of the card, as told in `startCardTransaction` ("Whose account"); these processors can''t be asked
+        who knows a card, so no other account is tried, and without an account it is 409 `processor_unclear`. Global Payments
+        V1 is asked at its web service. The client may ask the program for its terminal on the user''s computer first, as
+        before, and calls without `AtProcessor` where that has said yes. The server writes the processor''s answer to a removal
+        into `xwebresponse` itself, without the token, so `XWebResponseNum` is not sent (422). Only where the server stops
+        before their answer is stored can nobody tell whether the card was removed: it stays here then, until it is deleted
+        once more. Nobody is asked while another saved card has the same token of theirs, and where neither Global Payments
+        V1 nor X-Charge is in use. A card of X-Charge stays the client''s (409 `by_workstation`). PayConnect and Global Payments
+        V2 are never asked: the card is deleted here alone. **What stays at the processor:** a card of PayConnect or Global
+        Payments V2 always, and one of X-Web or Global Payments V1 where neither Global Payments V1 nor X-Charge is in use.
+        The client tells staff, who can have it removed at the processor.
+
+
         Nobody is asked, and the card is deleted here, while another saved card has the same PaySimple token; for a card that
         no processor is asked about; and for one with a PaySimple token whose `CCSource` is none of the three. The answer
         waits for the processor, at most half a minute. Everything else that can refuse the delete (`If-Match`, `card_transaction_open`,
-        `XWebResponseNum`) is checked before PaySimple is asked. After its yes nothing here refuses it any more, and where
+        `XWebResponseNum`) is checked before the processor is asked. After its yes nothing here refuses it any more, and where
         the server stops in between, it deletes the card by itself when it runs again. 409 `processor_refused`: it said no,
         and `detail` has its words. The card stays here as it was. 409 `processor_unclear`: it was not removed as far as anybody
         can tell, because the processor couldn''t be reached, didn''t answer or not clearly, had an error of its own, doesn''t
@@ -177956,11 +178072,13 @@ components:
           - NoAnswer
           - OriginalUnknown
           - VoidTooLate
+          - Duplicate
           description: 'Why a transaction that the server sent has no approval; left out otherwise. `Declined`: refused, `ResultText`
             says why. `KeyRefused`: the processor refused the practice''s key, so nothing was done. `NothingSent`: it could
             not be reached. `NoAnswer`: nobody knows the outcome (`InDoubt`). `OriginalUnknown`: the processor doesn''t know
             the original''s number in this account. `VoidTooLate`: it can''t be voided any more; a return can still be made.
-            There may be more codes later: a client shows one it does not know with `ResultText`.'
+            `Duplicate`: the processor refused it because there was one of the same amount on the card shortly before; `runCardTransaction`
+            says what that means. There may be more codes later: a client shows one it does not know with `ResultText`.'
         ResultText:
           type: string
           description: 'With `ResultCode`: the processor''s own words, or what the server saw when it looked for a sale there,
@@ -178119,6 +178237,11 @@ components:
             for a processor that has none (`XWeb`). In the answers of `runCardTransaction` and `getCardTransaction` only,
             and masked as told in `recordCardTransactionResult`. Without a payment it is kept as long as the splits. Feature
             `CardCallsByServer`.
+        PaymentETag:
+          type: string
+          description: The `ETag` of the payment (`PayNum`) as it is now, as `getPayment` has it. Of a transaction that the
+            server sent, in the answers of `runCardTransaction` and `getCardTransaction` only, once the payment is written;
+            left out else. Feature `CardCallsByServer`.
         LedgerSaveNum:
           type:
           - integer
@@ -178441,6 +178564,12 @@ components:
           maxLength: 100
           description: 'For a `Void` or a `Refund` of a charge that is not here: the processor''s number of it, as staff typed
             it. Beside an original: `startCardTransaction` says what counts.'
+        SaveCardChosen:
+          type: boolean
+          default: false
+          description: 'With `CanRun`, for a `Sale` or `Authorize` on a card saved at `PayConnect`: staff have ticked "Save
+            card", so the saved card takes what PayConnect''s answer says of it. Without effect for any other. Only with the
+            feature `CardCallsByServer`, as `CanRun`.'
         CanRun:
           type: boolean
           default: false
