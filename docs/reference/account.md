@@ -2398,8 +2398,8 @@ Operation: `getNewPayPlanEdit` · since 1.0 · permission: `AccountModule`
 
 | May have changed after | Which |
 |---|---|
-| `patient.*` | of a patient in `Covers.PatNums` |
-| `definition.*` | any |
+| `patient.*`, `patientlink.*` | of a patient in `Covers.PatNums` |
+| `definition.*`, `program.*` | any |
 | `system.screens_changed` | of a patient in `Covers.PatNums` |
 | without an event of its own | the caller's permissions or clinics changed |
 

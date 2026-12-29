@@ -86699,9 +86699,11 @@ paths:
         Events:
         - Types:
           - patient.*
+          - patientlink.*
           By: PatNum
         - Types:
           - definition.*
+          - program.*
           By: All
         - Types:
           - system.screens_changed
