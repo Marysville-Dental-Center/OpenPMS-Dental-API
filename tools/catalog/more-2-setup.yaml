@@ -231,11 +231,11 @@ domains:
             summary: Import the client certificate for Bamboo Health's prescription monitoring.
             description: >-
               A PKCS#12 file (`.pfx`, `.p12`) with its password, for the practice or one clinic. The server opens it and checks it before anything is stored; 422 with the code of what is wrong: `wrong_password`, `not_pkcs12`, `no_private_key`, `not_yet_valid`, `expired`, or `not_for_client_sign_in` when the
-              certificate names its uses and this isn't one. It replaces the one stored for that clinic, and takes away the thumbprint of a certificate in a computer's own store, which would count before it. A certificate there whose key can't be exported can't be imported: the practice asks for a new one.
+              certificate names its uses and this isn't one. It replaces the one stored for that clinic, and stores an empty thumbprint for it: the thumbprint of a certificate in a computer's own store, the practice's too, would count before it. A certificate there whose key can't be exported can't be imported: the practice asks for a new one.
 
 
               The file and the password are stored encrypted, in the link, and are in no answer, log, trace or event, nor kept for the `Idempotency-Key`. Entered in the security log with the certificate's name, issuer, end and thumbprint; emits `program.updated`. It is removed with `saveProgramLink`, which also
-              still takes the file as a credential, without these checks. Needs `Setup` and `ManageHighSecurityProgProperties`; also while the link is off.
+              still takes the file as a credential, without these checks. Thirty days before a certificate in use ends, the server raises the alert `pdmp_certificate_ends.<ClinicNum>` for users with `Setup`; it closes when another one is imported. Needs `Setup` and `ManageHighSecurityProgProperties`; also while the link is off.
             permission: [Setup, ManageHighSecurityProgProperties]
             event: program.updated
             request:
@@ -651,19 +651,19 @@ domains:
                     type: array
                     items: {type: object, properties: {ComputerName: {type: string}, Path: {type: string}}}
                   Properties: {type: array, items: {$ref: '#/components/schemas/ProgramSetting'}}
-                  ClientCertificates: {type: array, items: {$ref: '#/components/schemas/ProgramClientCertificate'}, description: 'Of `Bamboo` alone, else left out: the practice''s and those of clinics that have their own, by `ClinicNum`.'}
+                  ClientCertificates: {type: array, items: {$ref: '#/components/schemas/ProgramClientCertificate'}, description: 'Of `Bamboo` alone, else left out: the practice''s and those of clinics that have settings of their own for it, by `ClinicNum`.'}
           ProgramClientCertificate:
             type: object
             required: [ClinicNum, Source, Subject, Issuer, NotBefore, NotAfter, Thumbprint, Problem]
             properties:
               ClinicNum: {type: integer, format: int64, description: '0 for the practice.'}
-              Source: {type: string, enum: [Imported, Computer], description: '`Computer`: only the thumbprint of a certificate in a computer''s own store is known, which the server can''t use.'}
+              Source: {type: string, enum: [Imported, Computer, None], description: '`Computer`: only the thumbprint of a certificate in a computer''s own store is known, which the server can''t use. `None`: there is none; a clinic''s own setting that is blank counts before the practice''s.'}
               Subject: {type: [string, 'null'], description: 'Whose it is. This and what follows is null when it isn''t known.'}
               Issuer: {type: [string, 'null']}
               NotBefore: {type: [string, 'null'], format: date-time}
               NotAfter: {type: [string, 'null'], format: date-time, description: 'Until when it is valid.'}
               Thumbprint: {type: [string, 'null'], description: 'Upper-case hexadecimal, without spaces.'}
-              Problem: {type: [string, 'null'], enum: [on_computer, unreadable, no_private_key, not_yet_valid, expired, not_for_client_sign_in, null], description: 'Why the server can''t use it; null when it can.'}
+              Problem: {type: [string, 'null'], enum: [not_set, on_computer, unreadable, no_private_key, not_yet_valid, expired, not_for_client_sign_in, null], description: 'Why the server can''t use it; null when it can.'}
           PdmpSetupTested:
             type: object
             required: [Items]

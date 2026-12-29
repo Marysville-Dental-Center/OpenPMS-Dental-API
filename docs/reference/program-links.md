@@ -259,9 +259,9 @@ Request body (`application/json`): object
 
 **Import the client certificate for Bamboo Health's prescription monitoring.**
 
-A PKCS#12 file (`.pfx`, `.p12`) with its password, for the practice or one clinic. The server opens it and checks it before anything is stored; 422 with the code of what is wrong: `wrong_password`, `not_pkcs12`, `no_private_key`, `not_yet_valid`, `expired`, or `not_for_client_sign_in` when the certificate names its uses and this isn't one. It replaces the one stored for that clinic, and takes away the thumbprint of a certificate in a computer's own store, which would count before it. A certificate there whose key can't be exported can't be imported: the practice asks for a new one.
+A PKCS#12 file (`.pfx`, `.p12`) with its password, for the practice or one clinic. The server opens it and checks it before anything is stored; 422 with the code of what is wrong: `wrong_password`, `not_pkcs12`, `no_private_key`, `not_yet_valid`, `expired`, or `not_for_client_sign_in` when the certificate names its uses and this isn't one. It replaces the one stored for that clinic, and stores an empty thumbprint for it: the thumbprint of a certificate in a computer's own store, the practice's too, would count before it. A certificate there whose key can't be exported can't be imported: the practice asks for a new one.
 
-The file and the password are stored encrypted, in the link, and are in no answer, log, trace or event, nor kept for the `Idempotency-Key`. Entered in the security log with the certificate's name, issuer, end and thumbprint; emits `program.updated`. It is removed with `saveProgramLink`, which also still takes the file as a credential, without these checks. Needs `Setup` and `ManageHighSecurityProgProperties`; also while the link is off.
+The file and the password are stored encrypted, in the link, and are in no answer, log, trace or event, nor kept for the `Idempotency-Key`. Entered in the security log with the certificate's name, issuer, end and thumbprint; emits `program.updated`. It is removed with `saveProgramLink`, which also still takes the file as a credential, without these checks. Thirty days before a certificate in use ends, the server raises the alert `pdmp_certificate_ends.<ClinicNum>` for users with `Setup`; it closes when another one is imported. Needs `Setup` and `ManageHighSecurityProgProperties`; also while the link is off.
 
 Operation: `importPdmpCertificate` · since 1.0 · permission: `Setup` or `ManageHighSecurityProgProperties`
 
@@ -794,13 +794,13 @@ Never returned: `CustErr`, `IsDisabledByHq`.
 | Field | Type | Notes |
 |---|---|---|
 | `ClinicNum` | integer (int64) | **required** · 0 for the practice. |
-| `Source` | one of `Imported`, `Computer` | **required** · `Computer`: only the thumbprint of a certificate in a computer's own store is known, which the server can't use. |
+| `Source` | one of `Imported`, `Computer`, `None` | **required** · `Computer`: only the thumbprint of a certificate in a computer's own store is known, which the server can't use. `None`: there is none; a clinic's own setting that is blank counts before the practice's. |
 | `Subject` | string, or null | **required** · Whose it is. This and what follows is null when it isn't known. |
 | `Issuer` | string, or null | **required** |
 | `NotBefore` | string (date-time), or null | **required** |
 | `NotAfter` | string (date-time), or null | **required** · Until when it is valid. |
 | `Thumbprint` | string, or null | **required** · Upper-case hexadecimal, without spaces. |
-| `Problem` | one of `on_computer`, `unreadable`, `no_private_key`, `not_yet_valid`, `expired`, `not_for_client_sign_in`, `None`, or null | **required** · Why the server can't use it; null when it can. |
+| `Problem` | one of `not_set`, `on_computer`, `unreadable`, `no_private_key`, `not_yet_valid`, `expired`, `not_for_client_sign_in`, `None`, or null | **required** · Why the server can't use it; null when it can. |
 
 ### ProgramCreate
 
@@ -928,7 +928,7 @@ All of: [Program](#program), the fields below.
 | `ToolBars` | array of [EnumToolBar](enums.md#enumtoolbar) |  |
 | `PathOverrides` | array of object |  |
 | `Properties` | array of [ProgramSetting](#programsetting) |  |
-| `ClientCertificates` | array of [ProgramClientCertificate](#programclientcertificate) | Of `Bamboo` alone, else left out: the practice's and those of clinics that have their own, by `ClinicNum`. |
+| `ClientCertificates` | array of [ProgramClientCertificate](#programclientcertificate) | Of `Bamboo` alone, else left out: the practice's and those of clinics that have settings of their own for it, by `ClinicNum`. |
 
 ### ProgramSetting
 

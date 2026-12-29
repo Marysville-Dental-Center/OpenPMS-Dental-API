@@ -95482,15 +95482,17 @@ paths:
       description: 'A PKCS#12 file (`.pfx`, `.p12`) with its password, for the practice or one clinic. The server opens it
         and checks it before anything is stored; 422 with the code of what is wrong: `wrong_password`, `not_pkcs12`, `no_private_key`,
         `not_yet_valid`, `expired`, or `not_for_client_sign_in` when the certificate names its uses and this isn''t one. It
-        replaces the one stored for that clinic, and takes away the thumbprint of a certificate in a computer''s own store,
-        which would count before it. A certificate there whose key can''t be exported can''t be imported: the practice asks
-        for a new one.
+        replaces the one stored for that clinic, and stores an empty thumbprint for it: the thumbprint of a certificate in
+        a computer''s own store, the practice''s too, would count before it. A certificate there whose key can''t be exported
+        can''t be imported: the practice asks for a new one.
 
 
         The file and the password are stored encrypted, in the link, and are in no answer, log, trace or event, nor kept for
         the `Idempotency-Key`. Entered in the security log with the certificate''s name, issuer, end and thumbprint; emits
         `program.updated`. It is removed with `saveProgramLink`, which also still takes the file as a credential, without
-        these checks. Needs `Setup` and `ManageHighSecurityProgProperties`; also while the link is off.'
+        these checks. Thirty days before a certificate in use ends, the server raises the alert `pdmp_certificate_ends.<ClinicNum>`
+        for users with `Setup`; it closes when another one is imported. Needs `Setup` and `ManageHighSecurityProgProperties`;
+        also while the link is off.'
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
       requestBody:
@@ -106006,30 +106008,33 @@ paths:
         does). Bamboo: `Scores` and `Message` come first, to be shown; when the user wants the whole report, the client calls
         `openPdmpReport` with `QueryID`.
 
-        - `NoReport`: Bamboo has none to open, for example because it found nobody, or several; `Message` says what it said,
-        and there can be `Scores`. The user searches on the state''s own website.
+        - `NoReport`: there is none to open, for example because Bamboo found nobody, or several; `Message` says what the
+        service said, and there can be `Scores`. The user searches on the state''s own website.
 
         - `Disallowed`: the service may not show it to this provider; `Message` says why. The user searches on the state''s
         own website.
 
-        - `Refused`: the service answered with an error of its own, in `Message`.
+        - `Refused`: the service answered with an error of its own, in `Message`. With it, as with `Disallowed`, there can
+        be `Details` and `Source`.
 
 
         **Checked before anything is sent:** 409 `link_off` while the link is off; 409 `no_provider` when the user has no
         provider; 422 with a field error for everything that the state''s service needs and that is missing or wrong, all
         at once: of the provider (`Provider.DEANum`, `Provider.StateLicense`, `Provider.Name`,
 
-        `Provider.StateWhereLicensed`), of the patient (`Patient.Birthdate`, `Patient.Address`, `Patient.Zip`, `Patient.SSN`)
-        and of the link (`Program.Url`, `Program.Credentials`, `Program.Certificate`); 409 `certificate_on_computer` when
-        Bamboo''s client certificate is one of a computer''s own store, which the server can''t use: it is
+        `Provider.StateWhereLicensed`), of the patient (`Patient.Birthdate`, `Patient.Address`, `Patient.City`, `Patient.State`,
+        `Patient.Zip`, `Patient.SSN`) and of the link (`Program.Url`, `Program.Credentials`, `Program.Certificate`); 409 `certificate_on_computer`
+        when Bamboo''s client certificate is one of a computer''s own store, which the server can''t use: it is
 
         imported with `importPdmpCertificate`. That the service was asked is entered in the server''s own log first; when
         that can''t be done, it is 503 `audit_unavailable`, and nothing was sent.
 
 
         **When it fails:** 502 `pdmp_unreachable`, 502 `pdmp_unexpected` for an answer that can''t be read, 503 `pdmp_busy`
-        when the service is out of order, 422 `credentials_refused` when it doesn''t take the user name and password, 422
-        `certificate_refused` when it doesn''t take the client certificate. The server doesn''t ask again by itself.
+        when the service is out of order, 422 `credentials_refused` when it doesn''t take the user name and password or doesn''t
+        let them in, 422 `certificate_refused` when Bamboo doesn''t take the client certificate. The server waits 30 seconds
+        for the service and doesn''t ask again by itself; a client waits a minute for the server, and doesn''t repeat the
+        request by itself either.
 
 
         **Nobody gets a report without its record:** the record is written before the address is answered, and when that fails,
@@ -183732,6 +183737,8 @@ components:
       - QueryID
       - Scores
       - Message
+      - Details
+      - Source
       - RxNum
       - CertificateNotAfter
       properties:
@@ -183773,6 +183780,18 @@ components:
           - string
           - 'null'
           description: The service's own words, to show the user. They can be about the patient.
+        Details:
+          type: array
+          items:
+            type: string
+          description: More of its own words, with `Disallowed` and `Refused`; empty when it gave none. They can be about
+            the patient.
+        Source:
+          type:
+          - string
+          - 'null'
+          description: Bamboo Health's word for which part of its network said no, for example `PMP` or `GATEWAY`; null when
+            it named none.
         RxNum:
           type:
           - integer
@@ -191000,8 +191019,9 @@ components:
           enum:
           - Imported
           - Computer
+          - None
           description: '`Computer`: only the thumbprint of a certificate in a computer''s own store is known, which the server
-            can''t use.'
+            can''t use. `None`: there is none; a clinic''s own setting that is blank counts before the practice''s.'
         Subject:
           type:
           - string
@@ -191032,6 +191052,7 @@ components:
           - string
           - 'null'
           enum:
+          - not_set
           - on_computer
           - unreadable
           - no_private_key
@@ -191444,7 +191465,8 @@ components:
             type: array
             items:
               $ref: '#/components/schemas/ProgramClientCertificate'
-            description: 'Of `Bamboo` alone, else left out: the practice''s and those of clinics that have their own, by `ClinicNum`.'
+            description: 'Of `Bamboo` alone, else left out: the practice''s and those of clinics that have settings of their
+              own for it, by `ClinicNum`.'
       x-core: true
     PronounPreferred:
       type: string
