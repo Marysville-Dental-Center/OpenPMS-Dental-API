@@ -1244,7 +1244,7 @@ In the order of `Date`.
 | `WriteOffAdjustment` | Money | yes | By how much the write-offs that came with the payments differ from the expected ones, on the day of the payment. More than was expected is negative. (`WriteOffsBy` is `ClaimPayDate`.) |
 | `TotalProduction` | Money | yes | All columns before this one together, but for `Goal`. |
 
-**Table `DaysByClinic`.** With clinics and `ByClinic`, and without `Conflicts`. The same for each clinic of the report, in the order of the practice's list.
+**Table `DaysByClinic`.** With clinics and `ByClinic`, and without `Conflicts`. The same for each clinic of the report: first what has no clinic, then the practice's list, its hidden clinics after the others.
 
 Cut into groups by `ClinicNum`. In the order of `ClinicOrder`, `ClinicNum`, `Date`.
 
@@ -1680,6 +1680,29 @@ In the order of `LastName`, `FirstName`, `PatNum`, `RefAttachNum`, `RecallNum`.
 | `ReferralUsingTIN` | YesNo |  | Whether that number is a tax ID. (With it in `ReferralFields`.) |
 | `ReferralNote` | Text |  | The note. (With it in `ReferralFields`.) |
 
+#### PatientsSharingEmail
+
+The patients whose e-mail address another patient has too. Each patient has a different one, or none; the charts with the `PatStatus` `NonPatient`, `Archived` or `Deleted` may share one and count nowhere here.
+
+Permission: `Reports` · read at once · no line in the audit trail
+
+| Choice | Kind | Left out | Notes |
+|---|---|---|---|
+
+**Table `Patients`.** A row for each of these patients, cut by the address that they share. Addresses are compared without regard to capital letters, accents and spaces at their end. Whether one is shared is looked up among all patients, so a user who is limited to clinics can have a group with one row: the other patient belongs to another clinic.
+
+Cut into groups by `SharedEmail`. In the order of `SharedEmail`, `PatNum`.
+
+| Column | Kind | Sum | Notes |
+|---|---|---|---|
+| `SharedEmail` | Text |  | The address, spelled in one way for all rows of the group. |
+| `PatNum` | Patient |  | The patient. |
+| `LName` | Text |  | Their last name. |
+| `FName` | Text |  | Their first name. |
+| `PatStatus` | Text |  | The patient's `PatStatus`. |
+| `PatientBirthdate` | Date |  | Their birth date, masked for who may not see it. |
+| `Email` | Text |  | The address as it is on the patient's chart. |
+
 #### PaymentPlans
 
 The payment plans, of patients and with insurance, with what was charged and paid until today.
@@ -2084,7 +2107,7 @@ Permission: `Reports` for `ODToday` (The entry's own `View` and days, `ClinicNum
 | `Options.ClinicInfo` | YesNo | the preference `ReportPandIhasClinicInfo` | Whether each row of `Transactions` has its clinic, and the rows are cut by it. It says nothing in the other views or without clinics. |
 | `Options.ByClinic` | YesNo | the preference `ReportPandIhasClinicBreakdown` | Whether the rows of the other views come for each clinic too. It says nothing in `Daily` or without clinics. |
 
-**Table `Transactions`.** `View` is `Daily`. A row for each procedure, adjustment and write-off; for what a patient paid on a day by one type of payment to one provider in one clinic; and for what insurance paid by one plan in the same way.
+**Table `Transactions`.** `View` is `Daily`. A row for each procedure, adjustment and write-off; for what a patient paid on a day by one type of payment to one provider in one clinic; and for what insurance paid by one plan in the same way. A finished procedure and an adjustment have their row also when the amount is 0. With `WriteOffsBy` `ClaimPayDate` every expected write-off has its row, also one of 0, and the difference on the day of the payment only when it isn't 0. Otherwise a write-off of 0 has none. Without `ClinicNum` the table isn't cut (`GroupBy` is null in the answer), and its order begins with `Date`. With it, what has no clinic is first, and the others follow by their number.
 
 Cut into groups by `ClinicNum`. In the order of `ClinicNum`, `Date`, `LastName`, `FirstName`, `ProviderAbbr`, `PatNum`, `Type`, `Description`, `ProvNum`, `Production`, `Adjustment`, `WriteOff`, `WriteOffEstimate`, `WriteOffAdjustment`, `PatientIncome`, `InsuranceIncome`.
 
@@ -2094,7 +2117,7 @@ Cut into groups by `ClinicNum`. In the order of `ClinicNum`, `Date`, `LastName`,
 | `PatNum` | Patient |  | The patient. |
 | `Patient` | Text |  | Their name (last name, first name, middle initial). |
 | `Type` | Text |  | `Procedure`, `Adjustment`, `WriteOff`, `WriteOffAdjustment`, `PatientPayment` or `InsurancePayment`. |
-| `Description` | Text |  | The procedure, the type of the adjustment or of the payment, or the carrier, for a write-off with the procedure before it; null for one that belongs to no procedure. |
+| `Description` | Text |  | The procedure, the type of the adjustment or of the payment, or the carrier, for a write-off with the procedure before it. For one that belongs to no procedure it is the carrier alone with `WriteOffsBy` `ClaimPayDate`, and null otherwise. |
 | `ProvNum` | Provider |  | The provider, or null for none. |
 | `ClinicNum` | Clinic |  | The clinic, or null for none. (With clinics, and with `ClinicInfo`.) |
 | `Production` | Money | yes | The fee for all units, less the write-off of a finished capitation procedure. |
@@ -2125,7 +2148,7 @@ In the order of `Date`.
 | `InsuranceIncome` | Money | yes | What insurance paid, capitation too, by the date of the check. |
 | `TotalIncome` | Money | yes | `TotalPatientIncome` and `InsuranceIncome` together. |
 
-**Table `DaysByClinic`.** `View` is `Monthly`, with clinics and with `ByClinic`. The same for each clinic that the report is of.
+**Table `DaysByClinic`.** `View` is `Monthly`, with clinics and with `ByClinic`. The same for each clinic that the report is of: first what has no clinic, then the practice's list, its hidden clinics after the others.
 
 Cut into groups by `ClinicNum`. In the order of `ClinicOrder`, `ClinicNum`, `Date`.
 
@@ -2165,7 +2188,7 @@ In the order of `Month`.
 | `InsuranceIncome` | Money | yes | What insurance paid, capitation too, by the date of the check. |
 | `TotalIncome` | Money | yes | `TotalPatientIncome` and `InsuranceIncome` together. |
 
-**Table `MonthsByClinic`.** `View` is `Annual`, with clinics and with `ByClinic`. The same for each clinic that the report is of.
+**Table `MonthsByClinic`.** `View` is `Annual`, with clinics and with `ByClinic`. The same for each clinic that the report is of: first what has no clinic, then the practice's list, its hidden clinics after the others.
 
 Cut into groups by `ClinicNum`. In the order of `ClinicOrder`, `ClinicNum`, `Month`.
 
@@ -2185,7 +2208,7 @@ Cut into groups by `ClinicNum`. In the order of `ClinicOrder`, `ClinicNum`, `Mon
 | `InsuranceIncome` | Money | yes | What insurance paid, capitation too, by the date of the check. |
 | `TotalIncome` | Money | yes | `TotalPatientIncome` and `InsuranceIncome` together. |
 
-**Table `Providers`.** `View` is `Provider`. A row for each provider who has something in the period, in the order of the practice's list of those who are shown in reports. Who is hidden there or deleted comes after them by abbreviation. The last row, with a null `ProvNum`, is what has no provider, or one who is not in the database any more.
+**Table `Providers`.** `View` is `Provider`. A row for each provider who has something in the period. The first, with a null `ProvNum`, is what has no provider, or one who is not in the database any more. Then come the providers in the order of the practice's list, who is hidden in reports at their place in it, and last those who are deleted, by abbreviation.
 
 In the order of `ProviderOrder`, `ProvNum`.
 
@@ -2204,7 +2227,7 @@ In the order of `ProviderOrder`, `ProvNum`.
 | `InsuranceIncome` | Money | yes | What insurance paid, capitation too, by the date of the check. |
 | `TotalIncome` | Money | yes | `TotalPatientIncome` and `InsuranceIncome` together. |
 
-**Table `ProvidersByClinic`.** `View` is `Provider`, with clinics and with `ByClinic`. The same for each clinic that the report is of.
+**Table `ProvidersByClinic`.** `View` is `Provider`, with clinics and with `ByClinic`. The same for each clinic that the report is of: first what has no clinic, then the practice's list, its hidden clinics after the others.
 
 Cut into groups by `ClinicNum`. In the order of `ClinicOrder`, `ClinicNum`, `ProviderOrder`, `ProvNum`.
 
@@ -2924,7 +2947,7 @@ portion and not in another, for example when a payment is moved to another day. 
 `Used.IsCopy` says that the report was read from a copy of the database, which can be some seconds behind.
 
 **Who may run it.** The report's definition says so, and nothing else does: the user needs all of its `Permissions`. `Reports` is asked only where the definition names it, and then
-for one of the report's `Entries` that the administrator has not hidden. An entry may allow fewer choices than the report takes (its `Only`); a user with that entry alone gets `403` for any other.
+for one of the report's `Entries` that the administrator has not hidden, or, for a report without entries, for any report. An entry may allow fewer choices than the report takes (its `Only`); a user with that entry alone gets `403` for any other.
 
 **All providers, all clinics.** Without `ProvNums` and `ClinicNums` a report counts everything that the user may see: also what has no provider or no clinic, and what belongs
 to one who is hidden, deleted or not in the database any more. So a client with "All" chosen leaves them out and doesn't send a list.
@@ -3070,8 +3093,8 @@ Operation: `resetAccountsReceivableMonths` · since 1.0 · permission: `Graphica
 |---|---|---|
 | `Report` | string | **required** |
 | `Description` | string | **required** |
-| `Permissions` | array of string | **required** · The permissions a user needs, all of them. `Reports` is needed for one of `Entries`. |
-| `Entries` | array of [ReportEntry](#reportentry) | **required** · The report's entries in `listDisplayReports`. `Reports` for any of them that is not hidden (`IsHidden`) is enough (the `FKey` of `/grouppermissions` is the entry's `DisplayReportNum`, or 0 for all). Empty for a report without `Reports` in `Permissions`. |
+| `Permissions` | array of string | **required** · The permissions a user needs, all of them. `Reports` is needed for one of `Entries`, or for any report where these are empty. |
+| `Entries` | array of [ReportEntry](#reportentry) | **required** · The report's entries in `listDisplayReports`. `Reports` for any of them that is not hidden (`IsHidden`) is enough (the `FKey` of `/grouppermissions` is the entry's `DisplayReportNum`, or 0 for all). Empty for a report without `Reports` in `Permissions`, and for one that isn't in `listDisplayReports`. |
 | `IsLogged` | boolean | **required** · Whether running it has a line in the audit trail (`runReport` says when). |
 | `AllProviders` | string, or null | **required** · The permission without which a user gets only the rows of their own provider and of those with the same first and last name. A user without it and without a provider of their own can't run the report (`403`). Null when the report is not limited so. |
 | `Fields` | array of [ReportField](#reportfield) | **required** · Which of the common choices the report takes. |
@@ -3211,8 +3234,8 @@ The sum of each column with `IsSum`, by the column's `Key`. An amount has at mos
 | `When` | string, or null | **required** · In words, when the table is in the answer; null for always. |
 | `Description` | string | **required** |
 | `Columns` | array of object | **required** |
-| `GroupBy` | string, or null | **required** |
-| `Order` | array of string | **required** · The columns by which the rows are sorted. The last ones make the order the same in every run. One with a `-` before it goes from the largest to the smallest. `LastName`, `FirstName`, `CategoryOrder`, `ProviderAbbr`, `ProviderOrder`, `ClinicName` and `ClinicOrder` are no columns: the parts of the patient's name, which the table has as one text, the place of the category, the provider or the clinic in its list, and the provider's abbreviation and the clinic's name, of which the table has the number. `AccountOrder` is none either: the account's place by its type (assets, liabilities, equity, income, expenses) and then its description; nor is `Birthday`: the month and day of the birth, from the first day of the period on. What is null, such as no clinic, is first, but no provider is the last in `ProviderOrder`, after those of the list and then those who are hidden in reports or deleted. False comes before true. Rows are never sorted by a column that is masked for the user. |
+| `GroupBy` | string, or null | **required** · The column by whose value the table is cut. In an answer without that column (its `When`) the table isn't cut: `GroupBy` is null there, and the rows are sorted by the rest of `Order`. |
+| `Order` | array of string | **required** · The columns by which the rows are sorted. The last ones make the order the same in every run. One with a `-` before it goes from the largest to the smallest. `LastName`, `FirstName`, `CategoryOrder`, `ProviderAbbr`, `ProviderOrder`, `ClinicName` and `ClinicOrder` are no columns: the parts of the patient's name, which the table has as one text, the place of the category, the provider or the clinic in its list, and the provider's abbreviation and the clinic's name, of which the table has the number. `AccountOrder` is none either: the account's place by its type (assets, liabilities, equity, income, expenses) and then its description; nor is `Birthday`: the month and day of the birth, from the first day of the period on. What is null, such as no clinic or no provider, is first, also in `ClinicOrder` and `ProviderOrder`. In `ClinicOrder` the hidden clinics come after the others, both in the order of the practice's list, and then those that are not in the database any more. In `ProviderOrder` who is hidden in reports has their place in the list, and who is deleted comes after it, by abbreviation. False comes before true. Rows are never sorted by a column that is masked for the user. |
 
 ### ReportTotal
 

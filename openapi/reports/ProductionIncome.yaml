@@ -24,7 +24,7 @@ Options:
 Tables:
   - Key: Transactions
     When: '`View` is `Daily`.'
-    Description: 'A row for each procedure, adjustment and write-off; for what a patient paid on a day by one type of payment to one provider in one clinic; and for what insurance paid by one plan in the same way.'
+    Description: 'A row for each procedure, adjustment and write-off; for what a patient paid on a day by one type of payment to one provider in one clinic; and for what insurance paid by one plan in the same way. A finished procedure and an adjustment have their row also when the amount is 0. With `WriteOffsBy` `ClaimPayDate` every expected write-off has its row, also one of 0, and the difference on the day of the payment only when it isn''t 0. Otherwise a write-off of 0 has none. Without `ClinicNum` the table isn''t cut (`GroupBy` is null in the answer), and its order begins with `Date`. With it, what has no clinic is first, and the others follow by their number.'
     GroupBy: ClinicNum
     Order: [ClinicNum, Date, LastName, FirstName, ProviderAbbr, PatNum, Type, Description, ProvNum, Production, Adjustment, WriteOff, WriteOffEstimate, WriteOffAdjustment, PatientIncome, InsuranceIncome]
     Columns:
@@ -32,7 +32,7 @@ Tables:
       - {Key: PatNum, Kind: Patient, Description: The patient.}
       - {Key: Patient, Kind: Text, Description: 'Their name (last name, first name, middle initial).'}
       - {Key: Type, Kind: Text, Description: '`Procedure`, `Adjustment`, `WriteOff`, `WriteOffAdjustment`, `PatientPayment` or `InsurancePayment`.'}
-      - {Key: Description, Kind: Text, Description: 'The procedure, the type of the adjustment or of the payment, or the carrier, for a write-off with the procedure before it; null for one that belongs to no procedure.'}
+      - {Key: Description, Kind: Text, Description: 'The procedure, the type of the adjustment or of the payment, or the carrier, for a write-off with the procedure before it. For one that belongs to no procedure it is the carrier alone with `WriteOffsBy` `ClaimPayDate`, and null otherwise.'}
       - {Key: ProvNum, Kind: Provider, Description: 'The provider, or null for none.'}
       - {Key: ClinicNum, Kind: Clinic, When: 'With clinics, and with `ClinicInfo`.', Description: 'The clinic, or null for none.'}
       - {Key: Production, Kind: Money, IsSum: true, Description: 'The fee for all units, less the write-off of a finished capitation procedure.'}
@@ -62,7 +62,7 @@ Tables:
       - {Key: TotalIncome, Kind: Money, IsSum: true, Description: '`TotalPatientIncome` and `InsuranceIncome` together.'}
   - Key: DaysByClinic
     When: '`View` is `Monthly`, with clinics and with `ByClinic`.'
-    Description: 'The same for each clinic that the report is of.'
+    Description: 'The same for each clinic that the report is of: first what has no clinic, then the practice''s list, its hidden clinics after the others.'
     GroupBy: ClinicNum
     Order: [ClinicOrder, ClinicNum, Date]
     Columns:
@@ -99,7 +99,7 @@ Tables:
       - {Key: TotalIncome, Kind: Money, IsSum: true, Description: '`TotalPatientIncome` and `InsuranceIncome` together.'}
   - Key: MonthsByClinic
     When: '`View` is `Annual`, with clinics and with `ByClinic`.'
-    Description: 'The same for each clinic that the report is of.'
+    Description: 'The same for each clinic that the report is of: first what has no clinic, then the practice''s list, its hidden clinics after the others.'
     GroupBy: ClinicNum
     Order: [ClinicOrder, ClinicNum, Month]
     Columns:
@@ -118,7 +118,7 @@ Tables:
       - {Key: TotalIncome, Kind: Money, IsSum: true, Description: '`TotalPatientIncome` and `InsuranceIncome` together.'}
   - Key: Providers
     When: '`View` is `Provider`.'
-    Description: 'A row for each provider who has something in the period, in the order of the practice''s list of those who are shown in reports. Who is hidden there or deleted comes after them by abbreviation. The last row, with a null `ProvNum`, is what has no provider, or one who is not in the database any more.'
+    Description: 'A row for each provider who has something in the period. The first, with a null `ProvNum`, is what has no provider, or one who is not in the database any more. Then come the providers in the order of the practice''s list, who is hidden in reports at their place in it, and last those who are deleted, by abbreviation.'
     Order: [ProviderOrder, ProvNum]
     Columns:
       - {Key: ProvNum, Kind: Provider, Description: 'The provider, or null for none.'}
@@ -135,7 +135,7 @@ Tables:
       - {Key: TotalIncome, Kind: Money, IsSum: true, Description: '`TotalPatientIncome` and `InsuranceIncome` together.'}
   - Key: ProvidersByClinic
     When: '`View` is `Provider`, with clinics and with `ByClinic`.'
-    Description: 'The same for each clinic that the report is of.'
+    Description: 'The same for each clinic that the report is of: first what has no clinic, then the practice''s list, its hidden clinics after the others.'
     GroupBy: ClinicNum
     Order: [ClinicOrder, ClinicNum, ProviderOrder, ProvNum]
     Columns:
