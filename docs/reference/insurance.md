@@ -8634,11 +8634,11 @@ Fields for a new PatPlan.
 | `IsTerminated` | boolean | **required** · The subscriber's term date has passed. |
 | `BenefitYearStart` | string (date) |  |
 | `BenefitYearEnd` | string (date) |  |
-| `AnnualMax` | number, money, or null | The individual annual maximum; null when the plan has none. From the version that serves `getTreatPlanModule`, the one that estimates go by: the patient's own if there is one, else the plan's; the one on the category General, else the one without a category, the lowest of several alike. |
-| `InsUsed` | number, money | Paid on received claims and recorded adjustments this benefit year. From the version that serves `getTreatPlanModule`, without what doesn't count toward the annual maximum, such as orthodontics with a limit of its own. |
-| `PendingInsEst` | number, money | Estimated on claims sent and not yet received. From the version that serves `getTreatPlanModule`, without what doesn't count toward the annual maximum, such as orthodontics with a limit of its own. |
-| `Remaining` | number, money, or null | The annual maximum less what was used, not below zero; null without a maximum. `RemainingAfterPending` also takes off what is pending. |
-| `RemainingAfterPending` | number, money, or null | The annual maximum less `InsUsed` and `PendingInsEst`, not below zero; null without a maximum. As `Remaining` in `getTreatPlanModule` and `getAccountModule`; there from the version that serves them. |
+| `AnnualMax` | number, money, or null | The individual annual maximum; null when the plan has none. From the version that serves `getTreatPlanModule`, of those that estimates go by the one with the least left after what is paid and pending, the patient's own in place of the plan's; `InsUsed`, `PendingInsEst`, `Remaining` and `RemainingAfterPending` are of this one, as each maximum counts different payments. |
+| `InsUsed` | number, money | Paid on received claims and recorded adjustments this benefit year. From the version that serves `getTreatPlanModule`, without what doesn't count toward the maximum in `AnnualMax`, such as orthodontics with a limit of its own. |
+| `PendingInsEst` | number, money | Estimated on claims sent and not yet received. From the version that serves `getTreatPlanModule`, without what doesn't count toward the maximum in `AnnualMax`, such as orthodontics with a limit of its own. |
+| `Remaining` | number, money, or null | `AnnualMax` less `InsUsed`, not below zero; null without a maximum. `RemainingAfterPending` also takes off what is pending. |
+| `RemainingAfterPending` | number, money, or null | `AnnualMax` less `InsUsed` and `PendingInsEst`, not below zero; null without a maximum. As `Remaining` in `getTreatPlanModule` and `getAccountModule`; there from the version that serves them. |
 | `Deductible` | number, money, or null | The individual deductible for general services. |
 | `DeductibleMet` | number, money |  |
 

@@ -658,7 +658,7 @@ domains:
             type: object
             x-table: reactivation
             description: A row of the reactivation list.
-            required: [PatNum, LName, FName, MiddleI, Preferred, Guarantor, PatStatus, AgeYears, DateLastSeen, NumContacts, DateTimeLastContact, ReactivationNum, ETag]
+            required: [PatNum, LName, FName, MiddleI, Preferred, Guarantor, GuarantorPreferred, PatStatus, AgeYears, DateLastSeen, NumContacts, DateTimeLastContact, ReactivationNum, ETag]
             properties:
               PatNum: {type: integer, format: int64}
               LName: {type: string}
@@ -672,6 +672,7 @@ domains:
               Guarantor: {type: integer, format: int64}
               GuarantorLName: {type: string}
               GuarantorFName: {type: string}
+              GuarantorPreferred: {type: string, x-computed: true, description: 'The guarantor''s preferred name, for a letter to the family. Empty without one, and when the guarantor''s record is gone.'}
               GuarantorEmail: {type: string}
               DateLastSeen: {type: [string, 'null'], format: date, x-computed: true}
               PriProv: {type: [integer, 'null'], format: int64}

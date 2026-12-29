@@ -1062,8 +1062,8 @@ The questionnaire answers kept in the medical note (and on the archived PDF).
 | `DateEffective` | string (date), or null |  |
 | `DateTerm` | string (date), or null |  |
 | `IsTerminated` | boolean | The coverage ended before today (its `DateTerm` passed): kept on file, no longer coverage. |
-| `AnnualMax` | number, money, or null | The individual annual maximum; null when the plan has none. From the version that serves `getTreatPlanModule`, the one that estimates go by: the patient's own if there is one, else the plan's; the one on the category General, else the one without a category, the lowest of several alike. |
-| `InsUsed` | number, money, or null | What was paid under this coverage in the benefit year so far. From the version that serves `getTreatPlanModule`, without what doesn't count toward the annual maximum, such as orthodontics with a limit of its own. |
+| `AnnualMax` | number, money, or null | The individual annual maximum; null when the plan has none. From the version that serves `getTreatPlanModule`, of those that estimates go by the one with the least left after what is paid and pending, the patient's own in place of the plan's; `InsUsed` and `AnnualRemaining` are of this one, as each maximum counts different payments. |
+| `InsUsed` | number, money, or null | What was paid under this coverage in the benefit year so far. From the version that serves `getTreatPlanModule`, without what doesn't count toward the maximum in `AnnualMax`, such as orthodontics with a limit of its own. |
 | `AnnualRemaining` | number, money, or null | `AnnualMax` less `InsUsed`, not below zero; null without a maximum. Payments that are still expected are not taken off. |
 | `CardDocNums` | array of integer (int64) |  |
 
