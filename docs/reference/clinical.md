@@ -2056,7 +2056,7 @@ Request body (`application/json`): object
 
 **Record that a patient's prescription monitoring report was opened.**
 
-Keeps the patient, the user with their provider, the day and the service, as a row of `RxType` `LogicoyAccess` or `BambooAccess`.
+Keeps the patient, the user with their provider, the day and the service, as a row of `RxType` `LogicoyAccess` or `BambooAccess`. For a client that asks the monitoring service itself. `requestPdmpReport` and `openPdmpReport` write this record themselves: a client that uses those doesn't call it.
 
 Operation: `recordPdmpAccess` · since 1.0 · permission: `ChartModule`
 
@@ -2069,6 +2069,74 @@ Request body (`application/json`): object
 | Response | Meaning |
 |---|---|
 | `200` | The row. (application/json: [RxPat](#rxpat)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /rxpats/PdmpReport`
+
+**Ask a state's prescription monitoring service for a patient's report.**
+
+For the toolbar buttons of the program links `PDMP` (LogiCoy) and `Bamboo` (Bamboo Health). The server asks the service in the name of the provider behind the user, with the provider's numbers and the link's settings for `ClinicNum`, else the practice's; the state is the one the provider is licensed in there. The service gets
+what it needs to find the patient: name, birth date, sex and address, and the Social Security number only for a state that asks for it. **Each call is a query that the state keeps on record:** a client sends one only when somebody asks for it, never by itself and never a second time by itself.
+
+**What came of it** is `State`:
+- `Report`: there is one. LogiCoy: `Url` is its address, and that it was opened is recorded already (`RxPat`, as `recordPdmpAccess` does). Bamboo: `Scores` and `Message` come first, to be shown; when the user wants the whole report, the client calls `openPdmpReport` with `QueryID`.
+- `NoReport`: there is none to open, for example because Bamboo found nobody, or several; `Message` says what the service said, and there can be `Scores`. The user searches on the state's own website.
+- `Disallowed`: the service may not show it to this provider; `Message` says why. The user searches on the state's own website.
+- `Refused`: the service answered with an error of its own, in `Message`. With it, as with `Disallowed`, there can be `Details` and `Source`.
+
+**Checked before anything is sent:** 409 `link_off` while the link is off; 409 `no_provider` when the user has no provider; 422 with a field error for everything that the state's service needs and that is missing or wrong, all at once: of the provider (`Provider.DEANum`, `Provider.StateLicense`, `Provider.Name`,
+`Provider.StateWhereLicensed`), of the patient (`Patient.Birthdate`, `Patient.Address`, `Patient.City`, `Patient.State`, `Patient.Zip`, `Patient.SSN`) and of the link (`Program.Url`, `Program.Credentials`, `Program.Certificate`); 409 `certificate_on_computer` when Bamboo's client certificate is one of a computer's own store, which the server can't use: it is
+imported with `importPdmpCertificate`. That the service was asked is entered in the server's own log first; when that can't be done, it is 503 `audit_unavailable`, and nothing was sent.
+
+**When it fails:** 502 `pdmp_unreachable`, 502 `pdmp_unexpected` for an answer that can't be read, 503 `pdmp_busy` when the service is out of order, 422 `credentials_refused` when it doesn't take the user name and password or doesn't let them in, 422 `certificate_refused` when Bamboo doesn't take the client certificate. The server waits 30 seconds for the service and doesn't ask again by itself; a client waits a minute for the server, and doesn't repeat the request by itself either.
+
+**Nobody gets a report without its record:** the record is written before the address is answered, and when that fails, the answer is 503 `record_failed` without the address. The answer has `Cache-Control: no-store` and is not kept for its `Idempotency-Key`: the same request sent again is another query, with its own record.
+Nothing of the answer is in a log, trace, event or error. A client shows it and keeps it nowhere.
+
+Operation: `requestPdmpReport` · since 1.0 · permission: `ChartModule`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | What the service said. (application/json: [PdmpReport](#pdmpreport)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /rxpats/PdmpReportOpen`
+
+**Get the address of the whole report that Bamboo Health has for a patient.**
+
+The second step after `requestPdmpReport`, once the user has seen the scores and wants the report. The server asks Bamboo Health for the report's address, records that it was opened (`RxPat`, as `recordPdmpAccess` does), and then answers `State` `Report` with `Url`. The address counts once: a client opens it at once in a browser window, without a button to load it again, and keeps it nowhere.
+
+`QueryID` is the same user's, counts once and ends after 10 minutes, or when the server starts anew: else 409 `pdmp_query_ended`, and the client begins again with `requestPdmpReport`. So does one that got no answer. `State` can also be `Disallowed` or `Refused`; then there is no address and no record. The faults, the order of record and answer, and what is kept nowhere are as said at `requestPdmpReport`.
+
+Operation: `openPdmpReport` · since 1.0 · permission: `ChartModule`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The report's address, or why there is none. (application/json: [PdmpReport](#pdmpreport)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
@@ -3043,6 +3111,20 @@ The Medication fields to change; fields left out keep their value.
 ### NextLink
 
 The URL of the next page, or null on the last page.
+
+### PdmpReport
+
+| Field | Type | Notes |
+|---|---|---|
+| `State` | one of `Report`, `NoReport`, `Disallowed`, `Refused` | **required** · See `requestPdmpReport`. |
+| `Url` | string, or null | **required** · The report's address, an `https` one, for a browser window at the user's computer. Null when there is none, or not yet (`QueryID`). |
+| `QueryID` | string, or null | **required** · What `openPdmpReport` takes. Null when there is no second step. |
+| `Scores` | array of object | **required** · Bamboo Health's risk scores, in its order; empty when it gave none. |
+| `Message` | string, or null | **required** · The service's own words, to show the user. They can be about the patient. |
+| `Details` | array of string | **required** · More of its own words, with `Disallowed` and `Refused`; empty when it gave none. They can be about the patient. |
+| `Source` | string, or null | **required** · Bamboo Health's word for which part of its network said no, for example `PMP` or `GATEWAY`; null when it named none. |
+| `RxNum` | integer (int64), or null | **required** · The record that the report was opened; null without `Url`. |
+| `CertificateNotAfter` | string (date-time), or null | **required** · When the link's client certificate ends, if that is within 30 days: a client tells the user, so that a new one is imported in time. |
 
 ### Pharmacy
 
