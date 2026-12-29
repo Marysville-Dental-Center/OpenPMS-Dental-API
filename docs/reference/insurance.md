@@ -4729,7 +4729,7 @@ Operation: `listInsPlanChanges` · since 1.0 · permission: `FamilyModule` or `C
 
 The plan with what the program's Edit Insurance Plan window shows and saves together: its benefits, procedure substitutions, carrier, employer and verification, and, opened from a patient's coverage (`PatPlanNum`), that coverage, its subscription and the patient's own benefits. A plan picked from the list for a coverage is read with the picked `PlanNum` and the coverage's `PatPlanNum`; the subscription then still names the plan it is on. From the plans of a family the window is opened on a subscription and nobody's coverage (`InsSubNum`).
 
-Beside them stands what the window shows and does not save: who the patient and the subscriber are, the adjustments to the patient's benefits, the plan's other subscribers and the day of its last electronic benefit request. The `ETag` is what `saveInsPlanEdit` takes: it is that of what the save writes, so neither the carrier nor any of these changes it.
+Beside them stands what the window shows and does not save: who the patient and the subscriber are, the subscriber's family, the adjustments to the patient's benefits, the plan's other subscribers and the day of its last electronic benefit request. The `ETag` is what `saveInsPlanEdit` takes: it is that of what the save writes, so neither the carrier nor any of these changes it.
 
 Asked for at their buttons: the note of another subscription (`getInsPlanBenefitNotes`), what stops another subscriber (`getInsSubUse`), and more of the other subscribers (`listInsPlanSubscribers`).
 
@@ -7953,6 +7953,7 @@ Fields for a new InsPlan.
 | `OtherSubscriptionCount` | integer | **required** · The subscriptions on the plan besides this one. |
 | `OtherSubscribers` | [InsPlanSubscribers](#insplansubscribers) | **required** · Whose they are: the first 500 of `listInsPlanSubscribers`, which has the others. |
 | `Subscriber` | [PatientNames](#patientnames) or null | **required** · Who `InsSub.Subscriber` is; `null` without a subscription, or when the record is gone. |
+| `SubscriberFamily` | array of [InsPlanEditFamilyMember](#insplaneditfamilymember) | **required** · For the button Change subscriber: the family of `InsSub.Subscriber`, whatever the status of each, the guarantor first, then by birth date and `PatNum`. A user who is limited to clinics gets the subscriber and those of their clinics or of none. Empty without a subscription, or when the subscriber's record is gone. |
 | `Patient` | [PatientNames](#patientnames) or null | **required** · Who `PatPlan.PatNum` is; `null` without a coverage, or when the record is gone. |
 | `Adjustments` | array of [InsPlanEditAdjustment](#insplaneditadjustment) | **required** · The adjustments to the benefits of `PatPlan.PatNum` under `InsSub`, whatever plan they name; none without a coverage. `createInsuranceAdjustment` and `updateClaimProc` answer with the row and its `ETag`, so the window needs no second read after a save of one. |
 | `DateLastBenefitRequest` | string (date), or null | **required** · The day of the last electronic request for the plan's benefits, for whomever it was made: a 270, or in Canada an eligibility request. |
@@ -7993,6 +7994,14 @@ A benefit as the list holds it, every field with its meaning in `Benefit`.
 | `CodeGroupNum` | integer (int64), or null |  |
 | `TreatArea` | [TreatmentArea](enums.md#treatmentarea) |  |
 | `ToothRange` | string, at most 255 characters |  |
+
+### InsPlanEditFamilyMember
+
+All of: [PatientNames](#patientnames), the fields below.
+
+| Field | Type | Notes |
+|---|---|---|
+| `PatStatus` | [PatientStatus](enums.md#patientstatus) | **required** |
 
 ### InsPlanEditSaved
 
