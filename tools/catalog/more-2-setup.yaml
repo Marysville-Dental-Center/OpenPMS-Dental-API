@@ -124,7 +124,7 @@ domains:
             description: >-
               The text (`etransmessagetext`) of every electronic transaction (`etrans`) dated more than a year before today is deleted and the
               transaction stays, without its text; a text that a newer transaction shares stays too. An ERA (`ERA_835`) keeps its text, however old, because it is a financial
-              document that is opened from its claims later. Texts that no transaction names any more go as well.
+              document that is opened from its claims later. Texts that no transaction names go as well, but for those newer than the last text of an earlier day's transaction: they may be about to get theirs.
 
 
               `Check` counts and writes nothing. `Fix` needs the number that `Check` answered (`NumberExpected`), so that a person has seen it: 409
