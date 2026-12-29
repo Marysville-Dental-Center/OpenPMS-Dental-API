@@ -1346,7 +1346,7 @@ components:
         - type: object
           required: [SigningSecret]
           properties:
-            SigningSecret: {type: string, description: The HMAC key for verifying deliveries. Shown once.}
+            SigningSecret: {type: string, x-secret: true, description: The HMAC key for verifying deliveries. Shown once.}
     SystemSubscriptionList:
       type: object
       required: [Items, Next, ServerDateTime]
@@ -1443,6 +1443,7 @@ components:
         Values:
           type: object
           writeOnly: true
+          x-secret: true
           minProperties: 1
           description: Credential name to value; `null` clears it. Never stored outside the key store, never returned.
           additionalProperties: {type: [string, 'null'], maxLength: 2000}
@@ -1454,6 +1455,7 @@ components:
         Values:
           type: object
           writeOnly: true
+          x-secret: true
           description: Credentials to test instead of the stored ones (names as `CredentialNames`); not kept.
           additionalProperties: {type: string, maxLength: 2000}
     SystemProgramLinkRunStarted:
@@ -1509,7 +1511,7 @@ components:
       properties:
         CareCreditWebResponseNum: {type: integer, format: int64}
         CardTransactionNum: {type: integer, format: int64, description: 'With a `Payment` draft: the card transaction that waits for the purchase.'}
-        PageUrl: {type: string, format: uri, description: 'The hosted page, on the program link''s hosted-page host. Open it at once: it holds a session.'}
+        PageUrl: {type: string, x-secret: true, format: uri, description: 'The hosted page, on the program link''s hosted-page host. Open it at once: it holds a session.'}
         SessionId: {type: string, description: The vendor's session ID for the page.}
         RefNumber: {type: string, description: The vendor's reference ID.}
     SystemCareCreditResponse:

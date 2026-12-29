@@ -808,7 +808,7 @@ domains:
             type: object
             required: [Token]
             properties:
-              Token: {type: string, readOnly: true, description: 'As X-Charge gave it.'}
+              Token: {type: string, x-secret: true, readOnly: true, description: 'As X-Charge gave it.'}
           XChargeStoredCards:
             type: object
             required: [Items, Count, ServerDateTime]

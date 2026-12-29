@@ -71,19 +71,19 @@ domains:
               - type: object
                 properties:
                   UserName: {type: string, maxLength: 255, writeOnly: true, description: 'The user name for its website.'}
-                  Password: {type: string, maxLength: 255, writeOnly: true, description: 'The password for its website.'}
+                  Password: {type: string, x-secret: true, maxLength: 255, writeOnly: true, description: 'The password for its website.'}
           SupplierChange:
             allOf:
               - {$ref: '#/components/schemas/SupplierUpdate'}
               - type: object
                 properties:
                   UserName: {type: string, maxLength: 255, writeOnly: true, description: 'The user name for its website.'}
-                  Password: {type: string, maxLength: 255, writeOnly: true, description: 'The password for its website.'}
+                  Password: {type: string, x-secret: true, maxLength: 255, writeOnly: true, description: 'The password for its website.'}
           SupplierPassword:
             type: object
             required: [Password]
             properties:
-              Password: {type: string, readOnly: true, description: 'As it was typed.'}
+              Password: {type: string, x-secret: true, readOnly: true, description: 'As it was typed.'}
           SupplierSignIn:
             type: object
             required: [UserName, HasPassword]

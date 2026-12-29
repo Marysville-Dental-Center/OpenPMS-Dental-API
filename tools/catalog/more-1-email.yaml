@@ -120,7 +120,7 @@ domains:
               type: object
               required: [Password]
               properties:
-                Password: {type: string, maxLength: 1000, writeOnly: true}
+                Password: {type: string, maxLength: 1000, writeOnly: true, x-secret: true}
             response: self
           - name: SignIn
             scope: item
@@ -192,7 +192,7 @@ domains:
               required: [State]
               properties:
                 State: {type: string, maxLength: 200}
-                Code: {type: [string, 'null'], maxLength: 4000, writeOnly: true}
+                Code: {type: [string, 'null'], maxLength: 4000, writeOnly: true, x-secret: true}
                 Error: {type: [string, 'null'], maxLength: 200, description: 'The redirect''s `error`, when it carried one.'}
             response: EmailSignIn
           - name: SignOut
@@ -241,8 +241,8 @@ domains:
               type: object
               required: [Pkcs12, Password]
               properties:
-                Pkcs12: {type: string, contentEncoding: base64, maxLength: 200000, writeOnly: true, description: The file's bytes.}
-                Password: {type: string, maxLength: 1000, writeOnly: true}
+                Pkcs12: {type: string, contentEncoding: base64, maxLength: 200000, writeOnly: true, x-secret: true, description: The file's bytes.}
+                Password: {type: string, maxLength: 1000, writeOnly: true, x-secret: true}
                 DryRun: {type: boolean, default: false}
                 ReplaceThumbprints:
                   type: array
@@ -280,7 +280,7 @@ domains:
               required: [Provider, ClientSecret]
               properties:
                 Provider: {type: string, enum: [Google, Microsoft]}
-                ClientSecret: {type: string, maxLength: 1000, writeOnly: true}
+                ClientSecret: {type: string, maxLength: 1000, writeOnly: true, x-secret: true}
             response: EmailOAuthClientList
           - name: TrustAnchors
             scope: collection

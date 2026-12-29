@@ -380,7 +380,7 @@ domains:
               type: object
               properties:
                 ConsumerKey: {type: string, minLength: 1, maxLength: 1000}
-                ConsumerSecret: {type: string, writeOnly: true, minLength: 1, maxLength: 1000}
+                ConsumerSecret: {type: string, writeOnly: true, x-secret: true, minLength: 1, maxLength: 1000}
                 Environment: {type: string, enum: [Production, Testing], description: '`Testing` is the test system.'}
             response: PostalAddressCheckTested
             response_description: What came of it.
@@ -547,7 +547,7 @@ domains:
             type: object
             required: [Token, ExpiresAt]
             properties:
-              Token: {type: string, readOnly: true, description: 'As it goes into the address, not encoded yet.'}
+              Token: {type: string, x-secret: true, readOnly: true, description: 'As it goes into the address, not encoded yet.'}
               ExpiresAt: {type: string, format: date-time, readOnly: true}
           PostalAddressCheck:
             type: object
@@ -591,12 +591,12 @@ domains:
               ProgName: {type: string, enum: [Xcharge, EdgeExpress, PaySimple, PreXionViewer, DentalStudio, Clerri]}
               ClinicNum: {type: integer, format: int64, description: 'Whose they are; 0 for the practice''s.'}
               UserName: {type: string, readOnly: true, description: '`Xcharge`, `PaySimple`, `PreXionViewer`.'}
-              Password: {type: string, readOnly: true, description: '`Xcharge`, `PreXionViewer`, `DentalStudio`.'}
-              ApiKey: {type: string, readOnly: true, description: '`PaySimple`.'}
+              Password: {type: string, x-secret: true, readOnly: true, description: '`Xcharge`, `PreXionViewer`, `DentalStudio`.'}
+              ApiKey: {type: string, x-secret: true, readOnly: true, description: '`PaySimple`.'}
               XWebId: {type: string, readOnly: true, description: '`EdgeExpress`.'}
               TerminalId: {type: string, readOnly: true, description: '`EdgeExpress`.'}
-              AuthKey: {type: string, readOnly: true, description: '`EdgeExpress`.'}
-              ClientKey: {type: string, readOnly: true, description: '`Clerri`.'}
+              AuthKey: {type: string, x-secret: true, readOnly: true, description: '`EdgeExpress`.'}
+              ClientKey: {type: string, x-secret: true, readOnly: true, description: '`Clerri`.'}
           ProgramWhole:
             allOf:
               - {$ref: '#/components/schemas/Program'}

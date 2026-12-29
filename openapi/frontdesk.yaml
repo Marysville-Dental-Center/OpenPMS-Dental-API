@@ -151,7 +151,7 @@ paths:
               type: object
               required: [Code]
               properties:
-                Code: {type: string, maxLength: 20, writeOnly: true}
+                Code: {type: string, maxLength: 20, writeOnly: true, x-secret: true}
                 Name: {type: [string, 'null'], minLength: 1, maxLength: 100, description: Overrides the name the code carries.}
       responses:
         "201":
@@ -554,7 +554,7 @@ paths:
               type: object
               required: [Pin]
               properties:
-                Pin: {type: string, pattern: '^[0-9]{4,8}$', writeOnly: true}
+                Pin: {type: string, pattern: '^[0-9]{4,8}$', writeOnly: true, x-secret: true}
       responses:
         "201":
           description: The session, with its token (shown once).
@@ -597,7 +597,7 @@ paths:
               required: [EmployeeNum, Pin]
               properties:
                 EmployeeNum: {type: integer, format: int64}
-                Pin: {type: string, pattern: '^[0-9]{4,8}$', writeOnly: true}
+                Pin: {type: string, pattern: '^[0-9]{4,8}$', writeOnly: true, x-secret: true}
       responses:
         "201":
           description: The session, with its token (shown once).
@@ -748,7 +748,7 @@ paths:
               type: object
               required: [Password]
               properties:
-                Password: {type: string, maxLength: 255, writeOnly: true}
+                Password: {type: string, maxLength: 255, writeOnly: true, x-secret: true}
       responses:
         "200":
           description: Whether it is right.
@@ -1277,7 +1277,7 @@ components:
         - type: object
           required: [Pin]
           properties:
-            Pin: {type: string, pattern: '^[0-9]{6}$', description: 'The new PIN, made by the API. Shown once: give it to the person and do not keep it.'}
+            Pin: {type: string, x-secret: true, pattern: '^[0-9]{6}$', description: 'The new PIN, made by the API. Shown once: give it to the person and do not keep it.'}
     FrontdeskSessionKind:
       type: string
       enum: [DeviceStaff, DevicePatient, DeviceEmployee]
@@ -1308,7 +1308,7 @@ components:
         - type: object
           required: [AccessToken]
           properties:
-            AccessToken: {type: string, description: 'Opaque; bound to the device''s certificate. Send as `Authorization: Bearer` for this session''s requests. Shown once.'}
+            AccessToken: {type: string, x-secret: true, description: 'Opaque; bound to the device''s certificate. Send as `Authorization: Bearer` for this session''s requests. Shown once.'}
     FrontdeskScheduleRow:
       type: object
       required: [AptNum, PatNum, AptDateTime, AptStatus, Arrived]

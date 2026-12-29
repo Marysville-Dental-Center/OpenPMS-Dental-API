@@ -379,7 +379,7 @@ domains:
           whole:
             SftpPasswordIsSet: {type: boolean, description: Whether a password for the SFTP server is stored.}
           save:
-            SftpPassword: {type: string, writeOnly: true, maxLength: 100, description: 'The password at the SFTP server, never answered; left out, the stored one stays.'}
+            SftpPassword: {type: string, x-secret: true, writeOnly: true, maxLength: 100, description: 'The password at the SFTP server, never answered; left out, the stored one stays.'}
           children:
             - as: Messages
               table: HL7DefMessage

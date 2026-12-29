@@ -165,7 +165,7 @@ domains:
               required: [UserName, PasswordHash, IsStrong]
               properties:
                 UserName: {type: string, minLength: 1, maxLength: 255}
-                PasswordHash: {$ref: '#/components/schemas/UserodPasswordHash', writeOnly: true}
+                PasswordHash: {$ref: '#/components/schemas/UserodPasswordHash', writeOnly: true, x-secret: true}
                 IsStrong: {type: boolean, description: Whether the program found the password strong.}
                 IsPasswordResetRequired: {type: boolean, default: false}
             response: UserodSaved
@@ -194,7 +194,7 @@ domains:
               type: object
               required: [PasswordHash, Reason]
               properties:
-                PasswordHash: {$ref: '#/components/schemas/UserodPasswordHash', writeOnly: true}
+                PasswordHash: {$ref: '#/components/schemas/UserodPasswordHash', writeOnly: true, x-secret: true}
                 IsStrong: {type: boolean, description: 'Whether the program found the password strong. Required with `Own` and `Admin` (`400`).'}
                 Reason: {type: string, enum: [Own, Admin, Upgrade]}
                 IsPasswordResetRequired: {type: boolean, description: 'With `Admin` only (`400`): whether the user must change the password at the next sign-in.'}
@@ -257,7 +257,7 @@ domains:
                     required: [ProvNum, PasswordHash, IsStrong]
                     properties:
                       ProvNum: {type: integer, format: int64, minimum: 1}
-                      PasswordHash: {$ref: '#/components/schemas/UserodPasswordHash', writeOnly: true}
+                      PasswordHash: {$ref: '#/components/schemas/UserodPasswordHash', writeOnly: true, x-secret: true}
                       IsStrong: {type: boolean}
             response: ProviderUsersCreated
           - name: MaintenanceCheck
@@ -346,7 +346,7 @@ domains:
               AlertCategoryNums: {type: array, maxItems: 500, items: {type: integer, format: int64, minimum: 1}, description: 'With `AlertClinicNums`, as in `replaceAlertSubs`.'}
               AlertClinicNums: {type: array, maxItems: 1000, items: {type: integer, format: int64, minimum: -1}, description: 'Required with `AlertCategoryNums` in a practice with clinics: -1 for all, 0 for none.'}
               BadgeId: {type: [string, 'null'], maxLength: 255, writeOnly: true, description: 'The number of the user''s badge; null clears it.'}
-              PasswordHash: {$ref: '#/components/schemas/UserodPasswordHash', writeOnly: true}
+              PasswordHash: {$ref: '#/components/schemas/UserodPasswordHash', writeOnly: true, x-secret: true}
               IsStrong: {type: boolean, description: 'Whether the program found the password strong; required with `PasswordHash`.'}
               Confirm: {type: array, items: {type: string, enum: [erx_ids_in_use, acts_for_client]}, description: 'The questions answered yes: the `Reason` of each `confirm_required` refusal.'}
           UserodSaved:

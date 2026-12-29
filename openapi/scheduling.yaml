@@ -2429,7 +2429,7 @@ components:
       type: object
       required: [Token]
       properties:
-        Token: {type: string, minLength: 16, maxLength: 128, writeOnly: true}
+        Token: {type: string, x-secret: true, minLength: 16, maxLength: 128, writeOnly: true}
     SchedulingLinkOffer:
       type: object
       required: [Mode]

@@ -14,6 +14,8 @@ PART_PREFIXES = ("System", "Auth", "Audit", "Scheduling", "Forms", "PatientMe", 
                  "Clearinghouse", "Workflow", "Speech", "Payments", "Analytics", "Report", "Reference")
 STANDARD_LOWER = {"Problem", "FieldError"}  # RFC 9457 member names stay lowercase
 FORBIDDEN_FIELD = re.compile(r"^(Password|PasswordHash|.*PassHash|.*PrivateKey|ApiKey|APIKeyHash|XChargeToken|PayConnectToken|PaySimpleToken)$", re.I)
+# Members that are never logged or shown by a client, in a request or an answer: x-secret (docs/style.md).
+SECRET_FIELD = re.compile(r"^(.*Password|.*Secret|.*Token|ApiKey|AuthKey|ClientKey|ClinicKey|SubscriptionKey|Pin)$")
 # The only answers that carry a credential (docs/decisions.md, 2026-12-24, 2026-12-27 and 2026-12-28): the schema, its field, and
 # the one operation that may answer it. Nothing else may refer to that schema.
 SHOWN_CREDENTIALS = (
@@ -476,6 +478,8 @@ def main():
         for pname, pschema in (s.get("properties") or {}).items():
             if FORBIDDEN_FIELD.match(pname) and (name, pname) not in [c[:2] for c in SHOWN_CREDENTIALS] and not (isinstance(pschema, dict) and pschema.get("writeOnly")):
                 E(f"schema {name}: credential field {pname} must not appear (a request-only field must be writeOnly)")
+            if SECRET_FIELD.match(pname) and isinstance(pschema, dict) and "string" in str(pschema.get("type", "string")) and not pschema.get("x-secret") and "enum" not in pschema and "$ref" not in pschema:
+                E(f"schema {name}: {pname} holds a secret and needs x-secret: true")
             rule = COLUMN if core else PASCAL
             if name not in STANDARD_LOWER and not rule.match(pname): E(f"schema {name}: property {pname} is not PascalCase")
 

@@ -1777,7 +1777,7 @@ paths:
             schema:
               type: object
               properties:
-                Response: {type: string, maxLength: 100, writeOnly: true, description: 'The answer the site asked for. Never stored.'}
+                Response: {type: string, maxLength: 100, writeOnly: true, x-secret: true, description: 'The answer the site asked for. Never stored.'}
                 Done: {type: boolean, description: A person completed the step themselves.}
                 Dismiss: {type: boolean, description: 'Give up on this one; the work fails over or is retried later.'}
       responses:

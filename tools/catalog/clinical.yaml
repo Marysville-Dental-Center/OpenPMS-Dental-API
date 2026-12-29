@@ -4373,9 +4373,9 @@ domains:
               properties:
                 ClinicNum: {type: integer, format: int64, minimum: 0, description: '0 for the practice without clinics, or its headquarters.'}
                 Environment: {type: string, enum: [Production, Staging], description: '`Staging` is the test system.'}
-                SubscriptionKey: {type: string, writeOnly: true, minLength: 1, maxLength: 1000, description: 'The practice''s.'}
+                SubscriptionKey: {type: string, writeOnly: true, x-secret: true, minLength: 1, maxLength: 1000, description: 'The practice''s.'}
                 ClinicId: {type: string, minLength: 1, maxLength: 255}
-                ClinicKey: {type: string, writeOnly: true, minLength: 1, maxLength: 1000}
+                ClinicKey: {type: string, writeOnly: true, x-secret: true, minLength: 1, maxLength: 1000}
             response: ErxClinicTested
             response_description: What DoseSpot said.
           - name: ErxClinic
@@ -4497,7 +4497,7 @@ domains:
             type: object
             required: [Url]
             properties:
-              Url: {type: string, readOnly: true, description: 'With the sign-in in it.'}
+              Url: {type: string, x-secret: true, readOnly: true, description: 'With the sign-in in it.'}
           ErxCredentials:
             type: object
             description: Those of the service that was asked for; the other's members are left out.
@@ -4505,12 +4505,12 @@ domains:
             properties:
               Service: {$ref: '#/components/schemas/ErxService'}
               Environment: {type: string, enum: [Production, Staging, Preproduction], description: '`Staging` is the test system of `DoseSpot`, `Preproduction` that of `NewCrop`.'}
-              SubscriptionKey: {type: string, readOnly: true, description: '`DoseSpot`: the practice''s.'}
+              SubscriptionKey: {type: string, x-secret: true, readOnly: true, description: '`DoseSpot`: the practice''s.'}
               ClinicId: {type: string, readOnly: true, description: '`DoseSpot`: the clinic''s ID there.'}
-              ClinicKey: {type: string, readOnly: true, description: '`DoseSpot`: the clinic''s.'}
+              ClinicKey: {type: string, x-secret: true, readOnly: true, description: '`DoseSpot`: the clinic''s.'}
               PartnerName: {type: string, readOnly: true, description: '`NewCrop`.'}
               AccountName: {type: string, readOnly: true, description: '`NewCrop`.'}
-              Password: {type: string, readOnly: true, description: '`NewCrop`: the account''s.'}
+              Password: {type: string, x-secret: true, readOnly: true, description: '`NewCrop`: the account''s.'}
               AccountId: {type: string, readOnly: true, description: '`NewCrop`.'}
               SiteId: {type: string, readOnly: true, description: '`NewCrop`.'}
               ProductName: {type: string, readOnly: true, description: '`NewCrop`.'}

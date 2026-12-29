@@ -39494,6 +39494,7 @@ paths:
                   - 'null'
                   maxLength: 255
                   writeOnly: true
+                  x-secret: true
       responses:
         '200':
           description: The account, with `HasCredentials`.
@@ -45743,6 +45744,7 @@ paths:
                   type: string
                   maxLength: 1000
                   writeOnly: true
+                  x-secret: true
       responses:
         '200':
           description: The result.
@@ -46146,11 +46148,13 @@ paths:
                   contentEncoding: base64
                   maxLength: 200000
                   writeOnly: true
+                  x-secret: true
                   description: The file's bytes.
                 Password:
                   type: string
                   maxLength: 1000
                   writeOnly: true
+                  x-secret: true
                 DryRun:
                   type: boolean
                   default: false
@@ -46229,6 +46233,7 @@ paths:
                   - 'null'
                   maxLength: 4000
                   writeOnly: true
+                  x-secret: true
                 Error:
                   type:
                   - string
@@ -46293,6 +46298,7 @@ paths:
                   type: string
                   maxLength: 1000
                   writeOnly: true
+                  x-secret: true
       responses:
         '200':
           description: The result.
@@ -94499,6 +94505,7 @@ paths:
                 ConsumerSecret:
                   type: string
                   writeOnly: true
+                  x-secret: true
                   minLength: 1
                   maxLength: 1000
                 Environment:
@@ -104182,6 +104189,7 @@ paths:
                 SubscriptionKey:
                   type: string
                   writeOnly: true
+                  x-secret: true
                   minLength: 1
                   maxLength: 1000
                   description: The practice's.
@@ -104192,6 +104200,7 @@ paths:
                 ClinicKey:
                   type: string
                   writeOnly: true
+                  x-secret: true
                   minLength: 1
                   maxLength: 1000
       responses:
@@ -124450,6 +124459,7 @@ paths:
                       PasswordHash:
                         $ref: '#/components/schemas/UserodPasswordHash'
                         writeOnly: true
+                        x-secret: true
                       IsStrong:
                         type: boolean
       responses:
@@ -124848,6 +124858,7 @@ paths:
                 PasswordHash:
                   $ref: '#/components/schemas/UserodPasswordHash'
                   writeOnly: true
+                  x-secret: true
                 IsStrong:
                   type: boolean
                   description: Whether the program found the password strong.
@@ -124982,6 +124993,7 @@ paths:
                 PasswordHash:
                   $ref: '#/components/schemas/UserodPasswordHash'
                   writeOnly: true
+                  x-secret: true
                 IsStrong:
                   type: boolean
                   description: Whether the program found the password strong. Required with `Own` and `Admin` (`400`).
@@ -142897,6 +142909,7 @@ components:
           description: '`null` or left out for a new one.'
         Password:
           type: string
+          x-secret: true
           maxLength: 100
           writeOnly: true
           description: 'Left out: unchanged; empty: none.'
@@ -142993,6 +143006,7 @@ components:
                 minimum: 1
               Password:
                 type: string
+                x-secret: true
                 maxLength: 100
                 writeOnly: true
               LoginID:
@@ -158637,6 +158651,7 @@ components:
           description: '`Staging` is the test system of `DoseSpot`, `Preproduction` that of `NewCrop`.'
         SubscriptionKey:
           type: string
+          x-secret: true
           readOnly: true
           description: '`DoseSpot`: the practice''s.'
         ClinicId:
@@ -158645,6 +158660,7 @@ components:
           description: '`DoseSpot`: the clinic''s ID there.'
         ClinicKey:
           type: string
+          x-secret: true
           readOnly: true
           description: '`DoseSpot`: the clinic''s.'
         PartnerName:
@@ -158657,6 +158673,7 @@ components:
           description: '`NewCrop`.'
         Password:
           type: string
+          x-secret: true
           readOnly: true
           description: '`NewCrop`: the account''s.'
         AccountId:
@@ -158701,6 +158718,7 @@ components:
       properties:
         Url:
           type: string
+          x-secret: true
           readOnly: true
           description: With the sign-in in it.
       x-core: true
@@ -162718,6 +162736,7 @@ components:
         IsProcApptEnforced: *id1703
         SftpPassword:
           type: string
+          x-secret: true
           writeOnly: true
           maxLength: 100
           description: The password at the SFTP server, never answered; left out, the stored one stays.
@@ -189064,10 +189083,12 @@ components:
           description: '`Xcharge`, `PaySimple`, `PreXionViewer`.'
         Password:
           type: string
+          x-secret: true
           readOnly: true
           description: '`Xcharge`, `PreXionViewer`, `DentalStudio`.'
         ApiKey:
           type: string
+          x-secret: true
           readOnly: true
           description: '`PaySimple`.'
         XWebId:
@@ -189080,10 +189101,12 @@ components:
           description: '`EdgeExpress`.'
         AuthKey:
           type: string
+          x-secret: true
           readOnly: true
           description: '`EdgeExpress`.'
         ClientKey:
           type: string
+          x-secret: true
           readOnly: true
           description: '`Clerri`.'
       x-core: true
@@ -189148,6 +189171,7 @@ components:
       properties:
         Token:
           type: string
+          x-secret: true
           readOnly: true
           description: As it goes into the address, not encoded yet.
         ExpiresAt:
@@ -190173,6 +190197,7 @@ components:
             PasswordHash:
               $ref: '#/components/schemas/UserodPasswordHash'
               writeOnly: true
+              x-secret: true
             IsStrong:
               type: boolean
               description: Whether the program found the password strong; required with `PasswordHash`.
@@ -199017,6 +199042,7 @@ components:
             description: The user name for its website.
           Password:
             type: string
+            x-secret: true
             maxLength: 255
             writeOnly: true
             description: The password for its website.
@@ -199059,6 +199085,7 @@ components:
             description: The user name for its website.
           Password:
             type: string
+            x-secret: true
             maxLength: 255
             writeOnly: true
             description: The password for its website.
@@ -199070,6 +199097,7 @@ components:
       properties:
         Password:
           type: string
+          x-secret: true
           readOnly: true
           description: As it was typed.
       x-core: true
@@ -206412,6 +206440,7 @@ components:
         PasswordHash:
           $ref: '#/components/schemas/UserodPasswordHash'
           writeOnly: true
+          x-secret: true
         IsStrong:
           type: boolean
           description: Whether the program found the password strong; required with `PasswordHash`.
@@ -208199,6 +208228,7 @@ components:
       properties:
         Token:
           type: string
+          x-secret: true
           readOnly: true
           description: As X-Charge gave it.
       x-core: true

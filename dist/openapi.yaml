@@ -3085,6 +3085,7 @@ paths:
                 RefreshToken:
                   type: string
                   writeOnly: true
+                  x-secret: true
       responses:
         '200':
           description: New tokens.
@@ -40903,6 +40904,7 @@ paths:
                   - 'null'
                   maxLength: 255
                   writeOnly: true
+                  x-secret: true
       responses:
         '200':
           description: The account, with `HasCredentials`.
@@ -47202,6 +47204,7 @@ paths:
                   type: string
                   maxLength: 1000
                   writeOnly: true
+                  x-secret: true
       responses:
         '200':
           description: The result.
@@ -47605,11 +47608,13 @@ paths:
                   contentEncoding: base64
                   maxLength: 200000
                   writeOnly: true
+                  x-secret: true
                   description: The file's bytes.
                 Password:
                   type: string
                   maxLength: 1000
                   writeOnly: true
+                  x-secret: true
                 DryRun:
                   type: boolean
                   default: false
@@ -47688,6 +47693,7 @@ paths:
                   - 'null'
                   maxLength: 4000
                   writeOnly: true
+                  x-secret: true
                 Error:
                   type:
                   - string
@@ -47752,6 +47758,7 @@ paths:
                   type: string
                   maxLength: 1000
                   writeOnly: true
+                  x-secret: true
       responses:
         '200':
           description: The result.
@@ -96266,6 +96273,7 @@ paths:
                 ConsumerSecret:
                   type: string
                   writeOnly: true
+                  x-secret: true
                   minLength: 1
                   maxLength: 1000
                 Environment:
@@ -105981,6 +105989,7 @@ paths:
                 SubscriptionKey:
                   type: string
                   writeOnly: true
+                  x-secret: true
                   minLength: 1
                   maxLength: 1000
                   description: The practice's.
@@ -105991,6 +106000,7 @@ paths:
                 ClinicKey:
                   type: string
                   writeOnly: true
+                  x-secret: true
                   minLength: 1
                   maxLength: 1000
       responses:
@@ -126297,6 +126307,7 @@ paths:
                       PasswordHash:
                         $ref: '#/components/schemas/UserodPasswordHash'
                         writeOnly: true
+                        x-secret: true
                       IsStrong:
                         type: boolean
       responses:
@@ -126695,6 +126706,7 @@ paths:
                 PasswordHash:
                   $ref: '#/components/schemas/UserodPasswordHash'
                   writeOnly: true
+                  x-secret: true
                 IsStrong:
                   type: boolean
                   description: Whether the program found the password strong.
@@ -126829,6 +126841,7 @@ paths:
                 PasswordHash:
                   $ref: '#/components/schemas/UserodPasswordHash'
                   writeOnly: true
+                  x-secret: true
                 IsStrong:
                   type: boolean
                   description: Whether the program found the password strong. Required with `Own` and `Admin` (`400`).
@@ -134691,6 +134704,7 @@ paths:
                   type: string
                   maxLength: 20
                   writeOnly: true
+                  x-secret: true
                 Name:
                   type:
                   - string
@@ -135245,6 +135259,7 @@ paths:
                   type: string
                   pattern: ^[0-9]{4,8}$
                   writeOnly: true
+                  x-secret: true
       responses:
         '201':
           description: The session, with its token (shown once).
@@ -135305,6 +135320,7 @@ paths:
                   type: string
                   pattern: ^[0-9]{4,8}$
                   writeOnly: true
+                  x-secret: true
       responses:
         '201':
           description: The session, with its token (shown once).
@@ -135518,6 +135534,7 @@ paths:
                   type: string
                   maxLength: 255
                   writeOnly: true
+                  x-secret: true
       responses:
         '200':
           description: Whether it is right.
@@ -142268,6 +142285,7 @@ paths:
                   type: string
                   maxLength: 100
                   writeOnly: true
+                  x-secret: true
                   description: The answer the site asked for. Never stored.
                 Done:
                   type: boolean
@@ -148217,6 +148235,7 @@ paths:
                   - string
                   - 'null'
                   writeOnly: true
+                  x-secret: true
                   maxLength: 2048
                   description: The single-use token the processor's hosted fields returned (never card data).
                 PaymentMethodNum:
@@ -148719,6 +148738,7 @@ paths:
                 ProcessorToken:
                   type: string
                   writeOnly: true
+                  x-secret: true
                   maxLength: 2048
                 ConsentText:
                   type: string
@@ -173195,6 +173215,7 @@ components:
         properties:
           AccessToken:
             type: string
+            x-secret: true
             description: 'Opaque; send it as `Authorization: Bearer <token>`. Shown once.'
           AccessTokenExpiresAt:
             type: string
@@ -173206,6 +173227,7 @@ components:
             type:
             - string
             - 'null'
+            x-secret: true
             description: Opaque; for `POST /auth/sessions/Refresh`. Shown once.
           Capabilities:
             description: 'What `getCapabilities` answers. Only from `createAuthSession` with `WithCapabilities`. Left out
@@ -173406,6 +173428,7 @@ components:
       properties:
         AccessToken:
           type: string
+          x-secret: true
           description: Opaque; bound to the application's certificate. Shown once.
         IssuedTokenType:
           type: string
@@ -186652,6 +186675,7 @@ components:
           description: '`null` or left out for a new one.'
         Password:
           type: string
+          x-secret: true
           maxLength: 100
           writeOnly: true
           description: 'Left out: unchanged; empty: none.'
@@ -186748,6 +186772,7 @@ components:
                 minimum: 1
               Password:
                 type: string
+                x-secret: true
                 maxLength: 100
                 writeOnly: true
               LoginID:
@@ -189682,6 +189707,7 @@ components:
       properties:
         Token:
           type: string
+          x-secret: true
           minLength: 1
           maxLength: 1024
           description: The `t` of the link, as it came.
@@ -211896,6 +211922,7 @@ components:
           description: '`Staging` is the test system of `DoseSpot`, `Preproduction` that of `NewCrop`.'
         SubscriptionKey:
           type: string
+          x-secret: true
           readOnly: true
           description: '`DoseSpot`: the practice''s.'
         ClinicId:
@@ -211904,6 +211931,7 @@ components:
           description: '`DoseSpot`: the clinic''s ID there.'
         ClinicKey:
           type: string
+          x-secret: true
           readOnly: true
           description: '`DoseSpot`: the clinic''s.'
         PartnerName:
@@ -211916,6 +211944,7 @@ components:
           description: '`NewCrop`.'
         Password:
           type: string
+          x-secret: true
           readOnly: true
           description: '`NewCrop`: the account''s.'
         AccountId:
@@ -211960,6 +211989,7 @@ components:
       properties:
         Url:
           type: string
+          x-secret: true
           readOnly: true
           description: With the sign-in in it.
       x-core: true
@@ -216762,6 +216792,7 @@ components:
         properties:
           Pin:
             type: string
+            x-secret: true
             pattern: ^[0-9]{6}$
             description: 'The new PIN, made by the API. Shown once: give it to the person and do not keep it.'
     FrontdeskPunch:
@@ -216963,6 +216994,7 @@ components:
         properties:
           AccessToken:
             type: string
+            x-secret: true
             description: 'Opaque; bound to the device''s certificate. Send as `Authorization: Bearer` for this session''s
               requests. Shown once.'
     FrontdeskSessionKind:
@@ -218905,6 +218937,7 @@ components:
             not attached to an appointment
         SftpPassword:
           type: string
+          x-secret: true
           writeOnly: true
           maxLength: 100
           description: The password at the SFTP server, never answered; left out, the stored one stays.
@@ -256492,10 +256525,12 @@ components:
           description: '`Xcharge`, `PaySimple`, `PreXionViewer`.'
         Password:
           type: string
+          x-secret: true
           readOnly: true
           description: '`Xcharge`, `PreXionViewer`, `DentalStudio`.'
         ApiKey:
           type: string
+          x-secret: true
           readOnly: true
           description: '`PaySimple`.'
         XWebId:
@@ -256508,10 +256543,12 @@ components:
           description: '`EdgeExpress`.'
         AuthKey:
           type: string
+          x-secret: true
           readOnly: true
           description: '`EdgeExpress`.'
         ClientKey:
           type: string
+          x-secret: true
           readOnly: true
           description: '`Clerri`.'
       x-core: true
@@ -256576,6 +256613,7 @@ components:
       properties:
         Token:
           type: string
+          x-secret: true
           readOnly: true
           description: As it goes into the address, not encoded yet.
         ExpiresAt:
@@ -257926,6 +257964,7 @@ components:
             PasswordHash:
               $ref: '#/components/schemas/UserodPasswordHash'
               writeOnly: true
+              x-secret: true
             IsStrong:
               type: boolean
               description: Whether the program found the password strong; required with `PasswordHash`.
@@ -266327,6 +266366,7 @@ components:
       properties:
         Token:
           type: string
+          x-secret: true
           minLength: 16
           maxLength: 128
           writeOnly: true
@@ -275336,6 +275376,7 @@ components:
             description: The user name for its website.
           Password:
             type: string
+            x-secret: true
             maxLength: 255
             writeOnly: true
             description: The password for its website.
@@ -275391,6 +275432,7 @@ components:
             description: The user name for its website.
           Password:
             type: string
+            x-secret: true
             maxLength: 255
             writeOnly: true
             description: The password for its website.
@@ -275402,6 +275444,7 @@ components:
       properties:
         Password:
           type: string
+          x-secret: true
           readOnly: true
           description: As it was typed.
       x-core: true
@@ -277803,6 +277846,7 @@ components:
           description: 'With a `Payment` draft: the card transaction that waits for the purchase.'
         PageUrl:
           type: string
+          x-secret: true
           format: uri
           description: 'The hosted page, on the program link''s hosted-page host. Open it at once: it holds a session.'
         SessionId:
@@ -278524,6 +278568,7 @@ components:
         Values:
           type: object
           writeOnly: true
+          x-secret: true
           minProperties: 1
           description: Credential name to value; `null` clears it. Never stored outside the key store, never returned.
           additionalProperties:
@@ -278616,6 +278661,7 @@ components:
         Values:
           type: object
           writeOnly: true
+          x-secret: true
           description: Credentials to test instead of the stored ones (names as `CredentialNames`); not kept.
           additionalProperties:
             type: string
@@ -279058,6 +279104,7 @@ components:
         properties:
           SigningSecret:
             type: string
+            x-secret: true
             description: The HMAC key for verifying deliveries. Shown once.
     SystemSubscriptionList:
       type: object
@@ -286066,6 +286113,7 @@ components:
         PasswordHash:
           $ref: '#/components/schemas/UserodPasswordHash'
           writeOnly: true
+          x-secret: true
         IsStrong:
           type: boolean
           description: Whether the program found the password strong; required with `PasswordHash`.
@@ -292275,6 +292323,7 @@ components:
       properties:
         Token:
           type: string
+          x-secret: true
           readOnly: true
           description: As X-Charge gave it.
       x-core: true

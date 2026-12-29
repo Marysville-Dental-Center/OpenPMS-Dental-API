@@ -210,7 +210,7 @@ paths:
             schema:
               type: object
               properties:
-                ProcessorToken: {type: [string, 'null'], writeOnly: true, maxLength: 2048, description: 'The single-use token the processor''s hosted fields returned (never card data).'}
+                ProcessorToken: {type: [string, 'null'], writeOnly: true, x-secret: true, maxLength: 2048, description: 'The single-use token the processor''s hosted fields returned (never card data).'}
                 PaymentMethodNum: {type: [integer, 'null'], format: int64, description: For a saved method.}
                 SaveMethod: {type: boolean, default: false}
                 ConsentText: {type: [string, 'null'], maxLength: 2000, description: 'The consent wording the patient agreed to, when saving.'}
@@ -560,7 +560,7 @@ paths:
               properties:
                 PatNum: {type: integer, format: int64}
                 ProcessorNum: {type: integer, format: int64}
-                ProcessorToken: {type: string, writeOnly: true, maxLength: 2048}
+                ProcessorToken: {type: string, writeOnly: true, x-secret: true, maxLength: 2048}
                 ConsentText: {type: string, minLength: 1, maxLength: 2000}
                 IsDefault: {type: boolean, default: false}
       responses:

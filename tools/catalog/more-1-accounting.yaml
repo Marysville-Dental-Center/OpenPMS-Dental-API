@@ -308,7 +308,7 @@ domains:
               required: [UserName, Password]
               properties:
                 UserName: {type: [string, 'null'], maxLength: 255, writeOnly: true}
-                Password: {type: [string, 'null'], maxLength: 255, writeOnly: true}
+                Password: {type: [string, 'null'], maxLength: 255, writeOnly: true, x-secret: true}
             response: self
             response_description: The account, with `HasCredentials`.
 

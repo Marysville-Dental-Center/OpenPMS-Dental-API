@@ -244,7 +244,7 @@ paths:
               type: object
               required: [RefreshToken]
               properties:
-                RefreshToken: {type: string, writeOnly: true}
+                RefreshToken: {type: string, writeOnly: true, x-secret: true}
       responses:
         "200":
           description: New tokens.
@@ -1312,10 +1312,10 @@ components:
         - type: object
           required: [AccessToken, AccessTokenExpiresAt, TokenType]
           properties:
-            AccessToken: {type: string, description: 'Opaque; send it as `Authorization: Bearer <token>`. Shown once.'}
+            AccessToken: {type: string, x-secret: true, description: 'Opaque; send it as `Authorization: Bearer <token>`. Shown once.'}
             AccessTokenExpiresAt: {type: string, format: date-time}
             TokenType: {type: string, const: Bearer}
-            RefreshToken: {type: [string, 'null'], description: Opaque; for `POST /auth/sessions/Refresh`. Shown once.}
+            RefreshToken: {type: [string, 'null'], x-secret: true, description: Opaque; for `POST /auth/sessions/Refresh`. Shown once.}
             Capabilities:
               description: >-
                 What `getCapabilities` answers. Only from `createAuthSession` with `WithCapabilities`. Left out when it could not be read: the session is open all the same, and the client asks
@@ -1356,7 +1356,7 @@ components:
       type: object
       required: [AccessToken, IssuedTokenType, TokenType, ExpiresIn, ExpiresAt, SessionNum, PatNums, Scopes]
       properties:
-        AccessToken: {type: string, description: Opaque; bound to the application's certificate. Shown once.}
+        AccessToken: {type: string, x-secret: true, description: Opaque; bound to the application's certificate. Shown once.}
         IssuedTokenType: {type: string, const: 'urn:ietf:params:oauth:token-type:access_token'}
         TokenType: {type: string, const: Bearer}
         ExpiresIn: {type: integer, description: Seconds.}

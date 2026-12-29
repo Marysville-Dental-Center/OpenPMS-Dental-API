@@ -953,7 +953,7 @@ domains:
                 description: 'The user of a student or an instructor of a dental school (`400` for anybody else). Required for a new one, with `UserName` and `PasswordHash`.'
                 properties:
                   UserName: {type: string, minLength: 1, maxLength: 255}
-                  PasswordHash: {$ref: '#/components/schemas/UserodPasswordHash', writeOnly: true}
+                  PasswordHash: {$ref: '#/components/schemas/UserodPasswordHash', writeOnly: true, x-secret: true}
                   IsStrong: {type: boolean, description: 'Whether the program found the password strong; required with `PasswordHash`.'}
                   IsPasswordResetRequired: {type: boolean, description: 'With `PasswordHash` only: whether the user must change the password at the next sign-in. Left out, a new user need not, and another one stays as they are.'}
               InsertBeforeProvNum: {type: [integer, 'null'], format: int64, minimum: 1, description: For a new provider outside a dental school only.}

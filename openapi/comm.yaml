@@ -3583,7 +3583,7 @@ components:
       type: object
       required: [Token]
       properties:
-        Token: {type: string, minLength: 1, maxLength: 1024, description: 'The `t` of the link, as it came.'}
+        Token: {type: string, x-secret: true, minLength: 1, maxLength: 1024, description: 'The `t` of the link, as it came.'}
     CommEmailUnsubscribeResult:
       type: object
       required: [Unsubscribed, AlreadyUnsubscribed, Kinds]

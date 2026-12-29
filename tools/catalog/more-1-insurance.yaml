@@ -450,7 +450,7 @@ domains:
             description: The practice's row and the clinics'. A field left out keeps its value, or is empty in a new one.
             properties:
               ClearinghouseNum: {type: [integer, "null"], format: int64, minimum: 1, description: '`null` or left out for a new one.'}
-              Password: {type: string, maxLength: 100, writeOnly: true, description: 'Left out: unchanged; empty: none.'}
+              Password: {type: string, x-secret: true, maxLength: 100, writeOnly: true, description: 'Left out: unchanged; empty: none.'}
               Description: {type: string, maxLength: 255}
               Eformat: {$ref: '#/components/schemas/ElectronicClaimFormat'}
               Payors: {type: string, maxLength: 65535, description: 'The payer IDs sent through it, separated by commas.'}
@@ -486,7 +486,7 @@ domains:
                   required: [ClinicNum]
                   properties:
                     ClinicNum: {type: integer, format: int64, minimum: 1}
-                    Password: {type: string, maxLength: 100, writeOnly: true}
+                    Password: {type: string, x-secret: true, maxLength: 100, writeOnly: true}
                     LoginID: {type: string, maxLength: 255}
                     ExportPath: {type: string, maxLength: 65535}
                     ResponsePath: {type: string, maxLength: 255}

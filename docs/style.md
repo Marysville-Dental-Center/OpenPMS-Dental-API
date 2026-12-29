@@ -133,6 +133,8 @@ serves the same list.
 - **An answer with a secret** (2026-12-24): where an answer has to hold a token (`x-secret: true`), the answer kept for `Idempotency-Key` is without it,
   and it is read again for the same request sent again. A secret in a request is left out of what is kept and of the request's fingerprint; everything else is in it, so
   the same key with another amount is still refused (422). No secret is in a log, an error or an event.
+- **`x-secret: true`** (2026-12-28) stands at every member that carries a password, a key, a token, a PIN or an address with a sign-in in it, in a request as in
+  an answer: a client never logs or keeps it, and shows it only where the operation is made for that. `tools/check.py` asks for it by the member's name.
 - **How new an answer is** (2026-12-27): `Openpms-As-Of` holds for every operation and is not listed at each (`common.yaml`, header `AsOf`). A GET whose
   answer does not come from the practice's records at that moment (a live call list, a sound file from the phone system, figures worked out earlier) has
   `x-as-of: none`.
