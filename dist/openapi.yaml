@@ -293078,6 +293078,14 @@ components:
             type: integer
             format: int64
           description: 'For an undo: the patients whose charge stays because of a payment or a payment plan.'
+        SkippedPatients:
+          type: array
+          maxItems: 500
+          description: 'For an undo: the patients of `SkippedPatNums`, each with the name that staff know, in the order of
+            `PatNum`; the first 500, while `SkippedPatNums` has them all. One whom the caller may not see is among them without
+            a name (`Withheld`), so a client can say how many aren''t shown. From the version that serves `getTreatPlanModule`.'
+          items:
+            $ref: '#/components/schemas/WorkflowSkippedPatient'
         PaidSince:
           type: integer
           minimum: 0
@@ -295505,6 +295513,22 @@ components:
           - 'null'
           format: date-time
           readOnly: true
+    WorkflowSkippedPatient:
+      type: object
+      description: A patient whose charge an undo left.
+      required:
+      - PatNum
+      - References
+      properties:
+        PatNum:
+          type: integer
+          format: int64
+        References:
+          type: array
+          description: 'The patient, one `RecordReference` with `Text` `patient <PatNum>`: `Name`, or `Withheld` where the
+            caller may not see the patient, of a clinic not open to them too.'
+          items:
+            $ref: '#/components/schemas/RecordReference'
     WorkflowStatementBillingOptions:
       type: object
       description: The Open PMS program's Billing Options window, for `createBillingStatements`; each in place of the Billing
