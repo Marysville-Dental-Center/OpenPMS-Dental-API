@@ -125,13 +125,47 @@ Request body (`application/json`): object
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
+### `GET /chartmodules/{PatNum}/MedicalHistory`
+
+**Get everything the medical window shows for a patient.**
+
+What the program's Medical window shows, in one answer: the patient's own fields that `saveMedicalHistory` changes, the notes, all medications, problems, allergies and vital signs, and whether current medications were documented today. The lists are whole, with what is stopped, resolved or inactive, so the window's check boxes only hide. `Parts` adds what its tabs for the quality measures show. Each row is as its own operation answers it, with its `ETag` in `ETags`, for the windows that open from it. A name that stands in a list of `getReferenceData` (medications, problems, providers) is its number here.
+
+**Reading is an opening** of the medical history: it is entered in the security log as a view of the medical information, before anything is answered, and when that can't be done the answer is 503 and has nothing of the patient. `Openpms-Background` says when there is no second entry; an answer beside a save (`Openpms-Screen`) of the same patient makes none. It changes nothing else.
+
+404 for a number that is no patient. An archived patient is refused to a caller without `ArchivedPatientSelect` (403 `patient_archived`), and the opening is entered all the same. A deleted or merged patient is answered, as is one of another clinic.
+
+Operation: `getMedicalHistory` · since 1.0 · permission: `ChartModule`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `PatNum` | path | integer (int64) | **required** ·  |
+| `Parts` | query | array of [MedicalHistoryPart](enums.md#medicalhistorypart) | What the answer has beside the rest. The program asks for both with the preference `ShowFeatureEhr`. |
+
+| May have changed after | Which |
+|---|---|
+| `patient.*`, `patientnote.*`, `medicationpat.*`, `disease.*`, `allergy.*`, `vitalsign.*`, `familyhealth.*`, `ehrmeasureevent.*`, `intervention.*`, `ehrnotperformed.*` | of this patient |
+| `allergydef.*` | any |
+| `ehrcode.updated` | any, only with `Parts` |
+| `system.screens_changed` | of this patient |
+| without an event of its own | another day has begun |
+
+| Response | Meaning |
+|---|---|
+| `200` | The window's data. (application/json: [MedicalHistory](#medicalhistory)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+
 ### `POST /chartmodules/{PatNum}/MedicalHistory`
 
 **Save the medical window's own fields.**
 
 What the program's Medical window saves beside its lists: the smoking status, the premedication flag, the urgent medical note, the medical notes, and whether current medications were documented today. A field left out does not change. `MedsDocumented` true records today's measure event unless there is one; its code comes from the practice's value sets, and without them nothing is recorded and the answer says so (`MedsNotRecorded`). False deletes today's event when the reason it was not done is on file (`ehrnotperformeds`); without one the event stays. Changes to the patient's own fields enter the security log as `updatePatient` does.
 
-Operation: `saveMedicalHistory` · since 1.0 · permission: `ChartModule` · can answer with `getChartModule` (`Openpms-Screen`)
+Operation: `saveMedicalHistory` · since 1.0 · permission: `ChartModule` · can answer with `getChartModule` or `getMedicalHistory` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -3169,6 +3203,150 @@ One patient's insurance coverage, in ordinal order.
 | `Result` | one of `Added`, `Stopped`, `Reactivated`, `NoteSet`, `Updated`, `AlreadyThere`, `LeftOut` | **required** |
 | `Key` | integer (int64), or null | The patient's row. |
 
+### MedicalHistory
+
+What the medical window shows for one patient. A part that was not asked for is left out.
+
+| Field | Type | Notes |
+|---|---|---|
+| `PatNum` | integer (int64) | **required** |
+| `Patient` | object | **required** · The patient's own fields that the window changes. |
+| `PatientNote` | [PatientNote](#patientnote) | **required** |
+| `Medications` | array of [MedicationPat](#medicationpat) | **required** · All of the patient, by number. |
+| `Problems` | array of [Disease](#disease) | **required** · All of the patient, by number. |
+| `Allergies` | array of [Allergy](#allergy) and object | **required** · All of the patient, by number. |
+| `Vitalsigns` | array of [Vitalsign](#vitalsign) | **required** · All of the patient, by `DateTaken`, then by number. |
+| `DocumentedToday` | object | **required** · Whether current medications were documented today, the practice's day. Both can be there; the event then counts. |
+| `FamilyHealths` | array of [FamilyHealth](#familyhealth) | With the part `FamilyHealth`, by number. |
+| `Tobacco` | [MedicalHistoryTobacco](#medicalhistorytobacco) |  |
+| `ETags` | array of object | **required** · The `ETag` that the row's own GET answers with, for the patient, their notes and every row of the lists: so a client can send `If-Match` without reading them. |
+
+### Allergy
+
+An allergy attached to a patient and linked to an AllergyDef.
+
+| Field | Type | Notes |
+|---|---|---|
+| `AllergyNum` | integer (int64) | read-only · Primary key |
+| `AllergyDefNum` | integer (int64), or null | refers to `allergydef.AllergyDefNum` · FK to allergydef.AllergyDefNum |
+| `PatNum` | integer (int64), or null | set on create only · refers to `patient.PatNum` · FK to patient.PatNum |
+| `Reaction` | string, at most 255 characters | Adverse reaction description. When importing from eForms, this is where the allergy name goes for "Other" when there's no match |
+| `StatusIsActive` | boolean | True if still an active allergy. False helps hide it from the list of active allergies |
+| `DateTStamp` | string (date-time), or null | read-only · To be used for synch with web server for CertTimelyAccess |
+| `DateAdverseReaction` | string (date), or null | The historical date that the patient had the adverse reaction to this agent |
+| `SnomedReaction` | string, at most 255 characters | Snomed code for reaction. Optional and independent of the Reaction text field. Not needed for reporting. Only used for CCD export/import |
+
+### Disease
+
+Each row is one disease that one patient has. Now called a problem in the UI. Must have a DiseaseDefNum.
+
+| Field | Type | Notes |
+|---|---|---|
+| `DiseaseNum` | integer (int64) | read-only · Primary key |
+| `PatNum` | integer (int64), or null | set on create only · refers to `patient.PatNum` · FK to patient.PatNum |
+| `DiseaseDefNum` | integer (int64), or null | set on create only · refers to `diseasedef.DiseaseDefNum` · FK to diseasedef.DiseaseDefNum. The disease description is in that table |
+| `PatNote` | string, at most 65,535 bytes | Any note about this disease that is specific to this patient. When importing from eForms, this is where the disease name goes for "Other" when there's no match |
+| `DateTStamp` | string (date-time), or null | read-only · The last date and time this row was altered. Not user editable |
+| `ProbStatus` | [ProblemStatus](enums.md#problemstatus) | Active=0, Resolved=1, Inactive=2 |
+| `DateStart` | string (date), or null | Date that the disease was diagnosed. Can be minval if unknown |
+| `DateStop` | string (date), or null | Date that the disease was set resolved or inactive. Will be minval if still active. ProbStatus should be used to determine if it is active or not |
+| `SnomedProblemType` | string, at most 255 characters | FK to snomed.SnomedCode. Used in EHR CCD export/import only. Must be one of the following SNOMED codes: Problem/Concern (55607006 or blank), Finding (404684003), Complaint (409586006), Dignosis (282291009), Condition (64572001), FunctionalLimitation (248536006), Symptom (418799008) |
+| `FunctionStatus` | [FunctionalStatus](enums.md#functionalstatus) | Used to export EHR CCD functional status and/or cognitive status information only |
+
+### FamilyHealth
+
+A problem (`DiseaseDefNum`) of a relative of the patient, by relationship and name; the relative is usually not a patient.
+
+| Field | Type | Notes |
+|---|---|---|
+| `FamilyHealthNum` | integer (int64) | read-only · Primary key |
+| `PatNum` | integer (int64), or null | set on create only · refers to `patient.PatNum` · FK to patient.PatNum |
+| `Relationship` | [FamilyRelationship](enums.md#familyrelationship) |  |
+| `DiseaseDefNum` | integer (int64), or null | refers to `diseasedef.DiseaseDefNum` · FK to diseasedef.DiseaseDefNum, which will have a SnoMed associated with it |
+| `PersonName` | string, at most 255 characters | Name of the family member |
+
+### MedicalHistoryTobacco
+
+What the tab for tobacco use shows, with the part `Tobacco`. A name is the one of the practice's code table, and `null` when the code isn't in it. The lists of codes to choose from come from the practice's value sets (`importEhrValueSets`), without those whose code system isn't loaded; `AssessmentCodes` is empty until then, and nothing can be recorded in the tab. The two lists of codes used lately count every patient's; they are as of this answer, and another patient's row does not make the screen old.
+
+| Field | Type | Notes |
+|---|---|---|
+| `SmokingStatuses` | array of object | **required** · The statuses to choose from, in the program's order, and last the patient's own when it is none of them. |
+| `Assessments` | array of [EhrMeasureEvent](#ehrmeasureevent) and object | **required** · All of the patient (`TobaccoUseAssessed`), by `DateTEvent`, then by number. |
+| `Interventions` | array of [Intervention](#intervention) and object | **required** · The patient's with the `CodeSet` `TobaccoCessation`, by number: the counseling, and a medication that the patient declined (`CodeSystem` `RXNORM`). |
+| `CessationMedications` | array of object | **required** · Those of `Medications` whose `RxCui` is one of `MedicationCodes`, by number. |
+| `AssessmentCodes` | array of [MedicalHistoryCode](#medicalhistorycode) | **required** · How tobacco use can be assessed, in the order of the import. |
+| `UserCodes` | array of [MedicalHistoryCode](#medicalhistorycode) | **required** · The statuses of who uses tobacco, by description. |
+| `NonUserCodes` | array of [MedicalHistoryCode](#medicalhistorycode) | **required** · The statuses of who doesn't, by description. |
+| `UsedStatusCodes` | array of [MedicalHistoryCode](#medicalhistorycode) | **required** · The statuses found within the last year, by description; one that is in neither the value sets nor the SNOMED CT table is left out. |
+| `CounselingCodes` | array of [MedicalHistoryCode](#medicalhistorycode) | **required** · The counseling to stop, by description. |
+| `MedicationCodes` | array of [MedicalHistoryCode](#medicalhistorycode) | **required** · The medications to stop, by description. |
+| `UsedInterventionCodes` | array of [MedicalHistoryCode](#medicalhistorycode) | **required** · The counseling recorded and the medications to stop that were started within the last year, by description; one that is not in the value sets is left out. |
+
+### EhrMeasureEvent
+
+An event counted by the quality measures (a summary of care given, education provided, tobacco use assessed, a reconciliation done), with its codes and the record it is about (`FKey`).
+
+| Field | Type | Notes |
+|---|---|---|
+| `EhrMeasureEventNum` | integer (int64) | read-only · Primary key |
+| `DateTEvent` | string (date-time), or null | Date and time of measure event |
+| `EventType` | [EhrMeasureEventType](enums.md#ehrmeasureeventtype) |  |
+| `PatNum` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum |
+| `MoreInfo` | string, at most 255 characters | Used to provide extra information about a measure event. Not typically used |
+| `CodeValueEvent` | string, at most 30 characters | The code for this event. Example: TobaccoUseAssessed can be one of three LOINC codes: 11366-2 History of tobacco use Narrative, 68535-4 Have you used tobacco in the last 30 days, and 68536-2 Have you used smokeless tobacco product in the last 30 days |
+| `CodeSystemEvent` | string, at most 30 characters | The code system name for the event code. Examples: LOINC, SNOMEDCT |
+| `CodeValueResult` | string, at most 30 characters | The code for this event result. Example: A TobaccoUseAssessed event type could result in a finding of SNOMED code 8517006 - Ex-smoker (finding). There are 54 allowed tobacco user/non-user codes, and the user is allowed to select from any SNOMED code if they wish, for a TobaccoUseAssessed event |
+| `CodeSystemResult` | string, at most 30 characters | The code system for this event result. Example: SNOMEDCT, |
+| `FKey` | integer (int64) | A foreign key to a table associated with the EventType. 0 indicates not in use. Used to properly count denominators for specific measure types |
+| `DateStartTobacco` | string (date), or null | The date the patient started using tobacco |
+| `TobaccoCessationDesire` | integer (int32) | How eager a tobacco user is to quit using tobacco. Scale of 1-10 |
+
+### Intervention
+
+An intervention ordered or performed for a patient, such as tobacco cessation or weight counselling, coded in a code system (`CodeValue`, `CodeSystem`) and grouped by purpose (`CodeSet`), or declined.
+
+| Field | Type | Notes |
+|---|---|---|
+| `InterventionNum` | integer (int64) | read-only · Primary key |
+| `PatNum` | integer (int64), or null | set on create only · refers to `patient.PatNum` · FK to patient.PatNum |
+| `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum |
+| `CodeValue` | string, at most 30 characters | FK to ehrcode.CodeValue. This code may not exist in the ehrcode table, it may have been chosen from a bigger list of available codes. In that case, this will be a FK to a specific code system table identified by the CodeSystem column. The code for this item from one of the code systems supported. Examples: V65.3 or 418995006 |
+| `CodeSystem` | string, at most 30 characters | FK to codesystem.CodeSystemName. The code system name for this code. Possible values are: CPT, HCPCS, ICD9CM, ICD10CM, and SNOMEDCT |
+| `Note` | string, at most 65,535 bytes | User-entered details about the intervention for this patient |
+| `DateEntry` | string (date), or null | The date of the intervention |
+| `CodeSet` | [InterventionCodeSet](enums.md#interventioncodeset) | AboveNormalWeight, BelowNormalWeight, TobaccoCessation, Nutrition, PhysicalActivity, Dialysis |
+| `IsPatDeclined` | boolean | Indicates whether the intervention was offered/recommended to the patient and the patient declined the treatment/referral |
+
+### MedicalHistoryCode
+
+A code to choose.
+
+| Field | Type | Notes |
+|---|---|---|
+| `CodeValue` | string | **required** |
+| `CodeSystem` | string | **required** |
+| `Description` | string | **required** · As the value set has it; of a status that is in none, the SNOMED CT table's. |
+
+### MedicationPat
+
+Links medications to patients. For ehr, some of these can be considered 'medication orders', but only if they contain a PatNote (instructions), a ProvNum, and a DateStart.
+
+| Field | Type | Notes |
+|---|---|---|
+| `MedicationPatNum` | integer (int64) | read-only · Primary key |
+| `PatNum` | integer (int64), or null | set on create only · refers to `patient.PatNum` · FK to patient.PatNum |
+| `MedicationNum` | integer (int64), or null | refers to `medication.MedicationNum` · FK to medication.MedicationNum. If 0, implies that the medication order came from eRx. This was done to allow MU2 measures to be set by either creating a medication from the medical window, or by creating an manual prescription |
+| `PatNote` | string, at most 65,535 bytes | Medication notes specific to this patient. Example: 10 mg tablets, two tabs 3 times per day |
+| `DateTStamp` | string (date-time), or null | read-only · The last date and time this row was altered. Not user editable |
+| `DateStart` | string (date), or null | Date that the medication was started. Can be minval if unknown |
+| `DateStop` | string (date), or null | Date that the medication was stopped. Can be minval if unknown. If minval, then the medication is not "discontinued". If prior to today, then the medication is "discontinued". If today or a future date, then not discontinued yet |
+| `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum. Can be 0. Gets set to the patient's primary provider when adding a new med. If adding the med from EHR, gets set to the ProvNum of the logged-in user |
+| `MedDescript` | string, at most 255 characters | Used for eRx and eForm import. In these cases, MedicationNum=0 |
+| `RxCui` | integer (int64) | For NewCrop medical orders, corresponds to the RxCui of the prescription (NewCrop only returns a value sometimes). Otherwise, this field is synched with the medication.RxCui field based on medication.MedicationNum. We should have used a string type. The only purpose of this field is so that when CCDs are created, we have structured data to put in the XML, not just plain text. Allergies exported in CCD do not look at this table, but only at the medication table. Medications require MedicationPat.RxCui or Medication.RxCui to be exported on CCD |
+| `ErxGuid` | string, at most 255 characters | read-only · Uniquely identifies the prescription corresponding to the medical order. Allows us to update existing eRx medical orders when refreshing prescriptions in the Chart (similar to how prescriptions are updated). Also used in 2-way medication synching with eRx |
+| `IsCpoe` | boolean | If eRx is used to prescribe a medication, a medication order is imported automatically into Open Dental. If a provider is logged in, then this is CPOE (Computerized Provider Order Entry), and this will be true. Or, if a provider is logged in and Rx entered through OD, it's also CPOE. If a staff person is logged in, and enters an Rx through NewCrop or OD, then this is non-CPOE, so false |
+
 ### NextLink
 
 The URL of the next page, or null on the last page.
@@ -5360,3 +5538,30 @@ The TreatPlan fields to change; fields left out keep their value.
 | `EstimatesProblem` | string, or null | With `StoreEstimates`: why the estimates were not stored, for staff; null when they are. |
 | `ActiveTreatPlanNum` | integer (int64), or null | **required** · The patient's active plan. |
 | `UnassignedTreatPlanNum` | integer (int64), or null | **required** · The plan of planned procedures on no other plan. |
+
+### Vitalsign
+
+For EHR module, one dated vital sign entry. BMI is calulated on demand based on height and weight and may be one of 4 ALOINC codes. 39156-5 "Body mass index (BMI) [Ratio]" is most applicable.
+
+| Field | Type | Notes |
+|---|---|---|
+| `VitalsignNum` | integer (int64) | read-only · Primary key |
+| `PatNum` | integer (int64), or null | set on create only · refers to `patient.PatNum` · FK to patient.PatNum |
+| `Height` | number | Height of patient in inches. Fractions might be needed some day. Allowed to be 0. Six possible LOINC codes, most applicable is 8302-2, "Body height" |
+| `Weight` | number | Lbs. Allowed to be 0. Six possible LOINC codes, most applicable is 29463-7, "Body weight" |
+| `BpSystolic` | integer (int32) | Units are mmHg (millimeters of mercury). Allowed to be 0. LOINC code 8480-6 |
+| `BpDiastolic` | integer (int32) | Units are mmHg (millimeters of mercury). Allowed to be 0. LOINC code 8462-4 |
+| `DateTaken` | string (date), or null | The date that the vitalsigns were taken |
+| `HasFollowupPlan` | boolean | For an abnormal BMI measurement this must be true in order to meet quality measurement. //intervention? I think these should be deprecated and use an Intervention object instead |
+| `IsIneligible` | boolean | If a BMI was not recorded, this must be true in order to meet quality measurement. For children, this is used as an IsPregnant flag, the only valid reason for not taking BMI on children. //intervention? I think these should be deprecated and use an Intervention object instead |
+| `Documentation` | string, at most 65,535 bytes | For HasFollowupPlan or IsIneligible, this documents the specifics. //intervention? I think these should be deprecated and use an Intervention object instead |
+| `ChildGotNutrition` | boolean | //intervention? I think these should be deprecated and use an Intervention object instead |
+| `ChildGotPhysCouns` | boolean | //intervention? I think these should be deprecated and use an Intervention object instead |
+| `WeightCode` | string, at most 255 characters | Used for CQMs. SNOMED CT code either Normal="", Overweight="238131007", or Underweight="248342006". Set when BMI is found to be "out of range", based on age groups. Should be calculated when vital sign is saved. Calculate based on age as of Jan 1 of the year vitals were taken. Not currently displayed to user |
+| `HeightExamCode` | string, at most 30 characters | FK to ehrcode.CodeValue. Also FK to LOINC.LoincCode. Used for CQMs. LOINC code used to describe the height exam performed. Examples: Body Height Measured=3137-7, Body Height Stated=3138-5, Body Height --pre surgery=8307-1. We will default to Body Height=8302-2, but user can choose another from the list of 6 allowed. Can be blank if BP only |
+| `WeightExamCode` | string, at most 30 characters | FK to ehrcode.CodeValue. Also FK to LOINC.LoincCode. Used for CQMs. LOINC code used to describe the weight exam performed. Examples: Body Weight Measured=3141-9, Body Weight Stated=3142-7, Body Weight --with clothes=8350-1. We will default to Body Weight=29463-7, but user can choose another from the list of 6 allowed. Can be blank if BP only |
+| `BMIExamCode` | string, at most 30 characters | FK to ehrcode.CodeValue. Also FK to LOINC.LoincCode. Used for CQMs. LOINC code used to describe the BMI percentile calculated. We will use LOINC 59576-9 - BMI Percentile Per age and gender. Can be blank if BP only |
+| `EhrNotPerformedNum` | integer (int64), or null | refers to `ehrnotperformed.EhrNotPerformedNum` · FK to ehrnotperformed.EhrNotPerformedNum. This will link a vitalsign to the EhrNotPerformed object where the reason not performed will be stored. The linking will allow us to display the not performed reason directly in the vital sign window and will make CQM queries easier. Will be 0 if not linked to an EhrNotPerformed object |
+| `PregDiseaseNum` | integer (int64), or null | refers to `disease.DiseaseNum` · FK to disease.DiseaseNum. This will link this vitalsign object to a pregnancy diagnosis for this patient. It will be 0 for non pregnant patients. The disease it is linked to will be inserted automatically based on the default value set. In order to change this code for this specific exam it will have to be changed in the problems list |
+| `BMIPercentile` | integer (int32) | read-only · BMI percentile of patient, based on gender and age and the calculated BMI. We will use the CDC numbers to calculate percentile found here: (http://www.cdc.gov/nchs/data/series/sr_11/sr11_246.pdf) |
+| `Pulse` | integer (int32) | Recorded pulse of the patient. Stored in beats per minute |

@@ -165,6 +165,7 @@ domains:
             response_description: Added.
 
       - path: familyhealths
+        screens: {create: [getMedicalHistory], update: [getMedicalHistory], delete: [getMedicalHistory]}
         table: FamilyHealth
         label: family health history
         label_one: family health history entry
@@ -177,6 +178,7 @@ domains:
           create: Each entry added, changed or deleted enters the security log.
 
       - path: ehrnotperformeds
+        screens: {create: [getMedicalHistory], update: [getMedicalHistory], delete: [getMedicalHistory]}
         table: EhrNotPerformed
         label: items not performed
         label_one: item not performed
@@ -192,7 +194,7 @@ domains:
           delete: A vital signs exam that names it loses the link.
 
       - path: ehrmeasureevents
-        screens: {create: [getChartModule], update: [getChartModule], delete: [getChartModule]}
+        screens: {create: [getChartModule, getMedicalHistory], update: [getChartModule, getMedicalHistory], delete: [getChartModule, getMedicalHistory]}
         table: EhrMeasureEvent
         label: measure events
         label_one: measure event

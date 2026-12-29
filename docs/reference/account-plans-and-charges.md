@@ -262,7 +262,7 @@ Operation: `listPayTerminals` · since 1.0 · permission: `AccountModule` or `Pa
 
 **Create a payment terminal.**
 
-As the program's window: 422 `terminal_id_required` without a `TerminalID`, also for a change that takes it away, which is stored without spaces around it. Nothing is entered in the security log.
+As the program's window: 422 `terminal_id_required` without a `TerminalID`, which is stored without spaces around it; a change that takes it away is refused the same. Nothing is entered in the security log.
 
 Operation: `createPayTerminal` · since 1.0 · permission: `Setup`
 
