@@ -1652,6 +1652,8 @@ As `runClaimsMaintenanceCheck`, for the checks of the program's Database Mainten
 
 **`PayPlanLinkWithInvalidPayPlanNum`** (added 2026-12-28 within `v1`) finds the procedures and adjustments that are linked (`payplanlink`) to a payment plan that does not exist, `PayPlanNum` 0 too. `Fix` deletes these links, each with a row in the maintenance log that has the plan's number as its key and names the link, the procedure or adjustment and the plan. No aging is computed.
 
+**`StatementDateRangeMax` and `StatementsWithInvalidDocNum`** (added 2026-12-29 within `v1`) find statements that run to the last day a date can have (9999-12-31), which `Fix` makes 2200-01-01, and statements whose stored document is gone, whose `DocNum` it makes 0. Only the rows change: no statement is made or sent again.
+
 **The program's checks over every table** look at the ledger's own here, at every row of them: `DatesNoZeros` at the dates of adjustments, payments, splits, deposits, payment plans with their charges and links, installment plans, repeating and recurring charges, saved cards, statements, X-Charge's imported transactions and the messages to the collection agency, where a date of zeros becomes the column's default, the empty date;
 `TablesWithClinicNumNegative` at the clinic of adjustments, payments, splits and plan charges, where one below 0 becomes 0 (the program looks for it in none of them);
 `SpecialCharactersInNotes` at the notes of adjustments and payments, where the program takes only the character 0 out. Its `Fix` is the window's Spec Char button. The program's Notes White Space goes over no column of the ledger.
