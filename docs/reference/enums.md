@@ -3589,12 +3589,13 @@ The different types of overrides that can be created for an insurance plan.
 
 ## InsuranceMaintenanceCheckName
 
-A database maintenance check of the program whose fix writes the insurance setup and fee tables, by the program's method name.
+A database maintenance check of the program whose fix writes the insurance setup and fee tables, by the program's method name; `BenefitYearlyMaxWithInvalidBenefit` is the API's own.
 
 | Value | Stored as |
 |---|---|
 | `DatesNoZeros` |  |
 | `BenefitsWithExactDuplicatesForInsPlan` |  |
+| `BenefitYearlyMaxWithInvalidBenefit` |  |
 | `CanadaCarriersCdaMissingInfo` |  |
 | `DiscountPlanSubWithInvalidDiscountPlanNum` |  |
 | `FeeDeleteDuplicates` |  |
@@ -3656,6 +3657,8 @@ A database maintenance check of the ledger, by the program's method name; `PaySp
 | `PaySplitWithInvalidPayPlanChargeNum` |  |
 | `PaySplitWithInvalidPayPlanNum` |  |
 | `PaySplitWithMissingPayPlanCharge` |  |
+| `StatementDateRangeMax` |  |
+| `StatementsWithInvalidDocNum` |  |
 | `SpecialCharactersInNotes` |  |
 | `TablesWithClinicNumNegative` |  |
 
@@ -5761,6 +5764,7 @@ A database maintenance check of the program, by its method name.
 | `ProgramPropertiesDuplicateLocalPath` |  |
 | `ProgramPropertiesDuplicatesForHQ` |  |
 | `ProgramPropertiesMissingForClinic` |  |
+| `AutoCodeItemsWithNoAutoCode` |  |
 | `AutoCodesDeleteWithNoItems` |  |
 | `ProcButtonItemsDeleteWithInvalidAutoCode` |  |
 | `AutomationTriggersWithNoSheetDefs` |  |
@@ -6435,6 +6439,9 @@ The check, by the program's method name.
 | Value | Stored as |
 |---|---|
 | `DatesNoZeros` |  |
+| `EbillDuplicates` |  |
+| `EbillMissingDefaultEntry` |  |
+| `EClipboardOrphanedSheetDefRow` |  |
 | `SpecialCharactersInNotes` |  |
 
 ## SeverityType
@@ -6856,6 +6863,7 @@ A database maintenance check of the program, by its method name.
 | `DatesNoZeros` |  |
 | `SignalInFuture` |  |
 | `SigMessageInFuture` |  |
+| `SmsFromMobilesInvalidClinicNum` |  |
 | `SpecialCharactersInNotes` |  |
 | `TablesWithClinicNumNegative` |  |
 | `TaskListsAbandonedRepeating` |  |

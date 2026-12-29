@@ -751,6 +751,10 @@ domains:
               staff messages, signals and text messages; the `Fix` of the last is the window's Spec Char button. It takes the
               character 0 out of commlog notes. A signed entry keeps its text and its date, because the signature is made over them: `Log`
               names its key, in a line for each column, and `NumberFound` does not count it.
+              `SmsFromMobilesInvalidClinicNum` finds received text messages without a valid clinic (-1); its `Fix` gives each the clinic of the
+              practice's number that it came to, and with it a user who is restricted to clinics sees it or no longer does. A message to a number that is not
+              there any more stays, so `Fix` can say fewer than `Check`. `409` `database_right_missing`: the server's database account has
+              not been given the right for this fix yet; nothing was changed.
             permission: [Setup]
             request:
               type: object
@@ -921,6 +925,7 @@ domains:
               - DatesNoZeros
               - SignalInFuture
               - SigMessageInFuture
+              - SmsFromMobilesInvalidClinicNum
               - SpecialCharactersInNotes
               - TablesWithClinicNumNegative
               - TaskListsAbandonedRepeating

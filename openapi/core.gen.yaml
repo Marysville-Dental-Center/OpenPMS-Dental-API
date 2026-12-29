@@ -17433,7 +17433,8 @@ paths:
         of care and has none yet: one whose day is at most 1 day before and 3 days after the event. A referral without a date
         takes none; the program''s check stops there with an error. `Icd9InvalidCodes` deletes the rows of `icd9` without
         a code (left by an old import; no record can name one), and beside `DatesNoZeros` nothing else writes that table:
-        ICD-9-CM codes are not added, changed or imported. The answer carries the program''s log text.'
+        ICD-9-CM codes are not added, changed or imported. `RxAlertBadAllergyDefNum` takes an allergy that is gone out of
+        the alerts of a prescription. The answer carries the program''s log text.'
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
       requestBody:
@@ -32481,7 +32482,7 @@ paths:
   /definitions/MaintenanceCheck:
     post:
       operationId: runSetupMaintenanceCheck
-      summary: Run one of the program's maintenance checks over every table on the setup lists.
+      summary: Run one of the program's maintenance checks of the setup lists.
       tags:
       - Setup
       x-since: '1.0'
@@ -32492,7 +32493,13 @@ paths:
         and those of capture devices, pharmacies, scheduled processes, dispensed supplies and the office''s routine maintenance
         becomes the empty date, a time stamp the time now. `SpecialCharactersInNotes`: the character 0 in the names of definitions;
         its `Fix` is the window''s Spec Char button. `Check` counts what it finds and writes nothing; `Fix` fixes. The log
-        is the program''s text. Program links have checks of their own (`runProgramLinksMaintenanceCheck`).'
+        is the program''s text. Program links have checks of their own (`runProgramLinksMaintenanceCheck`).
+
+        Three look at one list. `EbillDuplicates`: of several accounts for electronic statements of one clinic, the one with
+        the lowest number stays. `EbillMissingDefaultEntry`: the practice''s own account (clinic 0) is made, empty, when it
+        is missing; `NumberFound` is then 1. `EClipboardOrphanedSheetDefRow`: rows of the tablets'' forms whose sheet is gone,
+        or isn''t laid out for a mobile device any more, are deleted; a row for an eForm names no sheet and stays. `409` `database_right_missing`:
+        the server''s database account has not been given the right for this fix yet; nothing was changed.'
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
       requestBody:
@@ -61800,8 +61807,10 @@ paths:
       description: 'As `runClaimsMaintenanceCheck`, for the checks of the program''s Database Maintenance whose fixes write
         these tables: `Check` counts what it finds and writes nothing; `Fix` writes the program''s fix and its maintenance
         log rows (`dbmlog`) under the caller. `DatesNoZeros` looks at these tables only, the edit logs and the verification
-        history among them. `CanadaCarriersCdaMissingInfo` finds nothing outside Canada, as in the program. A fix that changed
-        something emits one `<noun>.updated` without a number for what it changed.'
+        history among them. `CanadaCarriersCdaMissingInfo` finds nothing outside Canada, as in the program. `BenefitsWithExactDuplicatesForInsPlan`:
+        two benefits that differ in `YearlyMaximum` are no duplicates, and both stay. `BenefitYearlyMaxWithInvalidBenefit`
+        is the API''s own: what was said for a limit (`YearlyMaximum`) whose benefit is gone, which counts for nothing and
+        is deleted. A fix that changed something emits one `<noun>.updated` without a number for what it changed.'
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
       requestBody:
@@ -83979,6 +83988,11 @@ paths:
         and the plan. No aging is computed.
 
 
+        **`StatementDateRangeMax` and `StatementsWithInvalidDocNum`** (added 2026-12-29 within `v1`) find statements that
+        run to the last day a date can have (9999-12-31), which `Fix` makes 2200-01-01, and statements whose stored document
+        is gone, whose `DocNum` it makes 0. Only the rows change: no statement is made or sent again.
+
+
         **The program''s checks over every table** look at the ledger''s own here, at every row of them: `DatesNoZeros` at
         the dates of adjustments, payments, splits, deposits, payment plans with their charges and links, installment plans,
         repeating and recurring charges, saved cards, statements, X-Charge''s imported transactions and the messages to the
@@ -96667,7 +96681,9 @@ paths:
       x-permission:
       - Setup
       description: 'The checks of the program''s Database Maintenance whose fixes write these tables, each the program''s
-        own: `Check` counts and writes nothing; `Fix` fixes. The log is the program''s text.'
+        own: `Check` counts and writes nothing; `Fix` fixes. The log is the program''s text. `AutoCodeItemsWithNoAutoCode`
+        finds the auto codes that items name and that are gone; its `Fix` makes each again, with its number and the name UNKNOWN,
+        for a person to name or delete.'
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
       requestBody:
@@ -121315,7 +121331,11 @@ paths:
         and `SpecialCharactersInNotes`, which the program runs over every table, look here at the tables of tasks, commlogs,
         alerts, staff messages, signals and text messages; the `Fix` of the last is the window''s Spec Char button. It takes
         the character 0 out of commlog notes. A signed entry keeps its text and its date, because the signature is made over
-        them: `Log` names its key, in a line for each column, and `NumberFound` does not count it.'
+        them: `Log` names its key, in a line for each column, and `NumberFound` does not count it. `SmsFromMobilesInvalidClinicNum`
+        finds received text messages without a valid clinic (-1); its `Fix` gives each the clinic of the practice''s number
+        that it came to, and with it a user who is restricted to clinics sees it or no longer does. A message to a number
+        that is not there any more stays, so `Fix` can say fewer than `Check`. `409` `database_right_missing`: the server''s
+        database account has not been given the right for this fix yet; nothing was changed.'
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
       requestBody:
@@ -146397,6 +146417,7 @@ components:
       - PreferenceAllergiesIndicateNone
       - PreferenceMedicationsIndicateNone
       - PreferenceProblemsIndicateNone
+      - RxAlertBadAllergyDefNum
       - SpecialCharactersInNotes
       - SummaryOfCaresWithoutReferralsAttached
       - ToothChartInvalidDrawingSegments
@@ -171122,10 +171143,11 @@ components:
     InsuranceMaintenanceCheckName:
       type: string
       description: A database maintenance check of the program whose fix writes the insurance setup and fee tables, by the
-        program's method name.
+        program's method name; `BenefitYearlyMaxWithInvalidBenefit` is the API's own.
       enum:
       - DatesNoZeros
       - BenefitsWithExactDuplicatesForInsPlan
+      - BenefitYearlyMaxWithInvalidBenefit
       - CanadaCarriersCdaMissingInfo
       - DiscountPlanSubWithInvalidDiscountPlanNum
       - FeeDeleteDuplicates
@@ -172741,6 +172763,8 @@ components:
       - PaySplitWithInvalidPayPlanChargeNum
       - PaySplitWithInvalidPayPlanNum
       - PaySplitWithMissingPayPlanCharge
+      - StatementDateRangeMax
+      - StatementsWithInvalidDocNum
       - SpecialCharactersInNotes
       - TablesWithClinicNumNegative
       x-core: true
@@ -193399,6 +193423,7 @@ components:
       - ProgramPropertiesDuplicateLocalPath
       - ProgramPropertiesDuplicatesForHQ
       - ProgramPropertiesMissingForClinic
+      - AutoCodeItemsWithNoAutoCode
       - AutoCodesDeleteWithNoItems
       - ProcButtonItemsDeleteWithInvalidAutoCode
       - AutomationTriggersWithNoSheetDefs
@@ -200251,6 +200276,9 @@ components:
       description: The check, by the program's method name.
       enum:
       - DatesNoZeros
+      - EbillDuplicates
+      - EbillMissingDefaultEntry
+      - EClipboardOrphanedSheetDefRow
       - SpecialCharactersInNotes
       x-core: true
     SetupMaintenanceCheckResult:
@@ -207337,6 +207365,7 @@ components:
       - DatesNoZeros
       - SignalInFuture
       - SigMessageInFuture
+      - SmsFromMobilesInvalidClinicNum
       - SpecialCharactersInNotes
       - TablesWithClinicNumNegative
       - TaskListsAbandonedRepeating
