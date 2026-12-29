@@ -133,6 +133,12 @@ domains:
           - name: DateEnd
             description: Only encounters on or before this date.
             schema: {type: string, format: date}
+        computed:
+          CodeDescription:
+            type: [string, 'null']
+            description: >-
+              The code's name in its table of the practice (of HCPCS the short one); null when the code isn't there or its table is not known. Only in the answers of `listEncounters` and
+              `getEncounter`; no part of the `ETag`.
         create_required: [PatNum, ProvNum, CodeValue, CodeSystem, DateEncounter]
         read_only: [PatNum]
         permissions: {read: [ChartModule], create: [ChartModule], update: [ChartModule], delete: [ChartModule]}
@@ -887,6 +893,7 @@ domains:
           - name: Search
             description: Only codes whose code or description contains this text.
             schema: {type: string, minLength: 1, maxLength: 255}
+          - CvxCodes
         permissions: {read: []}
 
       - path: cdcrecs
