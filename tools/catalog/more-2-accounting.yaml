@@ -698,8 +698,11 @@ domains:
         ops: [list, get, create, update, delete]
         filters: [ClinicNum]
         create_required: [TerminalID]
-        permissions: {read: [AccountModule], create: [Setup], update: [Setup], delete: [Setup]}
+        permissions: {read: [AccountModule, PaymentCreate, PaymentEdit, InsPayCreate, InsPayEdit, Setup], create: [Setup], update: [Setup], delete: [Setup]}
         descriptions:
+          list: >-
+            What a payment window and the setup windows offer to choose from: the terminals of one clinic (`ClinicNum`, 0 for none) and of one processor (`CCIntegration`: `MeetInTheCloud` for Global Payments V2, `PayConnect` or empty for PayConnect). A terminal is shown by its `Name`, or by its `TerminalID` where it has none.
+            The list is not limited to the user's clinics: a payment may be of any clinic, and its window offers that clinic's terminals. From the version that serves `getTreatPlanModule`, any one of these permissions is enough here and in `getPayTerminal`; before, both need `AccountModule`.
           create: 'As the program''s window: 422 without a `TerminalID`, which is stored without spaces around it. Nothing is entered in the security log.'
           delete: 'Also while a card transaction on the terminal is open: that one goes on with the `TerminalID` it was started with, and nothing keeps the number of this row.'
 

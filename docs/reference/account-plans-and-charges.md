@@ -240,7 +240,9 @@ Operation: `deletePayPlanTemplate` · since 1.0 · permission: `Setup`
 
 **List payment terminals.**
 
-Operation: `listPayTerminals` · since 1.0 · permission: `AccountModule`
+What a payment window and the setup windows offer to choose from: the terminals of one clinic (`ClinicNum`, 0 for none) and of one processor (`CCIntegration`: `MeetInTheCloud` for Global Payments V2, `PayConnect` or empty for PayConnect). A terminal is shown by its `Name`, or by its `TerminalID` where it has none. The list is not limited to the user's clinics: a payment may be of any clinic, and its window offers that clinic's terminals. From the version that serves `getTreatPlanModule`, any one of these permissions is enough here and in `getPayTerminal`; before, both need `AccountModule`.
+
+Operation: `listPayTerminals` · since 1.0 · permission: `AccountModule` or `PaymentCreate` or `PaymentEdit` or `InsPayCreate` or `InsPayEdit` or `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -284,7 +286,7 @@ Request body (`application/json`): [PayTerminalCreate](#payterminalcreate)
 
 **Get one payment terminal.**
 
-Operation: `getPayTerminal` · since 1.0 · permission: `AccountModule`
+Operation: `getPayTerminal` · since 1.0 · permission: `AccountModule` or `PaymentCreate` or `PaymentEdit` or `InsPayCreate` or `InsPayEdit` or `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
