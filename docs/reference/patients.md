@@ -1463,7 +1463,7 @@ Operation: `rebuildPatientPhoneIndex` · since 1.0 · permission: `Setup`
 
 **List who uses a record of the practice's lists.**
 
-Who has a medication, a carrier, an employer, a referral source or a fee schedule: a count for each way of use and the first names, for the box that the window of such a record shows, or its question before it is hidden.
+Who has a medication, a carrier, an employer, a referral source or a fee schedule: a count for each way of use and the first names, for the box that the window of such a record shows, or its question before it is hidden. For an operatory: how many appointments it still has.
 
 | `Kind` | `Uses`, in this order | Needs |
 |---|---|---|
@@ -1474,12 +1474,15 @@ Who has a medication, a carrier, an employer, a referral source or a fee schedul
 | `FeeSched` | `Patients` who are not deleted; the insurance plans that name it as `PlansFeeSched`, `PlansCopay`, `PlansAllowed` or `PlansManual`, and `Plans`, each plan once | `FeeSchedEdit` |
 | `RecallType` | `Recalls` | `Setup` |
 | `OrthoChartField` | `Entries` in ortho charts | `Setup` |
+| `Operatory` | `FutureAppointments`: those in it from now on, but for the unscheduled list | `Setup` |
 
-**Each patient stands once** in a way of use, with `Times`, how often they have it there; a subscriber stands once for each carrier. By last name, first name and `PatNum`. Plans, recalls and entries are numbers alone: their `Items` is empty and
+**Each patient stands once** in a way of use, with `Times`, how often they have it there; a subscriber stands once for each carrier. By last name, first name and `PatNum`. Plans, recalls, entries and appointments are numbers alone: their `Items` is empty and
 `HasMore` false. The patients of a discount plan: `listDiscountPlanPatients`. Whether a record may be deleted needs no question: the delete refuses with 409 `in_use`.
 
 **Whom it counts:** patients of every status, deleted ones too, with a medication, a carrier, an employer or a referral source; those of a fee schedule only when they are not deleted. A plan of a carrier or an
 employer that nobody subscribes to is in no count, so `deleteCarrier` and `deleteEmployer` can be refused where every count is 0.
+
+**An operatory's appointments are counted in every clinic**, also for a user who is limited to some: `CountElsewhere` says how many of `Count` are other clinics'. An operatory where `Count` isn't 0 can't be hidden: `updateOperatory` and `replaceOperatorys` refuse it with 409 `in_use` by the same count.
 
 A number that nothing uses, or that is gone, has counts of 0. It is no opening of a patient's record.
 
@@ -1487,7 +1490,7 @@ Operation: `listRecordUses` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Kind` | query | one of `Medication`, `Carrier`, `Employer`, `Referral`, `FeeSched`, `RecallType`, `OrthoChartField` | **required** · What kind of record. |
+| `Kind` | query | one of `Medication`, `Carrier`, `Employer`, `Referral`, `FeeSched`, `RecallType`, `OrthoChartField`, `Operatory` | **required** · What kind of record. |
 | `Num` | query | integer (int64) | Its number. Required but for `OrthoChartField`. |
 | `FieldName` | query | string, at most 255 characters | The name of the ortho chart's field. Only for `OrthoChartField`, and required there. |
 | `Use` | query | [RecordUseKind](enums.md#recordusekind) | Only this way of use, for its next names. |

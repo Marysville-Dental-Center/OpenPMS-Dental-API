@@ -5908,6 +5908,7 @@ The kind of record a text names (added 2026-12-19): a claim (a preauthorization 
 | `Plans` |  |
 | `Recalls` |  |
 | `Entries` |  |
+| `FutureAppointments` |  |
 
 ## ReferenceListName
 

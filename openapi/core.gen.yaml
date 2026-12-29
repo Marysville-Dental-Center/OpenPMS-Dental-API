@@ -80609,6 +80609,7 @@ paths:
       x-permission: []
       description: 'Who has a medication, a carrier, an employer, a referral source or a fee schedule: a count for each way
         of use and the first names, for the box that the window of such a record shows, or its question before it is hidden.
+        For an operatory: how many appointments it still has.
 
 
         | `Kind` | `Uses`, in this order | Needs |
@@ -80631,10 +80632,12 @@ paths:
 
         | `OrthoChartField` | `Entries` in ortho charts | `Setup` |
 
+        | `Operatory` | `FutureAppointments`: those in it from now on, but for the unscheduled list | `Setup` |
+
 
         **Each patient stands once** in a way of use, with `Times`, how often they have it there; a subscriber stands once
-        for each carrier. By last name, first name and `PatNum`. Plans, recalls and entries are numbers alone: their `Items`
-        is empty and
+        for each carrier. By last name, first name and `PatNum`. Plans, recalls, entries and appointments are numbers alone:
+        their `Items` is empty and
 
         `HasMore` false. The patients of a discount plan: `listDiscountPlanPatients`. Whether a record may be deleted needs
         no question: the delete refuses with 409 `in_use`.
@@ -80645,6 +80648,11 @@ paths:
 
         employer that nobody subscribes to is in no count, so `deleteCarrier` and `deleteEmployer` can be refused where every
         count is 0.
+
+
+        **An operatory''s appointments are counted in every clinic**, also for a user who is limited to some: `CountElsewhere`
+        says how many of `Count` are other clinics''. An operatory where `Count` isn''t 0 can''t be hidden: `updateOperatory`
+        and `replaceOperatorys` refuse it with 409 `in_use` by the same count.
 
 
         A number that nothing uses, or that is gone, has counts of 0. It is no opening of a patient''s record.
@@ -80664,6 +80672,7 @@ paths:
           - FeeSched
           - RecallType
           - OrthoChartField
+          - Operatory
         required: true
       - name: Num
         in: query
@@ -198001,6 +198010,7 @@ components:
       - Plans
       - Recalls
       - Entries
+      - FutureAppointments
       x-core: true
     RecordUses:
       type: object
@@ -198022,7 +198032,11 @@ components:
               Count:
                 type: integer
                 minimum: 0
-                description: 'All there are: patients (or subscribers and carriers), else plans, recalls or entries.'
+                description: 'All there are: patients (or subscribers and carriers), else plans, recalls, entries or appointments.'
+              CountElsewhere:
+                type: integer
+                minimum: 0
+                description: How many of `Count` are in clinics that are not open to the user. Only for `FutureAppointments`.
               Items:
                 type: array
                 items:
