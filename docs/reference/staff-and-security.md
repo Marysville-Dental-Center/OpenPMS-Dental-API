@@ -377,6 +377,43 @@ Request body (`application/json`): object
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
+### `GET /clockevents/Manage`
+
+**List the hours of all employees for a period, for the payroll.**
+
+What the program's Manage Time Cards window shows, prints and exports: one row for each employee who is not hidden, by last name, first name and `EmployeeNum`. All rows come in one answer. Added 2026-12-29 within `v1`.
+
+**The hours** are those that count on the time card: by hand where there are some, else the automatic ones. For each week of the period (weeks begin on the day the practice set, `TimeCardOvertimeFirstDayOfWeek`) the regular hours are the spans with what is added or taken off, less their overtime, and the regular hours of adjustments; the overtime is that of the spans and of the adjustments. **Rate 2 and rate 3 have the same share of a week's regular hours and of its overtime** as they have of all its hours, and rate 1 has the rest: of 50 hours, 10 of them overtime, 30 at rate 1, 5 at rate 2 and 15 at rate 3 are 24, 4 and 12 regular hours and 6, 1 and 3 hours of overtime. Only days of the period count, also in a week that begins before it. Paid time off and unpaid protected leave stand beside the total.
+
+**Nothing is rounded:** the figures are hours as decimal numbers, and the client rounds what it shows or writes to a file.
+
+**An employee whose hours cannot be told,** because a span is open or ends on another day, has `Errors` and no figures.
+
+**Clinics:** with `ClinicNum`, only the clock events and adjustments of that clinic count, and an employee is listed who has any, or whose user works there. Left out, all that the caller may see: a user who is limited to clinics gets those of theirs and those without a clinic, and 403 `clinic_restricted` for another clinic. In a practice without clinics it says nothing.
+
+Operation: `listTimeCardsManaged` · since 1.0 · permission: `TimecardsEditAll`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `DateStart` | query | string (date) | **required** · The first date. |
+| `DateEnd` | query | string (date) | **required** · The last date, not before `DateStart`. |
+| `ClinicNum` | query | integer (int64) | Only this clinic; 0 for those without one (headquarters). |
+
+| May have changed after | Which |
+|---|---|
+| `clockevent.*`, `timeadjust.*`, `employee.*`, `payperiod.*`, `userod.*`, `userclinic.*`, `clinic.*` | any |
+| without an event of its own | the caller's permissions or clinics changed |
+| without an event of its own | a preference changed: `TimeCardOvertimeFirstDayOfWeek`, `EasyNoClinics` |
+
+| Response | Meaning |
+|---|---|
+| `200` | The hours of the employees. (application/json: [TimeCardsManaged](#timecardsmanaged)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+
 ### `POST /clockevents/Punch`
 
 **Clock an employee in or out, or on or back from a break.**
@@ -431,11 +468,46 @@ Request body (`application/json`): object
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
+### `GET /clockevents/States`
+
+**List where employees stand with the time clock.**
+
+What the client needs to offer clocking in or out: for each employee their last clock event. A break that is over does not count, the span it was in does. By `EmployeeNum`; all rows come in one answer. Added 2026-12-29 within `v1`.
+
+**Whom:** those of `EmployeeNums`, hidden ones too; one that is gone is left out. Without it, all who are not hidden. For a user who may read only their own time card (see the resource), that employee alone; asking for another is 403 `timecard_not_own`.
+
+**Clinics:** with `ClinicNum`, the employees whose user works in that clinic and those whose user is at none, as the program's time clock lists them. Left out, all that the caller may see: a user who is limited to clinics gets the employees of theirs and those at none, and 403 `clinic_restricted` for another clinic. One's own row is there without `ClinicNum` in any case. In a practice without clinics it says nothing.
+
+Operation: `listClockStates` · since 1.0 · permission: any signed-in user
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `EmployeeNums` | query | array of integer (int64) | Only these employees. |
+| `ClinicNum` | query | integer (int64) | Only employees of this clinic or of none; 0 for those of none. |
+
+| May have changed after | Which |
+|---|---|
+| `clockevent.*`, `employee.*`, `userod.*`, `userclinic.*`, `clinic.*` | any |
+| without an event of its own | it changes with time by itself |
+| without an event of its own | the caller's permissions or clinics changed |
+| without an event of its own | a preference changed: `TimecardSecurityEnabled`, `EasyNoClinics` |
+
+| Response | Meaning |
+|---|---|
+| `200` | Where the employees stand. (application/json: [ClockStates](#clockstates)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+
 ### `GET /clockevents/Timecard`
 
 **Get an employee's time card for a period, with daily and period totals.**
 
 The employee's clock events and time adjustments in the period (a pay period, by default the current one), with each day's hours and the totals. The same numbers the client shows and prints: hours by hand where there are some, else the automatic ones. The row that holds the pay period's note is not among the adjustments.
+
+**The hours of a week** that began before the period need `WeekBefore`: the client adds it to the first week's hours when the first row shown is still in the week of `DateStart`, and leaves it out when it is in a later one.
 
 Operation: `getClockEventTimecard` · since 1.0 · permission: any signed-in user
 
@@ -445,6 +517,13 @@ Operation: `getClockEventTimecard` · since 1.0 · permission: any signed-in use
 | `PayPeriodNum` | query | integer (int64) | The pay period; or send DateStart and DateEnd. |
 | `DateStart` | query | string (date) | The first date. |
 | `DateEnd` | query | string (date) | The last date. |
+
+| May have changed after | Which |
+|---|---|
+| `clockevent.*`, `timeadjust.*`, `payperiod.*`, `employee.*` | any |
+| without an event of its own | another day has begun |
+| without an event of its own | the caller's permissions or clinics changed |
+| without an event of its own | a preference changed: `TimecardSecurityEnabled`, `TimeCardOvertimeFirstDayOfWeek` |
 
 | Response | Meaning |
 |---|---|
@@ -2195,11 +2274,20 @@ An employee's time card for a period.
 | `EmployeeNum` | integer (int64) | **required** |
 | `DateStart` | string (date) | **required** |
 | `DateEnd` | string (date) | **required** |
-| `ClockEvents` | array of [ClockEvent](#clockevent) | **required** |
-| `TimeAdjusts` | array of [TimeAdjust](#timeadjust) | **required** |
+| `ClockEvents` | array of [ClockEventShown](#clockeventshown) | **required** |
+| `TimeAdjusts` | array of [TimeAdjustShown](#timeadjustshown) | **required** |
 | `Days` | array of [ClockEventTimecardTotals](#clockeventtimecardtotals) | **required** |
 | `Totals` | [ClockEventTimecardTotals](#clockeventtimecardtotals) | **required** |
 | `PayPeriodNote` | string, or null | The note of the pay period that begins on `DateStart`. |
+| `WeekBefore` | string (duration-hms) | The hours of the week that `DateStart` is in (`TimeCardOvertimeFirstDayOfWeek`) before `DateStart`, whatever pay period they are in: the finished spans with what is added or taken off, less their overtime, and the regular hours of adjustments other than protected leave. 0 when `DateStart` is the first day of its week. Added 2026-12-29 within `v1`. |
+
+### ClockEventShown
+
+All of: [ClockEvent](#clockevent), the fields below.
+
+| Field | Type | Notes |
+|---|---|---|
+| `ETag` | string | The `ETag` that `getClockEvent` answers with, so a client can send `If-Match` without reading it again. Added 2026-12-29 within `v1`. |
 
 ### ClockEventTimecardList
 
@@ -2252,6 +2340,21 @@ The ClockEvent fields to change; fields left out keep their value.
 |---|---|---|
 | `ClockEventNums` | array of integer (int64) | **required** · Rows that had something to clear. |
 | `TimeAdjustNums` | array of integer (int64) | **required** · With `Auto`, the adjustments deleted. |
+
+### ClockStates
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [ClockState](#clockstate) | **required** |
+
+### ClockState
+
+| Field | Type | Notes |
+|---|---|---|
+| `EmployeeNum` | integer (int64) | **required** |
+| `LastClockStatus` | one of `Home`, `Lunch`, `Break`, `None`, or null | **required** · The `ClockStatus` of the last clock event: `Break` only on a break; on an open span, what the one before it ended with. `null` for an employee who never clocked in. |
+| `IsOpen` | boolean | **required** · The last span, or the break, has no end yet: the employee is clocked in, or with `Break` on a break. |
+| `Until` | string (date-time), or null | **required** · A clock-out entered ahead of time, by the server's clock: the employee is clocked in until then, although `IsOpen` is false. |
 
 ### DentalSchoolUserGroupSet
 
@@ -2564,6 +2667,14 @@ Fields for a new TimeAdjust.
 | `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
 
+### TimeAdjustShown
+
+All of: [TimeAdjust](#timeadjust), the fields below.
+
+| Field | Type | Notes |
+|---|---|---|
+| `ETag` | string | The `ETag` that `getTimeAdjust` answers with, so a client can send `If-Match` without reading it again. Added 2026-12-29 within `v1`. |
+
 ### TimeAdjustUpdate
 
 The TimeAdjust fields to change; fields left out keep their value.
@@ -2646,6 +2757,34 @@ The TimeCardRule fields to change; fields left out keep their value.
 | Field | Type | Notes |
 |---|---|---|
 | `Items` | array of [TimeCardRule](#timecardrule) | **required** · Those added, in the order of the employees. |
+
+### TimeCardsManaged
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [TimeCardManaged](#timecardmanaged) | **required** |
+
+### TimeCardManaged
+
+An employee's hours for a period, as decimal numbers that are not rounded; all `null` with `Errors`.
+
+| Field | Type | Notes |
+|---|---|---|
+| `EmployeeNum` | integer (int64) | **required** |
+| `FName` | string | **required** |
+| `LName` | string | **required** |
+| `PayrollID` | string | **required** · The employee's number for the payroll files. |
+| `Total` | number, or null | **required** · Regular hours and overtime, at all rates. |
+| `Rate1` | number, or null | **required** · Regular hours at rate 1. |
+| `Rate1Overtime` | number, or null | **required** · Overtime at rate 1. |
+| `Rate2` | number, or null | **required** · Regular hours at rate 2. |
+| `Rate2Overtime` | number, or null | **required** · Overtime at rate 2. |
+| `Rate3` | number, or null | **required** · Regular hours at rate 3. |
+| `Rate3Overtime` | number, or null | **required** · Overtime at rate 3. |
+| `Pto` | number, or null | **required** · Paid time off, not in `Total`. |
+| `ProtectedLeave` | number, or null | **required** · Unpaid protected leave, not in `Total`. |
+| `Errors` | array of object | **required** · The spans that have to be corrected first, by their time; empty when there are figures. |
+| `Note` | string | **required** · The note of the pay period that begins on `DateStart`; where there is none, that of the employee's first span listed. Empty without either. |
 
 ### UserClinic
 
