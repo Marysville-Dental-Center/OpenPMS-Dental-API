@@ -97,7 +97,8 @@ since by additions only; the counts below are as of 2026-12-25.
 ## Working on it
 
 The core is generated from the Open PMS - Dental source, cloned next to this repository
-(`../OpenPMS-Dental`, or `--opms <path>`). Python 3 with PyYAML:
+(`../OpenPMS-Dental`, or `--opms <path>`). Python 3 with PyYAML; the versions that the workflow uses, with the validator
+it runs (`openapi-spec-validator dist/openapi.yaml`): `python3 -m pip install pyyaml==6.0.2 openapi-spec-validator==0.7.1`.
 
 ```sh
 python3 tools/gen_core.py                         # PMS core from the catalog and the table classes
