@@ -1503,7 +1503,7 @@ domains:
               IsTerminated: {type: boolean, description: 'The subscriber''s term date has passed.'}
               BenefitYearStart: {type: string, format: date}
               BenefitYearEnd: {type: string, format: date}
-              AnnualMax: {type: [number, "null"], x-money: true, description: 'The individual annual maximum; null when the plan has none.'}
+              AnnualMax: {type: [number, "null"], x-money: true, description: 'The individual annual maximum; null when the plan has none. From the version that serves `getTreatPlanModule`, the one that estimates go by: the patient''s own if there is one, else the plan''s; the one on the category General, else the one without a category, the lowest of several alike.'}
               InsUsed: {type: number, x-money: true, description: 'Paid on received claims and recorded adjustments this benefit year. From the version that serves `getTreatPlanModule`, without what doesn''t count toward the annual maximum, such as orthodontics with a limit of its own.'}
               PendingInsEst: {type: number, x-money: true, description: 'Estimated on claims sent and not yet received. From the version that serves `getTreatPlanModule`, without what doesn''t count toward the annual maximum, such as orthodontics with a limit of its own.'}
               Remaining: {type: [number, "null"], x-money: true, description: 'The annual maximum less what was used, not below zero; null without a maximum. `RemainingAfterPending` also takes off what is pending.'}

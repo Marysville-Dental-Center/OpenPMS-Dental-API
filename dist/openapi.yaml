@@ -240094,7 +240094,9 @@ components:
           - number
           - 'null'
           x-money: true
-          description: The individual annual maximum; null when the plan has none.
+          description: 'The individual annual maximum; null when the plan has none. From the version that serves `getTreatPlanModule`,
+            the one that estimates go by: the patient''s own if there is one, else the plan''s; the one on the category General,
+            else the one without a category, the lowest of several alike.'
         InsUsed:
           type: number
           x-money: true
@@ -242853,6 +242855,9 @@ components:
           - number
           - 'null'
           x-money: true
+          description: 'The individual annual maximum; null when the plan has none. From the version that serves `getTreatPlanModule`,
+            the one that estimates go by: the patient''s own if there is one, else the plan''s; the one on the category General,
+            else the one without a category, the lowest of several alike.'
         InsUsed:
           type:
           - number
