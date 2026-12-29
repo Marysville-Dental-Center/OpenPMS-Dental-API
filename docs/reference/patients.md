@@ -2110,6 +2110,38 @@ Request body (`application/json`): [PatientFormImport](#patientformimport)
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
+### `GET /patients/{PatNum}/InsPlansToChoose`
+
+**Get the insurance plans that somebody can choose from for a patient.**
+
+For a window in which somebody picks a plan of the patient: for an estimate of a procedure, an appointment, a claim's other coverage, a pre-authorization or a payment plan. One row for each subscription that somebody of the family is the subscriber of or is covered by. All rows, without pages.
+
+**What the window shows first** are the patient's own coverages (`IsOfPatient`); the others are of family members, or were the patient's. A patient with exactly one coverage in `PatPlans` needs no choice.
+
+A subscription whose plan is gone has a row too, with `IsPlanGone`; it can't be chosen.
+
+404 for a number that is no patient. It is no opening of the patient's record.
+
+Operation: `getInsPlansToChoose` · since 1.0 · permission: `AccountModule` or `AppointmentsModule` or `ChartModule` or `ClaimView` or `FamilyModule` or `ImagingModule` or `ManageModule` or `TPModule`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `PatNum` | path | integer (int64) | **required** ·  |
+
+| May have changed after | Which |
+|---|---|
+| `patient.*`, `patplan.*`, `inssub.*`, `system.screens_changed` | of a patient in `Covers.PatNums` |
+| `insplan.*`, `carrier.*` | any |
+
+| Response | Meaning |
+|---|---|
+| `200` | The family's subscriptions with their plans. (application/json: [InsPlansToChoose](#insplanstochoose)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+
 ### `POST /patients/{PatNum}/LogFieldView`
 
 **Record that staff looked at a masked number.**
@@ -2224,7 +2256,7 @@ The patient's referrals in their order, with what each row and its own window sh
 
 404 for a number that is no patient. It is no opening of the patient's record.
 
-Operation: `getPatientReferrals` · since 1.0 · permission: `FamilyModule` or `ChartModule`
+Operation: `getPatientReferrals` · since 1.0 · permission: `FamilyModule` or `ChartModule` or `TPModule` or `AccountModule` or `AppointmentsModule`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -2900,6 +2932,34 @@ Insurance a patient entered on a form (carrier, phone, group name and number, em
 | `SubscriberID` | string, at most 255 characters | Subscriber ID as the patient entered it |
 | `Phone` | string, at most 255 characters | Carrier phone as the patient entered it |
 | `CarrierName` | string, at most 255 characters | Carrier name as the patient entered it |
+
+### InsPlansToChoose
+
+| Field | Type | Notes |
+|---|---|---|
+| `PatNum` | integer (int64) | **required** |
+| `PatPlans` | array of object | **required** · All coverages of the patient, by `Ordinal`, also one whose subscription is gone. |
+| `InsSubs` | array of [InsPlanToChoose](#insplantochoose) | **required** · By `DateEffective`, those without one first, then by `InsSubNum`. |
+| `Covers` | [Covers](#covers) | **required** |
+| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
+
+### InsPlanToChoose
+
+| Field | Type | Notes |
+|---|---|---|
+| `InsSubNum` | integer (int64) | **required** |
+| `PlanNum` | integer (int64) | **required** |
+| `Subscriber` | integer (int64) | **required** · The patient who is the subscriber, who may be of another family. |
+| `SubscriberName` | [PatientNames](#patientnames) or null | **required** · `null` when the patient is gone. |
+| `CarrierNum` | integer (int64), or null | **required** |
+| `CarrierName` | string | **required** · Empty when the plan or the carrier is gone. |
+| `ClaimFormNum` | integer (int64), or null | **required** · The claim form of the plan. |
+| `IsMedical` | boolean | **required** · A medical plan. |
+| `DateEffective` | string (date), or null | **required** |
+| `DateTerm` | string (date), or null | **required** |
+| `IsOfPatient` | boolean | **required** · The patient has this coverage now. |
+| `PatPlanCount` | integer | **required** · How many coverages use the subscription, of anybody. |
+| `IsPlanGone` | boolean | **required** |
 
 ### NextLink
 

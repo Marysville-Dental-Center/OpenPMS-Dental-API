@@ -1827,7 +1827,7 @@ What the program's Edit Payment window shows, in one answer: the payment and its
 
 It changes nothing and is no opening of the patient's record. The payment is answered whatever its clinic.
 
-Operation: `getPaymentEdit` · since 1.0 · permission: `AccountModule` or `PaymentCreate` or `PaymentEdit` or `SplitCreatePastLockDate`
+Operation: `getPaymentEdit` · since 1.0 · permission: `AccountModule` or `ChartModule` or `TPModule` or `AppointmentsModule` or `PaymentCreate` or `PaymentEdit` or `SplitCreatePastLockDate`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|

@@ -254,7 +254,7 @@ domains:
 
 
               404 for a number that is no patient. It is no opening of the patient's record.
-            permission: [FamilyModule, ChartModule]
+            permission: [FamilyModule, ChartModule, TPModule, AccountModule, AppointmentsModule]
             changed_by:
               Events:
                 - {Types: [patient.*, refattache.*, procedure.*, appointment.*, sheet.*, system.screens_changed], By: PatNum}
@@ -1162,6 +1162,26 @@ domains:
               Also: [Date, Rights]
             response: ImagesToChoose
             response_description: The patient's images.
+          - name: InsPlansToChoose
+            scope: item
+            method: GET
+            operationId: getInsPlansToChoose
+            summary: Get the insurance plans that somebody can choose from for a patient.
+            description: |
+              For a window in which somebody picks a plan of the patient: for an estimate of a procedure, an appointment, a claim's other coverage, a pre-authorization or a payment plan. One row for each subscription that somebody of the family is the subscriber of or is covered by. All rows, without pages.
+
+              **What the window shows first** are the patient's own coverages (`IsOfPatient`); the others are of family members, or were the patient's. A patient with exactly one coverage in `PatPlans` needs no choice.
+
+              A subscription whose plan is gone has a row too, with `IsPlanGone`; it can't be chosen.
+
+              404 for a number that is no patient. It is no opening of the patient's record.
+            permission: [AccountModule, AppointmentsModule, ChartModule, ClaimView, FamilyModule, ImagingModule, ManageModule, TPModule]
+            changed_by:
+              Events:
+                - {Types: [patient.*, patplan.*, inssub.*, system.screens_changed], By: PatNum}
+                - {Types: [insplan.*, carrier.*], By: All}
+            response: InsPlansToChoose
+            response_description: The family's subscriptions with their plans.
           - name: ImportForm
             scope: item
             operationId: importPatientForm
@@ -1364,6 +1384,47 @@ domains:
                 description: 'By `DateCreated`, the oldest first; at the same time documents before mounts, then by number. `IsSigned` is always left out.'
                 items: {$ref: '#/components/schemas/ImagesModuleRow'}
               Covers: {$ref: 'common.yaml#/components/schemas/Covers'}
+          InsPlansToChoose:
+            type: object
+            required: [PatNum, PatPlans, InsSubs, Covers, ServerDateTime]
+            properties:
+              PatNum: {type: integer, format: int64}
+              PatPlans:
+                type: array
+                description: 'All coverages of the patient, by `Ordinal`, also one whose subscription is gone.'
+                items:
+                  type: object
+                  required: [PatPlanNum, Ordinal, InsSubNum, Relationship]
+                  properties:
+                    PatPlanNum: {type: integer, format: int64}
+                    Ordinal: {type: integer, format: int32}
+                    InsSubNum: {type: integer, format: int64}
+                    Relationship: {$ref: '#/components/schemas/Relat'}
+              InsSubs:
+                type: array
+                description: 'By `DateEffective`, those without one first, then by `InsSubNum`.'
+                items: {$ref: '#/components/schemas/InsPlanToChoose'}
+              Covers: {$ref: 'common.yaml#/components/schemas/Covers'}
+              ServerDateTime: {$ref: 'common.yaml#/components/schemas/ServerDateTime'}
+          InsPlanToChoose:
+            type: object
+            required: [InsSubNum, PlanNum, Subscriber, SubscriberName, CarrierNum, CarrierName, ClaimFormNum, IsMedical, DateEffective, DateTerm, IsOfPatient, PatPlanCount, IsPlanGone]
+            properties:
+              InsSubNum: {type: integer, format: int64}
+              PlanNum: {type: integer, format: int64}
+              Subscriber: {type: integer, format: int64, description: 'The patient who is the subscriber, who may be of another family.'}
+              SubscriberName:
+                oneOf: [{$ref: '#/components/schemas/PatientNames'}, {type: 'null'}]
+                description: '`null` when the patient is gone.'
+              CarrierNum: {type: [integer, 'null'], format: int64}
+              CarrierName: {type: string, description: Empty when the plan or the carrier is gone.}
+              ClaimFormNum: {type: [integer, 'null'], format: int64, description: The claim form of the plan.}
+              IsMedical: {type: boolean, description: A medical plan.}
+              DateEffective: {type: [string, 'null'], format: date}
+              DateTerm: {type: [string, 'null'], format: date}
+              IsOfPatient: {type: boolean, description: The patient has this coverage now.}
+              PatPlanCount: {type: integer, minimum: 0, description: 'How many coverages use the subscription, of anybody.'}
+              IsPlanGone: {type: boolean}
           PatientFormRow:
             type: object
             required: [DateTime, Description, DateTEdited]

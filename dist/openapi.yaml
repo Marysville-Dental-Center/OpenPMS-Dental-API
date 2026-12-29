@@ -21920,6 +21920,7 @@ paths:
       - ChartModule
       - TPModule
       - AccountModule
+      - AppointmentsModule
       description: '`getClaimProcEditData` for a row that a window has made and not saved: a total or supplemental row of
         an insurance payment, one of `previewEraClaim`, an estimate in Edit Procedure. The client has the row; it says what
         the row is for, and gets the same facts, as they would be if it were stored.
@@ -22870,6 +22871,7 @@ paths:
       - ChartModule
       - TPModule
       - AccountModule
+      - AppointmentsModule
       description: 'What the program''s Edit Claim Procedure window reads, in one answer: the row with its `ETag`, the claim
         it is on, its procedure, the coverages, the benefits of its plan, the fee schedules that apply, what the carrier allows,
         what the other insurances pay for the procedure, the blue book''s entries, and the insurance payment plans it may
@@ -81469,6 +81471,74 @@ paths:
           $ref: '#/components/responses/Problem'
       x-screens:
       - getPatientForms
+  /patients/{PatNum}/InsPlansToChoose:
+    get:
+      operationId: getInsPlansToChoose
+      summary: Get the insurance plans that somebody can choose from for a patient.
+      tags:
+      - Patients
+      x-since: '1.0'
+      x-permission:
+      - AccountModule
+      - AppointmentsModule
+      - ChartModule
+      - ClaimView
+      - FamilyModule
+      - ImagingModule
+      - ManageModule
+      - TPModule
+      description: 'For a window in which somebody picks a plan of the patient: for an estimate of a procedure, an appointment,
+        a claim''s other coverage, a pre-authorization or a payment plan. One row for each subscription that somebody of the
+        family is the subscriber of or is covered by. All rows, without pages.
+
+
+        **What the window shows first** are the patient''s own coverages (`IsOfPatient`); the others are of family members,
+        or were the patient''s. A patient with exactly one coverage in `PatPlans` needs no choice.
+
+
+        A subscription whose plan is gone has a row too, with `IsPlanGone`; it can''t be chosen.
+
+
+        404 for a number that is no patient. It is no opening of the patient''s record.
+
+        '
+      parameters:
+      - name: PatNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      responses:
+        '200':
+          description: The family's subscriptions with their plans.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InsPlansToChoose'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        default:
+          $ref: '#/components/responses/Problem'
+      x-changed-by:
+        Events:
+        - Types:
+          - patient.*
+          - patplan.*
+          - inssub.*
+          - system.screens_changed
+          By: PatNum
+        - Types:
+          - insplan.*
+          - carrier.*
+          By: All
   /patients/{PatNum}/LogFieldView:
     post:
       operationId: logPatientFieldView
@@ -81721,6 +81791,9 @@ paths:
       x-permission:
       - FamilyModule
       - ChartModule
+      - TPModule
+      - AccountModule
+      - AppointmentsModule
       description: 'The patient''s referrals in their order, with what each row and its own window show beside the names of
         the sources, which a client has from `getReferenceData` (`Referrals`). For a procedure''s window a client shows those
         with its `ProcNum`. A referral whose source is gone is left out, as in `getFamilyModule`.
@@ -84450,6 +84523,9 @@ paths:
       x-since: '1.0'
       x-permission:
       - AccountModule
+      - ChartModule
+      - TPModule
+      - AppointmentsModule
       - PaymentCreate
       - PaymentEdit
       - SplitCreatePastLockDate
@@ -223854,6 +223930,75 @@ components:
           items:
             $ref: '#/components/schemas/InsPlanSubstitution'
       x-core: true
+    InsPlanToChoose:
+      type: object
+      required:
+      - InsSubNum
+      - PlanNum
+      - Subscriber
+      - SubscriberName
+      - CarrierNum
+      - CarrierName
+      - ClaimFormNum
+      - IsMedical
+      - DateEffective
+      - DateTerm
+      - IsOfPatient
+      - PatPlanCount
+      - IsPlanGone
+      properties:
+        InsSubNum:
+          type: integer
+          format: int64
+        PlanNum:
+          type: integer
+          format: int64
+        Subscriber:
+          type: integer
+          format: int64
+          description: The patient who is the subscriber, who may be of another family.
+        SubscriberName:
+          oneOf:
+          - $ref: '#/components/schemas/PatientNames'
+          - type: 'null'
+          description: '`null` when the patient is gone.'
+        CarrierNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+        CarrierName:
+          type: string
+          description: Empty when the plan or the carrier is gone.
+        ClaimFormNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: The claim form of the plan.
+        IsMedical:
+          type: boolean
+          description: A medical plan.
+        DateEffective:
+          type:
+          - string
+          - 'null'
+          format: date
+        DateTerm:
+          type:
+          - string
+          - 'null'
+          format: date
+        IsOfPatient:
+          type: boolean
+          description: The patient has this coverage now.
+        PatPlanCount:
+          type: integer
+          minimum: 0
+          description: How many coverages use the subscription, of anybody.
+        IsPlanGone:
+          type: boolean
+      x-core: true
     InsPlanUpdate:
       type: object
       description: The InsPlan fields to change; fields left out keep their value.
@@ -224092,6 +224237,50 @@ components:
           description: How many rows all pages have.
         Next:
           $ref: '#/components/schemas/NextLink'
+        Covers:
+          $ref: '#/components/schemas/Covers'
+        ServerDateTime:
+          $ref: '#/components/schemas/ServerDateTime'
+      x-core: true
+    InsPlansToChoose:
+      type: object
+      required:
+      - PatNum
+      - PatPlans
+      - InsSubs
+      - Covers
+      - ServerDateTime
+      properties:
+        PatNum:
+          type: integer
+          format: int64
+        PatPlans:
+          type: array
+          description: All coverages of the patient, by `Ordinal`, also one whose subscription is gone.
+          items:
+            type: object
+            required:
+            - PatPlanNum
+            - Ordinal
+            - InsSubNum
+            - Relationship
+            properties:
+              PatPlanNum:
+                type: integer
+                format: int64
+              Ordinal:
+                type: integer
+                format: int32
+              InsSubNum:
+                type: integer
+                format: int64
+              Relationship:
+                $ref: '#/components/schemas/Relat'
+        InsSubs:
+          type: array
+          description: By `DateEffective`, those without one first, then by `InsSubNum`.
+          items:
+            $ref: '#/components/schemas/InsPlanToChoose'
         Covers:
           $ref: '#/components/schemas/Covers'
         ServerDateTime:
