@@ -138624,6 +138624,7 @@ components:
       - Trackings
       - Sending
       - Delivery
+      - DeliveryState
       - EraEtransNums
       - HasPreAuthEob
       - MissingTeeth
@@ -138779,11 +138780,22 @@ components:
         Sending:
           $ref: '#/components/schemas/ClaimEditSending'
         Delivery:
-          description: The claim's newest delivery, for one whose last sending went through this API; else null. Left out
-            when it can't be read.
+          description: The claim's newest delivery, for one whose last sending went through this API; else null, also when
+            there is none or it can't be read (`DeliveryState`).
           oneOf:
           - $ref: '#/components/schemas/ClearinghouseDelivery'
           - type: 'null'
+        DeliveryState:
+          type: string
+          enum:
+          - NotThroughApi
+          - Known
+          - NotFound
+          - Unknown
+          description: 'What `Delivery` says. `NotThroughApi`: the claim was never sent, or its last sending or printing did
+            not go through this API. `Known`: `Delivery` has it. `NotFound`: the last sending went through this API, which
+            has no delivery of it. `Unknown`: it can''t be read at the moment. Whether a claim may be sent again is judged
+            by the server when that is asked (`resendClaim`, `sendClaims`), whatever this member says.'
         EraEtransNums:
           type: array
           items:

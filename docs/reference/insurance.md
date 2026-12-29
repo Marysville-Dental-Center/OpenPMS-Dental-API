@@ -6047,7 +6047,8 @@ What the window for a claim shows.
 | `Payments` | array of object | **required** · The insurance payments that have an amount of this claim, by number. |
 | `Trackings` | array of [ClaimTracking](#claimtracking) | **required** · The claim's status history (`TrackingType` `StatusHistory`), the newest first. |
 | `Sending` | [ClaimEditSending](#claimeditsending) | **required** |
-| `Delivery` | [ClearinghouseDelivery](#clearinghousedelivery) or null | **required** · The claim's newest delivery, for one whose last sending went through this API; else null. Left out when it can't be read. |
+| `Delivery` | [ClearinghouseDelivery](#clearinghousedelivery) or null | **required** · The claim's newest delivery, for one whose last sending went through this API; else null, also when there is none or it can't be read (`DeliveryState`). |
+| `DeliveryState` | one of `NotThroughApi`, `Known`, `NotFound`, `Unknown` | **required** · What `Delivery` says. `NotThroughApi`: the claim was never sent, or its last sending or printing did not go through this API. `Known`: `Delivery` has it. `NotFound`: the last sending went through this API, which has no delivery of it. `Unknown`: it can't be read at the moment. Whether a claim may be sent again is judged by the server when that is asked (`resendClaim`, `sendClaims`), whatever this member says. |
 | `EraEtransNums` | array of integer (int64) | **required** · The ERAs that were matched with this claim, by number. That there is none does not say that no ERA names it. |
 | `HasPreAuthEob` | boolean | **required** · A pre-authorization with an EOB of its own. |
 | `MissingTeeth` | array of string | **required** · The teeth that the patient's chart marks as missing or hidden, primary ones by their letter, supernumerary ones left out; each once, in the order they were marked. Only for a practice in Canada; empty elsewhere. |
