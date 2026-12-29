@@ -164,6 +164,7 @@ Operation: `getReferenceData` · since 1.0 · permission: any signed-in user
 | `StateAbbrs` | [StateAbbr](#stateabbr) | `Abbr` |  | `stateabbr.*` |
 | `TimeCardRules` | [TimeCardRule](#timecardrule) |  |  | `timecardrule.*` |
 | `ToolButItems` | [ToolButItem](#toolbutitem) |  |  | `toolbutitem.*` |
+| `UpdateHistories` | [ReferenceUpdateHistory](#referenceupdatehistory) | `DateTimeUpdated` |  | `referencedata.updatehistories.changed` |
 | `UserClinics` | [UserClinic](#userclinic) |  |  | `userclinic.*` |
 | `UserGroupAttaches` | [UserGroupAttach](#usergroupattach) |  |  | `userod.*`, `usergroup.*` |
 | `UserGroups` | [UserGroup](#usergroup) | `Description` |  | `usergroup.*` |
@@ -1691,6 +1692,16 @@ One of the settings that the Open PMS program keeps for itself, beside Open Dent
 |---|---|---|
 | `SettingKey` | string | **required** · The setting's name, for example `InventoryTrackingEnabled`. Unique without regard to case. |
 | `SettingValue` | string | **required** · The value as it is stored. |
+
+### ReferenceUpdateHistory
+
+A version of the program and when it was installed here (`updatehistory`). What was made before a version came is shown as it was then: a signature, a plan that was saved before the update to 17.1. The program writes the row when it is updated; it asks for this list after that.
+
+| Field | Type | Notes |
+|---|---|---|
+| `UpdateHistoryNum` | integer (int64) | **required** |
+| `DateTimeUpdated` | string (date-time), or null | **required** |
+| `ProgramVersion` | string | **required** · As the program wrote it, for example `17.1.0.0`. Compared by its numbers, not as a text. |
 
 ### Referral
 

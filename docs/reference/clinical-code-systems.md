@@ -60,7 +60,10 @@ Operation: `listRxNorms` · since 1.0 · permission: any signed-in user
 | `Offset` | query | integer | Number of items to skip. |
 | `Limit` | query | integer | Maximum number of items to return. |
 | `RxCui` | query | string | Only items whose RxCui is this value. |
-| `Search` | query | string, at most 255 characters | Only concepts whose code or description contains this text. |
+| `Search` | query | string, at most 255 characters | Only concepts whose code or description contains this text, or as `SearchBy` says. |
+| `SearchBy` | query | one of `Text`, `Words`, `Exact` | How `Search` finds: `Text`, the code or the description contains the text; `Words`, the code contains the text or the description each of its words, in any order; `Exact`, the code or the description is the text. Upper and lower case are the same. Nothing without `Search`. |
+| `HasMmslCode` | query | boolean | Only concepts with an `MmslCode` (true) or without one (false). The program's window for choosing a concept shows those without. |
+| `HasDigits` | query | boolean | Only concepts with a digit in the description, such as a strength (true), or without any (false). |
 
 | Response | Meaning |
 |---|---|

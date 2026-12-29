@@ -1441,7 +1441,7 @@ Who has a medication, a carrier, an employer, a referral source or a fee schedul
 | `Medication` | `Patients` who have or had it; `Allergies`: patients with the allergy that is linked to it | |
 | `Carrier` | `Subscribers` of its plans | |
 | `Employer` | `Patients`; `Subscribers` of its plans, with the carrier | |
-| `Referral` | `ReferredTo`; `ReferredFrom`; `Custom` | |
+| `Referral` | `ReferredTo`; `ReferredFrom`; `Custom`; `Patients`: who names the source in any of these ways, each once | |
 | `FeeSched` | `Patients` who are not deleted; the insurance plans that name it as `PlansFeeSched`, `PlansCopay`, `PlansAllowed` or `PlansManual`, and `Plans`, each plan once | `FeeSchedEdit` |
 | `RecallType` | `Recalls` | `Setup` |
 | `OrthoChartField` | `Entries` in ortho charts | `Setup` |
