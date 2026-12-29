@@ -568,6 +568,7 @@ domains:
             scope: collection
             method: GET
             operationId: getTaskView
+            refuses: [422]
             summary: Get one tab, or one open list, of the tasks area in one answer.
             description: >-
               What the program's tasks area shows: the lists of this level with what is new in them, and the tasks with their notes and what they are about. Facts, not
@@ -1234,6 +1235,7 @@ domains:
             scope: collection
             method: GET
             operationId: listTaskListCounts
+            refuses: [422]
             summary: Count each list's open and unread tasks, for the task list tree.
             description: >-
               For each active list under `Parent`, or on the trunk `Trunk` names: its open tasks and the tasks

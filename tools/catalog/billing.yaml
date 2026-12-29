@@ -1793,6 +1793,7 @@ domains:
                   - required: [AdjNums]
 
       - path: payplancharges
+        update_conflict: true
         screens: {create: [getAccountModule, getPayPlanEdit], update: [getAccountModule, getPayPlanEdit], delete: [getAccountModule, getPayPlanEdit]}
         table: PayPlanCharge
         key: PayPlanChargeNum

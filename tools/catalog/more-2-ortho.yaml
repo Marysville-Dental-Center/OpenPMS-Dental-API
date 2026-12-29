@@ -71,6 +71,7 @@ domains:
               the amounts, the banding and the transfer do not change (409 `treatment_started`). Of a case that is not
               active only the payment plan is taken. No estimate is computed: a procedure linked or detached keeps its
               estimates until they are next computed.
+              409 `banding_discount`: a banding procedure with a discount is on no ortho case; the discount is taken off first.
             permission: [AccountModule]
             billing_write: true
             if_match: true

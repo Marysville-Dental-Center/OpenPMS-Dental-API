@@ -15498,6 +15498,10 @@ paths:
         `PayNote` is for a `Void` or a `Refund` without a `Payment`; else it is 422 `pay_note`, as the `Payment` has a `PayNote`
         of its own.
 
+
+        What the processor needs and the request doesn''t have is 422 `not_runnable` for a transaction that the server sends,
+        with the fields in `errors`: nothing is started.
+
         '
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
@@ -75136,7 +75140,8 @@ paths:
         `fee_portions`, `schedule_total`; also `date_order`, `visit_amount`, `visit_count`, `transfer`, `incomplete`, with
         the window''s words). Once a visit is linked or the banding or debond is complete, the fees, the amounts, the banding
         and the transfer do not change (409 `treatment_started`). Of a case that is not active only the payment plan is taken.
-        No estimate is computed: a procedure linked or detached keeps its estimates until they are next computed.'
+        No estimate is computed: a procedure linked or detached keeps its estimates until they are next computed. 409 `banding_discount`:
+        a banding procedure with a discount is on no ortho case; the discount is taken off first.'
       x-billing-write: true
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
@@ -93928,7 +93933,8 @@ paths:
         pad encrypted cannot be opened here: for it the 16 characters decide). An entry with a `DeviceSignature` has its `Note`,
         the whole text that was signed: without it 400 `required` at the entry''s `Note`. The server adds nothing to that
         note: no default note of the code or the provider, no prompt filled in, nothing of another rule (the default notes
-        of a completed procedure go to the visit''s group note, as always).'
+        of a completed procedure go to the visit''s group note, as always). 409 `setting_complete_off` for a completed one
+        and 409 `group_note` for the code `~GRP~` as in `saveProcedure`; `createProcedureGroupNote` makes a group note.'
       x-billing-write: true
       x-signer: many
       parameters:
@@ -94076,7 +94082,9 @@ paths:
         that becomes existing work loses its adjustments: `409` `question` `adjustments_deleted`, answered in `Answers`. Setting
         complete needs the practice''s setting to allow it from the chart, and `ProcComplCreate` within its date limit. A
         code of a hidden category is refused for `C` only (`409` `hidden_code`), and every status when the patient does not
-        exist any more (`409` `patient_missing`). Labs (Canada) and their procedure change together, as in `saveProcedure`.'
+        exist any more (`409` `patient_missing`). Labs (Canada) and their procedure change together, as in `saveProcedure`.
+        409 `code_missing`, `setting_complete_off`, `patient_paid` and `group_note` are as in `saveProcedure`; `same_status`
+        is a procedure that has the status already: the client reads it again.'
       x-billing-write: true
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
@@ -95069,8 +95077,10 @@ paths:
         a procedure they do not delete and go on (`Skipped`, with the reason); completed and locked procedures are not deleted
         there. From an appointment, completed procedures too are deleted (`ProcCompleteStatusEdit`), and existing ones (`EC`,
         `EO`: `ProcExistingEdit`), each within its date limit. All are refused when they would leave an appointment without
-        a procedure its type or the practice requires. `409` `question` `empty_planned_appointments` (`Appointment` only)
-        when planned appointments would be left empty: Yes deletes them too, with `AppointmentDelete`.'
+        a procedure its type (409 `required_procedure`) or the practice requires (409 `last_on_appointment`; `other_appointment`
+        when it is another appointment than the one shown): the user adds another procedure first, or deletes the appointment.
+        `409` `question` `empty_planned_appointments` (`Appointment` only) when planned appointments would be left empty:
+        Yes deletes them too, with `AppointmentDelete`.'
       x-billing-write: true
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
@@ -96360,7 +96370,12 @@ paths:
         patient does not exist any more. The procedure''s labs (Canada) follow its status, and as it is completed its date,
         clinic, place, site and appointment; a lab saved by itself gives its procedure, and the other lab, its status. A signed
         note can be refused as in `saveProcedureNote` (409 `prompts_left`, 409 `sign_again`). 409 `no_category`: the first
-        lab fee of a practice needs a category for its procedure code, and the practice has none; Setup adds one.'
+        lab fee of a practice needs a category for its procedure code, and the practice has none; Setup adds one. 409, each
+        with the window''s words: `code_missing` when the procedure''s code is gone, and another one is picked; `treatment_area`
+        when the new code has another treatment area than the old one; `setting_complete_off` when the practice doesn''t let
+        procedures be completed in their window or the chart (`AllowSettingProcsComplete`): the appointment is completed instead;
+        `patient_paid` when a completed procedure with patient payments is to have another status: they are taken off first;
+        `group_note` for a group note, which `updateProcedureGroupNote` saves.'
       x-billing-write: true
       x-signer: 1
       parameters:

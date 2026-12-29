@@ -236,6 +236,8 @@ masked number. With `RunBy` `Server` there is no token in the answer (`Card` is 
 
 `PayNote` is for a `Void` or a `Refund` without a `Payment`; else it is 422 `pay_note`, as the `Payment` has a `PayNote` of its own.
 
+What the processor needs and the request doesn't have is 422 `not_runnable` for a transaction that the server sends, with the fields in `errors`: nothing is started.
+
 Operation: `startCardTransaction` · since 1.0 · permission: `PaymentCreate` or `PaymentEdit` or `InsPayCreate` or `InsPayEdit` or `AccountModule`
 
 | Parameter | In | Type | Notes |

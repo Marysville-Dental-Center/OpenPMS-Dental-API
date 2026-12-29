@@ -117,6 +117,8 @@ domains:
               `Idempotency-Key` is required. A transaction that is never sent ends as `NotSent` by itself.
 
               `PayNote` is for a `Void` or a `Refund` without a `Payment`; else it is 422 `pay_note`, as the `Payment` has a `PayNote` of its own.
+
+              What the processor needs and the request doesn't have is 422 `not_runnable` for a transaction that the server sends, with the fields in `errors`: nothing is started.
             permission: [PaymentCreate, PaymentEdit, InsPayCreate, InsPayEdit, AccountModule]
             request: {$ref: '#/components/schemas/CardTransactionStart'}
             response: CardTransactionStarted
@@ -147,6 +149,7 @@ domains:
           - name: Run
             scope: item
             operationId: runCardTransaction
+            refuses: [503]
             screens: [getAccountModule]
             summary: Have the server send a card transaction to the processor.
             description: |
