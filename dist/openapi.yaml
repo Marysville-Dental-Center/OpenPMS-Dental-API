@@ -1499,6 +1499,69 @@ paths:
           $ref: '#/components/responses/ServiceUnavailable'
         default:
           $ref: '#/components/responses/Problem'
+  /programrelease/Refusals:
+    post:
+      operationId: logReleaseRefusal
+      summary: Enter in the security log that a computer's updater refused the published release for its signature.
+      description: 'So that the practice sees when a release was published unsigned or with a wrong signature. A computer
+        often updates before anybody is signed in, so the certificate of a
+
+        registered client that signs its users in is enough; with a token the line has the user, else none.
+
+
+        One line under `UpdateInstall`, whose sentence the server writes: "The updater refused release 0.6.0 (build 1a2b3c4d5e6f):
+        not-signed. The update was offered with an administrator
+
+        instead." The release''s number is the server''s own.
+
+
+        **One line for each computer and build:** the same again is answered `204` too and enters nothing, whichever code
+        it has. The computer''s name is what the client says it is; the server vouches for it as little as for the refusal.
+
+
+        **Only for a release that computers can be getting:** the published one, and the one before it while its files stay
+        (`downloadReleaseFiles`). For any other build `409`
+
+        `release_replaced`, and no line. `429` with `Retry-After` when there were too many in all.
+
+
+        When the line can''t be stored it is `503` `audit_unavailable`. The client goes on with its update whatever the answer
+        is.
+
+        '
+      tags:
+      - System
+      x-since: '1.0'
+      x-permission: []
+      security:
+      - clientCertificate: []
+        bearerToken: []
+      - clientCertificate: []
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SystemReleaseRefusal'
+      responses:
+        '204':
+          description: The line is stored, now or before.
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+        default:
+          $ref: '#/components/responses/Problem'
   /backups/Status:
     get:
       operationId: getBackupStatus
@@ -1517,7 +1580,7 @@ paths:
 
 
         **Before a step that can''t be taken back** (Database Maintenance, the family balancer that deletes income transfers,
-        removing old data) a client looks at
+        removing old data), and before unused fee schedules are hidden, a client looks at
 
         `IsRecentEnough`. When it is false, the client asks for a backup where `CanStart` is true and waits for it, or tells
         the user and lets them decide. Whoever goes
@@ -1537,6 +1600,7 @@ paths:
       - Backup
       - Setup
       - SecurityAdmin
+      - FeeSchedEdit
       responses:
         '200':
           description: What is known of the backups, also when that is nothing (`NotSetUp`, `Unknown`).
@@ -1559,6 +1623,10 @@ paths:
         tells when it is done, and how it went.
 
         A client offers this only where `CanStart` of `getBackupStatus` is true.
+
+
+        A user who may only edit fee schedules can''t ask for one: unused fee schedules that were hidden can be shown again
+        in the same window, so the last good backup is enough there.
 
 
         `409` `backup_not_set_up`: the server knows of no backups. `409` `backup_by_host`: the host makes them by itself and
@@ -1617,6 +1685,7 @@ paths:
       - Backup
       - Setup
       - SecurityAdmin
+      - FeeSchedEdit
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
@@ -146216,14 +146285,15 @@ paths:
         \ server set too low, is the usual cause; changed in place as the count moves; resolved when a\ncheck finds it at\
         \ or below the share. It reads the server's status and variables only, which need no privilege beyond\na connection.\n\
         \n*Database backups* (`DatabaseBackups`; every 30 minutes by default; does nothing while `State` of `getBackupStatus`\
-        \ is `NotSetUp`).\nWhen `State` is not `Good`, and the last good backup is older than `ExpectedEveryHours` and `HoursBeforeAlert`\
-        \ (24) together, or none is\nknown: a `NeedsPerson`, `Warning` alert for the holders of `Backup` (`RecipientPermission`),\
-        \ code `database_backups`, title \"No good backup of the\npractice's records since 2026-03-06 03:00\", or \"It is\
-        \ not known whether the practice's records are backed up\" without such a time; its detail says\nwhat `State` found.\
-        \ Resolved when that no longer holds.\n\n**The attendance policy** (`AttendancePolicy`, decision 2026-12-20). A visit\
-        \ booked with an `AttendanceAgreement`\n(scheduling: `POST /scheduling/bookings`, a link's or a release's booking,\
-        \ an intake's) is kept with what was\nagreed: the policy's version, when, the visit's time, and the rule set's cancellation\
-        \ window (`Cancellation.Window`,\nelse the practice's broken appointment interval) and `ExemptIfBookedInsideWindow`\
+        \ is `NotSetUp`).\nWhen no good backup of the practice's records is known, or `State` is not `Good` and the last one\
+        \ is older than `ExpectedEveryHours` and\n`HoursBeforeAlert` (24) together: a `NeedsPerson`, `Warning` alert for the\
+        \ holders of `Backup` (`RecipientPermission`), code `database_backups`, title \"No good backup of the\npractice's\
+        \ records since 2026-03-06 03:00\", or \"It is not known whether the practice's records are backed up\" without such\
+        \ a time; its detail says\nwhat `State` found. A backup whose `Covers` doesn't name `PracticeRecords` is none of the\
+        \ records. Resolved when that no longer holds.\n\n**The attendance policy** (`AttendancePolicy`, decision 2026-12-20).\
+        \ A visit booked with an `AttendanceAgreement`\n(scheduling: `POST /scheduling/bookings`, a link's or a release's\
+        \ booking, an intake's) is kept with what was\nagreed: the policy's version, when, the visit's time, and the rule\
+        \ set's cancellation window (`Cancellation.Window`,\nelse the practice's broken appointment interval) and `ExemptIfBookedInsideWindow`\
         \ as they were at booking. The job\nsettles each such visit by the appointment as the program left it, reading its\
         \ history (`histappointment`):\n- *Kept:* the appointment is complete.\n- *Missed:* it was broken with the program's\
         \ missed history (`HistApptAction` Missed, the D9986 break), or broken\n  or sent to the unscheduled list at or after\
@@ -282647,7 +282717,8 @@ components:
 
             - `Failed`: the last run failed.
 
-            - `Late`: the last good backup is a quarter older than `ExpectedEveryHours`, or there was none yet.
+            - `Late`: the last good backup is a quarter older than `ExpectedEveryHours`, there was none yet, or `Covers` doesn''t
+            name `PracticeRecords`, as a backup of something else is none of the records.
 
             - `Good`: none of these.
 
@@ -283915,6 +283986,29 @@ components:
           description: How many bytes of the archive are there from its beginning without a gap.
         IsComplete:
           type: boolean
+    SystemReleaseRefusal:
+      type: object
+      required:
+      - CompName
+      - BuildId
+      - Code
+      properties:
+        CompName:
+          type: string
+          minLength: 1
+          maxLength: 255
+          description: The computer, as in `recordComputerHeartbeat`. Control characters become spaces.
+        BuildId:
+          type: string
+          minLength: 1
+          maxLength: 100
+          description: The refused release's, as its manifest names it.
+        Code:
+          type: string
+          enum:
+          - not-signed
+          - wrong-signature
+          description: The updater's own code. Its other refusals are no matter of the release and are not entered.
     SystemSetting:
       type: object
       required:
@@ -284208,7 +284302,8 @@ components:
           - DatabaseMaintenance
           - FamilyBalancer
           - RemoveOldData
-          description: What is begun.
+          - HideUnusedFeeSchedules
+          description: 'What is begun. `HideUnusedFeeSchedules`: Hide Unused in Fee Schedules.'
     SystemSubscription:
       type: object
       required:

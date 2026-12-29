@@ -233,6 +233,42 @@ Request body (`application/json`): [SystemReleaseKeyReplace](#systemreleasekeyre
 | `503` | A dependency is down (the database, the file store, an outside party). |
 | `default` | An error. |
 
+### `POST /programrelease/Refusals`
+
+**Enter in the security log that a computer's updater refused the published release for its signature.**
+
+So that the practice sees when a release was published unsigned or with a wrong signature. A computer often updates before anybody is signed in, so the certificate of a
+registered client that signs its users in is enough; with a token the line has the user, else none.
+
+One line under `UpdateInstall`, whose sentence the server writes: "The updater refused release 0.6.0 (build 1a2b3c4d5e6f): not-signed. The update was offered with an administrator
+instead." The release's number is the server's own.
+
+**One line for each computer and build:** the same again is answered `204` too and enters nothing, whichever code it has. The computer's name is what the client says it is; the server vouches for it as little as for the refusal.
+
+**Only for a release that computers can be getting:** the published one, and the one before it while its files stay (`downloadReleaseFiles`). For any other build `409`
+`release_replaced`, and no line. `429` with `Retry-After` when there were too many in all.
+
+When the line can't be stored it is `503` `audit_unavailable`. The client goes on with its update whatever the answer is.
+
+Operation: `logReleaseRefusal` · since 1.0 · permission: any signed-in user
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+
+Request body (`application/json`): [SystemReleaseRefusal](#systemreleaserefusal)
+
+| Response | Meaning |
+|---|---|
+| `204` | The line is stored, now or before. |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `429` | Rate limited. |
+| `503` | A dependency is down (the database, the file store, an outside party). |
+| `default` | An error. |
+
 ### `GET /backups/Status`
 
 **Say when the practice's records were last backed up, and whether that is as it should be.**
@@ -243,13 +279,13 @@ never shown as good because its last note was.
 
 A client's backup window shows this. No answer says where a backup is, on what computer or by what means it is made.
 
-**Before a step that can't be taken back** (Database Maintenance, the family balancer that deletes income transfers, removing old data) a client looks at
+**Before a step that can't be taken back** (Database Maintenance, the family balancer that deletes income transfers, removing old data), and before unused fee schedules are hidden, a client looks at
 `IsRecentEnough`. When it is false, the client asks for a backup where `CanStart` is true and waits for it, or tells the user and lets them decide. Whoever goes
 on without one has a line in the security log (`logStepWithoutBackup`). The server refuses no operation for want of a backup.
 
 How a backup is restored stands in the server's guide for its administrator. No operation does it: the server is stopped for it.
 
-Operation: `getBackupStatus` · since 1.0 · permission: `Backup` or `Setup` or `SecurityAdmin` · the answer says nothing about its age (`Openpms-As-Of`)
+Operation: `getBackupStatus` · since 1.0 · permission: `Backup` or `Setup` or `SecurityAdmin` or `FeeSchedEdit` · the answer says nothing about its age (`Openpms-As-Of`)
 
 | Response | Meaning |
 |---|---|
@@ -264,6 +300,8 @@ Operation: `getBackupStatus` · since 1.0 · permission: `Backup` or `Setup` or 
 
 Asks what makes the backups on the server's host for one more. It is only asked for: `getBackupStatus` tells when it is done, and how it went.
 A client offers this only where `CanStart` of `getBackupStatus` is true.
+
+A user who may only edit fee schedules can't ask for one: unused fee schedules that were hidden can be shown again in the same window, so the last good backup is enough there.
 
 `409` `backup_not_set_up`: the server knows of no backups. `409` `backup_by_host`: the host makes them by itself and takes no request; the detail
 names the time of the last good one, if there is one.
@@ -294,7 +332,7 @@ One line under `Backup`, before the step begins and once for each. The server wr
 A line is entered whatever `IsRecentEnough` says by then, as somebody was asked and said yes. `204` once it is stored. When it can't be stored it is `503`
 `audit_unavailable`: the client doesn't begin the step, and sends the request again with the same `Idempotency-Key`.
 
-Operation: `logStepWithoutBackup` · since 1.0 · permission: `Backup` or `Setup` or `SecurityAdmin`
+Operation: `logStepWithoutBackup` · since 1.0 · permission: `Backup` or `Setup` or `SecurityAdmin` or `FeeSchedEdit`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -491,7 +529,7 @@ What is null is not known.
 
 | Field | Type | Notes |
 |---|---|---|
-| `State` | one of `NotSetUp`, `Unknown`, `Failed`, `Late`, `Good` | **required** · The first that holds, in this order:  - `NotSetUp`: the server was not told of any backups. Then nothing below is known. - `Unknown`: it was, but the status file is missing, can't be read, has a time that is still to come, or was not written for a quarter longer than `ExpectedEveryHours`. - `Failed`: the last run failed. - `Late`: the last good backup is a quarter older than `ExpectedEveryHours`, or there was none yet. - `Good`: none of these. |
+| `State` | one of `NotSetUp`, `Unknown`, `Failed`, `Late`, `Good` | **required** · The first that holds, in this order:  - `NotSetUp`: the server was not told of any backups. Then nothing below is known. - `Unknown`: it was, but the status file is missing, can't be read, has a time that is still to come, or was not written for a quarter longer than `ExpectedEveryHours`. - `Failed`: the last run failed. - `Late`: the last good backup is a quarter older than `ExpectedEveryHours`, there was none yet, or `Covers` doesn't name `PracticeRecords`, as a backup of something else is none of the records. - `Good`: none of these. |
 | `CanStart` | boolean | **required** · `startBackup` can ask for one. |
 | `RecentEnoughHours` | integer | **required** · How old the last good backup may be before a step that can't be taken back: 24, unless whoever looks after the server set another number. |
 | `IsRecentEnough` | boolean | **required** · The last good backup is no older than that. False when it isn't known, so also when `State` is `NotSetUp` or `Unknown`, and when `Covers` doesn't name `PracticeRecords`; true also when a later run failed or is late. |
@@ -606,11 +644,19 @@ The published release. The texts are base64 of the exact bytes that the publishe
 | `Received` | integer (int64) | **required** · How many bytes of the archive are there from its beginning without a gap. |
 | `IsComplete` | boolean | **required** |
 
+### SystemReleaseRefusal
+
+| Field | Type | Notes |
+|---|---|---|
+| `CompName` | string, at most 255 characters | **required** · The computer, as in `recordComputerHeartbeat`. Control characters become spaces. |
+| `BuildId` | string, at most 100 characters | **required** · The refused release's, as its manifest names it. |
+| `Code` | one of `not-signed`, `wrong-signature` | **required** · The updater's own code. Its other refusals are no matter of the release and are not entered. |
+
 ### SystemStepWithoutBackup
 
 | Field | Type | Notes |
 |---|---|---|
-| `Step` | one of `DatabaseMaintenance`, `FamilyBalancer`, `RemoveOldData` | **required** · What is begun. |
+| `Step` | one of `DatabaseMaintenance`, `FamilyBalancer`, `RemoveOldData`, `HideUnusedFeeSchedules` | **required** · What is begun. `HideUnusedFeeSchedules`: Hide Unused in Fee Schedules. |
 
 ### SystemSubscription
 

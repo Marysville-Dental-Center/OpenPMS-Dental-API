@@ -9,7 +9,7 @@ Generated from the specification (`dist/openapi.yaml`). The guide explains how t
 | Area | Operations | What it covers |
 |---|---|---|
 | [Settings](settings.md) | 3 | The practice's behaviour values in one catalog, each a setting staff change, a value read from the practice's setup, or a constant. |
-| [System](system.md) | 18 | What the server implements, whether it is healthy, and how clients hear about changes. |
+| [System](system.md) | 19 | What the server implements, whether it is healthy, and how clients hear about changes. |
 | [Program link credentials](program-link-credentials.md) | 4 | The program's program links whose calls to an outside party the API makes (their periodic work runs in the API): their credentials, kept in the API's key store and never returned, and a connection test. |
 | [CareCredit](carecredit.md) | 8 | The program link CareCredit (patient financing), whose whole connection is the API's: hosted pages, results and the transaction and QuickScreen rows (`carecreditwebresponse`), of which the API is the one writer. |
 | [PaySimple](paysimple.md) | 4 | The payment program link PaySimple's periodic and setup calls, which the API makes: the ACH payments' status and the webhook review. The desk's one-time transactions stay the program's (decision 2026-12-12). |
