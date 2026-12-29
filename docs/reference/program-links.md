@@ -255,6 +255,58 @@ Request body (`application/json`): object
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
+### `POST /programs/PdmpCertificate`
+
+**Import the client certificate for Bamboo Health's prescription monitoring.**
+
+A PKCS#12 file (`.pfx`, `.p12`) with its password, for the practice or one clinic. The server opens it and checks it before anything is stored; 422 with the code of what is wrong: `wrong_password`, `not_pkcs12`, `no_private_key`, `not_yet_valid`, `expired`, or `not_for_client_sign_in` when the certificate names its uses and this isn't one. It replaces the one stored for that clinic, and takes away the thumbprint of a certificate in a computer's own store, which would count before it. A certificate there whose key can't be exported can't be imported: the practice asks for a new one.
+
+The file and the password are stored encrypted, in the link, and are in no answer, log, trace or event, nor kept for the `Idempotency-Key`. Entered in the security log with the certificate's name, issuer, end and thumbprint; emits `program.updated`. It is removed with `saveProgramLink`, which also still takes the file as a credential, without these checks. Needs `Setup` and `ManageHighSecurityProgProperties`; also while the link is off.
+
+Operation: `importPdmpCertificate` · since 1.0 · permission: `Setup` or `ManageHighSecurityProgProperties`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The certificate as it is stored now. (application/json: [ProgramClientCertificate](#programclientcertificate)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /programs/PdmpSetupTest`
+
+**Check the setup of a prescription monitoring link.**
+
+For the setup window, with the settings as they are saved: whether the address, the user name and password and the facility are entered, whether the client certificate can be used and until when, and whether the service answers at its address. `PDMP` (LogiCoy) is checked for each state in which something is entered. Nothing of a patient and no user name or password is sent, so it doesn't tell whether those are right; nothing is stored. Also while the link is off. That something is wrong is no refusal but a line of the answer.
+
+Operation: `testPdmpSetup` · since 1.0 · permission: `Setup`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | What was found, in the order of the checks. (application/json: [PdmpSetupTested](#pdmpsetuptested)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
 ### `POST /programs/Save`
 
 **Save a program link with its settings, credentials and buttons.**
@@ -471,6 +523,8 @@ Operation: `getProgramLinkToken` · since 1.0 · permission: any signed-in user
 
 The link, its toolbar buttons and every setting it has, for the practice and for each clinic. A credential's value is null; `IsSet` says whether there is one. The `ETag` is what `saveProgramLink` takes; it does not follow a credential's value, but whether a clinic's is the practice's (`IsSameAsPractice`). Headquarters' `Location ID` of `XDR` is left out for a user restricted to clinics. Needs `Setup`; the link `QuickBooksOnline` needs `AccountingEdit` in place of it, which reads no other link (403).
 
+For `Bamboo` it has `ClientCertificates`: whose client certificate is stored and until when it is valid, never the certificate's file or password. The `ETag` doesn't follow them.
+
 Operation: `getProgramWhole` · since 1.0 · permission: `Setup` or `AccountingEdit`
 
 | Parameter | In | Type | Notes |
@@ -683,6 +737,12 @@ Operation: `deleteToolButItem` · since 1.0 · permission: `Setup`
 
 ## Schemas
 
+### PdmpSetupTested
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of object | **required** |
+
 ### PostalAddressCheck
 
 | Field | Type | Notes |
@@ -728,6 +788,19 @@ One link to another program: built in (`ProgName` names the bridge; it cannot ch
 | `FilePath` | string, at most 255 characters | For custom program links only. Stores the path of a file to be generated when launching the program link |
 
 Never returned: `CustErr`, `IsDisabledByHq`.
+
+### ProgramClientCertificate
+
+| Field | Type | Notes |
+|---|---|---|
+| `ClinicNum` | integer (int64) | **required** · 0 for the practice. |
+| `Source` | one of `Imported`, `Computer` | **required** · `Computer`: only the thumbprint of a certificate in a computer's own store is known, which the server can't use. |
+| `Subject` | string, or null | **required** · Whose it is. This and what follows is null when it isn't known. |
+| `Issuer` | string, or null | **required** |
+| `NotBefore` | string (date-time), or null | **required** |
+| `NotAfter` | string (date-time), or null | **required** · Until when it is valid. |
+| `Thumbprint` | string, or null | **required** · Upper-case hexadecimal, without spaces. |
+| `Problem` | one of `on_computer`, `unreadable`, `no_private_key`, `not_yet_valid`, `expired`, `not_for_client_sign_in`, `None`, or null | **required** · Why the server can't use it; null when it can. |
 
 ### ProgramCreate
 
@@ -855,6 +928,7 @@ All of: [Program](#program), the fields below.
 | `ToolBars` | array of [EnumToolBar](enums.md#enumtoolbar) |  |
 | `PathOverrides` | array of object |  |
 | `Properties` | array of [ProgramSetting](#programsetting) |  |
+| `ClientCertificates` | array of [ProgramClientCertificate](#programclientcertificate) | Of `Bamboo` alone, else left out: the practice's and those of clinics that have their own, by `ClinicNum`. |
 
 ### ProgramSetting
 
