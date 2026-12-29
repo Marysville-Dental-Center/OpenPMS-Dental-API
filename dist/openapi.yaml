@@ -239844,6 +239844,7 @@ components:
           - number
           - 'null'
           x-money: true
+          description: Of several the one that estimates go by, as `Deductible`.
         AnnualMax:
           type:
           - number
@@ -239854,6 +239855,7 @@ components:
           - number
           - 'null'
           x-money: true
+          description: Of several the one that estimates go by, as in `getPatientInsuranceSummary`.
         DeductibleRemaining:
           type:
           - number
@@ -240127,7 +240129,9 @@ components:
           - number
           - 'null'
           x-money: true
-          description: The individual deductible for general services.
+          description: The individual deductible for general services; null when the plan has none. From the version that
+            serves `getTreatPlanModule`, of several the one that estimates go by, the lower, the patient's own in place of
+            the plan's; one of 0.00 counts beside another only as the patient's own, waived.
         DeductibleMet:
           type: number
           x-money: true

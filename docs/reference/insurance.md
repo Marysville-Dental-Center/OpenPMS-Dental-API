@@ -8639,7 +8639,7 @@ Fields for a new PatPlan.
 | `PendingInsEst` | number, money | Estimated on claims sent and not yet received. From the version that serves `getTreatPlanModule`, without what doesn't count toward the maximum in `AnnualMax`, such as orthodontics with a limit of its own. |
 | `Remaining` | number, money, or null | `AnnualMax` less `InsUsed`, not below zero; null without a maximum. `RemainingAfterPending` also takes off what is pending. |
 | `RemainingAfterPending` | number, money, or null | `AnnualMax` less `InsUsed` and `PendingInsEst`, not below zero; null without a maximum. As `Remaining` in `getTreatPlanModule` and `getAccountModule`; there from the version that serves them. |
-| `Deductible` | number, money, or null | The individual deductible for general services. |
+| `Deductible` | number, money, or null | The individual deductible for general services; null when the plan has none. From the version that serves `getTreatPlanModule`, of several the one that estimates go by, the lower, the patient's own in place of the plan's; one of 0.00 counts beside another only as the patient's own, waived. |
 | `DeductibleMet` | number, money |  |
 
 ### PatPlanUpdate

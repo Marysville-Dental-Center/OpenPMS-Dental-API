@@ -2519,9 +2519,9 @@ domains:
             properties:
               PatPlanNum: {type: integer, format: int64}
               FamilyAnnualMax: {type: [number, 'null'], x-money: true, description: '`null` where the plan has none, as in the next five.'}
-              FamilyDeductible: {type: [number, 'null'], x-money: true}
+              FamilyDeductible: {type: [number, 'null'], x-money: true, description: 'Of several the one that estimates go by, as `Deductible`.'}
               AnnualMax: {type: [number, 'null'], x-money: true}
-              Deductible: {type: [number, 'null'], x-money: true}
+              Deductible: {type: [number, 'null'], x-money: true, description: 'Of several the one that estimates go by, as in `getPatientInsuranceSummary`.'}
               DeductibleRemaining: {type: [number, 'null'], x-money: true, description: With `Deductible`.}
               Remaining: {type: [number, 'null'], x-money: true, description: 'With `AnnualMax`: what is left of it after `InsUsed` and `PendingInsEst`, never below 0.'}
               PendingInsEst: {type: number, x-money: true, description: Estimated on claims sent and not received.}
