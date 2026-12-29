@@ -41,6 +41,20 @@ domains:
             Deletes the case with its production schedule and its links to procedures and payment plans; the procedures
             and plans themselves stay, and so do their estimates. Only an active case is deleted (409 `inactive_case`).
         actions:
+          - name: Edit
+            scope: item
+            method: GET
+            operationId: getOrthoCaseEdit
+            summary: Get an ortho case with all its edit window shows.
+            description: >-
+              What the program's Edit Ortho Case window shows, in one answer: the case, its schedule, its procedures and its payment plan. What is completed, what is left and the percentages are the client's sums. `RowETag` is what `saveOrthoCase` and
+              `deleteOrthoCase` take, so a client sends it as `If-Match` without reading again; the answer's own `ETag` is the whole window's. It changes nothing and is no opening of the patient's record.
+            permission: [AccountModule]
+            changed_by:
+              Events:
+                - {Types: [orthocase.*, orthoproclink.*, orthoplanlink.*, orthoschedule.*, procedure.*, payplan.*, patplan.*, system.screens_changed], By: PatNum}
+            response: OrthoCaseEditWindow
+            response_description: The case's window.
           - name: Save
             scope: collection
             method: POST
@@ -103,6 +117,39 @@ domains:
             event: orthocase.updated
             response: OrthoCaseActivated
         schemas:
+          OrthoCaseEditWindow:
+            type: object
+            x-table: orthocase
+            description: What the window of one ortho case shows.
+            required: [PatNum, OrthoCase, RowETag, Schedule, Procedures, PayPlanNum, PayPlan, HasSecondaryInsurance, Covers]
+            properties:
+              PatNum: {type: integer, format: int64}
+              OrthoCase: {$ref: '#/components/schemas/OrthoCase'}
+              RowETag: {type: string, description: The `ETag` of `getOrthoCase`.}
+              Schedule:
+                oneOf: [{$ref: '#/components/schemas/OrthoSchedule'}, {type: 'null'}]
+                description: '`null` for a case without one.'
+              Procedures:
+                type: array
+                description: 'What is attached to the case, whatever its status, by the number of the attachment: its banding, its visits and its debond. A procedure that is gone is left out.'
+                items:
+                  type: object
+                  required: [OrthoProcLinkNum, ProcLinkType, ProcNum, ProcDate, ProcStatus, CodeNum, Fee, AptNum]
+                  properties:
+                    OrthoProcLinkNum: {type: integer, format: int64}
+                    ProcLinkType: {$ref: '#/components/schemas/OrthoProcType'}
+                    ProcNum: {type: integer, format: int64}
+                    ProcDate: {type: [string, 'null'], format: date}
+                    ProcStatus: {$ref: '#/components/schemas/ProcStatOfRow'}
+                    CodeNum: {type: integer, format: int64}
+                    Fee: {type: number, x-money: true, description: Its fee times its units.}
+                    AptNum: {type: [integer, 'null'], format: int64, description: The appointment it is on.}
+              PayPlanNum: {type: [integer, 'null'], format: int64, description: 'The patient''s payment plan that is linked to the case; `null` without one.'}
+              PayPlan:
+                oneOf: [{$ref: '#/components/schemas/PayPlan'}, {type: 'null'}]
+                description: 'That plan; `null` without one, and when it is gone.'
+              HasSecondaryInsurance: {type: boolean, description: 'The patient has more than one coverage now. The window shows the secondary insurance''s portion then, and whenever the case has one (`FeeInsSecondary`).'}
+              Covers: {$ref: '#/components/schemas/Covers'}
           OrthoCaseActivated:
             type: object
             required: [OrthoCase, Warnings]
@@ -200,6 +247,7 @@ domains:
             scope: collection
             method: POST
             operationId: startOrthoChartDay
+            screens: [getOrthoChartWindow]
             summary: Open or close a patient's orthodontic chart for the day.
             description: >-
               `Open`, by the user who holds the chart (`setOrthoChartLock`; 409 `not_locked_by_you`): today's row is made, with the
@@ -221,7 +269,7 @@ domains:
             scope: collection
             method: POST
             operationId: saveOrthoChart
-            screens: [getChartModule]
+            screens: [getChartModule, getOrthoChartWindow]
             summary: Save the changes of a patient's orthodontic chart.
             description: >-
               By the user who holds the chart (`setOrthoChartLock`; 409 `not_locked_by_you`), or, with `TakenOver`, by the one it was just taken from.

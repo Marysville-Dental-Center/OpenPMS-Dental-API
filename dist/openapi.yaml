@@ -75553,6 +75553,56 @@ paths:
           $ref: '#/components/responses/Problem'
       x-screens:
       - getAccountModule
+  /orthocases/{OrthoCaseNum}/Edit:
+    get:
+      operationId: getOrthoCaseEdit
+      summary: Get an ortho case with all its edit window shows.
+      tags:
+      - Orthodontics
+      x-since: '1.0'
+      x-permission:
+      - AccountModule
+      description: 'What the program''s Edit Ortho Case window shows, in one answer: the case, its schedule, its procedures
+        and its payment plan. What is completed, what is left and the percentages are the client''s sums. `RowETag` is what
+        `saveOrthoCase` and `deleteOrthoCase` take, so a client sends it as `If-Match` without reading again; the answer''s
+        own `ETag` is the whole window''s. It changes nothing and is no opening of the patient''s record.'
+      parameters:
+      - name: OrthoCaseNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      responses:
+        '200':
+          description: The case's window.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrthoCaseEditWindow'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        default:
+          $ref: '#/components/responses/Problem'
+      x-changed-by:
+        Events:
+        - Types:
+          - orthocase.*
+          - orthoproclink.*
+          - orthoplanlink.*
+          - orthoschedule.*
+          - procedure.*
+          - payplan.*
+          - patplan.*
+          - system.screens_changed
+          By: PatNum
   /orthochartrows:
     get:
       operationId: listOrthoChartRows
@@ -75991,6 +76041,7 @@ paths:
           $ref: '#/components/responses/Problem'
       x-screens:
       - getChartModule
+      - getOrthoChartWindow
   /orthocharts/StartDay:
     post:
       operationId: startOrthoChartDay
@@ -76008,6 +76059,7 @@ paths:
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
       - $ref: '#/components/parameters/Signer'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -76059,6 +76111,8 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - getOrthoChartWindow
   /orthocharts/{OrthoChartNum}:
     get:
       operationId: getOrthoChart
@@ -79167,7 +79221,9 @@ paths:
       x-since: '1.0'
       x-permission:
       - ChartModule
-      description: An open orthodontic chart asks every few seconds. Reading writes nothing.
+      description: 'An open orthodontic chart that hears events doesn''t need to ask: `patientnote.updated` with the patient''s
+        `PatNum` says that it may have changed hands. One that hears none asks every few seconds. Reading writes nothing.
+        `getOrthoChartWindow` has it too.'
       parameters:
       - name: PatNum
         in: path
@@ -79205,7 +79261,11 @@ paths:
       description: '`User` takes it for the signed-in user, `Free` lets it go, `SameUserTakeover` tells the same user''s other
         computer that it is taken over, and `LocalSwitch` holds it while another user signs on the same computer. The last
         one asked wins. After a change of user in the chart''s window, `User` with `Openpms-Signer` takes it for the person
-        changed to.'
+        changed to.
+
+
+        Whenever somebody else has it afterwards, or nobody, `patientnote.updated` is told with the patient''s `PatNum`, also
+        when a save frees it (`ReleaseLock`). Taking what one has already tells nothing.'
       x-signer: 1
       parameters:
       - name: PatNum
@@ -79217,6 +79277,7 @@ paths:
           minimum: 1
       - $ref: '#/components/parameters/IdempotencyKey'
       - $ref: '#/components/parameters/Signer'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -79254,6 +79315,8 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - getOrthoChartWindow
   /patientraces:
     get:
       operationId: listPatientRaces
@@ -82623,6 +82686,93 @@ paths:
           $ref: '#/components/responses/Problem'
       x-screens:
       - getFamilyModule
+  /patients/{PatNum}/OrthoChart:
+    get:
+      operationId: getOrthoChartWindow
+      summary: Get what a patient's orthodontic chart shows.
+      tags:
+      - Patients
+      x-since: '1.0'
+      x-permission:
+      - ChartModule
+      description: 'What the program''s window of the orthodontic chart shows, in one answer: the rows with their cells, who
+        has the chart open, the patient, and their custom fields. The columns, the tabs and the names of users and providers
+        are in `getReferenceData`.
+
+
+        It opens nothing: no row is made for today and the chart isn''t taken (`setOrthoChartLock` and then `startOrthoChartDay`
+        do it, and each can answer with this window).
+
+
+        404 for a number that is no patient. It is no opening of the patient''s record.'
+      parameters:
+      - name: PatNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - name: Parts
+        in: query
+        description: '`Ortho`: the figures of the treatment too. Left out, they are not worked out.'
+        schema:
+          type: array
+          maxItems: 1
+          items:
+            type: string
+            enum:
+            - Ortho
+        style: form
+        explode: false
+      responses:
+        '200':
+          description: The window's data.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrthoChartWindow'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        default:
+          $ref: '#/components/responses/Problem'
+      x-changed-by:
+        Events:
+        - Types:
+          - orthochart.*
+          - orthochartrow.*
+          - patientnote.*
+          - patient.*
+          - patientlink.*
+          - patfield.*
+          - system.screens_changed
+          By: PatNum
+        - Types:
+          - patfielddef.*
+          By: All
+        - Types:
+          - procedure.*
+          By: PatNum
+          When:
+          - Parts
+        - Types:
+          - procedurecode.*
+          By: All
+          When:
+          - Parts
+        Also:
+        - Date
+        - Preferences
+        Preferences:
+        - OrthoDebondProcCompletedSetsMonthsTreat
+        - OrthoDefaultMonthsTreat
+        - OrthoPlacementProcsList
   /patients/{PatNum}/PerioChart:
     get:
       operationId: getPerioChart
@@ -236453,6 +236603,96 @@ components:
       - ProvNum
       - Fee
       - BandingDate
+    OrthoCaseEditWindow:
+      type: object
+      x-table: orthocase
+      description: What the window of one ortho case shows.
+      required:
+      - PatNum
+      - OrthoCase
+      - RowETag
+      - Schedule
+      - Procedures
+      - PayPlanNum
+      - PayPlan
+      - HasSecondaryInsurance
+      - Covers
+      properties:
+        PatNum:
+          type: integer
+          format: int64
+        OrthoCase:
+          $ref: '#/components/schemas/OrthoCase'
+        RowETag:
+          type: string
+          description: The `ETag` of `getOrthoCase`.
+        Schedule:
+          oneOf:
+          - $ref: '#/components/schemas/OrthoSchedule'
+          - type: 'null'
+          description: '`null` for a case without one.'
+        Procedures:
+          type: array
+          description: 'What is attached to the case, whatever its status, by the number of the attachment: its banding, its
+            visits and its debond. A procedure that is gone is left out.'
+          items:
+            type: object
+            required:
+            - OrthoProcLinkNum
+            - ProcLinkType
+            - ProcNum
+            - ProcDate
+            - ProcStatus
+            - CodeNum
+            - Fee
+            - AptNum
+            properties:
+              OrthoProcLinkNum:
+                type: integer
+                format: int64
+              ProcLinkType:
+                $ref: '#/components/schemas/OrthoProcType'
+              ProcNum:
+                type: integer
+                format: int64
+              ProcDate:
+                type:
+                - string
+                - 'null'
+                format: date
+              ProcStatus:
+                $ref: '#/components/schemas/ProcStatOfRow'
+              CodeNum:
+                type: integer
+                format: int64
+              Fee:
+                type: number
+                x-money: true
+                description: Its fee times its units.
+              AptNum:
+                type:
+                - integer
+                - 'null'
+                format: int64
+                description: The appointment it is on.
+        PayPlanNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: The patient's payment plan that is linked to the case; `null` without one.
+        PayPlan:
+          oneOf:
+          - $ref: '#/components/schemas/PayPlan'
+          - type: 'null'
+          description: That plan; `null` without one, and when it is gone.
+        HasSecondaryInsurance:
+          type: boolean
+          description: The patient has more than one coverage now. The window shows the secondary insurance's portion then,
+            and whenever the case has one (`FeeInsSecondary`).
+        Covers:
+          $ref: '#/components/schemas/Covers'
+      x-core: true
     OrthoCaseList:
       type: object
       required:
@@ -237123,6 +237363,60 @@ components:
           items:
             $ref: '#/components/schemas/OrthoChartRowWhole'
           description: In the order of their dates.
+      x-core: true
+    OrthoChartWindow:
+      type: object
+      x-table: patient
+      description: What the window of a patient's orthodontic chart shows.
+      required:
+      - PatNum
+      - Patient
+      - Lock
+      - Rows
+      - PatFields
+      properties:
+        PatNum:
+          type: integer
+          format: int64
+        Patient:
+          allOf:
+          - $ref: '#/components/schemas/AccountPerson'
+          description: The patient. The program closes the window when they are archived, deleted or merged (`PatStatus`,
+            `IsMerged`).
+        Lock:
+          $ref: '#/components/schemas/OrthoChartLock'
+        Rows:
+          type: array
+          description: By `DateTimeService`, then `OrthoChartRowNum`, as `saveOrthoChart` answers them.
+          items:
+            $ref: '#/components/schemas/OrthoChartRowWhole'
+        PatFields:
+          type: array
+          description: By number.
+          items:
+            $ref: '#/components/schemas/PatField'
+        Ortho:
+          type: object
+          description: With the part `Ortho`, the figures of the treatment, by the rule of `getAccountModule`.
+          required:
+          - DateFirstProc
+          - MonthsTotal
+          - MonthsInTreatment
+          properties:
+            DateFirstProc:
+              type:
+              - string
+              - 'null'
+              format: date
+              description: The day the treatment began; `null` without an orthodontic procedure.
+            MonthsTotal:
+              type: integer
+              description: The patient's own number of months, else the preference `OrthoDefaultMonthsTreat`.
+            MonthsInTreatment:
+              type:
+              - integer
+              - 'null'
+              description: '`null` without `DateFirstProc`.'
       x-core: true
     OrthoClaimType:
       type: string
