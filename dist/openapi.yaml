@@ -179244,9 +179244,9 @@ components:
             `CardCallsByServer`.
         PaymentETag:
           type: string
-          description: The `ETag` of the payment (`PayNum`) as it is now, as `getPayment` has it. Of a transaction that the
-            server sent, in the answers of `runCardTransaction` and `getCardTransaction` only, once the payment is written;
-            left out else. Feature `CardCallsByServer`.
+          description: 'The `ETag` of the payment (`PayNum`) as it is now with its splits, which `savePayment` compares: the
+            one of `getPaymentWhole`. Of a transaction that the server sent, in the answers of `runCardTransaction` and `getCardTransaction`
+            only, once the payment is written; left out else. Feature `CardCallsByServer`.'
         LedgerSaveNum:
           type:
           - integer
