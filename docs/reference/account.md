@@ -748,7 +748,8 @@ each of those payments by its number, in `payments` (`PayNums` and `ClaimPayment
 
 **QuickBooks** stays the client's work and comes after the save, so a deposit is never there and not here. When QuickBooks has taken it, the client saves the deposit again with
 `SentToQuickBooks`: that writes the log entry and, for QuickBooks Online, sets the mark on the deposit, which is never taken off. When QuickBooks refuses it, the user decides whether to keep the deposit or
-delete it.
+delete it. From the version that serves `sendDepositToQuickBooksOnline`, that operation sends the deposit to QuickBooks Online and sets the mark itself; `SentToQuickBooks` `Desktop` stays the client's.
+While it is sending, a changed date or memo is 409 `send_in_progress`, here and in `updateDeposit`.
 
 Operation: `saveDeposit` · since 1.0 · permission: `DepositSlips` · can answer with `getDepositList` or `getDepositWhole` or `getNewDepositEdit` (`Openpms-Screen`) · billing write (see the proposal, section 8)
 
@@ -794,6 +795,8 @@ Operation: `getDeposit` · since 1.0 · permission: `DepositSlips`
 
 **Update a deposit: only the fields sent change.**
 
+From the version that serves `sendDepositToQuickBooksOnline`: while the server is sending the deposit to QuickBooks Online, a changed date or memo is 409 `send_in_progress`.
+
 Operation: `updateDeposit` · since 1.0 · permission: `DepositSlips` · can answer with `getDepositList` or `getDepositWhole` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
@@ -821,7 +824,9 @@ Request body (`application/json`): [DepositUpdate](#depositupdate)
 
 The Delete of the program's Edit Deposit Slip window. Needs `DepositSlips` on the deposit's date. Its payments can be deposited again.
 
-**Refused,** before anything is written: with an accounting transaction that is in the locked time, reconciled or more than 48 hours old (409 `accounting_locked`); it is detached or deleted in the accounting part first.
+**Refused,** before anything is written: with an accounting transaction that is in the locked time, reconciled or more than 48 hours old (409 `accounting_locked`); it is detached or deleted in the accounting part first. From the version that serves `sendDepositToQuickBooksOnline`, also while the server is sending it to QuickBooks Online (409 `send_in_progress`).
+
+**A question,** from the same version on, comes as 409 `confirm_required` with its `Reason`: `send_in_doubt`, when it isn't known whether QuickBooks Online has the deposit from its last send. After a yes in `Confirm` it is deleted, and the alert of that send stays until somebody has looked.
 
 **Written, in this order:** one security log entry (`DepositSlips`: its date, "Deleted", the amount, and how many payments were on it), its accounting transaction with the entries, the deposit's number on its patient payments, then on its insurance payments, the deposit. A draft that is deleted has no entry. This is a ledger save (docs/style.md), known by the deposit and the `ETag` instead of a key. A stop leaves a deposit with a log entry that says it was deleted, without its accounting transaction, or with only some of its payments; the same request with the same `If-Match` finishes it and answers 204, also when the deposit itself is gone already.
 
@@ -832,6 +837,7 @@ Operation: `deleteDeposit` · since 1.0 · permission: `DepositSlips` · can ans
 | `DepositNum` | path | integer (int64) | **required** ·  |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since.  From the next version of the server on, the second of two saves at the same moment waits for the first, and may be `409` `record_busy` (`Problem`). |
 | `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
+| `Confirm` | query | array of one of `send_in_doubt` | The questions answered yes: the `Reason` of each `confirm_required` refusal. |
 
 | Response | Meaning |
 |---|---|
@@ -843,6 +849,109 @@ Operation: `deleteDeposit` · since 1.0 · permission: `DepositSlips` · can ans
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `GET /deposits/{DepositNum}/QuickBooksOnlineSend`
+
+**Get what became of a deposit's last send to QuickBooks Online.**
+
+The last send by `sendDepositToQuickBooksOnline`, also of a deposit that was deleted since; 404 when the server sent none. With `Look` the server also asks Intuit for the deposits of the same date and amount and answers them in `Found`, so that a person can compare them when a send is in doubt. That they are alike proves nothing: somebody may have entered one by hand. `Look` is refused as said at `sendDepositToQuickBooksOnline`, "The connection". `DepositSlips`, at the deposit's date.
+
+Operation: `getDepositQuickBooksOnlineSend` · since 1.0 · permission: `DepositSlips`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `DepositNum` | path | integer (int64) | **required** ·  |
+| `Look` | query | boolean | Look in QuickBooks Online, too. |
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [DepositQuickBooksOnlineSend](#depositquickbooksonlinesend)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+
+### `POST /deposits/{DepositNum}/ResolveQuickBooksOnlineSend`
+
+**Say whether QuickBooks Online has a deposit whose send is in doubt.**
+
+For a send that is `InDoubt`, after a person looked in QuickBooks Online; any other is 409 `not_in_doubt`. `Created`: it is there; the send is `Sent`, and the mark and the line in the security log follow as after any other. `NotCreated`: it isn't there; the send is `Refused`, and the next one is a new one. The answer that was given already, said again, is no error. Closes the alert. Emits `deposit.updated`. Of a deposit that was deleted since, only the send and the alert are settled. `DepositSlips`, at the deposit's date.
+
+Operation: `resolveDepositQuickBooksOnlineSend` · since 1.0 · permission: `DepositSlips`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `DepositNum` | path | integer (int64) | **required** ·  |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [DepositQuickBooksOnlineSend](#depositquickbooksonlinesend)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /deposits/{DepositNum}/SendToQuickBooksOnline`
+
+**Send a deposit to QuickBooks Online.**
+
+The Send QBO of the program's Edit Deposit Slip window, for a deposit that is saved; for a new one `saveDeposit` comes first. The server makes one deposit in the connected company: a line for each payment on it with its amount, all of them to the income account chosen and with the class chosen, on `DateDeposit`, with the memo. Intuit
+gets nothing else: no patient, no check number.
+
+**Checked, in this order,** before anything is sent:
+- `DepositSlips` at `DateDeposit`.
+- The deposit is no draft (409 `deposit_not_saved`), and the same that the client shows (`If-Match`, the `ETag` of `getDepositWhole`).
+- QuickBooks Online is the practice's deposit software (409 `not_the_deposit_software`), and the accounts and the class are among those saved for the link (422 `account_not_offered`).
+- The payments come to more than 0 (422 `amount_not_positive`).
+- One is not being sent at this moment (409 `send_in_progress`).
+- Its last send is not in doubt (409 `quickbooks_send_in_doubt`, below).
+- *A question:* the deposit was sent already (`IsSentToQuickBooksOnline`): 409 `confirm_required` with `Reason` `already_sent`. It is sent again only when it is missing in QuickBooks Online: a yes makes a second deposit there.
+- **The connection:** 409 `quickbooks_not_connected`; 409 `quickbooks_reconnect_needed` when Intuit no longer takes it; 422 `credentials_refused` when Intuit does not take the link's keys; 502 `link_unreachable`, and 503 `quickbooks_busy` when Intuit or the server's own turn takes too long. After each of these nothing was sent.
+
+**What became of it** is `State`:
+- `Sent`: QuickBooks Online has it. The server marks the deposit (`IsSentToQuickBooksOnline`) and writes "Deposit slip sent to QuickBooks Online." with its date and amount in the security log (`DepositSlips`); a client doesn't send `SentToQuickBooks` for it. Emits `deposit.updated`. With `IsClassMissing` Intuit
+  left the class out, because class tracking is off there.
+- `Refused`: Intuit said no, for `Message`, and has nothing. Only a refusal that can be read as Intuit's own counts as one. For a new deposit the client asks whether to keep it here or to delete it.
+- `Sending`: the server is still at it. Nobody enters the deposit in QuickBooks Online by hand meanwhile. The end is told by `deposit.updated`, and `getDepositQuickBooksOnlineSend` has it. How long the server tries by itself may differ by its version and settings.
+- `InDoubt`: no clear answer came. The deposit may be there or not, and the server raises the alert `quickbooks_send_in_doubt.<DepositNum>`.
+
+**Never twice.** Each send has a number of its own that Intuit gets with the request, kept before the first try, and every repetition of the server's has the same number. A client that got no answer sends the same request with the same `Idempotency-Key`,
+or reads `getDepositQuickBooksOnlineSend`.
+
+**After a doubt** another send is 409 `quickbooks_send_in_doubt`: a person looks in QuickBooks Online and says what is there (`resolveDepositQuickBooksOnlineSend`). A server may instead repeat the very same send with the number it had and so settle the doubt; a client must be ready for the refusal.
+
+**The deposit here meanwhile.** While a send is `Sending`, the deposit isn't deleted, and its date and memo aren't changed: 409 `send_in_progress`. While one is `InDoubt`, `deleteDeposit` asks first (`send_in_doubt`). If the deposit is gone all the same when the answer comes, an alert has its date and amount.
+
+**Changed later.** A date, memo or bank account changed here after the deposit was sent, or the deposit deleted here, changes nothing in QuickBooks Online; somebody does that there.
+
+Operation: `sendDepositToQuickBooksOnline` · since 1.0 · permission: `DepositSlips`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `DepositNum` | path | integer (int64) | **required** ·  |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `If-Match` | header | string | The `ETag` the record was read with; required unless the request makes a new one. Refused with 412 if it has changed since. |
+
+Request body (`application/json`): [DepositQuickBooksOnlineRequest](#depositquickbooksonlinerequest)
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [DepositQuickBooksOnlineSend](#depositquickbooksonlinesend)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `default` | An error. |
 
 ### `GET /deposits/{DepositNum}/Whole`
@@ -3962,6 +4071,31 @@ One bank deposit: the patient payments and insurance payments that were taken to
 | `Items` | array of [Deposit](#deposit) and object | **required** · By date, then number. |
 | `ItemsNext` | string (date), or null | **required** · The day from which on all deposits are there, for `ItemsBefore`; `null` when nothing older is left. |
 
+### DepositQuickBooksOnlineRequest
+
+| Field | Type | Notes |
+|---|---|---|
+| `DepositAccountID` | string, at most 50 characters | **required** · The account at Intuit that it goes into; one of the link's `Deposit Accounts`. |
+| `IncomeAccountID` | string, at most 50 characters | **required** · The account at Intuit that it comes from; one of the link's `Income Accounts`. |
+| `ClassID` | string, at most 50 characters, or null | One of the link's `Class Refs`; left out, no class. |
+| `DateDeposit` | string (date) | As the window shows it. Left out, the deposit's. It is not saved here. |
+| `Memo` | string, at most 255 characters | As the window shows it. Left out, the deposit's. It is not saved here. Intuit takes 4,000 characters; what is longer is cut. A card number in it is masked, as `saveDeposit` does. Write no patient's name here. |
+| `Confirm` | array of one of `already_sent` | The questions answered yes: the `Reason` of each `confirm_required` refusal. |
+
+### DepositQuickBooksOnlineSend
+
+| Field | Type | Notes |
+|---|---|---|
+| `DepositNum` | integer (int64) | **required** |
+| `State` | one of `Sending`, `Sent`, `Refused`, `InDoubt` | **required** · See `sendDepositToQuickBooksOnline`. |
+| `StartedAt` | string (date-time) | **required** |
+| `UserNum` | integer (int64) | **required** · Who sent it. |
+| `QuickBooksID` | string, or null | **required** · The deposit's number at Intuit. Null also when a person said that it is there without choosing one. |
+| `IsClassMissing` | boolean | **required** · Intuit left the class out. |
+| `IntuitTid` | string, or null | **required** · Intuit's own number of its last answer (`intuit_tid`), which its support asks for; null when none came. |
+| `Message` | string, or null | **required** · For `Refused`: why, in Intuit's words, to show the user; null when a person said that it isn't there. |
+| `Found` | array of object | With `Look`. By creation, newest first. |
+
 ### DepositSave
 
 | Field | Type | Notes |
@@ -4022,6 +4156,7 @@ The Deposit fields to change; fields left out keep their value.
 | `Payments` | array of [DepositPayment](#depositpayment) | **required** · By date, then number. |
 | `ClaimPayments` | array of [DepositClaimPayment](#depositclaimpayment) | **required** · By date, then number. |
 | `IsDraft` | boolean | **required** |
+| `QuickBooksOnlineState` | one of `Sending`, `InDoubt` | Its last send to QuickBooks Online is not settled (`sendDepositToQuickBooksOnline`); else left out. |
 | `TransactionNum` | integer (int64), or null | **required** · Its accounting transaction. |
 | `AccountNum` | integer (int64), or null | **required** · The account it was deposited into. |
 | `AccountingDate` | string (date), or null | The date of the accounting transaction's entry on that account. |

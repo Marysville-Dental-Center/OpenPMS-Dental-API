@@ -373,7 +373,7 @@ domains:
               - {name: Limit, description: 'Maximum number of rows to return; 0 for the count alone.', schema: {type: integer, minimum: 0, maximum: 1000, default: 500}}
             changed_by:
               Events:
-                - {Types: [inssub.*, system.screens_changed], By: All}
+                - {Types: [inssub.*, insplan.deleted, system.screens_changed], By: All}
                 - {Types: [patient.*], By: PatNum}
             response: InsPlanSubscriberPage
             response_description: The subscribers.

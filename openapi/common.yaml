@@ -381,6 +381,10 @@ components:
             For `409` with `code` `confirm_required`: which question `detail` asks, for example `definition_in_use`. The client asks the
             user and, on yes, sends the same request again with it in `Confirm`. Nothing was written. An operation that asks
             this way names its reasons at `Confirm`. Added 2026-12-22 within `v1`.
+        CompanyName:
+          type: string
+          description: >-
+            For `409` with `code` `confirm_required` and `Reason` `different_company` (`completeQuickBooksOnlineSignIn`): the company that would be connected. Added 2026-12-29 within `v1`.
         Appointments:
           type: array
           description: >-

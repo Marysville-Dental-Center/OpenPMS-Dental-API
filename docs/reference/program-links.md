@@ -439,7 +439,7 @@ Request body (`application/json`): object
 
 **Store the next refresh token of a program link, if the last one is still the one read.**
 
-A refresh token that its vendor replaces at each use (`Refresh Token` of QuickBooks Online). Written only while the stored one is still `ValueOld`: `409` `changed_elsewhere` when another computer was first, and that one's is then the token to use. Neither value is repeated in an answer, a log or an event. `RefreshTokenExpires` is stored with it, as the link's setting of that name; when only that changed, `ValueNew` is `ValueOld`. Any signed-in user's client does this, and it leaves no line in the security log.
+A refresh token that its vendor replaces at each use (`Refresh Token` of QuickBooks Online). Written only while the stored one is still `ValueOld`: `409` `changed_elsewhere` when another computer was first, and that one's is then the token to use. Neither value is repeated in an answer, a log or an event. `RefreshTokenExpires` is stored with it, as the link's setting of that name; when only that changed, `ValueNew` is `ValueOld`. Any signed-in user's client does this, and it leaves no line in the security log. From the version that serves `startQuickBooksOnlineSignIn`, the server alone holds and renews this token, and every call here is `409` `changed_elsewhere`.
 
 Operation: `rotateProgramLinkSecret` · since 1.0 · permission: any signed-in user
 
