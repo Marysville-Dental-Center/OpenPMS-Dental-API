@@ -147,7 +147,18 @@ changes a record of the practice. `Message` says what failed in words for staff,
   also recorded on the server's `sshhostkey` row and in the security log, and raises the alert
   `transworld_host_key_refused.<ClinicNum>`).
 - `PayConnect` and `MeetInTheCloud`: the test the program's setup window makes for that processor, which
-  charges nothing (decision 2026-12-12).
+  charges nothing (decision 2026-12-12). From the version that lists the feature `TestDetails` on `/programlinks`,
+  `Merchant` and `Accounts` have what that window shows of the answer, and it takes what is typed in the window
+  beside what is stored:
+  *PayConnect* has one `ApiKey` for the practice, and a `Secret` of the clinic, else the practice's. One of the
+  two may be sent alone, and the other is the stored one that belongs to it.
+  *Global Payments V2* (`MeetInTheCloud`): an `AppId` and its `AppKey` are used together, never one of a clinic with
+  one of another. `AppId` alone is for a window that wasn't told the stored key: it must be the app ID stored for
+  the clinic or for the practice, whose own key is taken with it. Any other `AppId` alone, and an `AppKey` alone,
+  is `Passed` false with `credentials_missing`, and nothing is sent.
+  `IsSandbox` says which of the processor's two environments is asked, as ticked in the window; left out, as
+  stored. It chooses between the two fixed addresses and nothing else: no address is taken from the request.
+  A test in another environment than the stored one isn't recorded in `Tests`.
 - `Podium`, `EdgeExpress` and `Xcharge`: the program has no test; `409` `test_not_offered`.
 A failed test says why in `FailureCode` (decision 2026-12-12, added within `v1`): a client branches on it,
 never on the wording of `Message`, which stays the text for staff.
@@ -235,6 +246,38 @@ The server's time when the response was produced; use it as the next `DateTStamp
 | `FailureCode` | one of `host_key_refused`, `credentials_rejected`, `credentials_missing`, `unreachable`, `None`, or null | Why the test failed, for a client to branch on (never on `Message`'s wording); null when `Passed` is true. `host_key_refused`: the SFTP server presented a key other than the remembered one (the refusal is also recorded on the server's `sshhostkey` row and in the security log, and raises the alert `transworld_host_key_refused.<ClinicNum>`). `credentials_rejected`: the outside party refused the credentials. `credentials_missing`: no credentials to test. `unreachable`: the outside party did not answer. Added within `v1` (decision 2026-12-12); a client that does not know it reads `Message`. |
 | `DateTimeTested` | string (date-time) | **required** |
 | `UsedStoredCredentials` | boolean | False when the test used credentials sent with it (not recorded). |
+| `IsSandbox` | boolean | For `PayConnect` and `MeetInTheCloud`: the test environment was asked. Feature `TestDetails`, as the next two. |
+| `Merchant` | [SystemProgramLinkMerchant](#systemprogramlinkmerchant) |  |
+| `Accounts` | [SystemProgramLinkAccounts](#systemprogramlinkaccounts) |  |
+
+### SystemProgramLinkAccounts
+
+The accounts that Global Payments gave the app ID access to, as the setup window shows them. Answered only: not stored, not logged.
+
+| Field | Type | Notes |
+|---|---|---|
+| `Names` | array of string | **required** |
+| `NameForCharges` | string | **required** · The one that may charge a card, which the window fills in where its own field is empty; empty where there is none. |
+
+### SystemProgramLinkMerchant
+
+The merchant whose key and secret were tested, as PayConnect describes it and the program's setup window shows it. A member that PayConnect didn't send is left out. It is answered only: not stored, not logged.
+
+| Field | Type | Notes |
+|---|---|---|
+| `MerchantID` | string |  |
+| `Name` | string |  |
+| `Status` | string |  |
+| `Address1` | string |  |
+| `Address2` | string |  |
+| `City` | string |  |
+| `State` | string |  |
+| `Zip` | string |  |
+| `Phone` | string |  |
+| `Email` | string |  |
+| `DxcGroupID` | string |  |
+| `ReportingEmails` | array of string |  |
+| `IsRefundWithoutReferenceEnabled` | boolean |  |
 
 ### SystemProgramLinkTestRequest
 
@@ -242,3 +285,4 @@ The server's time when the response was produced; use it as the next `DateTStamp
 |---|---|---|
 | `ClinicNum` | integer (int64) | **required** |
 | `Values` | object | Credentials to test instead of the stored ones (names as `CredentialNames`); not kept. |
+| `IsSandbox` | boolean | For `PayConnect` and `MeetInTheCloud`: the processor's test environment, as ticked; left out, as stored. 422 for another program link. Only where `/programlinks` lists the feature `TestDetails`: an earlier server refuses the member. |

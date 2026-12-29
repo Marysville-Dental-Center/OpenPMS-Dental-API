@@ -2302,9 +2302,19 @@ paths:
         \  false, `FailureCode` `host_key_refused`, the message naming both fingerprints, and nothing sent; the refusal is\n\
         \  also recorded on the server's `sshhostkey` row and in the security log, and raises the alert\n  `transworld_host_key_refused.<ClinicNum>`).\n\
         - `PayConnect` and `MeetInTheCloud`: the test the program's setup window makes for that processor, which\n  charges\
-        \ nothing (decision 2026-12-12).\n- `Podium`, `EdgeExpress` and `Xcharge`: the program has no test; `409` `test_not_offered`.\n\
-        A failed test says why in `FailureCode` (decision 2026-12-12, added within `v1`): a client branches on it,\nnever\
-        \ on the wording of `Message`, which stays the text for staff.\nEmits `programlink.updated` when a test is recorded.\n"
+        \ nothing (decision 2026-12-12). From the version that lists the feature `TestDetails` on `/programlinks`,\n  `Merchant`\
+        \ and `Accounts` have what that window shows of the answer, and it takes what is typed in the window\n  beside what\
+        \ is stored:\n  *PayConnect* has one `ApiKey` for the practice, and a `Secret` of the clinic, else the practice's.\
+        \ One of the\n  two may be sent alone, and the other is the stored one that belongs to it.\n  *Global Payments V2*\
+        \ (`MeetInTheCloud`): an `AppId` and its `AppKey` are used together, never one of a clinic with\n  one of another.\
+        \ `AppId` alone is for a window that wasn't told the stored key: it must be the app ID stored for\n  the clinic or\
+        \ for the practice, whose own key is taken with it. Any other `AppId` alone, and an `AppKey` alone,\n  is `Passed`\
+        \ false with `credentials_missing`, and nothing is sent.\n  `IsSandbox` says which of the processor's two environments\
+        \ is asked, as ticked in the window; left out, as\n  stored. It chooses between the two fixed addresses and nothing\
+        \ else: no address is taken from the request.\n  A test in another environment than the stored one isn't recorded\
+        \ in `Tests`.\n- `Podium`, `EdgeExpress` and `Xcharge`: the program has no test; `409` `test_not_offered`.\nA failed\
+        \ test says why in `FailureCode` (decision 2026-12-12, added within `v1`): a client branches on it,\nnever on the\
+        \ wording of `Message`, which stays the text for staff.\nEmits `programlink.updated` when a test is recorded.\n"
       tags:
       - Program link credentials
       x-since: '1.0'
@@ -285264,6 +285274,22 @@ components:
           - 'null'
           description: The last refusal of the credentials by the outside party, for the setup window (the program's `CareCreditLastAuthError`);
             cleared by a call that succeeds.
+    SystemProgramLinkAccounts:
+      type: object
+      description: 'The accounts that Global Payments gave the app ID access to, as the setup window shows them. Answered
+        only: not stored, not logged.'
+      required:
+      - Names
+      - NameForCharges
+      properties:
+        Names:
+          type: array
+          items:
+            type: string
+        NameForCharges:
+          type: string
+          description: The one that may charge a card, which the window fills in where its own field is empty; empty where
+            there is none.
     SystemProgramLinkCredential:
       type: object
       description: One credential's state for one clinic (0 for the practice or the default). Never its value.
@@ -285338,6 +285364,39 @@ components:
           $ref: '#/components/schemas/NextLink'
         ServerDateTime:
           $ref: '#/components/schemas/ServerDateTime'
+    SystemProgramLinkMerchant:
+      type: object
+      description: 'The merchant whose key and secret were tested, as PayConnect describes it and the program''s setup window
+        shows it. A member that PayConnect didn''t send is left out. It is answered only: not stored, not logged.'
+      properties:
+        MerchantID:
+          type: string
+        Name:
+          type: string
+        Status:
+          type: string
+        Address1:
+          type: string
+        Address2:
+          type: string
+        City:
+          type: string
+        State:
+          type: string
+        Zip:
+          type: string
+        Phone:
+          type: string
+        Email:
+          type: string
+        DxcGroupID:
+          type: string
+        ReportingEmails:
+          type: array
+          items:
+            type: string
+        IsRefundWithoutReferenceEnabled:
+          type: boolean
     SystemProgramLinkRunStarted:
       type: object
       required:
@@ -285396,6 +285455,16 @@ components:
         UsedStoredCredentials:
           type: boolean
           description: False when the test used credentials sent with it (not recorded).
+        IsSandbox:
+          type: boolean
+          description: 'For `PayConnect` and `MeetInTheCloud`: the test environment was asked. Feature `TestDetails`, as the
+            next two.'
+        Merchant:
+          $ref: '#/components/schemas/SystemProgramLinkMerchant'
+          description: 'Only for a `PayConnect` test that passed, in its own answer: never in `Tests`.'
+        Accounts:
+          $ref: '#/components/schemas/SystemProgramLinkAccounts'
+          description: 'Only for a `MeetInTheCloud` test that passed, in its own answer: never in `Tests`.'
     SystemProgramLinkTestRequest:
       type: object
       required:
@@ -285413,6 +285482,11 @@ components:
           additionalProperties:
             type: string
             maxLength: 2000
+        IsSandbox:
+          type: boolean
+          description: 'For `PayConnect` and `MeetInTheCloud`: the processor''s test environment, as ticked; left out, as
+            stored. 422 for another program link. Only where `/programlinks` lists the feature `TestDetails`: an earlier server
+            refuses the member.'
     SystemProgramStatus:
       type: object
       description: What is null is not stored.
