@@ -110,7 +110,7 @@ domains:
 
 
               It changes nothing and is no opening of the patient's record. The payment is answered whatever its clinic.
-            permission: [AccountModule, PaymentCreate, PaymentEdit, SplitCreatePastLockDate]
+            permission: [AccountModule, ChartModule, TPModule, AppointmentsModule, PaymentCreate, PaymentEdit, SplitCreatePastLockDate]
             query:
               - {name: PatNum, description: 'The patient whose account it is opened from: their family is the one whose charges, plans and cards are shown. Left out, the patient who paid.', schema: {type: integer, format: int64, minimum: 1}}
               - {name: Scope, description: 'Whose charges come. Left out, the family''s, or the super family''s when a split of the payment is on a member outside the family.', schema: {type: string, enum: [Family, SuperFamily]}}

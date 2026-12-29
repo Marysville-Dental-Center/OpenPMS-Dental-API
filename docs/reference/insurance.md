@@ -1123,7 +1123,7 @@ Request body (`application/json`): object
 
 `ProcNum` left out is a row by total, `ClaimNum` left out an estimate that is on no claim. A claim, procedure or plan that is not the patient's is 404. What is typed on the row is estimated by `previewClaimEstimates`. It changes nothing.
 
-Operation: `getNewClaimProcEditData` · since 1.0 · permission: `ClaimView` or `InsPayCreate` or `ProcEdit` or `ProcComplEdit` or `ChartModule` or `TPModule` or `AccountModule`
+Operation: `getNewClaimProcEditData` · since 1.0 · permission: `ClaimView` or `InsPayCreate` or `ProcEdit` or `ProcComplEdit` or `ChartModule` or `TPModule` or `AccountModule` or `AppointmentsModule`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -1364,7 +1364,7 @@ A row by total has no procedure: `Procedure` and `Fees` are null and `Benefits` 
 
 All of it is of what is stored. For what is typed and not saved a client asks `previewClaimEstimates`; a row that is not stored yet has `getNewClaimProcEditData`. It changes nothing.
 
-Operation: `getClaimProcEditData` · since 1.0 · permission: `ClaimView` or `InsPayCreate` or `ProcEdit` or `ProcComplEdit` or `ChartModule` or `TPModule` or `AccountModule`
+Operation: `getClaimProcEditData` · since 1.0 · permission: `ClaimView` or `InsPayCreate` or `ProcEdit` or `ProcComplEdit` or `ChartModule` or `TPModule` or `AccountModule` or `AppointmentsModule`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|

@@ -4661,7 +4661,7 @@ domains:
 
 
               All of it is of what is stored. For what is typed and not saved a client asks `previewClaimEstimates`; a row that is not stored yet has `getNewClaimProcEditData`. It changes nothing.
-            permission: [ClaimView, InsPayCreate, ProcEdit, ProcComplEdit, ChartModule, TPModule, AccountModule]
+            permission: [ClaimView, InsPayCreate, ProcEdit, ProcComplEdit, ChartModule, TPModule, AccountModule, AppointmentsModule]
             changed_by:
               Events:
                 - Types: [claimproc.*, claim.*, claimpayment.*, procedure.*, patplan.*, inssub.*, payplan.*, appointment.*, orthoproclink.*, patient.*]
@@ -4684,7 +4684,7 @@ domains:
 
               `ProcNum` left out is a row by total, `ClaimNum` left out an estimate that is on no claim. A claim, procedure or plan that is not the patient's is 404. What is typed on the row is estimated by `previewClaimEstimates`.
               It changes nothing.
-            permission: [ClaimView, InsPayCreate, ProcEdit, ProcComplEdit, ChartModule, TPModule, AccountModule]
+            permission: [ClaimView, InsPayCreate, ProcEdit, ProcComplEdit, ChartModule, TPModule, AccountModule, AppointmentsModule]
             query:
               - {name: PatNum, required: true, description: The patient of the row., schema: {type: integer, format: int64, minimum: 1}}
               - {name: InsSubNum, required: true, description: The subscription that the row is of., schema: {type: integer, format: int64, minimum: 1}}
