@@ -297,6 +297,32 @@ Operation: `checkAuthMePermission` · since 1.0 · permission: any signed-in use
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `default` | An error. |
 
+### `GET /auth/signinscreen`
+
+**Read what the program's log-on window shows before anybody is signed in.**
+
+For the practice's own program: a client registered with `AuthenticatesUsers` and `IsOpenPmsProgram` (otherwise 403
+`client_not_trusted_for_users`). It needs the certificate alone, as nobody is signed in yet.
+
+- **The names** to pick one from (`Users`). While the practice has the name typed (`IsNameTyped`), there are none, and the
+  client finds the user by what is typed (`findAuthDirectoryUsers` with `Account`). The list says nothing of a user but
+  number and name.
+- **The plug-ins** (`PlugIns`), as the program loads them before its log-on window.
+
+The client keeps the answer in memory only, and asks again with `If-None-Match` when the window opens.
+
+A server that has this operation also finds a user by `UserNum` and `BadgeNumber` (`findAuthDirectoryUsers`), so a client
+that got an answer here can ask so.
+
+Operation: `getSignInScreen` · since 1.0 · client certificate only, no token
+
+| Response | Meaning |
+|---|---|
+| `200` | What the window shows. (application/json: [AuthSignInScreen](#authsigninscreen)) |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `default` | An error. |
+
 ### `GET /auth/directory`
 
 **Say whether and where the practice's staff sign in with their directory account.**
@@ -314,9 +340,37 @@ Operation: `getAuthDirectory` · since 1.0 · client certificate only, no token
 
 ### `POST /auth/directory/Users`
 
-**Find the Open PMS users linked to a directory account, with their lockout state.**
+**Find the Open PMS users linked to a directory account, or the user of a number or a badge, with their lockout state.**
 
-For a client registered to authenticate its users, before it checks the account's password. `Account` is what the person typed; the server reduces it as the program does (`DOMAIN\name` and `name@domain` are both `name`) and finds the users whose `DomainUser` is `<DomainObjectGuid>\<name>`, compared without regard to case, leaving out hidden users. Each says whether the program's lockout holds it (5 failed sign-ins, the last within 5 minutes); a client asks the directory nothing when every linked user is locked out. Service accounts (users named in communication's `ExcludedUserNames` setting, compared without regard to case) are left out: a person never signs in as an account that writes for a program, so a client keeps no list of its own; when every user linked to the account is one, 403 `service_account`. A read, sent as a `POST` so the account name never appears in a URL. 409 `directory_sign_in_off` when the practice's domain sign-in is off or not set up (`getAuthDirectory`).
+For a client registered to authenticate its users, before it checks the account's password. Exactly one of `Account`,
+`UserNum` and `BadgeNumber` says who is looked for (else 400).
+
+**By `Account`.** It is
+what the person typed; the server reduces it as the program does (`DOMAIN\name` and `name@domain` are
+both `name`) and finds the users whose `DomainUser` is `<DomainObjectGuid>\<name>`, compared without
+regard to case, leaving out hidden users. Each says whether the program's lockout holds it (5 failed
+sign-ins, the last within 5 minutes); a client asks the directory nothing when every linked user is
+locked out. Service accounts (users named in communication's `ExcludedUserNames` setting, compared without
+regard to case) are left out: a person never signs in as an account that writes for a program, so a
+client keeps no list of its own; when every user linked to the account is one, 403 `service_account`. A
+read, sent as a `POST` so the account name never appears in a URL. 409 `directory_sign_in_off` when the
+practice's domain sign-in is off or not set up (`getAuthDirectory`).
+
+**By `UserNum` or `BadgeNumber`**, for the practice's own program (a client that is also registered with
+`IsOpenPmsProgram`, otherwise 403 `client_not_trusted_for_users`): the user who was picked in the list of
+`getSignInScreen`, or whose badge was read. `Items` has that user, and `Account` in the answer is the account that the user
+is linked to, so that the client can ask the directory. It is empty for a user without one and for one who is locked out.
+`Items` is empty for a number that nobody has, and in the same way for a hidden user and a service account. With
+`BadgeNumber`, `Outcome` says what became of it.
+
+- While the practice has the name typed (`IsNameTyped` of `getSignInScreen`), a question by `UserNum` is refused, whatever
+  the number: 409 `names_not_shown`.
+- Questions by `UserNum`, and badge numbers that belong to nobody, are limited per computer and in all. Over the limit, 429
+  `rate_limited` comes for every number, and `Retry-After` is the time that is left of it, so the client can say it. The two
+  are counted apart, and a question by `Account` is never held back by them.
+
+An account name and a badge number are never logged. Neither the request nor its answer is kept for a retry: an
+`Idempotency-Key` changes nothing, and the client simply asks again.
 
 Operation: `findAuthDirectoryUsers` · since 1.0 · client certificate only, no token
 
@@ -324,15 +378,16 @@ Operation: `findAuthDirectoryUsers` · since 1.0 · client certificate only, no 
 |---|---|---|---|
 | `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 
-Request body (`application/json`): [AuthDirectoryAccount](#authdirectoryaccount)
+Request body (`application/json`): [AuthDirectorySearch](#authdirectorysearch)
 
 | Response | Meaning |
 |---|---|
-| `200` | The linked users (none when the account is linked to nobody). (application/json: [AuthDirectoryUsers](#authdirectoryusers)) |
+| `200` | The linked users (none when the account is linked to nobody), or the user of the number or the badge. (application/json: [AuthDirectoryUsers](#authdirectoryusers)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `429` | Rate limited. |
 | `default` | An error. |
 
 ### `POST /auth/directory/Attempts`
@@ -400,13 +455,24 @@ Request body (`application/json`): [AuthDirectoryAccount](#authdirectoryaccount)
 | `Outcome` | one of `Recorded`, `LockedOut`, `NoLinkedUser` | **required** |
 | `Items` | array of [AuthDirectoryUser](#authdirectoryuser) | **required** · The users the attempt was recorded on, by user name, after it. |
 
+### AuthDirectorySearch
+
+Exactly one of `Account`, `UserNum` and `BadgeNumber`. One that is null or blank counts as not given.
+
+| Field | Type | Notes |
+|---|---|---|
+| `Account` | string, at most 256 characters, or null | The account name as the person typed it (`name`, `DOMAIN\name` or `name@domain`). Never logged. |
+| `UserNum` | integer (int64), or null | The user who was picked (`Users` of `getSignInScreen`). For the practice's own program. |
+| `BadgeNumber` | string, at most 255 characters, or null | The badge number as it was read. Blanks around it and zeros before it don't count, and it is compared as a whole. Never logged. For the practice's own program. |
+| `RequiresPermission` | string, at most 64 characters, or null | The permission the client requires of whoever it signs in (an `EnumPermType` name, or one of the program's own such as `CommContacts`): each user then says whether they hold it (`MayUse`), read as a session reads it (before the program's permission step, through its stand-ins), so the client refuses before opening a session and offers only those who may. 400 for a name that is no permission. |
+
 ### AuthDirectoryUser
 
 | Field | Type | Notes |
 |---|---|---|
 | `UserNum` | integer (int64) | **required** |
 | `UserName` | string | **required** |
-| `DisplayName` | string | **required** · The employee's first and last name, else the user name. |
+| `DisplayName` | string | **required** · The employee's first and last name, else the user name. When asked by `UserNum` or `BadgeNumber`, the user name. |
 | `IsLockedOut` | boolean | **required** |
 | `FailedAttempts` | integer | **required** · Failed sign-ins counting toward the lockout. |
 | `LockedUntil` | string (date-time), or null | When the lockout ends, while it holds. |
@@ -416,8 +482,9 @@ Request body (`application/json`): [AuthDirectoryAccount](#authdirectoryaccount)
 
 | Field | Type | Notes |
 |---|---|---|
-| `Account` | string | **required** · The account name as the server reduced it. |
-| `Items` | array of [AuthDirectoryUser](#authdirectoryuser) | **required** · The visible users linked to it, by user name. |
+| `Account` | string | **required** · The account name as the server reduced it. When asked by `UserNum` or `BadgeNumber`, the name of the account that the user is linked to, without the domain; empty without one, for a user who is locked out, and when `Items` is empty. |
+| `Items` | array of [AuthDirectoryUser](#authdirectoryuser) | **required** · The visible users linked to it, by user name. When asked by `UserNum` or `BadgeNumber`, that user, or nobody. |
+| `Outcome` | one of `Found`, `NotFound`, `Several`, `EndOnly` | Only when asked by `BadgeNumber`. `Found`: one user has it. `NotFound`: nobody. `Several`: more than one, so it can't say who it is. `EndOnly`: nobody, but the number stored for somebody is only the end of it, so their badge should be entered again as a whole. `Items` is empty for all but `Found`. |
 
 ### AuthMe
 
@@ -485,6 +552,30 @@ All of: [AuthSession](#authsession), the fields below.
 | `Items` | array of [AuthSession](#authsession) | **required** |
 | `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
+
+### AuthSignInScreen
+
+| Field | Type | Notes |
+|---|---|---|
+| `IsNameTyped` | boolean | **required** · The name is typed, not picked (the program's `UserNameManualEntry`). `Users` is then empty. |
+| `Users` | array of [AuthSignInScreenUser](#authsigninscreenuser) | **required** · The users to pick from, by name, all of them. Without hidden users, service accounts (named in communication's `ExcludedUserNames` setting) and users of a Central Manager. |
+| `IsBadgeAlone` | boolean | **required** · A badge is enough. False when it only picks the user and the password is asked for as well (the program's `SecurityBadgesRequirePassword`). |
+| `PlugIns` | array of [AuthSignInScreenPlugIn](#authsigninscreenplugin) | **required** · The plug-ins of the program links that are enabled. |
+
+### AuthSignInScreenPlugIn
+
+| Field | Type | Notes |
+|---|---|---|
+| `ProgramNum` | integer (int64) | **required** |
+| `ProgName` | string | **required** · The program link's internal name. |
+| `PluginDllName` | string | **required** · The file name of its library in the program folder. |
+
+### AuthSignInScreenUser
+
+| Field | Type | Notes |
+|---|---|---|
+| `UserNum` | integer (int64) | **required** |
+| `UserName` | string | **required** |
 
 ### AuthTokenExchange
 
