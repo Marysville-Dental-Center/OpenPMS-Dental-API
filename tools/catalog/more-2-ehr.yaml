@@ -77,6 +77,7 @@ domains:
         permissions: {read: [ChartModule], create: [ChartModule], update: [ChartModule], delete: [ChartModule]}
 
       - path: interventions
+        screens: {create: [getMedicalHistory], update: [getMedicalHistory], delete: [getMedicalHistory]}
         table: Intervention
         key: InterventionNum
         noun: Intervention
