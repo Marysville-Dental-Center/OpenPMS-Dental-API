@@ -3116,7 +3116,7 @@ domains:
               their extension: `.jpg`, `.jpeg`, `.tga`, `.bmp`, `.tif`, `.tiff`, `.gif`, `.emf`, `.exif`, `.ico`, `.png`, `.wmf` and `.tig`; of `LetterTemplates` and `Forms` every file but Windows' own `Thumbs.db`. All of them, without pages. A folder that nobody made yet has none.
 
 
-              For any signed-in member of the staff (403 `staff_only`); `Forms` needs `ImageCreate`. The backgrounds of claim forms have no list: their folder is the store's root, with every patient's folder in it.
+              For any signed-in member of the staff (403 `staff_only`); `Forms` needs `ImagingModule`. The backgrounds of claim forms have no list: their folder is the store's root, with every patient's folder in it.
 
 
               503 `store_unavailable` when the store does not answer; 409 `files_not_accepted` while `AcceptsFiles` (`getDocumentStore`) is false, `store_not_folder` where the practice keeps its files in the database, `folder_not_served` for
@@ -3141,7 +3141,7 @@ domains:
 
 
               **Who may read:** any signed-in member of the staff (403 `staff_only`). Of `ClaimForms` they get what an item of a stored claim form names (`ImageFileName`); a name that no stored
-              item has yet needs `Setup` (403). `Forms` needs `ImageCreate`. No name leads to a patient's folder, or to a folder that has an operation or a `Folder` of its own (attachments, EOBs, amendments, laboratory files, maintenance):
+              item has yet needs `Setup` (403). `Forms` needs `ImagingModule`. No name leads to a patient's folder, or to a folder that has an operation or a `Folder` of its own (attachments, EOBs, amendments, laboratory files, maintenance):
               404 `file_missing`.
 
 

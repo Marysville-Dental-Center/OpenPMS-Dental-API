@@ -88657,8 +88657,8 @@ paths:
         none.
 
 
-        For any signed-in member of the staff (403 `staff_only`); `Forms` needs `ImageCreate`. The backgrounds of claim forms
-        have no list: their folder is the store''s root, with every patient''s folder in it.
+        For any signed-in member of the staff (403 `staff_only`); `Forms` needs `ImagingModule`. The backgrounds of claim
+        forms have no list: their folder is the store''s root, with every patient''s folder in it.
 
 
         503 `store_unavailable` when the store does not answer; 409 `files_not_accepted` while `AcceptsFiles` (`getDocumentStore`)
@@ -88713,7 +88713,7 @@ paths:
 
 
         **Who may read:** any signed-in member of the staff (403 `staff_only`). Of `ClaimForms` they get what an item of a
-        stored claim form names (`ImageFileName`); a name that no stored item has yet needs `Setup` (403). `Forms` needs `ImageCreate`.
+        stored claim form names (`ImageFileName`); a name that no stored item has yet needs `Setup` (403). `Forms` needs `ImagingModule`.
         No name leads to a patient''s folder, or to a folder that has an operation or a `Folder` of its own (attachments,
         EOBs, amendments, laboratory files, maintenance): 404 `file_missing`.
 

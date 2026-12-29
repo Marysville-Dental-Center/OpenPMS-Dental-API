@@ -2805,7 +2805,7 @@ Operation: `getMountWhole` · since 1.0 · permission: `ImagingModule`
 
 The files that lie in the folder itself, by name: those in folders below it are left out, but can be asked for by their name (`getPracticeFile`). Of the pictures' folders the pictures alone, by their extension: `.jpg`, `.jpeg`, `.tga`, `.bmp`, `.tif`, `.tiff`, `.gif`, `.emf`, `.exif`, `.ico`, `.png`, `.wmf` and `.tig`; of `LetterTemplates` and `Forms` every file but Windows' own `Thumbs.db`. All of them, without pages. A folder that nobody made yet has none.
 
-For any signed-in member of the staff (403 `staff_only`); `Forms` needs `ImageCreate`. The backgrounds of claim forms have no list: their folder is the store's root, with every patient's folder in it.
+For any signed-in member of the staff (403 `staff_only`); `Forms` needs `ImagingModule`. The backgrounds of claim forms have no list: their folder is the store's root, with every patient's folder in it.
 
 503 `store_unavailable` when the store does not answer; 409 `files_not_accepted` while `AcceptsFiles` (`getDocumentStore`) is false, `store_not_folder` where the practice keeps its files in the database, `folder_not_served` for letter templates that are kept outside the store (`PracticeFolder`).
 
@@ -2833,7 +2833,7 @@ The bytes as stored, wherever the practice keeps its files. With `If-None-Match`
 
 **The name** is the one that a record has: a field of a sheet or a layout, an item of a claim form, the text of an e-mail or a wiki page, a letter. It can have folders of its own before it (`logos/north.png`). Each part is the plain name of a file or a folder: with `..`, a drive, a share or a separator at its start it leads nowhere, and the answer is 404 `file_missing`, as for a file that is not there. A file whose name differs only in capitals is found when it is the only one.
 
-**Who may read:** any signed-in member of the staff (403 `staff_only`). Of `ClaimForms` they get what an item of a stored claim form names (`ImageFileName`); a name that no stored item has yet needs `Setup` (403). `Forms` needs `ImageCreate`. No name leads to a patient's folder, or to a folder that has an operation or a `Folder` of its own (attachments, EOBs, amendments, laboratory files, maintenance): 404 `file_missing`.
+**Who may read:** any signed-in member of the staff (403 `staff_only`). Of `ClaimForms` they get what an item of a stored claim form names (`ImageFileName`); a name that no stored item has yet needs `Setup` (403). `Forms` needs `ImagingModule`. No name leads to a patient's folder, or to a folder that has an operation or a `Folder` of its own (attachments, EOBs, amendments, laboratory files, maintenance): 404 `file_missing`.
 
 A picture that a program has built in is not here. Never here either: a page's link to a file or a folder of the practice's network (`[[file:…]]`), which the client opens itself.
 
