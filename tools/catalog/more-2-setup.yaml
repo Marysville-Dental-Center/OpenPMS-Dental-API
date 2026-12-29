@@ -796,7 +796,7 @@ domains:
             operationId: getPostcards
             summary: Get the state of a clinic's postcards.
             description: >-
-              For the first picture of the window that mails postcards to patients through the practice's own account at the vendor of the program link `PostcardMania`: whether there is an account, what the cards carry, and the orders whose outcome isn't known. Nothing is asked of the vendor for it.
+              For the first picture of the window that mails postcards to patients through the practice's own account at the vendor of the program link `PostcardMania`: whether there is an account, what the cards carry, and the orders that are under way or whose outcome isn't known. Nothing is asked of the vendor for it.
 
 
               **The account** is the clinic's own when it has a key of its own, else the practice's. In every operation here, a user who is limited to clinics may name only theirs: 403 `clinic_not_allowed`, also for 0.
@@ -827,7 +827,7 @@ domains:
               With `DesignID`, the editor for that one; an uploaded one can't be edited (422 `vendor_refused`), and of a template the vendor makes a copy, so `DesignID` of the answer can be another. With `Name` and `Size`, a new one.
 
 
-              The address is good for a few minutes and lets whoever has it in: a client opens it once, in its own browser window, never in the system's browser, and keeps it nowhere. It has `Cache-Control: no-store`, is not kept for the `Idempotency-Key`, and is in no log, trace or event; a request for a new design that is sent again makes another one. Designs are real with a test account too.
+              The address is good for a few minutes and lets whoever has it in: a client opens it once, in its own browser window, never in the system's browser, and keeps it nowhere. It has `Cache-Control: no-store`, is not kept for the `Idempotency-Key`, and is in no log, trace or event; a request for a new design that is sent again makes another one. Designs are real with a test account too. An address on a host that is neither the vendor's nor one that the server is set to allow is not answered: 502 `address_not_allowed`, and the server's log names the host.
               Refused as `listPostcardDesigns`, "The connection".
             permission: [Advertising]
             request:
@@ -846,11 +846,11 @@ domains:
             operationId: checkPostcardRecipients
             summary: Say which of the chosen patients get a postcard.
             description: >-
-              One card for each patient, or with `IsOneCardPerHousehold` one for each address (street, unit and zip, whatever the capitals and spaces), addressed to the guarantor. No card for an address outside the United States or without street, city, state and zip. The patients are chosen from `listPatientsForMailing`; one whom that would not give this user
-              for their clinic is 422.
+              One card for each patient, or with `IsOneCardPerHousehold` one for each address (street, unit and zip, whatever the capitals and spaces), addressed to the guarantor. No card for an address outside the United States or without street, city, state and zip; an address with the second line alone has that as its street. Patients of every clinic that the user may use can be mailed from each of these clinics, and so can those without a clinic; a patient
+              of a clinic that the user may not use is 403 `clinic_not_allowed`, one that isn't there is 422.
 
 
-              With `IsAskingVendor` the vendor checks the addresses too, and `InvalidPatNums` has those it can't deliver to. It gets the addresses without names, and only when the practice has recorded a business associate agreement with it (409 `agreement_missing`). Refused as `listPostcardDesigns`, "The connection". Without it nothing is asked of the vendor.
+              With `IsAskingVendor` the vendor checks the addresses too. For many patients that takes minutes, so it goes on after the answer: `Check` says how far it is, and `getPostcardCheck` asks for it again until its `State` is `Done`. The vendor gets the addresses without names, and only when the practice has recorded a business associate agreement with it (409 `agreement_missing`). Refused as `listPostcardDesigns`, "The connection". Without it nothing is asked of the vendor.
             permission: [Advertising]
             request:
               allOf:
@@ -859,6 +859,17 @@ domains:
                   properties:
                     IsAskingVendor: {type: boolean, default: false}
             response: PostcardRecipients
+          - name: RecipientCheck
+            scope: collection
+            method: GET
+            operationId: getPostcardCheck
+            summary: Ask how far the vendor's check of the addresses is.
+            description: >-
+              For a check that `checkPostcardRecipients` began with `IsAskingVendor`; a client asks every few seconds. It is the same user's and kept for 30 minutes: 404 `run_gone` for another's, an older one, or one from before the server's last start. Then the client begins again, which costs nothing.
+            permission: [Advertising]
+            query:
+              - {name: CheckID, required: true, description: 'From `Check` of `checkPostcardRecipients`.', schema: {type: string, minLength: 1, maxLength: 100}}
+            response: PostcardAddressCheck
           - name: Estimate
             scope: collection
             operationId: estimatePostcards
@@ -889,11 +900,12 @@ domains:
               from before the server's last start.
 
               **What became of it** is `State`:
+              - `Sending`: it is on its way. Only in `getPostcards` and in the answer to the same request sent again.
               - `Placed`: the vendor has it, with its order and batch number. Whether it must still be paid for shows in the vendor's portal.
               - `Refused`: the vendor said no, for `Message`, and nothing was bought.
               - `InDoubt`: no clear answer came, and the vendor doesn't show the order yet. It may have been bought. The server goes on looking for it, which buys nothing, and raises the alert `postcards_order_in_doubt.<PostcardOrderNum>`, which closes when it is found or a person settles it (`resolvePostcardOrder`).
 
-              **Never twice.** Each mailing has a reference of its own at the vendor, kept before the order goes out, and an `EstimateID` buys once: the same request again answers what became of it, or is 409 `send_in_progress` while the first one still runs. The server never sends an order again by itself.
+              **Never twice.** Each mailing has a reference of its own at the vendor, kept before the order goes out, and an `EstimateID` buys once: the same request again answers what became of it, `Sending` while the first one still runs, also from after the server's last start. The answer comes within 5 minutes; a client that waited in vain sends the same request again or looks at `OpenOrders` of `getPostcards`. The server never sends an order again by itself.
 
               *A question,* as 409 `confirm_required` with its `Reason`: `order_in_doubt`, when another order of this clinic is in doubt: the new one may be the same mailing.
 
@@ -912,7 +924,7 @@ domains:
             operationId: listPostcardOrders
             summary: List the account's recent orders, as the vendor has them.
             description: >-
-              Asked of the vendor each time: of its newest 100, those that were ordered here for `ClinicNum`; with `IsAllClinics` all of them, those ordered in its portal too, and for a user who is limited to clinics those of their clinics. Refused as `listPostcardDesigns`, "The connection".
+              Asked of the vendor each time: of its newest 100, those whose `Reference` names `ClinicNum`, as all that were ordered with this server or with the program do; with `IsAllClinics` all of them, those ordered in its portal too, and for a user who is limited to clinics those of their clinics. Refused as `listPostcardDesigns`, "The connection".
             permission: [Advertising]
             query:
               - {name: ClinicNum, required: true, description: 'The clinic whose account is asked; 0 for the practice.', schema: {type: integer, format: int64, minimum: 0}}
@@ -939,7 +951,7 @@ domains:
             summary: Settle a postcard order whose outcome isn't known.
             description: >-
               For an order that is `InDoubt`; any other is 409 `not_in_doubt`, but the same `Outcome` again is no error. `Look`: the server looks for it at the vendor now. `NotPlaced`: a person looked in the vendor's portal, and it isn't there; it becomes `Refused`. `SendAgain`: the server looks once more, and only when the vendor doesn't have it, sends the
-              order again under the same reference, made anew from the same patients. A server that isn't sure that the vendor refuses a reference it knows answers `SendAgain` with 409 `send_again_not_offered`; a client must be ready for it and lets a person look.
+              order again under the same reference, made anew from the same patients. It must still be the same mailing: 409 `mailing_changed` when a name, an address or anything else of it is another now, or when its `MailDate` is past. A server that isn't sure that the vendor refuses a reference it knows answers `SendAgain` with 409 `send_again_not_offered`; a client must be ready for it and lets a person look.
             permission: [Advertising]
             request:
               type: object
@@ -970,14 +982,14 @@ domains:
         schemas:
           PostcardsState:
             type: object
-            required: [IsConfigured, Environment, IsAgreementOnFile, ReturnAddress, DefaultMailClass, OrdersInDoubt]
+            required: [IsConfigured, Environment, IsAgreementOnFile, ReturnAddress, DefaultMailClass, OpenOrders]
             properties:
               IsConfigured: {type: boolean, description: 'There is an account with a key and a secret for this clinic.'}
               Environment: {type: string, enum: [Sandbox, Production], description: '`Sandbox`: nothing is printed or mailed.'}
               IsAgreementOnFile: {type: boolean, description: 'Without it nothing of a patient is sent to the vendor.'}
               ReturnAddress: {type: [string, 'null'], description: 'As it is printed, in lines; null when neither the clinic nor the practice has an address.'}
               DefaultMailClass: {type: string, enum: [FirstClass, Standard]}
-              OrdersInDoubt: {type: array, items: {$ref: '#/components/schemas/PostcardOrder'}, description: 'This clinic''s, whoever ordered them, newest first.'}
+              OpenOrders: {type: array, items: {$ref: '#/components/schemas/PostcardOrder'}, description: 'This clinic''s that are `Sending` or `InDoubt`, whoever ordered them, newest first.'}
           PostcardDesigns:
             type: object
             required: [Items]
@@ -1006,7 +1018,7 @@ domains:
             required: [ClinicNum, PatNums]
             properties:
               ClinicNum: {type: integer, format: int64, minimum: 0, description: 'The clinic that mails; 0 for the practice without one.'}
-              PatNums: {type: array, minItems: 1, maxItems: 50000, items: {type: integer, format: int64, minimum: 1}, description: 'One that is named twice counts once. A larger mailing is several.'}
+              PatNums: {type: array, minItems: 1, maxItems: 50000, items: {type: integer, format: int64, minimum: 1}, description: 'One that is named twice counts once. A larger mailing is several, each with an estimate and order of its own; a client keeps a household in one of them, and doesn''t go on after one in doubt before it is settled.'}
               IsOneCardPerHousehold: {type: boolean, default: false}
           PostcardRecipients:
             type: object
@@ -1016,7 +1028,19 @@ domains:
               OutsideUS: {type: integer, description: 'Patients left out for it.'}
               IncompleteAddress: {type: integer, description: 'Patients left out for it.'}
               SharedCard: {type: integer, description: 'Patients who share the card of another one of their household.'}
-              InvalidPatNums: {type: array, items: {type: integer, format: int64}, description: 'With `IsAskingVendor`: patients among `PatNums` whose address the vendor can''t deliver to.'}
+              Check: {allOf: [{$ref: '#/components/schemas/PostcardAddressCheck'}], description: 'With `IsAskingVendor`, else left out.'}
+          PostcardAddressCheck:
+            type: object
+            required: [CheckID, State, Addresses, Checked, ValidAddresses, InvalidAddresses, InvalidPatNums, Code]
+            properties:
+              CheckID: {type: string}
+              State: {type: string, enum: [Running, Done, Failed]}
+              Addresses: {type: integer, description: 'How many the vendor is asked about.'}
+              Checked: {type: integer, description: 'How many of them it has answered.'}
+              ValidAddresses: {type: integer, description: 'Those of the answered ones that it can deliver to.'}
+              InvalidAddresses: {type: integer, description: 'Those that it can''t deliver to.'}
+              InvalidPatNums: {type: array, items: {type: integer, format: int64}, description: 'Every patient among `PatNums` with such an address, with `IsOneCardPerHousehold` all those of the household: without them nobody there gets a card.'}
+              Code: {type: [string, 'null'], description: 'With `Failed`: the code of the refusal, as `listPostcardDesigns`, "The connection"; what was answered before stays.'}
           PostcardEstimate:
             type: object
             required: [EstimateID, ExpiresAt, Recipients, EstimatedTotal, LineItems, Environment]
@@ -1041,8 +1065,8 @@ domains:
             required: [PostcardOrderNum, State, Reference, StartedAt, UserNum, ClinicNum, DesignID, MailClass, MailDate, Recipients, EstimatedTotal, Environment, OrderID, BatchID, Message]
             properties:
               PostcardOrderNum: {type: integer, format: int64}
-              State: {type: string, enum: [Placed, Refused, InDoubt], description: 'See `orderPostcards`.'}
-              Reference: {type: string, description: 'Its reference at the vendor.'}
+              State: {type: string, enum: [Sending, Placed, Refused, InDoubt], description: 'See `orderPostcards`.'}
+              Reference: {type: string, description: 'Its reference at the vendor: `ops-`, the clinic''s number, the time and six characters.'}
               StartedAt: {type: string, format: date-time}
               UserNum: {type: integer, format: int64, description: 'Who ordered it.'}
               ClinicNum: {type: integer, format: int64}

@@ -12,7 +12,7 @@ Links from the client to other programs (imaging programs and other bridges, bui
 
 **Get the state of a clinic's postcards.**
 
-For the first picture of the window that mails postcards to patients through the practice's own account at the vendor of the program link `PostcardMania`: whether there is an account, what the cards carry, and the orders whose outcome isn't known. Nothing is asked of the vendor for it.
+For the first picture of the window that mails postcards to patients through the practice's own account at the vendor of the program link `PostcardMania`: whether there is an account, what the cards carry, and the orders that are under way or whose outcome isn't known. Nothing is asked of the vendor for it.
 
 **The account** is the clinic's own when it has a key of its own, else the practice's. In every operation here, a user who is limited to clinics may name only theirs: 403 `clinic_not_allowed`, also for 0.
 
@@ -37,7 +37,7 @@ Operation: `getPostcards` · since 1.0 · permission: `Advertising`
 
 With `DesignID`, the editor for that one; an uploaded one can't be edited (422 `vendor_refused`), and of a template the vendor makes a copy, so `DesignID` of the answer can be another. With `Name` and `Size`, a new one.
 
-The address is good for a few minutes and lets whoever has it in: a client opens it once, in its own browser window, never in the system's browser, and keeps it nowhere. It has `Cache-Control: no-store`, is not kept for the `Idempotency-Key`, and is in no log, trace or event; a request for a new design that is sent again makes another one. Designs are real with a test account too. Refused as `listPostcardDesigns`, "The connection".
+The address is good for a few minutes and lets whoever has it in: a client opens it once, in its own browser window, never in the system's browser, and keeps it nowhere. It has `Cache-Control: no-store`, is not kept for the `Idempotency-Key`, and is in no log, trace or event; a request for a new design that is sent again makes another one. Designs are real with a test account too. An address on a host that is neither the vendor's nor one that the server is set to allow is not answered: 502 `address_not_allowed`, and the server's log names the host. Refused as `listPostcardDesigns`, "The connection".
 
 Operation: `openPostcardDesign` · since 1.0 · permission: `Advertising`
 
@@ -137,7 +137,7 @@ Request body (`application/json`): object
 
 **Settle a postcard order whose outcome isn't known.**
 
-For an order that is `InDoubt`; any other is 409 `not_in_doubt`, but the same `Outcome` again is no error. `Look`: the server looks for it at the vendor now. `NotPlaced`: a person looked in the vendor's portal, and it isn't there; it becomes `Refused`. `SendAgain`: the server looks once more, and only when the vendor doesn't have it, sends the order again under the same reference, made anew from the same patients. A server that isn't sure that the vendor refuses a reference it knows answers `SendAgain` with 409 `send_again_not_offered`; a client must be ready for it and lets a person look.
+For an order that is `InDoubt`; any other is 409 `not_in_doubt`, but the same `Outcome` again is no error. `Look`: the server looks for it at the vendor now. `NotPlaced`: a person looked in the vendor's portal, and it isn't there; it becomes `Refused`. `SendAgain`: the server looks once more, and only when the vendor doesn't have it, sends the order again under the same reference, made anew from the same patients. It must still be the same mailing: 409 `mailing_changed` when a name, an address or anything else of it is another now, or when its `MailDate` is past. A server that isn't sure that the vendor refuses a reference it knows answers `SendAgain` with 409 `send_again_not_offered`; a client must be ready for it and lets a person look.
 
 Operation: `resolvePostcardOrder` · since 1.0 · permission: `Advertising`
 
@@ -162,7 +162,7 @@ Request body (`application/json`): object
 
 **List the account's recent orders, as the vendor has them.**
 
-Asked of the vendor each time: of its newest 100, those that were ordered here for `ClinicNum`; with `IsAllClinics` all of them, those ordered in its portal too, and for a user who is limited to clinics those of their clinics. Refused as `listPostcardDesigns`, "The connection".
+Asked of the vendor each time: of its newest 100, those whose `Reference` names `ClinicNum`, as all that were ordered with this server or with the program do; with `IsAllClinics` all of them, those ordered in its portal too, and for a user who is limited to clinics those of their clinics. Refused as `listPostcardDesigns`, "The connection".
 
 Operation: `listPostcardOrders` · since 1.0 · permission: `Advertising`
 
@@ -188,11 +188,12 @@ Operation: `listPostcardOrders` · since 1.0 · permission: `Advertising`
 from before the server's last start.
 
 **What became of it** is `State`:
+- `Sending`: it is on its way. Only in `getPostcards` and in the answer to the same request sent again.
 - `Placed`: the vendor has it, with its order and batch number. Whether it must still be paid for shows in the vendor's portal.
 - `Refused`: the vendor said no, for `Message`, and nothing was bought.
 - `InDoubt`: no clear answer came, and the vendor doesn't show the order yet. It may have been bought. The server goes on looking for it, which buys nothing, and raises the alert `postcards_order_in_doubt.<PostcardOrderNum>`, which closes when it is found or a person settles it (`resolvePostcardOrder`).
 
-**Never twice.** Each mailing has a reference of its own at the vendor, kept before the order goes out, and an `EstimateID` buys once: the same request again answers what became of it, or is 409 `send_in_progress` while the first one still runs. The server never sends an order again by itself.
+**Never twice.** Each mailing has a reference of its own at the vendor, kept before the order goes out, and an `EstimateID` buys once: the same request again answers what became of it, `Sending` while the first one still runs, also from after the server's last start. The answer comes within 5 minutes; a client that waited in vain sends the same request again or looks at `OpenOrders` of `getPostcards`. The server never sends an order again by itself.
 
 *A question,* as 409 `confirm_required` with its `Reason`: `order_in_doubt`, when another order of this clinic is in doubt: the new one may be the same mailing.
 
@@ -217,13 +218,34 @@ Request body (`application/json`): object
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
+### `GET /postcards/RecipientCheck`
+
+**Ask how far the vendor's check of the addresses is.**
+
+For a check that `checkPostcardRecipients` began with `IsAskingVendor`; a client asks every few seconds. It is the same user's and kept for 30 minutes: 404 `run_gone` for another's, an older one, or one from before the server's last start. Then the client begins again, which costs nothing.
+
+Operation: `getPostcardCheck` · since 1.0 · permission: `Advertising`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `CheckID` | query | string, at most 100 characters | **required** · From `Check` of `checkPostcardRecipients`. |
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [PostcardAddressCheck](#postcardaddresscheck)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+
 ### `POST /postcards/Recipients`
 
 **Say which of the chosen patients get a postcard.**
 
-One card for each patient, or with `IsOneCardPerHousehold` one for each address (street, unit and zip, whatever the capitals and spaces), addressed to the guarantor. No card for an address outside the United States or without street, city, state and zip. The patients are chosen from `listPatientsForMailing`; one whom that would not give this user for their clinic is 422.
+One card for each patient, or with `IsOneCardPerHousehold` one for each address (street, unit and zip, whatever the capitals and spaces), addressed to the guarantor. No card for an address outside the United States or without street, city, state and zip; an address with the second line alone has that as its street. Patients of every clinic that the user may use can be mailed from each of these clinics, and so can those without a clinic; a patient of a clinic that the user may not use is 403 `clinic_not_allowed`, one that isn't there is 422.
 
-With `IsAskingVendor` the vendor checks the addresses too, and `InvalidPatNums` has those it can't deliver to. It gets the addresses without names, and only when the practice has recorded a business associate agreement with it (409 `agreement_missing`). Refused as `listPostcardDesigns`, "The connection". Without it nothing is asked of the vendor.
+With `IsAskingVendor` the vendor checks the addresses too. For many patients that takes minutes, so it goes on after the answer: `Check` says how far it is, and `getPostcardCheck` asks for it again until its `State` is `Done`. The vendor gets the addresses without names, and only when the practice has recorded a business associate agreement with it (409 `agreement_missing`). Refused as `listPostcardDesigns`, "The connection". Without it nothing is asked of the vendor.
 
 Operation: `checkPostcardRecipients` · since 1.0 · permission: `Advertising` · only reads, so it may be sent again
 
@@ -1031,6 +1053,19 @@ Operation: `deleteToolButItem` · since 1.0 · permission: `Setup`
 | `Environment` | one of `Sandbox`, `Production` | **required** · As it was sent or is stored. |
 | `MoneyOnAccount` | number, money, or null | **required** · Null when the vendor names none. |
 
+### PostcardAddressCheck
+
+| Field | Type | Notes |
+|---|---|---|
+| `CheckID` | string | **required** |
+| `State` | one of `Running`, `Done`, `Failed` | **required** |
+| `Addresses` | integer | **required** · How many the vendor is asked about. |
+| `Checked` | integer | **required** · How many of them it has answered. |
+| `ValidAddresses` | integer | **required** · Those of the answered ones that it can deliver to. |
+| `InvalidAddresses` | integer | **required** · Those that it can't deliver to. |
+| `InvalidPatNums` | array of integer (int64) | **required** · Every patient among `PatNums` with such an address, with `IsOneCardPerHousehold` all those of the household: without them nobody there gets a card. |
+| `Code` | string, or null | **required** · With `Failed`: the code of the refusal, as `listPostcardDesigns`, "The connection"; what was answered before stays. |
+
 ### PostcardDesignEditor
 
 | Field | Type | Notes |
@@ -1060,8 +1095,8 @@ Operation: `deleteToolButItem` · since 1.0 · permission: `Setup`
 | Field | Type | Notes |
 |---|---|---|
 | `PostcardOrderNum` | integer (int64) | **required** |
-| `State` | one of `Placed`, `Refused`, `InDoubt` | **required** · See `orderPostcards`. |
-| `Reference` | string | **required** · Its reference at the vendor. |
+| `State` | one of `Sending`, `Placed`, `Refused`, `InDoubt` | **required** · See `orderPostcards`. |
+| `Reference` | string | **required** · Its reference at the vendor: `ops-`, the clinic's number, the time and six characters. |
 | `StartedAt` | string (date-time) | **required** |
 | `UserNum` | integer (int64) | **required** · Who ordered it. |
 | `ClinicNum` | integer (int64) | **required** |
@@ -1083,14 +1118,14 @@ Operation: `deleteToolButItem` · since 1.0 · permission: `Setup`
 | `OutsideUS` | integer | **required** · Patients left out for it. |
 | `IncompleteAddress` | integer | **required** · Patients left out for it. |
 | `SharedCard` | integer | **required** · Patients who share the card of another one of their household. |
-| `InvalidPatNums` | array of integer (int64) | With `IsAskingVendor`: patients among `PatNums` whose address the vendor can't deliver to. |
+| `Check` | [PostcardAddressCheck](#postcardaddresscheck) | With `IsAskingVendor`, else left out. |
 
 ### PostcardRecipientsRequest
 
 | Field | Type | Notes |
 |---|---|---|
 | `ClinicNum` | integer (int64) | **required** · The clinic that mails; 0 for the practice without one. |
-| `PatNums` | array of integer (int64) | **required** · One that is named twice counts once. A larger mailing is several. |
+| `PatNums` | array of integer (int64) | **required** · One that is named twice counts once. A larger mailing is several, each with an estimate and order of its own; a client keeps a household in one of them, and doesn't go on after one in doubt before it is settled. |
 | `IsOneCardPerHousehold` | boolean |  |
 
 ### PostcardVendorOrder
@@ -1120,7 +1155,7 @@ Operation: `deleteToolButItem` · since 1.0 · permission: `Setup`
 | `IsAgreementOnFile` | boolean | **required** · Without it nothing of a patient is sent to the vendor. |
 | `ReturnAddress` | string, or null | **required** · As it is printed, in lines; null when neither the clinic nor the practice has an address. |
 | `DefaultMailClass` | one of `FirstClass`, `Standard` | **required** |
-| `OrdersInDoubt` | array of [PostcardOrder](#postcardorder) | **required** · This clinic's, whoever ordered them, newest first. |
+| `OpenOrders` | array of [PostcardOrder](#postcardorder) | **required** · This clinic's that are `Sending` or `InDoubt`, whoever ordered them, newest first. |
 
 ### Program
 
