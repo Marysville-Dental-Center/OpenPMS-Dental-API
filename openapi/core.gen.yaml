@@ -77686,6 +77686,41 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+  /patients/NextChartNumber:
+    get:
+      operationId: getNextChartNumber
+      summary: Get the next free chart number.
+      tags:
+      - Patients
+      x-since: '1.0'
+      x-permission:
+      - PatientEdit
+      description: 'One more than the highest chart number that has digits only, `1` when there is none. Nothing is reserved:
+        the save still refuses one that somebody else has by then (409 `chart_number_taken`). Refused with 409 `chart_number_too_large`
+        when the highest is too large for another one; `references` of the error names the patient who has it.'
+      responses:
+        '200':
+          description: The number.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - ChartNumber
+                properties:
+                  ChartNumber:
+                    type: string
+                    description: Digits only.
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        default:
+          $ref: common.yaml#/components/responses/Problem
   /patients/ReassignPrimaryProviders:
     post:
       operationId: reassignPrimaryProviders
@@ -78861,10 +78896,25 @@ paths:
       x-since: '1.0'
       x-permission:
       - PatientEdit
-      description: The patient's own fields, employer, emergency contact, EHR details, races, relationships of the family,
+      description: 'The patient''s own fields, employer, emergency contact, EHR details, races, relationships of the family,
         scheduling restriction, specialty and opt-outs, with which "same for family" boxes start checked. Fields other screens
-        and the ledger write (balances, `HasIns`, appointment and medical notes, the orthodontic chart's lock) are not in
-        it, so they do not get in the way of a save. `SSN` and `Birthdate` are sent as on the patient.
+        and the ledger write (balances, `HasIns`, appointment and medical notes, the orthodontic chart''s lock) are not in
+        `Patient`, so they do not get in the way of a save.
+
+
+        Beside them is what the window only shows, so it opens with one request: the family with the ages, the names of patients
+        of other families, the patient''s referrals and the names of the race codes. The `ETag` is for `If-Match` of the save,
+        which compares the parts that it writes and nothing of these: a change of another member doesn''t refuse it.
+
+
+        **Masks:** `SSN` is masked for a caller without `PatientSSNView`, and for everybody while the preference `PatientSSNMasked`
+        is on; `Birthdate` is left out for a caller without `PatientDOBView`, and for everybody while `PatientDOBMasked` is
+        on. That holds for every patient in the answer. `showPatientField` answers the one that somebody asks to see; the
+        ages are always there (`MemberFacts`).
+
+
+        404 for a number that is no patient. It is no opening of the patient''s record. The next free chart number is answered
+        by `getNextChartNumber`, when somebody asks for it.'
       parameters:
       - name: PatNum
         in: path
@@ -78875,11 +78925,11 @@ paths:
           minimum: 1
       responses:
         '200':
-          description: The parts, with one `ETag` for them all.
+          description: The window's data. The `ETag` is the one that the save takes.
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/PatientEdit'
+                $ref: '#/components/schemas/PatientEditWindow'
           headers:
             ETag:
               $ref: common.yaml#/components/headers/ETag
@@ -78893,6 +78943,36 @@ paths:
           $ref: common.yaml#/components/responses/NotFound
         default:
           $ref: common.yaml#/components/responses/Problem
+      x-changed-by:
+        Events:
+        - Types:
+          - patient.*
+          - patientnote.*
+          - ehrpatient.*
+          - guardian.*
+          - patrestriction.*
+          - refattache.*
+          - patientlink.*
+          - system.screens_changed
+          By: PatNum
+        - Types:
+          - employer.*
+          - deflink.*
+          - definition.*
+          - referral.*
+          - codesystem.updated
+          By: All
+        Also:
+        - Date
+        - Rights
+        - Preferences
+        Preferences:
+        - PatientAllSuperFamilySync
+        - PatientDOBMasked
+        - PatientSSNMasked
+        - SameForFamilyCheckboxesUnchecked
+        - ShowFeatureSuperfamilies
+        - TitleBarShowSpecialty
   /patients/{PatNum}/Family:
     get:
       operationId: getPatientFamily
@@ -79558,6 +79638,62 @@ paths:
           By: All
         Also:
         - Rights
+  /patients/{PatNum}/Referrals:
+    get:
+      operationId: getPatientReferrals
+      summary: Get what the window of a patient's referrals shows.
+      tags:
+      - Patients
+      x-since: '1.0'
+      x-permission:
+      - FamilyModule
+      - ChartModule
+      description: 'The patient''s referrals in their order, with what each row and its own window show beside the names of
+        the sources, which a client has from `getReferenceData` (`Referrals`). For a procedure''s window a client shows those
+        with its `ProcNum`. A referral whose source is gone is left out, as in `getFamilyModule`.
+
+
+        404 for a number that is no patient. It is no opening of the patient''s record.'
+      parameters:
+      - name: PatNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      responses:
+        '200':
+          description: The referrals, with what belongs to them.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PatientReferrals'
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        default:
+          $ref: common.yaml#/components/responses/Problem
+      x-changed-by:
+        Events:
+        - Types:
+          - patient.*
+          - refattache.*
+          - procedure.*
+          - appointment.*
+          - sheet.*
+          - system.screens_changed
+          By: PatNum
+        - Types:
+          - referral.*
+          By: All
+        Also:
+        - Clock
   /patients/{PatNum}/RemoveFromSuperFamily:
     post:
       operationId: removeFromSuperFamily
@@ -79629,14 +79765,16 @@ paths:
 
         Refused with 409: `patient_deleted`; `not_new` (`IsNew` on a patient that was not started, or is saved);
 
-        `chart_number_taken`; `email_taken`; `patient_merged` (the status of an archived patient who was merged into another).
+        `chart_number_taken` (`references` of the error names the patient who has it); `email_taken`; `patient_merged` (the
+        status of an archived patient who was merged into another).
 
         Questions to ask staff, 409 until answered: `duplicate_patient` (a new patient with the name of another and the same
         birth
 
         date, or when either has none; `DuplicateOk`), and `future_appointments` (a patient set to `Deceased` with scheduled
 
-        appointments, listed in `AptNums`; `DeleteFutureAppointments`: the client deletes them after the save).
+        appointments, listed in `AptNums`, and in `Appointments` with their times; `DeleteFutureAppointments`: the client
+        deletes them after the save).
 
 
         `SameForFamily` copies a group of fields to every member of the family, or the super family, as staff checked the
@@ -79656,6 +79794,9 @@ paths:
         phones
 
         copies it to the family: `OptOutText` of the answer says what became of it.
+
+
+        The answer masks `SSN` and `Birthdate` as `getPatientEdit` does. An `SSN` sent back as it was masked is no change.
 
         '
       parameters:
@@ -99452,6 +99593,7 @@ paths:
           $ref: common.yaml#/components/responses/Problem
       x-screens:
       - getFamilyModule
+      - getPatientReferrals
       - getProcedureEditData
   /refattaches/ProcTrack:
     get:
@@ -99600,6 +99742,7 @@ paths:
       description: Only a referral out (`RefTo`) keeps a `ProvNum`. The change is entered in the security log. Emits `refattache.updated`.
       x-screens:
       - getFamilyModule
+      - getPatientReferrals
       - getProcedureEditData
       - listProceduresReferred
     delete:
@@ -99635,6 +99778,7 @@ paths:
       description: Those after it on the patient's list move up one. Emits `refattache.deleted`.
       x-screens:
       - getFamilyModule
+      - getPatientReferrals
       - getProcedureEditData
       - listProceduresReferred
     parameters:
@@ -99714,6 +99858,7 @@ paths:
           $ref: common.yaml#/components/responses/Problem
       x-screens:
       - getFamilyModule
+      - getPatientReferrals
   /referralcliniclinks:
     get:
       operationId: listReferralClinicLinks
@@ -100143,8 +100288,13 @@ paths:
       - Tasks and Notes
       x-since: '1.0'
       x-permission: []
-      description: What the program's window for a referral source shows. The patients referred to it and by it come with
+      description: 'What the program''s window for a referral source shows. The patients referred to it and by it come with
         `listRecordUses` (`Kind=Referral`).
+
+
+        **Masks:** the `SSN` of a source that is a patient (`PatNum`) is masked for a caller without `PatientSSNView`, and
+        for everybody while the preference `PatientSSNMasked` is on. `showPatientField` with `Place` `ReferralEdit` answers
+        it. That of any other source is not masked. A mask sent back in `updateReferral` is no change.'
       parameters:
       - name: ReferralNum
         in: path
@@ -100170,6 +100320,20 @@ paths:
           $ref: common.yaml#/components/responses/NotFound
         default:
           $ref: common.yaml#/components/responses/Problem
+      x-changed-by:
+        Events:
+        - Types:
+          - referral.*
+          By: Key
+        - Types:
+          - commlog.*
+          - system.screens_changed
+          By: PatNum
+        Also:
+        - Rights
+        - Preferences
+        Preferences:
+        - PatientSSNMasked
   /reminderrules:
     get:
       operationId: listReminderRules
@@ -154945,6 +155109,7 @@ components:
       - SpeechDictate
       - PredeterminationDecide
       - PatientServicesSetup
+      - EmailMessageDelete
       x-enum-values:
         None: 0
         AppointmentsModule: 1
@@ -155236,6 +155401,7 @@ components:
         SpeechDictate: 10204
         PredeterminationDecide: 10205
         PatientServicesSetup: 10206
+        EmailMessageDelete: 10207
       description: A hard-coded list of permissions which may be granted to usergroups.
     EnumPopupLevel:
       type: string
@@ -175241,6 +175407,60 @@ components:
           default: false
           description: Staff saved although fields the practice requires are missing, which the security log says.
       x-core: true
+    PatientEditWindow:
+      description: What `getPatientEdit` answers, the parts that the save takes and what the window shows beside them.
+      allOf:
+      - $ref: '#/components/schemas/PatientEdit'
+      - type: object
+        required:
+        - RaceNames
+        - Family
+        - MemberFacts
+        - OtherPatients
+        - RefAttaches
+        - Covers
+        properties:
+          RaceNames:
+            type: array
+            description: One for each of `Races`, in the same order. A code that the practice's table of them doesn't have
+              is there with empty texts.
+            items:
+              type: object
+              required:
+              - CdcrecCode
+              - Description
+              - HeirarchicalCode
+              properties:
+                CdcrecCode:
+                  type: string
+                Description:
+                  type: string
+                HeirarchicalCode:
+                  type: string
+                  description: Its place among the codes; one that begins with `E` is an ethnicity.
+          Family:
+            allOf:
+            - $ref: '#/components/schemas/PatientFamily'
+            description: The patient and their family, deleted members too, in the order of `getFamilyModule`. Without `SuperFamilyGuarantors`.
+          MemberFacts:
+            type: array
+            description: One for each member of `Family`, in the same order.
+            items:
+              $ref: '#/components/schemas/PatientMemberFacts'
+          OtherPatients:
+            type: array
+            description: The names of the patients outside the family that the answer names by number, as the responsible
+              party, a guardian or the head of the super family. One who is gone is left out.
+            items:
+              $ref: '#/components/schemas/PatientNames'
+          RefAttaches:
+            type: array
+            description: The patient's, by `ItemOrder`, without those whose referral is gone.
+            items:
+              $ref: '#/components/schemas/RefAttach'
+          Covers:
+            $ref: common.yaml#/components/schemas/Covers
+      x-core: true
     PatientFamily:
       type: object
       x-table: patient
@@ -176216,6 +176436,104 @@ components:
       properties:
         PatNum: *id2418
         CdcrecCode: *id2419
+    PatientReferrals:
+      type: object
+      required:
+      - PatNum
+      - RefAttaches
+      - Procedures
+      - Slips
+      - PriProv
+      - LastVisitProvNum
+      - Covers
+      properties:
+        PatNum:
+          type: integer
+          format: int64
+        RefAttaches:
+          type: array
+          description: By `ItemOrder`, of equal ones the older first.
+          items:
+            allOf:
+            - $ref: '#/components/schemas/RefAttach'
+            - type: object
+              required:
+              - ETag
+              properties:
+                ETag:
+                  type: string
+                  description: The `ETag` of `getRefAttach`, for `If-Match` without reading it again.
+        Procedures:
+          type: array
+          description: What the description of each procedure in `RefAttaches` is made of, with the code from `getReferenceData`.
+            One that is gone is left out.
+          items:
+            type: object
+            required:
+            - ProcNum
+            - CodeNum
+            - ToothNum
+            - Surf
+            - ToothRange
+            - UnitQty
+            - UnitQtyType
+            properties:
+              ProcNum:
+                type: integer
+                format: int64
+              CodeNum:
+                type: integer
+                format: int64
+              ToothNum:
+                type: string
+              Surf:
+                type: string
+              ToothRange:
+                type: string
+              UnitQty:
+                type: integer
+                format: int32
+              UnitQtyType:
+                $ref: '#/components/schemas/ProcUnitQtyType'
+        Slips:
+          type: array
+          description: The patient's referral slips that are not deleted, the oldest first. Those with the `ReferralNum` of
+            a referral are its slips.
+          items:
+            type: object
+            required:
+            - SheetNum
+            - DateTimeSheet
+            - ReferralNum
+            properties:
+              SheetNum:
+                type: integer
+                format: int64
+              DateTimeSheet:
+                type:
+                - string
+                - 'null'
+                format: date-time
+              ReferralNum:
+                type: integer
+                format: int64
+                description: The source it was made for.
+        PriProv:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: The patient's primary provider.
+        LastVisitProvNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: The provider of the last appointment that has begun by now, completed or still scheduled. The program
+            offers for a new referral out the user's own provider, else this one, else `PriProv`.
+        Covers:
+          $ref: common.yaml#/components/schemas/Covers
+      x-core: true
     PatientSaved:
       description: The patient as stored, with what the save did beside it.
       allOf:
@@ -190679,6 +190997,12 @@ components:
               format: int64
               minimum: 1
             description: Commlog entries written about it before it was saved; those of no referral yet become its own.
+          SSNFromPatient:
+            type: boolean
+            description: '`true` with `PatNum`, for a patient who is made a referral source: the server copies the patient''s
+              Social Security number, which a client that masks it does not have. `SSN` is not sent then (400). The number
+              in the answer is masked as in `getReferralWhole`. Left out or `false`, nothing is copied. From the next version
+              of the server on.'
           DuplicateOk:
             type: boolean
             description: '`false` refuses a referral with the same last and first name as another (`409` `duplicate_referral`),
@@ -190748,7 +191072,13 @@ components:
       - Referral
       - ClinicNums
       - Commlogs
+      - Covers
       properties:
+        Covers:
+          allOf:
+          - $ref: common.yaml#/components/schemas/Covers
+          description: The patient whom the source is, or nobody. The events of its own entries (`Commlogs`) have no patient,
+            so they concern every such window.
         Referral:
           allOf:
           - $ref: '#/components/schemas/Referral'

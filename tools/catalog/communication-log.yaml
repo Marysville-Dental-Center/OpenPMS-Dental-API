@@ -1624,8 +1624,11 @@ domains:
         schemas:
           ReferralWhole:
             type: object
-            required: [Referral, ClinicNums, Commlogs]
+            required: [Referral, ClinicNums, Commlogs, Covers]
             properties:
+              Covers:
+                allOf: [{$ref: 'common.yaml#/components/schemas/Covers'}]
+                description: 'The patient whom the source is, or nobody. The events of its own entries (`Commlogs`) have no patient, so they concern every such window.'
               Referral:
                 allOf:
                   - {$ref: '#/components/schemas/Referral'}
@@ -1642,6 +1645,7 @@ domains:
                 properties:
                   ClinicNums: {type: array, maxItems: 1000, items: {type: integer, format: int64, minimum: 1}, description: 'The clinics it is offered in; left out or empty, every clinic.'}
                   CommlogNums: {type: array, maxItems: 100, items: {type: integer, format: int64, minimum: 1}, description: Commlog entries written about it before it was saved; those of no referral yet become its own.}
+                  SSNFromPatient: {type: boolean, description: '`true` with `PatNum`, for a patient who is made a referral source: the server copies the patient''s Social Security number, which a client that masks it does not have. `SSN` is not sent then (400). The number in the answer is masked as in `getReferralWhole`. Left out or `false`, nothing is copied. From the next version of the server on.'}
                   DuplicateOk: {type: boolean, description: '`false` refuses a referral with the same last and first name as another (`409` `duplicate_referral`), so staff can be asked. Left out or `true`, it is added.'}
           ReferralChange:
             allOf:
@@ -1656,7 +1660,17 @@ domains:
             summary: Get one referral source with its clinics and commlog entries.
             description: >-
               What the program's window for a referral source shows. The patients referred to it and by it come with `listRecordUses` (`Kind=Referral`).
+
+
+              **Masks:** the `SSN` of a source that is a patient (`PatNum`) is masked for a caller without `PatientSSNView`, and for everybody while the preference
+              `PatientSSNMasked` is on. `showPatientField` with `Place` `ReferralEdit` answers it. That of any other source is not masked. A mask sent back in `updateReferral` is no change.
             permission: []
+            changed_by:
+              Events:
+                - {Types: [referral.*], By: Key}
+                - {Types: [commlog.*, system.screens_changed], By: PatNum}
+              Also: [Rights, Preferences]
+              Preferences: [PatientSSNMasked]
             response: ReferralWhole
             response_description: The referral source with its parts.
           - name: Merge
@@ -1677,7 +1691,7 @@ domains:
             response_description: The referral source that was kept.
 
       - path: refattaches
-        screens: {create: [getFamilyModule, getProcedureEditData], update: [getFamilyModule, getProcedureEditData, listProceduresReferred], delete: [getFamilyModule, getProcedureEditData, listProceduresReferred]}
+        screens: {create: [getFamilyModule, getPatientReferrals, getProcedureEditData], update: [getFamilyModule, getPatientReferrals, getProcedureEditData, listProceduresReferred], delete: [getFamilyModule, getPatientReferrals, getProcedureEditData, listProceduresReferred]}
         table: RefAttach
         label: patient referrals
         label_one: patient referral
@@ -1734,7 +1748,7 @@ domains:
           - name: Move
             scope: item
             operationId: moveRefAttach
-            screens: [getFamilyModule]
+            screens: [getFamilyModule, getPatientReferrals]
             summary: Move a referral up or down on the patient's list.
             description: >-
               It changes places with the one before or after it; the first does not move up, nor the last down. With `ProcNum` the list is

@@ -84,6 +84,7 @@ paths:
         - {Name: Clinics, Row: Clinic, Order: [ItemOrder], Without: [BankNumber], Rows: In the order of `Abbr` instead while the preference `ClinicListIsAlphabetical` is on., Events: [clinic.*, preference.updated]}
         - {Name: CodeGroups, Row: CodeGroup, Order: [ItemOrder], Events: [codegroup.*]}
         - {Name: Computers, Row: Computer, Order: [CompName], Without: [LastHeartBeat], Events: [computer.*]}
+        - {Name: Counties, Row: County, Order: [CountyName], Events: [county.*]}
         - {Name: CovCats, Row: CovCat, Order: [CovOrder, CovCatNum], Events: [covcat.*]}
         - {Name: CovSpans, Row: CovSpan, Order: [FromCode], Events: [covspan.*]}
         - {Name: Defs, Row: Def, Order: [Category, ItemOrder], Events: [definition.*]}
@@ -245,6 +246,7 @@ components:
         - Clinics
         - CodeGroups
         - Computers
+        - Counties
         - CovCats
         - CovSpans
         - Defs

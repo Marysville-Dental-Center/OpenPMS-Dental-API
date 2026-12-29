@@ -2567,6 +2567,7 @@ A hard-coded list of permissions which may be granted to usergroups.
 | `SpeechDictate` | 10204 |
 | `PredeterminationDecide` | 10205 |
 | `PatientServicesSetup` | 10206 |
+| `EmailMessageDelete` | 10207 |
 
 ## EnumPopupLevel
 
@@ -5884,6 +5885,7 @@ A list of `getReferenceData`. What it holds is in that operation's table of list
 | `Clinics` |  |
 | `CodeGroups` |  |
 | `Computers` |  |
+| `Counties` |  |
 | `CovCats` |  |
 | `CovSpans` |  |
 | `Defs` |  |
