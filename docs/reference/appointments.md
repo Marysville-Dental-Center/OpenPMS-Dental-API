@@ -2123,6 +2123,7 @@ All of: [Procedure](#procedure), the fields below.
 
 | Field | Type | Notes |
 |---|---|---|
+| `ETag` | string | **required** · The `ETag` that `getProcedure` answers with, so a client can send it in `ETags` of `deleteProcedures` without reading the procedure again. |
 | `Note` | string | **required** · Its newest note, of several in one second the last by number; empty without one. |
 | `NoteUserNum` | integer (int64), or null | **required** · Who wrote it. |
 | `IsNoteSigned` | boolean | **required** |

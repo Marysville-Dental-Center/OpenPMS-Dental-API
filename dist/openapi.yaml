@@ -79751,11 +79751,11 @@ paths:
       - Patients
       x-since: '1.0'
       x-permission: []
-      description: 'What the program''s window for exporting patients shows: the patients of the status `Patient` with a primary
-        provider, by last name, first name and `PatNum`. What is searched for stands in the body, as a URL is kept in logs.
-        All that is sent must match, and case is ignored; an empty text is as one left out. In the names a `%` stands for
-        any text and a `_` for any one character, as in the window; `\%` and `\_` are the characters themselves. The database
-        ends a search after ten seconds (`503` `took_too_long`).
+      description: 'What the program''s window for exporting patients shows: the patients of the status `Patient`, also those
+        without a primary provider, by last name, first name and `PatNum`. What is searched for stands in the body, as a URL
+        is kept in logs. All that is sent must match, and case is ignored; an empty text is as one left out. In the names
+        a `%` stands for any text and a `_` for any one character, as in the window; `\%` and `\_` are the characters themselves.
+        The database ends a search after ten seconds (`503` `took_too_long`).
 
 
         **Clinics:** without `ClinicNum`, all that the caller may see: a user who is limited to clinics gets the patients
@@ -169130,10 +169130,15 @@ components:
       - $ref: '#/components/schemas/Procedure'
       - type: object
         required:
+        - ETag
         - Note
         - NoteUserNum
         - IsNoteSigned
         properties:
+          ETag:
+            type: string
+            description: The `ETag` that `getProcedure` answers with, so a client can send it in `ETags` of `deleteProcedures`
+              without reading the procedure again.
           Note:
             type: string
             description: Its newest note, of several in one second the last by number; empty without one.
@@ -243629,6 +243634,8 @@ components:
               PriProv:
                 type: integer
                 format: int64
+                description: 0 without a primary provider. As stored, also when the provider's record is gone; the window
+                  then shows no name.
               ClinicNum:
                 type:
                 - integer
@@ -243845,6 +243852,10 @@ components:
             - DateLastVisit
             - DateNextAppointment
             - NextAptNum
+            - Guarantor
+            - GuarantorLName
+            - GuarantorFName
+            - GuarantorPreferred
             properties:
               PatNum:
                 type: integer
@@ -243910,6 +243921,23 @@ components:
                 - integer
                 - 'null'
                 format: int64
+                x-computed: true
+              Guarantor:
+                type:
+                - integer
+                - 'null'
+                format: int64
+                description: 'For one card a household: the patient''s guarantor, whatever their status and clinic; the patient
+                  themselves when they are their own. `null` when the guarantor''s record is gone.'
+              GuarantorLName:
+                type: string
+                x-computed: true
+                description: Empty without a `Guarantor`.
+              GuarantorFName:
+                type: string
+                x-computed: true
+              GuarantorPreferred:
+                type: string
                 x-computed: true
       x-core: true
     PatientsForStatus:
