@@ -260,6 +260,9 @@ The program's check, by its method name.
 | `SpecialCharactersInNotes` |  |
 | `TablesWithClinicNumNegative` |  |
 | `UnscheduledApptsWithInvalidOpNum` |  |
+| `AppointmentCompleteWithTpAttached` |  |
+| `AppointmentScheduledWithCompletedProcs` |  |
+| `AuditTrailDeleteDuplicateApptCreate` |  |
 
 ## ApptFieldType
 
@@ -880,6 +883,13 @@ A database maintenance check of the program whose fix writes the claim tables, b
 | `EtransInvalidRotResponses` |  |
 | `InsPlanInvalidNum` |  |
 | `InsSubNumMismatchPlanNum` |  |
+| `ClaimMissingProcedures` |  |
+| `ClaimPaymentsNotPartialWithNoClaimProcs` |  |
+| `ClaimProcPreauthNotMatchClaim` |  |
+| `ClaimProcStatusNotMatchClaim` |  |
+| `ClaimProcWriteOffNegative` |  |
+| `ProcedurelogMultipleClaimProcForInsSub` |  |
+| `ProcedurelogTpAttachedToClaim` |  |
 
 ## ClearinghouseAckCode
 
@@ -3609,6 +3619,10 @@ A database maintenance check of the program whose fix writes the insurance setup
 | `PatPlanDeleteWithInvalidPatNum` |  |
 | `PatPlanOrdinalTwoToOne` |  |
 | `PatPlanOrdinalZeroToOne` |  |
+| `BenefitsWithPartialDuplicatesForInsPlan` |  |
+| `ClearinghouseInvalidCommBridge` |  |
+| `ClearinghouseInvalidFormat` |  |
+| `PatPlanOrdinalDuplicates` |  |
 
 ## InterventionCodeSet
 
@@ -3661,6 +3675,13 @@ A database maintenance check of the ledger, by the program's method name; `PaySp
 | `StatementsWithInvalidDocNum` |  |
 | `SpecialCharactersInNotes` |  |
 | `TablesWithClinicNumNegative` |  |
+| `ClaimProcAttachedToPatientPaymentPlans` |  |
+| `DepositsWithIncorrectAmount` |  |
+| `PaymentAmtNotMatchPaySplitTotal` |  |
+| `PayPlanChargeProvNum` |  |
+| `PaySplitAttachedToInsurancePaymentPlan` |  |
+| `PaySplitWithInvalidPrePayNum` |  |
+| `TransactionsWithFutureDates` |  |
 
 ## LedgerSaveStep
 
@@ -4163,6 +4184,9 @@ The program's check, by its method name.
 | `RefAttachesWithDuplicateOrder` |  |
 | `SpecialCharactersInNotes` |  |
 | `TablesWithClinicNumNegative` |  |
+| `PatientNoClinicSet` |  |
+| `PatientPriProvHidden` |  |
+| `RecallDuplicatesWarn` |  |
 
 ## PayPlanChargeType
 
@@ -5734,6 +5758,10 @@ The program's check, by its method name.
 | `ProcedurelogWithInvalidProvNum` |  |
 | `SpecialCharactersInNotes` |  |
 | `TablesWithClinicNumNegative` |  |
+| `ProcedurecodeCodeHasSeparator` |  |
+| `ProcedurelogDeletedWithAttachedIncome` |  |
+| `ProcedurelogNotCompletedAttachedToReceivedClaimprocOrPaySplitOrAdj` |  |
+| `ProcedurelogProvNumMissing` |  |
 
 ## ProcessStat
 
@@ -6392,6 +6420,8 @@ The check, by the program's method name.
 | `UserodInvalidClinicNum` |  |
 | `UserodInvalidRestrictedClinic` |  |
 | `UserodWithoutPassword` |  |
+| `ProviderHiddenWithClaimPayments` |  |
+| `UserodDuplicateUser` |  |
 
 ## SegmentNameHL7
 

@@ -560,10 +560,13 @@ domains:
               The checks of the program's Database Maintenance (`DatabaseMaintenances`) whose fixes write procedures, group notes
               or procedure codes, each the program's own query and fix: `Check` counts what it finds and writes nothing; `Fix`
               writes the fix and a maintenance log row (`dbmlog`) for each procedure or code, as the program does, under the
-              caller. `Breakdown` lists what is found, for `ProcedurelogLabAttachedToDeletedProc` only; a mode a check does not
-              have is refused (400). `ProcedurelogCodeNumInvalid` and `ProcedurelogFixInvalidToothranges` take `PatNum`, as
-              Database Maintenance's patient mode does; the others refuse it (400). The checks that only report (the program's
-              "Manual fix needed") stay the program's: they read. The answer carries the program's log text with numbers only,
+              caller. `Breakdown` lists what is found, for `ProcedurelogLabAttachedToDeletedProc` and the checks that only show; a mode a check does not
+              have is refused (400). `ProcedurecodeCodeHasSeparator`, `ProcedurelogDeletedWithAttachedIncome`,
+              `ProcedurelogNotCompletedAttachedToReceivedClaimprocOrPaySplitOrAdj` and `ProcedurelogProvNumMissing` only show what a
+              person has to correct (the program's "Manual fix needed"): `Check` and `Fix` both answer how many they found and change nothing.
+              `ProcedurelogCodeNumInvalid`, `ProcedurelogFixInvalidToothranges` and the third of these take `PatNum`, as
+              Database Maintenance's patient mode does; `ProcedurelogDeletedWithAttachedIncome` needs it, and looks at the patient's
+              whole family; the others refuse it (400). The answer carries the program's log text with numbers only,
               never a name. 422 `no_default_provider` when `ProcedurelogWithInvalidProvNum` needs the practice's default
               provider and there is none. `DatesNoZeros`, `TablesWithClinicNumNegative` and `SpecialCharactersInNotes`, which the program
               runs over every table, look here at procedures, their notes and codes, and ortho cases. The last looks at
@@ -1226,6 +1229,10 @@ domains:
               - ProcedurelogWithInvalidProvNum
               - SpecialCharactersInNotes
               - TablesWithClinicNumNegative
+              - ProcedurecodeCodeHasSeparator
+              - ProcedurelogDeletedWithAttachedIncome
+              - ProcedurelogNotCompletedAttachedToReceivedClaimprocOrPaySplitOrAdj
+              - ProcedurelogProvNumMissing
           ProceduresMaintenanceCheckResult:
             type: object
             description: What a maintenance check found or fixed.
@@ -1241,6 +1248,7 @@ domains:
                   `Log`: the procedures whose `ToothRange` its `Fix` changes, and those a person has to look at. A procedure can be
                   in both. Its `Fix` answers the procedures it changed.
               Log: {type: string, description: 'The program''s log text, with numbers only.'}
+              References: {type: array, items: {$ref: 'common.yaml#/components/schemas/RecordReference'}, description: 'Of a check that only shows, and of a break down: the records that `Log` names, at most 1000, with a name for who may see it.'}
           ProcedureAmounts:
             type: object
             required: [PatNum, Items, Totals]

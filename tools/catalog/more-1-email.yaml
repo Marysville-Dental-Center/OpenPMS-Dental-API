@@ -922,13 +922,14 @@ domains:
                   type: string
                   enum: [EmailAttachWithTemplateNumAndMessageNum, EmailmessageInvalidCharactersInBodyText, CleanUpRawEmails,
                          CleanUpAttachmentsRootDirectory, CleanUpDuplicateEmails, CleanUpUnattachedAttachments, DatesNoZeros]
-                Mode: {type: string, enum: [Check, Fix]}
+                Mode: {type: string, enum: [Check, Breakdown, Fix], description: '`Breakdown` only for `EmailmessageInvalidCharactersInBodyText`: the first 100 messages it found, by number.'}
             response:
               type: object
               required: [Count, Log]
               properties:
                 Count: {type: integer, format: int64}
                 Log: {type: string, description: 'The line the program''s Database Maintenance shows; no message content.'}
+                References: {type: array, items: {$ref: 'common.yaml#/components/schemas/RecordReference'}, description: 'Of a break down: the patients that `Log` names, with a name for who may see it.'}
         schemas:
           EmailAttachSource:
             type: object
