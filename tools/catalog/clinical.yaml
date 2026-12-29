@@ -2867,7 +2867,7 @@ domains:
               - {name: NotesBefore, schema: {type: string, format: date}, description: 'The older rows of the progress notes: those of the days before this one. `NotesNext` of the answer before.'}
             changed_by:
               Events:
-                - Types: [patient.*, patientnote.*, procedure.*, procnote.*, procgroupitem.*, procmultivisit.*, toothinitial.*, appointment.*, commlog.*, task.*, tasknote.*, taskattachment.*, emailmessage.*, labcase.*, rxpat.*, sheet.*, eform.*, formpat.*, document.*, mount.*, treatplan.*, treatplanattach.*, orthochart.*, orthochartrow.*, orthohardware.*, orthocase.*, orthoproclink.*, allergy.*, disease.*, medicationpat.*, patfield.*, patrestriction.*, payortype.*, refattache.*, patplan.*, inssub.*, ehrpatient.*, ehrmeasureevent.*, popup.*, patientlink.*, adjustment.*, claim.created, claim.updated, claim.received, claim.deleted, claimproc.*, paysplit.*]
+                - Types: [patient.*, patientnote.*, procedure.*, procnote.*, procgroupitem.*, procmultivisit.*, toothinitial.*, appointment.*, commlog.*, task.*, tasknote.*, taskattachment.*, emailmessage.*, labcase.*, rxpat.*, sheet.*, eform.*, formpat.*, document.*, mount.*, treatplan.*, treatplanattach.*, orthochart.*, orthochartrow.*, orthohardware.*, orthocase.*, orthoproclink.*, allergy.*, disease.*, medicationpat.*, patfield.*, patrestriction.*, payortype.*, refattache.*, patplan.*, inssub.*, ehrpatient.*, ehrmeasureevent.*, popup.*, patientlink.*, adjustment.*, claim.created, claim.updated, claim.received, claim.deleted, claimproc.*, paysplit.*, scheduling.release.*]
                   By: PatNum
                 - {Types: [definition.*, displayfield.*, procedurecode.*, tasklist.*, laboratory.*, allergydef.*, referral.*, patfielddef.*, insplan.*, carrier.*, employer.*, benefit.*, deflink.*, program.*, programproperty.*], By: All}
                 - {Types: [system.screens_changed], By: PatNum}
@@ -2931,6 +2931,7 @@ domains:
             scope: item
             method: POST
             operationId: saveMedicalHistory
+            screens: [getChartModule]
             summary: Save the medical window's own fields.
             description: >-
               What the program's Medical window saves beside its lists: the smoking status, the premedication flag, the urgent
@@ -3382,7 +3383,8 @@ domains:
                 required: [LaboratoryNum, LaboratoryName]
                 properties:
                   LaboratoryNum: {type: integer, format: int64}
-                  LaboratoryName: {type: string}
+                  LaboratoryName: {type: string, description: 'Blank when the laboratory is not there (`IsLaboratoryGone`), or has no name.'}
+                  IsLaboratoryGone: {type: boolean, description: 'The case''s laboratory is not in the database: it was deleted, or the case names none (`LaboratoryNum` 0). Left out otherwise. The row is there all the same.'}
                   LaboratoryPhone: {type: string}
                   DateTimeDue: {type: string, format: date-time}
                   DateTimeSent: {type: string, format: date-time}
@@ -3402,6 +3404,7 @@ domains:
                 required: [SheetType]
                 properties:
                   SheetType: {$ref: '#/components/schemas/SheetTypeEnum'}
+                  SheetDefNum: {type: integer, format: int64, description: 'The sheet definition it was made from; left out for one of the program''s own layouts. By it a client tells whether the date limit of the permission `SheetDelete` applies to a deletion.'}
                   Description: {type: string}
                   DocNum: {type: integer, format: int64}
                   IsDeleted: {type: boolean}

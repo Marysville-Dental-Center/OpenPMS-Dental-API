@@ -17196,6 +17196,7 @@ paths:
           - claim.deleted
           - claimproc.*
           - paysplit.*
+          - scheduling.release.*
           By: PatNum
         - Types:
           - definition.*
@@ -17410,6 +17411,7 @@ paths:
           format: int64
           minimum: 1
       - $ref: common.yaml#/components/parameters/IdempotencyKey
+      - $ref: common.yaml#/components/parameters/Screen
       requestBody:
         required: true
         content:
@@ -17476,6 +17478,8 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+      x-screens:
+      - getChartModule
   /chartmodules/{PatNum}/PatientInfo:
     get:
       operationId: getChartPatientInfo
@@ -43673,6 +43677,7 @@ paths:
       x-permission: []
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
+      - $ref: common.yaml#/components/parameters/Screen
       requestBody:
         required: true
         content:
@@ -43709,6 +43714,8 @@ paths:
         no patient. For the first five of these, which hold an explanation, a `MoreInfo` that is not the last one''s of the
         type enters the security log, and so does a `DateTEvent` on another day than today. For these and a tobacco use assessment,
         a `DateTEvent` of null is refused (400).'
+      x-screens:
+      - getChartModule
   /ehrmeasureevents/{EhrMeasureEventNum}:
     get:
       operationId: getEhrMeasureEvent
@@ -43746,6 +43753,7 @@ paths:
       - EhrMeasureEventEdit
       parameters:
       - $ref: common.yaml#/components/parameters/IfMatch
+      - $ref: common.yaml#/components/parameters/Screen
       requestBody:
         required: true
         content:
@@ -43782,6 +43790,8 @@ paths:
         counts, not one sent. 403 `not_granted` when any other field would change. A field sent as it is served is no change.
         `DateTEvent` can''t be emptied (400); an event stored without it can still be changed while its date is left alone.
         A changed date or `MoreInfo` enters the security log.'
+      x-screens:
+      - getChartModule
     delete:
       operationId: deleteEhrMeasureEvent
       summary: Delete a measure event.
@@ -43792,7 +43802,10 @@ paths:
       - ChartModule
       parameters:
       - $ref: common.yaml#/components/parameters/IfMatch
+      - $ref: common.yaml#/components/parameters/Screen
       responses:
+        '200':
+          $ref: common.yaml#/components/responses/ScreenAlone
         '204':
           description: Deleted.
         '401':
@@ -43805,9 +43818,13 @@ paths:
           $ref: common.yaml#/components/responses/Conflict
         '412':
           $ref: common.yaml#/components/responses/PreconditionFailed
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
       description: The delete enters the security log.
+      x-screens:
+      - getChartModule
     parameters:
     - name: EhrMeasureEventNum
       in: path
@@ -44239,6 +44256,7 @@ paths:
       description: '`VacShareOk` needs `ChartModule` or `PatientEdit`, the other fields `PatientEdit`. Emits `ehrpatient.updated`.'
       x-screens:
       - getFamilyModule
+      - getChartModule
     parameters:
     - name: PatNum
       in: path
@@ -75719,6 +75737,7 @@ paths:
           $ref: common.yaml#/components/responses/Problem
       x-screens:
       - getFamilyModule
+      - getChartModule
       - getAccountModule
   /patfields/{PatFieldNum}:
     get:
@@ -75789,6 +75808,7 @@ paths:
       description: The old and the new value are entered in the security log. Emits `patfield.updated`.
       x-screens:
       - getFamilyModule
+      - getChartModule
       - getAccountModule
     delete:
       operationId: deletePatField
@@ -75822,6 +75842,7 @@ paths:
       description: The value is entered in the security log. Emits `patfield.deleted`.
       x-screens:
       - getFamilyModule
+      - getChartModule
       - getAccountModule
     parameters:
     - name: PatFieldNum
@@ -78463,6 +78484,7 @@ paths:
         get one text that confirms it: `OptOutText` of the answer says what became of it.'
       x-screens:
       - getFamilyModule
+      - getChartModule
       - getAccountModule
     delete:
       operationId: deletePatient
@@ -79847,6 +79869,7 @@ paths:
           $ref: common.yaml#/components/responses/Problem
       x-screens:
       - getFamilyModule
+      - getChartModule
   /patients/{PatNum}/SetFamilyBillingType:
     post:
       operationId: setFamilyBillingType
@@ -81178,6 +81201,7 @@ paths:
           $ref: common.yaml#/components/responses/Problem
       x-screens:
       - getFamilyModule
+      - getChartModule
   /patrestrictions/{PatRestrictionNum}:
     get:
       operationId: getPatRestriction
@@ -81236,6 +81260,7 @@ paths:
           $ref: common.yaml#/components/responses/Problem
       x-screens:
       - getFamilyModule
+      - getChartModule
     parameters:
     - name: PatRestrictionNum
       in: path
@@ -82767,6 +82792,7 @@ paths:
           $ref: common.yaml#/components/responses/Problem
       x-screens:
       - getFamilyModule
+      - getChartModule
   /payortypes/{PayorTypeNum}:
     get:
       operationId: getPayorType
@@ -82837,6 +82863,7 @@ paths:
           $ref: common.yaml#/components/responses/Problem
       x-screens:
       - getFamilyModule
+      - getChartModule
     delete:
       operationId: deletePayorType
       summary: Delete a payor type.
@@ -82870,6 +82897,7 @@ paths:
           $ref: common.yaml#/components/responses/Problem
       x-screens:
       - getFamilyModule
+      - getChartModule
     parameters:
     - name: PayorTypeNum
       in: path
@@ -99598,6 +99626,7 @@ paths:
           $ref: common.yaml#/components/responses/Problem
       x-screens:
       - getFamilyModule
+      - getChartModule
       - getPatientReferrals
       - getProcedureEditData
   /refattaches/ProcTrack:
@@ -99747,6 +99776,7 @@ paths:
       description: Only a referral out (`RefTo`) keeps a `ProvNum`. The change is entered in the security log. Emits `refattache.updated`.
       x-screens:
       - getFamilyModule
+      - getChartModule
       - getPatientReferrals
       - getProcedureEditData
       - listProceduresReferred
@@ -99783,6 +99813,7 @@ paths:
       description: Those after it on the patient's list move up one. Emits `refattache.deleted`.
       x-screens:
       - getFamilyModule
+      - getChartModule
       - getPatientReferrals
       - getProcedureEditData
       - listProceduresReferred
@@ -99863,6 +99894,7 @@ paths:
           $ref: common.yaml#/components/responses/Problem
       x-screens:
       - getFamilyModule
+      - getChartModule
       - getPatientReferrals
   /referralcliniclinks:
     get:
@@ -136978,6 +137010,11 @@ components:
               format: int64
             LaboratoryName:
               type: string
+              description: Blank when the laboratory is not there (`IsLaboratoryGone`), or has no name.
+            IsLaboratoryGone:
+              type: boolean
+              description: 'The case''s laboratory is not in the database: it was deleted, or the case names none (`LaboratoryNum`
+                0). Left out otherwise. The row is there all the same.'
             LaboratoryPhone:
               type: string
             DateTimeDue:
@@ -137017,6 +137054,11 @@ components:
           properties:
             SheetType:
               $ref: '#/components/schemas/SheetTypeEnum'
+            SheetDefNum:
+              type: integer
+              format: int64
+              description: The sheet definition it was made from; left out for one of the program's own layouts. By it a client
+                tells whether the date limit of the permission `SheetDelete` applies to a deletion.
             Description:
               type: string
             DocNum:

@@ -495,7 +495,7 @@ domains:
       merged or cloned patients, and the reactivation list's contact state.
     resources:
       - path: payortypes
-        screens: {create: [getFamilyModule], update: [getFamilyModule], delete: [getFamilyModule]}
+        screens: {create: [getFamilyModule, getChartModule], update: [getFamilyModule, getChartModule], delete: [getFamilyModule, getChartModule]}
         table: PayorType
         key: PayorTypeNum
         noun: PayorType
