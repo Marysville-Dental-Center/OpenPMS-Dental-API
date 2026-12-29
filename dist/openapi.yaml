@@ -37229,7 +37229,8 @@ paths:
       description: Checks the file at the allocated path (and its SHA-256 when the request gave one) and records the document
         with the import's details. If the file is missing or differs the import stays accepted and the call is refused (409
         `file_missing`, 422 `hash_mismatch`). Sent again, it answers the completed import; one in any other state is refused
-        (409 `import_settled`, with its `Status`).
+        (409 `import_settled`, with its state in `Status`, since 2026-12-29 also as `ImportStatus`; the old name stays within
+        `v1`).
       parameters:
       - name: ImportNum
         in: path
@@ -37275,8 +37276,9 @@ paths:
       - ImageDelete
       description: 'Removes the quarantined file and closes the import and its alert; the decision is logged. `ImageDelete`
         keeps its date limit, against the day the import began. An import in any other state is refused (409 `import_settled`,
-        with its `Status`), and one whose release was stopped after the image was in a chart is not discarded (409 `import_in_chart`):
-        release it to the same patient again, and delete the image there.'
+        with its state in `Status`, since 2026-12-29 also as `ImportStatus`; the old name stays within `v1`), and one whose
+        release was stopped after the image was in a chart is not discarded (409 `import_in_chart`): release it to the same
+        patient again, and delete the image there.'
       parameters:
       - name: ImportNum
         in: path
@@ -37329,8 +37331,9 @@ paths:
       description: Staff decide which patient the file belongs to (the one named, or another). The server moves the file from
         quarantine into that patient's folder under a new name, records the document, and clears the workflow alert. The decision
         is logged with the user. A release that was stopped is finished by the same request. One in any other state is refused
-        (409 `import_settled`, with its `Status`), and so is a file that the importer has not written yet (409 `file_missing`)
-        or that is not the one described (422 `hash_mismatch`).
+        (409 `import_settled`, with its state in `Status`, since 2026-12-29 also as `ImportStatus`; the old name stays within
+        `v1`), and so is a file that the importer has not written yet (409 `file_missing`) or that is not the one described
+        (422 `hash_mismatch`).
       parameters:
       - name: ImportNum
         in: path
@@ -74494,8 +74497,8 @@ paths:
         patient notes of `OperatoryNums`, of all time, move to `OperatoryNumInto`, and the operatories they leave are hidden.
         Schedules, blockouts and appointment views stay as they are. Where appointments may not overlap (the practice''s preference),
         any that would, in the operatory they come to, refuses the whole with `409` `appointment_conflicts`: `AptNums` has
-        the first 200 of them by number, and `Count` how many there are (from the version that serves `listCareCreditMerchants`;
-        an earlier one names all in `AptNums` and has no `Count`). Question, answered in `Answers`: `appointments_moved`,
+        the first 200 of them by number, and `count` how many there are (from the version that serves `listCareCreditMerchants`;
+        an earlier one names all in `AptNums` and has no `count`). Question, answered in `Answers`: `appointments_moved`,
         with how many there are; there is no way back. Entered in the security log. Emits `appointment.updated` and `operatory.updated`.'
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
@@ -84364,9 +84367,10 @@ paths:
         in `Errors`.
 
 
-        Refused with 409 `transfer_refused` and the reasons in `Errors`: a payment plan of the family that doesn''t add up,
-        negative production that must be allocated by hand, income on a deleted procedure. What can''t be moved because the
-        practice allows no prepayment with a provider is in `Warnings`. Nothing to move writes nothing, and `Payment` is `null`.
+        Refused with 409 `transfer_refused` and the reasons in `Errors`, since 2026-12-29 also as `Reasons` (the old name
+        stays within `v1`): a payment plan of the family that doesn''t add up, negative production that must be allocated
+        by hand, income on a deleted procedure. What can''t be moved because the practice allows no prepayment with a provider
+        is in `Warnings`. Nothing to move writes nothing, and `Payment` is `null`.
 
 
         **Written, in this order:** the payment, its splits, the security log (with the logic used); then the aging. This
@@ -252032,7 +252036,8 @@ components:
           type: integer
           description: 'For `409` with `code` `in_use` (a record that cannot be deleted because others use it): how many records
             use it. `detail` and `references` name the first of them, as many as the Open PMS program lists. Added 2026-12-22
-            within `v1`.'
+            within `v1`. For `409` with `code` `appointment_conflicts` (`mergeOperatories`): how many appointments would overlap;
+            `AptNums` has the first 200. Added 2026-12-29 within `v1`.'
         UsedBy:
           type: array
           description: 'For `409` with `code` `in_use`, where different kinds of record can use it and the operation says
@@ -252189,6 +252194,311 @@ components:
           format: int64
           description: 'For `409` with `code` `order_number_taken` (`saveEhrLab`): the stored lab order that has the number.
             Added 2026-12-24 within `v1`.'
+        AccountState:
+          type: string
+          description: 'For `409` with `code` `card_transaction_state` (`sendCardTransaction`, `recordCardTransactionResult`,
+            `settleCardTransaction`): the card transaction''s `AccountState`, beside `State`. Added 2026-12-29 within `v1`.'
+        AdjNums:
+          type: array
+          description: 'For `409` with `code` `on_other_plan` (`saveDynamicPayPlan`): the adjustments that are on another
+            payment plan already, beside `ProcNums`; empty for none. Added 2026-12-29 within `v1`.'
+          items:
+            type: integer
+            format: int64
+        Analysis:
+          description: 'For `409` with `code` `analysis_running`, `analysis_done` or `analysis_changed` (`saveImageAnalysis`):
+            the image''s analysis as it is now, as `getImageAnalysis` has it. Added 2026-12-29 within `v1`.'
+          allOf:
+          - $ref: '#/components/schemas/ImageAnalysis'
+        AptNums:
+          type: array
+          description: 'For `409` with `code` `future_appointments` (`savePatientEdit`, `setPatientStatus`): the scheduled
+            appointments. For `409` with `code` `appointment_conflicts` (`mergeOperatories`): the first 200 of the appointments
+            that would overlap, by number; `count` says how many there are. Added 2026-12-29 within `v1`.'
+          items:
+            type: integer
+            format: int64
+        ClaimNum:
+          type: integer
+          format: int64
+          description: 'For `409` with `code` `nothing_to_attach` (`createClaimPaymentBatch`): the claim that has nothing
+            to attach. Added 2026-12-29 within `v1`.'
+        ClaimProcNum:
+          type: integer
+          format: int64
+          description: 'For `400` with `code` `validation_failed` (`saveClaimEdit`): the row of `ClaimProcs` that is not of
+            the claim. Added 2026-12-29 within `v1`.'
+        CodeNum:
+          type: integer
+          format: int64
+          description: 'For `409` with `code` `question`, where the question is `auto_code` (`createProcedures`, `saveProcedure`):
+            the procedure code suggested. Added 2026-12-29 within `v1`.'
+        DocNum:
+          type: integer
+          format: int64
+          description: 'For `409` with `code` `chart_letter`, `file_missing` or `file_in_use`, or another that says why an
+            image stays where it is (`copyImages`, `moveImagesToPatient`): the image. Added 2026-12-29 within `v1`.'
+        Entry:
+          type:
+          - integer
+          - 'null'
+          description: 'Of `createProcedures` with several entries: which one the refusal or the question is about, counted
+            from 0. Null where the question `auto_code` is about no list (`saveProcedure`). Added 2026-12-29 within `v1`.'
+        FeeNums:
+          type: array
+          description: 'For `409` with `code` `list_changed` (`saveFees`): the fees that were changed or deleted meanwhile.
+            Added 2026-12-29 within `v1`.'
+          items:
+            type: integer
+            format: int64
+        Field:
+          type: string
+          description: 'For `409` with `code` `terms_held` (`saveDynamicPayPlan`): the field that a saved payment plan keeps,
+            as in the request. Added 2026-12-29 within `v1`.'
+        GroupNames:
+          type: array
+          description: 'For `409` with `code` `unmatched_groups` (`resetCodeGroups`): the code groups that benefits use and
+            no default group matches. Added 2026-12-29 within `v1`.'
+          items:
+            type: string
+        ImportStatus:
+          type: string
+          description: 'For `409` with `code` `import_settled` (`completeDocumentImport`, `releaseDocumentImport`, `discardDocumentImport`):
+            the import''s `Status`. Added 2026-12-29 within `v1`.'
+        InFlight:
+          type: object
+          description: 'For `409` with `code` `claims_in_flight` (`setClaimsOwner`): what is under way, as `InFlight` of `ClaimsOwner`.
+            Added 2026-12-29 within `v1`.'
+          required:
+          - ClaimsQueued
+          - DeliveriesOpen
+          - ImportsRunning
+          properties:
+            ClaimsQueued:
+              type: integer
+              minimum: 0
+            DeliveriesOpen:
+              type: integer
+              minimum: 0
+            ImportsRunning:
+              type: boolean
+            LegacySendsOpen:
+              type: integer
+              minimum: 0
+        InstallmentPlanNum:
+          type: integer
+          format: int64
+          description: 'For `409` with `code` `plan_exists` (`createInstallmentPlan`): the installment plan that the family
+            has already. Added 2026-12-29 within `v1`.'
+        JournalEntryNum:
+          type: integer
+          format: int64
+          description: 'The journal entry that a `409` is about: with `code` `reconciled` (`saveTransaction`) one on a reconciliation,
+            with `entry_taken` or `record_changed` (`saveReconcile`) one that somebody else cleared, changed or deleted meanwhile.
+            Added 2026-12-29 within `v1`.'
+        Kinds:
+          type: array
+          description: 'For `409` with `code` `in_use` (`deletePatient`): every kind of record that has to be deleted first,
+            with how many. Added 2026-12-29 within `v1`.'
+          items:
+            type: object
+            required:
+            - Kind
+            - Count
+            properties:
+              Kind:
+                type: string
+                description: For example `Images`. A client must accept one that it does not know.
+              Count:
+                type: integer
+                description: How many.
+        LedgerSaveNum:
+          type: integer
+          format: int64
+          description: 'The ledger save (`listLedgerSaves`) that a refusal is about: the request''s own, which stopped part-way
+            (for example `409` `record_changed` or `entered_since`) or was closed by a person (`409` `save_closed`), or another
+            one that has to be finished or closed first (`409` `save_unfinished`, `split_unfinished`, `plan_unfinished`).
+            An operation that writes to an account can answer it. Added 2026-12-29 within `v1`.'
+        NotBefore:
+          type: string
+          description: 'For `422` with `code` `too_early` (`punchClockEvent`): the earliest time of day to clock in, for example
+            `07:45:00`. Added 2026-12-29 within `v1`.'
+        PatNumClone:
+          type: integer
+          format: int64
+          description: 'Of `createPatientClone`, with any `code`: the clone was made, but its insurance could not be copied.
+            Sent again, the request would make another clone; `syncPatientClones` copies the insurance. Added 2026-12-29 within
+            `v1`.'
+        PatNums:
+          type: array
+          description: 'Of `addFamily`, with any `code`: the patients who were added before a member could not be, and who
+            could not be taken back. Added 2026-12-29 within `v1`.'
+          items:
+            type: integer
+            format: int64
+        payments:
+          type: object
+          description: 'For `409` with `code` `already_deposited` or `payments_changed` (`saveDeposit`): the payments it is
+            about. Added 2026-12-29 within `v1`.'
+          required:
+          - PayNums
+          - ClaimPaymentNums
+          properties:
+            PayNums:
+              type: array
+              items:
+                type: integer
+                format: int64
+              description: Patient payments.
+            ClaimPaymentNums:
+              type: array
+              items:
+                type: integer
+                format: int64
+              description: Insurance payments.
+        PayPlanChargeNums:
+          type: array
+          description: 'For `409` with `code` `charge_has_payments` (`updatePayPlanCharge`, `zeroPayPlanCharges`, `saveStaticPayPlan`):
+            the charges that have payments. Added 2026-12-29 within `v1`.'
+          items:
+            type: integer
+            format: int64
+        PayPlanLinkNums:
+          type: array
+          description: 'For `409` with `code` `has_charges` (`saveDynamicPayPlan`): the links left out that have charges.
+            Added 2026-12-29 within `v1`.'
+          items:
+            type: integer
+            format: int64
+        ProcNoteNum:
+          type: integer
+          format: int64
+          description: 'For `409` with `code` `question`, where the question is `note_merge` (`saveProcedureNote`, `saveProcedure`):
+            the newer note. Added 2026-12-29 within `v1`.'
+        ProcNum:
+          type: integer
+          format: int64
+          description: 'The procedure that a refusal is about: `409` `lab_completed` (`saveProcedure`; the lab), `not_attachable`
+            (`createProcedureGroupNote`, `updateProcedureGroupNote`), `not_on_claim` (`updateProcedures`), `not_complete`
+            (`signProcedureNotes`), `banding_attached` (`saveOrthoCase`), and `400` `validation_failed` for one of `ProcNums`
+            that is not the patient''s or is deleted (the group notes, `groupProcMultiVisits`, `ungroupProcMultiVisits`).
+            Added 2026-12-29 within `v1`.'
+        ProcNums:
+          type: array
+          description: 'For `412` with `code` `changed` (an operation that takes `ProcedureETags`): the procedures changed
+            since. For `409` with `code` `on_other_plan` (`saveDynamicPayPlan`, `saveStaticPayPlan`): those that are on another
+            payment plan already. Added 2026-12-29 within `v1`.'
+          items:
+            type: integer
+            format: int64
+        provNums:
+          type: array
+          description: 'For `409` with `code` `question`, where the question is `ScheduleOverlap` (`saveScheduleDay`): the
+            providers whose schedules overlap. Added 2026-12-29 within `v1`.'
+          items:
+            type: integer
+            format: int64
+        Reasons:
+          type: array
+          description: 'For `409` with `code` `transfer_refused` (`createIncomeTransfer`): why the transfer cannot be made,
+            in the program''s words, with records by number (`references`). Added 2026-12-29 within `v1`.'
+          items:
+            type: string
+        Resource:
+          type: string
+          description: 'For `409` with `code` `record_changed` or `entered_since` of a ledger save: the path of the record
+            that was changed since, or that another request entered, for example `/payments/55`. Beside `LedgerSaveNum`. Added
+            2026-12-29 within `v1`.'
+        RunNum:
+          type: integer
+          format: int64
+          description: 'For `409` with `code` `already_running` (`moveInsPlanSubscribers`, `startFeeToolRun`): the run that
+            is under way (`getInsPlanMoveRun`, `getFeeToolRun`). Added 2026-12-29 within `v1`.'
+        State:
+          type: string
+          description: 'For `409` with `code` `card_transaction_state` (`sendCardTransaction`, `recordCardTransactionResult`,
+            `settleCardTransaction`): the card transaction''s `State`. For `409` with `code` `send_settled` (`submitClearinghouseBatch`,
+            `finishLegacyClaimSend`, `settleLegacyClaimSend`): the send''s `State`. Added 2026-12-29 within `v1`.'
+        stopped:
+          type: object
+          description: 'With `code` `save_stopped`, of any status: what was written before the save stopped. Of a ledger save
+            `LedgerSaveNum`, `StepsDone` and `StepsMissing`; of `saveInsPlanEdit` the other members, all of them, null for
+            what it had not come to. Added 2026-12-29 within `v1`.'
+          properties:
+            LedgerSaveNum:
+              type: integer
+              format: int64
+              description: The save (`listLedgerSaves`).
+            StepsDone:
+              type: array
+              items:
+                type: string
+              description: A client must accept a step that it does not know.
+            StepsMissing:
+              type: array
+              items:
+                type: string
+            Finished:
+              type: array
+              items:
+                type: string
+              description: The steps done, in order.
+            Failed:
+              type:
+              - string
+              - 'null'
+              description: The step that failed, which may be done in part; null when all is saved and only the answer failed.
+            CarrierNum:
+              type:
+              - integer
+              - 'null'
+              format: int64
+              description: The carrier it made.
+            EmployerNum:
+              type:
+              - integer
+              - 'null'
+              format: int64
+              description: The employer it made.
+            FeeSchedNum:
+              type:
+              - integer
+              - 'null'
+              format: int64
+              description: The fee schedule it made.
+            PlanNum:
+              type:
+              - integer
+              - 'null'
+              format: int64
+              description: The plan written.
+            IsNewPlan:
+              type: boolean
+              description: Whether that plan is a new one.
+            BenefitsAdded:
+              type: integer
+              minimum: 0
+            DeletedPlanNum:
+              type:
+              - integer
+              - 'null'
+              format: int64
+              description: The empty plan taken away for another one.
+            InsSubNum:
+              type:
+              - integer
+              - 'null'
+              format: int64
+            PatPlanNum:
+              type:
+              - integer
+              - 'null'
+              format: int64
+        Until:
+          type: string
+          format: date-time
+          description: 'For `409` with `code` `clocked_in_until` (`punchClockEvent`): the time of the clock-out that was entered
+            ahead. Added 2026-12-29 within `v1`.'
         question:
           type: object
           description: 'For `409` with `code` `question`: something the operation needs a person to answer before it goes
