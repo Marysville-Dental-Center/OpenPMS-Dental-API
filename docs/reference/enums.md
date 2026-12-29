@@ -4309,7 +4309,7 @@ Mimics .NET enum PlatformID.
 
 ## PracticeFolder
 
-Files of the practice that belong to no patient. `SheetImages`: the pictures of sheets and their layouts. `ClaimForms`: the backgrounds of claim forms. `EmailImages`: the pictures in e-mails and e-mail templates. `Wiki`: the pictures of the wiki's pages. `LetterTemplates`: the templates of letter merges, in the folder of the preference `LetterMergePath`. That one can be anywhere on the practice's network; the API has it only when it is inside the store (below one of the `Roots` of `getDocumentStore`), and is 409 `folder_not_served` otherwise: the client then opens it itself.
+Files of the practice that belong to no patient. `SheetImages`: the pictures of sheets and their layouts. `ClaimForms`: the backgrounds of claim forms. `EmailImages`: the pictures in e-mails and e-mail templates. `Wiki`: the pictures of the wiki's pages. `LetterTemplates`: the templates of letter merges, in the folder of the preference `LetterMergePath`. That one can be anywhere on the practice's network; the API has it only when it is inside the store (below one of the `Roots` of `getDocumentStore`), and is 409 `folder_not_served` otherwise: the client then opens it itself. `Forms`: the practice's blank forms, which the images module copies into a patient's chart. The copy is a new document as any other: the client gets the form here, gives it with `uploadDocumentFile` and records it with `createDocument`, both with the `Origin` `ImagesForm`.
 
 | Value | Stored as |
 |---|---|
@@ -4318,6 +4318,7 @@ Files of the practice that belong to no patient. `SheetImages`: the pictures of 
 | `EmailImages` |  |
 | `Wiki` |  |
 | `LetterTemplates` |  |
+| `Forms` |  |
 
 ## PrefName
 

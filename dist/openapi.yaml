@@ -88645,19 +88645,20 @@ paths:
   /practicefiles:
     get:
       operationId: listPracticeFiles
-      summary: List the pictures or letter templates that somebody can choose from.
+      summary: List the pictures, letter templates or blank forms that somebody can choose from.
       tags:
       - Documents and Sheets
       x-since: '1.0'
       x-permission: []
       description: 'The files that lie in the folder itself, by name: those in folders below it are left out, but can be asked
         for by their name (`getPracticeFile`). Of the pictures'' folders the pictures alone, by their extension: `.jpg`, `.jpeg`,
-        `.tga`, `.bmp`, `.tif`, `.tiff`, `.gif`, `.emf`, `.exif`, `.ico`, `.png`, `.wmf` and `.tig`. All of them, without
-        pages. A folder that nobody made yet has none.
+        `.tga`, `.bmp`, `.tif`, `.tiff`, `.gif`, `.emf`, `.exif`, `.ico`, `.png`, `.wmf` and `.tig`; of `LetterTemplates`
+        and `Forms` every file but Windows'' own `Thumbs.db`. All of them, without pages. A folder that nobody made yet has
+        none.
 
 
-        For any signed-in member of the staff (403 `staff_only`). The backgrounds of claim forms have no list: their folder
-        is the store''s root, with every patient''s folder in it.
+        For any signed-in member of the staff (403 `staff_only`); `Forms` needs `ImagingModule`. The backgrounds of claim
+        forms have no list: their folder is the store''s root, with every patient''s folder in it.
 
 
         503 `store_unavailable` when the store does not answer; 409 `files_not_accepted` while `AcceptsFiles` (`getDocumentStore`)
@@ -88692,7 +88693,7 @@ paths:
   /practicefiles/File:
     get:
       operationId: getPracticeFile
-      summary: Get a picture or a letter template by its name.
+      summary: Get a picture, a letter template or a blank form by its name.
       tags:
       - Documents and Sheets
       x-since: '1.0'
@@ -88712,9 +88713,9 @@ paths:
 
 
         **Who may read:** any signed-in member of the staff (403 `staff_only`). Of `ClaimForms` they get what an item of a
-        stored claim form names (`ImageFileName`); a name that no stored item has yet needs `Setup` (403). No name leads to
-        a patient''s folder, or to a folder that has an operation or a `Folder` of its own (attachments, EOBs, amendments,
-        laboratory files, maintenance): 404 `file_missing`.
+        stored claim form names (`ImageFileName`); a name that no stored item has yet needs `Setup` (403). `Forms` needs `ImagingModule`.
+        No name leads to a patient''s folder, or to a folder that has an operation or a `Folder` of its own (attachments,
+        EOBs, amendments, laboratory files, maintenance): 404 `file_missing`.
 
 
         A picture that a program has built in is not here. Never here either: a page''s link to a file or a folder of the
@@ -88812,8 +88813,8 @@ paths:
 
 
         **Who may write:** `SheetImages`: `Setup`. `EmailImages`: `EmailSend`, `Setup` or `Billing`. `Wiki` and `LetterTemplates`:
-        any signed-in member of the staff. `ClaimForms` is 400: the program puts no file there. Nothing here deletes a file.
-        No entry in the security log.'
+        any signed-in member of the staff. `ClaimForms` and `Forms` are 400: the program puts no file there. Nothing here
+        deletes a file. No entry in the security log.'
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
@@ -246188,12 +246189,15 @@ components:
       - EmailImages
       - Wiki
       - LetterTemplates
+      - Forms
       description: 'Files of the practice that belong to no patient. `SheetImages`: the pictures of sheets and their layouts.
         `ClaimForms`: the backgrounds of claim forms. `EmailImages`: the pictures in e-mails and e-mail templates. `Wiki`:
         the pictures of the wiki''s pages. `LetterTemplates`: the templates of letter merges, in the folder of the preference
         `LetterMergePath`. That one can be anywhere on the practice''s network; the API has it only when it is inside the
         store (below one of the `Roots` of `getDocumentStore`), and is 409 `folder_not_served` otherwise: the client then
-        opens it itself.'
+        opens it itself. `Forms`: the practice''s blank forms, which the images module copies into a patient''s chart. The
+        copy is a new document as any other: the client gets the form here, gives it with `uploadDocumentFile` and records
+        it with `createDocument`, both with the `Origin` `ImagesForm`.'
       x-core: true
     Pref:
       type: object
