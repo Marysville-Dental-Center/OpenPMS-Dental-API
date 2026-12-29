@@ -64,7 +64,7 @@ Request body (`application/json`): object
 
 Asked of the vendor each time, at most 2,000. The account can have designs of other clinics too; the vendor doesn't keep them apart.
 
-**The connection,** here and wherever the vendor is asked: 409 `link_off` while the link is off, 409 `not_configured` without a key and secret that can be read, 422 `credentials_refused` when the vendor doesn't take them, 422 `vendor_refused` with the vendor's reason in `detail` for the user to read, 502 `link_unreachable`, and 503 `postcards_busy` when the vendor is out of order or wants a pause (`Retry-After`). The key and secret are in no answer.
+**The connection,** here and wherever the vendor is asked: 409 `not_by_server` when these calls aren't switched on at the server, a setting that is off at first: a client that can asks the vendor itself then; 409 `link_off` while the link is off, 409 `not_configured` without a key and secret that can be read, 422 `credentials_refused` when the vendor doesn't take them, 422 `vendor_refused` with the vendor's reason in `detail` for the user to read, 502 `link_unreachable`, and 503 `postcards_busy` when the vendor is out of order or wants a pause (`Retry-After`). The key and secret are in no answer.
 
 Operation: `listPostcardDesigns` · since 1.0 · permission: `Advertising`
 
@@ -563,7 +563,7 @@ Request body (`application/json`): object
 
 **Check the setup of a prescription monitoring link.**
 
-For the setup window, with the settings as they are saved: whether the address, the user name and password and the facility are entered, whether the client certificate can be used and until when, and whether the service answers at its address. `PDMP` (LogiCoy) is checked for each state in which something is entered. Nothing of a patient and no user name or password is sent, so it doesn't tell whether those are right; nothing is stored. Also while the link is off. That something is wrong is no refusal but a line of the answer.
+For the setup window, with the settings as they are saved: whether the address, the user name and password and the facility are entered, whether the client certificate can be used and until when, and whether the service answers at its address. `PDMP` (LogiCoy) is checked for each state in which something is entered. Nothing of a patient and no user name or password is sent, so it doesn't tell whether those are right; nothing is stored. Also while the link is off. That something is wrong is no refusal but a line of the answer; but 409 `not_by_server` as at `requestPdmpReport`.
 
 Operation: `testPdmpSetup` · since 1.0 · permission: `Setup`
 

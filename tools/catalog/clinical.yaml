@@ -4477,7 +4477,7 @@ domains:
               - `Disallowed`: the service may not show it to this provider; `Message` says why. The user searches on the state's own website.
               - `Refused`: the service answered with an error of its own, in `Message`. With it, as with `Disallowed`, there can be `Details` and `Source`.
 
-              **Checked before anything is sent:** 409 `link_off` while the link is off; 409 `no_provider` when the user has no provider; 422 with a field error for everything that the state's service needs and that is missing or wrong, all at once: of the provider (`Provider.DEANum`, `Provider.StateLicense`, `Provider.Name`,
+              **Checked before anything is sent:** 409 `not_by_server` when these calls aren't switched on at the server, a setting that is off at first: a client that can asks the service itself then; 409 `link_off` while the link is off; 409 `no_provider` when the user has no provider; 422 with a field error for everything that the state's service needs and that is missing or wrong, all at once: of the provider (`Provider.DEANum`, `Provider.StateLicense`, `Provider.Name`,
               `Provider.StateWhereLicensed`), of the patient (`Patient.Birthdate`, `Patient.Address`, `Patient.City`, `Patient.State`, `Patient.Zip`, `Patient.SSN`) and of the link (`Program.Url`, `Program.Credentials`, `Program.Certificate`); 409 `certificate_on_computer` when Bamboo's client certificate is one of a computer's own store, which the server can't use: it is
               imported with `importPdmpCertificate`. That the service was asked is entered in the server's own log first; when that can't be done, it is 503 `audit_unavailable`, and nothing was sent.
 
