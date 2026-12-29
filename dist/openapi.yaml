@@ -3372,6 +3372,49 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         default:
           $ref: '#/components/responses/Problem'
+  /auth/signinscreen:
+    get:
+      operationId: getSignInScreen
+      summary: Read what the program's log-on window shows before anybody is signed in.
+      description: "For the practice's own program: a client registered with `AuthenticatesUsers` and `IsOpenPmsProgram` (otherwise\
+        \ 403\n`client_not_trusted_for_users`). It needs the certificate alone, as nobody is signed in yet.\n\n- **The names**\
+        \ to pick one from (`Users`). While the practice has the name typed (`IsNameTyped`), there are none, and the\n  client\
+        \ finds the user by what is typed (`findAuthDirectoryUsers` with `Account`). The list says nothing of a user but\n\
+        \  number and name.\n- **The plug-ins** (`PlugIns`), as the program loads them before its log-on window.\n\nThe client\
+        \ keeps the answer in memory only, and asks again with `If-None-Match` when the window opens.\n\nA server that has\
+        \ this operation also finds a user by `UserNum` and `BadgeNumber` (`findAuthDirectoryUsers`), so a client\nthat got\
+        \ an answer here can ask so.\n"
+      tags:
+      - Auth
+      x-since: '1.0'
+      x-permission: []
+      security:
+      - clientCertificate: []
+      responses:
+        '200':
+          description: What the window shows.
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthSignInScreen'
+              example:
+                IsNameTyped: false
+                Users:
+                - UserNum: 12
+                  UserName: Amy
+                - UserNum: 7
+                  UserName: Front Desk
+                IsBadgeAlone: true
+                PlugIns: []
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        default:
+          $ref: '#/components/responses/Problem'
   /auth/directory:
     get:
       operationId: getAuthDirectory
@@ -3406,16 +3449,29 @@ paths:
   /auth/directory/Users:
     post:
       operationId: findAuthDirectoryUsers
-      summary: Find the Open PMS users linked to a directory account, with their lockout state.
-      description: 'For a client registered to authenticate its users, before it checks the account''s password. `Account`
-        is what the person typed; the server reduces it as the program does (`DOMAIN\name` and `name@domain` are both `name`)
-        and finds the users whose `DomainUser` is `<DomainObjectGuid>\<name>`, compared without regard to case, leaving out
-        hidden users. Each says whether the program''s lockout holds it (5 failed sign-ins, the last within 5 minutes); a
-        client asks the directory nothing when every linked user is locked out. Service accounts (users named in communication''s
-        `ExcludedUserNames` setting, compared without regard to case) are left out: a person never signs in as an account
-        that writes for a program, so a client keeps no list of its own; when every user linked to the account is one, 403
-        `service_account`. A read, sent as a `POST` so the account name never appears in a URL. 409 `directory_sign_in_off`
-        when the practice''s domain sign-in is off or not set up (`getAuthDirectory`).'
+      summary: Find the Open PMS users linked to a directory account, or the user of a number or a badge, with their lockout
+        state.
+      description: "For a client registered to authenticate its users, before it checks the account's password. Exactly one\
+        \ of `Account`,\n`UserNum` and `BadgeNumber` says who is looked for (else 400).\n\n**By `Account`.** It is\nwhat the\
+        \ person typed; the server reduces it as the program does (`DOMAIN\\name` and `name@domain` are\nboth `name`) and\
+        \ finds the users whose `DomainUser` is `<DomainObjectGuid>\\<name>`, compared without\nregard to case, leaving out\
+        \ hidden users. Each says whether the program's lockout holds it (5 failed\nsign-ins, the last within 5 minutes);\
+        \ a client asks the directory nothing when every linked user is\nlocked out. Service accounts (users named in communication's\
+        \ `ExcludedUserNames` setting, compared without\nregard to case) are left out: a person never signs in as an account\
+        \ that writes for a program, so a\nclient keeps no list of its own; when every user linked to the account is one,\
+        \ 403 `service_account`. A\nread, sent as a `POST` so the account name never appears in a URL. 409 `directory_sign_in_off`\
+        \ when the\npractice's domain sign-in is off or not set up (`getAuthDirectory`).\n\n**By `UserNum` or `BadgeNumber`**,\
+        \ for the practice's own program (a client that is also registered with\n`IsOpenPmsProgram`, otherwise 403 `client_not_trusted_for_users`):\
+        \ the user who was picked in the list of\n`getSignInScreen`, or whose badge was read. `Items` has that user, and `Account`\
+        \ in the answer is the account that the user\nis linked to, so that the client can ask the directory. It is empty\
+        \ for a user without one and for one who is locked out.\n`Items` is empty for a number that nobody has, and in the\
+        \ same way for a hidden user and a service account. With\n`BadgeNumber`, `Outcome` says what became of it.\n\n- While\
+        \ the practice has the name typed (`IsNameTyped` of `getSignInScreen`), a question by `UserNum` is refused, whatever\n\
+        \  the number: 409 `names_not_shown`.\n- Questions by `UserNum`, and badge numbers that belong to nobody, are limited\
+        \ per computer and in all. Over the limit, 429\n  `rate_limited` comes for every number, and `Retry-After` is the\
+        \ time that is left of it, so the client can say it. The two\n  are counted apart, and a question by `Account` is\
+        \ never held back by them.\n\nAn account name and a badge number are never logged. Neither the request nor its answer\
+        \ is kept for a retry: an\n`Idempotency-Key` changes nothing, and the client simply asks again.\n"
       tags:
       - Auth
       x-since: '1.0'
@@ -3429,12 +3485,23 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/AuthDirectoryAccount'
-            example:
-              Account: jsmith
+              $ref: '#/components/schemas/AuthDirectorySearch'
+            examples:
+              account:
+                summary: By what was typed
+                value:
+                  Account: jsmith
+              picked:
+                summary: By the user who was picked
+                value:
+                  UserNum: 12
+              badge:
+                summary: By a badge
+                value:
+                  BadgeNumber: '004711'
       responses:
         '200':
-          description: The linked users (none when the account is linked to nobody).
+          description: The linked users (none when the account is linked to nobody), or the user of the number or the badge.
           content:
             application/json:
               schema:
@@ -3447,6 +3514,8 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '409':
           $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
         default:
           $ref: '#/components/responses/Problem'
   /auth/directory/Attempts:
@@ -174968,6 +175037,11 @@ components:
           default: false
           description: 'The client signs its users in itself and may open sessions for them without a password (`POST /auth/sessions`,
             `Method: Client`). For the practice''s own programs only.'
+        IsOpenPmsProgram:
+          type: boolean
+          default: false
+          description: 'The client is the Open PMS program on the practice''s workstations: beside `AuthenticatesUsers`, it
+            may read what the log-on window shows (`getSignInScreen`) and find a user by number or badge (`findAuthDirectoryUsers`).'
         RelaysTextNotifications:
           type: boolean
           default: false
@@ -175061,6 +175135,9 @@ components:
           type: boolean
           description: 'The client signs its users in itself and may open sessions for them without a password (`POST /auth/sessions`,
             `Method: Client`). For the practice''s own programs only.'
+        IsOpenPmsProgram:
+          type: boolean
+          description: The client is the Open PMS program on the practice's workstations (`getSignInScreen`, `findAuthDirectoryUsers`).
         RelaysTextNotifications:
           type: boolean
           description: The client passes on the messaging provider's notifications of new texts (`notifyCommText`).
@@ -175134,6 +175211,9 @@ components:
           type: boolean
           description: 'The client signs its users in itself and may open sessions for them without a password (`POST /auth/sessions`,
             `Method: Client`). For the practice''s own programs only.'
+        IsOpenPmsProgram:
+          type: boolean
+          description: The client is the Open PMS program on the practice's workstations (`getSignInScreen`, `findAuthDirectoryUsers`).
         RelaysTextNotifications:
           type: boolean
           description: The client passes on the messaging provider's notifications of new texts (`notifyCommText`).
@@ -175213,6 +175293,38 @@ components:
           items:
             $ref: '#/components/schemas/AuthDirectoryUser'
           description: The users the attempt was recorded on, by user name, after it.
+    AuthDirectorySearch:
+      type: object
+      description: Exactly one of `Account`, `UserNum` and `BadgeNumber`. One that is null or blank counts as not given.
+      properties:
+        Account:
+          type:
+          - string
+          - 'null'
+          maxLength: 256
+          description: The account name as the person typed it (`name`, `DOMAIN\name` or `name@domain`). Never logged.
+        UserNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: The user who was picked (`Users` of `getSignInScreen`). For the practice's own program.
+        BadgeNumber:
+          type:
+          - string
+          - 'null'
+          maxLength: 255
+          description: The badge number as it was read. Blanks around it and zeros before it don't count, and it is compared
+            as a whole. Never logged. For the practice's own program.
+        RequiresPermission:
+          type:
+          - string
+          - 'null'
+          maxLength: 64
+          description: 'The permission the client requires of whoever it signs in (an `EnumPermType` name, or one of the program''s
+            own such as `CommContacts`): each user then says whether they hold it (`MayUse`), read as a session reads it (before
+            the program''s permission step, through its stand-ins), so the client refuses before opening a session and offers
+            only those who may. 400 for a name that is no permission.'
     AuthDirectoryUser:
       type: object
       required:
@@ -175229,7 +175341,8 @@ components:
           type: string
         DisplayName:
           type: string
-          description: The employee's first and last name, else the user name.
+          description: The employee's first and last name, else the user name. When asked by `UserNum` or `BadgeNumber`, the
+            user name.
         IsLockedOut:
           type: boolean
         FailedAttempts:
@@ -175256,12 +175369,25 @@ components:
       properties:
         Account:
           type: string
-          description: The account name as the server reduced it.
+          description: The account name as the server reduced it. When asked by `UserNum` or `BadgeNumber`, the name of the
+            account that the user is linked to, without the domain; empty without one, for a user who is locked out, and when
+            `Items` is empty.
         Items:
           type: array
           items:
             $ref: '#/components/schemas/AuthDirectoryUser'
-          description: The visible users linked to it, by user name.
+          description: The visible users linked to it, by user name. When asked by `UserNum` or `BadgeNumber`, that user,
+            or nobody.
+        Outcome:
+          type: string
+          enum:
+          - Found
+          - NotFound
+          - Several
+          - EndOnly
+          description: 'Only when asked by `BadgeNumber`. `Found`: one user has it. `NotFound`: nobody. `Several`: more than
+            one, so it can''t say who it is. `EndOnly`: nobody, but the number stored for somebody is only the end of it,
+            so their badge should be entered again as a whole. `Items` is empty for all but `Found`.'
     AuthMe:
       type: object
       required:
@@ -175774,6 +175900,59 @@ components:
           type: string
           maxLength: 10
           default: '-'
+    AuthSignInScreen:
+      type: object
+      required:
+      - IsNameTyped
+      - Users
+      - IsBadgeAlone
+      - PlugIns
+      properties:
+        IsNameTyped:
+          type: boolean
+          description: The name is typed, not picked (the program's `UserNameManualEntry`). `Users` is then empty.
+        Users:
+          type: array
+          description: The users to pick from, by name, all of them. Without hidden users, service accounts (named in communication's
+            `ExcludedUserNames` setting) and users of a Central Manager.
+          items:
+            $ref: '#/components/schemas/AuthSignInScreenUser'
+        IsBadgeAlone:
+          type: boolean
+          description: A badge is enough. False when it only picks the user and the password is asked for as well (the program's
+            `SecurityBadgesRequirePassword`).
+        PlugIns:
+          type: array
+          description: The plug-ins of the program links that are enabled.
+          items:
+            $ref: '#/components/schemas/AuthSignInScreenPlugIn'
+    AuthSignInScreenPlugIn:
+      type: object
+      required:
+      - ProgramNum
+      - ProgName
+      - PluginDllName
+      properties:
+        ProgramNum:
+          type: integer
+          format: int64
+        ProgName:
+          type: string
+          description: The program link's internal name.
+        PluginDllName:
+          type: string
+          description: The file name of its library in the program folder.
+    AuthSignInScreenUser:
+      type: object
+      required:
+      - UserNum
+      - UserName
+      properties:
+        UserNum:
+          type: integer
+          format: int64
+        UserName:
+          type: string
     AuthTokenExchange:
       type: object
       required:
