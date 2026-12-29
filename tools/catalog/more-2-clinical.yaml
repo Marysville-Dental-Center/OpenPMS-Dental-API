@@ -176,6 +176,43 @@ domains:
                 RxDefNumsFrom: {type: array, minItems: 1, maxItems: 1000, items: {type: integer, format: int64, minimum: 1}, description: 'The templates to merge, when more than one.'}
                 RxDefNumInto: {type: integer, format: int64, minimum: 1}
             response: self
+          - name: AlertMatches
+            scope: item
+            method: GET
+            operationId: listRxAlertMatches
+            summary: List the alerts of a prescription template that concern a patient.
+            description: >-
+              Asked before a prescription is written from the template. An alert concerns the patient by an active problem (`DiseaseDefNum`), an active allergy (`AllergyDefNum`) or a medication not stopped (`MedicationNum`); one whose stop date is today still counts. A medication that has no `MedicationNum`, as from an electronic prescribing service, counts by its `RxCui` when the alert's medication has
+              the same. Hidden problems, allergies and medications count too. An alert for a medication that is gone concerns nobody.
+
+
+              All that match are answered: whether only alerts of high significance are shown (`EhrRxAlertHighSeverity`, for medications), and in what words, is the client's. It changes nothing.
+            permission: [ChartModule]
+            query:
+              - {name: PatNum, required: true, description: The patient., schema: {type: integer, format: int64, minimum: 1}}
+            response: RxAlertMatches
+            response_description: The alerts that concern the patient.
+        schemas:
+          RxAlertMatches:
+            type: object
+            required: [Items]
+            properties:
+              Items:
+                type: array
+                description: 'By `RxAlertNum`, then by the patient''s row. A patient who has the same thing twice has two rows.'
+                items: {$ref: '#/components/schemas/RxAlertMatch'}
+          RxAlertMatch:
+            type: object
+            description: An alert of a prescription template, with what of the patient it is about.
+            required: [RxAlertNum, Kind, DefNum, RowNum, Name, NotificationMsg, IsHighSignificance]
+            properties:
+              RxAlertNum: {type: integer, format: int64}
+              Kind: {type: string, enum: [Problem, Allergy, Medication]}
+              DefNum: {type: integer, format: int64, description: 'What the alert names: a `DiseaseDefNum`, `AllergyDefNum` or `MedicationNum`, by `Kind`.'}
+              RowNum: {type: integer, format: int64, description: 'The patient''s row that matches it: a `DiseaseNum`, `AllergyNum` or `MedicationPatNum`, by `Kind`.'}
+              Name: {type: [string, 'null'], description: 'The name of the problem, allergy or medication; `null` when it is gone.'}
+              NotificationMsg: {type: string, description: 'The alert''s own message; empty when it has none, and then the client makes one of `Name`.'}
+              IsHighSignificance: {type: boolean}
 
       - path: rxalerts
         table: RxAlert
