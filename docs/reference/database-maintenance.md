@@ -2,7 +2,7 @@
 
 # Database Maintenance
 
-The tools of the program's Database Maintenance window that go over the text of many tables at once. The checks of one kind of record are with that record (`runPatientsMaintenanceCheck`, `runTasksMaintenanceCheck` and the like).
+The tools of the program's Database Maintenance window that go over the text of many tables at once. The checks of one kind of record are with that record (`runPatientsMaintenanceCheck`, `runTasksMaintenanceCheck` and the like). What each run of a check or tool found is kept: `listMaintenanceRuns`.
 
 [Reference index](README.md)
 
@@ -68,6 +68,37 @@ Request body (`application/json`): object
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
+### `GET /databasemaintenances/Runs`
+
+**List the runs of Database Maintenance's checks and tools with what they found, newest first.**
+
+Every run through the API: the checks (`run...MaintenanceCheck`, `runEmailMaintenance`, `repairRecallsWithMissingType`, `repairRecallTriggersWithBadCode`) and the window's tools (`cleanNotesWhiteSpace`, `cleanInvalidCharacters`, `detachInvalidPayPlanPayments`, `moveConversionIncomeTransfers`, `fixInsurancePayments`, `updateRepeatChargeAmounts` without its preview, `refreshAppointmentDescriptions` with `DateStart`, `setAllInsPlans` with `PlanType`). It stands in place of the text files that the program writes into the shared folder. The Family Balancer is a workflow job: its runs are in `listWorkflowRuns`.
+
+A run has numbers and no names: who, when, which check and how many rows. The text of the result (`Log`) is not kept, it is only in the answer to the run. A run that failed is listed too; a request that was refused for its fields or for want of a right is no run. An answer given again for the same `Idempotency-Key` is no new run either, but a request that is taken up again after a stop is one. A tool that is asked for a few columns at a time has a run for each request.
+
+A run stands on the day it ended, and one that has not ended on the day it began. Runs from before the API kept them are not there.
+
+Operation: `listMaintenanceRuns` · since 1.0 · permission: `Setup`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `From` | query | string (date) | From this day of the practice on. Without it, from 90 days before `To`, or before today. |
+| `To` | query | string (date) | Up to this day of the practice, which counts whole. |
+| `Check` | query | string, at most 100 characters | Only this check or tool, by its name in `Check`. |
+| `Mode` | query | [MaintenanceRunMode](enums.md#maintenancerunmode) | Only runs of this kind. |
+| `UserNum` | query | integer (int64) | Only runs of this user. |
+| `Offset` | query | integer | Number of rows to skip. |
+| `Limit` | query | integer | Maximum number of rows to return. |
+
+| Response | Meaning |
+|---|---|
+| `200` | A page of runs. (application/json: [MaintenanceRunList](#maintenancerunlist)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+
 ## Schemas
 
 ### InvalidCharactersResult
@@ -78,6 +109,38 @@ Request body (`application/json`): object
 | `Columns` | array of object | **required** · One entry for each column named, in the program's order. |
 | `Previews` | array of object | **required** · For `Scan`, the first values that have such a character, in the order of the columns and their keys; empty after a `Fix`. |
 | `Log` | string | **required** · For `Fix`, the program's text, as in the security log, then a line for each column with signed values, as in `cleanNotesWhiteSpace`. Empty after a `Scan`. |
+
+### MaintenanceRunList
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [MaintenanceRun](#maintenancerun) | **required** |
+| `Next` | [NextLink](#nextlink) | **required** |
+| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
+
+### MaintenanceRun
+
+| Field | Type | Notes |
+|---|---|---|
+| `StartedAt` | string (date-time) | **required** |
+| `EndedAt` | string (date-time), or null | **required** · Null for one that is `NotFinished`. |
+| `UserNum` | integer (int64), or null | **required** · Who ran it. |
+| `ClientNum` | integer (int64), or null | **required** · The registered client it was run from. |
+| `Operation` | string | **required** · The operation, by its `operationId`. |
+| `Check` | string | **required** · The check by the program's method name, as the operation takes it, or the tool: `NotesWhiteSpace`, `InvalidCharacters`, `PayPlanPayments`, `ConversionPaymentDates`, `InsPayFix`, `RepeatChargeAmounts`, `ApptProcs` or `InsurancePlanType`. More may come. |
+| `Mode` | [MaintenanceRunMode](enums.md#maintenancerunmode) | **required** |
+| `PatNum` | integer (int64), or null | **required** · The patient of a check that was run for one; null for all. |
+| `Outcome` | one of `Done`, `Failed`, `NotFinished` | **required** · `Failed`: it ended with the problem in `ProblemCode`, and a `Fix` may have changed some rows before. `NotFinished`: a `Fix` that began and has not ended: it still runs, or the service stopped meanwhile. Run the check again: it finds what is left. What the service finishes by itself of a ledger save that was cut off is in `listLedgerSaves`, not here. |
+| `NumberFound` | integer, or null | **required** · As in the answer to the run: what a look found, or what a `Fix` found or changed. Null unless `Done`. |
+| `ProblemCode` | string, or null | **required** · The `code` of the problem that ended it. Null unless `Failed`. |
+
+### NextLink
+
+The URL of the next page, or null on the last page.
+
+### ServerDateTime
+
+The server's time when the response was produced; use it as the next `DateTStamp`.
 
 ### WhiteSpaceResult
 
