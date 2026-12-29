@@ -113577,6 +113577,41 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+  /suppliers/Shown:
+    get:
+      operationId: listSuppliersShown
+      summary: List the suppliers as the program's window shows them.
+      tags:
+      - Inventory
+      x-since: '1.0'
+      x-permission:
+      - SupplierEdit
+      description: 'What the Suppliers window shows: all suppliers by name, those of one name by number, each with the user
+        name for its website and whether a password is kept. The password itself is not in this answer (`showSupplierPassword`),
+        and in no log or event. Each has the `ETag` that `updateSupplier` and `deleteSupplier` take, so that the window that
+        edits it opens without another call.'
+      responses:
+        '200':
+          description: The suppliers.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuppliersShown'
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        default:
+          $ref: common.yaml#/components/responses/Problem
+      x-changed-by:
+        Events:
+        - Types:
+          - supplier.*
+          By: All
   /suppliers/{SupplierNum}:
     get:
       operationId: getSupplier
@@ -199537,8 +199572,8 @@ components:
     Supplier:
       type: object
       description: 'A company the practice buys supplies from. The sign-in kept for the supplier''s website is saved with
-        the supplier. No read of a supplier has it: its user name is answered by `getSupplierSignIn`, and the password by
-        `showSupplierPassword` alone, when somebody asks to see it.'
+        the supplier. No other read of a supplier has it: its user name is answered by `getSupplierSignIn` and `listSuppliersShown`,
+        and the password by `showSupplierPassword` alone, when somebody asks to see it.'
       x-table: supplier
       properties:
         SupplierNum:
@@ -199639,6 +199674,26 @@ components:
           readOnly: true
           description: As it was typed.
       x-core: true
+    SupplierShown:
+      allOf:
+      - $ref: '#/components/schemas/Supplier'
+      - type: object
+        required:
+        - UserName
+        - HasPassword
+        - ETag
+        properties:
+          UserName:
+            type: string
+            description: The user name for its website; empty when none is kept.
+          HasPassword:
+            type: boolean
+            description: Whether a password for its website is kept.
+          ETag:
+            type: string
+            description: The `ETag` that `getSupplier` answers with, so a client can send `If-Match` without reading it again.
+              It says nothing of the sign-in.
+      x-core: true
     SupplierSignIn:
       type: object
       required:
@@ -199660,6 +199715,16 @@ components:
         CustomerId: *id3148
         Website: *id3149
         Note: *id3150
+    SuppliersShown:
+      type: object
+      required:
+      - Items
+      properties:
+        Items:
+          type: array
+          items:
+            $ref: '#/components/schemas/SupplierShown'
+      x-core: true
     SuppliesMaintenanceCheckName:
       type: string
       description: The check, by the program's method name.

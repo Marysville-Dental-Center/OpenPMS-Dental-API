@@ -27,8 +27,8 @@ since by additions only; the counts below are as of 2026-12-25.
 
 | | |
 |---|---|
-| Paths / operations | 1,885 / 2,773 |
-| Schemas | 3,079 |
+| Paths / operations | 1,886 / 2,774 |
+| Schemas | 3,081 |
 | Event types | 1,021 |
 | Open PMS - Dental tables | 464: 349 served by PMS core, 113 left out with a reason, 2 not yet decided ([coverage](docs/coverage.md)) |
 
@@ -36,7 +36,7 @@ since by additions only; the counts below are as of 2026-12-25.
 
 | Part | Paths | Operations | Serves |
 |---|---:|---:|---|
-| PMS core | 1,517 | 2,309 | The practice management data in Open Dental's shape: patients and families, appointments and schedules, insurance and claims, the ledger, procedures and treatment plans, clinical records, documents and sheets, tasks and notes, users and security, setup, EHR, and the rest of the program's tables |
+| PMS core | 1,518 | 2,310 | The practice management data in Open Dental's shape: patients and families, appointments and schedules, insurance and claims, the ledger, procedures and treatment plans, clinical records, documents and sheets, tasks and notes, users and security, setup, EHR, and the rest of the program's tables |
 | Scheduling | 37 | 50 | Booking rules as data, open times, bookings, requests staff confirm, the waitlist, one-time booking links |
 | Forms | 10 | 17 | Which forms and consents are due, filling and signing them, archived signed PDFs |
 | Patient | 32 | 39 | A patient's own self-service (under a patient token), and intake of new patients and referrals |

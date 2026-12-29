@@ -49,6 +49,27 @@ Request body (`application/json`): [SupplierNew](#suppliernew)
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
+### `GET /suppliers/Shown`
+
+**List the suppliers as the program's window shows them.**
+
+What the Suppliers window shows: all suppliers by name, those of one name by number, each with the user name for its website and whether a password is kept. The password itself is not in this answer (`showSupplierPassword`), and in no log or event. Each has the `ETag` that `updateSupplier` and `deleteSupplier` take, so that the window that edits it opens without another call.
+
+Operation: `listSuppliersShown` · since 1.0 · permission: `SupplierEdit`
+
+| May have changed after | Which |
+|---|---|
+| `supplier.*` | any |
+
+| Response | Meaning |
+|---|---|
+| `200` | The suppliers. (application/json: [SuppliersShown](#suppliersshown)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+
 ### `GET /suppliers/{SupplierNum}`
 
 **Get one supplier.**
@@ -1888,7 +1909,7 @@ Operation: `deleteSupplySetting` · since 1.0 · permission: any signed-in user
 
 ### Supplier
 
-A company the practice buys supplies from. The sign-in kept for the supplier's website is saved with the supplier. No read of a supplier has it: its user name is answered by `getSupplierSignIn`, and the password by `showSupplierPassword` alone, when somebody asks to see it.
+A company the practice buys supplies from. The sign-in kept for the supplier's website is saved with the supplier. No other read of a supplier has it: its user name is answered by `getSupplierSignIn` and `listSuppliersShown`, and the password by `showSupplierPassword` alone, when somebody asks to see it.
 
 | Field | Type | Notes |
 |---|---|---|
@@ -1971,6 +1992,22 @@ The Supplier fields to change; fields left out keep their value.
 | `CustomerId` | string, at most 255 characters | The practice's customer number with the supplier. |
 | `Website` | string, at most 65,535 bytes | The supplier's website address. |
 | `Note` | string, at most 65,535 bytes | Any note regarding supplier. Could hold address, CC info, etc |
+
+### SuppliersShown
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [SupplierShown](#suppliershown) | **required** |
+
+### SupplierShown
+
+All of: [Supplier](#supplier), the fields below.
+
+| Field | Type | Notes |
+|---|---|---|
+| `UserName` | string | **required** · The user name for its website; empty when none is kept. |
+| `HasPassword` | boolean | **required** · Whether a password for its website is kept. |
+| `ETag` | string | **required** · The `ETag` that `getSupplier` answers with, so a client can send `If-Match` without reading it again. It says nothing of the sign-in. |
 
 ### SuppliesMaintenanceCheckResult
 
