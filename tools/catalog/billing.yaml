@@ -1261,7 +1261,7 @@ domains:
               - An insurance plan has its `PlanNum` and `InsSubNum`; a stored plan does not change from one kind to the other. The guarantor doesn't change while a payment is on the plan, or while it keeps charges (409).
               - A new insurance plan for a family that is with the collection agency needs `Billing` too, and is asked about (`collections_suspended`); the client then suspends the account
                 with `updateTransworldAccountStatus`.
-              - A credit (`ChargeType` `Credit`) names a procedure of the patient where the practice enforces rigorous accounting fully, unless it is an adjustment's. One that this save adds is on no other plan (409 `on_other_plan`), as in `saveDynamicPayPlan`.
+              - A credit (`ChargeType` `Credit`) names a procedure of the patient where the practice enforces rigorous accounting fully, unless it is an adjustment's. One that this save adds is on no dynamic plan (409 `on_other_plan`), closed ones too, whether that plan has charged it or not. Another plan that isn't dynamic may hold the same procedure; how much of it both take is not checked, and the client shows what is left.
                 No credit is sent for an insurance plan: it has one, of `CompletedAmt`.
               - A charge that has a payment is not left out (409 `charge_has_payments`, naming them), except in a save with `Close` or `IsNewSchedule`; see below.
               - `Adjustments`, only the new ones: not on a closed plan; the practice's type for payment plans is set (`PayPlanAdjType`), its use allowed, and `AdjustmentCreate` reaches today.
