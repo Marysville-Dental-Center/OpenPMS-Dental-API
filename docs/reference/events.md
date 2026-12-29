@@ -528,9 +528,9 @@ Every event type the server emits, on `GET /events` and to webhook subscriptions
 | `repeatcharge.deleted` | `/repeatcharges` | A repeating charge was deleted. | `AccountModule` |
 | `repeatcharge.saved` | `/repeatcharges` | A repeating charge was made or changed. | `AccountModule` |
 | `repeatcharge.amounts_changed` | `/repeatcharges` | The amount of all repeating charges of a code was changed. | `AccountModule` |
-| `payterminal.created` | `/payterminals` | A payment terminal was created. | `AccountModule` |
-| `payterminal.updated` | `/payterminals` | A payment terminal was updated. | `AccountModule` |
-| `payterminal.deleted` | `/payterminals` | A payment terminal was deleted. | `AccountModule` |
+| `payterminal.created` | `/payterminals` | A payment terminal was created. | `AccountModule`, `PaymentCreate`, `PaymentEdit`, `InsPayCreate`, `InsPayEdit`, `Setup` |
+| `payterminal.updated` | `/payterminals` | A payment terminal was updated. | `AccountModule`, `PaymentCreate`, `PaymentEdit`, `InsPayCreate`, `InsPayEdit`, `Setup` |
+| `payterminal.deleted` | `/payterminals` | A payment terminal was deleted. | `AccountModule`, `PaymentCreate`, `PaymentEdit`, `InsPayCreate`, `InsPayEdit`, `Setup` |
 | `xchargetransaction.updated` | `/xchargetransactions` | A transaction of X-Charge's report was updated. | any signed-in user |
 | `statementprod.updated` | `/statementprods` | A statement production item was updated. | `AccountModule` |
 | `cardtransaction.recorded` | `/cardtransactions` | Have the server send a card transaction to the processor. | `AccountModule` |
