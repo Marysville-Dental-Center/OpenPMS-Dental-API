@@ -1025,4 +1025,5 @@ Every event type the server emits, on `GET /events` and to webhook subscriptions
 | `referencedata.canadiannetworks.changed` | `/referencedata` | The Canadian networks changed. The event names no row: ask for the list `CanadianNetworks` again. | any signed-in user |
 | `referencedata.forksettings.changed` | `/referencedata` | One of the program's own settings changed. The event names no row: ask for the list `ForkSettings` again. | any signed-in user |
 | `referencedata.icd9s.changed` | `/referencedata` | The ICD-9 codes changed. The event names no row: ask for the list `ICD9s` again. | any signed-in user |
+| `referencedata.updatehistories.changed` | `/referencedata` | Another version of the program was installed. The event names no row: ask for the list `UpdateHistories` again. | any signed-in user |
 | `referencedata.sops.changed` | `/referencedata` | The sources of payment changed. The event names no row: ask for the list `Sops` again. | any signed-in user |

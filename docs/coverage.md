@@ -470,7 +470,7 @@ serves, which are left out on purpose, and which are not decided yet.
 | `toothgriddef` (ToothGridDef) | removed: a sheet field type that was never built in the program; nothing reads or writes it. |
 | `treatplanparam` (TreatPlanParam) | removed: print options saved for the removed hosted mobile check-in app's treatment plan signing. |
 | `tsitranslog` (TsiTransLog) | internal: the message log of one collection agency's integration; vendor adapters live with implementations. |
-| `updatehistory` (UpdateHistory) | internal: the program versions the database was updated to. |
+| `updatehistory` (UpdateHistory) | internal: the program versions the database was updated to; read as the list `UpdateHistories` of `getReferenceData`, written by the program's update. |
 | `userweb` (UserWeb) | credentials: user names and passwords of the removed web applications. |
 | `utm` (Utm) | removed: campaign tracking codes of the removed hosted services; no code uses it. |
 | `webschedcarrierrule` (WebSchedCarrierRule) | removed: rules of the removed hosted online scheduling service. |

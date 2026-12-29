@@ -16,6 +16,7 @@ x-events:
   - {Type: referencedata.canadiannetworks.changed, Resource: /referencedata, Description: 'The Canadian networks changed. The event names no row: ask for the list `CanadianNetworks` again.', Permission: []}
   - {Type: referencedata.forksettings.changed, Resource: /referencedata, Description: 'One of the program''s own settings changed. The event names no row: ask for the list `ForkSettings` again.', Permission: []}
   - {Type: referencedata.icd9s.changed, Resource: /referencedata, Description: 'The ICD-9 codes changed. The event names no row: ask for the list `ICD9s` again.', Permission: []}
+  - {Type: referencedata.updatehistories.changed, Resource: /referencedata, Description: 'Another version of the program was installed. The event names no row: ask for the list `UpdateHistories` again.', Permission: []}
   - {Type: referencedata.sops.changed, Resource: /referencedata, Description: 'The sources of payment changed. The event names no row: ask for the list `Sops` again.', Permission: []}
 paths:
   /referencedata:
@@ -169,6 +170,7 @@ paths:
         - {Name: StateAbbrs, Row: StateAbbr, Order: [Abbr], Events: [stateabbr.*]}
         - {Name: TimeCardRules, Row: TimeCardRule, Events: [timecardrule.*]}
         - {Name: ToolButItems, Row: ToolButItem, Events: [toolbutitem.*]}
+        - {Name: UpdateHistories, Row: ReferenceUpdateHistory, Order: [DateTimeUpdated], Events: [referencedata.updatehistories.changed]}
         - {Name: UserClinics, Row: UserClinic, Events: [userclinic.*]}
         - {Name: UserGroupAttaches, Row: UserGroupAttach, Events: [userod.*, usergroup.*]}
         - {Name: UserGroups, Row: UserGroup, Order: [Description], Events: [usergroup.*]}
@@ -331,6 +333,7 @@ components:
         - StateAbbrs
         - TimeCardRules
         - ToolButItems
+        - UpdateHistories
         - UserClinics
         - UserGroupAttaches
         - UserGroups
@@ -361,6 +364,16 @@ components:
           type: array
           description: All rows of the list, in its order, each of the schema that the table of lists names. Left out where the version in `Have` is still right.
           items: {type: object, additionalProperties: true}
+    ReferenceUpdateHistory:
+      type: object
+      description: >-
+        A version of the program and when it was installed here (`updatehistory`). What was made before a version came is shown as it was then: a signature, a
+        plan that was saved before the update to 17.1. The program writes the row when it is updated; it asks for this list after that.
+      required: [UpdateHistoryNum, DateTimeUpdated, ProgramVersion]
+      properties:
+        UpdateHistoryNum: {type: integer, format: int64}
+        DateTimeUpdated: {type: [string, 'null'], format: date-time}
+        ProgramVersion: {type: string, description: 'As the program wrote it, for example `17.1.0.0`. Compared by its numbers, not as a text.'}
     ReferenceProgramSetting:
       type: object
       description: >-

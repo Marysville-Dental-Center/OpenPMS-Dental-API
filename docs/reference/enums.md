@@ -5972,6 +5972,7 @@ A list of `getReferenceData`. What it holds is in that operation's table of list
 | `StateAbbrs` |  |
 | `TimeCardRules` |  |
 | `ToolButItems` |  |
+| `UpdateHistories` |  |
 | `UserClinics` |  |
 | `UserGroupAttaches` |  |
 | `UserGroups` |  |
@@ -6910,7 +6911,7 @@ The program's check, by its method name.
 
 ## TreatPlanModulePart
 
-A part of `getTreatPlanModule`:  - `Summary`: `Summary`. - `PreAuths`: `PreAuths`. - `SavedRows`: `SavedRows` of the saved plans. - `ToothChart`: `ToothChart`, for printing, e-mailing and signing a plan. - `Signatures`: `Signatures` of the plan `TreatPlanNum`, for the window in which it is signed. Refused without `TreatPlanNum` (400).
+A part of `getTreatPlanModule`:  - `Summary`: `Summary`. - `PreAuths`: `PreAuths`. - `SavedRows`: `SavedRows` of the saved plans. - `ToothChart`: `ToothChart`, for printing, e-mailing and signing a plan. - `Signatures`: `Signatures` of the plan `TreatPlanNum`, for the window in which it is signed. Refused without `TreatPlanNum` (400). - `PopUps`: `PopUps`.
 
 | Value | Stored as |
 |---|---|
@@ -6919,6 +6920,7 @@ A part of `getTreatPlanModule`:  - `Summary`: `Summary`. - `PreAuths`: `PreAuths
 | `SavedRows` |  |
 | `ToothChart` |  |
 | `Signatures` |  |
+| `PopUps` |  |
 
 ## TreatPlanStatus
 

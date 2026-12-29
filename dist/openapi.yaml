@@ -79894,7 +79894,8 @@ paths:
 
         | `Employer` | `Patients`; `Subscribers` of its plans, with the carrier | |
 
-        | `Referral` | `ReferredTo`; `ReferredFrom`; `Custom` | |
+        | `Referral` | `ReferredTo`; `ReferredFrom`; `Custom`; `Patients`: who names the source in any of these ways, each
+        once | |
 
         | `FeeSched` | `Patients` who are not deleted; the insurance plans that name it as `PlansFeeSched`, `PlansCopay`,
         `PlansAllowed` or `PlansManual`, and `Plans`, each plan once | `FeeSchedEdit` |
@@ -105071,11 +105072,37 @@ paths:
           Key: RxCui
       - name: Search
         in: query
-        description: Only concepts whose code or description contains this text.
+        description: Only concepts whose code or description contains this text, or as `SearchBy` says.
         schema:
           type: string
-          minLength: 2
+          minLength: 1
           maxLength: 255
+        x-filter: Special
+      - name: SearchBy
+        in: query
+        description: 'How `Search` finds: `Text`, the code or the description contains the text; `Words`, the code contains
+          the text or the description each of its words, in any order; `Exact`, the code or the description is the text. Upper
+          and lower case are the same. Nothing without `Search`.'
+        schema:
+          type: string
+          enum:
+          - Text
+          - Words
+          - Exact
+          default: Text
+        x-filter: Special
+      - name: HasMmslCode
+        in: query
+        description: Only concepts with an `MmslCode` (true) or without one (false). The program's window for choosing a concept
+          shows those without.
+        schema:
+          type: boolean
+        x-filter: Special
+      - name: HasDigits
+        in: query
+        description: Only concepts with a digit in the description, such as a strength (true), or without any (false).
+        schema:
+          type: boolean
         x-filter: Special
       responses:
         '200':
@@ -123322,7 +123349,7 @@ paths:
           said above.
         schema:
           type: array
-          maxItems: 5
+          maxItems: 6
           items:
             $ref: '#/components/schemas/TreatPlanModulePart'
         style: form
@@ -123365,6 +123392,7 @@ paths:
           - document.*
           - toothinitial.*
           - orthohardware.*
+          - popup.*
           By: PatNum
         - Types:
           - insplan.*
@@ -162586,6 +162614,12 @@ paths:
         Row: ToolButItem
         Events:
         - toolbutitem.*
+      - Name: UpdateHistories
+        Row: ReferenceUpdateHistory
+        Order:
+        - DateTimeUpdated
+        Events:
+        - referencedata.updatehistories.changed
       - Name: UserClinics
         Row: UserClinic
         Events:
@@ -259819,6 +259853,7 @@ components:
       - StateAbbrs
       - TimeCardRules
       - ToolButItems
+      - UpdateHistories
       - UserClinics
       - UserGroupAttaches
       - UserGroups
@@ -259854,6 +259889,27 @@ components:
         SettingValue:
           type: string
           description: The value as it is stored.
+    ReferenceUpdateHistory:
+      type: object
+      description: 'A version of the program and when it was installed here (`updatehistory`). What was made before a version
+        came is shown as it was then: a signature, a plan that was saved before the update to 17.1. The program writes the
+        row when it is updated; it asks for this list after that.'
+      required:
+      - UpdateHistoryNum
+      - DateTimeUpdated
+      - ProgramVersion
+      properties:
+        UpdateHistoryNum:
+          type: integer
+          format: int64
+        DateTimeUpdated:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        ProgramVersion:
+          type: string
+          description: As the program wrote it, for example `17.1.0.0`. Compared by its numbers, not as a text.
     Referral:
       type: object
       description: 'Someone who refers patients to the practice or receives them: another dentist or physician (`IsDoctor`),
@@ -282454,7 +282510,7 @@ components:
       x-table: patient
       description: What the treatment plan screen shows for one patient. A part that was not asked for is left out; one that
         was asked for and has nothing is empty or `null`. `Covers` has the patient and, where a plan of theirs has a limit
-        for the family, everybody whose claims count toward it.
+        for the family, everybody whose claims count toward it; with `PopUps` also the family and the super family.
       required:
       - PatNum
       - Patient
@@ -282573,6 +282629,8 @@ components:
             - ClaimStatus
             - PlanNum
             - CarrierNum
+            - ClinicNum
+            - MedType
             - ProcNums
             properties:
               ClaimNum:
@@ -282598,12 +282656,26 @@ components:
                 format: int64
                 description: The plan's, also of a plan that covers nobody in the family any more; `null` when the plan is
                   gone.
+              ClinicNum:
+                type:
+                - integer
+                - 'null'
+                format: int64
+                description: The claim's; `null` for none. With the carrier and `MedType` it says which clearinghouse takes
+                  it.
+              MedType:
+                $ref: '#/components/schemas/EnumClaimMedType'
               ProcNums:
                 type: array
                 items:
                   type: integer
                   format: int64
                 description: The procedures on it.
+        PopUps:
+          type: array
+          description: As in `getFamilyModule`.
+          items:
+            $ref: '#/components/schemas/Popup'
         ToothChart:
           type: object
           required:
@@ -282723,7 +282795,8 @@ components:
         BaseEst:
           type: number
           x-money: true
-          description: What it would pay without them; 0 for a frequency limit, as in `InsEst`.
+          description: What it would pay without them; 0 for a frequency limit, as in `InsEst`. An amount that somebody entered
+            counts here only where such a limit of the plan's benefits is met, and then with every coverage.
         DeductibleApplied:
           type: number
           x-money: true
@@ -282749,13 +282822,16 @@ components:
         - `ToothChart`: `ToothChart`, for printing, e-mailing and signing a plan.
 
         - `Signatures`: `Signatures` of the plan `TreatPlanNum`, for the window in which it is signed. Refused without `TreatPlanNum`
-        (400).'
+        (400).
+
+        - `PopUps`: `PopUps`.'
       enum:
       - Summary
       - PreAuths
       - SavedRows
       - ToothChart
       - Signatures
+      - PopUps
       x-core: true
     TreatPlanModulePlan:
       description: A plan in the list. What a saved plan's own window shows is in `getTreatPlan`.
@@ -282901,6 +282977,7 @@ components:
         - ProvNum
         - ClinicNum
         - DateTP
+        - ProcDate
         - NoBillIns
         - AptNum
         - AptStatus
@@ -282971,6 +283048,13 @@ components:
             - string
             - 'null'
             format: date
+          ProcDate:
+            type:
+            - string
+            - 'null'
+            format: date
+            description: The procedure's own day as stored, whatever day it is estimated for (`EstimateDate`). After the priority
+              the rows come by it and then by number, where they are not sorted by tooth.
           NoBillIns:
             type: boolean
           AptNum:
@@ -296808,6 +296892,10 @@ x-events:
 - Type: referencedata.icd9s.changed
   Resource: /referencedata
   Description: 'The ICD-9 codes changed. The event names no row: ask for the list `ICD9s` again.'
+  Permission: []
+- Type: referencedata.updatehistories.changed
+  Resource: /referencedata
+  Description: 'Another version of the program was installed. The event names no row: ask for the list `UpdateHistories` again.'
   Permission: []
 - Type: referencedata.sops.changed
   Resource: /referencedata

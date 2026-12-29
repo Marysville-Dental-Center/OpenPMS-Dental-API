@@ -2408,7 +2408,7 @@ Operation: `getTreatPlanModule` · since 1.0 · permission: `TPModule`
 
 | May have changed after | Which |
 |---|---|
-| `patient.*`, `treatplan.*`, `treatplanattach.*`, `proctp.*`, `procedure.*`, `claimproc.*`, `claim.*`, `patplan.*`, `inssub.*`, `discountplansub.*`, `adjustment.*`, `appointment.*`, `procmultivisit.*`, `orthocase.*`, `orthoproclink.*`, `document.*`, `toothinitial.*`, `orthohardware.*` | of a patient in `Covers.PatNums` |
+| `patient.*`, `treatplan.*`, `treatplanattach.*`, `proctp.*`, `procedure.*`, `claimproc.*`, `claim.*`, `patplan.*`, `inssub.*`, `discountplansub.*`, `adjustment.*`, `appointment.*`, `procmultivisit.*`, `orthocase.*`, `orthoproclink.*`, `document.*`, `toothinitial.*`, `orthohardware.*`, `popup.*` | of a patient in `Covers.PatNums` |
 | `insplan.*`, `benefit.*`, `carrier.*`, `substitutionlink.*`, `insplanpreference.*`, `insbluebookrule.*`, `covcat.*`, `covspan.*`, `discountplan.*`, `fee.*`, `feesched.*`, `procedurecode.*`, `codegroup.*`, `definition.*`, `provider.*`, `clinic.*`, `referencedata.forksettings.changed` | any |
 | `system.screens_changed` | of a patient in `Covers.PatNums` |
 | without an event of its own | another day has begun |
@@ -4998,7 +4998,7 @@ All of: [TreatPlanUpdate](#treatplanupdate), the fields below.
 
 ### TreatPlanModule
 
-What the treatment plan screen shows for one patient. A part that was not asked for is left out; one that was asked for and has nothing is empty or `null`. `Covers` has the patient and, where a plan of theirs has a limit for the family, everybody whose claims count toward it.
+What the treatment plan screen shows for one patient. A part that was not asked for is left out; one that was asked for and has nothing is empty or `null`. `Covers` has the patient and, where a plan of theirs has a limit for the family, everybody whose claims count toward it; with `PopUps` also the family and the super family.
 
 | Field | Type | Notes |
 |---|---|---|
@@ -5015,6 +5015,7 @@ What the treatment plan screen shows for one patient. A part that was not asked 
 | `TreatPlans` | array of [TreatPlanModulePlan](#treatplanmoduleplan) | **required** · All plans of the patient, the active first, then the inactive, then the saved ones; within these by `DateTP`, then by number. |
 | `Summary` | object | The boxes of the coverage, or of the discount plan. All of it is as of `AsOf`. |
 | `PreAuths` | array of object | The patient's pre-authorizations, by `DateSent`, then by number. |
+| `PopUps` | array of [Popup](#popup) | As in `getFamilyModule`. |
 | `ToothChart` | object |  |
 | `ETags` | array of object | **required** · The `ETag` that the row's own GET answers with, for what the screen changes without a window that reads it again: each plan and each of the `SavedRows`. So a client can send `If-Match` without reading them. |
 | `Covers` | [Covers](#covers) | **required** |
@@ -5102,6 +5103,7 @@ All of: [TreatPlanRowBrief](#treatplanrowbrief), the fields below.
 | `ProvNum` | integer (int64), or null | **required** |
 | `ClinicNum` | integer (int64), or null | **required** |
 | `DateTP` | string (date), or null | **required** |
+| `ProcDate` | string (date), or null | **required** · The procedure's own day as stored, whatever day it is estimated for (`EstimateDate`). After the priority the rows come by it and then by number, where they are not sorted by tooth. |
 | `NoBillIns` | boolean | **required** |
 | `AptNum` | integer (int64), or null | **required** |
 | `AptStatus` | [ApptStatus](enums.md#apptstatus) or null | **required** · Of `AptNum`; `null` without one, and when it is gone. |
@@ -5133,7 +5135,7 @@ All of: [TreatPlanRowBrief](#treatplanrowbrief), the fields below.
 | `HasEstimate` | boolean | **required** · There is an estimate; without one the amounts are 0. |
 | `NoBillIns` | boolean | **required** · The procedure is not billed to this plan. |
 | `InsEst` | number, money | **required** · What it pays with the maximum and deductible, or what somebody entered as the estimate. |
-| `BaseEst` | number, money | **required** · What it would pay without them; 0 for a frequency limit, as in `InsEst`. |
+| `BaseEst` | number, money | **required** · What it would pay without them; 0 for a frequency limit, as in `InsEst`. An amount that somebody entered counts here only where such a limit of the plan's benefits is met, and then with every coverage. |
 | `DeductibleApplied` | number, money | **required** · 0 for none. |
 | `IsZeroForFrequency` | boolean | **required** · A frequency limit of the plan makes it 0. |
 | `FrequencyNote` | string | **required** · With `IsZeroForFrequency`: the whole sentence that says why, in English; else empty. |
