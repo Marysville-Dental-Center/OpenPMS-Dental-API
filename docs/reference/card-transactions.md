@@ -131,7 +131,7 @@ Where the answer's `RunBy` is `Server`, there are two: this one and `runCardTran
 | `PayConnect` | `Sale` and `Authorize` on a saved card (`CreditCardNum`, no `TerminalID`) that PayConnect holds; `Void`; `Refund` |
 
 A sale on a card or an account whose number staff type stays the client's, and so does one where the saved card is not one of the `Source`.
-PayConnect's receipt of a `Sale`, an `Authorize` or a `Refund` that the server sends has its line for a signature. A client that has a signature on its pad for PayConnect sends it itself, so it leaves `CanRun` out for that one.
+PayConnect's receipt of a `Sale`, an `Authorize` or a `Refund` that the server sends has its line for a signature. A client that has a signature on its pad sends it with `signCardTransaction` after the approval. Where `/cardtransactions` doesn't list the feature `SignedByServer`, it sends it to PayConnect itself, so it leaves `CanRun` out for that one.
 
 There may be more later: a client goes by `RunBy`, never by this table.
 
@@ -520,6 +520,48 @@ Request body (`application/json`): object
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
+### `POST /cardtransactions/{CardTransactionNum}/Sign`
+
+**Have the server pass a signature on to the processor.**
+
+For an approved `Sale`, `Authorize` or `Refund` with `PayConnect` that the server sent (`RunBy` `Server`) for a patient: the picture that the customer signed on the client's pad. Feature `SignedByServer` on `/cardtransactions`. A client calls it once `runCardTransaction` or `getCardTransaction` has the approval, and only
+where somebody has signed; it prints the receipt after this answer. Nobody has to sign: without this call the receipt keeps its line for a signature.
+
+**The approval stands whatever happens here.** The transaction, its payment, the amount and the splits are the same before and after, and no lock, date or later change of the payment refuses a signature. Signing moves no money.
+
+**PayConnect has it** when its answer says "Processed". Then the server stores that it is signed (`IsSigned`), and the receipt has "Electronically signed" in place of its line: in `ReceiptText`, and on the payment, where there is one and its receipt is still that of this transaction. Where the payment is
+still being written (`Unfinished`), it is written with that receipt. The payment's `ETag` changes with its receipt (`payment.updated`). Where the server stops after PayConnect's answer was stored, it finishes the receipt by itself.
+
+**Without that** the receipt keeps its line, and staff can have it signed on paper. 409 `processor_refused`: PayConnect said no, `detail` has its words. 409 `processor_unclear`: it couldn't be reached, didn't answer or not clearly within half a minute, or refused the practice's key; `detail` says which.
+The client may send the picture again, with a new `Idempotency-Key`: PayConnect is then asked again, about the same transaction and in the account that was charged. Once `IsSigned` is set, the call answers the transaction as it is and sends nothing.
+
+**409 `card_transaction_state`:** it is not approved, or was voided. 409 `by_workstation`: the client sent this one, and sends its signature too. 409 `not_signable`: any other processor or `Kind`, or an insurer's card. 409 `signature_too_late`: the approval is more than an hour old, a setting.
+
+**Who may sign it:** the client that started it, as for `runCardTransaction`; anybody else is 403 `not_yours`.
+
+**The picture is passed on and forgotten.** It is stored nowhere, not with the transaction or the payment either, and is in no answer, log, trace, event or error. What is kept for the `Idempotency-Key` has neither the picture nor anything computed from it: the same key sent again is answered as before, whatever picture comes with it.
+
+Operation: `signCardTransaction` · since 1.0 · permission: `PaymentCreate` or `PaymentEdit` or `InsPayCreate` or `InsPayEdit` or `AccountModule` · can answer with `getAccountModule` (`Openpms-Screen`)
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `CardTransactionNum` | path | integer (int64) | **required** ·  |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [CardTransaction](#cardtransaction)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
 ### `GET /creditcards`
 
 **List a patient's saved cards, in their order.**
@@ -855,6 +897,7 @@ One try to charge, refund, void or save a card at the desk. No token and no card
 | `PayNum` | integer (int64), or null | The payment it made, or was linked to. |
 | `PossiblePayNum` | integer (int64), or null | With `NeedsPerson`: the payment that may be this one. `listOpenCardApprovals` also looks for one that names the processor's number. |
 | `CreditCardNum` | integer (int64), or null | The saved card charged, or made. |
+| `IsSigned` | boolean | The processor has the customer's signature, by `signCardTransaction`; left out where it has none from there. Feature `SignedByServer`. |
 | `IsCardSaved` | boolean |  |
 | `OriginalTransactionNum` | integer (int64), or null |  |
 | `VoidedByTransactionNum` | integer (int64), or null | The approved void of it. |
@@ -867,7 +910,7 @@ One try to charge, refund, void or save a card at the desk. No token and no card
 | `UnallocatedSplits` | array of [UnallocatedSplit](#unallocatedsplit) | The splits that became unallocated when the payment was written, because what they were on was gone by then; empty otherwise. |
 | `NoteText` | string | The processor's answer in the words of the program's payment note. |
 | `ReceiptText` | string | The receipt of a transaction that the server sent, to print, also where no payment is written; empty for a processor that has none (`XWeb`). In the answers of `runCardTransaction` and `getCardTransaction` only, and masked as told in `recordCardTransactionResult`. Without a payment it is kept as long as the splits. Feature `CardCallsByServer`. |
-| `PaymentETag` | string | The `ETag` of the payment (`PayNum`) as it is now, as `getPayment` has it. Of a transaction that the server sent, in the answers of `runCardTransaction` and `getCardTransaction` only, once the payment is written; left out else. Feature `CardCallsByServer`. |
+| `PaymentETag` | string | The `ETag` of the payment (`PayNum`) as it is now with its splits, which `savePayment` compares: the one of `getPaymentWhole`. Of a transaction that the server sent, in the answers of `runCardTransaction` and `getCardTransaction` only, once the payment is written; left out else. Feature `CardCallsByServer`. |
 | `LedgerSaveNum` | integer (int64), or null | The ledger save that writes it. |
 | `DateNextDue` | string (date), or null | Only in the answer to `NotCharged` for a recurring charge: as in `resolveRecurringChargeInDoubt`. |
 

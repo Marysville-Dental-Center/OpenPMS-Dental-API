@@ -5413,6 +5413,7 @@ One try to charge, refund, void or save a card at the desk. No token and no card
 | `PayNum` | integer (int64), or null | The payment it made, or was linked to. |
 | `PossiblePayNum` | integer (int64), or null | With `NeedsPerson`: the payment that may be this one. `listOpenCardApprovals` also looks for one that names the processor's number. |
 | `CreditCardNum` | integer (int64), or null | The saved card charged, or made. |
+| `IsSigned` | boolean | The processor has the customer's signature, by `signCardTransaction`; left out where it has none from there. Feature `SignedByServer`. |
 | `IsCardSaved` | boolean |  |
 | `OriginalTransactionNum` | integer (int64), or null |  |
 | `VoidedByTransactionNum` | integer (int64), or null | The approved void of it. |
@@ -5425,7 +5426,7 @@ One try to charge, refund, void or save a card at the desk. No token and no card
 | `UnallocatedSplits` | array of [UnallocatedSplit](#unallocatedsplit) | The splits that became unallocated when the payment was written, because what they were on was gone by then; empty otherwise. |
 | `NoteText` | string | The processor's answer in the words of the program's payment note. |
 | `ReceiptText` | string | The receipt of a transaction that the server sent, to print, also where no payment is written; empty for a processor that has none (`XWeb`). In the answers of `runCardTransaction` and `getCardTransaction` only, and masked as told in `recordCardTransactionResult`. Without a payment it is kept as long as the splits. Feature `CardCallsByServer`. |
-| `PaymentETag` | string | The `ETag` of the payment (`PayNum`) as it is now, as `getPayment` has it. Of a transaction that the server sent, in the answers of `runCardTransaction` and `getCardTransaction` only, once the payment is written; left out else. Feature `CardCallsByServer`. |
+| `PaymentETag` | string | The `ETag` of the payment (`PayNum`) as it is now with its splits, which `savePayment` compares: the one of `getPaymentWhole`. Of a transaction that the server sent, in the answers of `runCardTransaction` and `getCardTransaction` only, once the payment is written; left out else. Feature `CardCallsByServer`. |
 | `LedgerSaveNum` | integer (int64), or null | The ledger save that writes it. |
 | `DateNextDue` | string (date), or null | Only in the answer to `NotCharged` for a recurring charge: as in `resolveRecurringChargeInDoubt`. |
 

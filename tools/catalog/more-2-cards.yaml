@@ -38,7 +38,7 @@ domains:
               | `PayConnect` | `Sale` and `Authorize` on a saved card (`CreditCardNum`, no `TerminalID`) that PayConnect holds; `Void`; `Refund` |
 
               A sale on a card or an account whose number staff type stays the client's, and so does one where the saved card is not one of the `Source`.
-              PayConnect's receipt of a `Sale`, an `Authorize` or a `Refund` that the server sends has its line for a signature. A client that has a signature on its pad for PayConnect sends it itself, so it leaves `CanRun` out for that one.
+              PayConnect's receipt of a `Sale`, an `Authorize` or a `Refund` that the server sends has its line for a signature. A client that has a signature on its pad sends it with `signCardTransaction` after the approval. Where `/cardtransactions` doesn't list the feature `SignedByServer`, it sends it to PayConnect itself, so it leaves `CanRun` out for that one.
 
               There may be more later: a client goes by `RunBy`, never by this table.
 
@@ -198,6 +198,36 @@ domains:
               type: object
               properties:
                 AdjustmentNotes: {type: array, maxItems: 500, items: {type: string}, description: 'The notes of the `Adjustments` it was started with, in their order. Never kept with the transaction.'}
+            response: CardTransaction
+          - name: Sign
+            scope: item
+            operationId: signCardTransaction
+            screens: [getAccountModule]
+            summary: Have the server pass a signature on to the processor.
+            description: |
+              For an approved `Sale`, `Authorize` or `Refund` with `PayConnect` that the server sent (`RunBy` `Server`) for a patient: the picture that the customer signed on the client's pad. Feature `SignedByServer` on `/cardtransactions`. A client calls it once `runCardTransaction` or `getCardTransaction` has the approval, and only
+              where somebody has signed; it prints the receipt after this answer. Nobody has to sign: without this call the receipt keeps its line for a signature.
+
+              **The approval stands whatever happens here.** The transaction, its payment, the amount and the splits are the same before and after, and no lock, date or later change of the payment refuses a signature. Signing moves no money.
+
+              **PayConnect has it** when its answer says "Processed". Then the server stores that it is signed (`IsSigned`), and the receipt has "Electronically signed" in place of its line: in `ReceiptText`, and on the payment, where there is one and its receipt is still that of this transaction. Where the payment is
+              still being written (`Unfinished`), it is written with that receipt. The payment's `ETag` changes with its receipt (`payment.updated`). Where the server stops after PayConnect's answer was stored, it finishes the receipt by itself.
+
+              **Without that** the receipt keeps its line, and staff can have it signed on paper. 409 `processor_refused`: PayConnect said no, `detail` has its words. 409 `processor_unclear`: it couldn't be reached, didn't answer or not clearly within half a minute, or refused the practice's key; `detail` says which.
+              The client may send the picture again, with a new `Idempotency-Key`: PayConnect is then asked again, about the same transaction and in the account that was charged. Once `IsSigned` is set, the call answers the transaction as it is and sends nothing.
+
+              **409 `card_transaction_state`:** it is not approved, or was voided. 409 `by_workstation`: the client sent this one, and sends its signature too. 409 `not_signable`: any other processor or `Kind`, or an insurer's card. 409 `signature_too_late`: the approval is more than an hour old, a setting.
+
+              **Who may sign it:** the client that started it, as for `runCardTransaction`; anybody else is 403 `not_yours`.
+
+              **The picture is passed on and forgotten.** It is stored nowhere, not with the transaction or the payment either, and is in no answer, log, trace, event or error. What is kept for the `Idempotency-Key` has neither the picture nor anything computed from it: the same key sent again is answered as before, whatever picture comes with it.
+            permission: [PaymentCreate, PaymentEdit, InsPayCreate, InsPayEdit, AccountModule]
+            event: cardtransaction.recorded
+            request:
+              type: object
+              required: [Signature]
+              properties:
+                Signature: {type: string, format: byte, writeOnly: true, maxLength: 400000, description: 'The picture, a JPEG, as Base64, at most 300 KB; anything else is 422. Never kept.'}
             response: CardTransaction
           - name: Result
             scope: item
@@ -662,6 +692,7 @@ domains:
               PayNum: {type: [integer, "null"], format: int64, description: 'The payment it made, or was linked to.'}
               PossiblePayNum: {type: [integer, "null"], format: int64, description: 'With `NeedsPerson`: the payment that may be this one. `listOpenCardApprovals` also looks for one that names the processor''s number.'}
               CreditCardNum: {type: [integer, "null"], format: int64, description: 'The saved card charged, or made.'}
+              IsSigned: {type: boolean, description: 'The processor has the customer''s signature, by `signCardTransaction`; left out where it has none from there. Feature `SignedByServer`.'}
               IsCardSaved: {type: boolean}
               OriginalTransactionNum: {type: [integer, "null"], format: int64}
               VoidedByTransactionNum: {type: [integer, "null"], format: int64, description: 'The approved void of it.'}
@@ -677,7 +708,7 @@ domains:
                 items: {$ref: '#/components/schemas/UnallocatedSplit'}
               NoteText: {type: string, description: 'The processor''s answer in the words of the program''s payment note.'}
               ReceiptText: {type: string, description: 'The receipt of a transaction that the server sent, to print, also where no payment is written; empty for a processor that has none (`XWeb`). In the answers of `runCardTransaction` and `getCardTransaction` only, and masked as told in `recordCardTransactionResult`. Without a payment it is kept as long as the splits. Feature `CardCallsByServer`.'}
-              PaymentETag: {type: string, description: 'The `ETag` of the payment (`PayNum`) as it is now, as `getPayment` has it. Of a transaction that the server sent, in the answers of `runCardTransaction` and `getCardTransaction` only, once the payment is written; left out else. Feature `CardCallsByServer`.'}
+              PaymentETag: {type: string, description: 'The `ETag` of the payment (`PayNum`) as it is now with its splits, which `savePayment` compares: the one of `getPaymentWhole`. Of a transaction that the server sent, in the answers of `runCardTransaction` and `getCardTransaction` only, once the payment is written; left out else. Feature `CardCallsByServer`.'}
               LedgerSaveNum: {type: [integer, "null"], format: int64, description: 'The ledger save that writes it.'}
               DateNextDue: {type: [string, "null"], format: date, description: 'Only in the answer to `NotCharged` for a recurring charge: as in `resolveRecurringChargeInDoubt`.'}
           UnallocatedSplit:

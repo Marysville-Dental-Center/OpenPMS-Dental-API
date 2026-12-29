@@ -15168,7 +15168,8 @@ paths:
         not one of the `Source`.
 
         PayConnect''s receipt of a `Sale`, an `Authorize` or a `Refund` that the server sends has its line for a signature.
-        A client that has a signature on its pad for PayConnect sends it itself, so it leaves `CanRun` out for that one.
+        A client that has a signature on its pad sends it with `signCardTransaction` after the approval. Where `/cardtransactions`
+        doesn''t list the feature `SignedByServer`, it sends it to PayConnect itself, so it leaves `CanRun` out for that one.
 
 
         There may be more later: a client goes by `RunBy`, never by this table.
@@ -16031,6 +16032,109 @@ paths:
       x-screens:
       - getAccountModule
       - listCardTransactions
+  /cardtransactions/{CardTransactionNum}/Sign:
+    post:
+      operationId: signCardTransaction
+      summary: Have the server pass a signature on to the processor.
+      tags:
+      - Card Transactions
+      x-since: '1.0'
+      x-permission:
+      - PaymentCreate
+      - PaymentEdit
+      - InsPayCreate
+      - InsPayEdit
+      - AccountModule
+      description: 'For an approved `Sale`, `Authorize` or `Refund` with `PayConnect` that the server sent (`RunBy` `Server`)
+        for a patient: the picture that the customer signed on the client''s pad. Feature `SignedByServer` on `/cardtransactions`.
+        A client calls it once `runCardTransaction` or `getCardTransaction` has the approval, and only
+
+        where somebody has signed; it prints the receipt after this answer. Nobody has to sign: without this call the receipt
+        keeps its line for a signature.
+
+
+        **The approval stands whatever happens here.** The transaction, its payment, the amount and the splits are the same
+        before and after, and no lock, date or later change of the payment refuses a signature. Signing moves no money.
+
+
+        **PayConnect has it** when its answer says "Processed". Then the server stores that it is signed (`IsSigned`), and
+        the receipt has "Electronically signed" in place of its line: in `ReceiptText`, and on the payment, where there is
+        one and its receipt is still that of this transaction. Where the payment is
+
+        still being written (`Unfinished`), it is written with that receipt. The payment''s `ETag` changes with its receipt
+        (`payment.updated`). Where the server stops after PayConnect''s answer was stored, it finishes the receipt by itself.
+
+
+        **Without that** the receipt keeps its line, and staff can have it signed on paper. 409 `processor_refused`: PayConnect
+        said no, `detail` has its words. 409 `processor_unclear`: it couldn''t be reached, didn''t answer or not clearly within
+        half a minute, or refused the practice''s key; `detail` says which.
+
+        The client may send the picture again, with a new `Idempotency-Key`: PayConnect is then asked again, about the same
+        transaction and in the account that was charged. Once `IsSigned` is set, the call answers the transaction as it is
+        and sends nothing.
+
+
+        **409 `card_transaction_state`:** it is not approved, or was voided. 409 `by_workstation`: the client sent this one,
+        and sends its signature too. 409 `not_signable`: any other processor or `Kind`, or an insurer''s card. 409 `signature_too_late`:
+        the approval is more than an hour old, a setting.
+
+
+        **Who may sign it:** the client that started it, as for `runCardTransaction`; anybody else is 403 `not_yours`.
+
+
+        **The picture is passed on and forgotten.** It is stored nowhere, not with the transaction or the payment either,
+        and is in no answer, log, trace, event or error. What is kept for the `Idempotency-Key` has neither the picture nor
+        anything computed from it: the same key sent again is answered as before, whatever picture comes with it.
+
+        '
+      parameters:
+      - name: CardTransactionNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - $ref: common.yaml#/components/parameters/IdempotencyKey
+      - $ref: common.yaml#/components/parameters/Screen
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - Signature
+              properties:
+                Signature:
+                  type: string
+                  format: byte
+                  writeOnly: true
+                  maxLength: 400000
+                  description: The picture, a JPEG, as Base64, at most 300 KB; anything else is 422. Never kept.
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CardTransaction'
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        '409':
+          $ref: common.yaml#/components/responses/Conflict
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
+        default:
+          $ref: common.yaml#/components/responses/Problem
+      x-screens:
+      - getAccountModule
   /carriers:
     get:
       operationId: listCarriers
@@ -38225,13 +38329,18 @@ paths:
       tags:
       - Documents and Sheets
       x-since: '1.0'
-      x-permission:
-      - ImagingModule
-      description: Which kind of store the practice has chosen, whether the API reaches it now, and whether clients give their
-        files to the API (`AcceptsFiles`). Where the store is a folder that clients reach, also its root (the practice's image
-        folder setting, as each kind of client reaches it) and how paths are written in it. No address, account or credential
+      x-permission: []
+      description: 'Which kind of store the practice has chosen, whether the API reaches it now, and whether clients give
+        their files to the API (`AcceptsFiles`). Where the store is a folder that clients reach, also its root (the practice''s
+        image folder setting, as each kind of client reaches it) and how paths are written in it. No address, account or credential
         of an SFTP server or a Dropbox account is ever answered. `Allocate` and a file written by the client itself work with
         `Folder` alone; `uploadDocumentFile` works with every kind once `AcceptsFiles` is true.
+
+
+        From the version that serves `getTreatPlanModule`, any signed-in member of the staff asks (403 `staff_only`): every
+        program that gives a file goes by `AcceptsFiles` and `MaxFileBytes`. `Roots` and `QuarantineFolder` are left out for
+        a caller without `ImagingModule`. An older version asks for `ImagingModule` for the whole answer (403) and answers
+        `Kind` and `Roots` alone. The answer never waits for a slow store: `IsAvailable` is what the last check saw.'
       responses:
         '200':
           description: The result.
@@ -90143,8 +90252,8 @@ paths:
       description: 'The files that lie in the folder itself, by name: those in folders below it are left out, but can be asked
         for by their name (`getPracticeFile`). Of the pictures'' folders the pictures alone, by their extension: `.jpg`, `.jpeg`,
         `.tga`, `.bmp`, `.tif`, `.tiff`, `.gif`, `.emf`, `.exif`, `.ico`, `.png`, `.wmf` and `.tig`; of `LetterTemplates`
-        and `Forms` every file but Windows'' own `Thumbs.db`. All of them, without pages. A folder that nobody made yet has
-        none.
+        and `Forms` every file but Windows'' own `Thumbs.db`. What else lies in the wiki''s folder, such as a PDF, isn''t
+        listed; `getPracticeFile` has it by its name. All of them, without pages. A folder that nobody made yet has none.
 
 
         For any signed-in member of the staff (403 `staff_only`); `Forms` needs `ImagingModule`. The backgrounds of claim
@@ -90188,11 +90297,12 @@ paths:
       - Documents and Sheets
       x-since: '1.0'
       x-permission: []
-      description: 'The bytes as stored, wherever the practice keeps its files. With `If-None-Match` a client that keeps files
-        is answered `304` when it has the current one. 404 `file_missing` when it is not in the store; 503 `store_unavailable`
-        when the store does not answer; 409 `files_not_accepted` while `AcceptsFiles` (`getDocumentStore`) is false. Never
-        cached by anything between (`Cache-Control: private, no-cache`). 409 `store_not_folder` where the practice keeps its
-        files in the database, `folder_not_served` for letter templates that are kept outside the store (`PracticeFolder`).
+      description: 'The bytes as stored, wherever the practice keeps its files, and of any type: a PDF or a document in the
+        folder of `Wiki` too. With `If-None-Match` a client that keeps files is answered `304` when it has the current one.
+        404 `file_missing` when it is not in the store; 503 `store_unavailable` when the store does not answer; 409 `files_not_accepted`
+        while `AcceptsFiles` (`getDocumentStore`) is false. Never cached by anything between (`Cache-Control: private, no-cache`).
+        409 `store_not_folder` where the practice keeps its files in the database, `folder_not_served` for letter templates
+        that are kept outside the store (`PracticeFolder`).
 
 
         **The name** is the one that a record has: a field of a sheet or a layout, an item of a claim form, the text of an
@@ -90206,6 +90316,11 @@ paths:
         stored claim form names (`ImageFileName`); a name that no stored item has yet needs `Setup` (403). `Forms` needs `ImagingModule`.
         No name leads to a patient''s folder, or to a folder that has an operation or a `Folder` of its own (attachments,
         EOBs, amendments, laboratory files, maintenance): 404 `file_missing`.
+
+
+        **In a browser** nothing of a file runs: `X-Content-Type-Options: nosniff` and a `Content-Security-Policy` with `sandbox`
+        come with each. An HTML page or an SVG drawing is always `application/octet-stream`, to be saved. Pictures, PDFs and
+        plain texts are shown unless `Attachment` is true.
 
 
         A picture that a program has built in is not here. Never here either: a page''s link to a file or a folder of the
@@ -90286,11 +90401,14 @@ paths:
         when the store does not answer; 409 `files_not_accepted` while `AcceptsFiles` is false.
 
 
-        The file keeps the name that is sent, a plain one, because records name it so. The same name with the same content
-        is answered as stored already, which makes the call safe to repeat; with another content it is 409 `name_in_use`,
-        also when the two names differ only in capitals. 422 `not_this_type` for a file that is no picture by its extension
-        (`listPracticeFiles` says which are), and for a letter template that is no `.docx`, `.docm`, `.dotx`, `.dotm`, `.doc`,
-        `.dot`, `.rtf` or `.odt`.
+        The file keeps the name that is sent, because records name it so: a plain one, and for `LetterTemplates` one that
+        can have folders before it (`recalls/letter.docx`), as `getPracticeFile` takes it. A folder that is there is taken
+        whatever its capitals, one that isn''t is made; `Name` of the answer has the folders as the store spells them, with
+        `/`. A name that leads out of the folder is 400, and 409 `name_in_use` when a file has the name of one of the folders.
+        The same name with the same content is answered as stored already, which makes the call safe to repeat; with another
+        content it is 409 `name_in_use`, also when the two names differ only in capitals. 422 `not_this_type` for a file that
+        is no picture by its extension (`listPracticeFiles` says which are), and for a letter template that is no `.docx`,
+        `.docm`, `.dotx`, `.dotm`, `.doc`, `.dot`, `.rtf` or `.odt`.
 
 
         **A letter template that was changed** goes over the stored one with `Replaces`, the `Sha256` of the file that the
@@ -138314,6 +138432,10 @@ components:
           - 'null'
           format: int64
           description: The saved card charged, or made.
+        IsSigned:
+          type: boolean
+          description: The processor has the customer's signature, by `signCardTransaction`; left out where it has none from
+            there. Feature `SignedByServer`.
         IsCardSaved:
           type: boolean
         OriginalTransactionNum:
@@ -138374,9 +138496,9 @@ components:
             `CardCallsByServer`.
         PaymentETag:
           type: string
-          description: The `ETag` of the payment (`PayNum`) as it is now, as `getPayment` has it. Of a transaction that the
-            server sent, in the answers of `runCardTransaction` and `getCardTransaction` only, once the payment is written;
-            left out else. Feature `CardCallsByServer`.
+          description: 'The `ETag` of the payment (`PayNum`) as it is now with its splits, which `savePayment` compares: the
+            one of `getPaymentWhole`. Of a transaction that the server sent, in the answers of `runCardTransaction` and `getCardTransaction`
+            only, once the payment is written; left out else. Feature `CardCallsByServer`.'
         LedgerSaveNum:
           type:
           - integer
@@ -151897,21 +152019,24 @@ components:
             have a limit of their own, which is in this number; an EOB's is smaller (`attachEob`).
         IsAvailable:
           type: boolean
-          description: Whether the last check reached the store and could write to it.
+          description: 'Whether the last check reached the store and could write to it. It isn''t made for this call: `CheckedAt`
+            says when it was. Left out while the first one after the server''s start hasn''t come back; that says nothing
+            about the store.'
         CheckedAt:
           type:
           - string
           - 'null'
           format: date-time
-          description: When that was.
+          description: When that was. Null while there was none, and for `Other`.
         Roots:
           type: array
-          description: The store's root as clients reach it, in the practice's order of preference.
+          description: The store's root as clients reach it, in the practice's order of preference. Left out for a caller
+            without `ImagingModule`.
           items:
             type: string
         QuarantineFolder:
           type: string
-          description: Where quarantined imports wait, relative to the root.
+          description: Where quarantined imports wait, relative to the root. Left out for a caller without `ImagingModule`.
       x-core: true
     DocumentUpdate:
       type: object
@@ -186826,7 +186951,9 @@ components:
           minLength: 1
           maxLength: 255
           description: 'The plain name of a file, with its extension: no separator, no `:`, no control character, not only
-            dots and spaces, and no name that Windows keeps for a device.'
+            dots and spaces, and no name that Windows keeps for a device. With `LetterTemplates` it can have folders before
+            it, separated by `/` or a backslash, each a plain name that doesn''t end with a dot or a space; no `..`, no drive
+            and no separator at its start. At most 255 characters in all, as `TemplateName` of a letter merge.'
         Sha256:
           type: string
           pattern: ^[0-9a-f]{64}$
@@ -186847,12 +186974,12 @@ components:
       - Forms
       description: 'Files of the practice that belong to no patient. `SheetImages`: the pictures of sheets and their layouts.
         `ClaimForms`: the backgrounds of claim forms. `EmailImages`: the pictures in e-mails and e-mail templates. `Wiki`:
-        the pictures of the wiki''s pages. `LetterTemplates`: the templates of letter merges, in the folder of the preference
-        `LetterMergePath`. That one can be anywhere on the practice''s network; the API has it only when it is inside the
-        store (below one of the `Roots` of `getDocumentStore`), and is 409 `folder_not_served` otherwise: the client then
-        opens it itself. `Forms`: the practice''s blank forms, which the images module copies into a patient''s chart. The
-        copy is a new document as any other: the client gets the form here, gives it with `uploadDocumentFile` and records
-        it with `createDocument`, both with the `Origin` `ImagesForm`.'
+        the pictures of the wiki''s pages, and other files that lie there. `LetterTemplates`: the templates of letter merges,
+        in the folder of the preference `LetterMergePath`. That one can be anywhere on the practice''s network; the API has
+        it only when it is inside the store (below one of the `Roots` of `getDocumentStore`), and is 409 `folder_not_served`
+        otherwise: the client then opens it itself. `Forms`: the practice''s blank forms, which the images module copies into
+        a patient''s chart. The copy is a new document as any other: the client gets the form here, gives it with `uploadDocumentFile`
+        and records it with `createDocument`, both with the `Origin` `ImagesForm`.'
       x-core: true
     Pref:
       type: object
