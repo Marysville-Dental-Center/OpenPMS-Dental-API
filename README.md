@@ -27,8 +27,8 @@ since by additions only; the counts below are as of 2026-12-25.
 
 | | |
 |---|---|
-| Paths / operations | 1,914 / 2,803 |
-| Schemas | 3,116 |
+| Paths / operations | 1,922 / 2,811 |
+| Schemas | 3,124 |
 | Event types | 1,021 |
 | Open PMS - Dental tables | 464: 349 served by PMS core, 113 left out with a reason, 2 not yet decided ([coverage](docs/coverage.md)) |
 
@@ -49,7 +49,7 @@ since by additions only; the counts below are as of 2026-12-25.
 | Payments | 18 | 25 | Processor-neutral payments: hosted card fields, tokens only |
 | Analytics | 10 | 13 | Business metrics as defined measures (104 so far), with groupings and filters, the practice's target for a metric, and the patients behind a number as a separate, audited permission; never SQL |
 | Reference | 1 | 1 | The lists a client keeps in memory, in one answer |
-| System | 29 | 33 | Health, capabilities, the event stream, webhooks, the settings catalog |
+| System | 37 | 41 | Health, capabilities, the event stream, webhooks, the settings catalog, the program's releases, the state of the backups |
 
 151 operations are **billing writes** (they change the ledger or insurance); see the proposal, section 8.
 

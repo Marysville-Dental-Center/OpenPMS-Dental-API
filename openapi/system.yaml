@@ -1667,7 +1667,7 @@ components:
             - `Good`: none of these.
         CanStart: {type: boolean, description: '`startBackup` can ask for one.'}
         RecentEnoughHours: {type: integer, minimum: 1, maximum: 744, description: 'How old the last good backup may be before a step that can''t be taken back: 24, unless whoever looks after the server set another number.'}
-        IsRecentEnough: {type: boolean, description: 'The last good backup is no older than that. False when it isn''t known, so also when `State` is `NotSetUp` or `Unknown`; true also when a later run failed or is late.'}
+        IsRecentEnough: {type: boolean, description: 'The last good backup is no older than that. False when it isn''t known, so also when `State` is `NotSetUp` or `Unknown`, and when `Covers` doesn''t name `PracticeRecords`; true also when a later run failed or is late.'}
         Label: {type: [string, 'null'], maxLength: 100, description: 'What the person who set the backups up calls them.'}
         ExpectedEveryHours: {type: [integer, 'null'], minimum: 1, maximum: 744, description: How often one is to be made.}
         Covers:
