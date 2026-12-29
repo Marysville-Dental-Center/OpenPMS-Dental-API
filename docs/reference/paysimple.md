@@ -32,7 +32,7 @@ Operation: `checkPaySimpleAchPayments` · since 1.0 · permission: `Setup`
 
 **Check one payment's ACH status now, as the payment window's "Check ACH status" does.**
 
-For a payment with a PaySimple transaction number (`ExternalId`) whose `PaymentStatus` is `PaySimpleAchPosted` or `PaySimpleAchSettled`, whatever its date: asks PaySimple for the payment (`GET /v4/payment/{id}`, with its clinic's credentials) and applies the answer as the `PaySimpleAchStatus` job does (the new status, the note line, the security log entry, and for a failure the alert). Any other payment is answered with `SkipReason` and nothing is called; a clinic with no credentials, `SkippedNoCredentials` true. A PaySimple error for the payment is in `Problems`; the program link disabled is `409` `program_link_not_usable`. Emits `payment.updated` when the status changed.
+For a payment with a PaySimple transaction number (`ExternalId`) whose `PaymentStatus` is `PaySimpleAchPosted` or `PaySimpleAchSettled`, whatever its date: asks PaySimple for the payment (`GET /v4/payment/{id}`, with the credentials of the account that was charged, where the server charged it, else its clinic's) and applies the answer as the `PaySimpleAchStatus` job does (the new status, the note line, the security log entry, and for a failure the alert). Any other payment is answered with `SkipReason` and nothing is called; a clinic with no credentials, `SkippedNoCredentials` true. A PaySimple error for the payment is in `Problems`; the program link disabled is `409` `program_link_not_usable`. Emits `payment.updated` when the status changed.
 
 Operation: `checkPaySimpleAchPayment` · since 1.0 · permission: `PaymentEdit` · billing write (see the proposal, section 8)
 
