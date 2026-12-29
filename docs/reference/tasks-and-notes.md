@@ -2801,7 +2801,7 @@ All of: [ReferralCreate](#referralcreate), the fields below.
 |---|---|---|
 | `ClinicNums` | array of integer (int64) | The clinics it is offered in; left out or empty, every clinic. |
 | `CommlogNums` | array of integer (int64) | Commlog entries written about it before it was saved; those of no referral yet become its own. |
-| `SSNFromPatient` | boolean | `true` with `PatNum`, for a patient who is made a referral source: the server copies the patient's Social Security number, which a client that masks it does not have. `SSN` is not sent then (400). The number in the answer is masked as in `getReferralWhole`. Left out or `false`, nothing is copied. From the next version of the server on. |
+| `SSNFromPatient` | boolean | `true` with `PatNum`, for a patient who is made a referral source: the server copies the patient's Social Security number, which a client that masks it does not have. `SSN` is not sent then (400). A referral's number has nine characters: where the patient's has exactly nine digits once everything else is taken out, these are stored (`000-12-3456` as `000123456`), otherwise its first nine characters; it is never refused for its length. The number in the answer is masked as in `getReferralWhole`. Left out or `false`, nothing is copied. From the next version of the server on. |
 | `DuplicateOk` | boolean | `false` refuses a referral with the same last and first name as another (`409` `duplicate_referral`), so staff can be asked. Left out or `true`, it is added. |
 
 ### ReferralCreate

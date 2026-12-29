@@ -7,7 +7,7 @@ Options:
   - {Name: RecallNums, Kind: Numbers, Default: [], Description: 'The `RecallNum` of the rows. `400` without any. A client with more than 1,000 sends several runs and puts their rows together.'}
   - Name: Fields
     Kind: Choices
-    Values: [LName, FName, MiddleI, Preferred, Salutation, Address, Address2, City, State, Zip, HmPhone, WkPhone, WirelessPhone, PatientBirthdate, RecallStatus, DateDue, BillingType, CreditType, SSN, ChartNumber, FeeSched, Position, Gender, PatStatus, Email, EstBalance, AddrNote, FamFinUrgNote, MedUrgNote, ApptModNote, RecallInterval, StudentStatus, SchoolName, PriProv, SecProv, Guarantor, ImageFolder]
+    Values: [LName, FName, MiddleI, Preferred, Salutation, Address, Address2, City, State, Zip, HmPhone, WkPhone, WirelessPhone, PatientBirthdate, RecallStatus, DateDue, BillingType, CreditType, SSN, ChartNumber, FeeSched, Position, Gender, PatStatus, Email, EstBalance, AddrNote, FamFinUrgNote, MedUrgNote, ApptModNote, RecallInterval, StudentStatus, SchoolName, PriProv, SecProv, Guarantor, ImageFolder, PatientFullName, GuarantorFullName]
     Default: [LName, FName, MiddleI, Preferred, Salutation, Address, Address2, City, State, Zip, HmPhone, WkPhone, WirelessPhone, PatientBirthdate, RecallStatus, DateDue]
     Description: The columns, in this order.
 Tables:
@@ -54,4 +54,6 @@ Tables:
       - {Key: SecProv, Kind: Provider, When: 'With it in `Fields`.', Description: 'The secondary provider, or null for none.'}
       - {Key: Guarantor, Kind: Patient, When: 'With it in `Fields`.', Description: The guarantor.}
       - {Key: ImageFolder, Kind: Text, When: 'With it in `Fields`.', Description: The name of the folder with their images.}
+      - {Key: PatientFullName, Kind: Text, When: 'With it in `Fields`.', Description: 'Their name with the one they prefer (last name, the name they prefer in quotes, first name, middle initial).'}
+      - {Key: GuarantorFullName, Kind: Text, When: 'With it in `Fields`.', Description: 'The guarantor''s name in the same form.'}
 Cut: None

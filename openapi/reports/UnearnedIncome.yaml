@@ -44,6 +44,7 @@ Tables:
       - {Key: Amount, Kind: Money, Description: 'What is left of the family''s prepayments, with `ShowProvider` those of the row''s provider.'}
       - {Key: Remaining, Kind: Money, Description: 'The sum of `Remaining` of the family''s procedures; the same in each row of a family. With `ShowProvider` each provider''s row has it for the procedures since the first prepayment of that provider.'}
       - {Key: ProvNum, Kind: Provider, When: With `ShowProvider`., Description: 'The provider of the prepayments, or null for none.'}
+      - {Key: GuarantorFullName, Kind: Text, Description: 'The guarantor''s name with the one they prefer (last name, the name they prefer in quotes, first name, middle initial).'}
   - Key: Procedures
     When: With `View` `Allocation`.
     Description: >-
@@ -58,6 +59,7 @@ Tables:
       - {Key: Date, Kind: Date, Description: The day of the procedure.}
       - {Key: Fee, Kind: Money, Description: The fee for all units.}
       - {Key: Remaining, Kind: Money, Description: 'The fee with the procedure''s adjustments, less what insurance paid, wrote off or is expected to pay, and less the payments that name the procedure.'}
+      - {Key: PatientFullName, Kind: Text, Description: 'The patient''s name with the one they prefer (last name, the name they prefer in quotes, first name, middle initial).'}
   - Key: Patients
     When: With `View` `Net`.
     Description: 'A row for each patient with a prepayment, if no completed procedure of the family has anything left to be paid.'

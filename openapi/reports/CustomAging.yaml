@@ -37,4 +37,5 @@ Tables:
       - {Key: Bal61To90, Kind: Money, IsSum: true, Description: 61 to 90 days old.}
       - {Key: BalOver90, Kind: Money, IsSum: true, Description: Older than 90 days.}
       - {Key: BalTotal, Kind: Money, IsSum: true, Description: 'The balance, a credit as a negative amount.'}
+      - {Key: PatientFullName, Kind: Text, Description: 'The same name with the one they prefer (last name, the name they prefer in quotes, first name, middle initial).'}
 Cut: Family

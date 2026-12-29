@@ -31,4 +31,7 @@ Tables:
       - {Key: MedUrgNote, Kind: Text, Description: The medical urgent note.}
       - {Key: ApptModNote, Kind: Text, Description: The appointment note.}
       - {Key: DateFirstVisit, Kind: Date, Description: 'The day of the first visit, or null for none.'}
+      - {Key: LName, Kind: Text, Description: Their last name.}
+      - {Key: FName, Kind: Text, Description: Their first name.}
+      - {Key: GuarantorFullName, Kind: Text, Description: 'The guarantor''s name with the one they prefer (last name, the name they prefer in quotes, first name, middle initial).'}
 Cut: None

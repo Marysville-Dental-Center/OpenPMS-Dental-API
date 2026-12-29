@@ -394,7 +394,7 @@ Permission: `UserQuery` · read at once · a line in the audit trail
 | Choice | Kind | Left out | Notes |
 |---|---|---|---|
 | `Options.AptNums` | Numbers | none | The `AptNum` of the rows. `400` without any. A client with more than 1,000 sends several runs and puts their rows together. |
-| `Options.Fields` | several of `LName`, `FName`, `MiddleI`, `Preferred`, `Salutation`, `Address`, `Address2`, `City`, `State`, `Zip`, `HmPhone`, `WkPhone`, `WirelessPhone`, `PatientBirthdate`, `AptDateTime`, `BillingType`, `CreditType`, `SSN`, `ChartNumber`, `FeeSched`, `Position`, `Gender`, `PatStatus`, `Email`, `EstBalance`, `AddrNote`, `FamFinUrgNote`, `MedUrgNote`, `ApptModNote`, `StudentStatus`, `SchoolName`, `PriProv`, `SecProv`, `Guarantor`, `ImageFolder`, `PriCarrier`, `PriRelationship`, `SecCarrier`, `SecRelationship` | `LName, FName, MiddleI, Preferred, Salutation, Address, Address2, City, State, Zip, HmPhone, WkPhone, WirelessPhone, PatientBirthdate, AptDateTime` | The columns, in this order. |
+| `Options.Fields` | several of `LName`, `FName`, `MiddleI`, `Preferred`, `Salutation`, `Address`, `Address2`, `City`, `State`, `Zip`, `HmPhone`, `WkPhone`, `WirelessPhone`, `PatientBirthdate`, `AptDateTime`, `BillingType`, `CreditType`, `SSN`, `ChartNumber`, `FeeSched`, `Position`, `Gender`, `PatStatus`, `Email`, `EstBalance`, `AddrNote`, `FamFinUrgNote`, `MedUrgNote`, `ApptModNote`, `StudentStatus`, `SchoolName`, `PriProv`, `SecProv`, `Guarantor`, `ImageFolder`, `PriCarrier`, `PriRelationship`, `SecCarrier`, `SecRelationship`, `PatientFullName`, `GuarantorFullName` | `LName, FName, MiddleI, Preferred, Salutation, Address, Address2, City, State, Zip, HmPhone, WkPhone, WirelessPhone, PatientBirthdate, AptDateTime` | The columns, in this order. |
 
 **Table `Appointments`.** A row for each of these that is still there and that the user may see, by the clinic of the appointment, as in `listConfirmations`. `AptNum` and `PatNum` are always the first columns, and so `PatNum` isn't one of `Fields`.
 
@@ -443,6 +443,8 @@ In the order of `LastName`, `FirstName`, `PatNum`, `AptNum`.
 | `PriRelationship` | Text |  | The `Relationship` of the patient to the subscriber of the primary insurance, or null without one. (With it in `Fields`.) |
 | `SecCarrier` | Text |  | That of the secondary insurance. (With it in `Fields`.) |
 | `SecRelationship` | Text |  | That of the secondary insurance. (With it in `Fields`.) |
+| `PatientFullName` | Text |  | Their name with the one they prefer (last name, the name they prefer in quotes, first name, middle initial). (With it in `Fields`.) |
+| `GuarantorFullName` | Text |  | The guarantor's name in the same form. (With it in `Fields`.) |
 
 #### CustomAging
 
@@ -479,6 +481,7 @@ In the order of `LastName`, `FirstName`, `PatNum`.
 | `Bal61To90` | Money | yes | 61 to 90 days old. |
 | `BalOver90` | Money | yes | Older than 90 days. |
 | `BalTotal` | Money | yes | The balance, a credit as a negative amount. |
+| `PatientFullName` | Text |  | The same name with the one they prefer (last name, the name they prefer in quotes, first name, middle initial). |
 
 #### DentalSealantMeasure
 
@@ -1187,6 +1190,8 @@ In the order of `PayPlanNum`.
 | `CarrierNum` | Carrier |  | The carrier. |
 | `Carrier` | Text |  | Its name. |
 | `CarrierPhone` | Text |  | Its phone number. |
+| `ProvNum` | Provider |  | The provider of the plan's first charge, or null for none. |
+| `ClinicNum` | Clinic |  | The clinic of that charge, or null for none. (The practice has clinics.) |
 
 #### InsurancePlans
 
@@ -1529,6 +1534,9 @@ In the order of `LastName`, `FirstName`, `PatNum`.
 | `MedUrgNote` | Text |  | The medical urgent note. |
 | `ApptModNote` | Text |  | The appointment note. |
 | `DateFirstVisit` | Date |  | The day of the first visit, or null for none. |
+| `LName` | Text |  | Their last name. |
+| `FName` | Text |  | Their first name. |
+| `GuarantorFullName` | Text |  | The guarantor's name with the one they prefer (last name, the name they prefer in quotes, first name, middle initial). |
 
 #### PatientsRaw
 
@@ -1538,8 +1546,8 @@ Permission: `Reports` and `UserQuery` for `ODPatientsRaw` · read at once · a l
 
 | Choice | Kind | Left out | Notes |
 |---|---|---|---|
-| `Options.Fields` | several of `LName`, `FName`, `MiddleI`, `Preferred`, `Salutation`, `Address`, `Address2`, `City`, `State`, `Zip`, `HmPhone`, `WkPhone`, `WirelessPhone`, `PatientBirthdate`, `Email`, `SSN`, `Gender`, `PatStatus`, `Position`, `CreditType`, `BillingType`, `ChartNumber`, `PriProv`, `SecProv`, `FeeSched`, `ApptModNote`, `AddrNote`, `EstBalance`, `FamFinUrgNote`, `Guarantor`, `ImageFolder`, `MedUrgNote`, `RecallStatus`, `SchoolName`, `StudentStatus`, `MedicaidID`, `Bal0To30`, `Bal31To60`, `Bal61To90`, `BalOver90`, `InsEst`, `BalTotal`, `EmployerNum`, `County`, `GradeLevel`, `Urgency`, `DateFirstVisit`, `ClinicNum`, `HasIns`, `TrophyFolder`, `Ward`, `AdmitDate`, `Title`, `PayPlanDue`, `SiteNum`, `DateTStamp`, `ResponsParty`, `FirstCompleteProc`, `LastCompleteProc` | none | The columns of the patient, in this order. `400` when nothing is chosen here nor in `ReferralFields`. |
-| `Options.ReferralFields` | several of `ReferralLName`, `ReferralFName`, `ReferralMName`, `ReferralTitle`, `ReferralAddress`, `ReferralAddress2`, `ReferralCity`, `ReferralST`, `ReferralZip`, `ReferralTelephone`, `ReferralPhone2`, `ReferralEmail`, `ReferralIsHidden`, `ReferralNotPerson`, `ReferralPatNum`, `ReferralNum`, `ReferralSpecialty`, `ReferralSSN`, `ReferralUsingTIN`, `ReferralNote` | none | The columns of the referral, which come after those of the patient. Left out, none. |
+| `Options.Fields` | several of `LName`, `FName`, `MiddleI`, `Preferred`, `Salutation`, `Address`, `Address2`, `City`, `State`, `Zip`, `HmPhone`, `WkPhone`, `WirelessPhone`, `PatientBirthdate`, `Email`, `SSN`, `Gender`, `PatStatus`, `Position`, `CreditType`, `BillingType`, `ChartNumber`, `PriProv`, `SecProv`, `FeeSched`, `ApptModNote`, `AddrNote`, `EstBalance`, `FamFinUrgNote`, `Guarantor`, `ImageFolder`, `MedUrgNote`, `RecallStatus`, `SchoolName`, `StudentStatus`, `MedicaidID`, `Bal0To30`, `Bal31To60`, `Bal61To90`, `BalOver90`, `InsEst`, `BalTotal`, `EmployerNum`, `County`, `GradeLevel`, `Urgency`, `DateFirstVisit`, `ClinicNum`, `HasIns`, `TrophyFolder`, `Ward`, `AdmitDate`, `Title`, `PayPlanDue`, `SiteNum`, `DateTStamp`, `ResponsParty`, `FirstCompleteProc`, `LastCompleteProc`, `PatientFullName`, `GuarantorFullName` | none | The columns of the patient, in this order. `400` when nothing is chosen here nor in `ReferralFields`. |
+| `Options.ReferralFields` | several of `ReferralLName`, `ReferralFName`, `ReferralMName`, `ReferralTitle`, `ReferralAddress`, `ReferralAddress2`, `ReferralCity`, `ReferralST`, `ReferralZip`, `ReferralTelephone`, `ReferralPhone2`, `ReferralEmail`, `ReferralIsHidden`, `ReferralNotPerson`, `ReferralPatNum`, `ReferralNum`, `ReferralSpecialty`, `ReferralSSN`, `ReferralUsingTIN`, `ReferralNote`, `ReferralPatientFullName` | none | The columns of the referral, which come after those of the patient. Left out, none. |
 | `Options.ReferralTypes` | several of `RefTo`, `RefFrom`, `RefCustom` | all | Which referrals count, by their `RefType`. It matters only with `ReferralFields` or a condition on a referral. |
 | `Options.Where` | Conditions | none | Which rows are in it: at most 20 conditions, and all must hold. A procedure without a date counts for none of `FirstVisit`, `LastVisit`, `FirstCompleteProc` and `LastCompleteProc`, here and in the columns, and a patient without such a day meets no condition on it. |
 
@@ -1679,6 +1687,9 @@ In the order of `LastName`, `FirstName`, `PatNum`, `RefAttachNum`, `RecallNum`.
 | `ReferralSSN` | Text |  | The Social Security number or tax ID, masked without `ReferralEdit` and `PatientSSNView`. (With it in `ReferralFields`.) |
 | `ReferralUsingTIN` | YesNo |  | Whether that number is a tax ID. (With it in `ReferralFields`.) |
 | `ReferralNote` | Text |  | The note. (With it in `ReferralFields`.) |
+| `PatientFullName` | Text |  | Their name with the one they prefer (last name, the name they prefer in quotes, first name, middle initial). (With it in `Fields`.) |
+| `GuarantorFullName` | Text |  | The guarantor's name in the same form. (With it in `Fields`.) |
+| `ReferralPatientFullName` | Text |  | The name of `ReferralPatNum` in the same form, or null for none. (With it in `ReferralFields`.) |
 
 #### PatientsSharingEmail
 
@@ -1740,6 +1751,7 @@ Cut into groups by `ClinicNum`. In the order of `ClinicNum`, `LastName`, `FirstN
 | `Due` | Money | yes | What was charged until today, with interest, less `Paid`. |
 | `NotDue` | Money | yes | `Balance` less `Due`: what is charged later. (The practice's payment plans are of version 2 (`PayPlansVersion`).) |
 | `FamBalance` | Money | yes | What the guarantor's family owes, less what insurance is expected to pay. In a sum a family counts once for each of its plans. (With `ShowFamilyBalance`.) |
+| `GuarantorFullName` | Text |  | The same name with the one they prefer (last name, the name they prefer in quotes, first name, middle initial). |
 
 #### Payments
 
@@ -2358,8 +2370,8 @@ In the order of `Date`, `PatNum`.
 | Column | Kind | Sum | Notes |
 |---|---|---|---|
 | `PatNum` | Patient |  | The patient. |
-| `Date` | Date |  | The day of their first finished procedure in the period, or null for none. |
-| `ProvNum` | Provider |  | The provider of that procedure, or null. |
+| `Date` | Date |  | The day of their first finished procedure in the period; without one, that of their first adjustment of `BrokenAdjTypes` in it. |
+| `ProvNum` | Provider |  | The provider of that procedure or adjustment, or null for none. |
 | `County` | Text |  | The patient's county. |
 | `CountyCode` | Text |  | The county's code. |
 | `School` | Text |  | The patient's site (grade school). |
@@ -2373,6 +2385,7 @@ In the order of `Date`, `PatNum`.
 | `BillingType` | Definition |  | Their billing type (`BillingTypes`). |
 | `PlannedIsDone` | YesNo |  | Whether the planned treatment is marked as done. |
 | `BrokenCount` | Count |  | How many adjustments of `BrokenAdjTypes` they have in the period. |
+| `PatientFullName` | Text |  | Their name with the one they prefer (last name, the name they prefer in quotes, first name, middle initial). |
 
 #### RawScreeningData
 
@@ -2424,7 +2437,7 @@ Permission: `UserQuery` · read at once · a line in the audit trail
 | Choice | Kind | Left out | Notes |
 |---|---|---|---|
 | `Options.RecallNums` | Numbers | none | The `RecallNum` of the rows. `400` without any. A client with more than 1,000 sends several runs and puts their rows together. |
-| `Options.Fields` | several of `LName`, `FName`, `MiddleI`, `Preferred`, `Salutation`, `Address`, `Address2`, `City`, `State`, `Zip`, `HmPhone`, `WkPhone`, `WirelessPhone`, `PatientBirthdate`, `RecallStatus`, `DateDue`, `BillingType`, `CreditType`, `SSN`, `ChartNumber`, `FeeSched`, `Position`, `Gender`, `PatStatus`, `Email`, `EstBalance`, `AddrNote`, `FamFinUrgNote`, `MedUrgNote`, `ApptModNote`, `RecallInterval`, `StudentStatus`, `SchoolName`, `PriProv`, `SecProv`, `Guarantor`, `ImageFolder` | `LName, FName, MiddleI, Preferred, Salutation, Address, Address2, City, State, Zip, HmPhone, WkPhone, WirelessPhone, PatientBirthdate, RecallStatus, DateDue` | The columns, in this order. |
+| `Options.Fields` | several of `LName`, `FName`, `MiddleI`, `Preferred`, `Salutation`, `Address`, `Address2`, `City`, `State`, `Zip`, `HmPhone`, `WkPhone`, `WirelessPhone`, `PatientBirthdate`, `RecallStatus`, `DateDue`, `BillingType`, `CreditType`, `SSN`, `ChartNumber`, `FeeSched`, `Position`, `Gender`, `PatStatus`, `Email`, `EstBalance`, `AddrNote`, `FamFinUrgNote`, `MedUrgNote`, `ApptModNote`, `RecallInterval`, `StudentStatus`, `SchoolName`, `PriProv`, `SecProv`, `Guarantor`, `ImageFolder`, `PatientFullName`, `GuarantorFullName` | `LName, FName, MiddleI, Preferred, Salutation, Address, Address2, City, State, Zip, HmPhone, WkPhone, WirelessPhone, PatientBirthdate, RecallStatus, DateDue` | The columns, in this order. |
 
 **Table `Recalls`.** A row for each of these that is still there and that the user may see, by the clinic of the patient, as in `listRecallList`. `RecallNum` and `PatNum` are always the first columns, and so `PatNum` isn't one of `Fields`.
 
@@ -2471,6 +2484,8 @@ In the order of `LastName`, `FirstName`, `PatNum`, `RecallNum`.
 | `SecProv` | Provider |  | The secondary provider, or null for none. (With it in `Fields`.) |
 | `Guarantor` | Patient |  | The guarantor. (With it in `Fields`.) |
 | `ImageFolder` | Text |  | The name of the folder with their images. (With it in `Fields`.) |
+| `PatientFullName` | Text |  | Their name with the one they prefer (last name, the name they prefer in quotes, first name, middle initial). (With it in `Fields`.) |
+| `GuarantorFullName` | Text |  | The guarantor's name in the same form. (With it in `Fields`.) |
 
 #### ReceivablesBreakdown
 
@@ -2504,7 +2519,7 @@ In the order of `Date`.
 
 #### ReferralAnalysis
 
-How many patients each referral sent who had finished procedures in a period, and the fees of these procedures. A patient whom several sent is counted for each of them. A broken or cancelled appointment (`D9986`, `D9987`) is no procedure here. For a user who is limited to clinics the procedures go by the clinic of the patient.
+How many patients each referral sent who had finished procedures in a period, and the fees of these procedures. A patient whom several sent is counted for each of them. A broken or cancelled appointment (`D9986`, `D9987`) is no procedure here. For a user who is limited to clinics only the procedures of these clinics count, and those without a clinic, by the clinic of the procedure.
 
 Permission: `Reports` for `ODReferralAnalysis` · read at once · a line in the audit trail
 
@@ -2513,7 +2528,7 @@ Permission: `Reports` for `ODReferralAnalysis` · read at once · a line in the 
 | `DateFrom` | | `ThisMonthFirst` | The first day of the procedures. |
 | `DateTo` | | `ThisMonthLast` | The last day of the procedures. |
 | `ProvNums` | | all | The procedure's provider. |
-| `Options.OnlyNewPatients` | YesNo | `false` | Whether only patients are counted whose first finished procedure with these providers is in the period. |
+| `Options.OnlyNewPatients` | YesNo | `false` | Whether only patients are counted whose first finished procedure with these providers, and in the clinics that the user may see, is in the period. |
 
 **Table `Referrals`.** A row for each referral that a patient came from, the ones with the most patients first.
 
@@ -2813,6 +2828,7 @@ In the order of `Guarantor`, `ProvNum`.
 | `Amount` | Money |  | What is left of the family's prepayments, with `ShowProvider` those of the row's provider. |
 | `Remaining` | Money |  | The sum of `Remaining` of the family's procedures; the same in each row of a family. With `ShowProvider` each provider's row has it for the procedures since the first prepayment of that provider. |
 | `ProvNum` | Provider |  | The provider of the prepayments, or null for none. (With `ShowProvider`.) |
+| `GuarantorFullName` | Text |  | The guarantor's name with the one they prefer (last name, the name they prefer in quotes, first name, middle initial). |
 
 **Table `Procedures`.** With `View` `Allocation`. The completed procedures of these families of the day of their first prepayment or later for which something is still to be paid. The families stand in the order of `Families`.
 
@@ -2828,6 +2844,7 @@ In the order of `Guarantor`, `Date`, `ProcNum`.
 | `Date` | Date |  | The day of the procedure. |
 | `Fee` | Money |  | The fee for all units. |
 | `Remaining` | Money |  | The fee with the procedure's adjustments, less what insurance paid, wrote off or is expected to pay, and less the payments that name the procedure. |
+| `PatientFullName` | Text |  | The patient's name with the one they prefer (last name, the name they prefer in quotes, first name, middle initial). |
 
 **Table `Patients`.** With `View` `Net`. A row for each patient with a prepayment, if no completed procedure of the family has anything left to be paid.
 

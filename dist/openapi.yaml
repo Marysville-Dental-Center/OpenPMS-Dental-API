@@ -82460,7 +82460,8 @@ paths:
         a screening its `Birthdate`, and either can differ from the patient''s. So `ReferralEdit` takes only `SSN`, with `ReferralNum`,
         and `ScreeningEdit` only `Birthdate`, with `ScreenNum`; the answer is what that record has. The record must be of
         the patient in the path; one that is gone, or is another patient''s or nobody''s, answers 404, without an entry. No
-        other place takes the two numbers (400).'
+        other place takes the two numbers (400). A referral source that is not saved yet has no number: without `ReferralNum`,
+        `ReferralEdit` answers the patient''s own `SSN`, with the same entry.'
       parameters:
       - name: PatNum
         in: path
@@ -82510,8 +82511,8 @@ paths:
                   type: integer
                   format: int64
                   minimum: 1
-                  description: The referral source whose own number is shown. Required with `Place` `ReferralEdit`, and only
-                    there.
+                  description: The referral source whose own number is shown. Only with `Place` `ReferralEdit`; left out for
+                    a source that is not saved yet, and the patient's own number is shown.
                 ScreenNum:
                   type: integer
                   format: int64
@@ -151794,6 +151795,8 @@ paths:
           - PriRelationship
           - SecCarrier
           - SecRelationship
+          - PatientFullName
+          - GuarantorFullName
           Category: null
           Conditions: null
           Default:
@@ -152067,6 +152070,19 @@ paths:
             IsSum: false
             When: With it in `Fields`.
             Description: That of the secondary insurance.
+          - Key: PatientFullName
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: With it in `Fields`.
+            Description: Their name with the one they prefer (last name, the name they prefer in quotes, first name, middle
+              initial).
+          - Key: GuarantorFullName
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: With it in `Fields`.
+            Description: The guarantor's name in the same form.
           GroupBy: null
           Order:
           - LastName
@@ -152259,6 +152275,13 @@ paths:
             IsSum: true
             When: null
             Description: The balance, a credit as a negative amount.
+          - Key: PatientFullName
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The same name with the one they prefer (last name, the name they prefer in quotes, first name, middle
+              initial).
           GroupBy: null
           Order:
           - LastName
@@ -154606,6 +154629,18 @@ paths:
             IsSum: false
             When: null
             Description: Its phone number.
+          - Key: ProvNum
+            Kind: Provider
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The provider of the plan's first charge, or null for none.
+          - Key: ClinicNum
+            Kind: Clinic
+            IsList: false
+            IsSum: false
+            When: The practice has clinics.
+            Description: The clinic of that charge, or null for none.
           GroupBy: null
           Order:
           - PayPlanNum
@@ -155955,6 +155990,25 @@ paths:
             IsSum: false
             When: null
             Description: The day of the first visit, or null for none.
+          - Key: LName
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: Their last name.
+          - Key: FName
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: Their first name.
+          - Key: GuarantorFullName
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The guarantor's name with the one they prefer (last name, the name they prefer in quotes, first name,
+              middle initial).
           GroupBy: null
           Order:
           - LastName
@@ -156038,6 +156092,8 @@ paths:
           - ResponsParty
           - FirstCompleteProc
           - LastCompleteProc
+          - PatientFullName
+          - GuarantorFullName
           Category: null
           Conditions: null
           Default: []
@@ -156067,6 +156123,7 @@ paths:
           - ReferralSSN
           - ReferralUsingTIN
           - ReferralNote
+          - ReferralPatientFullName
           Category: null
           Conditions: null
           Default: []
@@ -156831,6 +156888,25 @@ paths:
             IsSum: false
             When: With it in `ReferralFields`.
             Description: The note.
+          - Key: PatientFullName
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: With it in `Fields`.
+            Description: Their name with the one they prefer (last name, the name they prefer in quotes, first name, middle
+              initial).
+          - Key: GuarantorFullName
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: With it in `Fields`.
+            Description: The guarantor's name in the same form.
+          - Key: ReferralPatientFullName
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: With it in `ReferralFields`.
+            Description: The name of `ReferralPatNum` in the same form, or null for none.
           GroupBy: null
           Order:
           - LastName
@@ -157063,6 +157139,13 @@ paths:
             When: With `ShowFamilyBalance`.
             Description: What the guarantor's family owes, less what insurance is expected to pay. In a sum a family counts
               once for each of its plans.
+          - Key: GuarantorFullName
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The same name with the one they prefer (last name, the name they prefer in quotes, first name, middle
+              initial).
           GroupBy: ClinicNum
           Order:
           - ClinicNum
@@ -159557,13 +159640,14 @@ paths:
             IsList: false
             IsSum: false
             When: null
-            Description: The day of their first finished procedure in the period, or null for none.
+            Description: The day of their first finished procedure in the period; without one, that of their first adjustment
+              of `BrokenAdjTypes` in it.
           - Key: ProvNum
             Kind: Provider
             IsList: false
             IsSum: false
             When: null
-            Description: The provider of that procedure, or null.
+            Description: The provider of that procedure or adjustment, or null for none.
           - Key: County
             Kind: Text
             IsList: false
@@ -159642,6 +159726,13 @@ paths:
             IsSum: false
             When: null
             Description: How many adjustments of `BrokenAdjTypes` they have in the period.
+          - Key: PatientFullName
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: Their name with the one they prefer (last name, the name they prefer in quotes, first name, middle
+              initial).
           GroupBy: null
           Order:
           - Date
@@ -159880,6 +159971,8 @@ paths:
           - SecProv
           - Guarantor
           - ImageFolder
+          - PatientFullName
+          - GuarantorFullName
           Category: null
           Conditions: null
           Default:
@@ -160142,6 +160235,19 @@ paths:
             IsSum: false
             When: With it in `Fields`.
             Description: The name of the folder with their images.
+          - Key: PatientFullName
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: With it in `Fields`.
+            Description: Their name with the one they prefer (last name, the name they prefer in quotes, first name, middle
+              initial).
+          - Key: GuarantorFullName
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: With it in `Fields`.
+            Description: The guarantor's name in the same form.
           GroupBy: null
           Order:
           - LastName
@@ -160270,7 +160376,8 @@ paths:
       - Report: ReferralAnalysis
         Description: How many patients each referral sent who had finished procedures in a period, and the fees of these procedures.
           A patient whom several sent is counted for each of them. A broken or cancelled appointment (`D9986`, `D9987`) is
-          no procedure here. For a user who is limited to clinics the procedures go by the clinic of the patient.
+          no procedure here. For a user who is limited to clinics only the procedures of these clinics count, and those without
+          a clinic, by the clinic of the procedure.
         Permissions:
         - Reports
         Entries:
@@ -160297,7 +160404,8 @@ paths:
           Default: false
           DefaultPreference: null
           MayBeEmpty: false
-          Description: Whether only patients are counted whose first finished procedure with these providers is in the period.
+          Description: Whether only patients are counted whose first finished procedure with these providers, and in the clinics
+            that the user may see, is in the period.
         Tables:
         - Key: Referrals
           When: null
@@ -161517,6 +161625,13 @@ paths:
             IsSum: false
             When: With `ShowProvider`.
             Description: The provider of the prepayments, or null for none.
+          - Key: GuarantorFullName
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The guarantor's name with the one they prefer (last name, the name they prefer in quotes, first name,
+              middle initial).
           GroupBy: null
           Order:
           - Guarantor
@@ -161575,6 +161690,13 @@ paths:
             When: null
             Description: The fee with the procedure's adjustments, less what insurance paid, wrote off or is expected to pay,
               and less the payments that name the procedure.
+          - Key: PatientFullName
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The patient's name with the one they prefer (last name, the name they prefer in quotes, first name,
+              middle initial).
           GroupBy: null
           Order:
           - Guarantor
@@ -261074,9 +261196,11 @@ components:
           SSNFromPatient:
             type: boolean
             description: '`true` with `PatNum`, for a patient who is made a referral source: the server copies the patient''s
-              Social Security number, which a client that masks it does not have. `SSN` is not sent then (400). The number
-              in the answer is masked as in `getReferralWhole`. Left out or `false`, nothing is copied. From the next version
-              of the server on.'
+              Social Security number, which a client that masks it does not have. `SSN` is not sent then (400). A referral''s
+              number has nine characters: where the patient''s has exactly nine digits once everything else is taken out,
+              these are stored (`000-12-3456` as `000123456`), otherwise its first nine characters; it is never refused for
+              its length. The number in the answer is masked as in `getReferralWhole`. Left out or `false`, nothing is copied.
+              From the next version of the server on.'
           DuplicateOk:
             type: boolean
             description: '`false` refuses a referral with the same last and first name as another (`409` `duplicate_referral`),
