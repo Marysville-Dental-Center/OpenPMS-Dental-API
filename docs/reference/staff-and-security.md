@@ -1899,6 +1899,7 @@ The checks of the program's Database Maintenance (`DatabaseMaintenances`) whose 
 - `UserodInvalidClinicNum`: a user whose own clinic doesn't exist gets none; a user who is restricted to clinics gets the shown one of theirs with the lowest number, or none where they have none.
 - `UserodInvalidRestrictedClinic`: a user who is restricted to clinics and has no clinic of their own gets one of theirs in the same way. Whoever has none to give is named in the log, in both modes: the restriction is never taken off, and only an administrator can say which clinics are theirs.
 - `UserodWithoutPassword`: names the shown users who can't sign in because they have no password. A user with a `DomainUser` isn't named while the sign-in by the directory is on. It repairs nothing, and `Fix` says the same as `Check`.
+- `ProviderHiddenWithClaimPayments` and `UserodDuplicateUser`: the hidden providers with claim payments, and the names that several shown users have. They only show what a person has to correct (the program's "Manual fix needed"): `Check` and `Fix` both answer how many and change nothing, and `Breakdown`, which only these have, lists them.
 - `DatesNoZeros`, which the program runs over every table, looks here at users, both tables of groups' permissions, clinics, providers and the keys of SFTP servers: a date of zeros becomes the empty date, a time stamp the time now.
 
 Of the other two checks that go over every table none is here: they look at none of these tables but the security log, whose entries never change. The dates of the security log and of the maintenance log stay as they are for the same reason.
@@ -2617,9 +2618,22 @@ Never returned: `DefNum`, `DefNumError`.
 | Field | Type | Notes |
 |---|---|---|
 | `Check` | [SecurityMaintenanceCheckName](enums.md#securitymaintenancecheckname) | **required** |
-| `Mode` | one of `Check`, `Fix` | **required** |
+| `Mode` | one of `Check`, `Breakdown`, `Fix` | **required** |
 | `NumberFound` | integer | **required** · What was found, or fixed. `UserodWithoutPassword`: the users named. `UserodInvalidRestrictedClinic`: without those who have no clinic to give. |
 | `Log` | string | **required** · The program's log text. |
+| `References` | array of [RecordReference](#recordreference) | Of a check that only shows, and of a break down: the records that `Log` names, at most 1000, with a name for who may see it. |
+
+### RecordReference
+
+A record a text names by number, with the exact words that name it (added 2026-12-19). A client shows the record the way staff know it in place of every whole occurrence of `Text`, and keeps the number for support; the text itself keeps numbers only and no patient data. An implementation adds a reference wherever it puts a record's number into a text that carries references.
+
+| Field | Type | Notes |
+|---|---|---|
+| `Kind` | [RecordKind](enums.md#recordkind) | **required** |
+| `Num` | integer (int64) | **required** |
+| `Text` | string, at most 200 characters | **required** · The exact words, such as `claim 1234` or `delivery 12`. |
+| `Name` | string, at most 400 characters | The record named the way staff know it, which a client shows in place of `Text` (added 2026-12-19 within `v1`): a claim by its patient, date of service, carrier and which insurance, amount and status ("the claim of Sampleton, Alex, 06/10/2026, Example Dental Benefits (primary), $412.00, Sent 06/12/2026"), a patient as Open Dental's lists name one ("Sampleton, 'Al' Alex J"), and the other kinds as the program names them. Put together when the text is read, from the record as it is then, never stored with the text; dates and amounts in the practice's formats. Present on an alert's and a run item's references; absent where the caller may not see the record under the permission its window checks. A problem's references carry it too (`name`, in the problem's lowercase style), beside the message: the problem's own texts keep numbers only. A record that is gone is named by its kind ("a deleted claim"). |
+| `Withheld` | boolean | True when the implementation leaves `Name` out for this caller on purpose: the caller may not see the record under the permission its window checks, the record is in a clinic the caller is restricted from, or the caller is a patient's token or a shared device (added 2026-12-19 within `v1`). A client then shows the record by its kind alone and reads no name of its own. A reference with neither `Name` nor `Withheld` comes from an implementation that does not name records; a client may name it by its own rules. |
 
 ### ServerDateTime
 

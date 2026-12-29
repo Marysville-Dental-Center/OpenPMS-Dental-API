@@ -11162,12 +11162,14 @@ paths:
       description: 'The checks of the program''s Database Maintenance (`DatabaseMaintenances`) whose fixes write appointments,
         the schedule, operatories, appointment views, lab cases or laboratories, each the program''s own query and fix: `Check`
         counts what it finds and writes nothing; `Fix` writes the fix, and its maintenance log rows (`dbmlog`) where the program
-        writes them, under the caller. The checks that only report (the program''s "Manual fix needed") stay the program''s:
-        they read. The answer carries the program''s log text with numbers only, never a name. `DatesNoZeros`, `TablesWithClinicNumNegative`
-        and `SpecialCharactersInNotes`, which the program runs over every table, look here at appointments and their history,
-        the schedule, recalls, operatories and lab cases. The last looks at appointments'' notes and their descriptions of
-        the procedures, and its log shows each such character; its `Fix` is the window''s Spec Char button: it takes them
-        out and says nothing.'
+        writes them, under the caller. Two checks only show what a person has to correct (the program''s "Manual fix needed"):
+        `Check` and `Fix` both answer how many they found and change nothing, and `Breakdown`, which only these have, lists
+        them, at most 2000. `AuditTrailDeleteDuplicateApptCreate` counts the appointments with several entries of their making
+        in the Audit Trail and deletes none: entries go only with the removal of old data. The answer carries the program''s
+        log text with numbers only, never a name. `DatesNoZeros`, `TablesWithClinicNumNegative` and `SpecialCharactersInNotes`,
+        which the program runs over every table, look here at appointments and their history, the schedule, recalls, operatories
+        and lab cases. The last looks at appointments'' notes and their descriptions of the procedures, and its log shows
+        each such character; its `Fix` is the window''s Spec Char button: it takes them out and says nothing.'
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
@@ -11186,6 +11188,7 @@ paths:
                   type: string
                   enum:
                   - Check
+                  - Breakdown
                   - Fix
                   description: The program's `DbmMode`.
                 Verbose:
@@ -25602,15 +25605,20 @@ paths:
         and `TablesWithClinicNumNegative`, which the program runs over every table, are run here over the area''s tables only,
         and by the program over the rest. A check marked patient-specific in the program (`HasPatNum`) takes `PatNum` as Database
         Maintenance''s patient mode does; a Canadian check (`CanadaClaimProcForWrongPatient`, `EtransInvalidRotResponses`)
-        finds nothing outside Canada, as in the program. The checks that only report (the program''s "Manual fix needed")
-        and every breakdown stay the program''s: they read. In patient mode (`PatNum`) each check answers as the program''s
-        does before any fix where the program stops there ("No insurance plans on file for patient..." or "... cannot be fixed
-        on a patient specific level", `InsPlanInvalidNum` and the checks of the same pattern), fixing nothing where the program
-        fixes nothing (decision 2026-12-17, S23). The answer carries the program''s log text with IDs only, never a patient''s
-        name. Database Maintenance''s permission `Setup` (the family balancer''s tools, `SecurityAdmin`, are elsewhere). Feature
-        `ClaimsArea` on `/claims` (decision 2026-12-16); `409` `claims_owned_by_program` while the program owns the area.
-        Feature `ClaimsLegacySending`: a claim the program is sending, or of which nobody knows whether it went (`LegacySend`),
-        is skipped by a fix that would delete it or change its status or rows, and named in the text.'
+        finds nothing outside Canada, as in the program. The checks that only show what a person has to correct (the program''s
+        "Manual fix needed": `ClaimMissingProcedures`, `ClaimPaymentsNotPartialWithNoClaimProcs`, `ClaimProcPreauthNotMatchClaim`,
+        `ClaimProcStatusNotMatchClaim`, `ClaimProcWriteOffNegative`, `ProcedurelogMultipleClaimProcForInsSub` and `ProcedurelogTpAttachedToClaim`)
+        answer with `Check` and with `Fix` how many they found and change nothing. `Breakdown` lists what was found, at most
+        2000 of them: for these, and for `ClaimWithInvalidInsSub`, `ClaimProcDateNotMatchPayment`, `ClaimProcWithInvalidClaimNum`,
+        `InsPlanInvalidNum` and `InsSubNumMismatchPlanNum`; for another check it is refused (400). In patient mode (`PatNum`)
+        each check answers as the program''s does before any fix where the program stops there ("No insurance plans on file
+        for patient..." or "... cannot be fixed on a patient specific level", `InsPlanInvalidNum` and the checks of the same
+        pattern), fixing nothing where the program fixes nothing (decision 2026-12-17, S23). The answer carries the program''s
+        log text with IDs only, never a patient''s name. Database Maintenance''s permission `Setup` (the family balancer''s
+        tools, `SecurityAdmin`, are elsewhere). Feature `ClaimsArea` on `/claims` (decision 2026-12-16); `409` `claims_owned_by_program`
+        while the program owns the area. Feature `ClaimsLegacySending`: a claim the program is sending, or of which nobody
+        knows whether it went (`LegacySend`), is skipped by a fix that would delete it or change its status or rows, and named
+        in the text.'
       x-billing-write: true
       x-billing-write-when: when Mode is Fix
       parameters:
@@ -25631,6 +25639,7 @@ paths:
                   type: string
                   enum:
                   - Check
+                  - Breakdown
                   - Fix
                   description: 'The program''s `DbmMode`: `Check` finds, `Fix` fixes.'
                 PatNum:
@@ -50534,7 +50543,10 @@ paths:
                   type: string
                   enum:
                   - Check
+                  - Breakdown
                   - Fix
+                  description: '`Breakdown` only for `EmailmessageInvalidCharactersInBodyText`: the first 100 messages it
+                    found, by number.'
       responses:
         '200':
           description: The result.
@@ -50552,6 +50564,11 @@ paths:
                   Log:
                     type: string
                     description: The line the program's Database Maintenance shows; no message content.
+                  References:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/RecordReference'
+                    description: 'Of a break down: the patients that `Log` names, with a name for who may see it.'
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
@@ -63988,7 +64005,11 @@ paths:
         history among them. `CanadaCarriersCdaMissingInfo` finds nothing outside Canada, as in the program. `BenefitsWithExactDuplicatesForInsPlan`:
         two benefits that differ in `YearlyMaximum` are no duplicates, and both stay. `BenefitYearlyMaxWithInvalidBenefit`
         is the API''s own: what was said for a limit (`YearlyMaximum`) whose benefit is gone, which counts for nothing and
-        is deleted. A fix that changed something emits one `<noun>.updated` without a number for what it changed.'
+        is deleted. `BenefitsWithPartialDuplicatesForInsPlan`, `ClearinghouseInvalidCommBridge`, `ClearinghouseInvalidFormat`
+        and `PatPlanOrdinalDuplicates` only show what a person has to correct (the program''s "Manual fix needed"): `Check`
+        and `Fix` both answer how many they found and change nothing. `Breakdown` lists what was found, at most 2000 of them:
+        for these, `FeeDeleteDuplicates` and `InsPlanInvalidCarrier`. A fix that changed something emits one `<noun>.updated`
+        without a number for what it changed.'
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
@@ -64007,6 +64028,7 @@ paths:
                   type: string
                   enum:
                   - Check
+                  - Breakdown
                   - Fix
                   description: '`Check` finds, `Fix` fixes.'
                 Verbose:
@@ -81605,10 +81627,13 @@ paths:
         there for `PatFieldsDeleteDuplicates`, `PatientUnDeleteWithBalance` and `ClaimPaymentCheckAmt`, and `ClaimPaymentCheckAmt`
         has no other mode here (`runClaimsMaintenanceCheck` checks and fixes it): as in the program, its breakdown marks the
         payments partial and makes a patient who is missing. `PatientMissing` has only `Fix`: it makes a patient for each
-        number that records name and no patient has. A mode a check does not have is refused (400). `DatesNoZeros`, `TablesWithClinicNumNegative`
-        and `SpecialCharactersInNotes`, which the program runs over every table, look at the tables of patients and families
-        here; the `Fix` of the last is the window''s Spec Char button. The answer carries the program''s log text with patient
-        numbers only, never a name. 422 `no_default_provider` or `no_billing_type` when the practice has none to give.'
+        number that records name and no patient has. `PatientNoClinicSet` (nothing where the practice has no clinics), `PatientPriProvHidden`
+        and `RecallDuplicatesWarn` only show what a person has to correct (the program''s "Manual fix needed"): `Check` and
+        `Fix` both answer how many they found and change nothing, and `Breakdown` lists them, at most 2000. A mode a check
+        does not have is refused (400). `DatesNoZeros`, `TablesWithClinicNumNegative` and `SpecialCharactersInNotes`, which
+        the program runs over every table, look at the tables of patients and families here; the `Fix` of the last is the
+        window''s Spec Char button. The answer carries the program''s log text with patient numbers only, never a name. 422
+        `no_default_provider` or `no_billing_type` when the practice has none to give.'
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
@@ -86316,6 +86341,14 @@ paths:
         is gone, whose `DocNum` it makes 0. Only the rows change: no statement is made or sent again.
 
 
+        **Checks that only show** what a person has to correct (added 2026-12-29 within `v1`; the program''s "Manual fix needed"):
+        `ClaimProcAttachedToPatientPaymentPlans`, `DepositsWithIncorrectAmount`, `PaymentAmtNotMatchPaySplitTotal`, `PayPlanChargeProvNum`,
+        `PaySplitAttachedToInsurancePaymentPlan`, `PaySplitWithInvalidPrePayNum` and `TransactionsWithFutureDates`, which
+        finds nothing where the practice allows future dates. `Check` and `Fix` both answer how many they found and change
+        nothing. `Breakdown` lists what was found, at most 2000 of them: for these and `PaymentIncomeTransferIssues`; for
+        another check it is refused (400).
+
+
         **The program''s checks over every table** look at the ledger''s own here, at every row of them: `DatesNoZeros` at
         the dates of adjustments, payments, splits, deposits, payment plans with their charges and links, installment plans,
         repeating and recurring charges, saved cards, statements, X-Charge''s imported transactions and the messages to the
@@ -86348,8 +86381,9 @@ paths:
                   type: string
                   enum:
                   - Check
+                  - Breakdown
                   - Fix
-                  description: '`Check` finds, `Fix` fixes.'
+                  description: '`Check` finds, `Breakdown` lists, `Fix` fixes.'
                 PatNum:
                   type:
                   - integer
@@ -96221,17 +96255,20 @@ paths:
       description: 'The checks of the program''s Database Maintenance (`DatabaseMaintenances`) whose fixes write procedures,
         group notes or procedure codes, each the program''s own query and fix: `Check` counts what it finds and writes nothing;
         `Fix` writes the fix and a maintenance log row (`dbmlog`) for each procedure or code, as the program does, under the
-        caller. `Breakdown` lists what is found, for `ProcedurelogLabAttachedToDeletedProc` only; a mode a check does not
-        have is refused (400). `ProcedurelogCodeNumInvalid` and `ProcedurelogFixInvalidToothranges` take `PatNum`, as Database
-        Maintenance''s patient mode does; the others refuse it (400). The checks that only report (the program''s "Manual
-        fix needed") stay the program''s: they read. The answer carries the program''s log text with numbers only, never a
-        name. 422 `no_default_provider` when `ProcedurelogWithInvalidProvNum` needs the practice''s default provider and there
-        is none. `DatesNoZeros`, `TablesWithClinicNumNegative` and `SpecialCharactersInNotes`, which the program runs over
-        every table, look here at procedures, their notes and codes, and ortho cases. The last looks at procedure notes for
-        the character 0; its `Fix`, the window''s Spec Char button, takes it out, and also takes what is not plain text out
-        of the procedures'' surfaces, which the program''s check does not count. A signed note stays as it is, because the
-        signature is made over the text: `Log` names its key, in a line for each column, and `NumberFound` does not count
-        it. So does `DatesNoZeros` with the dates of a group note''s procedure once a note of it is signed.'
+        caller. `Breakdown` lists what is found, for `ProcedurelogLabAttachedToDeletedProc` and the checks that only show;
+        a mode a check does not have is refused (400). `ProcedurecodeCodeHasSeparator`, `ProcedurelogDeletedWithAttachedIncome`,
+        `ProcedurelogNotCompletedAttachedToReceivedClaimprocOrPaySplitOrAdj` and `ProcedurelogProvNumMissing` only show what
+        a person has to correct (the program''s "Manual fix needed"): `Check` and `Fix` both answer how many they found and
+        change nothing. `ProcedurelogCodeNumInvalid`, `ProcedurelogFixInvalidToothranges` and the third of these take `PatNum`,
+        as Database Maintenance''s patient mode does; `ProcedurelogDeletedWithAttachedIncome` needs it, and looks at the patient''s
+        whole family; the others refuse it (400). The answer carries the program''s log text with numbers only, never a name.
+        422 `no_default_provider` when `ProcedurelogWithInvalidProvNum` needs the practice''s default provider and there is
+        none. `DatesNoZeros`, `TablesWithClinicNumNegative` and `SpecialCharactersInNotes`, which the program runs over every
+        table, look here at procedures, their notes and codes, and ortho cases. The last looks at procedure notes for the
+        character 0; its `Fix`, the window''s Spec Char button, takes it out, and also takes what is not plain text out of
+        the procedures'' surfaces, which the program''s check does not count. A signed note stays as it is, because the signature
+        is made over the text: `Log` names its key, in a line for each column, and `NumberFound` does not count it. So does
+        `DatesNoZeros` with the dates of a group note''s procedure once a note of it is signed.'
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
@@ -129748,6 +129785,10 @@ paths:
         - `UserodWithoutPassword`: names the shown users who can''t sign in because they have no password. A user with a `DomainUser`
         isn''t named while the sign-in by the directory is on. It repairs nothing, and `Fix` says the same as `Check`.
 
+        - `ProviderHiddenWithClaimPayments` and `UserodDuplicateUser`: the hidden providers with claim payments, and the names
+        that several shown users have. They only show what a person has to correct (the program''s "Manual fix needed"): `Check`
+        and `Fix` both answer how many and change nothing, and `Breakdown`, which only these have, lists them.
+
         - `DatesNoZeros`, which the program runs over every table, looks here at users, both tables of groups'' permissions,
         clinics, providers and the keys of SFTP servers: a date of zeros becomes the empty date, a time stamp the time now.
 
@@ -129779,6 +129820,7 @@ paths:
                   type: string
                   enum:
                   - Check
+                  - Breakdown
                   - Fix
                 Verbose:
                   type: boolean
@@ -173877,6 +173919,9 @@ components:
       - SpecialCharactersInNotes
       - TablesWithClinicNumNegative
       - UnscheduledApptsWithInvalidOpNum
+      - AppointmentCompleteWithTpAttached
+      - AppointmentScheduledWithCompletedProcs
+      - AuditTrailDeleteDuplicateApptCreate
       x-core: true
     AppointmentsMaintenanceCheckResult:
       type: object
@@ -173893,6 +173938,7 @@ components:
           type: string
           enum:
           - Check
+          - Breakdown
           - Fix
         NumberFound:
           type: integer
@@ -173901,6 +173947,12 @@ components:
         Log:
           type: string
           description: The program's log text, with numbers only.
+        References:
+          type: array
+          items:
+            $ref: '#/components/schemas/RecordReference'
+          description: 'Of a check that only shows, and of a break down: the records that `Log` names, at most 1000, with
+            a name for who may see it.'
       x-core: true
     ApptField:
       type: object
@@ -188085,6 +188137,13 @@ components:
       - EtransInvalidRotResponses
       - InsPlanInvalidNum
       - InsSubNumMismatchPlanNum
+      - ClaimMissingProcedures
+      - ClaimPaymentsNotPartialWithNoClaimProcs
+      - ClaimProcPreauthNotMatchClaim
+      - ClaimProcStatusNotMatchClaim
+      - ClaimProcWriteOffNegative
+      - ProcedurelogMultipleClaimProcForInsSub
+      - ProcedurelogTpAttachedToClaim
       x-core: true
     ClaimsMaintenanceCheckResult:
       type: object
@@ -188100,6 +188159,7 @@ components:
           type: string
           enum:
           - Check
+          - Breakdown
           - Fix
         NumberFound:
           type: integer
@@ -188108,6 +188168,12 @@ components:
         Log:
           type: string
           description: The program's log text for the check, IDs only.
+        References:
+          type: array
+          items:
+            $ref: '#/components/schemas/RecordReference'
+          description: 'Of a check that only shows, and of a break down: the records that `Log` names, at most 1000, with
+            a name for who may see it.'
       x-core: true
     ClaimsOwner:
       type: object
@@ -229959,6 +230025,10 @@ components:
       - PatPlanDeleteWithInvalidPatNum
       - PatPlanOrdinalTwoToOne
       - PatPlanOrdinalZeroToOne
+      - BenefitsWithPartialDuplicatesForInsPlan
+      - ClearinghouseInvalidCommBridge
+      - ClearinghouseInvalidFormat
+      - PatPlanOrdinalDuplicates
       x-core: true
     InsuranceMaintenanceCheckResult:
       type: object
@@ -229974,6 +230044,7 @@ components:
           type: string
           enum:
           - Check
+          - Breakdown
           - Fix
         NumberFound:
           type: integer
@@ -229982,6 +230053,12 @@ components:
         Log:
           type: string
           description: The program's log text for the check, IDs only.
+        References:
+          type: array
+          items:
+            $ref: '#/components/schemas/RecordReference'
+          description: 'Of a check that only shows, and of a break down: the records that `Log` names, at most 1000, with
+            a name for who may see it.'
       x-core: true
     InsurancePaymentList:
       type: object
@@ -232274,6 +232351,13 @@ components:
       - StatementsWithInvalidDocNum
       - SpecialCharactersInNotes
       - TablesWithClinicNumNegative
+      - ClaimProcAttachedToPatientPaymentPlans
+      - DepositsWithIncorrectAmount
+      - PaymentAmtNotMatchPaySplitTotal
+      - PayPlanChargeProvNum
+      - PaySplitAttachedToInsurancePaymentPlan
+      - PaySplitWithInvalidPrePayNum
+      - TransactionsWithFutureDates
       x-core: true
     LedgerMaintenanceCheckResult:
       type: object
@@ -232289,6 +232373,7 @@ components:
           type: string
           enum:
           - Check
+          - Breakdown
           - Fix
         NumberFound:
           type: integer
@@ -232303,6 +232388,12 @@ components:
         Log:
           type: string
           description: The program's log text for the check, IDs only.
+        References:
+          type: array
+          items:
+            $ref: '#/components/schemas/RecordReference'
+          description: 'Of a check that only shows, and of a break down: the records that `Log` names, at most 1000, with
+            a name for who may see it.'
       x-core: true
     LedgerSave:
       type: object
@@ -247818,6 +247909,9 @@ components:
       - RefAttachesWithDuplicateOrder
       - SpecialCharactersInNotes
       - TablesWithClinicNumNegative
+      - PatientNoClinicSet
+      - PatientPriProvHidden
+      - RecallDuplicatesWarn
       x-core: true
     PatientsMaintenanceCheckResult:
       type: object
@@ -247843,6 +247937,12 @@ components:
         Log:
           type: string
           description: The program's log text, with patient numbers only.
+        References:
+          type: array
+          items:
+            $ref: '#/components/schemas/RecordReference'
+          description: 'Of a check that only shows, and of a break down: the records that `Log` names, at most 1000, with
+            a name for who may see it.'
       x-core: true
     PatientsToMerge:
       type: object
@@ -261592,6 +261692,10 @@ components:
       - ProcedurelogWithInvalidProvNum
       - SpecialCharactersInNotes
       - TablesWithClinicNumNegative
+      - ProcedurecodeCodeHasSeparator
+      - ProcedurelogDeletedWithAttachedIncome
+      - ProcedurelogNotCompletedAttachedToReceivedClaimprocOrPaySplitOrAdj
+      - ProcedurelogProvNumMissing
       x-core: true
     ProceduresMaintenanceCheckResult:
       type: object
@@ -261619,6 +261723,12 @@ components:
         Log:
           type: string
           description: The program's log text, with numbers only.
+        References:
+          type: array
+          items:
+            $ref: '#/components/schemas/RecordReference'
+          description: 'Of a check that only shows, and of a break down: the records that `Log` names, at most 1000, with
+            a name for who may see it.'
       x-core: true
     ProceduresReferred:
       type: object
@@ -274409,6 +274519,8 @@ components:
       - UserodInvalidClinicNum
       - UserodInvalidRestrictedClinic
       - UserodWithoutPassword
+      - ProviderHiddenWithClaimPayments
+      - UserodDuplicateUser
       x-core: true
     SecurityMaintenanceCheckResult:
       type: object
@@ -274424,6 +274536,7 @@ components:
           type: string
           enum:
           - Check
+          - Breakdown
           - Fix
         NumberFound:
           type: integer
@@ -274432,6 +274545,12 @@ components:
         Log:
           type: string
           description: The program's log text.
+        References:
+          type: array
+          items:
+            $ref: '#/components/schemas/RecordReference'
+          description: 'Of a check that only shows, and of a break down: the records that `Log` names, at most 1000, with
+            a name for who may see it.'
       x-core: true
     SegmentNameHL7:
       type: string

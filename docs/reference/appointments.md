@@ -398,7 +398,7 @@ Request body (`application/json`): object
 
 **Run one of the program's database maintenance checks that write appointments, schedules, operatories or lab cases, as Database Maintenance runs it.**
 
-The checks of the program's Database Maintenance (`DatabaseMaintenances`) whose fixes write appointments, the schedule, operatories, appointment views, lab cases or laboratories, each the program's own query and fix: `Check` counts what it finds and writes nothing; `Fix` writes the fix, and its maintenance log rows (`dbmlog`) where the program writes them, under the caller. The checks that only report (the program's "Manual fix needed") stay the program's: they read. The answer carries the program's log text with numbers only, never a name. `DatesNoZeros`, `TablesWithClinicNumNegative` and `SpecialCharactersInNotes`, which the program runs over every table, look here at appointments and their history, the schedule, recalls, operatories and lab cases. The last looks at appointments' notes and their descriptions of the procedures, and its log shows each such character; its `Fix` is the window's Spec Char button: it takes them out and says nothing.
+The checks of the program's Database Maintenance (`DatabaseMaintenances`) whose fixes write appointments, the schedule, operatories, appointment views, lab cases or laboratories, each the program's own query and fix: `Check` counts what it finds and writes nothing; `Fix` writes the fix, and its maintenance log rows (`dbmlog`) where the program writes them, under the caller. Two checks only show what a person has to correct (the program's "Manual fix needed"): `Check` and `Fix` both answer how many they found and change nothing, and `Breakdown`, which only these have, lists them, at most 2000. `AuditTrailDeleteDuplicateApptCreate` counts the appointments with several entries of their making in the Audit Trail and deletes none: entries go only with the removal of old data. The answer carries the program's log text with numbers only, never a name. `DatesNoZeros`, `TablesWithClinicNumNegative` and `SpecialCharactersInNotes`, which the program runs over every table, look here at appointments and their history, the schedule, recalls, operatories and lab cases. The last looks at appointments' notes and their descriptions of the procedures, and its log shows each such character; its `Fix` is the window's Spec Char button: it takes them out and says nothing.
 
 Operation: `runAppointmentsMaintenanceCheck` · since 1.0 · permission: `Setup`
 
@@ -2539,9 +2539,10 @@ What a maintenance check found or fixed.
 | Field | Type | Notes |
 |---|---|---|
 | `Check` | [AppointmentsMaintenanceCheckName](enums.md#appointmentsmaintenancecheckname) | **required** |
-| `Mode` | one of `Check`, `Fix` | **required** |
+| `Mode` | one of `Check`, `Breakdown`, `Fix` | **required** |
 | `NumberFound` | integer (int64) | **required** · The rows found or fixed. |
 | `Log` | string | **required** · The program's log text, with numbers only. |
+| `References` | array of [RecordReference](#recordreference) | Of a check that only shows, and of a break down: the records that `Log` names, at most 1000, with a name for who may see it. |
 
 ### ApptField
 
@@ -2947,6 +2948,18 @@ Database table is procedurelog. A procedure for a patient. Can be treatment plan
 | `IsLingualClassV` | boolean, or null | Whether the lingual surface (`L` in `Surf`) is a Class V, which the program shows as `L5`; `Surf` and the claims keep the `L`. Only for a code whose treatment area is the surface; otherwise it is not looked at. Written by `createProcedure`, `createProcedures`, `saveProcedure` and `updateProcedure`: true with an `L` marks the procedure, false, or true without an `L`, takes the mark away, and left out or null leaves it as it is. `updateProcedures` does not take it, and a copy of a procedure is not marked. Read, it is true only while `Surf` has the `L`. Left out of an answer where the practice's database does not keep it yet; there true (with an `L`) is refused with `409` `not_available`. |
 
 Never returned: `OldCode`.
+
+### RecordReference
+
+A record a text names by number, with the exact words that name it (added 2026-12-19). A client shows the record the way staff know it in place of every whole occurrence of `Text`, and keeps the number for support; the text itself keeps numbers only and no patient data. An implementation adds a reference wherever it puts a record's number into a text that carries references.
+
+| Field | Type | Notes |
+|---|---|---|
+| `Kind` | [RecordKind](enums.md#recordkind) | **required** |
+| `Num` | integer (int64) | **required** |
+| `Text` | string, at most 200 characters | **required** · The exact words, such as `claim 1234` or `delivery 12`. |
+| `Name` | string, at most 400 characters | The record named the way staff know it, which a client shows in place of `Text` (added 2026-12-19 within `v1`): a claim by its patient, date of service, carrier and which insurance, amount and status ("the claim of Sampleton, Alex, 06/10/2026, Example Dental Benefits (primary), $412.00, Sent 06/12/2026"), a patient as Open Dental's lists name one ("Sampleton, 'Al' Alex J"), and the other kinds as the program names them. Put together when the text is read, from the record as it is then, never stored with the text; dates and amounts in the practice's formats. Present on an alert's and a run item's references; absent where the caller may not see the record under the permission its window checks. A problem's references carry it too (`name`, in the problem's lowercase style), beside the message: the problem's own texts keep numbers only. A record that is gone is named by its kind ("a deleted claim"). |
+| `Withheld` | boolean | True when the implementation leaves `Name` out for this caller on purpose: the caller may not see the record under the permission its window checks, the record is in a clinic the caller is restricted from, or the caller is a patient's token or a shared device (added 2026-12-19 within `v1`). A client then shows the record by its kind alone and reads no name of its own. A reference with neither `Name` nor `Withheld` comes from an implementation that does not name records; a client may name it by its own rules. |
 
 ### ScheduleBlock
 

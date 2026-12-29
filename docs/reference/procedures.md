@@ -1271,7 +1271,7 @@ Request body (`application/json`): object
 
 **Run one of the program's database maintenance checks that write procedures or procedure codes, as Database Maintenance runs it.**
 
-The checks of the program's Database Maintenance (`DatabaseMaintenances`) whose fixes write procedures, group notes or procedure codes, each the program's own query and fix: `Check` counts what it finds and writes nothing; `Fix` writes the fix and a maintenance log row (`dbmlog`) for each procedure or code, as the program does, under the caller. `Breakdown` lists what is found, for `ProcedurelogLabAttachedToDeletedProc` only; a mode a check does not have is refused (400). `ProcedurelogCodeNumInvalid` and `ProcedurelogFixInvalidToothranges` take `PatNum`, as Database Maintenance's patient mode does; the others refuse it (400). The checks that only report (the program's "Manual fix needed") stay the program's: they read. The answer carries the program's log text with numbers only, never a name. 422 `no_default_provider` when `ProcedurelogWithInvalidProvNum` needs the practice's default provider and there is none. `DatesNoZeros`, `TablesWithClinicNumNegative` and `SpecialCharactersInNotes`, which the program runs over every table, look here at procedures, their notes and codes, and ortho cases. The last looks at procedure notes for the character 0; its `Fix`, the window's Spec Char button, takes it out, and also takes what is not plain text out of the procedures' surfaces, which the program's check does not count. A signed note stays as it is, because the signature is made over the text: `Log` names its key, in a line for each column, and `NumberFound` does not count it. So does `DatesNoZeros` with the dates of a group note's procedure once a note of it is signed.
+The checks of the program's Database Maintenance (`DatabaseMaintenances`) whose fixes write procedures, group notes or procedure codes, each the program's own query and fix: `Check` counts what it finds and writes nothing; `Fix` writes the fix and a maintenance log row (`dbmlog`) for each procedure or code, as the program does, under the caller. `Breakdown` lists what is found, for `ProcedurelogLabAttachedToDeletedProc` and the checks that only show; a mode a check does not have is refused (400). `ProcedurecodeCodeHasSeparator`, `ProcedurelogDeletedWithAttachedIncome`, `ProcedurelogNotCompletedAttachedToReceivedClaimprocOrPaySplitOrAdj` and `ProcedurelogProvNumMissing` only show what a person has to correct (the program's "Manual fix needed"): `Check` and `Fix` both answer how many they found and change nothing. `ProcedurelogCodeNumInvalid`, `ProcedurelogFixInvalidToothranges` and the third of these take `PatNum`, as Database Maintenance's patient mode does; `ProcedurelogDeletedWithAttachedIncome` needs it, and looks at the patient's whole family; the others refuse it (400). The answer carries the program's log text with numbers only, never a name. 422 `no_default_provider` when `ProcedurelogWithInvalidProvNum` needs the practice's default provider and there is none. `DatesNoZeros`, `TablesWithClinicNumNegative` and `SpecialCharactersInNotes`, which the program runs over every table, look here at procedures, their notes and codes, and ortho cases. The last looks at procedure notes for the character 0; its `Fix`, the window's Spec Char button, takes it out, and also takes what is not plain text out of the procedures' surfaces, which the program's check does not count. A signed note stays as it is, because the signature is made over the text: `Log` names its key, in a line for each column, and `NumberFound` does not count it. So does `DatesNoZeros` with the dates of a group note's procedure once a note of it is signed.
 
 Operation: `runProceduresMaintenanceCheck` · since 1.0 · permission: `Setup`
 
@@ -4774,6 +4774,7 @@ What a maintenance check found or fixed.
 | `Mode` | one of `Check`, `Breakdown`, `Fix` | **required** |
 | `NumberFound` | integer (int64) | **required** · The rows found or fixed. The `Check` of `ProcedurelogFixInvalidToothranges` answers the sum of the two lines of its `Log`: the procedures whose `ToothRange` its `Fix` changes, and those a person has to look at. A procedure can be in both. Its `Fix` answers the procedures it changed. |
 | `Log` | string | **required** · The program's log text, with numbers only. |
+| `References` | array of [RecordReference](#recordreference) | Of a check that only shows, and of a break down: the records that `Log` names, at most 1000, with a name for who may see it. |
 
 ### ProceduresWritten
 
@@ -4807,6 +4808,18 @@ A radiology procedure that is to be approved.
 | `CodeNum` | integer (int64) | **required** |
 | `AptNum` | integer (int64) | **required** |
 | `AptDateTime` | string (date-time) | **required** |
+
+### RecordReference
+
+A record a text names by number, with the exact words that name it (added 2026-12-19). A client shows the record the way staff know it in place of every whole occurrence of `Text`, and keeps the number for support; the text itself keeps numbers only and no patient data. An implementation adds a reference wherever it puts a record's number into a text that carries references.
+
+| Field | Type | Notes |
+|---|---|---|
+| `Kind` | [RecordKind](enums.md#recordkind) | **required** |
+| `Num` | integer (int64) | **required** |
+| `Text` | string, at most 200 characters | **required** · The exact words, such as `claim 1234` or `delivery 12`. |
+| `Name` | string, at most 400 characters | The record named the way staff know it, which a client shows in place of `Text` (added 2026-12-19 within `v1`): a claim by its patient, date of service, carrier and which insurance, amount and status ("the claim of Sampleton, Alex, 06/10/2026, Example Dental Benefits (primary), $412.00, Sent 06/12/2026"), a patient as Open Dental's lists name one ("Sampleton, 'Al' Alex J"), and the other kinds as the program names them. Put together when the text is read, from the record as it is then, never stored with the text; dates and amounts in the practice's formats. Present on an alert's and a run item's references; absent where the caller may not see the record under the permission its window checks. A problem's references carry it too (`name`, in the problem's lowercase style), beside the message: the problem's own texts keep numbers only. A record that is gone is named by its kind ("a deleted claim"). |
+| `Withheld` | boolean | True when the implementation leaves `Name` out for this caller on purpose: the caller may not see the record under the permission its window checks, the record is in a clinic the caller is restricted from, or the caller is a patient's token or a shared device (added 2026-12-19 within `v1`). A client then shows the record by its kind alone and reads no name of its own. A reference with neither `Name` nor `Withheld` comes from an implementation that does not name records; a client may name it by its own rules. |
 
 ### RefAttach
 
