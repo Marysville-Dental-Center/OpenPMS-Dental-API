@@ -4444,7 +4444,7 @@ Request body (`application/json`): object
 
 **Run one of the program's database maintenance checks that write the insurance setup and fee tables.**
 
-As `runClaimsMaintenanceCheck`, for the checks of the program's Database Maintenance whose fixes write these tables: `Check` counts what it finds and writes nothing; `Fix` writes the program's fix and its maintenance log rows (`dbmlog`) under the caller. `DatesNoZeros` looks at these tables only, the edit logs and the verification history among them. `CanadaCarriersCdaMissingInfo` finds nothing outside Canada, as in the program. A fix that changed something emits one `<noun>.updated` without a number for what it changed.
+As `runClaimsMaintenanceCheck`, for the checks of the program's Database Maintenance whose fixes write these tables: `Check` counts what it finds and writes nothing; `Fix` writes the program's fix and its maintenance log rows (`dbmlog`) under the caller. `DatesNoZeros` looks at these tables only, the edit logs and the verification history among them. `CanadaCarriersCdaMissingInfo` finds nothing outside Canada, as in the program. `BenefitsWithExactDuplicatesForInsPlan`: two benefits that differ in `YearlyMaximum` are no duplicates, and both stay. `BenefitYearlyMaxWithInvalidBenefit` is the API's own: what was said for a limit (`YearlyMaximum`) whose benefit is gone, which counts for nothing and is deleted. A fix that changed something emits one `<noun>.updated` without a number for what it changed.
 
 Operation: `runInsuranceMaintenanceCheck` · since 1.0 · permission: `Setup`
 
