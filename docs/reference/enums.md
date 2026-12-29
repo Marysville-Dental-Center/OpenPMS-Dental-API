@@ -3588,12 +3588,13 @@ The different types of overrides that can be created for an insurance plan.
 
 ## InsuranceMaintenanceCheckName
 
-A database maintenance check of the program whose fix writes the insurance setup and fee tables, by the program's method name.
+A database maintenance check of the program whose fix writes the insurance setup and fee tables, by the program's method name; `BenefitYearlyMaxWithInvalidBenefit` is the API's own.
 
 | Value | Stored as |
 |---|---|
 | `DatesNoZeros` |  |
 | `BenefitsWithExactDuplicatesForInsPlan` |  |
+| `BenefitYearlyMaxWithInvalidBenefit` |  |
 | `CanadaCarriersCdaMissingInfo` |  |
 | `DiscountPlanSubWithInvalidDiscountPlanNum` |  |
 | `FeeDeleteDuplicates` |  |
