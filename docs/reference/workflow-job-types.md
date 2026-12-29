@@ -1281,7 +1281,12 @@ Recurring Charges list's Send is `runRecurringCharges`):
   and the windows', and the `NeedsPerson` alert `recurring_charge_in_doubt.<RecurringChargeNum>` (`Resource`
   `/recurringcharges/<RecurringChargeNum>`, the clinic) asks a person to check, until
   `resolveRecurringChargeInDoubt` settles it (the program's rule for Global Payments V2's charges in doubt, for
-  every processor). (3) A `NotYetCharged` row whose request never left (the run stopped first) is deleted when
+  every processor). From the version that lists the feature `RemovedAtProcessor` on `/creditcards`, a charge that
+  PayConnect or PaySimple doesn't have in its list stays in doubt too, and the server looks for it once more about
+  an hour after it was sent, a setting, with the account that was charged. Found, it is settled by the processor's
+  answer with no question to a person, and the alert closes. One that a person has settled by then stays as it is;
+  for one settled as not charged that the processor did charge, the alert
+  `recurring_charge_found.<RecurringChargeNum>` gives the payment's number, amount and time. (3) A `NotYetCharged` row whose request never left (the run stopped first) is deleted when
   the API finds it, as the program's window deletes them when stopped. (4) One billing run at a time (the lane).
   (5) A decline or error the processor answered is final for that attempt: the card is due again at the next run
   (for the job, the next day), until charged, inactivated, or its date passes the look-back, as Open Dental's

@@ -16989,6 +16989,9 @@ paths:
         same card and amount since `DateTimeSent` that has no order ID, by its number and time; or that the payments couldn''t
         be read.
 
+        The look goes to the account that was charged. When its user name, key or environment here is another one by then,
+        the server doesn''t look, and it stays `InDoubt`, with that in `ResultText`.
+
         When the look after an hour finds an approval of one that a person has settled as `NotCharged` meanwhile, nothing
         is changed and no payment is written: the alert `card_transaction_found.<CardTransactionNum>` gives PaySimple''s number
         of the payment, its amount and its time to a person.
@@ -145047,44 +145050,50 @@ paths:
         \ Check the\n  processor before charging this card again.\" in `ErrorMsg`, the card is left out of every later run,\
         \ the job's\n  and the windows', and the `NeedsPerson` alert `recurring_charge_in_doubt.<RecurringChargeNum>` (`Resource`\n\
         \  `/recurringcharges/<RecurringChargeNum>`, the clinic) asks a person to check, until\n  `resolveRecurringChargeInDoubt`\
-        \ settles it (the program's rule for Global Payments V2's charges in doubt, for\n  every processor). (3) A `NotYetCharged`\
-        \ row whose request never left (the run stopped first) is deleted when\n  the API finds it, as the program's window\
-        \ deletes them when stopped. (4) One billing run at a time (the lane).\n  (5) A decline or error the processor answered\
-        \ is final for that attempt: the card is due again at the next run\n  (for the job, the next day), until charged,\
-        \ inactivated, or its date passes the look-back, as Open Dental's\n  manual says (\"failed charges will continue to\
-        \ run daily until successful, or manually stopped\").\n- *Approved:* a payment as the program's `CreatePayment` makes\
-        \ it: `PayAmt` the amount; `PayDate` now with the\n  preference `RecurringChargesUseTransDate`, else the charge date;\
-        \ `RecurringChargeDate` the charge date; `PayType`\n  the preference `RecurringChargesPayTypeCC` (not for a bank account),\
-        \ else the processor's payment type property\n  for the clinic, else the card's own, else the program's credit card\
-        \ type; `IsRecurringCC`, `IsCcCompleted`,\n  `PaymentSource` the processor, `Receipt`, `MerchantFee` (PayConnect's\
-        \ surcharge), for a bank account\n  `ExternalId` and `PaymentStatus` `PaySimpleAchPosted` (followed by `PaySimpleAchStatus`),\
-        \ `ClinicNum` the\n  card's, the program's note (\"Made from automated recurring charge\" for the job, the window's\
-        \ own words for a\n  window's run); pay splits as the program's: with `RigorousAccounting` the automatic split\n \
-        \ (`PaymentEdit.AutoSplitForPayment`, a plan's charges first), else the plan's split, else one split to the\n  provider\
-        \ the family owes most (the patient's primary provider with `RecurringChargesUsePriProv`), and what is\n  left to\
-        \ unearned (`PrepaymentUnearnedType`); the security log `PaymentCreate` as the program words it (\"...,\n  created\
-        \ from the Recurring Charges List\"); the row `ChargeSuccessful` with its `PayNum`; a token the processor\n  replaced\
-        \ is saved to the card. Then the family's aging (`updateAccountAging`).\n- *Declined:* a payment of 0 with the processor's\
-        \ answer in its note, as the program's; the row `ChargeDeclined`\n  and the card's `IsRecurringActive` off when the\
-        \ preference `RecurringChargesInactivateDeclinedCards` is on, else\n  `ChargeFailed`; the processor's lines in `ErrorMsg`.\
-        \ A failure before any call (no token, version 1) has no\n  payment.\n- *The failure e-mail* (preference `RecurringChargesFailEmailEnabled`;\
-        \ the program's `RecurringChargeFailEmails`):\n  for a charge the processor declined, unless this card had one in\
-        \ the last 7 days; to the patient, else the\n  guarantor, with a valid address (account e-mail, `Purpose` `PaymentFailure`:\
-        \ no opt-out skips it, owner\n  2026-12-12, \"Remove it; failures always go (Recommended)\"); from the address of\
-        \ the card's clinic with its\n  sender name; the subject and body of the preferences `RecurringChargesFailEmailSubject`\n\
-        \  and `RecurringChargesFailEmailBody` (blank: the program's default text) with `[NameF]`, `[NamePref]`,\n  `[Amount]`,\
-        \ `[CardLast4]`, `[DateCharge]`, `[OfficeName]`, `[OfficePhone]`, `[ClinicName]` replaced; sent\n  through the e-mail\
-        \ area (`sendEmailMessage`, feature `EmailArea` on `/emailmessages`; `MsgType`\n  `PaymentReceipt`, `Purpose` `PaymentFailure`);\
-        \ a commlog (type `FIN`, mode e-mail) when sent; the outcome's line in the row's `ErrorMsg`, as\n  the program writes\
-        \ it.\n- *Items:* one per card (`Step` `Charge`, `/recurringcharges/<RecurringChargeNum>`, `PatNum`): `Done` approved,\n\
-        \  `Failed` `ProviderRejected` declined (`ReasonDetail` the processor's code), `Failed` `ProviderUnavailable`\n  (unreachable;\
-        \ an unreachable processor also raises `ProviderDown` `card_processor_down.<ProgramNum>`, resolved\n  at its next\
-        \ answer; credentials refused raise `program_link_credentials_rejected.<ProgramNum>.<ClinicNum>`),\n  `Failed` `NeedsPerson`\
-        \ in doubt, the skips above; one per failure e-mail (`Step` `FailEmail`, `Sent` or\n  `Skipped` with why); and a summary:\
-        \ charged and their total, declined, failed, in doubt, e-mails sent.\n- The processor's full answer is kept with the\
-        \ attempt by the API (`getBillingChargeRun`'s items, never card\n  data), in place of the answer files the program's\
-        \ window wrote into the A to Z folder.\n\n*Family Balancer* (`FamilyBalancer`; the program's `Misc/FamilyBalancer.cs`):\n\
-        - *A scheduled run* is the income transfer tool for the families whose financial data changed since a date\n  (`Patients.GetGuarantorsWithFinancialDataChangedAfterDate`):\
+        \ settles it (the program's rule for Global Payments V2's charges in doubt, for\n  every processor). From the version\
+        \ that lists the feature `RemovedAtProcessor` on `/creditcards`, a charge that\n  PayConnect or PaySimple doesn't\
+        \ have in its list stays in doubt too, and the server looks for it once more about\n  an hour after it was sent, a\
+        \ setting, with the account that was charged. Found, it is settled by the processor's\n  answer with no question to\
+        \ a person, and the alert closes. One that a person has settled by then stays as it is;\n  for one settled as not\
+        \ charged that the processor did charge, the alert\n  `recurring_charge_found.<RecurringChargeNum>` gives the payment's\
+        \ number, amount and time. (3) A `NotYetCharged` row whose request never left (the run stopped first) is deleted when\n\
+        \  the API finds it, as the program's window deletes them when stopped. (4) One billing run at a time (the lane).\n\
+        \  (5) A decline or error the processor answered is final for that attempt: the card is due again at the next run\n\
+        \  (for the job, the next day), until charged, inactivated, or its date passes the look-back, as Open Dental's\n \
+        \ manual says (\"failed charges will continue to run daily until successful, or manually stopped\").\n- *Approved:*\
+        \ a payment as the program's `CreatePayment` makes it: `PayAmt` the amount; `PayDate` now with the\n  preference `RecurringChargesUseTransDate`,\
+        \ else the charge date; `RecurringChargeDate` the charge date; `PayType`\n  the preference `RecurringChargesPayTypeCC`\
+        \ (not for a bank account), else the processor's payment type property\n  for the clinic, else the card's own, else\
+        \ the program's credit card type; `IsRecurringCC`, `IsCcCompleted`,\n  `PaymentSource` the processor, `Receipt`, `MerchantFee`\
+        \ (PayConnect's surcharge), for a bank account\n  `ExternalId` and `PaymentStatus` `PaySimpleAchPosted` (followed\
+        \ by `PaySimpleAchStatus`), `ClinicNum` the\n  card's, the program's note (\"Made from automated recurring charge\"\
+        \ for the job, the window's own words for a\n  window's run); pay splits as the program's: with `RigorousAccounting`\
+        \ the automatic split\n  (`PaymentEdit.AutoSplitForPayment`, a plan's charges first), else the plan's split, else\
+        \ one split to the\n  provider the family owes most (the patient's primary provider with `RecurringChargesUsePriProv`),\
+        \ and what is\n  left to unearned (`PrepaymentUnearnedType`); the security log `PaymentCreate` as the program words\
+        \ it (\"...,\n  created from the Recurring Charges List\"); the row `ChargeSuccessful` with its `PayNum`; a token\
+        \ the processor\n  replaced is saved to the card. Then the family's aging (`updateAccountAging`).\n- *Declined:* a\
+        \ payment of 0 with the processor's answer in its note, as the program's; the row `ChargeDeclined`\n  and the card's\
+        \ `IsRecurringActive` off when the preference `RecurringChargesInactivateDeclinedCards` is on, else\n  `ChargeFailed`;\
+        \ the processor's lines in `ErrorMsg`. A failure before any call (no token, version 1) has no\n  payment.\n- *The\
+        \ failure e-mail* (preference `RecurringChargesFailEmailEnabled`; the program's `RecurringChargeFailEmails`):\n  for\
+        \ a charge the processor declined, unless this card had one in the last 7 days; to the patient, else the\n  guarantor,\
+        \ with a valid address (account e-mail, `Purpose` `PaymentFailure`: no opt-out skips it, owner\n  2026-12-12, \"Remove\
+        \ it; failures always go (Recommended)\"); from the address of the card's clinic with its\n  sender name; the subject\
+        \ and body of the preferences `RecurringChargesFailEmailSubject`\n  and `RecurringChargesFailEmailBody` (blank: the\
+        \ program's default text) with `[NameF]`, `[NamePref]`,\n  `[Amount]`, `[CardLast4]`, `[DateCharge]`, `[OfficeName]`,\
+        \ `[OfficePhone]`, `[ClinicName]` replaced; sent\n  through the e-mail area (`sendEmailMessage`, feature `EmailArea`\
+        \ on `/emailmessages`; `MsgType`\n  `PaymentReceipt`, `Purpose` `PaymentFailure`); a commlog (type `FIN`, mode e-mail)\
+        \ when sent; the outcome's line in the row's `ErrorMsg`, as\n  the program writes it.\n- *Items:* one per card (`Step`\
+        \ `Charge`, `/recurringcharges/<RecurringChargeNum>`, `PatNum`): `Done` approved,\n  `Failed` `ProviderRejected` declined\
+        \ (`ReasonDetail` the processor's code), `Failed` `ProviderUnavailable`\n  (unreachable; an unreachable processor\
+        \ also raises `ProviderDown` `card_processor_down.<ProgramNum>`, resolved\n  at its next answer; credentials refused\
+        \ raise `program_link_credentials_rejected.<ProgramNum>.<ClinicNum>`),\n  `Failed` `NeedsPerson` in doubt, the skips\
+        \ above; one per failure e-mail (`Step` `FailEmail`, `Sent` or\n  `Skipped` with why); and a summary: charged and\
+        \ their total, declined, failed, in doubt, e-mails sent.\n- The processor's full answer is kept with the attempt by\
+        \ the API (`getBillingChargeRun`'s items, never card\n  data), in place of the answer files the program's window wrote\
+        \ into the A to Z folder.\n\n*Family Balancer* (`FamilyBalancer`; the program's `Misc/FamilyBalancer.cs`):\n- *A scheduled\
+        \ run* is the income transfer tool for the families whose financial data changed since a date\n  (`Patients.GetGuarantorsWithFinancialDataChangedAfterDate`):\
         \ `FamilyBalancerDateLastRun` with\n  `FamilyBalancerChangedSinceUseLastDayRun` (never run: every family), else today\
         \ less\n  `FamilyBalancerChangedSinceNumDays` days; FIFO with `FamilyBalancerUseFIFO`, else rigorous; the family's\
         \ income\n  transfers deleted first with `FamilyBalancerDeleteAllTransfers`; the income transfer date and the as-of\
