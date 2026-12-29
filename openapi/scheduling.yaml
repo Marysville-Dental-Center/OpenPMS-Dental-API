@@ -1647,7 +1647,7 @@ paths:
                   - type: object
                     required: [Token]
                     properties:
-                      Token: {type: string, maxLength: 128, description: 'The random token, URL-safe. Shown once.'}
+                      Token: {type: string, x-secret: true, maxLength: 128, description: 'The random token, URL-safe. Shown once.'}
         "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
         "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
         "403": {$ref: 'common.yaml#/components/responses/Forbidden'}

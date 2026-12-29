@@ -973,7 +973,7 @@ domains:
               required: [ClinicNum]
               properties:
                 ClinicNum: {type: integer, format: int64, minimum: 0, description: '0 for the practice''s account.'}
-                ApiKey: {type: string, minLength: 1, maxLength: 1000}
+                ApiKey: {type: string, writeOnly: true, x-secret: true, minLength: 1, maxLength: 1000}
                 ApiSecret: {type: string, writeOnly: true, x-secret: true, minLength: 1, maxLength: 1000}
                 Environment: {type: string, enum: [Sandbox, Production], description: 'Which it is follows from the key at the vendor; this is what the practice says.'}
                 ChildReference: {type: string, maxLength: 50, description: 'Empty for none.'}

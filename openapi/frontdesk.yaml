@@ -167,7 +167,7 @@ paths:
                   - type: object
                     required: [DeviceToken]
                     properties:
-                      DeviceToken: {type: string, description: 'Opaque; bound to this certificate. Send as `Authorization: Bearer` when no session is open. Shown once.'}
+                      DeviceToken: {type: string, x-secret: true, description: 'Opaque; bound to this certificate. Send as `Authorization: Bearer` when no session is open. Shown once.'}
         "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
         "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
         "409": {$ref: 'common.yaml#/components/responses/Conflict'}

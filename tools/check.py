@@ -484,10 +484,20 @@ def main():
         for pname, pschema in (s.get("properties") or {}).items():
             if FORBIDDEN_FIELD.match(pname) and (name, pname) not in [c[:2] for c in SHOWN_CREDENTIALS] and not (isinstance(pschema, dict) and pschema.get("writeOnly")):
                 E(f"schema {name}: credential field {pname} must not appear (a request-only field must be writeOnly)")
-            if SECRET_FIELD.match(pname) and isinstance(pschema, dict) and "string" in str(pschema.get("type", "string")) and not pschema.get("x-secret") and "enum" not in pschema and "$ref" not in pschema:
-                E(f"schema {name}: {pname} holds a secret and needs x-secret: true")
             rule = COLUMN if core else PASCAL
             if name not in STANDARD_LOWER and not rule.match(pname): E(f"schema {name}: property {pname} is not PascalCase")
+
+    # a member with a secret says so wherever it stands, also in a schema written into an operation
+    def secrets(n, where):
+        for pname, p in (n.get("properties") or {}).items() if isinstance(n.get("properties"), dict) else ():
+            if SECRET_FIELD.match(pname) and isinstance(p, dict) and "string" in str(p.get("type", "string")) and not p.get("x-secret") and "enum" not in p and "$ref" not in p:
+                E(f"{where}: {pname} holds a secret and needs x-secret: true")
+    for name, s in doc["components"].get("schemas", {}).items():
+        walk(s, lambda n, _w, name=name: secrets(n, f"schema {name}"))
+    for path, item in doc["paths"].items():
+        for m, op in item.items():
+            if m in METHODS:
+                walk(op, lambda n, _w, oid=op.get("operationId"): secrets(n, oid))
 
     for shown, _field, shown_op in SHOWN_CREDENTIALS:
         shown_ref, uses = f"#/components/schemas/{shown}", set()

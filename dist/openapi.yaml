@@ -91472,6 +91472,8 @@ paths:
                   description: 0 for the practice's account.
                 ApiKey:
                   type: string
+                  writeOnly: true
+                  x-secret: true
                   minLength: 1
                   maxLength: 1000
                 ApiSecret:
@@ -133626,6 +133628,7 @@ paths:
                   properties:
                     Token:
                       type: string
+                      x-secret: true
                       maxLength: 128
                       description: The random token, URL-safe. Shown once.
         '400':
@@ -136841,6 +136844,7 @@ paths:
                   properties:
                     DeviceToken:
                       type: string
+                      x-secret: true
                       description: 'Opaque; bound to this certificate. Send as `Authorization: Bearer` when no session is
                         open. Shown once.'
         '400':
