@@ -817,7 +817,7 @@ Request body (`application/json`): object
 
 **Get who has the patient's orthodontic chart open.**
 
-An open orthodontic chart asks every few seconds. Reading writes nothing.
+An open orthodontic chart that hears events doesn't need to ask: `patientnote.updated` with the patient's `PatNum` says that it may have changed hands. One that hears none asks every few seconds. Reading writes nothing. `getOrthoChartWindow` has it too.
 
 Operation: `getOrthoChartLock` · since 1.0 · permission: `ChartModule`
 
@@ -840,13 +840,16 @@ Operation: `getOrthoChartLock` · since 1.0 · permission: `ChartModule`
 
 `User` takes it for the signed-in user, `Free` lets it go, `SameUserTakeover` tells the same user's other computer that it is taken over, and `LocalSwitch` holds it while another user signs on the same computer. The last one asked wins. After a change of user in the chart's window, `User` with `Openpms-Signer` takes it for the person changed to.
 
-Operation: `setOrthoChartLock` · since 1.0 · permission: `ChartModule`
+Whenever somebody else has it afterwards, or nobody, `patientnote.updated` is told with the patient's `PatNum`, also when a save frees it (`ReleaseLock`). Taking what one has already tells nothing.
+
+Operation: `setOrthoChartLock` · since 1.0 · permission: `ChartModule` · can answer with `getOrthoChartWindow` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `PatNum` | path | integer (int64) | **required** ·  |
 | `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 | `Openpms-Signer` | header | string | `Bearer <access token>` of the person who signs, when it is not the signed-in user: they signed in on this client (`/auth`) and their session is good only for this. Same client, a staff user's session. The signature, the note's user and what follows from who signed are that person's; everything else, permissions on the note included, is the signed-in user's. A token that is not accepted refuses the request with 403 `signer_session` and nothing is saved. An operation that does not take it answers 400 `signer_not_taken`. The token is never logged or stored, and a retry with another signer is a different request. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): object
 
@@ -2219,6 +2222,41 @@ Request body (`application/json`): object
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
+### `GET /patients/{PatNum}/OrthoChart`
+
+**Get what a patient's orthodontic chart shows.**
+
+What the program's window of the orthodontic chart shows, in one answer: the rows with their cells, who has the chart open, the patient, and their custom fields. The columns, the tabs and the names of users and providers are in `getReferenceData`.
+
+It opens nothing: no row is made for today and the chart isn't taken (`setOrthoChartLock` and then `startOrthoChartDay` do it, and each can answer with this window).
+
+404 for a number that is no patient. It is no opening of the patient's record.
+
+Operation: `getOrthoChartWindow` · since 1.0 · permission: `ChartModule`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `PatNum` | path | integer (int64) | **required** ·  |
+| `Parts` | query | array of one of `Ortho` | `Ortho`: the figures of the treatment too. Left out, they are not worked out. |
+
+| May have changed after | Which |
+|---|---|
+| `orthochart.*`, `orthochartrow.*`, `patientnote.*`, `patient.*`, `patientlink.*`, `patfield.*`, `system.screens_changed` | of this patient |
+| `patfielddef.*` | any |
+| `procedure.*` | of this patient, only with `Parts` |
+| `procedurecode.*` | any, only with `Parts` |
+| without an event of its own | another day has begun |
+| without an event of its own | a preference changed: `OrthoDebondProcCompletedSetsMonthsTreat`, `OrthoDefaultMonthsTreat`, `OrthoPlacementProcsList` |
+
+| Response | Meaning |
+|---|---|
+| `200` | The window's data. (application/json: [OrthoChartWindow](#orthochartwindow)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+
 ### `GET /patients/{PatNum}/PerioChart`
 
 **Get everything the perio chart shows for a patient.**
@@ -3008,6 +3046,70 @@ Who has a patient's orthodontic chart open for changes.
 | `PatNum` | integer (int64) | **required** |
 | `Holder` | one of `User`, `Free`, `SameUserTakeover`, `LocalSwitch` | **required** |
 | `UserNum` | integer (int64), or null | **required** · The user who has it, with `Holder` `User`. |
+
+### OrthoChartWindow
+
+What the window of a patient's orthodontic chart shows.
+
+| Field | Type | Notes |
+|---|---|---|
+| `PatNum` | integer (int64) | **required** |
+| `Patient` | [AccountPerson](#accountperson) | **required** · The patient. The program closes the window when they are archived, deleted or merged (`PatStatus`, `IsMerged`). |
+| `Lock` | [OrthoChartLock](#orthochartlock) | **required** |
+| `Rows` | array of [OrthoChartRowWhole](#orthochartrowwhole) | **required** · By `DateTimeService`, then `OrthoChartRowNum`, as `saveOrthoChart` answers them. |
+| `PatFields` | array of [PatField](#patfield) | **required** · By number. |
+| `Ortho` | object | With the part `Ortho`, the figures of the treatment, by the rule of `getAccountModule`. |
+
+### AccountPerson
+
+A patient whom a window of the account names.
+
+All of: [PatientNames](#patientnames), the fields below.
+
+| Field | Type | Notes |
+|---|---|---|
+| `Guarantor` | integer (int64) | **required** |
+| `PriProv` | integer (int64), or null | **required** |
+| `ClinicNum` | integer (int64), or null | **required** |
+| `PatStatus` | [PatientStatus](enums.md#patientstatus) | **required** |
+| `IsInFamily` | boolean | **required** · Of the family of `PatNum`, not only of its super family or of a plan. |
+| `IsMerged` | boolean | **required** · Merged into another patient: not to be chosen for a split. |
+
+### OrthoChartRowWhole
+
+All of: [OrthoChartRow](#orthochartrow), the fields below.
+
+| Field | Type | Notes |
+|---|---|---|
+| `Cells` | array of [OrthoChart](#orthochart) | **required** |
+
+### OrthoChart
+
+One cell of a patient's ortho chart: the value (`FieldValue`) of one column (`FieldName`, an ortho chart display field) in one row (`OrthoChartRowNum`). An empty cell usually has no row.
+
+| Field | Type | Notes |
+|---|---|---|
+| `OrthoChartNum` | integer (int64) | read-only · Primary key |
+| `PatNum` | integer (int64), or null | set on create only · refers to `patient.PatNum` · Deprecated, FK to patient.PatNum |
+| `DateService` | string (date), or null | Deprecated, use orthochartrow table instead. Date of service |
+| `FieldName` | string, at most 255 characters | set on create only · Keyed to displayfield.Description |
+| `FieldValue` | string, at most 65,535 bytes | Stores the text that the user entered or picked |
+| `UserNum` | integer (int64), or null | refers to `userod.UserNum` · Deprecated, use orthochartrow table instead. FK to userod.UserNum. The user that created or last edited an ortho chart field |
+| `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · Deprecated, use orthochartrow table instead. FK to provider.ProvNum. Can be 0 |
+| `OrthoChartRowNum` | integer (int64), or null | set on create only · refers to `orthochartrow.OrthoChartRowNum` · FK to orthochartrow.OrthoChartRowNum |
+
+### OrthoChartRow
+
+One dated row of a patient's ortho chart, with its provider and an optional signature over the row's cells.
+
+| Field | Type | Notes |
+|---|---|---|
+| `OrthoChartRowNum` | integer (int64) | read-only · Primary key |
+| `PatNum` | integer (int64), or null | set on create only · refers to `patient.PatNum` · FK to patient.PatNum |
+| `DateTimeService` | string (date-time), or null | DateTime of service |
+| `UserNum` | integer (int64), or null | read-only · refers to `userod.UserNum` · FK to userod.UserNum. The user that created or last edited an ortho chart field |
+| `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum |
+| `Signature` | string, at most 65,535 bytes | The signature over the row's cells as the client stores it (a signature-pad or drawn signature encoded with the row's text); empty when unsigned. |
 
 ### PatField
 
