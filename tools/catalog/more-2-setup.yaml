@@ -4,7 +4,8 @@ domains:
   - tag: Database Maintenance
     description: >-
       The tools of the program's Database Maintenance window that go over the text of many tables at once. The checks of one kind of
-      record are with that record (`runPatientsMaintenanceCheck`, `runTasksMaintenanceCheck` and the like).
+      record are with that record (`runPatientsMaintenanceCheck`, `runTasksMaintenanceCheck` and the like). What each run of a check
+      or tool found is kept: `listMaintenanceRuns`.
     resources:
       - path: databasemaintenances
         composite: true
@@ -85,6 +86,37 @@ domains:
                 MaxPreviews: {type: integer, minimum: 0, maximum: 50, default: 50, description: 'For `Scan`: how many values are shown, of all the columns together.'}
             response: InvalidCharactersResult
             response_description: What was found or removed.
+          - name: Runs
+            scope: collection
+            method: GET
+            operationId: listMaintenanceRuns
+            summary: List the runs of Database Maintenance's checks and tools with what they found, newest first.
+            description: >-
+              Every run through the API: the checks (`run...MaintenanceCheck`, `runEmailMaintenance`, `repairRecallsWithMissingType`,
+              `repairRecallTriggersWithBadCode`) and the window's tools (`cleanNotesWhiteSpace`, `cleanInvalidCharacters`, `detachInvalidPayPlanPayments`,
+              `moveConversionIncomeTransfers`, `fixInsurancePayments`, `updateRepeatChargeAmounts` without its preview, `refreshAppointmentDescriptions` with
+              `DateStart`, `setAllInsPlans` with `PlanType`). It stands in place of the text files that the program writes into the shared folder. The Family Balancer is a
+              workflow job: its runs are in `listWorkflowRuns`.
+
+
+              A run has numbers and no names: who, when, which check and how many rows. The text of the result (`Log`) is not kept, it is only in the
+              answer to the run. A run that failed is listed too; a request that was refused for its fields or for want of a right is no run. An answer given
+              again for the same `Idempotency-Key` is no new run either, but a request that is taken up again after a stop is one. A tool that is asked for a few
+              columns at a time has a run for each request.
+
+
+              A run stands on the day it ended, and one that has not ended on the day it began. Runs from before the API kept them are not there.
+            permission: [Setup]
+            query:
+              - {name: From, description: 'From this day of the practice on. Without it, from 90 days before `To`, or before today.', schema: {type: string, format: date}}
+              - {name: To, description: 'Up to this day of the practice, which counts whole.', schema: {type: string, format: date}}
+              - {name: Check, description: 'Only this check or tool, by its name in `Check`.', schema: {type: string, maxLength: 100}}
+              - {name: Mode, description: 'Only runs of this kind.', schema: {$ref: '#/components/schemas/MaintenanceRunMode'}}
+              - {name: UserNum, description: 'Only runs of this user.', schema: {type: integer, format: int64, minimum: 1}}
+              - {name: Offset, description: Number of rows to skip., schema: {type: integer, minimum: 0, default: 0}}
+              - {name: Limit, description: Maximum number of rows to return., schema: {type: integer, minimum: 1, maximum: 1000, default: 100}}
+            response: MaintenanceRunList
+            response_description: A page of runs.
         schemas:
           WhiteSpaceColumn:
             type: string
@@ -175,6 +207,43 @@ domains:
                     CountChars: {type: integer, minimum: 1}
                     ValueShown: {type: string, description: 'Up to 120 characters of the value from 30 before the first such character, each of them written as `[U+XXXX]`, line ends and tabs as spaces, and `...` where the value goes on.'}
               Log: {type: string, description: 'For `Fix`, the program''s text, as in the security log, then a line for each column with signed values, as in `cleanNotesWhiteSpace`. Empty after a `Scan`.'}
+
+          MaintenanceRunMode:
+            type: string
+            description: '`Check`, `Breakdown` and `Scan` only look; `Fix` changes rows.'
+            enum: [Check, Breakdown, Scan, Fix]
+          MaintenanceRun:
+            type: object
+            required: [StartedAt, EndedAt, UserNum, ClientNum, Operation, Check, Mode, PatNum, Outcome, NumberFound, ProblemCode]
+            properties:
+              StartedAt: {type: string, format: date-time}
+              EndedAt: {type: [string, "null"], format: date-time, description: 'Null for one that is `NotFinished`.'}
+              UserNum: {type: [integer, "null"], format: int64, description: 'Who ran it.'}
+              ClientNum: {type: [integer, "null"], format: int64, description: 'The registered client it was run from.'}
+              Operation: {type: string, description: 'The operation, by its `operationId`.'}
+              Check:
+                type: string
+                description: >-
+                  The check by the program's method name, as the operation takes it, or the tool: `NotesWhiteSpace`, `InvalidCharacters`, `PayPlanPayments`,
+                  `ConversionPaymentDates`, `InsPayFix`, `RepeatChargeAmounts`, `ApptProcs` or `InsurancePlanType`. More may come.
+              Mode: {$ref: '#/components/schemas/MaintenanceRunMode'}
+              PatNum: {type: [integer, "null"], format: int64, description: 'The patient of a check that was run for one; null for all.'}
+              Outcome:
+                type: string
+                enum: [Done, Failed, NotFinished]
+                description: >-
+                  `Failed`: it ended with the problem in `ProblemCode`, and a `Fix` may have changed some rows before. `NotFinished`: a `Fix` that began and has not
+                  ended: it still runs, or the service stopped meanwhile. Run the check again: it finds what is left. What the service finishes by itself of a
+                  ledger save that was cut off is in `listLedgerSaves`, not here.
+              NumberFound: {type: [integer, "null"], minimum: 0, description: 'As in the answer to the run: what a look found, or what a `Fix` found or changed. Null unless `Done`.'}
+              ProblemCode: {type: [string, "null"], description: 'The `code` of the problem that ended it. Null unless `Failed`.'}
+          MaintenanceRunList:
+            type: object
+            required: [Items, Next, ServerDateTime]
+            properties:
+              Items: {type: array, items: {$ref: '#/components/schemas/MaintenanceRun'}}
+              Next: {$ref: 'common.yaml#/components/schemas/NextLink'}
+              ServerDateTime: {$ref: 'common.yaml#/components/schemas/ServerDateTime'}
 
   - tag: Program Links
     description: >-

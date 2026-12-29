@@ -3754,6 +3754,17 @@ Known entities that create security logs.
 | `And` | 1 |
 | `Or` | 2 |
 
+## MaintenanceRunMode
+
+`Check`, `Breakdown` and `Scan` only look; `Fix` changes rows.
+
+| Value | Stored as |
+|---|---|
+| `Check` |  |
+| `Breakdown` |  |
+| `Scan` |  |
+| `Fix` |  |
+
 ## MatchCardinality
 
 
