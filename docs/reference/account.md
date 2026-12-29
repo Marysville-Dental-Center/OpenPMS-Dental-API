@@ -4614,7 +4614,7 @@ What a coverage has and what is left of it on a day, as the program's two insura
 | `FamilyDeductible` | number, money, or null | **required** · Of several the one that estimates go by, as `Deductible`. |
 | `AnnualMax` | number, money, or null | **required** |
 | `Deductible` | number, money, or null | **required** · Of several the one that estimates go by, as in `getPatientInsuranceSummary`. |
-| `DeductibleRemaining` | number, money, or null | **required** · With `Deductible`. |
+| `DeductibleRemaining` | number, money, or null | **required** · With `Deductible`: the smaller of what is left of it and of `FamilyDeductible`, never below 0. |
 | `Remaining` | number, money, or null | **required** · With `AnnualMax`: what is left of it after `InsUsed` and `PendingInsEst`, never below 0. |
 | `PendingInsEst` | number, money | **required** · Estimated on claims sent and not received. |
 | `InsUsed` | number, money | **required** · Paid on received claims and recorded adjustments. |

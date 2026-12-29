@@ -1384,8 +1384,9 @@ domains:
               subscriber's name, whether it is pending or terminated, and for the current benefit year (calendar or
               the plan's renewal month) the individual annual maximum and deductible, the insurance paid on
               received claims and recorded adjustments, and what remains. A patient-facing application shows this
-              as the coverage card; staff see it on the family screen.
-            permission: [FamilyModule, TPModule, ClaimView]
+              as the coverage card; staff see it on the family screen. Any one of the permissions is enough,
+              `AccountModule` from the version that serves `getTreatPlanModule`.
+            permission: [FamilyModule, TPModule, ClaimView, AccountModule]
             query:
               - {name: PatNum, required: true, description: 'The patient.', schema: {type: integer, format: int64, minimum: 1}}
               - {name: AsOf, description: 'The day whose benefit year is reported; today if left out. Followed from the version that serves `getTreatPlanModule`: an older one always reports today''s.', schema: {type: string, format: date}}
@@ -1518,7 +1519,8 @@ domains:
               InsSub: {$ref: '#/components/schemas/InsSub'}
               InsPlan: {$ref: '#/components/schemas/InsPlan'}
               Carrier: {oneOf: [{$ref: '#/components/schemas/Carrier'}, {type: "null"}], description: 'Null when the plan''s carrier no longer exists.'}
-              SubscriberName: {type: string, description: 'The subscriber''s name as the practice shows it.'}
+              SubscriberName: {type: string, description: 'The subscriber''s first name, the preferred name in quotes and the last name, without the middle initial, which `Subscriber` has.'}
+              Subscriber: {oneOf: [{$ref: '#/components/schemas/PatientNames'}, {type: 'null'}], description: 'The subscriber''s names in their parts; `null` when the record is gone. From the version that serves `getTreatPlanModule`, always there.'}
               IsTerminated: {type: boolean, description: 'The subscriber''s term date has passed.'}
               BenefitYearStart: {type: string, format: date}
               BenefitYearEnd: {type: string, format: date}
@@ -1528,7 +1530,8 @@ domains:
               Remaining: {type: [number, "null"], x-money: true, description: '`AnnualMax` less `InsUsed`, not below zero; null without a maximum. `RemainingAfterPending` also takes off what is pending.'}
               RemainingAfterPending: {type: [number, "null"], x-money: true, description: '`AnnualMax` less `InsUsed` and `PendingInsEst`, not below zero; null without a maximum. As `Remaining` in `getTreatPlanModule` and `getAccountModule`; there from the version that serves them.'}
               Deductible: {type: [number, "null"], x-money: true, description: 'The individual deductible for general services; null when the plan has none. From the version that serves `getTreatPlanModule`, of several the one that estimates go by, the lower, the patient''s own in place of the plan''s; one of 0.00 counts beside another only as the patient''s own, waived.'}
-              DeductibleMet: {type: number, x-money: true}
+              DeductibleMet: {type: number, x-money: true, description: 'The deductibles applied to this patient under this subscription in the benefit year, on claims received and sent and in adjustments to the benefits, for whatever codes and by whatever deductible. `Deductible` less this is not what is left: see `DeductibleRemaining`.'}
+              DeductibleRemaining: {type: [number, "null"], x-money: true, description: 'What is left of `Deductible` in the benefit year: the smaller of what is left of it after this patient''s deductibles and of `FamilyDeductible` after those of everybody under this subscription, never below 0; null without `Deductible`. Where both of the patient''s coverages are by the same plan, each counts the deductibles of the other too. As in `getTreatPlanModule`. From the version that serves `getTreatPlanModule`, always there.'}
               FamilyAnnualMax: {type: [number, "null"], x-money: true, description: 'The family''s annual maximum, by the rule of `AnnualMax`; null when the plan has none. Of several the one with the least left after what is paid and pending for the whole family under this subscription. As in `getTreatPlanModule`. From the version that serves `getTreatPlanModule`, always there.'}
               FamilyDeductible: {type: [number, "null"], x-money: true, description: 'The family''s deductible for general services, by the rule of `Deductible`; null when the plan has none. From the version that serves `getTreatPlanModule`, always there.'}
               ServiceLimits:

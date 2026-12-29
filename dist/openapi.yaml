@@ -86070,10 +86070,12 @@ paths:
       - FamilyModule
       - TPModule
       - ClaimView
+      - AccountModule
       description: 'For each of the patient''s coverages in order: the coverage, subscriber, plan and carrier, the subscriber''s
         name, whether it is pending or terminated, and for the current benefit year (calendar or the plan''s renewal month)
         the individual annual maximum and deductible, the insurance paid on received claims and recorded adjustments, and
-        what remains. A patient-facing application shows this as the coverage card; staff see it on the family screen.'
+        what remains. A patient-facing application shows this as the coverage card; staff see it on the family screen. Any
+        one of the permissions is enough, `AccountModule` from the version that serves `getTreatPlanModule`.'
       parameters:
       - name: PatNum
         in: query
@@ -242559,7 +242561,7 @@ components:
           - number
           - 'null'
           x-money: true
-          description: With `Deductible`.
+          description: 'With `Deductible`: the smaller of what is left of it and of `FamilyDeductible`, never below 0.'
         Remaining:
           type:
           - number
@@ -242779,7 +242781,14 @@ components:
           description: Null when the plan's carrier no longer exists.
         SubscriberName:
           type: string
-          description: The subscriber's name as the practice shows it.
+          description: The subscriber's first name, the preferred name in quotes and the last name, without the middle initial,
+            which `Subscriber` has.
+        Subscriber:
+          oneOf:
+          - $ref: '#/components/schemas/PatientNames'
+          - type: 'null'
+          description: The subscriber's names in their parts; `null` when the record is gone. From the version that serves
+            `getTreatPlanModule`, always there.
         IsTerminated:
           type: boolean
           description: The subscriber's term date has passed.
@@ -242833,6 +242842,18 @@ components:
         DeductibleMet:
           type: number
           x-money: true
+          description: 'The deductibles applied to this patient under this subscription in the benefit year, on claims received
+            and sent and in adjustments to the benefits, for whatever codes and by whatever deductible. `Deductible` less
+            this is not what is left: see `DeductibleRemaining`.'
+        DeductibleRemaining:
+          type:
+          - number
+          - 'null'
+          x-money: true
+          description: 'What is left of `Deductible` in the benefit year: the smaller of what is left of it after this patient''s
+            deductibles and of `FamilyDeductible` after those of everybody under this subscription, never below 0; null without
+            `Deductible`. Where both of the patient''s coverages are by the same plan, each counts the deductibles of the
+            other too. As in `getTreatPlanModule`. From the version that serves `getTreatPlanModule`, always there.'
         FamilyAnnualMax:
           type:
           - number
