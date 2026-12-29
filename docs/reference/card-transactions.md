@@ -151,6 +151,7 @@ checked as a change of that payment (`PaymentEdit` at its date, the lock, its ac
 **A `Void` without an original** is one of a charge that is not here, run in the processor's own program or before it was recorded: neither `OriginalTransactionNum` nor `OriginalPayNum` is sent. For a patient it comes with a
 `Payment`, dated today, whose splits have the sign the void has; approved, that is the payment. For an insurer's card it has the `ClaimPaymentCarrier`, as a sale has. `OriginalTransactionID` is the number staff typed.
 A `Refund` without an original has a `Payment` as before, and may have the number too, where the processor needs one: with `PaySimple` that the server sends it is required (422).
+**Beside an original,** with `CanRun`, the number must be the original's own, spaces at its ends aside: another one is 422 on `OriginalTransactionID`, and nothing is started. Where the server has no number of the original, or two different ones, the one that is sent counts.
 Neither the server nor the program can tell whether that charge was voided before, and nobody is warned: staff look in the processor's own list when in doubt. A client asks before it sends another transaction after one whose outcome it doesn't know, a void too.
 
 **The amount entered at the terminal.** With `XServer` and `EdgeExpressRCM` `Amount` may be left out where staff enter it at the terminal; it comes with the result. So it may for a `PayConnect` `Sale`
@@ -193,6 +194,8 @@ Request body (`application/json`): [CardTransactionStart](#cardtransactionstart)
 ### `GET /cardtransactions/{CardTransactionNum}`
 
 **Get one card transaction.**
+
+One that the server sends (`RunBy` `Server`) is also answered to the client that started it, with any of the permissions of `runCardTransaction`: whoever runs it sees what became of it.
 
 Operation: `getCardTransaction` · since 1.0 · permission: `AccountModule`
 
@@ -359,10 +362,15 @@ For a transaction whose `RunBy` is `Server`; any other is 409 `by_workstation`. 
 and sends nothing. So a client that got no answer simply calls it again. A transaction that ended as `NotSent` is run again by starting another.
 
 **The answer doesn't wait for the processor.** It is the transaction, mostly `Sent`. The client reads the outcome with `getCardTransaction`, every second or two while its window waits (`Openpms-Background`), or hears `cardtransaction.recorded`. It ends whether the client is still there or not.
+**It is not at its end** while `State` is `Sent`, or `Approved` with `AccountState` `Unfinished`: the payment is still being written, and `PayNum` is not there yet. `Sent` ends at the latest three minutes after `DateTimeSent`: the processor has two, a setting, and the server looks each minute at what was left open. `Unfinished` mostly takes a moment. It has no
+latest time: where the write stops, the server tries again each minute until the payment is there or a person closes its ledger save. So a window that has waited four minutes after `DateTimeSent` stops and points to `listCardTransactions`, where the transaction stands until it is done: approved and being written, or in doubt.
+
+**One that isn't run.** A client that doesn't go on after the start, say because staff don't want the account of `AccountClinicNum`, simply doesn't run it: `Prepared` is in nobody's way and ends as `NotSent` by itself. Run after that, it is answered as `NotSent`, without a `ResultCode`: nothing was sent, and the client starts another.
 
 **Who may run it:** the client that started it, as told in `recordCardTransactionResult` ("Who may report"); anybody else is 403 `not_yours`.
 
 **409 `original_unclear`:** the processor needs the original's number, and there is none here or two different ones (`OriginalTransactionID` of the start's answer is empty). Nothing was sent. The client starts another with the number that staff read at the processor.
+Never for a `Refund` with `XWeb` or on a saved card with `MeetInTheCloudTerminal`: that goes by the card, and the processor gets no number.
 
 **What became of it:**
 
@@ -377,8 +385,12 @@ and sends nothing. So a client that got no answer simply calls it again. A trans
 
 **The amount is the processor's.** What it says that it gave back is `AmountApproved`, and the payment has it. PaySimple gives back the whole payment, whatever `Amount` was sent.
 
-**The note and the receipt.** The payment's note is what staff typed (`PayNote` of the start, or of its `Payment`) with the processor's answer behind it, in the words of the program's payment note, which `NoteText` has too. The receipt is on the payment, for the processors that have one.
+**The note and the receipt.** The payment's note has the processor's answer, in the words of the program's payment note, which `NoteText` has too, and what staff typed (`PayNote` of the start, or of its `Payment`), in the program's order: with `XWeb` what staff typed comes last, behind "Note:", with the others first.
+The receipt is on the payment, for the processors that have one, and in `ReceiptText`, also where there is no payment. It has no name and no expiration that somebody typed for it: what the original's receipt says of the card, else nothing.
 `AdjustmentNotes` are used at once and not kept: when the server stops before they are written, the adjustments are written without them, and `NotesMissing` says so.
+
+**X-Web's own row and card.** An approved void or return with `XWeb` gets its row in `xwebresponse`, as the program's own have it: the status (`DtgPaymentVoided`, `DtgPaymentReturned`), the clinic whose account was asked, what staff typed, and the payment, once there is one. One that was refused, or that nobody knows the outcome of, gets none.
+When X-Web's answer to a return has a new expiration or a new masked number of the saved card, the card gets it; what the answer leaves out, or what can't be read, stays as it is.
 
 **What a stop leaves** (the table in `recordCardTransactionResult`, with the server in the client's place):
 
@@ -766,7 +778,7 @@ One try to charge, refund, void or save a card at the desk. No token and no card
 | `ActionReasons` | array of [CardTransactionActionReason](enums.md#cardtransactionactionreason) | Why somebody has to act on it, every reason; empty when nobody has to. |
 | `RunBy` | one of `Workstation`, `Server` | Who sends it to the processor; left out, `Workstation`. Decided at the start and never changed. Feature `CardCallsByServer`. |
 | `IsTest` | boolean | It goes to the processor's test gateway and moves no money. Of every transaction that the server sends, from its start on; left out where the server can't know it. Its note and receipt say it too. |
-| `ResultCode` | one of `Declined`, `KeyRefused`, `NothingSent`, `NoAnswer`, `OriginalUnknown`, `VoidTooLate`, `CustomerUnknown` | Why a transaction that the server sent has no approval; left out otherwise. `Declined`: refused, `ResultText` says why. `KeyRefused`: the processor refused the practice's key, so nothing was done. `NothingSent`: it could not be reached. `NoAnswer`: nobody knows the outcome (`InDoubt`). `OriginalUnknown`: the processor doesn't know the original's number in this account. `VoidTooLate`: it can't be voided any more; a return can still be made. `CustomerUnknown`: the processor doesn't know the patient's customer number. There may be more codes later: a client shows one it does not know with `ResultText`. |
+| `ResultCode` | one of `Declined`, `KeyRefused`, `NothingSent`, `NoAnswer`, `OriginalUnknown`, `VoidTooLate` | Why a transaction that the server sent has no approval; left out otherwise. `Declined`: refused, `ResultText` says why. `KeyRefused`: the processor refused the practice's key, so nothing was done. `NothingSent`: it could not be reached. `NoAnswer`: nobody knows the outcome (`InDoubt`). `OriginalUnknown`: the processor doesn't know the original's number in this account. `VoidTooLate`: it can't be voided any more; a return can still be made. There may be more codes later: a client shows one it does not know with `ResultText`. |
 | `ResultText` | string | With `ResultCode`: the processor's own words, for staff; empty where it said nothing. Without any token or card number. |
 | `PatNum` | integer (int64), or null |  |
 | `ClinicNum` | integer (int64) | **required** |
@@ -802,6 +814,7 @@ One try to charge, refund, void or save a card at the desk. No token and no card
 | `KeptAdjNums` | array of integer (int64) | Of the `Void` of a refund: those that stayed, because they were not entered today, or were changed, paid, put on a plan or locked since. |
 | `UnallocatedSplits` | array of [UnallocatedSplit](#unallocatedsplit) | The splits that became unallocated when the payment was written, because what they were on was gone by then; empty otherwise. |
 | `NoteText` | string | The processor's answer in the words of the program's payment note. |
+| `ReceiptText` | string | The receipt of a transaction that the server sent, to print, also where no payment is written; empty for a processor that has none (`XWeb`). In the answers of `runCardTransaction` and `getCardTransaction` only, and masked as told in `recordCardTransactionResult`. Without a payment it is kept as long as the splits. Feature `CardCallsByServer`. |
 | `LedgerSaveNum` | integer (int64), or null | The ledger save that writes it. |
 | `DateNextDue` | string (date), or null | Only in the answer to `NotCharged` for a recurring charge: as in `resolveRecurringChargeInDoubt`. |
 
@@ -853,9 +866,9 @@ One try to charge, refund, void or save a card at the desk. No token and no card
 | `Payment` | [PaymentDraft](#paymentdraft) |  |
 | `OriginalTransactionNum` | integer (int64), or null | For a `Void` or `Refund`: the card transaction it undoes. |
 | `OriginalPayNum` | integer (int64), or null | For a `Void` or `Refund` of a payment made before there were card transactions. |
-| `OriginalTransactionID` | string, at most 100 characters | For a `Void` or a `Refund` of a charge that is not here: the processor's number of it, as staff typed it. Beside an original it counts only where the server has no number of that, or two different ones. |
+| `OriginalTransactionID` | string, at most 100 characters | For a `Void` or a `Refund` of a charge that is not here: the processor's number of it, as staff typed it. Beside an original: `startCardTransaction` says what counts. |
 | `CanRun` | boolean | The client can call `runCardTransaction`, so the server may take the transaction (`RunBy`). Only where `/cardtransactions` lists the feature `CardCallsByServer`: an earlier server refuses the member. Added 2026-12-28 within `v1`. |
-| `PayNote` | string | What staff typed for the note of a `Void` or a `Refund` that has no `Payment` here. Kept, masked and removed as the `PayNote` of `Payment`, and used where the server writes the payment without a client's result. With a `Payment` it is 422: that has its own. Only with the feature `CardCallsByServer`, as `CanRun`. |
+| `PayNote` | string | What staff typed for the note of a `Void` or a `Refund` that has no `Payment` here. Kept, masked and removed as the `PayNote` of `Payment`, and used where the server writes the payment without a client's result. The numbers of the original, the one the server found and `OriginalTransactionID`, are never taken for a card number in it, and the start is never refused for a number in it. With a `Payment` it is 422: that has its own. Only with the feature `CardCallsByServer`, as `CanRun`. |
 | `Adjustments` | array of [AdjustmentCreate](#adjustmentcreate) | For a `Refund` of work not performed: the adjustments that take it off the account, checked now as in `createAdjustments` and written with the approval. Their notes are not kept: they come again in `AdjustmentNotes`, and are empty where the server finishes the refund without the client. |
 | `ClaimPaymentCarrier` | string, at most 255 characters | For an insurer's card: the carrier of the insurance payment it pays. There is then no `Payment`. |
 | `PayDate` | string (date) | The day of an insurance payment, or of a refund without a draft; left out, today. |

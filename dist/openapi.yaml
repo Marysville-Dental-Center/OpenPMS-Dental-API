@@ -16538,6 +16538,10 @@ paths:
         A `Refund` without an original has a `Payment` as before, and may have the number too, where the processor needs one:
         with `PaySimple` that the server sends it is required (422).
 
+        **Beside an original,** with `CanRun`, the number must be the original''s own, spaces at its ends aside: another one
+        is 422 on `OriginalTransactionID`, and nothing is started. Where the server has no number of the original, or two
+        different ones, the one that is sent counts.
+
         Neither the server nor the program can tell whether that charge was voided before, and nobody is warned: staff look
         in the processor''s own list when in doubt. A client asks before it sends another transaction after one whose outcome
         it doesn''t know, a void too.
@@ -16625,6 +16629,8 @@ paths:
       x-since: '1.0'
       x-permission:
       - AccountModule
+      description: 'One that the server sends (`RunBy` `Server`) is also answered to the client that started it, with any
+        of the permissions of `runCardTransaction`: whoever runs it sees what became of it.'
       parameters:
       - name: CardTransactionNum
         in: path
@@ -16899,6 +16905,20 @@ paths:
         with `getCardTransaction`, every second or two while its window waits (`Openpms-Background`), or hears `cardtransaction.recorded`.
         It ends whether the client is still there or not.
 
+        **It is not at its end** while `State` is `Sent`, or `Approved` with `AccountState` `Unfinished`: the payment is still
+        being written, and `PayNum` is not there yet. `Sent` ends at the latest three minutes after `DateTimeSent`: the processor
+        has two, a setting, and the server looks each minute at what was left open. `Unfinished` mostly takes a moment. It
+        has no
+
+        latest time: where the write stops, the server tries again each minute until the payment is there or a person closes
+        its ledger save. So a window that has waited four minutes after `DateTimeSent` stops and points to `listCardTransactions`,
+        where the transaction stands until it is done: approved and being written, or in doubt.
+
+
+        **One that isn''t run.** A client that doesn''t go on after the start, say because staff don''t want the account of
+        `AccountClinicNum`, simply doesn''t run it: `Prepared` is in nobody''s way and ends as `NotSent` by itself. Run after
+        that, it is answered as `NotSent`, without a `ResultCode`: nothing was sent, and the client starts another.
+
 
         **Who may run it:** the client that started it, as told in `recordCardTransactionResult` ("Who may report"); anybody
         else is 403 `not_yours`.
@@ -16907,6 +16927,9 @@ paths:
         **409 `original_unclear`:** the processor needs the original''s number, and there is none here or two different ones
         (`OriginalTransactionID` of the start''s answer is empty). Nothing was sent. The client starts another with the number
         that staff read at the processor.
+
+        Never for a `Refund` with `XWeb` or on a saved card with `MeetInTheCloudTerminal`: that goes by the card, and the
+        processor gets no number.
 
 
         **What became of it:**
@@ -16935,12 +16958,23 @@ paths:
         gives back the whole payment, whatever `Amount` was sent.
 
 
-        **The note and the receipt.** The payment''s note is what staff typed (`PayNote` of the start, or of its `Payment`)
-        with the processor''s answer behind it, in the words of the program''s payment note, which `NoteText` has too. The
-        receipt is on the payment, for the processors that have one.
+        **The note and the receipt.** The payment''s note has the processor''s answer, in the words of the program''s payment
+        note, which `NoteText` has too, and what staff typed (`PayNote` of the start, or of its `Payment`), in the program''s
+        order: with `XWeb` what staff typed comes last, behind "Note:", with the others first.
+
+        The receipt is on the payment, for the processors that have one, and in `ReceiptText`, also where there is no payment.
+        It has no name and no expiration that somebody typed for it: what the original''s receipt says of the card, else nothing.
 
         `AdjustmentNotes` are used at once and not kept: when the server stops before they are written, the adjustments are
         written without them, and `NotesMissing` says so.
+
+
+        **X-Web''s own row and card.** An approved void or return with `XWeb` gets its row in `xwebresponse`, as the program''s
+        own have it: the status (`DtgPaymentVoided`, `DtgPaymentReturned`), the clinic whose account was asked, what staff
+        typed, and the payment, once there is one. One that was refused, or that nobody knows the outcome of, gets none.
+
+        When X-Web''s answer to a return has a new expiration or a new masked number of the saved card, the card gets it;
+        what the answer leaves out, or what can''t be read, stays as it is.
 
 
         **What a stop leaves** (the table in `recordCardTransactionResult`, with the server in the client''s place):
@@ -176008,13 +176042,11 @@ components:
           - NoAnswer
           - OriginalUnknown
           - VoidTooLate
-          - CustomerUnknown
           description: 'Why a transaction that the server sent has no approval; left out otherwise. `Declined`: refused, `ResultText`
             says why. `KeyRefused`: the processor refused the practice''s key, so nothing was done. `NothingSent`: it could
             not be reached. `NoAnswer`: nobody knows the outcome (`InDoubt`). `OriginalUnknown`: the processor doesn''t know
             the original''s number in this account. `VoidTooLate`: it can''t be voided any more; a return can still be made.
-            `CustomerUnknown`: the processor doesn''t know the patient''s customer number. There may be more codes later:
-            a client shows one it does not know with `ResultText`.'
+            There may be more codes later: a client shows one it does not know with `ResultText`.'
         ResultText:
           type: string
           description: 'With `ResultCode`: the processor''s own words, for staff; empty where it said nothing. Without any
@@ -176167,6 +176199,12 @@ components:
         NoteText:
           type: string
           description: The processor's answer in the words of the program's payment note.
+        ReceiptText:
+          type: string
+          description: The receipt of a transaction that the server sent, to print, also where no payment is written; empty
+            for a processor that has none (`XWeb`). In the answers of `runCardTransaction` and `getCardTransaction` only,
+            and masked as told in `recordCardTransactionResult`. Without a payment it is kept as long as the splits. Feature
+            `CardCallsByServer`.
         LedgerSaveNum:
           type:
           - integer
@@ -176488,7 +176526,7 @@ components:
           type: string
           maxLength: 100
           description: 'For a `Void` or a `Refund` of a charge that is not here: the processor''s number of it, as staff typed
-            it. Beside an original it counts only where the server has no number of that, or two different ones.'
+            it. Beside an original: `startCardTransaction` says what counts.'
         CanRun:
           type: boolean
           default: false
@@ -176499,7 +176537,9 @@ components:
           type: string
           description: 'What staff typed for the note of a `Void` or a `Refund` that has no `Payment` here. Kept, masked and
             removed as the `PayNote` of `Payment`, and used where the server writes the payment without a client''s result.
-            With a `Payment` it is 422: that has its own. Only with the feature `CardCallsByServer`, as `CanRun`.'
+            The numbers of the original, the one the server found and `OriginalTransactionID`, are never taken for a card
+            number in it, and the start is never refused for a number in it. With a `Payment` it is 422: that has its own.
+            Only with the feature `CardCallsByServer`, as `CanRun`.'
         Adjustments:
           type: array
           maxItems: 500
