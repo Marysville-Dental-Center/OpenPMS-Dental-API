@@ -60288,8 +60288,10 @@ paths:
       x-since: '1.0'
       x-permission:
       - Setup
-      description: 'Enabling a definition while another is enabled is refused with `409`; the other is not disabled. An enabled
-        one must say where its messages go. What the way of transmission does not use is emptied. A built-in one (`IsInternal`)
+      description: 'Enabling a definition while another is enabled is refused with `409`; the other is not disabled. It is
+        also refused with `409` `hl7_not_exchanged` when the program saves through the API and the API does not exchange messages
+        of that kind yet: they would be neither fetched nor sent. One that is enabled can still be changed and disabled. An
+        enabled one must say where its messages go. What the way of transmission does not use is emptied. A built-in one (`IsInternal`)
         is stored by enabling it and deleted by disabling it (the answer then has the key 0); its `Messages` are checked,
         not stored. The messages and segments of a copy of the laboratory definition are fixed; their fields are not. `HL7DefNum`
         0 or left out makes a new one; otherwise `If-Match` is the `ETag` of `getHL7DefWhole`, or of the last save. Everything
@@ -99623,8 +99625,10 @@ paths:
         stored that is another one, or taken away), a client certificate imported, chosen or removed. A client therefore writes
         none itself. A credential is stored as the program reads it and, for a link whose outside calls the API makes, in
         the API''s key store; one that only the API uses is kept in the key store alone. X-Charge''s `AuthKey` is always marked
-        high security. Refused: a discontinued link enabled, a web address that is not a full `https://` one, and Headquarters''
-        `Location ID` of `XDR` from a user restricted to clinics (403 `clinic_not_allowed`). Emits `program.updated`, or `program.created`.
+        high security. Refused: a discontinued link enabled, `eClinicalWorks` enabled without an enabled HL7 definition when
+        the program saves through the API and the API does not exchange its messages yet (409 `hl7_not_exchanged`), a web
+        address that is not a full `https://` one, and Headquarters'' `Location ID` of `XDR` from a user restricted to clinics
+        (403 `clinic_not_allowed`). Emits `program.updated`, or `program.created`.
 
 
         `Preferences` are the program preferences that the link''s window saves with it, and those only: `AccountingSoftware`
@@ -254472,7 +254476,8 @@ components:
         `ClaimForms`: the backgrounds of claim forms. `EmailImages`: the pictures in e-mails and e-mail templates. `Wiki`:
         the pictures of the wiki''s pages, and other files that lie there. `LetterTemplates`: the templates of letter merges,
         in the folder of the preference `LetterMergePath`. That one can be anywhere on the practice''s network; the API has
-        it only when it is inside the store (below one of the `Roots` of `getDocumentStore`), and is 409 `folder_not_served`
+        it only when it is inside the store (below one of the `Roots` of `getDocumentStore`; in a store of the kind `Sftp`
+        or `Dropbox`, when the templates were moved there with the practice''s other files), and is 409 `folder_not_served`
         otherwise: the client then opens it itself. `Forms`: the practice''s blank forms, which the images module copies into
         a patient''s chart. The copy is a new document as any other: the client gets the form here, gives it with `uploadDocumentFile`
         and records it with `createDocument`, both with the `Origin` `ImagesForm`.'
