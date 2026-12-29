@@ -862,6 +862,43 @@ domains:
                 Category: {$ref: '#/components/schemas/ProcedureInsHistCategory'}
                 ProcDate: {type: string, format: date}
             response: self
+          - name: InsuranceHistory/Edit
+            scope: collection
+            method: GET
+            operationId: getProcedureInsuranceHistoryEdit
+            summary: Get what the Insurance History window of a coverage shows.
+            description: >-
+              Everything the program's window Insurance History shows, in one answer, to save it with `saveProcedureInsuranceHistory`: a row for
+              each code group marked Show In History, in the order of the code groups, retired ones too, and for one kept by perio quadrants four rows (`UL`, `UR`,
+              `LL`, `LR`). `CodeGroupNum` and `Quadrant` name the row in the save, `ProcNum` a date of it. No row at all means that no code group is
+              marked.
+
+
+              **Which dates:** those of the patient's completed and existing-other procedures that are insurance history of the coverage or received on
+              it (`ClaimProcs`), and whose code is one of the row's code group or its History Proc Code; for a quadrant's row the procedure's surface has the quadrant too.
+              Of these a row has the last two, the latest first, and of one day a completed procedure before another. Older ones
+              are not shown, and history on another coverage isn't either. `getProcedureInsuranceHistory` goes by the same procedures in the same
+              order, so both say the same latest date.
+
+
+              **What can be changed:** a completed procedure is changed in the Chart, never here. `MayChange` and `MayRemove` say it for this user and today, with the
+              date limits of `ProcExistingEdit` and `ProcDelete`; the save checks them again. A procedure that can't be deleted for another reason,
+              such as a claim it is on, is named by the save. A new date can be saved in every row that has `HasValidHistProcCode`.
+
+
+              400 `not_found` when `PatNum` is no patient or `InsSubNum` no coverage of the patient. It is no opening of the patient's record.
+            permission: [FamilyModule, ChartModule, TPModule, AccountModule, ClaimView, InsuranceVerification, InsPlanEdit]
+            query:
+              - {name: PatNum, required: true, description: 'The patient.', schema: {type: integer, format: int64, minimum: 1}}
+              - {name: InsSubNum, required: true, description: 'The coverage: a subscription that the patient is on.', schema: {type: integer, format: int64, minimum: 1}}
+            changed_by:
+              Events:
+                - {Types: [patient.*, patplan.*, inssub.*, procedure.*, claimproc.*, claim.received, claim.deleted, system.screens_changed], By: PatNum}
+                - {Types: [insplan.*, carrier.*, codegroup.*, procedurecode.*], By: All}
+              Also: [Date, Rights, Preferences]
+              Preferences: [InsHistPerioScalingCode]
+            response: ProcedureInsuranceHistoryEdit
+            response_description: The window's rows with their dates.
           - name: InsuranceHistory/Save
             scope: collection
             method: POST
@@ -1514,6 +1551,57 @@ domains:
                     HasCodes: {type: boolean, description: 'False when the practice has not set codes for the category: no code group for it is marked Show In History.'}
                     ProcDate: {type: [string, "null"], format: date, description: 'The latest date; null when there is no history.'}
                     ProcNum: {type: [integer, "null"], format: int64}
+          ProcedureInsuranceHistoryEdit:
+            type: object
+            description: What the Insurance History window of a coverage shows.
+            required: [PatNum, InsSubNum, PlanNum, CarrierName, GroupName, GroupNum, Subscriber, Rows, Covers]
+            properties:
+              PatNum: {type: integer, format: int64}
+              InsSubNum: {type: integer, format: int64}
+              PlanNum: {type: integer, format: int64}
+              CarrierName: {type: string, description: Empty when the plan or the carrier is gone.}
+              GroupName: {type: string}
+              GroupNum: {type: string, description: The plan's group number.}
+              Subscriber: {oneOf: [{$ref: '#/components/schemas/PatientNames'}, {type: 'null'}], description: '`null` when they are gone.'}
+              Rows: {type: array, description: 'In the order of the code groups; empty when none is marked Show In History.', items: {$ref: '#/components/schemas/ProcedureInsuranceHistoryRow'}}
+              Covers: {$ref: 'common.yaml#/components/schemas/Covers'}
+          ProcedureInsuranceHistoryRow:
+            type: object
+            required: [CodeGroupNum, Quadrant, Description, HistProcCode, HasValidHistProcCode, Dates]
+            properties:
+              CodeGroupNum: {type: integer, format: int64}
+              Quadrant: {type: string, enum: ['', UL, UR, LL, LR], description: 'Blank for a group that is not kept by quadrants.'}
+              Description: {type: string, description: 'The row''s label: the group''s name, with the quadrant where there is one; the quadrants of the category scaling and root planing are "Perio Scaling" and the quadrant.'}
+              HistProcCode: {type: string, description: 'The code that a new date is entered with: the group''s History Proc Code or, for perio scaling, the code that the preference `InsHistPerioScalingCode` names. Blank when there is none.'}
+              HasValidHistProcCode: {type: boolean, description: 'Whether `HistProcCode` is a procedure code of the practice. Without one the row''s dates are shown, and a new one is not saved.'}
+              Dates:
+                type: array
+                maxItems: 2
+                description: The latest date and the one before it.
+                items: {$ref: '#/components/schemas/ProcedureInsuranceHistoryDate'}
+          ProcedureInsuranceHistoryDate:
+            type: object
+            required: [ProcNum, ProcStatus, CodeNum, ProcCode, Surf, ProcDate, IsInsHist, ClaimProcs, MayChange, MayRemove]
+            properties:
+              ProcNum: {type: integer, format: int64}
+              ProcStatus: {type: string, enum: [C, EO]}
+              CodeNum: {type: integer, format: int64}
+              ProcCode: {type: string}
+              Surf: {type: string, description: As stored.}
+              ProcDate: {type: [string, 'null'], format: date, description: '`null` when the procedure has no valid date: the window shows an empty box for it, and a date saved there is this procedure''s.'}
+              IsInsHist: {type: boolean, description: 'An existing-other procedure with an insurance history row on the coverage: recorded as history, by a person or from an eligibility answer. The two are not told apart. False for work done here and for an existing-other procedure that only has a received row.'}
+              ClaimProcs:
+                type: array
+                minItems: 1
+                description: The procedure's rows on the coverage by which it counts, by number.
+                items:
+                  type: object
+                  required: [ClaimProcNum, Status]
+                  properties:
+                    ClaimProcNum: {type: integer, format: int64}
+                    Status: {type: string, enum: [InsHist, Received]}
+              MayChange: {type: boolean, description: 'Whether the caller may give it another date now: an existing-other procedure that isn''t locked, and `saveProcedureInsuranceHistory` and `ProcExistingEdit` with its date limit.'}
+              MayRemove: {type: boolean, description: 'Whether the caller may remove it now: an existing-other procedure, and `saveProcedureInsuranceHistory` and `ProcDelete` with its date limit.'}
           ProcedureNotBilled:
             type: object
             required: [Items]
