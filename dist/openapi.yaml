@@ -23228,6 +23228,87 @@ paths:
       x-screens:
       - getClaimEdit
       - getClaimsToSend
+  /claims/FillForms:
+    post:
+      operationId: fillClaimForms
+      summary: Fill the claim forms of one or several claims, to show or to print them.
+      tags:
+      - Insurance
+      x-since: '1.0'
+      x-permission:
+      - ClaimSend
+      - InsPayCreate
+      description: 'For Edit Claim''s Preview and Print and for Insurance Claims'' Print: the text of each item of the claim''s
+        form, page by page. The client draws them. It is the text that a claim sent by mail through the API has on its form
+        too, so the screen and all paper say the same.
+
+
+        **The form** is the claim''s own (`ClaimForm`), else the one of its plan. Each form that the answer needs stands once
+        in `Forms`. A blank form needs no filling: it is the form itself (`getClaimFormWhole`).
+
+
+        **The pages.** A form has as many lines for procedures as its highest `P1Fee` to `P15Fee` (without any, `P1Code` to
+        `P15Code`; without these, 10). A claim with more procedures takes more pages. Each is a claim of its own: what is
+        not of a line stands on every page, and
+
+        `TotalFee` is the sum of its page.
+
+
+        **The texts.** One for each item of the form, in the order of its `Items`, as it is drawn: dates and amounts by the
+        item''s `FormatString`, `X` for a box that is ticked, `FixedText` as its `FormatString` has it, and the teeth as the
+        practice numbers them.
+
+        Social Security numbers and birth dates are whole, as they are printed. Without a `FormatString`, dates and amounts
+        are written as the session''s `LogFormat` has them (`createAuthSession`), else as in `en-US`. The text is empty for
+        a picture, for a `FieldName` that is not known, and for
+
+        what the claim does not have. The date of a signature is the day the claim was sent; for one that was not sent, that
+        of its first procedure, else today.
+
+
+        **Pictures.** An item with an `ImageFileName` is a picture, and is drawn before the texts. The file is `getPracticeFile`''s,
+        with `Folder` `ClaimForms`, unless the client has it built in. When it is not there, the form is drawn without it.
+
+
+        **With `Items`** these fields are filled in place of the form''s, for a client that sends the claim in a format of
+        its own: `Forms` is empty, `ClaimFormNum` null, and the pages are counted by `Items` as by a form. The home phone
+        of the patient and of the subscriber is then as it is stored, 14
+
+        characters at most, and no text has a line break.
+
+
+        **A claim that can''t be filled** stands in `Refused` with its reason, and the others are filled. The claims are answered
+        whatever their clinic, as in `getClaimEdit`. An answer of more than 32 MiB is refused (422 `too_large`): ask for fewer.
+
+
+        It changes nothing: the claim counts as printed with `markClaimsPrinted`, and `logClaimFormOutput` enters in the security
+        log what was made of the form.
+
+        '
+      x-reads-only: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ClaimFormsFill'
+      responses:
+        '200':
+          description: The filled forms; nothing is stored.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClaimFormsFilled'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
   /claims/FromProcedures:
     post:
       operationId: createClaimsFromProcedures
@@ -25440,6 +25521,72 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ClaimEditLockAnswer'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
+  /claims/{ClaimNum}/LogForm:
+    post:
+      operationId: logClaimFormOutput
+      summary: Enter in the security log that a claim's form was shown or printed.
+      tags:
+      - Insurance
+      x-since: '1.0'
+      x-permission:
+      - ClaimSend
+      description: The API writes the sentence, with the claim as the entry's record. That something went to a printer (`Printing`)
+        is not entered here.
+      parameters:
+      - name: ClaimNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - Kind
+              properties:
+                Kind:
+                  type: string
+                  enum:
+                  - Previewed
+                  - Printed
+                  - PrintedFromPreview
+                  description: '- `Previewed`: Edit Claim showed the form.
+
+                    - `Printed`: it was printed from Edit Claim.
+
+                    - `PrintedFromPreview`: it was printed from the window that shows it.
+
+                    '
+                SecDateTEdit:
+                  type:
+                  - string
+                  - 'null'
+                  format: date-time
+                  description: 'The claim''s last change before the window saved it, which the entry has as the earlier date.
+                    Left out: the claim''s last change now.'
+      responses:
+        '204':
+          description: Done.
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
@@ -179500,6 +179647,36 @@ components:
           type: integer
           format: int32
           description: The height of the claim form
+    ClaimFormFilled:
+      type: object
+      required:
+      - ClaimNum
+      - PatNum
+      - ClaimFormNum
+      - Pages
+      properties:
+        ClaimNum:
+          type: integer
+          format: int64
+        PatNum:
+          type: integer
+          format: int64
+        ClaimFormNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: Its form in `Forms`; null with `Items`.
+        Pages:
+          type: array
+          minItems: 1
+          items:
+            type: array
+            items:
+              type: string
+          description: 'For each page a text for each item: of the form in the order of its `Items`, or of the request''s
+            `Items`.'
+      x-core: true
     ClaimFormItem:
       type: object
       description: 'One field printed on a claim form (`ClaimFormNum`): which value (`FieldName`), its format, and where it
@@ -179786,6 +179963,86 @@ components:
             items:
               $ref: '#/components/schemas/ClaimFormItem'
             description: By `ClaimFormItemNum`.
+    ClaimFormsFill:
+      type: object
+      required:
+      - ClaimNums
+      properties:
+        ClaimNums:
+          type: array
+          minItems: 1
+          maxItems: 200
+          uniqueItems: true
+          items:
+            type: integer
+            format: int64
+            minimum: 1
+          description: The claims, in the order in which they are to be answered.
+        Items:
+          type:
+          - array
+          - 'null'
+          minItems: 1
+          maxItems: 500
+          description: The fields to fill in place of the form's.
+          items:
+            type: object
+            required:
+            - FieldName
+            properties:
+              FieldName:
+                type: string
+                maxLength: 255
+                description: As in `ClaimFormItem`; empty for a place that stays empty.
+              FormatString:
+                type: string
+                maxLength: 255
+                default: ''
+                description: As in `ClaimFormItem`.
+      x-core: true
+    ClaimFormsFilled:
+      type: object
+      required:
+      - Forms
+      - Claims
+      - Refused
+      properties:
+        Forms:
+          type: array
+          items:
+            $ref: '#/components/schemas/ClaimFormWhole'
+          description: The forms of `Claims`, each once.
+        Claims:
+          type: array
+          items:
+            $ref: '#/components/schemas/ClaimFormFilled'
+          description: The claims that were filled, in the order asked.
+        Refused:
+          type: array
+          description: The claims that could not be filled, in the order asked.
+          items:
+            type: object
+            required:
+            - ClaimNum
+            - Reason
+            properties:
+              ClaimNum:
+                type: integer
+                format: int64
+              Reason:
+                type: string
+                enum:
+                - not_found
+                - patient_gone
+                - no_claim_form
+                description: '- `not_found`: the claim does not exist any more.
+
+                  - `patient_gone`: its patient does not exist any more.
+
+                  - `no_claim_form`: neither the claim nor its plan names a claim form that exists.
+
+                  '
+      x-core: true
     ClaimHistory:
       type: object
       required:

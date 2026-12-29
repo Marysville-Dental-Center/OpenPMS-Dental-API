@@ -1565,6 +1565,43 @@ Request body (`application/json`): object
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
+### `POST /claims/FillForms`
+
+**Fill the claim forms of one or several claims, to show or to print them.**
+
+For Edit Claim's Preview and Print and for Insurance Claims' Print: the text of each item of the claim's form, page by page. The client draws them. It is the text that a claim sent by mail through the API has on its form too, so the screen and all paper say the same.
+
+**The form** is the claim's own (`ClaimForm`), else the one of its plan. Each form that the answer needs stands once in `Forms`. A blank form needs no filling: it is the form itself (`getClaimFormWhole`).
+
+**The pages.** A form has as many lines for procedures as its highest `P1Fee` to `P15Fee` (without any, `P1Code` to `P15Code`; without these, 10). A claim with more procedures takes more pages. Each is a claim of its own: what is not of a line stands on every page, and
+`TotalFee` is the sum of its page.
+
+**The texts.** One for each item of the form, in the order of its `Items`, as it is drawn: dates and amounts by the item's `FormatString`, `X` for a box that is ticked, `FixedText` as its `FormatString` has it, and the teeth as the practice numbers them.
+Social Security numbers and birth dates are whole, as they are printed. Without a `FormatString`, dates and amounts are written as the session's `LogFormat` has them (`createAuthSession`), else as in `en-US`. The text is empty for a picture, for a `FieldName` that is not known, and for
+what the claim does not have. The date of a signature is the day the claim was sent; for one that was not sent, that of its first procedure, else today.
+
+**Pictures.** An item with an `ImageFileName` is a picture, and is drawn before the texts. The file is `getPracticeFile`'s, with `Folder` `ClaimForms`, unless the client has it built in. When it is not there, the form is drawn without it.
+
+**With `Items`** these fields are filled in place of the form's, for a client that sends the claim in a format of its own: `Forms` is empty, `ClaimFormNum` null, and the pages are counted by `Items` as by a form. The home phone of the patient and of the subscriber is then as it is stored, 14
+characters at most, and no text has a line break.
+
+**A claim that can't be filled** stands in `Refused` with its reason, and the others are filled. The claims are answered whatever their clinic, as in `getClaimEdit`. An answer of more than 32 MiB is refused (422 `too_large`): ask for fewer.
+
+It changes nothing: the claim counts as printed with `markClaimsPrinted`, and `logClaimFormOutput` enters in the security log what was made of the form.
+
+Operation: `fillClaimForms` · since 1.0 · permission: `ClaimSend` or `InsPayCreate` · only reads, so it may be sent again
+
+Request body (`application/json`): [ClaimFormsFill](#claimformsfill)
+
+| Response | Meaning |
+|---|---|
+| `200` | The filled forms; nothing is stored. (application/json: [ClaimFormsFilled](#claimformsfilled)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
 ### `POST /claims/FromProcedures`
 
 **Make claims for a patient's procedures, as the program's New Claim does.**
@@ -2358,6 +2395,32 @@ Request body (`application/json`): [ClaimEditLockRequest](#claimeditlockrequest)
 | Response | Meaning |
 |---|---|
 | `200` | Whether it is still the caller's, and who has it. (application/json: [ClaimEditLockAnswer](#claimeditlockanswer)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /claims/{ClaimNum}/LogForm`
+
+**Enter in the security log that a claim's form was shown or printed.**
+
+The API writes the sentence, with the claim as the entry's record. That something went to a printer (`Printing`) is not entered here.
+
+Operation: `logClaimFormOutput` · since 1.0 · permission: `ClaimSend`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `ClaimNum` | path | integer (int64) | **required** ·  |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `204` | Done. |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
@@ -6230,6 +6293,30 @@ One field printed on a claim form (`ClaimFormNum`): which value (`FieldName`), i
 | `YPos` | number | The y position of the item |
 | `Width` | number | Limits the printable area of the item. Set to zero to not limit |
 | `Height` | number | Limits the printable area of the item. Set to zero to not limit |
+
+### ClaimFormsFill
+
+| Field | Type | Notes |
+|---|---|---|
+| `ClaimNums` | array of integer (int64) | **required** · The claims, in the order in which they are to be answered. |
+| `Items` | array of object, or null | The fields to fill in place of the form's. |
+
+### ClaimFormsFilled
+
+| Field | Type | Notes |
+|---|---|---|
+| `Forms` | array of [ClaimFormWhole](#claimformwhole) | **required** · The forms of `Claims`, each once. |
+| `Claims` | array of [ClaimFormFilled](#claimformfilled) | **required** · The claims that were filled, in the order asked. |
+| `Refused` | array of object | **required** · The claims that could not be filled, in the order asked. |
+
+### ClaimFormFilled
+
+| Field | Type | Notes |
+|---|---|---|
+| `ClaimNum` | integer (int64) | **required** |
+| `PatNum` | integer (int64) | **required** |
+| `ClaimFormNum` | integer (int64), or null | **required** · Its form in `Forms`; null with `Items`. |
+| `Pages` | array of array of string | **required** · For each page a text for each item: of the form in the order of its `Items`, or of the request's `Items`. |
 
 ### ClaimHistory
 
