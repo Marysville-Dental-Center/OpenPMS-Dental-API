@@ -3655,6 +3655,8 @@ A database maintenance check of the ledger, by the program's method name; `PaySp
 | `PaySplitWithInvalidPayPlanChargeNum` |  |
 | `PaySplitWithInvalidPayPlanNum` |  |
 | `PaySplitWithMissingPayPlanCharge` |  |
+| `StatementDateRangeMax` |  |
+| `StatementsWithInvalidDocNum` |  |
 | `SpecialCharactersInNotes` |  |
 | `TablesWithClinicNumNegative` |  |
 
@@ -5760,6 +5762,7 @@ A database maintenance check of the program, by its method name.
 | `ProgramPropertiesDuplicateLocalPath` |  |
 | `ProgramPropertiesDuplicatesForHQ` |  |
 | `ProgramPropertiesMissingForClinic` |  |
+| `AutoCodeItemsWithNoAutoCode` |  |
 | `AutoCodesDeleteWithNoItems` |  |
 | `ProcButtonItemsDeleteWithInvalidAutoCode` |  |
 | `AutomationTriggersWithNoSheetDefs` |  |
@@ -6434,6 +6437,9 @@ The check, by the program's method name.
 | Value | Stored as |
 |---|---|
 | `DatesNoZeros` |  |
+| `EbillDuplicates` |  |
+| `EbillMissingDefaultEntry` |  |
+| `EClipboardOrphanedSheetDefRow` |  |
 | `SpecialCharactersInNotes` |  |
 
 ## SeverityType
@@ -6855,6 +6861,7 @@ A database maintenance check of the program, by its method name.
 | `DatesNoZeros` |  |
 | `SignalInFuture` |  |
 | `SigMessageInFuture` |  |
+| `SmsFromMobilesInvalidClinicNum` |  |
 | `SpecialCharactersInNotes` |  |
 | `TablesWithClinicNumNegative` |  |
 | `TaskListsAbandonedRepeating` |  |

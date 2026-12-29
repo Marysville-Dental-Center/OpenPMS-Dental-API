@@ -511,7 +511,7 @@ Request body (`application/json`): object
 
 **Run one of the program's database maintenance checks of program links and other setup lists.**
 
-The checks of the program's Database Maintenance whose fixes write these tables, each the program's own: `Check` counts and writes nothing; `Fix` fixes. The log is the program's text.
+The checks of the program's Database Maintenance whose fixes write these tables, each the program's own: `Check` counts and writes nothing; `Fix` fixes. The log is the program's text. `AutoCodeItemsWithNoAutoCode` finds the auto codes that items name and that are gone; its `Fix` makes each again, with its number and the name UNKNOWN, for a person to name or delete.
 
 Operation: `runProgramLinksMaintenanceCheck` · since 1.0 · permission: `Setup`
 

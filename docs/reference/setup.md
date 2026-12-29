@@ -504,9 +504,10 @@ Request body (`application/json`): [DefCreate](#defcreate)
 
 ### `POST /definitions/MaintenanceCheck`
 
-**Run one of the program's maintenance checks over every table on the setup lists.**
+**Run one of the program's maintenance checks of the setup lists.**
 
 Two checks of the program's Database Maintenance go over every table; here they look at the setup lists' own. `DatesNoZeros`: a date of zeros in certifications, computers, equipment, graphic reports, the program's settings and those of capture devices, pharmacies, scheduled processes, dispensed supplies and the office's routine maintenance becomes the empty date, a time stamp the time now. `SpecialCharactersInNotes`: the character 0 in the names of definitions; its `Fix` is the window's Spec Char button. `Check` counts what it finds and writes nothing; `Fix` fixes. The log is the program's text. Program links have checks of their own (`runProgramLinksMaintenanceCheck`).
+Three look at one list. `EbillDuplicates`: of several accounts for electronic statements of one clinic, the one with the lowest number stays. `EbillMissingDefaultEntry`: the practice's own account (clinic 0) is made, empty, when it is missing; `NumberFound` is then 1. `EClipboardOrphanedSheetDefRow`: rows of the tablets' forms whose sheet is gone, or isn't laid out for a mobile device any more, are deleted; a row for an eForm names no sheet and stays. `409` `database_right_missing`: the server's database account has not been given the right for this fix yet; nothing was changed.
 
 Operation: `runSetupMaintenanceCheck` · since 1.0 · permission: `Setup`
 
