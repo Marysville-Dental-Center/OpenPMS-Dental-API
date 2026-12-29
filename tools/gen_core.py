@@ -396,6 +396,9 @@ def table_schemas(cls, t, res, enums, used_enums, warnings):
     for name in res.get("update_writable", []):
         if name in props:
             update["properties"][name] = {k: copy.deepcopy(v) for k, v in props[name].items() if k != "readOnly"}
+    # answer_lengths: a field that an answer can have longer than its column, a mask with its dashes; what is sent keeps the column's.
+    for name, length in (res.get("answer_lengths") or {}).items():
+        props[name] = dict(props[name], maxLength=length)
     return full, create, update, key
 
 # ---------------------------------------------------------------- paths

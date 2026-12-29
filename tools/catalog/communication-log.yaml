@@ -1603,6 +1603,7 @@ domains:
           - name: BusinessName
             description: Only referrals whose business name contains this (case ignored).
             schema: {type: string, maxLength: 255}
+        answer_lengths: {SSN: 11}  # xxx-xx-1234
         create_required: [LName]
         create_request: ReferralNew
         update_request: ReferralChange

@@ -264670,7 +264670,7 @@ components:
           description: Middle name or initial
         SSN:
           type: string
-          maxLength: 9
+          maxLength: 11
           description: SSN or TIN, no punctuation. For Canada, this holds the referring provider CDA num for claims
         UsingTIN:
           type: boolean
