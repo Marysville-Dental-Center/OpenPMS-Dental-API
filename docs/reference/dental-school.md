@@ -208,6 +208,33 @@ Request body (`application/json`): [ReqStudentCreate](#reqstudentcreate)
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
+### `GET /reqstudents/ClassCounts`
+
+**Count the requirements of a class's students in a course.**
+
+What the program's window for the requirements of many students shows: every student of the class, by last name, first name and number, with how many requirements of the course they have and how many of those are completed. A student without any is there with 0. A user whose provider is a student gets their own row only. Students are providers, so `Covers` names no patient.
+
+Operation: `listClassRequirements` · since 1.0 · permission: any signed-in user
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `SchoolClassNum` | query | integer (int64) | **required** · The class. |
+| `SchoolCourseNum` | query | integer (int64) | **required** · The course. |
+
+| May have changed after | Which |
+|---|---|
+| `reqstudent.*`, `provider.*` | any |
+| without an event of its own | the caller's permissions or clinics changed |
+
+| Response | Meaning |
+|---|---|
+| `200` | The students. (application/json: [ClassRequirements](#classrequirements)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+
 ### `GET /reqstudents/OfStudent`
 
 **Get the requirements of one student with their patients and appointments.**
@@ -547,6 +574,36 @@ Operation: `deleteSchoolCourse` · since 1.0 · permission: `Setup`
 
 ## Schemas
 
+### ClassRequirements
+
+| Field | Type | Notes |
+|---|---|---|
+| `SchoolClassNum` | integer (int64) | **required** |
+| `SchoolCourseNum` | integer (int64) | **required** |
+| `Items` | array of [ClassRequirementCount](#classrequirementcount) | **required** |
+| `Covers` | [Covers](#covers) | **required** |
+| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
+
+### ClassRequirementCount
+
+A student of a class, and their requirements in a course.
+
+| Field | Type | Notes |
+|---|---|---|
+| `ProvNum` | integer (int64) | **required** |
+| `LName` | string | **required** |
+| `FName` | string | **required** |
+| `CountCompleted` | integer | **required** · Those with a `DateCompleted`. |
+| `Count` | integer | **required** · All of them, the completed ones too. |
+
+### Covers
+
+Whose data the answer shows or depends on, as the member `Covers` of a GET whose `x-changed-by` compares patients: only the server knows it. An event with one of these numbers as its `PatNum` may have changed the answer. Only `getFamilyModule` has a list of the numbers as its `Covers` instead of this object; every other operation has the object.
+
+| Field | Type | Notes |
+|---|---|---|
+| `PatNums` | array of integer (int64) | **required** · Each patient once, in the order of their numbers. |
+
 ### ReqNeeded
 
 A requirement students of a class must complete in a course, for example "Class II amalgam".
@@ -764,14 +821,6 @@ The server's time when the response was produced; use it as the next `DateTStamp
 | `Items` | array of [StudentRequirement](#studentrequirement) | **required** |
 | `Covers` | [Covers](#covers) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
-### Covers
-
-Whose data the answer shows or depends on, as the member `Covers` of a GET whose `x-changed-by` compares patients: only the server knows it. An event with one of these numbers as its `PatNum` may have changed the answer. Only `getFamilyModule` has a list of the numbers as its `Covers` instead of this object; every other operation has the object.
-
-| Field | Type | Notes |
-|---|---|---|
-| `PatNums` | array of integer (int64) | **required** · Each patient once, in the order of their numbers. |
 
 ### StudentRequirement
 
