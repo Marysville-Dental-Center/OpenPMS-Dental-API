@@ -1225,8 +1225,8 @@ domains:
               - {name: PatNum, required: true, description: The patient., schema: {type: integer, format: int64, minimum: 1}}
             changed_by:
               Events:
-                - {Types: [patient.*], By: PatNum}
-                - {Types: [definition.*], By: All}
+                - {Types: [patient.*, patientlink.*], By: PatNum}
+                - {Types: [definition.*, program.*], By: All}
                 - {Types: [system.screens_changed], By: PatNum}
               Also: [Rights]
             response: PayPlanEditWindow
