@@ -218,9 +218,52 @@ domains:
               is null; `IsSet` says whether there is one. The `ETag` is what `saveProgramLink` takes; it does not follow a credential's value, but whether a clinic's is the practice's (`IsSameAsPractice`).
               Headquarters' `Location ID` of `XDR` is left out for a user restricted to clinics. Needs `Setup`; the link `QuickBooksOnline` needs
               `AccountingEdit` in place of it, which reads no other link (403).
+
+
+              For `Bamboo` it has `ClientCertificates`: whose client certificate is stored and until when it is valid, never the certificate's file or password. The `ETag` doesn't follow them.
             permission: [Setup, AccountingEdit]
             etag: true
             response: ProgramWhole
+          - name: PdmpCertificate
+            scope: collection
+            method: POST
+            operationId: importPdmpCertificate
+            summary: Import the client certificate for Bamboo Health's prescription monitoring.
+            description: >-
+              A PKCS#12 file (`.pfx`, `.p12`) with its password, for the practice or one clinic. The server opens it and checks it before anything is stored; 422 with the code of what is wrong: `wrong_password`, `not_pkcs12`, `no_private_key`, `not_yet_valid`, `expired`, or `not_for_client_sign_in` when the
+              certificate names its uses and this isn't one. It replaces the one stored for that clinic, and stores an empty thumbprint for it: the thumbprint of a certificate in a computer's own store, the practice's too, would count before it. A certificate there whose key can't be exported can't be imported: the practice asks for a new one.
+
+
+              The file and the password are stored encrypted, in the link, and are in no answer, log, trace or event, nor kept for the `Idempotency-Key`. Entered in the security log with the certificate's name, issuer, end and thumbprint; emits `program.updated`. It is removed with `saveProgramLink`, which also
+              still takes the file as a credential, without these checks. Thirty days before a certificate in use ends, the server raises the alert `pdmp_certificate_ends.<ClinicNum>` for users with `Setup`; it closes when another one is imported. Needs `Setup` and `ManageHighSecurityProgProperties`; also while the link is off.
+            permission: [Setup, ManageHighSecurityProgProperties]
+            event: program.updated
+            request:
+              type: object
+              required: [ClinicNum, Pkcs12, Password]
+              properties:
+                ClinicNum: {type: integer, format: int64, minimum: 0, description: '0 for the practice: it counts for each clinic without one of its own.'}
+                Pkcs12: {type: string, contentEncoding: base64, minLength: 1, maxLength: 1400000, writeOnly: true, x-secret: true, description: 'The file''s bytes, 1 MB at most.'}
+                Password: {type: string, maxLength: 1000, writeOnly: true, x-secret: true, description: 'Empty for a file without one.'}
+            response: ProgramClientCertificate
+            response_description: The certificate as it is stored now.
+          - name: PdmpSetupTest
+            scope: collection
+            method: POST
+            operationId: testPdmpSetup
+            summary: Check the setup of a prescription monitoring link.
+            description: >-
+              For the setup window, with the settings as they are saved: whether the address, the user name and password and the facility are entered, whether the client certificate can be used and until when, and whether the service answers at its address. `PDMP` (LogiCoy) is checked for each state in
+              which something is entered. Nothing of a patient and no user name or password is sent, so it doesn't tell whether those are right; nothing is stored. Also while the link is off. That something is wrong is no refusal but a line of the answer.
+            permission: [Setup]
+            request:
+              type: object
+              required: [ProgName, ClinicNum]
+              properties:
+                ProgName: {type: string, enum: [PDMP, Bamboo]}
+                ClinicNum: {type: integer, format: int64, minimum: 0, description: 'The clinic whose settings are checked, else the practice''s for what it has none of; 0 for the practice.'}
+            response: PdmpSetupTested
+            response_description: What was found, in the order of the checks.
           - name: Save
             scope: collection
             operationId: saveProgramLink
@@ -608,6 +651,33 @@ domains:
                     type: array
                     items: {type: object, properties: {ComputerName: {type: string}, Path: {type: string}}}
                   Properties: {type: array, items: {$ref: '#/components/schemas/ProgramSetting'}}
+                  ClientCertificates: {type: array, items: {$ref: '#/components/schemas/ProgramClientCertificate'}, description: 'Of `Bamboo` alone, else left out: the practice''s and those of clinics that have settings of their own for it, by `ClinicNum`.'}
+          ProgramClientCertificate:
+            type: object
+            required: [ClinicNum, Source, Subject, Issuer, NotBefore, NotAfter, Thumbprint, Problem]
+            properties:
+              ClinicNum: {type: integer, format: int64, description: '0 for the practice.'}
+              Source: {type: string, enum: [Imported, Computer, None], description: '`Computer`: only the thumbprint of a certificate in a computer''s own store is known, which the server can''t use. `None`: there is none; a clinic''s own setting that is blank counts before the practice''s.'}
+              Subject: {type: [string, 'null'], description: 'Whose it is. This and what follows is null when it isn''t known.'}
+              Issuer: {type: [string, 'null']}
+              NotBefore: {type: [string, 'null'], format: date-time}
+              NotAfter: {type: [string, 'null'], format: date-time, description: 'Until when it is valid.'}
+              Thumbprint: {type: [string, 'null'], description: 'Upper-case hexadecimal, without spaces.'}
+              Problem: {type: [string, 'null'], enum: [not_set, on_computer, unreadable, no_private_key, not_yet_valid, expired, not_for_client_sign_in, null], description: 'Why the server can''t use it; null when it can.'}
+          PdmpSetupTested:
+            type: object
+            required: [Items]
+            properties:
+              Items:
+                type: array
+                items:
+                  type: object
+                  required: [StateAbbr, Check, Level, Message]
+                  properties:
+                    StateAbbr: {type: [string, 'null'], description: 'With `PDMP`: the state. Null for `Bamboo`, and where no state is set up at all.'}
+                    Check: {type: string, enum: [Url, Credentials, Facility, Certificate, Reachable]}
+                    Level: {type: string, enum: [Ok, Warning, Error]}
+                    Message: {type: string, description: 'For the user to read.'}
           ProgramLinksEnsured:
             type: object
             required: [Changed]

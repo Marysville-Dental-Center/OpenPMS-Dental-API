@@ -97820,6 +97820,141 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+  /programs/PdmpCertificate:
+    post:
+      operationId: importPdmpCertificate
+      summary: Import the client certificate for Bamboo Health's prescription monitoring.
+      tags:
+      - Program Links
+      x-since: '1.0'
+      x-permission:
+      - Setup
+      - ManageHighSecurityProgProperties
+      description: 'A PKCS#12 file (`.pfx`, `.p12`) with its password, for the practice or one clinic. The server opens it
+        and checks it before anything is stored; 422 with the code of what is wrong: `wrong_password`, `not_pkcs12`, `no_private_key`,
+        `not_yet_valid`, `expired`, or `not_for_client_sign_in` when the certificate names its uses and this isn''t one. It
+        replaces the one stored for that clinic, and stores an empty thumbprint for it: the thumbprint of a certificate in
+        a computer''s own store, the practice''s too, would count before it. A certificate there whose key can''t be exported
+        can''t be imported: the practice asks for a new one.
+
+
+        The file and the password are stored encrypted, in the link, and are in no answer, log, trace or event, nor kept for
+        the `Idempotency-Key`. Entered in the security log with the certificate''s name, issuer, end and thumbprint; emits
+        `program.updated`. It is removed with `saveProgramLink`, which also still takes the file as a credential, without
+        these checks. Thirty days before a certificate in use ends, the server raises the alert `pdmp_certificate_ends.<ClinicNum>`
+        for users with `Setup`; it closes when another one is imported. Needs `Setup` and `ManageHighSecurityProgProperties`;
+        also while the link is off.'
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - ClinicNum
+              - Pkcs12
+              - Password
+              properties:
+                ClinicNum:
+                  type: integer
+                  format: int64
+                  minimum: 0
+                  description: '0 for the practice: it counts for each clinic without one of its own.'
+                Pkcs12:
+                  type: string
+                  contentEncoding: base64
+                  minLength: 1
+                  maxLength: 1400000
+                  writeOnly: true
+                  x-secret: true
+                  description: The file's bytes, 1 MB at most.
+                Password:
+                  type: string
+                  maxLength: 1000
+                  writeOnly: true
+                  x-secret: true
+                  description: Empty for a file without one.
+      responses:
+        '200':
+          description: The certificate as it is stored now.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProgramClientCertificate'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
+  /programs/PdmpSetupTest:
+    post:
+      operationId: testPdmpSetup
+      summary: Check the setup of a prescription monitoring link.
+      tags:
+      - Program Links
+      x-since: '1.0'
+      x-permission:
+      - Setup
+      description: 'For the setup window, with the settings as they are saved: whether the address, the user name and password
+        and the facility are entered, whether the client certificate can be used and until when, and whether the service answers
+        at its address. `PDMP` (LogiCoy) is checked for each state in which something is entered. Nothing of a patient and
+        no user name or password is sent, so it doesn''t tell whether those are right; nothing is stored. Also while the link
+        is off. That something is wrong is no refusal but a line of the answer.'
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - ProgName
+              - ClinicNum
+              properties:
+                ProgName:
+                  type: string
+                  enum:
+                  - PDMP
+                  - Bamboo
+                ClinicNum:
+                  type: integer
+                  format: int64
+                  minimum: 0
+                  description: The clinic whose settings are checked, else the practice's for what it has none of; 0 for the
+                    practice.
+      responses:
+        '200':
+          description: What was found, in the order of the checks.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PdmpSetupTested'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
   /programs/Save:
     post:
       operationId: saveProgramLink
@@ -98385,11 +98520,15 @@ paths:
       x-permission:
       - Setup
       - AccountingEdit
-      description: The link, its toolbar buttons and every setting it has, for the practice and for each clinic. A credential's
+      description: 'The link, its toolbar buttons and every setting it has, for the practice and for each clinic. A credential''s
         value is null; `IsSet` says whether there is one. The `ETag` is what `saveProgramLink` takes; it does not follow a
-        credential's value, but whether a clinic's is the practice's (`IsSameAsPractice`). Headquarters' `Location ID` of
-        `XDR` is left out for a user restricted to clinics. Needs `Setup`; the link `QuickBooksOnline` needs `AccountingEdit`
+        credential''s value, but whether a clinic''s is the practice''s (`IsSameAsPractice`). Headquarters'' `Location ID`
+        of `XDR` is left out for a user restricted to clinics. Needs `Setup`; the link `QuickBooksOnline` needs `AccountingEdit`
         in place of it, which reads no other link (403).
+
+
+        For `Bamboo` it has `ClientCertificates`: whose client certificate is stored and until when it is valid, never the
+        certificate''s file or password. The `ETag` doesn''t follow them.'
       parameters:
       - name: ProgramNum
         in: path
@@ -108183,8 +108322,9 @@ paths:
       x-since: '1.0'
       x-permission:
       - ChartModule
-      description: Keeps the patient, the user with their provider, the day and the service, as a row of `RxType` `LogicoyAccess`
-        or `BambooAccess`.
+      description: 'Keeps the patient, the user with their provider, the day and the service, as a row of `RxType` `LogicoyAccess`
+        or `BambooAccess`. For a client that asks the monitoring service itself. `requestPdmpReport` and `openPdmpReport`
+        write this record themselves: a client that uses those doesn''t call it.'
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
@@ -108213,6 +108353,171 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/RxPat'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
+  /rxpats/PdmpReport:
+    post:
+      operationId: requestPdmpReport
+      summary: Ask a state's prescription monitoring service for a patient's report.
+      tags:
+      - Clinical
+      x-since: '1.0'
+      x-permission:
+      - ChartModule
+      description: 'For the toolbar buttons of the program links `PDMP` (LogiCoy) and `Bamboo` (Bamboo Health). The server
+        asks the service in the name of the provider behind the user, with the provider''s numbers and the link''s settings
+        for `ClinicNum`, else the practice''s; the state is the one the provider is licensed in there. The service gets
+
+        what it needs to find the patient: name, birth date, sex and address, and the Social Security number only for a state
+        that asks for it. **Each call is a query that the state keeps on record:** a client sends one only when somebody asks
+        for it, never by itself and never a second time by itself.
+
+
+        **What came of it** is `State`:
+
+        - `Report`: there is one. LogiCoy: `Url` is its address, and that it was opened is recorded already (`RxPat`, as `recordPdmpAccess`
+        does). Bamboo: `Scores` and `Message` come first, to be shown; when the user wants the whole report, the client calls
+        `openPdmpReport` with `QueryID`.
+
+        - `NoReport`: there is none to open, for example because Bamboo found nobody, or several; `Message` says what the
+        service said, and there can be `Scores`. The user searches on the state''s own website.
+
+        - `Disallowed`: the service may not show it to this provider; `Message` says why. The user searches on the state''s
+        own website.
+
+        - `Refused`: the service answered with an error of its own, in `Message`. With it, as with `Disallowed`, there can
+        be `Details` and `Source`.
+
+
+        **Checked before anything is sent:** 409 `link_off` while the link is off; 409 `no_provider` when the user has no
+        provider; 422 with a field error for everything that the state''s service needs and that is missing or wrong, all
+        at once: of the provider (`Provider.DEANum`, `Provider.StateLicense`, `Provider.Name`,
+
+        `Provider.StateWhereLicensed`), of the patient (`Patient.Birthdate`, `Patient.Address`, `Patient.City`, `Patient.State`,
+        `Patient.Zip`, `Patient.SSN`) and of the link (`Program.Url`, `Program.Credentials`, `Program.Certificate`); 409 `certificate_on_computer`
+        when Bamboo''s client certificate is one of a computer''s own store, which the server can''t use: it is
+
+        imported with `importPdmpCertificate`. That the service was asked is entered in the server''s own log first; when
+        that can''t be done, it is 503 `audit_unavailable`, and nothing was sent.
+
+
+        **When it fails:** 502 `pdmp_unreachable`, 502 `pdmp_unexpected` for an answer that can''t be read, 503 `pdmp_busy`
+        when the service is out of order, 422 `credentials_refused` when it doesn''t take the user name and password or doesn''t
+        let them in, 422 `certificate_refused` when Bamboo doesn''t take the client certificate. The server waits 30 seconds
+        for the service and doesn''t ask again by itself; a client waits a minute for the server, and doesn''t repeat the
+        request by itself either.
+
+
+        **Nobody gets a report without its record:** the record is written before the address is answered, and when that fails,
+        the answer is 503 `record_failed` without the address. The answer has `Cache-Control: no-store` and is not kept for
+        its `Idempotency-Key`: the same request sent again is another query, with its own record.
+
+        Nothing of the answer is in a log, trace, event or error. A client shows it and keeps it nowhere.
+
+        '
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - PatNum
+              - ProgName
+              - ClinicNum
+              properties:
+                PatNum:
+                  type: integer
+                  format: int64
+                  minimum: 1
+                ProgName:
+                  type: string
+                  enum:
+                  - PDMP
+                  - Bamboo
+                  description: 'The program link: `PDMP` is LogiCoy.'
+                ClinicNum:
+                  type: integer
+                  format: int64
+                  minimum: 0
+                  description: The clinic the user works in; 0 for none. 403 `clinic_not_allowed` for one that the user may
+                    not use.
+      responses:
+        '200':
+          description: What the service said.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PdmpReport'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
+  /rxpats/PdmpReportOpen:
+    post:
+      operationId: openPdmpReport
+      summary: Get the address of the whole report that Bamboo Health has for a patient.
+      tags:
+      - Clinical
+      x-since: '1.0'
+      x-permission:
+      - ChartModule
+      description: 'The second step after `requestPdmpReport`, once the user has seen the scores and wants the report. The
+        server asks Bamboo Health for the report''s address, records that it was opened (`RxPat`, as `recordPdmpAccess` does),
+        and then answers `State` `Report` with `Url`. The address counts once: a client opens it at once in a browser window,
+        without a button to load it again, and keeps it nowhere.
+
+
+        `QueryID` is the same user''s, counts once and ends after 10 minutes, or when the server starts anew: else 409 `pdmp_query_ended`,
+        and the client begins again with `requestPdmpReport`. So does one that got no answer. `State` can also be `Disallowed`
+        or `Refused`; then there is no address and no record. The faults, the order of record and answer, and what is kept
+        nowhere are as said at `requestPdmpReport`.'
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - QueryID
+              properties:
+                QueryID:
+                  type: string
+                  minLength: 1
+                  maxLength: 100
+      responses:
+        '200':
+          description: The report's address, or why there is none.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PdmpReport'
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
@@ -249785,6 +250090,121 @@ components:
         Note:
           type: string
           x-max-bytes: 65535
+    PdmpReport:
+      type: object
+      required:
+      - State
+      - Url
+      - QueryID
+      - Scores
+      - Message
+      - Details
+      - Source
+      - RxNum
+      - CertificateNotAfter
+      properties:
+        State:
+          type: string
+          enum:
+          - Report
+          - NoReport
+          - Disallowed
+          - Refused
+          description: See `requestPdmpReport`.
+        Url:
+          type:
+          - string
+          - 'null'
+          x-secret: true
+          description: The report's address, an `https` one, for a browser window at the user's computer. Null when there
+            is none, or not yet (`QueryID`).
+        QueryID:
+          type:
+          - string
+          - 'null'
+          description: What `openPdmpReport` takes. Null when there is no second step.
+        Scores:
+          type: array
+          description: Bamboo Health's risk scores, in its order; empty when it gave none.
+          items:
+            type: object
+            required:
+            - ScoreType
+            - ScoreValue
+            properties:
+              ScoreType:
+                type: string
+              ScoreValue:
+                type: string
+        Message:
+          type:
+          - string
+          - 'null'
+          description: The service's own words, to show the user. They can be about the patient.
+        Details:
+          type: array
+          items:
+            type: string
+          description: More of its own words, with `Disallowed` and `Refused`; empty when it gave none. They can be about
+            the patient.
+        Source:
+          type:
+          - string
+          - 'null'
+          description: Bamboo Health's word for which part of its network said no, for example `PMP` or `GATEWAY`; null when
+            it named none.
+        RxNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: The record that the report was opened; null without `Url`.
+        CertificateNotAfter:
+          type:
+          - string
+          - 'null'
+          format: date-time
+          description: 'When the link''s client certificate ends, if that is within 30 days: a client tells the user, so that
+            a new one is imported in time.'
+      x-core: true
+    PdmpSetupTested:
+      type: object
+      required:
+      - Items
+      properties:
+        Items:
+          type: array
+          items:
+            type: object
+            required:
+            - StateAbbr
+            - Check
+            - Level
+            - Message
+            properties:
+              StateAbbr:
+                type:
+                - string
+                - 'null'
+                description: 'With `PDMP`: the state. Null for `Bamboo`, and where no state is set up at all.'
+              Check:
+                type: string
+                enum:
+                - Url
+                - Credentials
+                - Facility
+                - Certificate
+                - Reachable
+              Level:
+                type: string
+                enum:
+                - Ok
+                - Warning
+                - Error
+              Message:
+                type: string
+                description: For the user to read.
+      x-core: true
     PerioChart:
       type: object
       description: What the window for perio charting shows.
@@ -259243,6 +259663,70 @@ components:
       x-excluded-fields:
       - CustErr
       - IsDisabledByHq
+    ProgramClientCertificate:
+      type: object
+      required:
+      - ClinicNum
+      - Source
+      - Subject
+      - Issuer
+      - NotBefore
+      - NotAfter
+      - Thumbprint
+      - Problem
+      properties:
+        ClinicNum:
+          type: integer
+          format: int64
+          description: 0 for the practice.
+        Source:
+          type: string
+          enum:
+          - Imported
+          - Computer
+          - None
+          description: '`Computer`: only the thumbprint of a certificate in a computer''s own store is known, which the server
+            can''t use. `None`: there is none; a clinic''s own setting that is blank counts before the practice''s.'
+        Subject:
+          type:
+          - string
+          - 'null'
+          description: Whose it is. This and what follows is null when it isn't known.
+        Issuer:
+          type:
+          - string
+          - 'null'
+        NotBefore:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        NotAfter:
+          type:
+          - string
+          - 'null'
+          format: date-time
+          description: Until when it is valid.
+        Thumbprint:
+          type:
+          - string
+          - 'null'
+          description: Upper-case hexadecimal, without spaces.
+        Problem:
+          type:
+          - string
+          - 'null'
+          enum:
+          - not_set
+          - on_computer
+          - unreadable
+          - no_private_key
+          - not_yet_valid
+          - expired
+          - not_for_client_sign_in
+          - null
+          description: Why the server can't use it; null when it can.
+      x-core: true
     ProgramCreate:
       type: object
       description: Fields for a new Program.
@@ -259728,6 +260212,12 @@ components:
             type: array
             items:
               $ref: '#/components/schemas/ProgramSetting'
+          ClientCertificates:
+            type: array
+            items:
+              $ref: '#/components/schemas/ProgramClientCertificate'
+            description: 'Of `Bamboo` alone, else left out: the practice''s and those of clinics that have settings of their
+              own for it, by `ClinicNum`.'
       x-core: true
     PronounPreferred:
       type: string
