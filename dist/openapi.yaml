@@ -55436,6 +55436,35 @@ paths:
           Column: SchoolCourseNum
           Compare: Equals
           Key: SchoolCourseNum
+      - name: InstructNums
+        in: query
+        description: Only evaluations by these instructors. An instructor without `AdminDentalEvaluations` gets their own,
+          and 403 `not_granted` for another's number here or in `InstructNum`.
+        schema:
+          type: array
+          items:
+            type: integer
+            format: int64
+            minimum: 1
+          maxItems: 1000
+        x-filter:
+          Column: InstructNum
+          Compare: In
+          Key: InstructNum
+      - name: SchoolCourseNums
+        in: query
+        description: Only evaluations of these courses.
+        schema:
+          type: array
+          items:
+            type: integer
+            format: int64
+            minimum: 1
+          maxItems: 1000
+        x-filter:
+          Column: SchoolCourseNum
+          Compare: In
+          Key: SchoolCourseNum
       - name: DateStart
         in: query
         description: Only evaluations on or after this date.
@@ -106606,6 +106635,60 @@ paths:
         default:
           $ref: '#/components/responses/Problem'
       description: '`Descript` and `SchoolCourseNum` are copied from the requirement when left out.'
+  /reqstudents/ClassCounts:
+    get:
+      operationId: listClassRequirements
+      summary: Count the requirements of a class's students in a course.
+      tags:
+      - Dental School
+      x-since: '1.0'
+      x-permission: []
+      description: 'What the program''s window for the requirements of many students shows: every student of the class, by
+        last name, first name and number, with how many requirements of the course they have and how many of those are completed.
+        A student without any is there with 0. For a caller who is a provider (403 `not_granted`); one who is a student gets
+        their own row only. Students are providers, so `Covers` names no patient.'
+      parameters:
+      - name: SchoolClassNum
+        in: query
+        description: The class.
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+        required: true
+      - name: SchoolCourseNum
+        in: query
+        description: The course.
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+        required: true
+      responses:
+        '200':
+          description: The students.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClassRequirements'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        default:
+          $ref: '#/components/responses/Problem'
+      x-changed-by:
+        Events:
+        - Types:
+          - reqstudent.*
+          - provider.*
+          By: All
+        Also:
+        - Rights
   /reqstudents/OfStudent:
     get:
       operationId: listStudentRequirements
@@ -106615,7 +106698,8 @@ paths:
       x-since: '1.0'
       x-permission: []
       description: What the program's window for a student's requirements shows, by course, then by the requirement's text
-        and number. A user whose provider is a student gets their own only (403 `not_granted`).
+        and number. For a caller who is a provider (403 `not_granted`). A user whose provider is a student gets their own
+        only (403 `not_granted`).
       parameters:
       - name: ProvNum
         in: query
@@ -187125,6 +187209,57 @@ components:
         Covers:
           $ref: '#/components/schemas/Covers'
       x-core: true
+    ClassRequirementCount:
+      type: object
+      x-table: provider
+      description: A student of a class, and their requirements in a course.
+      required:
+      - ProvNum
+      - LName
+      - FName
+      - CountCompleted
+      - Count
+      properties:
+        ProvNum:
+          type: integer
+          format: int64
+        LName:
+          type: string
+        FName:
+          type: string
+        CountCompleted:
+          type: integer
+          minimum: 0
+          description: Those with a `DateCompleted`.
+        Count:
+          type: integer
+          minimum: 0
+          description: All of them, the completed ones too.
+      x-core: true
+    ClassRequirements:
+      type: object
+      required:
+      - SchoolClassNum
+      - SchoolCourseNum
+      - Items
+      - Covers
+      - ServerDateTime
+      properties:
+        SchoolClassNum:
+          type: integer
+          format: int64
+        SchoolCourseNum:
+          type: integer
+          format: int64
+        Items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ClassRequirementCount'
+        Covers:
+          $ref: '#/components/schemas/Covers'
+        ServerDateTime:
+          $ref: '#/components/schemas/ServerDateTime'
+      x-core: true
     Clearinghouse:
       type: object
       description: 'A connection the client sends electronic claims and eligibility requests through: the claim format, the
@@ -220123,6 +220258,11 @@ components:
       - $ref: '#/components/schemas/GradingScale'
       - type: object
         properties:
+          IsInUse:
+            type: boolean
+            description: 'Whether an evaluation, or a row of one, uses the scale. A client then opens it only to look at:
+              a change is refused (409 `in_use`), and so is deleting it. A form that uses it does not count here. `If-Match`
+              of a save does not compare it.'
           Items:
             type: array
             items:

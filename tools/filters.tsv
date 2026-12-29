@@ -104,6 +104,8 @@ Etrans835	EtransNums	In	EtransNum
 Etrans835Attach	ClaimNums	In	ClaimNum
 Evaluation	DateEnd	To	DateEval
 Evaluation	DateStart	From	DateEval
+Evaluation	InstructNums	In	InstructNum
+Evaluation	SchoolCourseNums	In	SchoolCourseNum
 Fee	ClinicNums	In	ClinicNum
 Fee	CodeNums	In	CodeNum
 Fee	EffectiveOn	Special

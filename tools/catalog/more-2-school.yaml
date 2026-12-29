@@ -97,7 +97,7 @@ domains:
             operationId: listStudentRequirements
             summary: Get the requirements of one student with their patients and appointments.
             description: >-
-              What the program's window for a student's requirements shows, by course, then by the requirement's text and number. A user whose provider is a student gets their own only (403 `not_granted`).
+              What the program's window for a student's requirements shows, by course, then by the requirement's text and number. For a caller who is a provider (403 `not_granted`). A user whose provider is a student gets their own only (403 `not_granted`).
             permission: []
             query:
               - {name: ProvNum, required: true, description: The student., schema: {type: integer, format: int64, minimum: 1}}
@@ -108,6 +108,24 @@ domains:
               Also: [Rights]
             response: StudentRequirements
             response_description: The requirements.
+          - name: ClassCounts
+            scope: collection
+            method: GET
+            operationId: listClassRequirements
+            summary: Count the requirements of a class's students in a course.
+            description: >-
+              What the program's window for the requirements of many students shows: every student of the class, by last name, first name and number, with how many requirements of the course they have and how many of
+              those are completed. A student without any is there with 0. For a caller who is a provider (403 `not_granted`); one who is a student gets their own row only. Students are providers, so `Covers` names no patient.
+            permission: []
+            query:
+              - {name: SchoolClassNum, required: true, description: The class., schema: {type: integer, format: int64, minimum: 1}}
+              - {name: SchoolCourseNum, required: true, description: The course., schema: {type: integer, format: int64, minimum: 1}}
+            changed_by:
+              Events:
+                - {Types: [reqstudent.*, provider.*], By: All}
+              Also: [Rights]
+            response: ClassRequirements
+            response_description: The students.
           - name: SaveForAppointment
             scope: collection
             method: POST
@@ -164,6 +182,26 @@ domains:
             properties:
               ProvNum: {type: integer, format: int64}
               Items: {type: array, items: {$ref: '#/components/schemas/StudentRequirement'}}
+              Covers: {$ref: 'common.yaml#/components/schemas/Covers'}
+              ServerDateTime: {$ref: 'common.yaml#/components/schemas/ServerDateTime'}
+          ClassRequirementCount:
+            type: object
+            x-table: provider
+            description: A student of a class, and their requirements in a course.
+            required: [ProvNum, LName, FName, CountCompleted, Count]
+            properties:
+              ProvNum: {type: integer, format: int64}
+              LName: {type: string}
+              FName: {type: string}
+              CountCompleted: {type: integer, minimum: 0, description: Those with a `DateCompleted`.}
+              Count: {type: integer, minimum: 0, description: 'All of them, the completed ones too.'}
+          ClassRequirements:
+            type: object
+            required: [SchoolClassNum, SchoolCourseNum, Items, Covers, ServerDateTime]
+            properties:
+              SchoolClassNum: {type: integer, format: int64}
+              SchoolCourseNum: {type: integer, format: int64}
+              Items: {type: array, items: {$ref: '#/components/schemas/ClassRequirementCount'}}
               Covers: {$ref: 'common.yaml#/components/schemas/Covers'}
               ServerDateTime: {$ref: 'common.yaml#/components/schemas/ServerDateTime'}
           ReqStudentList:

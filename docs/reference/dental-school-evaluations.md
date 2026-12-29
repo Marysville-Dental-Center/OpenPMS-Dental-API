@@ -425,6 +425,8 @@ Operation: `listEvaluations` · since 1.0 · permission: any signed-in user
 | `StudentNum` | query | integer (int64) | Only items whose StudentNum is this value. |
 | `InstructNum` | query | integer (int64) | Only items whose InstructNum is this value. |
 | `SchoolCourseNum` | query | integer (int64) | Only items whose SchoolCourseNum is this value. |
+| `InstructNums` | query | array of integer (int64) | Only evaluations by these instructors. An instructor without `AdminDentalEvaluations` gets their own, and 403 `not_granted` for another's number here or in `InstructNum`. |
+| `SchoolCourseNums` | query | array of integer (int64) | Only evaluations of these courses. |
 | `DateStart` | query | string (date) | Only evaluations on or after this date. No index: use it beside another filter. |
 | `DateEnd` | query | string (date) | Only evaluations on or before this date. No index: use it beside another filter. |
 
@@ -1234,6 +1236,7 @@ All of: [GradingScale](#gradingscale), the fields below.
 
 | Field | Type | Notes |
 |---|---|---|
+| `IsInUse` | boolean | Whether an evaluation, or a row of one, uses the scale. A client then opens it only to look at: a change is refused (409 `in_use`), and so is deleting it. A form that uses it does not count here. `If-Match` of a save does not compare it. |
 | `Items` | array of [GradingScaleItem](#gradingscaleitem) | By `GradeNumber`, the highest first. |
 
 ### NextLink
