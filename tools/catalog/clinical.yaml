@@ -2513,7 +2513,7 @@ domains:
                     items: {$ref: '#/components/schemas/TreatPlanModuleRow'}
                   SavedRows:
                     type: array
-                    description: 'Of a saved plan, with the part `SavedRows` or `TreatPlanNum`: its rows by `ItemOrder`, then by number, with every text and amount exactly as stored.'
+                    description: 'Of a saved plan, with the part `SavedRows` or `TreatPlanNum`: its rows of this patient by `ItemOrder`, then by number, with every text and amount exactly as stored. With `TreatPlanNum` and the part `Signatures` or `ToothChart`, for printing, e-mailing and signing, every row of the plan.'
                     items: {$ref: '#/components/schemas/TreatPlanModuleSavedRow'}
                   Signatures:
                     type: object

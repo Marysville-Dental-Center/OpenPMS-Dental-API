@@ -920,7 +920,7 @@ gets nothing else: no patient, no check number.
 - `Sent`: QuickBooks Online has it. The server marks the deposit (`IsSentToQuickBooksOnline`) and writes "Deposit slip sent to QuickBooks Online." with its date and amount in the security log (`DepositSlips`); a client doesn't send `SentToQuickBooks` for it. Emits `deposit.updated`. With `IsClassMissing` Intuit
   left the class out, because class tracking is off there.
 - `Refused`: Intuit said no, for `Message`, and has nothing. Only a refusal that can be read as Intuit's own counts as one. For a new deposit the client asks whether to keep it here or to delete it.
-- `Sending`: the server is still at it. Nobody enters the deposit in QuickBooks Online by hand meanwhile. The end is told by `deposit.updated`, and `getDepositQuickBooksOnlineSend` has it. How long the server tries by itself may differ by its version and settings.
+- `Sending`: the server is still at it. Nobody enters the deposit in QuickBooks Online by hand meanwhile. The beginning and the end are told by `deposit.updated`, and `getDepositQuickBooksOnlineSend` has it. How long the server tries by itself may differ by its version and settings.
 - `InDoubt`: no clear answer came. The deposit may be there or not, and the server raises the alert `quickbooks_send_in_doubt.<DepositNum>`.
 
 **Never twice.** Each send has a number of its own that Intuit gets with the request, kept before the first try, and every repetition of the server's has the same number. A client that got no answer sends the same request with the same `Idempotency-Key`,

@@ -36613,18 +36613,19 @@ paths:
         \ out, because class tracking is off there.\n- `Refused`: Intuit said no, for `Message`, and has nothing. Only a refusal\
         \ that can be read as Intuit's own counts as one. For a new deposit the client asks whether to keep it here or to\
         \ delete it.\n- `Sending`: the server is still at it. Nobody enters the deposit in QuickBooks Online by hand meanwhile.\
-        \ The end is told by `deposit.updated`, and `getDepositQuickBooksOnlineSend` has it. How long the server tries by\
-        \ itself may differ by its version and settings.\n- `InDoubt`: no clear answer came. The deposit may be there or not,\
-        \ and the server raises the alert `quickbooks_send_in_doubt.<DepositNum>`.\n\n**Never twice.** Each send has a number\
-        \ of its own that Intuit gets with the request, kept before the first try, and every repetition of the server's has\
-        \ the same number. A client that got no answer sends the same request with the same `Idempotency-Key`,\nor reads `getDepositQuickBooksOnlineSend`.\n\
-        \n**After a doubt** another send is 409 `quickbooks_send_in_doubt`: a person looks in QuickBooks Online and says what\
-        \ is there (`resolveDepositQuickBooksOnlineSend`). A server may instead repeat the very same send with the number\
-        \ it had and so settle the doubt; a client must be ready for the refusal.\n\n**The deposit here meanwhile.** While\
-        \ a send is `Sending`, the deposit isn't deleted, and its date and memo aren't changed: 409 `send_in_progress`. While\
-        \ one is `InDoubt`, `deleteDeposit` asks first (`send_in_doubt`). If the deposit is gone all the same when the answer\
-        \ comes, an alert has its date and amount.\n\n**Changed later.** A date, memo or bank account changed here after the\
-        \ deposit was sent, or the deposit deleted here, changes nothing in QuickBooks Online; somebody does that there.\n"
+        \ The beginning and the end are told by `deposit.updated`, and `getDepositQuickBooksOnlineSend` has it. How long the\
+        \ server tries by itself may differ by its version and settings.\n- `InDoubt`: no clear answer came. The deposit may\
+        \ be there or not, and the server raises the alert `quickbooks_send_in_doubt.<DepositNum>`.\n\n**Never twice.** Each\
+        \ send has a number of its own that Intuit gets with the request, kept before the first try, and every repetition\
+        \ of the server's has the same number. A client that got no answer sends the same request with the same `Idempotency-Key`,\n\
+        or reads `getDepositQuickBooksOnlineSend`.\n\n**After a doubt** another send is 409 `quickbooks_send_in_doubt`: a\
+        \ person looks in QuickBooks Online and says what is there (`resolveDepositQuickBooksOnlineSend`). A server may instead\
+        \ repeat the very same send with the number it had and so settle the doubt; a client must be ready for the refusal.\n\
+        \n**The deposit here meanwhile.** While a send is `Sending`, the deposit isn't deleted, and its date and memo aren't\
+        \ changed: 409 `send_in_progress`. While one is `InDoubt`, `deleteDeposit` asks first (`send_in_doubt`). If the deposit\
+        \ is gone all the same when the answer comes, an alert has its date and amount.\n\n**Changed later.** A date, memo\
+        \ or bank account changed here after the deposit was sent, or the deposit deleted here, changes nothing in QuickBooks\
+        \ Online; somebody does that there.\n"
       parameters:
       - name: DepositNum
         in: path
@@ -200083,6 +200084,13 @@ components:
                 IsDraft:
                   type: boolean
                   description: A slip that was printed or sent by e-mail and is not saved yet; see `saveDeposit`.
+                QuickBooksOnlineState:
+                  type: string
+                  enum:
+                  - Sending
+                  - InDoubt
+                  description: 'As in `getDepositWhole`: its last send to QuickBooks Online is not settled (`sendDepositToQuickBooksOnline`);
+                    else left out.'
         ItemsNext:
           type:
           - string
@@ -229065,8 +229073,8 @@ components:
         SubscriberFamily:
           type: array
           description: 'For the button Change subscriber: the family of `InsSub.Subscriber`, whatever the status of each,
-            the guarantor first, then by birth date and `PatNum`. A user who is limited to clinics gets the subscriber and
-            those of their clinics or of none. Empty without a subscription, or when the subscriber''s record is gone.'
+            the guarantor first, then by birth date and `PatNum`. Whom it names, `saveInsPlanEdit` takes as `Subscriber`.
+            Empty without a subscription, or when the subscriber''s record is gone.'
           items:
             $ref: '#/components/schemas/InsPlanEditFamilyMember'
         Patient:
@@ -291744,8 +291752,9 @@ components:
               $ref: '#/components/schemas/TreatPlanModuleRow'
           SavedRows:
             type: array
-            description: 'Of a saved plan, with the part `SavedRows` or `TreatPlanNum`: its rows by `ItemOrder`, then by number,
-              with every text and amount exactly as stored.'
+            description: 'Of a saved plan, with the part `SavedRows` or `TreatPlanNum`: its rows of this patient by `ItemOrder`,
+              then by number, with every text and amount exactly as stored. With `TreatPlanNum` and the part `Signatures`
+              or `ToothChart`, for printing, e-mailing and signing, every row of the plan.'
             items:
               $ref: '#/components/schemas/TreatPlanModuleSavedRow'
           Signatures:

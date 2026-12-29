@@ -2148,7 +2148,7 @@ domains:
               - `Sent`: QuickBooks Online has it. The server marks the deposit (`IsSentToQuickBooksOnline`) and writes "Deposit slip sent to QuickBooks Online." with its date and amount in the security log (`DepositSlips`); a client doesn't send `SentToQuickBooks` for it. Emits `deposit.updated`. With `IsClassMissing` Intuit
                 left the class out, because class tracking is off there.
               - `Refused`: Intuit said no, for `Message`, and has nothing. Only a refusal that can be read as Intuit's own counts as one. For a new deposit the client asks whether to keep it here or to delete it.
-              - `Sending`: the server is still at it. Nobody enters the deposit in QuickBooks Online by hand meanwhile. The end is told by `deposit.updated`, and `getDepositQuickBooksOnlineSend` has it. How long the server tries by itself may differ by its version and settings.
+              - `Sending`: the server is still at it. Nobody enters the deposit in QuickBooks Online by hand meanwhile. The beginning and the end are told by `deposit.updated`, and `getDepositQuickBooksOnlineSend` has it. How long the server tries by itself may differ by its version and settings.
               - `InDoubt`: no clear answer came. The deposit may be there or not, and the server raises the alert `quickbooks_send_in_doubt.<DepositNum>`.
 
               **Never twice.** Each send has a number of its own that Intuit gets with the request, kept before the first try, and every repetition of the server's has the same number. A client that got no answer sends the same request with the same `Idempotency-Key`,
@@ -2310,6 +2310,7 @@ domains:
                         ClinicNums: {type: array, items: {type: integer, format: int64, minimum: 0}, description: 'The clinics of its payments, each once, by number; 0 where one has none. Empty for a deposit without payments.'}
                         TransactionNum: {type: [integer, "null"], format: int64, description: 'Its accounting transaction.'}
                         IsDraft: {type: boolean, description: 'A slip that was printed or sent by e-mail and is not saved yet; see `saveDeposit`.'}
+                        QuickBooksOnlineState: {type: string, enum: [Sending, InDoubt], description: 'As in `getDepositWhole`: its last send to QuickBooks Online is not settled (`sendDepositToQuickBooksOnline`); else left out.'}
               ItemsNext: {type: [string, "null"], format: date, description: 'The day from which on all deposits are there, for `ItemsBefore`; `null` when nothing older is left.'}
           NewDepositEdit:
             type: object

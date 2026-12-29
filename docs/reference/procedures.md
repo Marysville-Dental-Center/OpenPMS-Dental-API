@@ -5174,7 +5174,7 @@ All of: [TreatPlanBrief](#treatplanbrief), the fields below.
 | `IsUnassigned` | boolean | **required** · The plan of planned procedures on no other plan. |
 | `IsRowsLeftOut` | boolean | **required** · Its rows are not in this answer though they were asked for: neither `Rows` nor `SavedRows` is there. |
 | `Rows` | array of [TreatPlanModuleRow](#treatplanmodulerow) | Of an active or inactive plan: its procedures that are still planned, in the order of the amounts: by the priorities' order, none last; with `IsSortedByTooth` by tooth; then by date and number. A Canadian lab procedure comes after its own. |
-| `SavedRows` | array of [TreatPlanModuleSavedRow](#treatplanmodulesavedrow) | Of a saved plan, with the part `SavedRows` or `TreatPlanNum`: its rows by `ItemOrder`, then by number, with every text and amount exactly as stored. |
+| `SavedRows` | array of [TreatPlanModuleSavedRow](#treatplanmodulesavedrow) | Of a saved plan, with the part `SavedRows` or `TreatPlanNum`: its rows of this patient by `ItemOrder`, then by number, with every text and amount exactly as stored. With `TreatPlanNum` and the part `Signatures` or `ToothChart`, for printing, e-mailing and signing, every row of the plan. |
 | `Signatures` | object | With the part `Signatures`, of the plan `TreatPlanNum`. A signature is bound to the plan's `Note`, day and typed names and to the words and patient amount of its `SavedRows`, in their order; all of these are here as they are stored, the line ends too, so a client can tell whether it is still valid. |
 
 ### TreatPlanModuleRow
