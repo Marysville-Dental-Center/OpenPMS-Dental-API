@@ -9540,6 +9540,7 @@ paths:
       description: '`StatusIsActive` defaults to true. To record "no known allergies" use the practice''s definition for it.'
       x-screens:
       - getChartModule
+      - getMedicalHistory
   /allergies/Reconcile:
     post:
       operationId: reconcilePatientAllergies
@@ -9745,6 +9746,7 @@ paths:
         `AllergyDefNum` may be changed; the security log names the new definition.
       x-screens:
       - getChartModule
+      - getMedicalHistory
     delete:
       operationId: deleteAllergy
       summary: Delete a allergy.
@@ -9777,6 +9779,7 @@ paths:
           $ref: '#/components/responses/Problem'
       x-screens:
       - getChartModule
+      - getMedicalHistory
     parameters:
     - name: AllergyNum
       in: path
@@ -9809,6 +9812,7 @@ paths:
           minimum: 1
       - $ref: '#/components/parameters/IdempotencyKey'
       - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -9867,12 +9871,15 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
-        '422':
-          $ref: '#/components/responses/UnprocessableEntity'
         '412':
           $ref: '#/components/responses/PreconditionFailed'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - getChartModule
+      - getMedicalHistory
   /allergydefs:
     get:
       operationId: listAllergyDefs
@@ -20300,6 +20307,93 @@ paths:
         default:
           $ref: '#/components/responses/Problem'
   /chartmodules/{PatNum}/MedicalHistory:
+    get:
+      operationId: getMedicalHistory
+      summary: Get everything the medical window shows for a patient.
+      tags:
+      - Procedures
+      x-since: '1.0'
+      x-permission:
+      - ChartModule
+      description: 'What the program''s Medical window shows, in one answer: the patient''s own fields that `saveMedicalHistory`
+        changes, the notes, all medications, problems, allergies and vital signs, and whether current medications were documented
+        today. The lists are whole, with what is stopped, resolved or inactive, so the window''s check boxes only hide. `Parts`
+        adds what its tabs for the quality measures show. Each row is as its own operation answers it, with its `ETag` in
+        `ETags`, for the windows that open from it. A name that stands in a list of `getReferenceData` (medications, problems,
+        providers) is its number here.
+
+
+        **Reading is an opening** of the medical history: it is entered in the security log as a view of the medical information,
+        before anything is answered, and when that can''t be done the answer is 503 and has nothing of the patient. `Openpms-Background`
+        says when there is no second entry; an answer beside a save (`Openpms-Screen`) of the same patient makes none. It
+        changes nothing else.
+
+
+        404 for a number that is no patient. An archived patient is refused to a caller without `ArchivedPatientSelect` (403
+        `patient_archived`), and the opening is entered all the same. A deleted or merged patient is answered, as is one of
+        another clinic.'
+      parameters:
+      - name: PatNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - name: Parts
+        in: query
+        description: What the answer has beside the rest. The program asks for both with the preference `ShowFeatureEhr`.
+        schema:
+          type: array
+          maxItems: 2
+          items:
+            $ref: '#/components/schemas/MedicalHistoryPart'
+        style: form
+        explode: false
+      responses:
+        '200':
+          description: The window's data.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MedicalHistory'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        default:
+          $ref: '#/components/responses/Problem'
+      x-changed-by:
+        Events:
+        - Types:
+          - patient.*
+          - patientnote.*
+          - medicationpat.*
+          - disease.*
+          - allergy.*
+          - vitalsign.*
+          - familyhealth.*
+          - ehrmeasureevent.*
+          - intervention.*
+          - ehrnotperformed.*
+          By: PatNum
+        - Types:
+          - allergydef.*
+          By: All
+        - Types:
+          - ehrcode.updated
+          By: All
+          When:
+          - Parts
+        - Types:
+          - system.screens_changed
+          By: PatNum
+        Also:
+        - Date
     post:
       operationId: saveMedicalHistory
       summary: Save the medical window's own fields.
@@ -20392,6 +20486,7 @@ paths:
           $ref: '#/components/responses/Problem'
       x-screens:
       - getChartModule
+      - getMedicalHistory
   /chartmodules/{PatNum}/PatientInfo:
     get:
       operationId: getChartPatientInfo
@@ -38034,6 +38129,7 @@ paths:
       description: '`ProbStatus` defaults to active; `DateStart` and `DateStop` are optional (`null`).'
       x-screens:
       - getChartModule
+      - getMedicalHistory
   /diseases/Reconcile:
     post:
       operationId: reconcilePatientProblems
@@ -38229,6 +38325,7 @@ paths:
         those records and lists their dates.
       x-screens:
       - getChartModule
+      - getMedicalHistory
     delete:
       operationId: deleteDisease
       summary: Delete a problem.
@@ -38263,6 +38360,7 @@ paths:
         them and lists their dates.
       x-screens:
       - getChartModule
+      - getMedicalHistory
     parameters:
     - name: DiseaseNum
       in: path
@@ -38297,6 +38395,7 @@ paths:
           minimum: 1
       - $ref: '#/components/parameters/IdempotencyKey'
       - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -38360,12 +38459,15 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
-        '422':
-          $ref: '#/components/responses/UnprocessableEntity'
         '412':
           $ref: '#/components/responses/PreconditionFailed'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - getChartModule
+      - getMedicalHistory
   /displayfields:
     get:
       operationId: listDisplayFields
@@ -48068,6 +48170,7 @@ paths:
         a `DateTEvent` of null is refused (400).'
       x-screens:
       - getChartModule
+      - getMedicalHistory
   /ehrmeasureevents/{EhrMeasureEventNum}:
     get:
       operationId: getEhrMeasureEvent
@@ -48145,6 +48248,7 @@ paths:
         A changed date or `MoreInfo` enters the security log.'
       x-screens:
       - getChartModule
+      - getMedicalHistory
     delete:
       operationId: deleteEhrMeasureEvent
       summary: Delete a measure event.
@@ -48178,6 +48282,7 @@ paths:
       description: The delete enters the security log.
       x-screens:
       - getChartModule
+      - getMedicalHistory
     parameters:
     - name: EhrMeasureEventNum
       in: path
@@ -48366,6 +48471,7 @@ paths:
       - ChartModule
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -48396,6 +48502,8 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - getMedicalHistory
   /ehrnotperformeds/{EhrNotPerformedNum}:
     get:
       operationId: getEhrNotPerformed
@@ -48433,6 +48541,7 @@ paths:
       - ChartModule
       parameters:
       - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -48463,6 +48572,8 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - getMedicalHistory
     delete:
       operationId: deleteEhrNotPerformed
       summary: Delete a item not performed.
@@ -48473,7 +48584,10 @@ paths:
       - ChartModule
       parameters:
       - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/Screen'
       responses:
+        '200':
+          $ref: '#/components/responses/ScreenAlone'
         '204':
           description: Deleted.
         '401':
@@ -48486,9 +48600,13 @@ paths:
           $ref: '#/components/responses/Conflict'
         '412':
           $ref: '#/components/responses/PreconditionFailed'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
       description: A vital signs exam that names it loses the link.
+      x-screens:
+      - getMedicalHistory
     parameters:
     - name: EhrNotPerformedNum
       in: path
@@ -57377,6 +57495,7 @@ paths:
       - ChartModule
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -57408,6 +57527,8 @@ paths:
         default:
           $ref: '#/components/responses/Problem'
       description: Each entry added, changed or deleted enters the security log.
+      x-screens:
+      - getMedicalHistory
   /familyhealths/{FamilyHealthNum}:
     get:
       operationId: getFamilyHealth
@@ -57445,6 +57566,7 @@ paths:
       - ChartModule
       parameters:
       - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -57475,6 +57597,8 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - getMedicalHistory
     delete:
       operationId: deleteFamilyHealth
       summary: Delete a family health history entry.
@@ -57485,7 +57609,10 @@ paths:
       - ChartModule
       parameters:
       - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/Screen'
       responses:
+        '200':
+          $ref: '#/components/responses/ScreenAlone'
         '204':
           description: Deleted.
         '401':
@@ -57498,8 +57625,12 @@ paths:
           $ref: '#/components/responses/Conflict'
         '412':
           $ref: '#/components/responses/PreconditionFailed'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - getMedicalHistory
     parameters:
     - name: FamilyHealthNum
       in: path
@@ -67356,6 +67487,7 @@ paths:
       - ChartModule
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -67387,6 +67519,8 @@ paths:
         default:
           $ref: '#/components/responses/Problem'
       description: '`DateEntry` defaults to now; null is refused (400).'
+      x-screens:
+      - getMedicalHistory
   /interventions/{InterventionNum}:
     get:
       operationId: getIntervention
@@ -67424,6 +67558,7 @@ paths:
       - ChartModule
       parameters:
       - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -67456,6 +67591,8 @@ paths:
           $ref: '#/components/responses/Problem'
       description: '`DateEntry` can''t be emptied (400). An intervention stored without it can still be changed while its
         date is left alone.'
+      x-screens:
+      - getMedicalHistory
     delete:
       operationId: deleteIntervention
       summary: Delete a intervention.
@@ -67466,7 +67603,10 @@ paths:
       - ChartModule
       parameters:
       - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/Screen'
       responses:
+        '200':
+          $ref: '#/components/responses/ScreenAlone'
         '204':
           description: Deleted.
         '401':
@@ -67479,8 +67619,12 @@ paths:
           $ref: '#/components/responses/Conflict'
         '412':
           $ref: '#/components/responses/PreconditionFailed'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - getMedicalHistory
     parameters:
     - name: InterventionNum
       in: path
@@ -72713,6 +72857,7 @@ paths:
         A medication is current while `DateStop` is empty or not past.
       x-screens:
       - getChartModule
+      - getMedicalHistory
   /medicationpats/Reconcile:
     post:
       operationId: reconcilePatientMedications
@@ -72897,6 +73042,7 @@ paths:
       description: Stop a medication by setting `DateStop` (yesterday for "no longer taking"); clear it to resume.
       x-screens:
       - getChartModule
+      - getMedicalHistory
     delete:
       operationId: deleteMedicationPat
       summary: Delete a patient medication.
@@ -72929,6 +73075,7 @@ paths:
           $ref: '#/components/responses/Problem'
       x-screens:
       - getChartModule
+      - getMedicalHistory
     parameters:
     - name: MedicationPatNum
       in: path
@@ -132240,6 +132387,7 @@ paths:
       - ChartModule
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -132272,6 +132420,8 @@ paths:
           $ref: '#/components/responses/Problem'
       description: Height in inches, weight in pounds, blood pressure in mmHg, pulse in beats a minute; `DateTaken` defaults
         to today.
+      x-screens:
+      - getMedicalHistory
   /vitalsigns/Save:
     post:
       operationId: saveVitalsign
@@ -132297,6 +132447,7 @@ paths:
           type: string
         description: The `ETag` the record was read with; required unless the request makes a new one. Refused with 412 if
           it has changed since.
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -132398,12 +132549,14 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
-        '422':
-          $ref: '#/components/responses/UnprocessableEntity'
         '412':
           $ref: '#/components/responses/PreconditionFailed'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - getMedicalHistory
   /vitalsigns/{VitalsignNum}:
     get:
       operationId: getVitalsign
@@ -132441,6 +132594,7 @@ paths:
       - ChartModule
       parameters:
       - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -132471,6 +132625,8 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - getMedicalHistory
     delete:
       operationId: deleteVitalsign
       summary: Delete a vital sign record.
@@ -132481,7 +132637,10 @@ paths:
       - ChartModule
       parameters:
       - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/Screen'
       responses:
+        '200':
+          $ref: '#/components/responses/ScreenAlone'
         '204':
           description: Deleted.
         '401':
@@ -132494,10 +132653,14 @@ paths:
           $ref: '#/components/responses/Conflict'
         '412':
           $ref: '#/components/responses/PreconditionFailed'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
       description: What was recorded as not performed for it (`EhrNotPerformedNum`) goes with it; a pregnancy it is linked
         to stays. Enters the security log.
+      x-screens:
+      - getMedicalHistory
     parameters:
     - name: VitalsignNum
       in: path
@@ -237252,6 +237415,278 @@ components:
             identifier whose type says that it is one, for a caller without `PatientSSNView`. The separators and all else
             stay. An empty field is no difference to the patient. A segment that can't be taken apart for certain is left
             out for a caller without one of the two.
+    MedicalHistory:
+      type: object
+      x-table: patient
+      description: What the medical window shows for one patient. A part that was not asked for is left out.
+      required:
+      - PatNum
+      - Patient
+      - PatientNote
+      - Medications
+      - Problems
+      - Allergies
+      - Vitalsigns
+      - DocumentedToday
+      - ETags
+      properties:
+        PatNum:
+          type: integer
+          format: int64
+        Patient:
+          type: object
+          required:
+          - Premed
+          - MedUrgNote
+          - SmokingSnoMed
+          description: The patient's own fields that the window changes.
+          properties:
+            Premed:
+              type: boolean
+            MedUrgNote:
+              type: string
+            SmokingSnoMed:
+              type: string
+              description: The smoking status as its SNOMED CT code; empty for none.
+        PatientNote:
+          $ref: '#/components/schemas/PatientNote'
+        Medications:
+          type: array
+          description: All of the patient, by number.
+          items:
+            $ref: '#/components/schemas/MedicationPat'
+        Problems:
+          type: array
+          description: All of the patient, by number.
+          items:
+            $ref: '#/components/schemas/Disease'
+        Allergies:
+          type: array
+          description: All of the patient, by number.
+          items:
+            allOf:
+            - $ref: '#/components/schemas/Allergy'
+            - type: object
+              required:
+              - Description
+              properties:
+                Description:
+                  type:
+                  - string
+                  - 'null'
+                  description: The allergy's name; `null` when its definition is gone.
+        Vitalsigns:
+          type: array
+          description: All of the patient, by `DateTaken`, then by number.
+          items:
+            $ref: '#/components/schemas/Vitalsign'
+        DocumentedToday:
+          type: object
+          required:
+          - EhrMeasureEventNum
+          - EhrNotPerformedNum
+          description: Whether current medications were documented today, the practice's day. Both can be there; the event
+            then counts.
+          properties:
+            EhrMeasureEventNum:
+              type:
+              - integer
+              - 'null'
+              format: int64
+              description: Today's event (`CurrentMedsDocumented`); `null` for none.
+            EhrNotPerformedNum:
+              type:
+              - integer
+              - 'null'
+              format: int64
+              description: Today's reason why they were not; `null` for none, and while the practice's value sets have no
+                code for it.
+        FamilyHealths:
+          type: array
+          description: With the part `FamilyHealth`, by number.
+          items:
+            $ref: '#/components/schemas/FamilyHealth'
+        Tobacco:
+          $ref: '#/components/schemas/MedicalHistoryTobacco'
+        ETags:
+          type: array
+          description: 'The `ETag` that the row''s own GET answers with, for the patient, their notes and every row of the
+            lists: so a client can send `If-Match` without reading them.'
+          items:
+            type: object
+            required:
+            - Resource
+            - Key
+            - ETag
+            properties:
+              Resource:
+                type: string
+                enum:
+                - patients
+                - patientnotes
+                - medicationpats
+                - diseases
+                - allergies
+                - vitalsigns
+                - familyhealths
+                - ehrmeasureevents
+                - interventions
+              Key:
+                type: integer
+                format: int64
+              ETag:
+                type: string
+      x-core: true
+    MedicalHistoryCode:
+      type: object
+      description: A code to choose.
+      required:
+      - CodeValue
+      - CodeSystem
+      - Description
+      properties:
+        CodeValue:
+          type: string
+        CodeSystem:
+          type: string
+        Description:
+          type: string
+          description: As the value set has it; of a status that is in none, the SNOMED CT table's.
+      x-core: true
+    MedicalHistoryPart:
+      type: string
+      description: 'A part of `getMedicalHistory`: `FamilyHealth` (`FamilyHealths`) or `Tobacco` (`Tobacco`).'
+      enum:
+      - FamilyHealth
+      - Tobacco
+      x-core: true
+    MedicalHistoryTobacco:
+      type: object
+      description: What the tab for tobacco use shows, with the part `Tobacco`. A name is the one of the practice's code table,
+        and `null` when the code isn't in it. The lists of codes to choose from come from the practice's value sets (`importEhrValueSets`),
+        without those whose code system isn't loaded; `AssessmentCodes` is empty until then, and nothing can be recorded in
+        the tab. The two lists of codes used lately count every patient's; they are as of this answer, and another patient's
+        row does not make the screen old.
+      required:
+      - SmokingStatuses
+      - Assessments
+      - Interventions
+      - CessationMedications
+      - AssessmentCodes
+      - UserCodes
+      - NonUserCodes
+      - UsedStatusCodes
+      - CounselingCodes
+      - MedicationCodes
+      - UsedInterventionCodes
+      properties:
+        SmokingStatuses:
+          type: array
+          description: The statuses to choose from, in the program's order, and last the patient's own when it is none of
+            them.
+          items:
+            type: object
+            required:
+            - SnomedCode
+            - Description
+            properties:
+              SnomedCode:
+                type: string
+              Description:
+                type:
+                - string
+                - 'null'
+        Assessments:
+          type: array
+          description: All of the patient (`TobaccoUseAssessed`), by `DateTEvent`, then by number.
+          items:
+            allOf:
+            - $ref: '#/components/schemas/EhrMeasureEvent'
+            - type: object
+              required:
+              - EventDescription
+              - ResultDescription
+              properties:
+                EventDescription:
+                  type:
+                  - string
+                  - 'null'
+                  description: Of `CodeValueEvent`, the LOINC code's long common name.
+                ResultDescription:
+                  type:
+                  - string
+                  - 'null'
+                  description: Of `CodeValueResult`, the status that was found.
+        Interventions:
+          type: array
+          description: 'The patient''s with the `CodeSet` `TobaccoCessation`, by number: the counseling, and a medication
+            that the patient declined (`CodeSystem` `RXNORM`).'
+          items:
+            allOf:
+            - $ref: '#/components/schemas/Intervention'
+            - type: object
+              required:
+              - CodeDescription
+              properties:
+                CodeDescription:
+                  type:
+                  - string
+                  - 'null'
+        CessationMedications:
+          type: array
+          description: Those of `Medications` whose `RxCui` is one of `MedicationCodes`, by number.
+          items:
+            type: object
+            required:
+            - MedicationPatNum
+            - CodeDescription
+            properties:
+              MedicationPatNum:
+                type: integer
+                format: int64
+              CodeDescription:
+                type:
+                - string
+                - 'null'
+                description: Of its `RxCui`.
+        AssessmentCodes:
+          type: array
+          description: How tobacco use can be assessed, in the order of the import.
+          items:
+            $ref: '#/components/schemas/MedicalHistoryCode'
+        UserCodes:
+          type: array
+          description: The statuses of who uses tobacco, by description.
+          items:
+            $ref: '#/components/schemas/MedicalHistoryCode'
+        NonUserCodes:
+          type: array
+          description: The statuses of who doesn't, by description.
+          items:
+            $ref: '#/components/schemas/MedicalHistoryCode'
+        UsedStatusCodes:
+          type: array
+          description: The statuses found within the last year, by description; one that is in neither the value sets nor
+            the SNOMED CT table is left out.
+          items:
+            $ref: '#/components/schemas/MedicalHistoryCode'
+        CounselingCodes:
+          type: array
+          description: The counseling to stop, by description.
+          items:
+            $ref: '#/components/schemas/MedicalHistoryCode'
+        MedicationCodes:
+          type: array
+          description: The medications to stop, by description.
+          items:
+            $ref: '#/components/schemas/MedicalHistoryCode'
+        UsedInterventionCodes:
+          type: array
+          description: The counseling recorded and the medications to stop that were started within the last year, by description;
+            one that is not in the value sets is left out.
+          items:
+            $ref: '#/components/schemas/MedicalHistoryCode'
+      x-core: true
     MedicalListState:
       type: string
       enum:
