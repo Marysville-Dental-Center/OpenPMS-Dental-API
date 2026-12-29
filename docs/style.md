@@ -224,6 +224,9 @@ goes in the entry's `computed:` map (`{Field: schema}`); it is read only and mar
 implementation reads it some other way than as a column. A field that is written with the row but kept in a table of its
 own beside it (an auto note's procedure codes) goes in `beside:`, the same map, and is marked `x-beside: true`.
 
+A field that an answer can have longer than its column (a mask with its dashes) has that length in `answer_lengths:`
+(`{Field: length}`); the bodies that are sent keep the column's.
+
 ## Values
 
 - Dates `format: date`; date-times `format: date-time` with the practice's offset (RFC 3339); new records the

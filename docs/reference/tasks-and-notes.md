@@ -2752,7 +2752,7 @@ Someone who refers patients to the practice or receives them: another dentist or
 | `LName` | string, at most 100 characters | Last name |
 | `FName` | string, at most 100 characters | First name |
 | `MName` | string, at most 100 characters | Middle name or initial |
-| `SSN` | string, at most 9 characters | SSN or TIN, no punctuation. For Canada, this holds the referring provider CDA num for claims |
+| `SSN` | string, at most 11 characters | SSN or TIN, no punctuation. For Canada, this holds the referring provider CDA num for claims |
 | `UsingTIN` | boolean | Specificies if SSN is real SSN |
 | `Specialty` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum |
 | `ST` | string, at most 2 characters | State |

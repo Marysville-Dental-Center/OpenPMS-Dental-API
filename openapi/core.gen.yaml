@@ -195766,74 +195766,74 @@ components:
           type: string
           maxLength: 100
           description: Middle name or initial
-        SSN: &id2811
+        SSN:
           type: string
-          maxLength: 9
+          maxLength: 11
           description: SSN or TIN, no punctuation. For Canada, this holds the referring provider CDA num for claims
-        UsingTIN: &id2812
+        UsingTIN: &id2811
           type: boolean
           description: Specificies if SSN is real SSN
-        Specialty: &id2813
+        Specialty: &id2812
           type:
           - integer
           - 'null'
           format: int64
           x-references: definition.DefNum
           description: FK to definition.DefNum
-        ST: &id2814
+        ST: &id2813
           type: string
           maxLength: 2
           description: State
-        Telephone: &id2815
+        Telephone: &id2814
           type: string
           maxLength: 30
           description: Primary phone, up to 30 characters since 25.4, with formatting and extensions like the other phone
             fields. A plain 10-digit number is stored as the 10 digits and shown in the office phone format (ReferralPhones)
-        Address: &id2816
+        Address: &id2815
           type: string
           maxLength: 100
-        Address2: &id2817
+        Address2: &id2816
           type: string
           maxLength: 100
-        City: &id2818
+        City: &id2817
           type: string
           maxLength: 100
-        Zip: &id2819
+        Zip: &id2818
           type: string
           maxLength: 10
-        Note: &id2820
+        Note: &id2819
           type: string
           x-max-bytes: 65535
           description: Holds important info about the referral
-        Phone2: &id2821
+        Phone2: &id2820
           type: string
           maxLength: 30
           description: Additional phone no restrictions
-        IsHidden: &id2822
+        IsHidden: &id2821
           type: boolean
           description: Can't delete a referral, but can hide if not needed any more
-        NotPerson: &id2823
+        NotPerson: &id2822
           type: boolean
           description: Set to true for referralls such as Yellow Pages
-        Title: &id2824
+        Title: &id2823
           type: string
           maxLength: 255
           description: i.e. DMD or DDS
-        EMail: &id2825
+        EMail: &id2824
           type: string
           maxLength: 255
-        PatNum: &id2826
+        PatNum: &id2825
           type:
           - integer
           - 'null'
           format: int64
           x-references: patient.PatNum
           description: FK to patient.PatNum for referrals that are patients
-        NationalProvID: &id2827
+        NationalProvID: &id2826
           type: string
           maxLength: 255
           description: NPI for the referral
-        Slip: &id2828
+        Slip: &id2827
           type:
           - integer
           - 'null'
@@ -195841,10 +195841,10 @@ components:
           x-references: sheetdef.SheetDefNum
           description: FK to sheetdef.SheetDefNum. Referral slips can be set for individual referral sources. If zero, then
             the default internal referral slip will be used instead of a custom referral slip
-        IsDoctor: &id2829
+        IsDoctor: &id2828
           type: boolean
           description: True if another dentist or physician. Cannot be a patient
-        IsTrustedDirect: &id2830
+        IsTrustedDirect: &id2829
           type: boolean
           description: True if checkbox E-mail Trust for Direct is checked
         DateTStamp:
@@ -195854,15 +195854,15 @@ components:
           format: date-time
           readOnly: true
           description: The datetime this referral was last edited
-        IsPreferred: &id2831
+        IsPreferred: &id2830
           type: boolean
           description: True if the referral is a preferred referral. The only purpose is to allow filtering in the list of
             referrals so that the list can be much shorter
-        BusinessName: &id2832
+        BusinessName: &id2831
           type: string
           maxLength: 255
           description: Represents the name of the business that the referral works for
-        DisplayNote: &id2833
+        DisplayNote: &id2832
           type: string
           maxLength: 4000
           description: This is a global field used for Scheduling Notes that will show in the family module patient info grid
@@ -195943,29 +195943,32 @@ components:
         LName: *id2808
         FName: *id2809
         MName: *id2810
-        SSN: *id2811
-        UsingTIN: *id2812
-        Specialty: *id2813
-        ST: *id2814
-        Telephone: *id2815
-        Address: *id2816
-        Address2: *id2817
-        City: *id2818
-        Zip: *id2819
-        Note: *id2820
-        Phone2: *id2821
-        IsHidden: *id2822
-        NotPerson: *id2823
-        Title: *id2824
-        EMail: *id2825
-        PatNum: *id2826
-        NationalProvID: *id2827
-        Slip: *id2828
-        IsDoctor: *id2829
-        IsTrustedDirect: *id2830
-        IsPreferred: *id2831
-        BusinessName: *id2832
-        DisplayNote: *id2833
+        SSN: &id2833
+          type: string
+          maxLength: 9
+          description: SSN or TIN, no punctuation. For Canada, this holds the referring provider CDA num for claims
+        UsingTIN: *id2811
+        Specialty: *id2812
+        ST: *id2813
+        Telephone: *id2814
+        Address: *id2815
+        Address2: *id2816
+        City: *id2817
+        Zip: *id2818
+        Note: *id2819
+        Phone2: *id2820
+        IsHidden: *id2821
+        NotPerson: *id2822
+        Title: *id2823
+        EMail: *id2824
+        PatNum: *id2825
+        NationalProvID: *id2826
+        Slip: *id2827
+        IsDoctor: *id2828
+        IsTrustedDirect: *id2829
+        IsPreferred: *id2830
+        BusinessName: *id2831
+        DisplayNote: *id2832
       required:
       - LName
     ReferralList:
@@ -196052,29 +196055,29 @@ components:
         LName: *id2808
         FName: *id2809
         MName: *id2810
-        SSN: *id2811
-        UsingTIN: *id2812
-        Specialty: *id2813
-        ST: *id2814
-        Telephone: *id2815
-        Address: *id2816
-        Address2: *id2817
-        City: *id2818
-        Zip: *id2819
-        Note: *id2820
-        Phone2: *id2821
-        IsHidden: *id2822
-        NotPerson: *id2823
-        Title: *id2824
-        EMail: *id2825
-        PatNum: *id2826
-        NationalProvID: *id2827
-        Slip: *id2828
-        IsDoctor: *id2829
-        IsTrustedDirect: *id2830
-        IsPreferred: *id2831
-        BusinessName: *id2832
-        DisplayNote: *id2833
+        SSN: *id2833
+        UsingTIN: *id2811
+        Specialty: *id2812
+        ST: *id2813
+        Telephone: *id2814
+        Address: *id2815
+        Address2: *id2816
+        City: *id2817
+        Zip: *id2818
+        Note: *id2819
+        Phone2: *id2820
+        IsHidden: *id2821
+        NotPerson: *id2822
+        Title: *id2823
+        EMail: *id2824
+        PatNum: *id2825
+        NationalProvID: *id2826
+        Slip: *id2827
+        IsDoctor: *id2828
+        IsTrustedDirect: *id2829
+        IsPreferred: *id2830
+        BusinessName: *id2831
+        DisplayNote: *id2832
     ReferralWhole:
       type: object
       required:
