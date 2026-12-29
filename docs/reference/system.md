@@ -174,7 +174,12 @@ computer may publish is the program's own rule, as it knows its build and whethe
 | `409` `parts_missing` | an archive isn't here whole, or its SHA-256 isn't the manifest's; the detail says which and from where |
 | `409` `release_not_newer` | the published release is known to be newer. One whose order can't be told is replaced |
 | `409` `release_wrong_signature` | the signature names the published release key, and it isn't that key's over this manifest |
-| `409` `release_not_signed` | a release key is published, and the release is without a signature by it. **It is a question:** without the signature every computer needs an administrator to install it. The client asks, and sends `PublishUnsigned` after a yes |
+| `409` `release_not_signed` | a release key is published, and the release is without a signature by it. No request changes that (`PublishUnsigned` does nothing): it is signed with that key, or not published |
+
+**Without a published release key** a release goes out unsigned, and every computer needs an administrator to install it.
+
+**When the key was lost,** the update server makes a new one and `replaceReleaseKey` publishes it first. Then a release signed with the new key is published. Each computer refuses it
+until an administrator confirms the new key there.
 
 The signature is checked to prevent a mistake, not to vouch for the release (`getPublishedRelease`).
 
@@ -206,7 +211,7 @@ Request body (`application/json`): [SystemReleasePublish](#systemreleasepublish)
 
 **Publish the public part of the practice's release key, in place of the one before.**
 
-After the update server made a new key. The private part never leaves that computer, and nothing here asks for it. Every computer goes on trusting the key it trusted, and refuses what
+After the update server made a new key, also when the one before was lost: from then on only releases signed with the new one are published (`finishReleasePublish`). The private part never leaves that computer, and nothing here asks for it. Every computer goes on trusting the key it trusted, and refuses what
 the new one signed, until an administrator confirms the new one there. The published release and its signature stay as they are.
 
 `422` `invalid_key`: the text isn't a release key of this program, its fingerprint isn't its key's, or the key isn't of the kind that the program makes. `409` `publish_running` while a
@@ -608,7 +613,7 @@ The published release. The texts are base64 of the exact bytes that the publishe
 | `ReleaseVersion` | string, or null | **required** · As the manifest names it. |
 | `BuildId` | string, or null | **required** · As the manifest names it. |
 | `Manifest` | string, or null | **required** · The release's manifest: its files with their SHA-256, and that of each archive. |
-| `Signature` | string, or null | **required** · The signature over `Manifest`, with the fingerprint of its key. Null for a release that was published unsigned. |
+| `Signature` | string, or null | **required** · The signature over `Manifest`, with the fingerprint of its key. Null for a release that was published unsigned, before there was a release key. |
 | `RuntimeManifest` | string, or null | **required** · The manifest of the runtime that the release needs, which has an archive of its own. |
 | `ReleaseKey` | string, or null | **required** · The public part of the practice's release key, with its fingerprint. **Only to be shown:** never the key that a computer trusts, which is the one an administrator confirmed on it. |
 | `Program` | [SystemReleaseArchive](#systemreleasearchive) or null | **required** |
@@ -635,7 +640,7 @@ The published release. The texts are base64 of the exact bytes that the publishe
 | `Manifest` | string, at most 5,592,408 characters | **required** |
 | `Signature` | string, at most 10,924 characters, or null | **required** |
 | `RuntimeManifest` | string, at most 5,592,408 characters, or null | **required** · Null for a release without a runtime of its own. Given also when the published runtime is the same and no part of it was sent. |
-| `PublishUnsigned` | boolean | After a person said yes to `409` `release_not_signed`. |
+| `PublishUnsigned` | boolean | Changes nothing: while a release key is published, a release without its signature is refused whatever this says (`409` `release_not_signed`), and without a published key none is asked for. |
 
 ### SystemReleaseReceived
 
