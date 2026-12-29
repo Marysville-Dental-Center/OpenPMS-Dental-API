@@ -1074,6 +1074,7 @@ domains:
               DateEnd: {type: string, format: date}
               ClockEvents:
                 type: array
+                description: 'All clock events of the period, the breaks too (`ClockStatus` `Break`), and one that is not finished.'
                 items: {$ref: '#/components/schemas/ClockEventShown'}
               TimeAdjusts:
                 type: array

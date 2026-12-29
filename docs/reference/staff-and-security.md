@@ -2276,7 +2276,7 @@ An employee's time card for a period.
 | `EmployeeNum` | integer (int64) | **required** |
 | `DateStart` | string (date) | **required** |
 | `DateEnd` | string (date) | **required** |
-| `ClockEvents` | array of [ClockEventShown](#clockeventshown) | **required** |
+| `ClockEvents` | array of [ClockEventShown](#clockeventshown) | **required** · All clock events of the period, the breaks too (`ClockStatus` `Break`), and one that is not finished. |
 | `TimeAdjusts` | array of [TimeAdjustShown](#timeadjustshown) | **required** |
 | `Days` | array of [ClockEventTimecardTotals](#clockeventtimecardtotals) | **required** |
 | `Totals` | [ClockEventTimecardTotals](#clockeventtimecardtotals) | **required** |
