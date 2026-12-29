@@ -1285,6 +1285,7 @@ A visit with a provider, coded (`CodeValue` in `CodeSystem`) for the quality mea
 | `CodeSystem` | string, at most 30 characters | FK to codesystem.CodeSystemName. This will determine which specific code system table the CodeValue is a FK to. We only allow the following CodeSystems in this table: CDT, CPT, HCPCS, and SNOMEDCT |
 | `Note` | string, at most 65,535 bytes |  |
 | `DateEncounter` | string (date), or null | Date the encounter occurred |
+| `CodeDescription` | string, or null | read-only · The code's name in its table of the practice (of HCPCS the short one); null when the code isn't there or its table is not known. Only in the answers of `listEncounters` and `getEncounter`; no part of the `ETag`. |
 
 ### EncounterCreate
 

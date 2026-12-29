@@ -94,6 +94,12 @@ domains:
           - CodeValue
           - {name: DateFrom, description: 'Only interventions entered on or after this date.', schema: {type: string, format: date}}
           - {name: DateTo, description: 'Only interventions entered on or before this date.', schema: {type: string, format: date}}
+        computed:
+          CodeDescription:
+            type: [string, 'null']
+            description: >-
+              The code's name in its table of the practice (of HCPCS the short one); null when the code isn't there or its table is not known. Only in the answers of `listInterventions` and
+              `getIntervention`; no part of the `ETag`.
         create_required: [PatNum, CodeValue, CodeSystem]
         read_only: [PatNum]
         permissions: {read: [ChartModule], create: [ChartModule], update: [ChartModule], delete: [ChartModule]}
@@ -772,6 +778,7 @@ domains:
         ops: [list, get]
         filters:
           - RxCui
+          - RxCuis
           - {name: Search, description: 'Only concepts whose code or description contains this text, or as `SearchBy` says.', schema: {type: string, minLength: 1, maxLength: 255}}
           - name: SearchBy
             description: >-

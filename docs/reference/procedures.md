@@ -144,10 +144,10 @@ Operation: `getMedicalHistory` · since 1.0 · permission: `ChartModule`
 
 | May have changed after | Which |
 |---|---|
-| `patient.*`, `patientnote.*`, `medicationpat.*`, `disease.*`, `allergy.*`, `vitalsign.*`, `familyhealth.*`, `ehrmeasureevent.*`, `intervention.*`, `ehrnotperformed.*` | of this patient |
+| `patient.*`, `patientnote.*`, `medicationpat.*`, `disease.*`, `allergy.*`, `vitalsign.*`, `familyhealth.*`, `ehrmeasureevent.*`, `intervention.*`, `ehrnotperformed.*` | of a patient in `Covers.PatNums` |
 | `allergydef.*` | any |
-| `ehrcode.updated` | any, only with `Parts` |
-| `system.screens_changed` | of this patient |
+| `ehrcode.updated`, `codesystem.updated` | any, only with `Parts` |
+| `system.screens_changed` | of a patient in `Covers.PatNums` |
 | without an event of its own | another day has begun |
 
 | Response | Meaning |
@@ -3220,6 +3220,7 @@ What the medical window shows for one patient. A part that was not asked for is 
 | `FamilyHealths` | array of [FamilyHealth](#familyhealth) | With the part `FamilyHealth`, by number. |
 | `Tobacco` | [MedicalHistoryTobacco](#medicalhistorytobacco) |  |
 | `ETags` | array of object | **required** · The `ETag` that the row's own GET answers with, for the patient, their notes and every row of the lists: so a client can send `If-Match` without reading them. |
+| `Covers` | [Covers](#covers) | **required** · The patient, and the guarantor, with whom the family financial note of `PatientNote` is stored. |
 
 ### Allergy
 
@@ -3317,6 +3318,7 @@ An intervention ordered or performed for a patient, such as tobacco cessation or
 | `DateEntry` | string (date), or null | The date of the intervention |
 | `CodeSet` | [InterventionCodeSet](enums.md#interventioncodeset) | AboveNormalWeight, BelowNormalWeight, TobaccoCessation, Nutrition, PhysicalActivity, Dialysis |
 | `IsPatDeclined` | boolean | Indicates whether the intervention was offered/recommended to the patient and the patient declined the treatment/referral |
+| `CodeDescription` | string, or null | read-only · The code's name in its table of the practice (of HCPCS the short one); null when the code isn't there or its table is not known. Only in the answers of `listInterventions` and `getIntervention`; no part of the `ETag`. |
 
 ### MedicalHistoryCode
 
