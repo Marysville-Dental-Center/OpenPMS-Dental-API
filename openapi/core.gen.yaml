@@ -89132,6 +89132,638 @@ paths:
         type: integer
         format: int64
         minimum: 1
+  /postcards:
+    get:
+      operationId: getPostcards
+      summary: Get the state of a clinic's postcards.
+      tags:
+      - Program Links
+      x-since: '1.0'
+      x-permission:
+      - Advertising
+      description: 'For the first picture of the window that mails postcards to patients through the practice''s own account
+        at the vendor of the program link `PostcardMania`: whether there is an account, what the cards carry, and the orders
+        that are under way or whose outcome isn''t known. Nothing is asked of the vendor for it.
+
+
+        **The account** is the clinic''s own when it has a key of its own, else the practice''s. In every operation here,
+        a user who is limited to clinics may name only theirs: 403 `clinic_not_allowed`, also for 0.'
+      parameters:
+      - name: ClinicNum
+        in: query
+        description: The clinic that mails; 0 for the practice without one.
+        schema:
+          type: integer
+          format: int64
+          minimum: 0
+        required: true
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PostcardsState'
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        default:
+          $ref: common.yaml#/components/responses/Problem
+  /postcards/DesignEditor:
+    post:
+      operationId: openPostcardDesign
+      summary: Get the address of the vendor's editor for a design, new or there.
+      tags:
+      - Program Links
+      x-since: '1.0'
+      x-permission:
+      - Advertising
+      description: 'With `DesignID`, the editor for that one; an uploaded one can''t be edited (422 `vendor_refused`), and
+        of a template the vendor makes a copy, so `DesignID` of the answer can be another. With `Name` and `Size`, a new one.
+
+
+        The address is good for a few minutes and lets whoever has it in: a client opens it once, in its own browser window,
+        never in the system''s browser, and keeps it nowhere. It has `Cache-Control: no-store`, is not kept for the `Idempotency-Key`,
+        and is in no log, trace or event; a request for a new design that is sent again makes another one. Designs are real
+        with a test account too. An address on a host that is neither the vendor''s nor one that the server is set to allow
+        is not answered: 502 `address_not_allowed`, and the server''s log names the host. Refused as `listPostcardDesigns`,
+        "The connection".'
+      parameters:
+      - $ref: common.yaml#/components/parameters/IdempotencyKey
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - ClinicNum
+              properties:
+                ClinicNum:
+                  type: integer
+                  format: int64
+                  minimum: 0
+                DesignID:
+                  type: integer
+                  format: int64
+                  minimum: 1
+                  description: Not with `Name` and `Size`.
+                Name:
+                  type: string
+                  minLength: 1
+                  maxLength: 100
+                Size:
+                  type: string
+                  enum:
+                  - '46'
+                  - '57'
+                  - '58'
+                  - '68'
+                  - '69'
+                  - '611'
+                  description: 'In inches: 4.25 x 6, 5 x 7, 5.5 x 8.5, 6 x 8.5, 6 x 9, 6 x 11.'
+      responses:
+        '200':
+          description: The address.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PostcardDesignEditor'
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        '409':
+          $ref: common.yaml#/components/responses/Conflict
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
+        default:
+          $ref: common.yaml#/components/responses/Problem
+  /postcards/Designs:
+    get:
+      operationId: listPostcardDesigns
+      summary: List the postcard designs on the account.
+      tags:
+      - Program Links
+      x-since: '1.0'
+      x-permission:
+      - Advertising
+      description: 'Asked of the vendor each time, at most 2,000. The account can have designs of other clinics too; the vendor
+        doesn''t keep them apart.
+
+
+        **The connection,** here and wherever the vendor is asked: 409 `not_by_server` when these calls aren''t switched on
+        at the server, a setting that is off at first: a client that can asks the vendor itself then; 409 `link_off` while
+        the link is off, 409 `not_configured` without a key and secret that can be read, 422 `credentials_refused` when the
+        vendor doesn''t take them, 422 `vendor_refused` with the vendor''s reason in `detail` for the user to read, 502 `link_unreachable`,
+        and 503 `postcards_busy` when the vendor is out of order or wants a pause (`Retry-After`). The key and secret are
+        in no answer.'
+      parameters:
+      - name: ClinicNum
+        in: query
+        description: The clinic that mails; 0 for the practice without one.
+        schema:
+          type: integer
+          format: int64
+          minimum: 0
+        required: true
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PostcardDesigns'
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        default:
+          $ref: common.yaml#/components/responses/Problem
+  /postcards/Estimate:
+    post:
+      operationId: estimatePostcards
+      summary: Get the vendor's price for a mailing.
+      tags:
+      - Program Links
+      x-since: '1.0'
+      x-permission:
+      - Advertising
+      description: 'Buys nothing. The server makes the order from the patients as they are stored now, by the rules of `checkPostcardRecipients`,
+        and the vendor prices it. The vendor gets each receiver''s first name (or the preferred one, by the link''s setting),
+        last name and address, the clinic''s return address (else the practice''s), and `P` with the `PatNum` only when the
+        link''s setting says so; nothing else of a patient. 409 `agreement_missing` without a recorded agreement.
+
+
+        `EstimateID` is what `orderPostcards` takes: this user''s, for 60 minutes. Refused: 422 `no_recipients` when nobody
+        gets a card, 422 for a `MailDate` in the past, and as `listPostcardDesigns`, "The connection". The names and addresses
+        are in no answer, log, trace or event, nor kept.'
+      parameters:
+      - $ref: common.yaml#/components/parameters/IdempotencyKey
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+              - $ref: '#/components/schemas/PostcardRecipientsRequest'
+              - type: object
+                required:
+                - DesignID
+                - MailClass
+                - MailDate
+                properties:
+                  DesignID:
+                    type: integer
+                    format: int64
+                    minimum: 1
+                  MailClass:
+                    type: string
+                    enum:
+                    - FirstClass
+                    - Standard
+                  MailDate:
+                    type: string
+                    format: date
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PostcardEstimate'
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        '409':
+          $ref: common.yaml#/components/responses/Conflict
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
+        default:
+          $ref: common.yaml#/components/responses/Problem
+  /postcards/OrderCancel:
+    post:
+      operationId: cancelPostcardOrder
+      summary: Cancel an order at the vendor.
+      tags:
+      - Program Links
+      x-since: '1.0'
+      x-permission:
+      - Advertising
+      description: 'While it is `Pending`: until 11:30 PM Eastern time of the day it was placed. Later it is 409 `too_late`.
+        When no clear answer came, the server asks for the order and answers what the vendor says of it now. One that is cancelled
+        already is no error. Entered in the security log (`Advertising`). For an order that `listPostcardOrders` gives this
+        user (else 404). Refused as `listPostcardDesigns`, "The connection".'
+      parameters:
+      - $ref: common.yaml#/components/parameters/IdempotencyKey
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - ClinicNum
+              - OrderID
+              properties:
+                ClinicNum:
+                  type: integer
+                  format: int64
+                  minimum: 0
+                  description: The clinic whose account has it; 0 for the practice.
+                OrderID:
+                  type: integer
+                  format: int64
+                  minimum: 1
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PostcardVendorOrder'
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        '409':
+          $ref: common.yaml#/components/responses/Conflict
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
+        default:
+          $ref: common.yaml#/components/responses/Problem
+  /postcards/OrderResolve:
+    post:
+      operationId: resolvePostcardOrder
+      summary: Settle a postcard order whose outcome isn't known.
+      tags:
+      - Program Links
+      x-since: '1.0'
+      x-permission:
+      - Advertising
+      description: 'For an order that is `InDoubt`; any other is 409 `not_in_doubt`, but the same `Outcome` again is no error.
+        `Look`: the server looks for it at the vendor now. `NotPlaced`: a person looked in the vendor''s portal, and it isn''t
+        there; it becomes `Refused`. `SendAgain`: the server looks once more, and only when the vendor doesn''t have it, sends
+        the order again under the same reference, made anew from the same patients. It must still be the same mailing: 409
+        `mailing_changed` when a name, an address or anything else of it is another now, or when its `MailDate` is past. A
+        server that isn''t sure that the vendor refuses a reference it knows answers `SendAgain` with 409 `send_again_not_offered`;
+        a client must be ready for it and lets a person look.'
+      parameters:
+      - $ref: common.yaml#/components/parameters/IdempotencyKey
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - PostcardOrderNum
+              - Outcome
+              properties:
+                PostcardOrderNum:
+                  type: integer
+                  format: int64
+                  minimum: 1
+                Outcome:
+                  type: string
+                  enum:
+                  - Look
+                  - SendAgain
+                  - NotPlaced
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PostcardOrder'
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        '409':
+          $ref: common.yaml#/components/responses/Conflict
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
+        default:
+          $ref: common.yaml#/components/responses/Problem
+  /postcards/Orders:
+    post:
+      operationId: orderPostcards
+      summary: Order a mailing that was estimated.
+      tags:
+      - Program Links
+      x-since: '1.0'
+      x-permission:
+      - Advertising
+      description: '**This buys it.** The client shows the estimate first (receivers, design, class, day, price, and whether
+        the account is a test one) and asks the user. The server makes the order again from the stored patients; when it is
+        no longer what was estimated, it is 409 `mailing_changed`, and the client gets a new estimate. 409 `estimate_ended`
+        when the `EstimateID` is another user''s, too old, or
+
+        from before the server''s last start.
+
+
+        **What became of it** is `State`:
+
+        - `Sending`: it is on its way. Only in `getPostcards` and in the answer to the same request sent again.
+
+        - `Placed`: the vendor has it, with its order and batch number. Whether it must still be paid for shows in the vendor''s
+        portal.
+
+        - `Refused`: the vendor said no, for `Message`, and nothing was bought.
+
+        - `InDoubt`: no clear answer came, and the vendor doesn''t show the order yet. It may have been bought. The server
+        goes on looking for it, which buys nothing, and raises the alert `postcards_order_in_doubt.<PostcardOrderNum>`, which
+        closes when it is found or a person settles it (`resolvePostcardOrder`).
+
+
+        **Never twice.** Each mailing has a reference of its own at the vendor, kept before the order goes out, and an `EstimateID`
+        buys once: the same request again answers what became of it, `Sending` while the first one still runs, also from after
+        the server''s last start. The answer comes within 5 minutes; a client that waited in vain sends the same request again
+        or looks at `OpenOrders` of `getPostcards`. The server never sends an order again by itself.
+
+
+        *A question,* as 409 `confirm_required` with its `Reason`: `order_in_doubt`, when another order of this clinic is
+        in doubt: the new one may be the same mailing.
+
+
+        Each attempt is entered in the security log (`Advertising`): the clinic, the design, the number of receivers, the
+        estimate, the reference and the outcome, never a name. Refused as `estimatePostcards`.
+
+        '
+      parameters:
+      - $ref: common.yaml#/components/parameters/IdempotencyKey
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - EstimateID
+              properties:
+                EstimateID:
+                  type: string
+                  minLength: 1
+                  maxLength: 100
+                Confirm:
+                  type: array
+                  items:
+                    type: string
+                    enum:
+                    - order_in_doubt
+                  description: 'The questions answered yes: the `Reason` of each `confirm_required` refusal.'
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PostcardOrder'
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        '409':
+          $ref: common.yaml#/components/responses/Conflict
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
+        default:
+          $ref: common.yaml#/components/responses/Problem
+    get:
+      operationId: listPostcardOrders
+      summary: List the account's recent orders, as the vendor has them.
+      tags:
+      - Program Links
+      x-since: '1.0'
+      x-permission:
+      - Advertising
+      description: 'Asked of the vendor each time: of its newest 100, those whose `Reference` names `ClinicNum`, as all that
+        were ordered with this server or with the program do; with `IsAllClinics` all of them, those ordered in its portal
+        too, and for a user who is limited to clinics those of their clinics. Refused as `listPostcardDesigns`, "The connection".'
+      parameters:
+      - name: ClinicNum
+        in: query
+        description: The clinic whose account is asked; 0 for the practice.
+        schema:
+          type: integer
+          format: int64
+          minimum: 0
+        required: true
+      - name: IsAllClinics
+        in: query
+        description: Not only this clinic's.
+        schema:
+          type: boolean
+          default: false
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PostcardVendorOrders'
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        default:
+          $ref: common.yaml#/components/responses/Problem
+  /postcards/RecipientCheck:
+    get:
+      operationId: getPostcardCheck
+      summary: Ask how far the vendor's check of the addresses is.
+      tags:
+      - Program Links
+      x-since: '1.0'
+      x-permission:
+      - Advertising
+      description: 'For a check that `checkPostcardRecipients` began with `IsAskingVendor`; a client asks every few seconds.
+        It is the same user''s and kept for 30 minutes: 404 `run_gone` for another''s, an older one, or one from before the
+        server''s last start. Then the client begins again, which costs nothing.'
+      parameters:
+      - name: CheckID
+        in: query
+        description: From `Check` of `checkPostcardRecipients`.
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 100
+        required: true
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PostcardAddressCheck'
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        default:
+          $ref: common.yaml#/components/responses/Problem
+  /postcards/Recipients:
+    post:
+      operationId: checkPostcardRecipients
+      summary: Say which of the chosen patients get a postcard.
+      tags:
+      - Program Links
+      x-since: '1.0'
+      x-permission:
+      - Advertising
+      description: 'One card for each patient, or with `IsOneCardPerHousehold` one for each address (street, unit and zip,
+        whatever the capitals and spaces), addressed to the guarantor. No card for an address outside the United States or
+        without street, city, state and zip; an address with the second line alone has that as its street. Patients of every
+        clinic that the user may use can be mailed from each of these clinics, and so can those without a clinic; a patient
+        of a clinic that the user may not use is 403 `clinic_not_allowed`, one that isn''t there is 422.
+
+
+        With `IsAskingVendor` the vendor checks the addresses too. For many patients that takes minutes, so it goes on after
+        the answer: `Check` says how far it is, and `getPostcardCheck` asks for it again until its `State` is `Done`. The
+        vendor gets the addresses without names, and only when the practice has recorded a business associate agreement with
+        it (409 `agreement_missing`). Refused as `listPostcardDesigns`, "The connection". Without it nothing is asked of the
+        vendor.'
+      x-reads-only: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+              - $ref: '#/components/schemas/PostcardRecipientsRequest'
+              - type: object
+                properties:
+                  IsAskingVendor:
+                    type: boolean
+                    default: false
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PostcardRecipients'
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
+        default:
+          $ref: common.yaml#/components/responses/Problem
+  /postcards/Test:
+    post:
+      operationId: testPostcardAccount
+      summary: Test an account at the postcard vendor.
+      tags:
+      - Program Links
+      x-since: '1.0'
+      x-permission:
+      - Setup
+      description: 'For the setup window, before its values are saved: a member that is left out means the stored one of that
+        clinic, or of the practice when the clinic has none of its own. The server signs in anew and asks for the money on
+        the account. Nothing is stored and nothing of a patient is sent. Also while the link is off. What is sent is in no
+        log, error or event, and is not kept for the `Idempotency-Key`. A test that passes ends the wait after refused keys.
+        Refused as `listPostcardDesigns`, "The connection", but for `link_off`.'
+      parameters:
+      - $ref: common.yaml#/components/parameters/IdempotencyKey
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - ClinicNum
+              properties:
+                ClinicNum:
+                  type: integer
+                  format: int64
+                  minimum: 0
+                  description: 0 for the practice's account.
+                ApiKey:
+                  type: string
+                  minLength: 1
+                  maxLength: 1000
+                ApiSecret:
+                  type: string
+                  writeOnly: true
+                  x-secret: true
+                  minLength: 1
+                  maxLength: 1000
+                Environment:
+                  type: string
+                  enum:
+                  - Sandbox
+                  - Production
+                  description: Which it is follows from the key at the vendor; this is what the practice says.
+                ChildReference:
+                  type: string
+                  maxLength: 50
+                  description: Empty for none.
+      responses:
+        '200':
+          description: It works.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PostcardAccountTested'
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        '409':
+          $ref: common.yaml#/components/responses/Conflict
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
+        default:
+          $ref: common.yaml#/components/responses/Problem
   /practicefiles:
     get:
       operationId: listPracticeFiles
@@ -95641,7 +96273,7 @@ paths:
         and the facility are entered, whether the client certificate can be used and until when, and whether the service answers
         at its address. `PDMP` (LogiCoy) is checked for each state in which something is entered. Nothing of a patient and
         no user name or password is sent, so it doesn''t tell whether those are right; nothing is stored. Also while the link
-        is off. That something is wrong is no refusal but a line of the answer.'
+        is off. That something is wrong is no refusal but a line of the answer; but 409 `not_by_server` as at `requestPdmpReport`.'
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
       requestBody:
@@ -106100,9 +106732,10 @@ paths:
         be `Details` and `Source`.
 
 
-        **Checked before anything is sent:** 409 `link_off` while the link is off; 409 `no_provider` when the user has no
-        provider; 422 with a field error for everything that the state''s service needs and that is missing or wrong, all
-        at once: of the provider (`Provider.DEANum`, `Provider.StateLicense`, `Provider.Name`,
+        **Checked before anything is sent:** 409 `not_by_server` when these calls aren''t switched on at the server, a setting
+        that is off at first: a client that can asks the service itself then; 409 `link_off` while the link is off; 409 `no_provider`
+        when the user has no provider; 422 with a field error for everything that the state''s service needs and that is missing
+        or wrong, all at once: of the provider (`Provider.DEANum`, `Provider.StateLicense`, `Provider.Name`,
 
         `Provider.StateWhereLicensed`), of the patient (`Patient.Birthdate`, `Patient.Address`, `Patient.City`, `Patient.State`,
         `Patient.Zip`, `Patient.SSN`) and of the link (`Program.Url`, `Program.Credentials`, `Program.Certificate`); 409 `certificate_on_computer`
@@ -184951,6 +185584,412 @@ components:
           - string
           - 'null'
           description: Why not, for staff; `null` when it was.
+      x-core: true
+    PostcardAccountTested:
+      type: object
+      required:
+      - Environment
+      - MoneyOnAccount
+      properties:
+        Environment:
+          type: string
+          enum:
+          - Sandbox
+          - Production
+          description: As it was sent or is stored.
+        MoneyOnAccount:
+          type:
+          - number
+          - 'null'
+          x-money: true
+          description: Null when the vendor names none.
+      x-core: true
+    PostcardAddressCheck:
+      type: object
+      required:
+      - CheckID
+      - State
+      - Addresses
+      - Checked
+      - ValidAddresses
+      - InvalidAddresses
+      - InvalidPatNums
+      - Code
+      properties:
+        CheckID:
+          type: string
+        State:
+          type: string
+          enum:
+          - Running
+          - Done
+          - Failed
+        Addresses:
+          type: integer
+          description: How many the vendor is asked about.
+        Checked:
+          type: integer
+          description: How many of them it has answered.
+        ValidAddresses:
+          type: integer
+          description: Those of the answered ones that it can deliver to.
+        InvalidAddresses:
+          type: integer
+          description: Those that it can't deliver to.
+        InvalidPatNums:
+          type: array
+          items:
+            type: integer
+            format: int64
+          description: 'Every patient among `PatNums` with such an address, with `IsOneCardPerHousehold` all those of the
+            household: without them nobody there gets a card.'
+        Code:
+          type:
+          - string
+          - 'null'
+          description: 'With `Failed`: the code of the refusal, as `listPostcardDesigns`, "The connection"; what was answered
+            before stays.'
+      x-core: true
+    PostcardDesignEditor:
+      type: object
+      required:
+      - DesignID
+      - Url
+      properties:
+        DesignID:
+          type: integer
+          format: int64
+        Url:
+          type: string
+          x-secret: true
+      x-core: true
+    PostcardDesigns:
+      type: object
+      required:
+      - Items
+      properties:
+        Items:
+          type: array
+          items:
+            type: object
+            required:
+            - DesignID
+            - Name
+            - SizeLabel
+            - MailClasses
+            - ProofFront
+            - IsUpload
+            - UnfilledFields
+            properties:
+              DesignID:
+                type: integer
+                format: int64
+              Name:
+                type:
+                - string
+                - 'null'
+              SizeLabel:
+                type:
+                - string
+                - 'null'
+              MailClasses:
+                type: array
+                items:
+                  type: string
+                  enum:
+                  - FirstClass
+                  - Standard
+                description: Those it can be mailed in; both when the vendor names none.
+              ProofFront:
+                type:
+                - string
+                - 'null'
+                description: The `https` address of a picture of its front, for the client to load without any credential.
+              IsUpload:
+                type: boolean
+                description: 'Uploaded there: it can''t be edited.'
+              UnfilledFields:
+                type: array
+                items:
+                  type: string
+                description: 'Fields the design needs that no order from here fills: a client warns.'
+      x-core: true
+    PostcardEstimate:
+      type: object
+      required:
+      - EstimateID
+      - ExpiresAt
+      - Recipients
+      - EstimatedTotal
+      - LineItems
+      - Environment
+      properties:
+        EstimateID:
+          type: string
+        ExpiresAt:
+          type: string
+          format: date-time
+        Recipients:
+          $ref: '#/components/schemas/PostcardRecipients'
+        EstimatedTotal:
+          type: number
+          x-money: true
+        LineItems:
+          type: array
+          items:
+            type: object
+            required:
+            - Name
+            - Quantity
+            - Price
+            - LineTotal
+            properties:
+              Name:
+                type: string
+              Quantity:
+                type:
+                - integer
+                - 'null'
+              Price:
+                type:
+                - number
+                - 'null'
+                description: For one, in dollars; it can have more than two decimals.
+              LineTotal:
+                type:
+                - number
+                - 'null'
+                x-money: true
+        Environment:
+          type: string
+          enum:
+          - Sandbox
+          - Production
+      x-core: true
+    PostcardOrder:
+      type: object
+      required:
+      - PostcardOrderNum
+      - State
+      - Reference
+      - StartedAt
+      - UserNum
+      - ClinicNum
+      - DesignID
+      - MailClass
+      - MailDate
+      - Recipients
+      - EstimatedTotal
+      - Environment
+      - OrderID
+      - BatchID
+      - Message
+      properties:
+        PostcardOrderNum:
+          type: integer
+          format: int64
+        State:
+          type: string
+          enum:
+          - Sending
+          - Placed
+          - Refused
+          - InDoubt
+          description: See `orderPostcards`.
+        Reference:
+          type: string
+          description: 'Its reference at the vendor: `ops-`, the clinic''s number, the time and six characters.'
+        StartedAt:
+          type: string
+          format: date-time
+        UserNum:
+          type: integer
+          format: int64
+          description: Who ordered it.
+        ClinicNum:
+          type: integer
+          format: int64
+        DesignID:
+          type: integer
+          format: int64
+        MailClass:
+          type: string
+          enum:
+          - FirstClass
+          - Standard
+        MailDate:
+          type: string
+          format: date
+        Recipients:
+          type: integer
+          description: The number of cards.
+        EstimatedTotal:
+          type: number
+          x-money: true
+        Environment:
+          type: string
+          enum:
+          - Sandbox
+          - Production
+        OrderID:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: Its number at the vendor.
+        BatchID:
+          type:
+          - integer
+          - 'null'
+          format: int64
+        Message:
+          type:
+          - string
+          - 'null'
+          description: 'With `Refused`: why, in the vendor''s words, for the user to read. Only in the answer to the request
+            itself, else null: it can name an address.'
+      x-core: true
+    PostcardRecipients:
+      type: object
+      required:
+      - Recipients
+      - OutsideUS
+      - IncompleteAddress
+      - SharedCard
+      properties:
+        Recipients:
+          type: integer
+          description: The number of cards.
+        OutsideUS:
+          type: integer
+          description: Patients left out for it.
+        IncompleteAddress:
+          type: integer
+          description: Patients left out for it.
+        SharedCard:
+          type: integer
+          description: Patients who share the card of another one of their household.
+        Check:
+          allOf:
+          - $ref: '#/components/schemas/PostcardAddressCheck'
+          description: With `IsAskingVendor`, else left out.
+      x-core: true
+    PostcardRecipientsRequest:
+      type: object
+      required:
+      - ClinicNum
+      - PatNums
+      properties:
+        ClinicNum:
+          type: integer
+          format: int64
+          minimum: 0
+          description: The clinic that mails; 0 for the practice without one.
+        PatNums:
+          type: array
+          minItems: 1
+          maxItems: 50000
+          items:
+            type: integer
+            format: int64
+            minimum: 1
+          description: One that is named twice counts once. A larger mailing is several, each with an estimate and order of
+            its own; a client keeps a household in one of them, and doesn't go on after one in doubt before it is settled.
+        IsOneCardPerHousehold:
+          type: boolean
+          default: false
+      x-core: true
+    PostcardVendorOrder:
+      type: object
+      required:
+      - OrderID
+      - OrderDate
+      - Status
+      - DesignID
+      - BatchID
+      - Reference
+      - IsCancelable
+      properties:
+        OrderID:
+          type: integer
+          format: int64
+        OrderDate:
+          type:
+          - string
+          - 'null'
+          description: As the vendor writes it.
+        Status:
+          type:
+          - string
+          - 'null'
+          description: 'The vendor''s word: `Pending`, `Processing`, `Processed`, `Delivered`, `Undeliverable`, `Canceled`,
+            or a later one of its own.'
+        DesignID:
+          type:
+          - integer
+          - 'null'
+          format: int64
+        BatchID:
+          type:
+          - integer
+          - 'null'
+          format: int64
+        Reference:
+          type:
+          - string
+          - 'null'
+        IsCancelable:
+          type: boolean
+          description: It is `Pending`.
+      x-core: true
+    PostcardVendorOrders:
+      type: object
+      required:
+      - Items
+      properties:
+        Items:
+          type: array
+          items:
+            $ref: '#/components/schemas/PostcardVendorOrder'
+          description: Newest first.
+      x-core: true
+    PostcardsState:
+      type: object
+      required:
+      - IsConfigured
+      - Environment
+      - IsAgreementOnFile
+      - ReturnAddress
+      - DefaultMailClass
+      - OpenOrders
+      properties:
+        IsConfigured:
+          type: boolean
+          description: There is an account with a key and a secret for this clinic.
+        Environment:
+          type: string
+          enum:
+          - Sandbox
+          - Production
+          description: '`Sandbox`: nothing is printed or mailed.'
+        IsAgreementOnFile:
+          type: boolean
+          description: Without it nothing of a patient is sent to the vendor.
+        ReturnAddress:
+          type:
+          - string
+          - 'null'
+          description: As it is printed, in lines; null when neither the clinic nor the practice has an address.
+        DefaultMailClass:
+          type: string
+          enum:
+          - FirstClass
+          - Standard
+        OpenOrders:
+          type: array
+          items:
+            $ref: '#/components/schemas/PostcardOrder'
+          description: This clinic's that are `Sending` or `InDoubt`, whoever ordered them, newest first.
       x-core: true
     PracticeFile:
       type: object
