@@ -202,7 +202,7 @@ domains:
               Not in it: whether a signature is valid, because that needs the whole file (`getDocumentSignature`); the tasks it is attached to (`listTaskAttachments`); and what stands against a delete, which `deleteDocument` says.
 
 
-              Reading changes nothing and is no entry in the security log: the opening of the patient's images is that of `getImagesModule`. With `ChartModule` alone only an image the chart shows (`getDocumentFile` says which; 403 for another). With `SheetNum`, or `SheetDefNum` and `PatNum`, also a picture on that sheet, with the right to the sheet, as in `getDocumentFile`; with `For` and `PatNum` also an image that somebody chooses, as there; without `ImagingModule` and `ChartModule` only these. A caller who may open it only in one of these ways gets what decides how it looks and nothing that somebody wrote about it but its description: `Note`, `Signature` and `SigIsTopaz` of the `Document` are left out, `Pair`, `Analysis` and `Place` are `null`, and a `Finding` has no `Details`. 404 for a document that is gone.
+              Reading changes nothing and is no entry in the security log: the opening of the patient's images is that of `getImagesModule`. With `ChartModule` alone only an image the chart shows (`getDocumentFile` says which; 403 for another). With `SheetNum`, or `SheetDefNum` and `PatNum`, also a picture on that sheet, with the right to the sheet, as in `getDocumentFile`; with `For` and `PatNum` also an image that somebody chooses, as there; without `ImagingModule` and `ChartModule` only these. A caller who may open it only in one of these ways gets what decides how it looks and nothing that somebody wrote about it but its description: `Note`, `Signature` and `SigIsTopaz` of the `Document` are left out, `Pair`, `Analysis` and `Place` are `null`, `IsPairOfAnotherPatient` is left out, and a `Finding` has no `Details`. 404 for a document that is gone.
             permission: [AppointmentsModule, FamilyModule, AccountModule, TPModule, ChartModule, ImagingModule, ManageModule]
             query:
               - {name: SheetNum, description: 'The sheet that the picture is on.', schema: {type: integer, format: int64, minimum: 1}}
@@ -1337,11 +1337,12 @@ domains:
               Pair:
                 type: [object, 'null']
                 required: [DocNum, Is, IsGone]
-                description: The other image of a 16-bit pair; `null` when the document is in none.
+                description: 'The other image of a 16-bit pair; `null` when the document is in none, and with `IsPairOfAnotherPatient`.'
                 properties:
                   DocNum: {type: integer, format: int64, description: The other image's.}
                   Is: {type: string, enum: [Original, Display], description: 'What the other image is: the 16-bit original, or the display image that is worked with.'}
                   IsGone: {type: boolean, description: The other image is no document any more.}
+              IsPairOfAnotherPatient: {type: boolean, description: 'The document is one of a 16-bit pair whose other image belongs to another patient. Nothing else is said of that image, and `Pair` is `null`. Left out when it is `false`.'}
               Analysis:
                 type: [object, 'null']
                 required: [Status, DateTSent, DateTChecked]
@@ -1370,6 +1371,7 @@ domains:
                       Description: {type: string, description: The mount's.}
                       MountItemNum: {type: integer, format: int64}
                       ItemOrder: {type: integer, format: int32}
+                  FileSize: {type: integer, format: int64, minimum: 0, description: 'The size of the file in bytes. Left out when the file store did not say it in time, which never holds up the answer for long, and when there is no such file.'}
                   Covers: {$ref: 'common.yaml#/components/schemas/Covers'}
           ImageSeen:
             type: object
@@ -1663,8 +1665,8 @@ domains:
               IsSigned: {type: boolean, description: 'The document has a signature. Whether it is valid is asked when somebody opens it (`getDocumentSignature`).'}
               HasSmallPicture: {type: boolean, description: 'There is a small picture that shows the item as it looks now. Left out when the file store did not say so in time: then a client asks for the picture itself, and 404 `no_thumbnail` says that there is none.'}
               SmallPictureVersion: {type: string, description: 'With `HasSmallPicture`: changes with the picture. It is the `ETag` with which that is answered.'}
-              MountItemNum: {type: integer, format: int64, description: 'Only in `getImagesToChoose` with `Claim` or `Medications`: the slot in which the document lies; left out for one that is in no mount.'}
-              IsChartLetter: {type: boolean, description: 'Only in `getImagesToChoose` with `Claim` or `Medications`: the document is a chart letter. Left out when it is `false`.'}
+              MountItemNum: {type: integer, format: int64, description: 'Only in `getImagesToChoose` with `Claim`, `Medications` or `LabOrder`: the slot in which the document lies; left out for one that is in no mount.'}
+              IsChartLetter: {type: boolean, description: 'Only in `getImagesToChoose` with `Claim`, `Medications` or `LabOrder`: the document is a chart letter. Left out when it is `false`.'}
               ToothNumbers: {type: string, description: 'Only in `getImagesToChoose` with `Claim`: the teeth of the document, or those of its slot when it has none of its own; comma-separated, in universal numbering. Left out without any.'}
           MountedImageRow:
             type: object
