@@ -63931,6 +63931,7 @@ paths:
         Events:
         - Types:
           - inssub.*
+          - insplan.deleted
           - system.screens_changed
           By: All
         - Types:
@@ -99295,6 +99296,9 @@ paths:
         Also:
         - Clock
         - Rights
+        - Preferences
+        Preferences:
+        - EasyNoClinics
   /providers/{ProvNum}/Uses:
     get:
       operationId: countProviderUses
