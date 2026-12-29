@@ -242,6 +242,39 @@ domains:
               Preferences: [PatientAllSuperFamilySync, PatientDOBMasked, PatientSSNMasked, SameForFamilyCheckboxesUnchecked, ShowFeatureSuperfamilies, TitleBarShowSpecialty]
             response: PatientEditWindow
             response_description: The window's data. The `ETag` is the one that the save takes.
+          - name: OrthoChart
+            scope: item
+            method: GET
+            operationId: getOrthoChartWindow
+            summary: Get what a patient's orthodontic chart shows.
+            description: >-
+              What the program's window of the orthodontic chart shows, in one answer: the rows with their cells, who has the chart open, the patient, and their custom fields. The columns, the tabs and the names of users and providers are in `getReferenceData`.
+
+
+              It opens nothing: no row is made for today and the chart isn't taken (`setOrthoChartLock` and then `startOrthoChartDay` do it, and each can answer with this window).
+
+
+              404 for a number that is no patient. It is no opening of the patient's record.
+            permission: [ChartModule]
+            query:
+              - name: Parts
+                description: '`Ortho`: the figures of the treatment too. Left out, they are not worked out.'
+                style: form
+                explode: false
+                schema:
+                  type: array
+                  maxItems: 1
+                  items: {type: string, enum: [Ortho]}
+            changed_by:
+              Events:
+                - {Types: [orthochart.*, orthochartrow.*, patientnote.*, patient.*, patientlink.*, patfield.*, system.screens_changed], By: PatNum}
+                - {Types: [patfielddef.*], By: All}
+                - {Types: [procedure.*], By: PatNum, When: [Parts]}
+                - {Types: [procedurecode.*], By: All, When: [Parts]}
+              Also: [Date, Preferences]
+              Preferences: [OrthoDebondProcCompletedSetsMonthsTreat, OrthoDefaultMonthsTreat, OrthoPlacementProcsList]
+            response: OrthoChartWindow
+            response_description: The window's data.
           - name: Referrals
             scope: item
             method: GET
@@ -2309,7 +2342,9 @@ domains:
             method: GET
             operationId: getOrthoChartLock
             summary: Get who has the patient's orthodontic chart open.
-            description: An open orthodontic chart asks every few seconds. Reading writes nothing.
+            description: >-
+              An open orthodontic chart that hears events doesn't need to ask: `patientnote.updated` with the patient's `PatNum` says that it may have changed hands. One that hears none asks every few seconds. Reading writes nothing.
+              `getOrthoChartWindow` has it too.
             permission: [ChartModule]
             response: OrthoChartLock
           - name: SetOrthoLock
@@ -2320,8 +2355,13 @@ domains:
               `User` takes it for the signed-in user, `Free` lets it go, `SameUserTakeover` tells the same user's other computer
               that it is taken over, and `LocalSwitch` holds it while another user signs on the same computer. The last one asked wins. After a
               change of user in the chart's window, `User` with `Openpms-Signer` takes it for the person changed to.
+
+
+              Whenever somebody else has it afterwards, or nobody, `patientnote.updated` is told with the patient's `PatNum`, also when a save frees it (`ReleaseLock`). Taking what one has already tells nothing.
             permission: [ChartModule]
             signer: 1
+            event: patientnote.updated
+            screens: [getOrthoChartWindow]
             request:
               type: object
               required: [Holder]
@@ -2871,6 +2911,30 @@ domains:
               FName: {type: string}
               MiddleI: {type: string}
               Preferred: {type: string}
+          OrthoChartWindow:
+            type: object
+            x-table: patient
+            description: What the window of a patient's orthodontic chart shows.
+            required: [PatNum, Patient, Lock, Rows, PatFields]
+            properties:
+              PatNum: {type: integer, format: int64}
+              Patient:
+                allOf: [{$ref: '#/components/schemas/AccountPerson'}]
+                description: The patient. The program closes the window when they are archived, deleted or merged (`PatStatus`, `IsMerged`).
+              Lock: {$ref: '#/components/schemas/OrthoChartLock'}
+              Rows:
+                type: array
+                description: By `DateTimeService`, then `OrthoChartRowNum`, as `saveOrthoChart` answers them.
+                items: {$ref: '#/components/schemas/OrthoChartRowWhole'}
+              PatFields: {type: array, description: By number., items: {$ref: '#/components/schemas/PatField'}}
+              Ortho:
+                type: object
+                description: With the part `Ortho`, the figures of the treatment, by the rule of `getAccountModule`.
+                required: [DateFirstProc, MonthsTotal, MonthsInTreatment]
+                properties:
+                  DateFirstProc: {type: [string, 'null'], format: date, description: The day the treatment began; `null` without an orthodontic procedure.}
+                  MonthsTotal: {type: integer, description: 'The patient''s own number of months, else the preference `OrthoDefaultMonthsTreat`.'}
+                  MonthsInTreatment: {type: [integer, 'null'], description: '`null` without `DateFirstProc`.'}
           PatPlanInvalid:
             type: object
             required: [PatPlanNum, PatNum, InsSubNum, IsSubscriptionGone]

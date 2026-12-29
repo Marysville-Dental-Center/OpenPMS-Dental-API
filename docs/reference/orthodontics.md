@@ -183,6 +183,31 @@ Operation: `activateOrthoCase` · since 1.0 · permission: `AccountModule` · ca
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
+### `GET /orthocases/{OrthoCaseNum}/Edit`
+
+**Get an ortho case with all its edit window shows.**
+
+What the program's Edit Ortho Case window shows, in one answer: the case, its schedule, its procedures and its payment plan. What is completed, what is left and the percentages are the client's sums. `RowETag` is what `saveOrthoCase` and `deleteOrthoCase` take, so a client sends it as `If-Match` without reading again; the answer's own `ETag` is the whole window's. It changes nothing and is no opening of the patient's record.
+
+Operation: `getOrthoCaseEdit` · since 1.0 · permission: `AccountModule`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `OrthoCaseNum` | path | integer (int64) | **required** ·  |
+
+| May have changed after | Which |
+|---|---|
+| `orthocase.*`, `orthoproclink.*`, `orthoplanlink.*`, `orthoschedule.*`, `procedure.*`, `payplan.*`, `patplan.*`, `system.screens_changed` | of a patient in `Covers.PatNums` |
+
+| Response | Meaning |
+|---|---|
+| `200` | The case's window. (application/json: [OrthoCaseEditWindow](#orthocaseeditwindow)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+
 ### `GET /orthochartrows`
 
 **List ortho chart rows.**
@@ -346,7 +371,7 @@ Request body (`application/json`): [OrthoChartCreate](#orthochartcreate)
 
 By the user who holds the chart (`setOrthoChartLock`; 409 `not_locked_by_you`), or, with `TakenOver`, by the one it was just taken from. Rows and cells that are not sent stay as they are. A cell sent empty is removed; a row left without any value is deleted, with the empty rows of an earlier save; a new row without a value is not kept. Only cells of columns that exist now (`displayfields`) are written. Each row that changes needs `OrthoChartEditFull`, or `OrthoChartEditUser` for one the user entered or nobody signed, with the date limit by the row's date. Changed, added and removed cells, deleted rows and signatures enter the security log. Everything is checked before the first write, and the chart is freed last; a save that stopped part-way can be sent again. After a change of user in the chart's window `Openpms-Signer` is the person changed to: the chart may be theirs too, and the rows are entered and signed by them, except those with `IsSigners` `false`. After more than one change of user the header has each of them, and a row names its own in `SignerUserNum`. So does a row of the signed-in user when the window went back to them: their own number, without a place in the header; a row without `SignerUserNum` is the first person's of the header.
 
-Operation: `saveOrthoChart` · since 1.0 · permission: `OrthoChartEditFull` or `OrthoChartEditUser` · can answer with `getChartModule` (`Openpms-Screen`)
+Operation: `saveOrthoChart` · since 1.0 · permission: `OrthoChartEditFull` or `OrthoChartEditUser` · can answer with `getChartModule` or `getOrthoChartWindow` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -373,12 +398,13 @@ Request body (`application/json`): object
 
 `Open`, by the user who holds the chart (`setOrthoChartLock`; 409 `not_locked_by_you`): today's row is made, with the patient's primary provider, unless one has a cell in the columns shown (`FieldNames`). `Close`, by the same user, deletes today's rows that have no value, and frees the chart with `ReleaseLock`. The answer is the chart.
 
-Operation: `startOrthoChartDay` · since 1.0 · permission: `ChartModule`
+Operation: `startOrthoChartDay` · since 1.0 · permission: `ChartModule` · can answer with `getOrthoChartWindow` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
 | `Openpms-Signer` | header | string | `Bearer <access token>` of the person who signs, when it is not the signed-in user: they signed in on this client (`/auth`) and their session is good only for this. Same client, a staff user's session. The signature, the note's user and what follows from who signed are that person's; everything else, permissions on the note included, is the signed-in user's. A token that is not accepted refuses the request with 403 `signer_session` and nothing is saved. An operation that does not take it answers 400 `signer_not_taken`. The token is never logged or stored, and a retry with another signer is a different request. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): object
 
@@ -1496,6 +1522,30 @@ Fields for a new OrthoCase.
 | `IsActive` | boolean | Determines whether or not this is an active ortho case |
 | `FeeInsSecondary` | number, money | The amount that secondary insurance will cover for the entire ortho case. Will be set to zero if patient doesn't have secondary insurance |
 
+### OrthoCaseEditWindow
+
+What the window of one ortho case shows.
+
+| Field | Type | Notes |
+|---|---|---|
+| `PatNum` | integer (int64) | **required** |
+| `OrthoCase` | [OrthoCase](#orthocase) | **required** |
+| `RowETag` | string | **required** · The `ETag` of `getOrthoCase`. |
+| `Schedule` | [OrthoSchedule](#orthoschedule) or null | **required** · `null` for a case without one. |
+| `Procedures` | array of object | **required** · What is attached to the case, whatever its status, by the number of the attachment: its banding, its visits and its debond. A procedure that is gone is left out. |
+| `PayPlanNum` | integer (int64), or null | **required** · The patient's payment plan that is linked to the case; `null` without one. |
+| `PayPlan` | [PayPlan](#payplan) or null | **required** · That plan; `null` without one, and when it is gone. |
+| `HasSecondaryInsurance` | boolean | **required** · The patient has more than one coverage now. The window shows the secondary insurance's portion then, and whenever the case has one (`FeeInsSecondary`). |
+| `Covers` | [Covers](#covers) | **required** |
+
+### Covers
+
+Whose data the answer shows or depends on, as the member `Covers` of a GET whose `x-changed-by` compares patients: only the server knows it. An event with one of these numbers as its `PatNum` may have changed the answer. Only `getFamilyModule` has a list of the numbers as its `Covers` instead of this object; every other operation has the object.
+
+| Field | Type | Notes |
+|---|---|---|
+| `PatNums` | array of integer (int64) | **required** · Each patient once, in the order of their numbers. |
+
 ### OrthoCaseList
 
 | Field | Type | Notes |
@@ -1951,6 +2001,40 @@ The OrthoSchedule fields to change; fields left out keep their value.
 | `VisitAmount` | number, money | Used every visit until the total off all visits+BandingAmount+DebondAmount=Fee of linked OrthoCase |
 | `DebondAmount` | number, money | Amount to charge for debond procedure |
 | `IsActive` | boolean | Is true if the ortho schedule is active |
+
+### PayPlan
+
+Each row represents one signed agreement to make payments.
+
+| Field | Type | Notes |
+|---|---|---|
+| `PayPlanNum` | integer (int64) | read-only · Primary key |
+| `PatNum` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum. The patient who had the treatment done |
+| `Guarantor` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum. The person responsible for the payments. Does not need to be in the same family as the patient. Not necessarily the same as the guarantor on the PayPlanCharge |
+| `PayPlanDate` | string (date), or null | Date that the payment plan will display in the account |
+| `APR` | number | Annual percentage rate. eg 18. This does not take into consideration any late payments, but only the percentage used to calculate the amortization schedule |
+| `Note` | string, at most 65,535 bytes | Generally used to archive the terms when the amortization schedule is created |
+| `PlanNum` | integer (int64), or null | refers to `insplan.PlanNum` · FK to insplan.PlanNum. Will be 0 if standard payment plan. But if this is being used to track expected insurance payments, then this will be the foreign key to insplan.PlanNum, and Guarantor will be 0 |
+| `CompletedAmt` | number, money | read-only · The amount of the treatment that has already been completed. This should match the sum of the principal amounts for most situations. But if the procedures have not yet been completed, and the payment plan is to make any sense, then this number must be changed |
+| `InsSubNum` | integer (int64), or null | refers to `inssub.InsSubNum` · FK to inssub.InsSubNum. Will be 0 if standard payment plan. But if this is being used to track expected insurance payments, then this will be the foreign key to inssub.InsSubNum, and Guarantor will be 0 |
+| `PaySchedule` | [PaymentSchedule](enums.md#paymentschedule) | read-only · How often it is paid. Of a static plan and an insurance plan only this says it; of a dynamic plan it follows `ChargeFrequency`. Written by the plan's save. |
+| `NumberOfPayments` | integer (int32) | The number of payments that will be made to complete the payment plan |
+| `PayAmt` | number, money | Payment amount due per payment plan charge |
+| `DownPayment` | number, money | The amount paid toward the payment plan when it was first opened |
+| `IsClosed` | boolean | read-only · True if this payment plan is closed. Closed should not be edited |
+| `Signature` | string, at most 65,535 bytes | read-only · The encrypted and bound signature in base64 format. The signature is bound to the concatenation of the Total Amount,APR,Number of Payments,Payment Amount |
+| `SigIsTopaz` | boolean | read-only · True if the signature is in Topaz format rather than OD format |
+| `PlanCategory` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum |
+| `IsDynamic` | boolean | read-only · True if this payment plan is a dynamic payment plan, false if it is static |
+| `ChargeFrequency` | [PayPlanFrequency](enums.md#payplanfrequency) | How often charges are created for the payment plan |
+| `DatePayPlanStart` | string (date), or null | The date of the first payment plan charge. Does not include downpayment |
+| `IsLocked` | boolean | True if the payment plan is locked. Locked payment plans cannot add production or modify terms. There is a checkbox that can't be unchecked. If the preference PayPlanRequireLockForAPR is enabled, full Lock must be checked before saving a plan with APR |
+| `DateInterestStart` | string (date), or null | The date on which the pay plan can begin posting interest charges |
+| `DynamicPayPlanTPOption` | [DynamicPayPlanTPOptions](enums.md#dynamicpayplantpoptions) | Indicates the selected mode for how treatment planned procedures are handled by a dynamic payment plan |
+| `MobileAppDeviceNum` | integer (int64), or null | read-only · A FK to the mobile app device that the PayPlan is currently on |
+| `SheetDefNum` | integer (int64), or null | refers to `sheetdef.SheetDefNum` · FK to sheetdef.SheetDefNum. Added in Open Dental 24.4: the payment plan sheet used to print this plan. 0 keeps the built-in printout |
+
+Never returned: `SecurityHash`.
 
 ### ServerDateTime
 
