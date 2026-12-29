@@ -138228,6 +138228,10 @@ components:
             format: int64
         IsOnOrthoCase:
           type: boolean
+        ETag:
+          type: string
+          description: 'Of one that is neither done (`C`, `EC`, `EO`) nor deleted nor locked: the `ETag` that `getProcedure`
+            answers with, so a client can send it in `ETags` of `deleteProcedures` without reading the procedure again.'
       x-core: true
     ChartModuleProgNote:
       type: object
@@ -205630,6 +205634,10 @@ components:
         - HasSubstCode
         - PreAuthNeed
         properties:
+          ETag:
+            type: string
+            description: The `ETag` that `getProcedure` answers with, so a client can send it in `ETags` of `deleteProcedures`
+              without reading the procedure again. Left out for a locked procedure, which is not deleted here.
           CodeNum:
             type: integer
             format: int64

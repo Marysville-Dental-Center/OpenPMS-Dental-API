@@ -2985,6 +2985,7 @@ A procedure as the chart needs it. As in the row, what has nothing to say is lef
 | `IsOnClaim` | boolean | On a claim that is no preauthorization. |
 | `PreauthClaimNums` | array of integer (int64) |  |
 | `IsOnOrthoCase` | boolean |  |
+| `ETag` | string | Of one that is neither done (`C`, `EC`, `EO`) nor deleted nor locked: the `ETag` that `getProcedure` answers with, so a client can send it in `ETags` of `deleteProcedures` without reading the procedure again. |
 
 ### ChartModuleProcNote
 
@@ -5091,6 +5092,7 @@ All of: [TreatPlanRowBrief](#treatplanrowbrief), the fields below.
 
 | Field | Type | Notes |
 |---|---|---|
+| `ETag` | string | The `ETag` that `getProcedure` answers with, so a client can send it in `ETags` of `deleteProcedures` without reading the procedure again. Left out for a locked procedure, which is not deleted here. |
 | `CodeNum` | integer (int64) | **required** |
 | `MedicalCode` | string | **required** |
 | `ProcNumLab` | integer (int64), or null | **required** · Of a Canadian lab procedure: its own procedure. |
