@@ -412,7 +412,7 @@ Operation: `getAccountRegister` · since 1.0 · permission: `Accounting`
 
 **Get the state of the connection to QuickBooks Online.**
 
-Whether the practice's QuickBooks Online company is connected, for the setup window and for a client that warns before the connection ends. Nothing is asked of Intuit for it. The settings themselves (`Client ID`, `Environment`, `Redirect URI`, `Relay Port` and the lists of accounts and classes offered) are those of the program link `QuickBooksOnline` (`getProgramWhole`, `saveProgramLink`), and none of its credentials is answered by any operation.
+Whether the practice's QuickBooks Online company is connected, for the setup window and for a client that warns before the connection ends. Nothing is asked of Intuit for it. While these calls aren't switched on at the server, this and every other operation here is 409 `not_by_server`, as said at `sendDepositToQuickBooksOnline`, "The connection". The settings themselves (`Client ID`, `Environment`, `Redirect URI`, `Relay Port` and the lists of accounts and classes offered) are those of the program link `QuickBooksOnline` (`getProgramWhole`, `saveProgramLink`), and none of its credentials is answered by any operation.
 
 Any signed-in member of the staff (403 `staff_only`).
 

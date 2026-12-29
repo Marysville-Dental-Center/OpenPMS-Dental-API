@@ -914,7 +914,7 @@ gets nothing else: no patient, no check number.
 - One is not being sent at this moment (409 `send_in_progress`).
 - Its last send is not in doubt (409 `quickbooks_send_in_doubt`, below).
 - *A question:* the deposit was sent already (`IsSentToQuickBooksOnline`): 409 `confirm_required` with `Reason` `already_sent`. It is sent again only when it is missing in QuickBooks Online: a yes makes a second deposit there.
-- **The connection:** 409 `quickbooks_not_connected`; 409 `quickbooks_reconnect_needed` when Intuit no longer takes it; 422 `credentials_refused` when Intuit does not take the link's keys; 502 `link_unreachable`, and 503 `quickbooks_busy` when Intuit or the server's own turn takes too long. After each of these nothing was sent.
+- **The connection:** 409 `not_by_server` when these calls aren't switched on at the server, a setting that is off at first: a client that can asks Intuit itself then; 409 `quickbooks_not_connected`; 409 `quickbooks_reconnect_needed` when Intuit no longer takes it; 422 `credentials_refused` when Intuit does not take the link's keys; 502 `link_unreachable`, and 503 `quickbooks_busy` when Intuit or the server's own turn takes too long. After each of these nothing was sent.
 
 **What became of it** is `State`:
 - `Sent`: QuickBooks Online has it. The server marks the deposit (`IsSentToQuickBooksOnline`) and writes "Deposit slip sent to QuickBooks Online." with its date and amount in the security log (`DepositSlips`); a client doesn't send `SentToQuickBooks` for it. Emits `deposit.updated`. With `IsClassMissing` Intuit

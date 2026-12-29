@@ -34868,28 +34868,29 @@ paths:
         \ to more than 0 (422 `amount_not_positive`).\n- One is not being sent at this moment (409 `send_in_progress`).\n\
         - Its last send is not in doubt (409 `quickbooks_send_in_doubt`, below).\n- *A question:* the deposit was sent already\
         \ (`IsSentToQuickBooksOnline`): 409 `confirm_required` with `Reason` `already_sent`. It is sent again only when it\
-        \ is missing in QuickBooks Online: a yes makes a second deposit there.\n- **The connection:** 409 `quickbooks_not_connected`;\
-        \ 409 `quickbooks_reconnect_needed` when Intuit no longer takes it; 422 `credentials_refused` when Intuit does not\
-        \ take the link's keys; 502 `link_unreachable`, and 503 `quickbooks_busy` when Intuit or the server's own turn takes\
-        \ too long. After each of these nothing was sent.\n\n**What became of it** is `State`:\n- `Sent`: QuickBooks Online\
-        \ has it. The server marks the deposit (`IsSentToQuickBooksOnline`) and writes \"Deposit slip sent to QuickBooks Online.\"\
-        \ with its date and amount in the security log (`DepositSlips`); a client doesn't send `SentToQuickBooks` for it.\
-        \ Emits `deposit.updated`. With `IsClassMissing` Intuit\n  left the class out, because class tracking is off there.\n\
-        - `Refused`: Intuit said no, for `Message`, and has nothing. Only a refusal that can be read as Intuit's own counts\
-        \ as one. For a new deposit the client asks whether to keep it here or to delete it.\n- `Sending`: the server is still\
-        \ at it. Nobody enters the deposit in QuickBooks Online by hand meanwhile. The end is told by `deposit.updated`, and\
-        \ `getDepositQuickBooksOnlineSend` has it. How long the server tries by itself may differ by its version and settings.\n\
-        - `InDoubt`: no clear answer came. The deposit may be there or not, and the server raises the alert `quickbooks_send_in_doubt.<DepositNum>`.\n\
-        \n**Never twice.** Each send has a number of its own that Intuit gets with the request, kept before the first try,\
-        \ and every repetition of the server's has the same number. A client that got no answer sends the same request with\
-        \ the same `Idempotency-Key`,\nor reads `getDepositQuickBooksOnlineSend`.\n\n**After a doubt** another send is 409\
-        \ `quickbooks_send_in_doubt`: a person looks in QuickBooks Online and says what is there (`resolveDepositQuickBooksOnlineSend`).\
-        \ A server may instead repeat the very same send with the number it had and so settle the doubt; a client must be\
-        \ ready for the refusal.\n\n**The deposit here meanwhile.** While a send is `Sending`, the deposit isn't deleted,\
-        \ and its date and memo aren't changed: 409 `send_in_progress`. While one is `InDoubt`, `deleteDeposit` asks first\
-        \ (`send_in_doubt`). If the deposit is gone all the same when the answer comes, an alert has its date and amount.\n\
-        \n**Changed later.** A date, memo or bank account changed here after the deposit was sent, or the deposit deleted\
-        \ here, changes nothing in QuickBooks Online; somebody does that there.\n"
+        \ is missing in QuickBooks Online: a yes makes a second deposit there.\n- **The connection:** 409 `not_by_server`\
+        \ when these calls aren't switched on at the server, a setting that is off at first: a client that can asks Intuit\
+        \ itself then; 409 `quickbooks_not_connected`; 409 `quickbooks_reconnect_needed` when Intuit no longer takes it; 422\
+        \ `credentials_refused` when Intuit does not take the link's keys; 502 `link_unreachable`, and 503 `quickbooks_busy`\
+        \ when Intuit or the server's own turn takes too long. After each of these nothing was sent.\n\n**What became of it**\
+        \ is `State`:\n- `Sent`: QuickBooks Online has it. The server marks the deposit (`IsSentToQuickBooksOnline`) and writes\
+        \ \"Deposit slip sent to QuickBooks Online.\" with its date and amount in the security log (`DepositSlips`); a client\
+        \ doesn't send `SentToQuickBooks` for it. Emits `deposit.updated`. With `IsClassMissing` Intuit\n  left the class\
+        \ out, because class tracking is off there.\n- `Refused`: Intuit said no, for `Message`, and has nothing. Only a refusal\
+        \ that can be read as Intuit's own counts as one. For a new deposit the client asks whether to keep it here or to\
+        \ delete it.\n- `Sending`: the server is still at it. Nobody enters the deposit in QuickBooks Online by hand meanwhile.\
+        \ The end is told by `deposit.updated`, and `getDepositQuickBooksOnlineSend` has it. How long the server tries by\
+        \ itself may differ by its version and settings.\n- `InDoubt`: no clear answer came. The deposit may be there or not,\
+        \ and the server raises the alert `quickbooks_send_in_doubt.<DepositNum>`.\n\n**Never twice.** Each send has a number\
+        \ of its own that Intuit gets with the request, kept before the first try, and every repetition of the server's has\
+        \ the same number. A client that got no answer sends the same request with the same `Idempotency-Key`,\nor reads `getDepositQuickBooksOnlineSend`.\n\
+        \n**After a doubt** another send is 409 `quickbooks_send_in_doubt`: a person looks in QuickBooks Online and says what\
+        \ is there (`resolveDepositQuickBooksOnlineSend`). A server may instead repeat the very same send with the number\
+        \ it had and so settle the doubt; a client must be ready for the refusal.\n\n**The deposit here meanwhile.** While\
+        \ a send is `Sending`, the deposit isn't deleted, and its date and memo aren't changed: 409 `send_in_progress`. While\
+        \ one is `InDoubt`, `deleteDeposit` asks first (`send_in_doubt`). If the deposit is gone all the same when the answer\
+        \ comes, an alert has its date and amount.\n\n**Changed later.** A date, memo or bank account changed here after the\
+        \ deposit was sent, or the deposit deleted here, changes nothing in QuickBooks Online; somebody does that there.\n"
       parameters:
       - name: DepositNum
         in: path
@@ -100601,9 +100602,11 @@ paths:
       x-since: '1.0'
       x-permission: []
       description: 'Whether the practice''s QuickBooks Online company is connected, for the setup window and for a client
-        that warns before the connection ends. Nothing is asked of Intuit for it. The settings themselves (`Client ID`, `Environment`,
-        `Redirect URI`, `Relay Port` and the lists of accounts and classes offered) are those of the program link `QuickBooksOnline`
-        (`getProgramWhole`, `saveProgramLink`), and none of its credentials is answered by any operation.
+        that warns before the connection ends. Nothing is asked of Intuit for it. While these calls aren''t switched on at
+        the server, this and every other operation here is 409 `not_by_server`, as said at `sendDepositToQuickBooksOnline`,
+        "The connection". The settings themselves (`Client ID`, `Environment`, `Redirect URI`, `Relay Port` and the lists
+        of accounts and classes offered) are those of the program link `QuickBooksOnline` (`getProgramWhole`, `saveProgramLink`),
+        and none of its credentials is answered by any operation.
 
 
         Any signed-in member of the staff (403 `staff_only`).'
