@@ -244,6 +244,7 @@ Every event type the server emits, on `GET /events` and to webhook subscriptions
 | `claim.deleted` | `/claims` | A claim was deleted. | `ClaimView` |
 | `claim.split` | `/claims` | Procedures were moved from a claim to a new claim. | `ClaimView` |
 | `claim.sent` | `/claims` | A claim was marked sent. | `ClaimView` |
+| `claimeditlock.changed` | `/claims` | Somebody took a claim for editing, gave it back or had it released (`getClaimEditLock`). | `ClaimView` |
 | `claim.received` | `/claims` | A claim was received: every procedure on it has its insurance payment entered. | `ClaimView` |
 | `claim.owner.updated` | `/claims` | The component that owns the claims area changed. | `ClaimView` |
 | `claim.seathold.released` | `/claims` | Procedures held for their seat were released and their claims dated. | `ClaimView` |

@@ -1717,8 +1717,7 @@ domains:
           - {name: ProvNum, description: 'Only claims that this provider bills or treats.', schema: {type: integer, format: int64, minimum: 1}}
         create_required: [PatNum, ClaimType]
         create_request: ClaimWithProcs
-        read_only: [ClaimFee, InsPayEst, InsPayAmt, DedApplied, WriteOff, ClaimIdentifier, OrigRefNum, CorrectionType]
-        exclude: [AttachedImages, AttachedModels]
+        read_only: [ClaimFee, InsPayEst, InsPayAmt, DedApplied, WriteOff, ClaimIdentifier, OrigRefNum, CorrectionType, AttachedImages, AttachedModels]
         computed:
           SeatHold:
             description: >-
@@ -2036,10 +2035,11 @@ domains:
               **A claim whose plan is gone** is answered, with `IsPlanGone`: the program names the repair and closes.
 
 
-              **With `Parts`** comes what only some buttons need: `PaymentEntry`, for entering a payment, and `OrthoBanding`, the claim that an ortho payment goes to.
+              **With `Parts`** comes what only some buttons need: `PaymentEntry`, for entering a payment; `OrthoBanding`, the claim that an ortho payment goes to; `SeatProcedures`, to date a claim
+              that waits for its seat on one of them (`releaseClaimSeatHold`); and `MedicalEob`, for the question after a medical claim was received. A server that does not know a part refuses it with 400.
 
 
-              It changes nothing, is no opening of the patient's record, and does not take the window for this person: that stays an operation of its own.
+              It changes nothing, is no opening of the patient's record, and does not take the window for this person: that is `takeClaimEditLock`.
               The claim is answered whatever its clinic. The figures of one row while somebody types are `previewClaimEstimates`.
             permission: [ClaimView]
             query:
@@ -2049,7 +2049,7 @@ domains:
                 explode: false
                 schema:
                   type: array
-                  maxItems: 5
+                  maxItems: 10
                   items: {$ref: '#/components/schemas/ClaimEditPart'}
             changed_by:
               Events:
@@ -2058,9 +2058,89 @@ domains:
                 - {Types: [insplan.*, carrier.*, clearinghouse.created, clearinghouse.updated, clearinghouse.deleted, substitutionlink.*, procedurecode.*], By: All}
                 - {Types: [system.screens_changed], By: PatNum}
               Also: [Rights, Preferences]
-              Preferences: [LanguageAndRegion, ClearinghouseDefaultDent, ClearinghouseDefaultMed, AllowedFeeSchedsAutomate, OrthoPlacementProcsList]
+              Preferences: [LanguageAndRegion, ClearinghouseDefaultDent, ClearinghouseDefaultMed, AllowedFeeSchedsAutomate, OrthoPlacementProcsList, ClaimCheckForMedicalEOB]
             response: ClaimEditData
             response_description: The claim's window.
+          - name: EditLock
+            scope: item
+            method: GET
+            operationId: getClaimEditLock
+            summary: Get who has a claim open for editing.
+            description: >-
+              One person edits a claim at a time (`RecordLocks`). A window that only shows the claim, because somebody else has it, learns here when it is free. The event `claimeditlock.changed` says when
+              somebody took a claim or gave it back through this API. A computer that stopped tells nothing, and neither does a program that keeps its holds in the database itself, so a waiting window also asks
+              every `KeepSeconds`. A claim that became free is never taken without the person: two who wait would race.
+            permission: [ClaimView]
+            changed_by:
+              Events:
+                - {Types: [claimeditlock.*], By: Key}
+            response: ClaimEditLock
+            response_description: Who has it.
+          - name: TakeEditLock
+            scope: item
+            method: POST
+            operationId: takeClaimEditLock
+            summary: Take a claim for editing, or learn who has it.
+            description: >-
+              For a window that opens a claim to change it, after `getClaimEdit` or beside it (`RecordLocks.TryTake`). `IsMine` true: the claim is the caller's at this computer, taken now or already theirs, as after
+              the program stopped and the same person opens the claim there again. `IsMine` false: `Holder` has it, and the window only shows the claim. A hold that was not kept for `FreeMinutes` is no hold, and the claim is taken.
+
+
+              A window that has the claim calls `keepClaimEditLock` every `KeepSeconds` and `giveBackClaimEditLock` when it closes, however it closes. Several windows of the same person at the same computer share one hold.
+
+
+              **It guards the window and no save.** A save compares versions as before (`If-Match`). The server's own work goes by the same holds: a claim that somebody has open isn't sent, paid from an ERA or dated on its seat meanwhile, but
+              taken up later. A window that gets no answer, or any error but 404, opens the claim as before and without a hold.
+
+
+              404 when the claim does not exist. Who takes it is the signed-in user, so a call without one is 403 `staff_only`. Emits `claimeditlock.changed` when the claim was taken now.
+            permission: [ClaimView]
+            event: claimeditlock.changed
+            event_description: 'Somebody took a claim for editing, gave it back or had it released (`getClaimEditLock`).'
+            request: ClaimEditLockRequest
+            response: ClaimEditLockAnswer
+            response_description: Whether it is the caller's, and who has it.
+          - name: KeepEditLock
+            scope: item
+            method: POST
+            operationId: keepClaimEditLock
+            summary: Keep a claim that the caller has open for editing.
+            description: >-
+              Says that the window is still open (`RecordLocks.KeepAlive`). `IsMine` false: the hold is lost, because an administrator released it or because it wasn't kept in time and somebody else took the claim. The window then only shows the
+              claim, and what was typed and not saved stays on the screen to be copied. It never takes a claim. Emits nothing.
+            permission: [ClaimView]
+            request: ClaimEditLockRequest
+            response: ClaimEditLockAnswer
+            response_description: Whether it is still the caller's, and who has it.
+          - name: GiveBackEditLock
+            scope: item
+            method: POST
+            operationId: giveBackClaimEditLock
+            summary: Give a claim back that the caller had open for editing.
+            description: >-
+              For a window that closes (`RecordLocks.Release`), also after the claim was deleted. Only the caller's own hold at this computer ends; without one nothing changes, and that is no error. Emits `claimeditlock.changed` when a hold ended.
+            permission: [ClaimView]
+            request: ClaimEditLockRequest
+            response: ClaimEditLockAnswer
+            response_description: Who has it now.
+          - name: ReleaseEditLock
+            scope: item
+            method: POST
+            operationId: releaseClaimEditLock
+            summary: Release a claim that somebody else has open for editing.
+            description: >-
+              For an administrator, when a claim is wanted and its holder can't be reached (`RecordLocks.ReleaseAny`). Whoever has the claim loses it, and learns so with their next `keepClaimEditLock`; what they typed and did not save isn't saved, so
+              a client asks first. The claim isn't taken by this: `takeClaimEditLock` does that. The security log gets a line with who had it and where, in the claim's patient. `Released` null: nobody had it, and nothing is logged. 404 when the claim
+              does not exist. Emits `claimeditlock.changed` when a hold ended.
+            permission: [SecurityAdmin]
+            response:
+              type: object
+              required: [Released]
+              properties:
+                Released:
+                  description: Who had it; null when nobody did.
+                  oneOf: [{$ref: '#/components/schemas/ClaimEditLockHolder'}, {type: 'null'}]
+            response_description: Who had it.
           - name: ToSend
             scope: collection
             method: GET
@@ -3082,7 +3162,7 @@ domains:
         schemas:
           ClaimEditPart:
             type: string
-            enum: [PaymentEntry, OrthoBanding]
+            enum: [PaymentEntry, OrthoBanding, SeatProcedures, MedicalEob]
             description: A part of `getClaimEdit` that only some buttons need.
           ClaimEditData:
             type: object
@@ -3124,7 +3204,7 @@ domains:
               InsPlans: {type: array, items: {$ref: '#/components/schemas/InsPlan'}, description: 'The plans of those subscriptions and of the claim, by number.'}
               ClaimProcs: {type: array, items: {$ref: '#/components/schemas/ClaimProc'}, description: 'The claim''s rows in the window''s order, those of lab procedures (Canada) among them.'}
               OtherClaimProcs: {type: array, items: {$ref: '#/components/schemas/ClaimProc'}, description: 'The estimates and rows of the same procedures that are not on this claim, whatever their coverage, by number.'}
-              Procedures: {type: array, items: {$ref: '#/components/schemas/Procedure'}, description: 'The procedures of `ClaimProcs` and their lab procedures, by number.'}
+              Procedures: {type: array, items: {$ref: '#/components/schemas/Procedure'}, description: 'The procedures of `ClaimProcs` and their lab procedures, by number. From the next version of the server on also those that the claim''s seat hold names (`Claim.SeatHold.ProcNums`), whatever claim they are on.'}
               Totals: {$ref: '#/components/schemas/ClaimEditTotals'}
               Payments:
                 type: array
@@ -3172,6 +3252,45 @@ domains:
                 required: [ClaimNum]
                 properties:
                   ClaimNum: {type: [integer, 'null'], format: int64, description: 'The newest received ortho claim of the same plan with a banding procedure (`Claims.GetOrthoBandingClaim`); null when there is none.'}
+              SeatProcedures:
+                type: array
+                description: 'With `Parts` `SeatProcedures`: the patient''s completed procedures that have one of the seat codes of the claim''s hold (`Claim.SeatHold.SeatCodes`), the newest first, whatever their teeth and date. Empty when there is none, and for a claim without a hold.'
+                items:
+                  type: object
+                  required: [ProcNum, ProcDate, CodeNum, ToothNum, ToothRange, ProvNum]
+                  properties:
+                    ProcNum: {type: integer, format: int64}
+                    ProcDate: {type: [string, 'null'], format: date}
+                    CodeNum: {type: [integer, 'null'], format: int64}
+                    ToothNum: {type: string, description: As in `Procedure`.}
+                    ToothRange: {type: string, description: As in `Procedure`.}
+                    ProvNum: {type: [integer, 'null'], format: int64}
+              MedicalEob:
+                type: object
+                description: >-
+                  With `Parts` `MedicalEob`: what the question is about whether to attach a medical claim's EOB to the dental claims (`MedicalEobL.PromptToAttachMedicalEob`).
+                  Both lists are empty while the preference `ClaimCheckForMedicalEOB` is off, for a claim that is not medical or institutional, and for a pre-authorization.
+                required: [DentalClaims, EobAttaches]
+                properties:
+                  DentalClaims:
+                    type: array
+                    description: The primary dental claims of the same procedures that wait unsent or for the claim before them (`ClaimAttaches.GetDentalClaimsForMedicalEob`), by date of service and number.
+                    items:
+                      type: object
+                      required: [ClaimNum, DateService, CarrierName]
+                      properties:
+                        ClaimNum: {type: integer, format: int64}
+                        DateService: {type: [string, 'null'], format: date}
+                        CarrierName: {type: string, description: Empty when the plan or its carrier is gone.}
+                  EobAttaches:
+                    type: array
+                    description: The EOBs of this claim's payments (`ClaimAttaches.GetMedicalEobAttaches`), the oldest first; also when there is no dental claim to attach them to.
+                    items:
+                      type: object
+                      required: [EobAttachNum, FileName]
+                      properties:
+                        EobAttachNum: {type: integer, format: int64}
+                        FileName: {type: string}
               Covers: {$ref: '#/components/schemas/Covers'}
           ClaimWindowPerson:
             type: object
@@ -3213,6 +3332,40 @@ domains:
               Ordinal: {type: integer, minimum: 0, description: 'The place of the claim''s coverage among the patient''s; 0 when it is none of them any more.'}
               CanSendElect: {type: boolean, description: 'The carrier takes this claim electronically, by `NoSendElect` and `Ordinal`.'}
               UnconfirmedSend: {type: [string, 'null'], format: date-time, description: 'When the program last tried to send it without learning whether it went, as its history says (a note that begins with "May have been sent"); null when there is no such doubt, and for a claim that does not wait to be sent.'}
+              HasIcd9: {type: boolean, description: 'A procedure on it has a diagnosis of the old list, as in `getClaimsToSend`. From the next version of the server on.'}
+          ClaimEditLock:
+            type: object
+            description: Who has a claim open for editing.
+            required: [ClaimNum, Holder, KeepSeconds, FreeMinutes]
+            properties:
+              ClaimNum: {type: integer, format: int64}
+              Holder:
+                description: Who has it; null when nobody does, also when the hold was not kept for `FreeMinutes`.
+                oneOf: [{$ref: '#/components/schemas/ClaimEditLockHolder'}, {type: 'null'}]
+              KeepSeconds: {type: integer, minimum: 1, description: 'How often a window that has the claim calls `keepClaimEditLock`, and one that waits asks again.'}
+              FreeMinutes: {type: integer, minimum: 1, maximum: 60, description: 'After how many minutes without `keepClaimEditLock` a hold no longer counts (the setting of `ClaimEditLockFreeMinutes`).'}
+          ClaimEditLockAnswer:
+            description: Whether the caller has the claim, and who has it.
+            allOf:
+              - {$ref: '#/components/schemas/ClaimEditLock'}
+              - type: object
+                required: [IsMine]
+                properties:
+                  IsMine: {type: boolean, description: 'The caller has it, at this computer.'}
+          ClaimEditLockHolder:
+            type: object
+            required: [LockNum, UserNum, UserName, ComputerName, DateTimeTaken]
+            properties:
+              LockNum: {type: integer, format: int64, description: 'The number of this hold. Another number is another opening, also of the same person.'}
+              UserNum: {type: integer, format: int64}
+              UserName: {type: string, description: Empty when the user does not exist any more.}
+              ComputerName: {type: string}
+              DateTimeTaken: {type: string, format: date-time, description: Since when.}
+          ClaimEditLockRequest:
+            type: object
+            required: [ComputerName]
+            properties:
+              ComputerName: {type: string, minLength: 1, maxLength: 255, description: 'The computer that the window is open on. Upper and lower case are the same.'}
           ClaimsToSend:
             type: object
             required: [Items, Covers]

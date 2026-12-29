@@ -780,6 +780,8 @@ A part of `getClaimEdit` that only some buttons need.
 |---|---|
 | `PaymentEntry` |  |
 | `OrthoBanding` |  |
+| `SeatProcedures` |  |
+| `MedicalEob` |  |
 
 ## ClaimPaymentEditPart
 
