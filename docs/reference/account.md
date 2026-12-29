@@ -5251,8 +5251,13 @@ One try to charge, refund, void or save a card at the desk. No token and no card
 | `State` | [CardTransactionState](enums.md#cardtransactionstate) | **required** |
 | `AccountState` | [CardTransactionAccountState](enums.md#cardtransactionaccountstate) | **required** |
 | `ActionReasons` | array of [CardTransactionActionReason](enums.md#cardtransactionactionreason) | Why somebody has to act on it, every reason; empty when nobody has to. |
+| `RunBy` | one of `Workstation`, `Server` | Who sends it to the processor; left out, `Workstation`. Decided at the start and never changed. Feature `CardCallsByServer`. |
+| `IsTest` | boolean | It goes to the processor's test gateway and moves no money. Of every transaction that the server sends, from its start on; left out where the server can't know it. Its note and receipt say it too. |
+| `ResultCode` | one of `Declined`, `KeyRefused`, `NothingSent`, `NoAnswer`, `OriginalUnknown`, `VoidTooLate`, `CustomerUnknown` | Why a transaction that the server sent has no approval; left out otherwise. `Declined`: refused, `ResultText` says why. `KeyRefused`: the processor refused the practice's key, so nothing was done. `NothingSent`: it could not be reached. `NoAnswer`: nobody knows the outcome (`InDoubt`). `OriginalUnknown`: the processor doesn't know the original's number in this account. `VoidTooLate`: it can't be voided any more; a return can still be made. `CustomerUnknown`: the processor doesn't know the patient's customer number. There may be more codes later: a client shows one it does not know with `ResultText`. |
+| `ResultText` | string | With `ResultCode`: the processor's own words, for staff; empty where it said nothing. Without any token or card number. |
 | `PatNum` | integer (int64), or null |  |
 | `ClinicNum` | integer (int64) | **required** |
+| `AccountClinicNum` | integer (int64) | The clinic whose account with the processor is asked, where the server sends it and that is not `ClinicNum`; 0 for the practice's own. Left out where it is the same. |
 | `Amount` | number, money, or null | What was asked for. |
 | `AmountApproved` | number, money, or null |  |
 | `IsPartial` | boolean | Approved for less than was asked; the splits were cut. |
