@@ -3505,13 +3505,14 @@ domains:
                 description: 'The procedures that are not completed though they are on a claim: the program warns of them. Of all claims among the entries between `DateFrom` and `DateTo`, also of those beyond the newest 1,000 and with `Entries` `false`. By claim, then by number.'
                 items:
                   type: object
-                  required: [ClaimNum, ProcNum, ProcDate, CodeNum, ToothNum, ProcStatus]
+                  required: [ClaimNum, ProcNum, ProcDate, CodeNum, ToothNum, Surf, ProcStatus]
                   properties:
                     ClaimNum: {type: integer, format: int64}
                     ProcNum: {type: integer, format: int64}
                     ProcDate: {type: [string, 'null'], format: date}
                     CodeNum: {type: integer, format: int64}
                     ToothNum: {type: string}
+                    Surf: {type: string, description: 'As stored: surfaces, a quadrant, a sextant or an arch, by the `TreatArea` of the code; empty when there are none.'}
                     ProcStatus: {$ref: '#/components/schemas/ProcStatOfRow'}
               PayPlans:
                 type: array
