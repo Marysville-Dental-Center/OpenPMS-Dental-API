@@ -4485,9 +4485,9 @@ The Save of the program's Edit Insurance Plan window as one operation: the cover
 
 **The area moves whole.** While the feature `InsuranceSetupArea` is listed on `/insplans`, the program saves all of insurance setup through the API: plans, subscriptions, coverages, benefits, carriers, fees, discount plans, clearinghouses and the lists beside them.
 
-**Which plan is written.** `PlanNum` is the plan shown; another one than the subscription's was picked from the list. Changed means a field of the plan, one of its benefits or a substitution; the patient's own benefits do not count. Without `PatPlanNum`, or with `ForAll`, the plan shown is changed for everyone on it. Otherwise ("create new plan if needed") a changed plan that other subscriptions share stays as it is, and this subscription gets a plan of its own with the changes and copies of the benefits, substitutions and billing overrides; a plan no one else is on is changed. With `IsNewPlan` (`addPatientInsurance` made it) the empty new plan is filled, or deleted when another plan is picked and used as it is.
+**Which plan is written.** `PlanNum` is the plan shown; another one than the subscription's was picked from the list. Changed means a field of the plan, one of its benefits or a substitution; the patient's own benefits do not count. Without `PatPlanNum` and `InsSubNum`, or with `ForAll`, the plan shown is changed for everyone on it. Otherwise ("create new plan if needed") a changed plan that other subscriptions share stays as it is, and this subscription gets a plan of its own with the changes and copies of the benefits, substitutions and billing overrides; a plan no one else is on is changed. With `IsNewPlan` (`addPatientInsurance` made it) the empty new plan is filled, or deleted when another plan is picked and used as it is.
 
-**Checked before the first write.** `If-Match` is the `ETag` of `getInsPlanEdit` for the same `PlanNum` and `PatPlanNum`: 412 when the plan, its benefits, the subscription or the coverage changed since. A part sent without its permission is 403: the plan, benefits, substitutions, carrier and employer need `InsPlanEdit`; new carrier details also `CarrierEdit` and `CarrierCreate`; the plan's ortho fields `InsPlanOrthoEdit`; another subscriber `InsPlanChangeSubsc`; `AssignBen` `InsPlanChangeAssign`; the verified dates `InsuranceVerification`; another plan than one just made `InsPlanPickListExisting`. Only what differs from what is stored counts as sent.
+**Checked before the first write.** `If-Match` is the `ETag` of `getInsPlanEdit` for the same `PlanNum` and `PatPlanNum` or `InsSubNum`: 412 when the plan, its benefits, the subscription or the coverage changed since. A part sent without its permission is 403: the plan, benefits, substitutions, carrier and employer need `InsPlanEdit`; new carrier details also `CarrierEdit` and `CarrierCreate`; the plan's ortho fields `InsPlanOrthoEdit`; another subscriber `InsPlanChangeSubsc`; `AssignBen` `InsPlanChangeAssign`; the verified dates `InsuranceVerification`; another plan than one just made `InsPlanPickListExisting`. Only what differs from what is stored counts as sent.
 
 **Questions** are asked with 409 `question` and answered `Yes` or `No` in `Answers`: `blue_book_deleted` (the plan stops being eligible for the Blue Book, whose rows of the plan are deleted), `carrier_received_claims` (the carrier's name changes and received claims are on the plan), `hidden_fee_sched` (a hidden fee schedule stays on the plan).
 
@@ -4672,6 +4672,28 @@ Operation: `deleteInsPlan` · since 1.0 · permission: `InsPlanEdit` · can answ
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
+### `GET /insplans/{PlanNum}/BenefitNotes`
+
+**Get the benefit note of a subscription to an insurance plan.**
+
+For the button Benefit Notes of the plan's window, when the subscription's own `BenefitNotes` is empty: the note of another subscription to the plan, which the window shows and does not save. Of several it is that of the lowest `InsSubNum`.
+
+Operation: `getInsPlanBenefitNotes` · since 1.0 · permission: `FamilyModule` or `ClaimView` or `TPModule` or `InsuranceVerification`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `PlanNum` | path | integer (int64) | **required** ·  |
+| `ExceptInsSubNum` | query | integer (int64) | Not of this subscription, the one that the plan's window is opened from. |
+
+| Response | Meaning |
+|---|---|
+| `200` | The note. (application/json: [InsPlanBenefitNotes](#insplanbenefitnotes)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+
 ### `GET /insplans/{PlanNum}/Changes`
 
 **Get what was changed on an insurance plan, its carriers, its employer and its benefits.**
@@ -4705,14 +4727,24 @@ Operation: `listInsPlanChanges` · since 1.0 · permission: `FamilyModule` or `C
 
 **Read an insurance plan as its window edits it.**
 
-The plan with what the program's Edit Insurance Plan window shows and saves together: its benefits, procedure substitutions, carrier, employer and verification, and, opened from a patient's coverage (`PatPlanNum`), that coverage, its subscription and the patient's own benefits. A plan picked from the list for a coverage is read with the picked `PlanNum` and the coverage's `PatPlanNum`; the subscription then still names the plan it is on. The `ETag` is what `saveInsPlanEdit` takes: it changes with any of them but the carrier and the count.
+The plan with what the program's Edit Insurance Plan window shows and saves together: its benefits, procedure substitutions, carrier, employer and verification, and, opened from a patient's coverage (`PatPlanNum`), that coverage, its subscription and the patient's own benefits. A plan picked from the list for a coverage is read with the picked `PlanNum` and the coverage's `PatPlanNum`; the subscription then still names the plan it is on. From the plans of a family the window is opened on a subscription and nobody's coverage (`InsSubNum`).
 
-Operation: `getInsPlanEdit` · since 1.0 · permission: `FamilyModule` or `ClaimView` or `TPModule`
+Beside them stands what the window shows and does not save: who the patient and the subscriber are, the adjustments to the patient's benefits, the plan's other subscribers and the day of its last electronic benefit request. The `ETag` is what `saveInsPlanEdit` takes: it is that of what the save writes, so neither the carrier nor any of these changes it.
+
+Asked for at their buttons: the note of another subscription (`getInsPlanBenefitNotes`), what stops another subscriber (`getInsSubUse`), and more of the other subscribers (`listInsPlanSubscribers`).
+
+Operation: `getInsPlanEdit` · since 1.0 · permission: `FamilyModule` or `ClaimView` or `TPModule` or `InsuranceVerification`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `PlanNum` | path | integer (int64) | **required** ·  |
 | `PatPlanNum` | query | integer (int64) | The patient's coverage the window is opened from; left out from the list of plans. |
+| `InsSubNum` | query | integer (int64) | The subscription the window is opened from when it is not opened from a coverage, as from the plans of a family. Not together with `PatPlanNum` (422). |
+
+| May have changed after | Which |
+|---|---|
+| `insplan.*`, `benefit.*`, `substitutionlink.*`, `carrier.*`, `employer.*`, `insverify.*`, `inssub.*`, `etrans.created`, `etrans.deleted`, `system.screens_changed` | any |
+| `patient.*`, `patplan.*`, `claimproc.*` | of a patient in `Covers.PatNums` |
 
 | Response | Meaning |
 |---|---|
@@ -4774,6 +4806,35 @@ Request body (`application/json`): object
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `GET /insplans/{PlanNum}/Subscribers`
+
+**List who has a subscription to an insurance plan.**
+
+What the program's window Other Subscribers shows: the subscriber of each subscription to the plan, by last name, first name and `InsSubNum`. Somebody with two subscriptions to it has two rows. `Count` is the number of rows on all pages; with `Limit` 0 it is all that is read, as before a plan is deleted.
+
+Operation: `listInsPlanSubscribers` · since 1.0 · permission: `FamilyModule` or `ClaimView` or `TPModule` or `InsuranceVerification`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `PlanNum` | path | integer (int64) | **required** ·  |
+| `ExceptInsSubNum` | query | integer (int64) | Without this subscription, the one that the plan's window is opened from. |
+| `Offset` | query | integer | Number of rows to skip. |
+| `Limit` | query | integer | Maximum number of rows to return; 0 for the count alone. |
+
+| May have changed after | Which |
+|---|---|
+| `inssub.*`, `system.screens_changed` | any |
+| `patient.*` | of a patient in `Covers.PatNums` |
+
+| Response | Meaning |
+|---|---|
+| `200` | The subscribers. (application/json: [InsPlanSubscriberPage](#insplansubscriberpage)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
 ### `GET /insplans/{PlanNum}/SubstitutionLinks`
@@ -4992,6 +5053,27 @@ Operation: `repairInsSubPlan` · since 1.0 · permission: any signed-in user · 
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `GET /inssubs/{InsSubNum}/Use`
+
+**Get what refers to a subscription, before its subscriber is changed or it is deleted.**
+
+For Change Subscriber in the plan's window, before anything is asked: how many claims, claim procedures, transactions and payment plans name the subscription. Whether the window refuses or only warns is for the practice's setting `SubscriberAllowChangeAlways` to say. The save and the delete judge by themselves all the same.
+
+Operation: `getInsSubUse` · since 1.0 · permission: `FamilyModule` or `ClaimView` or `TPModule` or `InsuranceVerification`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `InsSubNum` | path | integer (int64) | **required** ·  |
+
+| Response | Meaning |
+|---|---|
+| `200` | The counts. (application/json: [InsSubUse](#inssubuse)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
 ### `GET /insverifies`
@@ -7765,6 +7847,13 @@ Subscribers can share insplans by using the InsSub table. The patplan table dete
 | `PerVisitPatAmount` | number, money | The per visit patient copay amount. 0 by default. When an appt is scheduled or set complete, a new proc gets created with code specified in pref.PerVisitPatAmountProcCode |
 | `PerVisitInsAmount` | number, money | The per visit amount to bill insurance. 0 by default. When an appt is scheduled or set complete, a new proc gets created with code specified in pref.PerVisitInsAmountProcCode |
 
+### InsPlanBenefitNotes
+
+| Field | Type | Notes |
+|---|---|---|
+| `InsSubNum` | integer (int64), or null | **required** · The subscription whose note it is; `null` when none has one. |
+| `BenefitNotes` | string, at most 65,535 bytes | **required** · Blank when none has one. |
+
 ### InsPlanChanges
 
 | Field | Type | Notes |
@@ -7862,8 +7951,27 @@ Fields for a new InsPlan.
 | `InsSub` | [InsSub](#inssub) or null |  |
 | `PatPlan` | [PatPlan](#patplan) or null |  |
 | `OtherSubscriptionCount` | integer | **required** · The subscriptions on the plan besides this one. |
+| `OtherSubscribers` | [InsPlanSubscribers](#insplansubscribers) | **required** · Whose they are: the first 500 of `listInsPlanSubscribers`, which has the others. |
+| `Subscriber` | [PatientNames](#patientnames) or null | **required** · Who `InsSub.Subscriber` is; `null` without a subscription, or when the record is gone. |
+| `Patient` | [PatientNames](#patientnames) or null | **required** · Who `PatPlan.PatNum` is; `null` without a coverage, or when the record is gone. |
+| `Adjustments` | array of [InsPlanEditAdjustment](#insplaneditadjustment) | **required** · The adjustments to the benefits of `PatPlan.PatNum` under `InsSub`, whatever plan they name; none without a coverage. `createInsuranceAdjustment` and `updateClaimProc` answer with the row and its `ETag`, so the window needs no second read after a save of one. |
+| `DateLastBenefitRequest` | string (date), or null | **required** · The day of the last electronic request for the plan's benefits, for whomever it was made: a 270, or in Canada an eligibility request. |
 | `DateBenefitsVerified` | string (date), or null |  |
 | `DateEligibilityVerified` | string (date), or null |  |
+| `Covers` | [Covers](#covers) | **required** |
+
+### InsPlanEditAdjustment
+
+An adjustment to a patient's benefits, a claim procedure whose `Status` is `Adjustment`.
+
+| Field | Type | Notes |
+|---|---|---|
+| `ClaimProcNum` | integer (int64) | **required** |
+| `ETag` | string | **required** · As of `getClaimProc`: for `If-Match` of `updateClaimProc`, which takes the three values below, and of `deleteClaimProc` (`Context` `InsuranceAdjustment`), without reading it again. |
+| `PlanNum` | integer (int64), or null | **required** |
+| `ProcDate` | string (date), or null | **required** |
+| `InsPayAmt` | number, money | **required** · Insurance used. |
+| `DedApplied` | number, money | **required** · Deductible used. |
 
 ### InsPlanEditBenefit
 
@@ -7946,6 +8054,22 @@ A move of subscribers that runs on its own, asked for until `State` is no longer
 | `Total` | integer | **required** |
 | `SubscribersMoved` | integer | **required** · Those that covered someone, as the program counts them. |
 | `Message` | string | **required** · What stopped it, for `Failed` and `Interrupted`; else empty. |
+
+### InsPlanSubscriberPage
+
+All of: [InsPlanSubscribers](#insplansubscribers), the fields below.
+
+| Field | Type | Notes |
+|---|---|---|
+| `Covers` | [Covers](#covers) | **required** |
+
+### InsPlanSubscribers
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of object | **required** |
+| `Count` | integer | **required** · All that there are. |
+| `HasMore` | boolean | **required** · There are more after these. |
 
 ### InsPlanSubstitution
 
@@ -8122,6 +8246,17 @@ The InsSub fields to change; fields left out keep their value.
 | `SubscriberID` | string, at most 255 characters | Number assigned by insurance company. No dashes. Not allowed to be blank |
 | `BenefitNotes` | string, at most 65,535 bytes |  |
 | `SubscNote` | string, at most 65,535 bytes | Use to store any other info that affects coverage |
+
+### InsSubUse
+
+| Field | Type | Notes |
+|---|---|---|
+| `ClaimCount` | integer | **required** · Claims, also those that name it as the other insurance. |
+| `ClaimProcCount` | integer | **required** · Claim procedures that are more than an estimate. |
+| `EtransCount` | integer | **required** · Electronic transactions. |
+| `PayPlanCount` | integer | **required** · Payment plans of the insurance. |
+| `StopsChange` | boolean | **required** · Another subscriber is refused, or warned of: there is a claim, a transaction or a payment plan. A claim procedure alone does not count. |
+| `StopsDelete` | boolean | **required** · It can't be deleted: one of the four is there. |
 
 ### InsVerify
 
