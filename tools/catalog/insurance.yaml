@@ -2276,7 +2276,9 @@ domains:
               attachments its provider has not completed (`getProcedureAttachments`). A claim with `MissingData` is not sent; the work list shows its reasons.
               A claim the program sends in a format the API does not build is not checked for that format's own data: the
               program does that before `beginLegacyClaimSend`. So where the practice asks that a new claim miss no data,
-              nothing counts as missing for such a format (decision 2026-12-23).
+              nothing counts as missing for such a format (decision 2026-12-23). A server with the feature `ClaimsLegacyFiles`
+              checks also the data of the formats that it makes for the program's connections (`beginLegacyClaimSend`,
+              `WithFiles`), with what the receiver of a clearinghouse asks for besides.
               Writes nothing. Feature `ClaimsArea` on `/claims`.
             permission: [ClaimSend, ClaimView]
             request:
@@ -2748,6 +2750,8 @@ domains:
               | The carrier takes electronic claims, of this order of coverage | `422` `claims_invalid`, in the words of `Context`'s window |
               | The providers' term dates, unless `IsResend` | `422` `claims_invalid` |
               | An X12 format: the practice as sender | `422` `claims_invalid`, `X12Sender.GetSender`'s words |
+              | With `WithFiles`: the server makes the clearinghouse's format | `422` `format_not_made`, in words for staff |
+              | With `WithFiles`: the data the format needs, as `validateClaims` finds it | `422` `claims_invalid` |
               | The procedures' attachments, completed by their provider | `409` `attachments_incomplete` |
               | What the provider chose for a new claim is on it (additive, 2026-12-27) | `409` `claim_attachments_owed` or `claim_attachments_missing`, once for a claim, as at `sendClaims`: the same request made again goes on |
               | None may be with the payer from a send of the API's | `409` `may_be_with_payer`, unless `SendAnyway` names the delivery |
@@ -2760,7 +2764,19 @@ domains:
               request goes with those deliveries in `SendAnyway`, and the claim's `ClaimSend` security log entry names the
               delivery. Software never sets it by itself.
 
-              The data a connection's own format needs is the program's to check before it calls.
+              Without `WithFiles` the data a connection's own format needs is the program's to check before it calls.
+
+              **The finished file** (feature `ClaimsLegacyFiles` on `/claims`, 2026-12-28). With `WithFiles` the answer has in `Files`
+              what the program hands over, so it needs no data of the claims to make it: an X12 5010 batch, dental, professional
+              or institutional, with what the clearinghouse's receiver (`ISA08`) wants otherwise than the standard. The other
+              formats, X12 4010 among them, are `422` `format_not_made`, with nothing written, until a later version of the server makes them; one that
+              writes a file for each claim, or several, then answers them all in the same list. The program transports the file: folder,
+              file name, the line ends a connection does not take, and the upload are its own.
+              The files are made once, before the send stands as `Sending`, with its batch number and with the claims as they are then. A
+              repeat with the same `Idempotency-Key` answers the same ones, byte for byte, as long as the send is `Sending`; no other
+              operation answers them. They are patient data: the implementation keeps them with the send only, no longer than the
+              send's record, and never past the transaction text (`etransmessagetext`) that is written from them; they are in no log, no trace and
+              no event, and a client keeps them no longer than the hand-over needs.
 
               **Writes:** the send's own record; the clearinghouse's next batch number, in one statement; each claim's fee as the sum
               of its rows, and its `CorrectionType` when `AsReplacement`; an `etrans` for each claim (`ClaimSent`, or `Claim_Ren` or
@@ -2786,6 +2802,7 @@ domains:
                 ComputerName: {type: string, minLength: 1, maxLength: 255, description: The computer that sends.}
                 Answers: {$ref: '#/components/schemas/ClaimAnswers'}
                 SendAnyway: {type: array, maxItems: 1000, items: {type: integer, format: int64, minimum: 1}, description: 'The deliveries (`DeliveryNum`) of a `409` `may_be_with_payer` whose claims a person decided to send again, having asked the payer. Each covers that delivery only. Added 2026-12-24 within `v1`.'}
+                WithFiles: {type: boolean, default: false, description: 'The answer has the finished files (`Files`). Only where `/claims` lists the feature `ClaimsLegacyFiles`: an earlier server refuses the member. Added 2026-12-28 within `v1`.'}
             response: LegacyClaimSend
             response_description: The send, `Sending`, with its numbers.
           - name: LegacySends
@@ -2876,7 +2893,7 @@ domains:
                   description: >-
                     What `Sent` rests on: the receiver answered that it has the claims, or the file was written where the vendor's
                     program takes it (`FileWritten`), or that program was started with it (`ProgramStarted`).
-                MessageText: {type: [string, 'null'], description: 'What went out, as it went. Left out when the program does not have it any more; it may come with a later call.'}
+                MessageText: {type: [string, 'null'], description: 'What went out, as it went. Left out when the program does not have it any more; it may come with a later call. For a send begun with `WithFiles` it may be left out when the file went as `Files` had it: the server stores that text. One that is given is stored in its place.'}
                 ClaimResults:
                   type: array
                   maxItems: 1000
@@ -3761,6 +3778,19 @@ domains:
                 type: array
                 description: The claims and their patients, named for the caller as alerts' references are.
                 items: {$ref: 'common.yaml#/components/schemas/RecordReference'}
+              Files:
+                type: array
+                items: {$ref: '#/components/schemas/LegacyClaimFile'}
+                description: >-
+                  Only from `beginLegacyClaimSend` with `WithFiles`, while the send is `Sending`: what the program hands over, in the order
+                  to write it. One for the batch, or for a format that writes a file for each claim one or more of each, in the batch's order.
+          LegacyClaimFile:
+            type: object
+            description: A finished file for one of the program's own connections. Patient data. Feature `ClaimsLegacyFiles`.
+            required: [ClaimNum, Text]
+            properties:
+              ClaimNum: {type: [integer, 'null'], format: int64, description: The claim it is of; null for a file of the whole batch.}
+              Text: {type: string, description: 'The file from its first character to its last, its line ends (CR LF) included. An X12 file has ASCII characters only.'}
           LegacyClaimSendList:
             type: object
             required: [Items, ServerDateTime]
@@ -6094,7 +6124,11 @@ domains:
               it may be asked twice without harm. One without its finish is closed as failed at `DateTimeExpected`.
 
               - `ClaimValidation`: a claim checked by its clearinghouse before it is sent (ClaimConnect's validation; XConnect's).
-                `ClaimNum` is required. Nothing is written until the finish, as in the program.
+                `ClaimNum` is required. Nothing is written until the finish, as in the program. With `WithFiles` the answer has the 837
+                to be checked in `Files`, made like that of `beginLegacyClaimSend` with this request's batch number and refused
+                like it with `422` `format_not_made`, or `claims_invalid` when the practice can't be its sender; the claim's missing data is not judged, for the
+                clearinghouse is asked about it. A repeat with the same `Idempotency-Key` answers the same text while the request is `Waiting`.
+                What is said there of keeping the text holds here too, with the request in the send's place.
               - `Eligibility270`: a 270 sent through the practice's own connection. `PatNum`, `PlanNum` and `InsSubNum` are required. Its
                 `etrans` (`BenefitInquiry270`) is written now.
             permission: []
@@ -6111,6 +6145,7 @@ domains:
                 PlanNum: {type: [integer, 'null'], format: int64, minimum: 1}
                 InsSubNum: {type: [integer, 'null'], format: int64, minimum: 1}
                 NeedsBatchNumber: {type: boolean, default: true, description: 'false for a request without one (XConnect''s).'}
+                WithFiles: {type: boolean, default: false, description: 'For `ClaimValidation` with a batch number, else `400`: the answer has the finished 837 (`Files`). Only where `/claims` lists the feature `ClaimsLegacyFiles`. Added 2026-12-28 within `v1`.'}
             response: LegacyRequest
           - name: LegacyRequests/{LegacyRequestNum}/Finish
             scope: collection
@@ -6920,6 +6955,7 @@ domains:
               AckEtype: {type: [string, 'null'], description: 'What the answer is, an `etrans` `Etype`.'}
               Note: {type: [string, 'null'], description: 'The request''s note, as recorded.'}
               Error: {type: [string, 'null'], description: 'What the program shows as the error; null for a good answer.'}
+              Files: {type: array, items: {$ref: '#/components/schemas/LegacyClaimFile'}, description: 'Only from `beginLegacyRequest` with `WithFiles`, while the request is `Waiting`: the 837 to be checked.'}
       - path: etransmessagetexts
         table: EtransMessageText
         key: EtransMessageTextNum
