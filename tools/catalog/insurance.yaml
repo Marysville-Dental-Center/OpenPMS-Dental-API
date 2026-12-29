@@ -1046,7 +1046,7 @@ domains:
               SubscriberFamily:
                 type: array
                 description: >-
-                  For the button Change subscriber: the family of `InsSub.Subscriber`, whatever the status of each, the guarantor first, then by birth date and `PatNum`. A user who is limited to clinics gets the subscriber and those of their clinics or of none. Empty without a subscription, or when the subscriber's record is gone.
+                  For the button Change subscriber: the family of `InsSub.Subscriber`, whatever the status of each, the guarantor first, then by birth date and `PatNum`. Whom it names, `saveInsPlanEdit` takes as `Subscriber`. Empty without a subscription, or when the subscriber's record is gone.
                 items: {$ref: '#/components/schemas/InsPlanEditFamilyMember'}
               Patient:
                 description: 'Who `PatPlan.PatNum` is; `null` without a coverage, or when the record is gone.'
