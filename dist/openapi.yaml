@@ -153541,7 +153541,8 @@ paths:
           - Date
         - Key: DaysByClinic
           When: With clinics and `ByClinic`, and without `Conflicts`.
-          Description: The same for each clinic of the report, in the order of the practice's list.
+          Description: 'The same for each clinic of the report: first what has no clinic, then the practice''s list, its hidden
+            clinics after the others.'
           Columns:
           - Key: ClinicNum
             Kind: Clinic
@@ -155576,6 +155577,72 @@ paths:
         Totals: []
         Notes: []
         Cut: None
+      - Report: PatientsSharingEmail
+        Description: The patients whose e-mail address another patient has too. Each patient has a different one, or none;
+          the charts with the `PatStatus` `NonPatient`, `Archived` or `Deleted` may share one and count nowhere here.
+        Permissions:
+        - Reports
+        Entries: []
+        IsLogged: false
+        AllProviders: null
+        Fields: []
+        Options: []
+        Tables:
+        - Key: Patients
+          When: null
+          Description: 'A row for each of these patients, cut by the address that they share. Addresses are compared without
+            regard to capital letters, accents and spaces at their end. Whether one is shared is looked up among all patients,
+            so a user who is limited to clinics can have a group with one row: the other patient belongs to another clinic.'
+          Columns:
+          - Key: SharedEmail
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The address, spelled in one way for all rows of the group.
+          - Key: PatNum
+            Kind: Patient
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The patient.
+          - Key: LName
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: Their last name.
+          - Key: FName
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: Their first name.
+          - Key: PatStatus
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The patient's `PatStatus`.
+          - Key: PatientBirthdate
+            Kind: Date
+            IsList: false
+            IsSum: false
+            When: null
+            Description: Their birth date, masked for who may not see it.
+          - Key: Email
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The address as it is on the patient's chart.
+          GroupBy: SharedEmail
+          Order:
+          - SharedEmail
+          - PatNum
+        Totals: []
+        Notes: []
+        Cut: None
       - Report: PaymentPlans
         Description: The payment plans, of patients and with insurance, with what was charged and paid until today.
         Permissions:
@@ -157219,7 +157286,11 @@ paths:
         - Key: Transactions
           When: '`View` is `Daily`.'
           Description: A row for each procedure, adjustment and write-off; for what a patient paid on a day by one type of
-            payment to one provider in one clinic; and for what insurance paid by one plan in the same way.
+            payment to one provider in one clinic; and for what insurance paid by one plan in the same way. A finished procedure
+            and an adjustment have their row also when the amount is 0. With `WriteOffsBy` `ClaimPayDate` every expected write-off
+            has its row, also one of 0, and the difference on the day of the payment only when it isn't 0. Otherwise a write-off
+            of 0 has none. Without `ClinicNum` the table isn't cut (`GroupBy` is null in the answer), and its order begins
+            with `Date`. With it, what has no clinic is first, and the others follow by their number.
           Columns:
           - Key: Date
             Kind: Date
@@ -157251,7 +157322,8 @@ paths:
             IsSum: false
             When: null
             Description: The procedure, the type of the adjustment or of the payment, or the carrier, for a write-off with
-              the procedure before it; null for one that belongs to no procedure.
+              the procedure before it. For one that belongs to no procedure it is the carrier alone with `WriteOffsBy` `ClaimPayDate`,
+              and null otherwise.
           - Key: ProvNum
             Kind: Provider
             IsList: false
@@ -157418,7 +157490,8 @@ paths:
           - Date
         - Key: DaysByClinic
           When: '`View` is `Monthly`, with clinics and with `ByClinic`.'
-          Description: The same for each clinic that the report is of.
+          Description: 'The same for each clinic that the report is of: first what has no clinic, then the practice''s list,
+            its hidden clinics after the others.'
           Columns:
           - Key: ClinicNum
             Kind: Clinic
@@ -157596,7 +157669,8 @@ paths:
           - Month
         - Key: MonthsByClinic
           When: '`View` is `Annual`, with clinics and with `ByClinic`.'
-          Description: The same for each clinic that the report is of.
+          Description: 'The same for each clinic that the report is of: first what has no clinic, then the practice''s list,
+            its hidden clinics after the others.'
           Columns:
           - Key: ClinicNum
             Kind: Clinic
@@ -157685,9 +157759,9 @@ paths:
           - Month
         - Key: Providers
           When: '`View` is `Provider`.'
-          Description: A row for each provider who has something in the period, in the order of the practice's list of those
-            who are shown in reports. Who is hidden there or deleted comes after them by abbreviation. The last row, with
-            a null `ProvNum`, is what has no provider, or one who is not in the database any more.
+          Description: A row for each provider who has something in the period. The first, with a null `ProvNum`, is what
+            has no provider, or one who is not in the database any more. Then come the providers in the order of the practice's
+            list, who is hidden in reports at their place in it, and last those who are deleted, by abbreviation.
           Columns:
           - Key: ProvNum
             Kind: Provider
@@ -157769,7 +157843,8 @@ paths:
           - ProvNum
         - Key: ProvidersByClinic
           When: '`View` is `Provider`, with clinics and with `ByClinic`.'
-          Description: The same for each clinic that the report is of.
+          Description: 'The same for each clinic that the report is of: first what has no clinic, then the practice''s list,
+            its hidden clinics after the others.'
           Columns:
           - Key: ClinicNum
             Kind: Clinic
@@ -160632,8 +160707,9 @@ paths:
         **Who may run it.** The report''s definition says so, and nothing else does: the user needs all of its `Permissions`.
         `Reports` is asked only where the definition names it, and then
 
-        for one of the report''s `Entries` that the administrator has not hidden. An entry may allow fewer choices than the
-        report takes (its `Only`); a user with that entry alone gets `403` for any other.
+        for one of the report''s `Entries` that the administrator has not hidden, or, for a report without entries, for any
+        report. An entry may allow fewer choices than the report takes (its `Only`); a user with that entry alone gets `403`
+        for any other.
 
 
         **All providers, all clinics.** Without `ProvNums` and `ClinicNums` a report counts everything that the user may see:
@@ -259899,14 +259975,15 @@ components:
           type: array
           items:
             type: string
-          description: The permissions a user needs, all of them. `Reports` is needed for one of `Entries`.
+          description: The permissions a user needs, all of them. `Reports` is needed for one of `Entries`, or for any report
+            where these are empty.
         Entries:
           type: array
           items:
             $ref: '#/components/schemas/ReportEntry'
           description: The report's entries in `listDisplayReports`. `Reports` for any of them that is not hidden (`IsHidden`)
             is enough (the `FKey` of `/grouppermissions` is the entry's `DisplayReportNum`, or 0 for all). Empty for a report
-            without `Reports` in `Permissions`.
+            without `Reports` in `Permissions`, and for one that isn't in `listDisplayReports`.
         IsLogged:
           type: boolean
           description: Whether running it has a line in the audit trail (`runReport` says when).
@@ -260387,6 +260464,8 @@ components:
           type:
           - string
           - 'null'
+          description: 'The column by whose value the table is cut. In an answer without that column (its `When`) the table
+            isn''t cut: `GroupBy` is null there, and the rows are sorted by the rest of `Order`.'
         Order:
           type: array
           items:
@@ -260397,8 +260476,10 @@ components:
             has as one text, the place of the category, the provider or the clinic in its list, and the provider''s abbreviation
             and the clinic''s name, of which the table has the number. `AccountOrder` is none either: the account''s place
             by its type (assets, liabilities, equity, income, expenses) and then its description; nor is `Birthday`: the month
-            and day of the birth, from the first day of the period on. What is null, such as no clinic, is first, but no provider
-            is the last in `ProviderOrder`, after those of the list and then those who are hidden in reports or deleted. False
+            and day of the birth, from the first day of the period on. What is null, such as no clinic or no provider, is
+            first, also in `ClinicOrder` and `ProviderOrder`. In `ClinicOrder` the hidden clinics come after the others, both
+            in the order of the practice''s list, and then those that are not in the database any more. In `ProviderOrder`
+            who is hidden in reports has their place in the list, and who is deleted comes after it, by abbreviation. False
             comes before true. Rows are never sorted by a column that is masked for the user.'
     ReportTotal:
       type: object

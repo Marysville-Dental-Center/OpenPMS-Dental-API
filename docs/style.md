@@ -176,7 +176,7 @@ serves the same list.
 - **A report** (2026-12-27) is an entry in the catalogue and no operation: one file, `openapi/reports/<Report>.yaml`, that nobody else's report touches. It has the members of
   `ReportDefinition`, and `tools/bundle.py` fills in what is left out (`Default`, `When`, `Category`, `Values`, `Conditions`, `DefaultPreference`, `AllProviders`, `Only`, `GroupBy` null; `IsLogged`, `IsList`, `IsSum`, `MayBeEmpty` false; a total's `Kind` `Money`; lists empty).
   `tools/check.py` checks it.
-  - `Report` is the `InternalName` of the menu's entry without `OD`. Where one entry opens several reports, an option `View` says which. Where several entries open one report, they all stand in `Entries`, and an entry that
+  - `Report` is the `InternalName` of the menu's entry without `OD`. A report that isn't among the menu's stored entries is named after what it lists, and its `Entries` are empty. Where one entry opens several reports, an option `View` says which. Where several entries open one report, they all stand in `Entries`, and an entry that
     opens it with fixed choices says so in `Only`: a grant for it gives no other.
   - `Permissions` are those of the program's window, and nothing is added: `Reports` only where the window asks it. `IsLogged` says whether the program writes a line for it.
   - An option is named after what it does (`ByFamily`, `IncludeUnearned`, `ExcludeInactive`), and its default is what the program's window shows when it opens. `Choice` for one of several, never two that exclude each other.

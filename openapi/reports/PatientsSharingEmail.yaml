@@ -1,0 +1,17 @@
+Report: PatientsSharingEmail
+Description: 'The patients whose e-mail address another patient has too. Each patient has a different one, or none; the charts with the `PatStatus` `NonPatient`, `Archived` or `Deleted` may share one and count nowhere here.'
+Permissions: [Reports]
+Tables:
+  - Key: Patients
+    Description: 'A row for each of these patients, cut by the address that they share. Addresses are compared without regard to capital letters, accents and spaces at their end. Whether one is shared is looked up among all patients, so a user who is limited to clinics can have a group with one row: the other patient belongs to another clinic.'
+    GroupBy: SharedEmail
+    Order: [SharedEmail, PatNum]
+    Columns:
+      - {Key: SharedEmail, Kind: Text, Description: 'The address, spelled in one way for all rows of the group.'}
+      - {Key: PatNum, Kind: Patient, Description: The patient.}
+      - {Key: LName, Kind: Text, Description: Their last name.}
+      - {Key: FName, Kind: Text, Description: Their first name.}
+      - {Key: PatStatus, Kind: Text, Description: 'The patient''s `PatStatus`.'}
+      - {Key: PatientBirthdate, Kind: Date, Description: 'Their birth date, masked for who may not see it.'}
+      - {Key: Email, Kind: Text, Description: 'The address as it is on the patient''s chart.'}
+Cut: None

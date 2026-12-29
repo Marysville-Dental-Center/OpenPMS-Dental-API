@@ -29,7 +29,7 @@ Tables:
       - &total {Key: TotalProduction, Kind: Money, IsSum: true, Description: 'All columns before this one together, but for `Goal`.'}
   - Key: DaysByClinic
     When: 'With clinics and `ByClinic`, and without `Conflicts`.'
-    Description: 'The same for each clinic of the report, in the order of the practice''s list.'
+    Description: 'The same for each clinic of the report: first what has no clinic, then the practice''s list, its hidden clinics after the others.'
     GroupBy: ClinicNum
     Order: [ClinicOrder, ClinicNum, Date]
     Columns:

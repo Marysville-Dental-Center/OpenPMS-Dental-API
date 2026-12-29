@@ -250,7 +250,7 @@ def check_reports(doc, reports, anyone, grantable, E):
         for p in r["Permissions"] + [r["AllProviders"]] * bool(r["AllProviders"]):
             if p not in grantable: E(f"{at}: nobody can be granted {p}")
         if not r["Permissions"] or not set(r["Permissions"]) & set(anyone): E(f"{at}: Permissions has none of the catalogue's x-permission")
-        if ("Reports" in r["Permissions"]) != bool(r["Entries"]): E(f"{at}: Entries are for the permission Reports, and it needs one")
+        if r["Entries"] and "Reports" not in r["Permissions"]: E(f"{at}: Entries are for the permission Reports")
         once([e["InternalName"] for e in r["Entries"]], f"{at}: Entries")
         if r["AllProviders"] and not any(f["Name"] == "ProvNums" for f in r["Fields"]): E(f"{at}: AllProviders without the field ProvNums")
         once([f["Name"] for f in r["Fields"]], f"{at}: Fields"); once([o["Name"] for o in r["Options"]], f"{at}: Options")
