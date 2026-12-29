@@ -1899,7 +1899,7 @@ The checks of the program's Database Maintenance (`DatabaseMaintenances`) whose 
 - `UserodInvalidClinicNum`: a user whose own clinic doesn't exist gets none; a user who is restricted to clinics gets the shown one of theirs with the lowest number, or none where they have none.
 - `UserodInvalidRestrictedClinic`: a user who is restricted to clinics and has no clinic of their own gets one of theirs in the same way. Whoever has none to give is named in the log, in both modes: the restriction is never taken off, and only an administrator can say which clinics are theirs.
 - `UserodWithoutPassword`: names the shown users who can't sign in because they have no password. A user with a `DomainUser` isn't named while the sign-in by the directory is on. It repairs nothing, and `Fix` says the same as `Check`.
-- `ProviderHiddenWithClaimPayments` and `UserodDuplicateUser`: the hidden providers with claim payments, and the names that several shown users have. They only show what a person has to correct (the program's "Manual fix needed"): `Check` and `Fix` both answer how many and change nothing, and `Breakdown`, which only these have, lists them.
+- `ProviderHiddenWithClaimPayments` and `UserodDuplicateUser`: the hidden providers with claim payments, and the names that several shown users have. They only show what a person has to correct (the program's "Manual fix needed"): `Check` and `Fix` both answer how many and change nothing, and `Breakdown`, which only these and `DatesNoZeros` have, lists them.
 - `DatesNoZeros`, which the program runs over every table, looks here at users, both tables of groups' permissions, clinics, providers and the keys of SFTP servers: a date of zeros becomes the empty date, a time stamp the time now.
 
 Of the other two checks that go over every table none is here: they look at none of these tables but the security log, whose entries never change. The dates of the security log and of the maintenance log stay as they are for the same reason.
@@ -2714,7 +2714,7 @@ The TimeAdjust fields to change; fields left out keep their value.
 | Field | Type | Notes |
 |---|---|---|
 | `Check` | [TimeCardMaintenanceCheckName](enums.md#timecardmaintenancecheckname) | **required** |
-| `Mode` | one of `Check`, `Fix` | **required** |
+| `Mode` | one of `Check`, `Breakdown`, `Fix` | **required** |
 | `NumberFound` | integer | **required** · Rows found, or fixed. |
 | `Log` | string | **required** · The program's log text. |
 

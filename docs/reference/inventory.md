@@ -2014,7 +2014,7 @@ All of: [Supplier](#supplier), the fields below.
 | Field | Type | Notes |
 |---|---|---|
 | `Check` | [SuppliesMaintenanceCheckName](enums.md#suppliesmaintenancecheckname) | **required** |
-| `Mode` | one of `Check`, `Fix` | **required** |
+| `Mode` | one of `Check`, `Breakdown`, `Fix` | **required** |
 | `NumberFound` | integer | **required** · Rows found, or fixed. |
 | `Log` | string | **required** · The program's log text. |
 

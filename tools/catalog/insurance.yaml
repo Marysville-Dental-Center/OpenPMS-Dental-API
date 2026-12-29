@@ -738,7 +738,7 @@ domains:
               own: what was said for a limit (`YearlyMaximum`) whose benefit is gone, which counts for nothing and is deleted. `BenefitsWithPartialDuplicatesForInsPlan`,
               `ClearinghouseInvalidCommBridge`, `ClearinghouseInvalidFormat` and `PatPlanOrdinalDuplicates` only show what a person has to
               correct (the program's "Manual fix needed"): `Check` and `Fix` both answer how many they found and change nothing. `Breakdown`
-              lists what was found, at most 2000 of them: for these, `FeeDeleteDuplicates` and `InsPlanInvalidCarrier`. A fix that changed something emits one
+              lists what was found, at most 2000 of them: for these, `DatesNoZeros`, `FeeDeleteDuplicates` and `InsPlanInvalidCarrier`. A fix that changed something emits one
               `<noun>.updated` without a number for what it changed.
             permission: [Setup]
             event: insplan.updated
@@ -747,7 +747,7 @@ domains:
               required: [Check, Mode]
               properties:
                 Check: {$ref: '#/components/schemas/InsuranceMaintenanceCheckName'}
-                Mode: {type: string, enum: [Check, Breakdown, Fix], description: '`Check` finds, `Fix` fixes.'}
+                Mode: {type: string, enum: [Check, Breakdown, Fix], description: '`Check` finds, `Breakdown` lists, `Fix` fixes. `Breakdown` of `DatesNoZeros` has the keys of the rows, column by column, at most 2000.'}
                 Verbose: {type: boolean, default: false, description: 'A log line even when nothing is found.'}
             response: InsuranceMaintenanceCheckResult
         schemas:
@@ -3420,7 +3420,7 @@ domains:
               The checks that only show what a person has to correct (the program's "Manual fix needed": `ClaimMissingProcedures`,
               `ClaimPaymentsNotPartialWithNoClaimProcs`, `ClaimProcPreauthNotMatchClaim`, `ClaimProcStatusNotMatchClaim`,
               `ClaimProcWriteOffNegative`, `ProcedurelogMultipleClaimProcForInsSub` and `ProcedurelogTpAttachedToClaim`) answer with `Check`
-              and with `Fix` how many they found and change nothing. `Breakdown` lists what was found, at most 2000 of them: for these, and for
+              and with `Fix` how many they found and change nothing. `Breakdown` lists what was found, at most 2000 of them: for these, `DatesNoZeros` and
               `ClaimWithInvalidInsSub`, `ClaimProcDateNotMatchPayment`, `ClaimProcWithInvalidClaimNum`, `InsPlanInvalidNum` and
               `InsSubNumMismatchPlanNum`; for another check it is refused (400). In patient mode (`PatNum`) each check answers as the program's does before any fix where the program
               stops there ("No insurance plans on file for patient..." or "... cannot be fixed on a patient specific level",
@@ -3438,7 +3438,7 @@ domains:
               required: [Check, Mode]
               properties:
                 Check: {$ref: '#/components/schemas/ClaimsMaintenanceCheckName'}
-                Mode: {type: string, enum: [Check, Breakdown, Fix], description: 'The program''s `DbmMode`: `Check` finds, `Fix` fixes.'}
+                Mode: {type: string, enum: [Check, Breakdown, Fix], description: 'The program''s `DbmMode`: `Check` finds, `Breakdown` lists, `Fix` fixes. `Breakdown` of `DatesNoZeros` has the keys of the rows, column by column, at most 2000. `Breakdown` is there from the version that serves `listMaintenanceChecks`; an earlier one answers 400.'}
                 PatNum: {type: [integer, "null"], format: int64, description: 'Only this patient''s rows, for a patient-specific check.'}
                 Verbose: {type: boolean, default: false, description: 'The program''s verbose log: a line even when nothing is found.'}
             response: ClaimsMaintenanceCheckResult

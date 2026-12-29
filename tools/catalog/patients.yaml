@@ -1399,7 +1399,7 @@ domains:
             description: >-
               The checks of the program's Database Maintenance (`DatabaseMaintenances`) whose fixes write patients, their fields and their
               referrals, each the program's own query and fix: `Check` counts what it finds and writes nothing; `Breakdown` lists it; `Fix`
-              writes the fix and its maintenance log rows (`dbmlog`) under the caller. `Breakdown` is there for `PatFieldsDeleteDuplicates`,
+              writes the fix and its maintenance log rows (`dbmlog`) under the caller. `Breakdown` is there for `DatesNoZeros`, `PatFieldsDeleteDuplicates`,
               `PatientUnDeleteWithBalance` and `ClaimPaymentCheckAmt`, and `ClaimPaymentCheckAmt` has no other mode here
               (`runClaimsMaintenanceCheck` checks and fixes it): as in the program, its breakdown marks the payments partial and makes a patient
               who is missing. `PatientMissing` has only `Fix`: it makes a patient for each number that records name and no patient has. `PatientNoClinicSet` (nothing
@@ -1415,7 +1415,7 @@ domains:
               required: [Check, Mode]
               properties:
                 Check: {$ref: '#/components/schemas/PatientsMaintenanceCheckName'}
-                Mode: {type: string, enum: [Check, Breakdown, Fix], description: 'The program''s `DbmMode`.'}
+                Mode: {type: string, enum: [Check, Breakdown, Fix], description: 'The program''s `DbmMode`. `Breakdown` of `DatesNoZeros` has the keys of the rows, column by column, at most 2000.'}
                 Verbose: {type: boolean, default: false, description: 'The program''s verbose log: a line even when nothing is found.'}
             response: PatientsMaintenanceCheckResult
             response_description: What the check found or fixed.

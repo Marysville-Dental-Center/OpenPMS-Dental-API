@@ -2026,7 +2026,7 @@ The server's time when the response was produced; use it as the next `DateTStamp
 | Field | Type | Notes |
 |---|---|---|
 | `Check` | [SetupMaintenanceCheckName](enums.md#setupmaintenancecheckname) | **required** |
-| `Mode` | one of `Check`, `Fix` | **required** |
+| `Mode` | one of `Check`, `Breakdown`, `Fix` | **required** |
 | `NumberFound` | integer | **required** · Rows found, or fixed. |
 | `Log` | string | **required** · The program's log text. |
 

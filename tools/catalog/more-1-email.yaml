@@ -922,7 +922,7 @@ domains:
                   type: string
                   enum: [EmailAttachWithTemplateNumAndMessageNum, EmailmessageInvalidCharactersInBodyText, CleanUpRawEmails,
                          CleanUpAttachmentsRootDirectory, CleanUpDuplicateEmails, CleanUpUnattachedAttachments, DatesNoZeros]
-                Mode: {type: string, enum: [Check, Breakdown, Fix], description: '`Breakdown` only for `EmailmessageInvalidCharactersInBodyText`: the first 100 messages it found, by number.'}
+                Mode: {type: string, enum: [Check, Breakdown, Fix], description: '`Breakdown` only for `EmailmessageInvalidCharactersInBodyText`, the first 100 messages it found, by number, and for `DatesNoZeros`, the keys of the rows, column by column, at most 2000. `Breakdown` is there from the version that serves `listMaintenanceChecks`; an earlier one answers 400.'}
             response:
               type: object
               required: [Count, Log]

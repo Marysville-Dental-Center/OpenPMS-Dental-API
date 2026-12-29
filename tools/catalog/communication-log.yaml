@@ -761,7 +761,7 @@ domains:
               required: [Check, Mode]
               properties:
                 Check: {$ref: '#/components/schemas/TasksMaintenanceCheckName'}
-                Mode: {type: string, enum: [Check, Fix]}
+                Mode: {type: string, enum: [Check, Breakdown, Fix], description: '`Breakdown` only for `DatesNoZeros`: the keys of the rows, column by column, at most 2000.'}
                 Verbose: {type: boolean, default: false, description: A line even when nothing is found.}
             response: TasksMaintenanceCheckResult
         schemas:
@@ -938,7 +938,7 @@ domains:
             required: [Check, Mode, NumberFound, Log]
             properties:
               Check: {$ref: '#/components/schemas/TasksMaintenanceCheckName'}
-              Mode: {type: string, enum: [Check, Fix]}
+              Mode: {type: string, enum: [Check, Breakdown, Fix]}
               NumberFound: {type: integer, minimum: 0}
               Log: {type: string}
           TaskSearch:

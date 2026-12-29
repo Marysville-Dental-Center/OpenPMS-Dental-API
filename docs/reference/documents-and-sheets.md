@@ -4695,7 +4695,7 @@ A drawing of the service. The fields are those of an image drawing.
 | Field | Type | Notes |
 |---|---|---|
 | `Check` | [ImagesMaintenanceCheckName](enums.md#imagesmaintenancecheckname) | **required** |
-| `Mode` | one of `Check`, `Fix` | **required** |
+| `Mode` | one of `Check`, `Breakdown`, `Fix` | **required** |
 | `NumberFound` | integer | **required** · The rows the check found (for `Fix`, the rows it fixed). |
 | `Log` | string | **required** · The program's log text for the check, IDs only. |
 
