@@ -2496,11 +2496,11 @@ domains:
               IsZeroForFrequency: {type: boolean, description: A frequency limit of the plan makes it 0.}
               FrequencyNote: {type: string, description: 'With `IsZeroForFrequency`: the whole sentence that says why, in English; else empty.'}
           TreatPlanModuleSavedRow:
-            description: A row of a saved plan, with where its procedure is now. The last six are `null` or `false` when the procedure is gone.
+            description: A row of a saved plan, with where its procedure is now. The last seven are `null` or `false` when the procedure is gone.
             allOf:
               - {$ref: '#/components/schemas/ProcTP'}
               - type: object
-                required: [IsDone, AptNum, AptStatus, PlannedAptNum, IsLingualClassV, HasSubstCode]
+                required: [IsDone, AptNum, AptStatus, PlannedAptNum, IsLingualClassV, HasSubstCode, ProcNumLab]
                 properties:
                   IsDone: {type: boolean, description: The procedure is complete.}
                   AptNum: {type: [integer, 'null'], format: int64}
@@ -2508,6 +2508,7 @@ domains:
                   PlannedAptNum: {type: [integer, 'null'], format: int64}
                   IsLingualClassV: {type: boolean, description: As the procedure's.}
                   HasSubstCode: {type: boolean, description: 'As of a current plan''s row, by the code in this one.'}
+                  ProcNumLab: {type: [integer, 'null'], format: int64, description: 'Of a Canadian lab procedure: its own procedure, so that a click on one of them selects the others too.'}
           PatPlanBenefitsLeft:
             type: object
             description: >-

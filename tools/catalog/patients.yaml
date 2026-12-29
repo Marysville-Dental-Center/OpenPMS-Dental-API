@@ -1182,6 +1182,30 @@ domains:
                 - {Types: [insplan.*, carrier.*], By: All}
             response: InsPlansToChoose
             response_description: The family's subscriptions with their plans.
+          - name: TreatPlanEdit
+            scope: item
+            method: GET
+            operationId: getTreatPlanEdit
+            summary: Get what the edit window of an active, inactive or new treatment plan shows.
+            description: |
+              For the window in which somebody chooses the procedures of an active or inactive plan: the plan itself and every planned procedure of the patient, with the plans that it is on. No amounts are worked out, and nothing is stored: the plans are not brought in step (`synchronizeTreatPlans` does it).
+
+              **On the plan** are the procedures that have it in `TreatPlanNums`; on the active plan also those with an `AptNum` or a `PlannedAptNum`, which can't be taken off it. The others can be added.
+
+              **Saving:** `saveTreatPlanEdit` and `deleteTreatPlan` take `TreatPlanETag` as `If-Match`, so a client doesn't read the plan again; a new plan is made with `createTreatPlan`. A procedure that is no longer planned by then is refused there.
+
+              404 for a number that is no patient, and when `TreatPlanNum` is no plan of the patient. 409 `plan_saved` for a saved plan, which has a window of its own. It is no opening of the patient's record.
+            permission: [TPModule, ChartModule]
+            query:
+              - {name: TreatPlanNum, description: 'The plan. Left out, it is a new one.', schema: {type: integer, format: int64, minimum: 1}}
+            changed_by:
+              Events:
+                - {Types: [patient.*, treatplan.*, treatplanattach.*, procedure.*, appointment.*, discountplansub.*, system.screens_changed], By: PatNum}
+                - {Types: [procedurecode.*], By: All}
+              Also: [Preferences]
+              Preferences: [LanguageAndRegion]
+            response: TreatPlanEditWindow
+            response_description: The plan and the patient's planned procedures.
           - name: ImportForm
             scope: item
             operationId: importPatientForm
@@ -1384,6 +1408,39 @@ domains:
                 description: 'By `DateCreated`, the oldest first; at the same time documents before mounts, then by number. `IsSigned` is always left out.'
                 items: {$ref: '#/components/schemas/ImagesModuleRow'}
               Covers: {$ref: 'common.yaml#/components/schemas/Covers'}
+          TreatPlanEditWindow:
+            type: object
+            x-table: treatplan
+            description: What the edit window of an active, inactive or new treatment plan shows.
+            required: [PatNum, TreatPlan, TreatPlanETag, TreatPlanNumUnassigned, HasDiscountPlan, Procedures, Covers]
+            properties:
+              PatNum: {type: integer, format: int64}
+              TreatPlan: {oneOf: [{$ref: '#/components/schemas/TreatPlan'}, {type: 'null'}], description: 'As in `getTreatPlan`, without `ResponsPartyName` and `Document`; `null` without `TreatPlanNum`.'}
+              TreatPlanETag: {type: [string, 'null'], description: 'The `ETag` of `getTreatPlan`; `null` without `TreatPlanNum`.'}
+              TreatPlanNumUnassigned: {type: [integer, 'null'], format: int64, description: 'The plan of planned procedures on no other plan, which doesn''t count as a plan that a procedure is on. `null` while the patient has none: it is not made here.'}
+              HasDiscountPlan: {type: boolean, description: 'The patient has a discount plan. A new plan is then of the type `Discount`, else `Insurance`, as with `createTreatPlan`.'}
+              Procedures: {type: array, description: 'The patient''s planned procedures (`TP` and `TPi`), each once, by number.', items: {$ref: '#/components/schemas/TreatPlanEditProcedure'}}
+              Covers: {$ref: 'common.yaml#/components/schemas/Covers'}
+          TreatPlanEditProcedure:
+            type: object
+            description: A planned procedure, on whichever plans it is.
+            required: [ProcNum, ProcStatus, Priority, CodeNum, ToothNum, ToothRange, Surf, IsLingualClassV, ProcNumLab, ProcDate, AptNum, AptStatus, PlannedAptNum, PlannedAptStatus, TreatPlanNums]
+            properties:
+              ProcNum: {type: integer, format: int64}
+              ProcStatus: {$ref: '#/components/schemas/ProcStatOfRow'}
+              Priority: {type: [integer, 'null'], format: int64, description: 'The procedure''s own, by which the window sorts, not the one that it has on a plan (`TreatPlanAttach`).'}
+              CodeNum: {type: integer, format: int64}
+              ToothNum: {type: string, description: 'As stored, as the next two are.'}
+              ToothRange: {type: string}
+              Surf: {type: string}
+              IsLingualClassV: {type: boolean, description: As the procedure's.}
+              ProcNumLab: {type: [integer, 'null'], format: int64, description: 'Of a Canadian lab procedure: its own procedure.'}
+              ProcDate: {type: [string, 'null'], format: date}
+              AptNum: {type: [integer, 'null'], format: int64}
+              AptStatus: {oneOf: [{$ref: '#/components/schemas/ApptStatus'}, {type: 'null'}], description: 'Of `AptNum`; `null` without one, and when it is gone.'}
+              PlannedAptNum: {type: [integer, 'null'], format: int64}
+              PlannedAptStatus: {oneOf: [{$ref: '#/components/schemas/ApptStatus'}, {type: 'null'}], description: 'Of `PlannedAptNum`; `null` without one, and when it is gone.'}
+              TreatPlanNums: {type: array, items: {type: integer, format: int64}, description: 'The active and inactive plans it is on, that of `TreatPlanNumUnassigned` too, by number.'}
           InsPlansToChoose:
             type: object
             required: [PatNum, PatPlans, InsSubs, Covers, ServerDateTime]

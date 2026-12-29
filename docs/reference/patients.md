@@ -2483,6 +2483,40 @@ Operation: `syncPatientClones` · since 1.0 · permission: `PatientEdit` · can 
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
+### `GET /patients/{PatNum}/TreatPlanEdit`
+
+**Get what the edit window of an active, inactive or new treatment plan shows.**
+
+For the window in which somebody chooses the procedures of an active or inactive plan: the plan itself and every planned procedure of the patient, with the plans that it is on. No amounts are worked out, and nothing is stored: the plans are not brought in step (`synchronizeTreatPlans` does it).
+
+**On the plan** are the procedures that have it in `TreatPlanNums`; on the active plan also those with an `AptNum` or a `PlannedAptNum`, which can't be taken off it. The others can be added.
+
+**Saving:** `saveTreatPlanEdit` and `deleteTreatPlan` take `TreatPlanETag` as `If-Match`, so a client doesn't read the plan again; a new plan is made with `createTreatPlan`. A procedure that is no longer planned by then is refused there.
+
+404 for a number that is no patient, and when `TreatPlanNum` is no plan of the patient. 409 `plan_saved` for a saved plan, which has a window of its own. It is no opening of the patient's record.
+
+Operation: `getTreatPlanEdit` · since 1.0 · permission: `TPModule` or `ChartModule`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `PatNum` | path | integer (int64) | **required** ·  |
+| `TreatPlanNum` | query | integer (int64) | The plan. Left out, it is a new one. |
+
+| May have changed after | Which |
+|---|---|
+| `patient.*`, `treatplan.*`, `treatplanattach.*`, `procedure.*`, `appointment.*`, `discountplansub.*`, `system.screens_changed` | of a patient in `Covers.PatNums` |
+| `procedurecode.*` | any |
+| without an event of its own | a preference changed: `LanguageAndRegion` |
+
+| Response | Meaning |
+|---|---|
+| `200` | The plan and the patient's planned procedures. (application/json: [TreatPlanEditWindow](#treatplaneditwindow)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+
 ### `POST /patients/{PatNum}/TrophyFolder`
 
 **Give the patient the folder of an enhanced Trophy bridge when the chart has none.**
@@ -4185,3 +4219,71 @@ A referral of a patient, from a source (`RefType` RefFrom) or out to one (RefTo,
 ### ServerDateTime
 
 The server's time when the response was produced; use it as the next `DateTStamp`.
+
+### TreatPlanEditWindow
+
+What the edit window of an active, inactive or new treatment plan shows.
+
+| Field | Type | Notes |
+|---|---|---|
+| `PatNum` | integer (int64) | **required** |
+| `TreatPlan` | [TreatPlan](#treatplan) or null | **required** · As in `getTreatPlan`, without `ResponsPartyName` and `Document`; `null` without `TreatPlanNum`. |
+| `TreatPlanETag` | string, or null | **required** · The `ETag` of `getTreatPlan`; `null` without `TreatPlanNum`. |
+| `TreatPlanNumUnassigned` | integer (int64), or null | **required** · The plan of planned procedures on no other plan, which doesn't count as a plan that a procedure is on. `null` while the patient has none: it is not made here. |
+| `HasDiscountPlan` | boolean | **required** · The patient has a discount plan. A new plan is then of the type `Discount`, else `Insurance`, as with `createTreatPlan`. |
+| `Procedures` | array of [TreatPlanEditProcedure](#treatplaneditprocedure) | **required** · The patient's planned procedures (`TP` and `TPi`), each once, by number. |
+| `Covers` | [Covers](#covers) | **required** |
+
+### TreatPlan
+
+Stores all treatment plans, including Active, Inactive, and Saved treatment plans. Active and Inactive treatment plans use treatplanattaches to reference attached procedures. As procedures are set complete, they get removed from active and inactive treatment plans. Saved treatment plans use proctps, which are copies of the procedure, and will not change after being saved.
+
+| Field | Type | Notes |
+|---|---|---|
+| `TreatPlanNum` | integer (int64) | read-only · Primary key |
+| `PatNum` | integer (int64), or null | set on create only · refers to `patient.PatNum` · FK to patient.PatNum |
+| `DateTP` | string (date), or null | The date of the treatment plan |
+| `Heading` | string, at most 255 characters | The heading that shows at the top of the treatment plan. Usually 'Proposed Treatment Plan' |
+| `Note` | string, at most 65,535 bytes | A note specific to this treatment plan that shows at the bottom |
+| `Signature` | string, at most 65,535 bytes | read-only · The encrypted and bound signature in base64 format. The signature is bound to the concatenation of the tp Note, DateTP, and to each proctp Descript and PatAmt |
+| `SigIsTopaz` | boolean | read-only · True if the signature is in Topaz format rather than OD format |
+| `ResponsParty` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum. Can be 0. The patient responsible for approving the treatment. Public health field not visible to everyone else |
+| `DocNum` | integer (int64), or null | refers to `document.DocNum` · FK to document.DocNum. Can be 0. If signed, this is the pdf document of the TP at time of signing. See PrefName.TreatPlanSaveSignedToPdf |
+| `TPStatus` | [TreatPlanStatus](enums.md#treatplanstatus) | read-only · Determines the type of treatment plan this is. 0 - Saved, 1 - Active, 2 - Inactive |
+| `SecUserNumEntry` | integer (int64), or null | read-only · set on create only · refers to `userod.UserNum` · FK to userod.UserNum. Set to the user logged in when the row was inserted at SecDateEntry date and time |
+| `SecDateEntry` | string (date), or null | read-only · Timestamp automatically generated and user not allowed to change. The actual date of entry |
+| `SecDateTEdit` | string (date-time), or null | read-only · Automatically updated by MySQL every time a row is added or changed. Could be changed due to user editing, custom queries or program updates. Not user editable with the UI |
+| `UserNumPresenter` | integer (int64), or null | refers to `userod.UserNum` · FK to userod.UserNum. The user that will present the treatment plan. Defaults to the user that entered the treatment plan, but can be changed with the TreatPlanPresenterEdit permission |
+| `TPType` | [TreatPlanType](enums.md#treatplantype) | Determines the type of insurance this treatment plan was saved with. Used for displaying proper information when loading |
+| `SignaturePractice` | string, at most 65,535 bytes | read-only · The encrypted and bound signature in base64 format. The signature is bound to the concatenation of the tp Note, DateTP, and to each proctp Descript and PatAmt |
+| `DateTSigned` | string (date-time), or null | read-only · The date of the treatment plan is signed |
+| `DateTPracticeSigned` | string (date-time), or null | read-only · The date of the treatment plan is signed by the office |
+| `SignatureText` | string, at most 255 characters | read-only · The typed name of the person who signed the treatplan |
+| `SignaturePracticeText` | string, at most 255 characters | read-only · The typed name of the person who signed the practice signature |
+| `MobileAppDeviceNum` | integer (int64), or null | read-only · FK to MobileAppDevice |
+| `DateTDeclined` | string (date-time), or null | read-only · When the patient declined this saved plan by signing another; null for a plan not declined. |
+| `TreatPlanNumChosen` | integer (int64), or null | read-only · The plan the patient signed instead of this declined one. That plan may be deleted since. |
+| `ResponsPartyName` | [PatientNames](#patientnames) or null | read-only · Only in `getTreatPlan`'s answer. The names of `ResponsParty`; null without one, and when they are gone. |
+| `Document` | object, or null | read-only · Only in `getTreatPlan`'s answer. The stored copy, `DocNum`; null without one, and when its document is gone. |
+
+### TreatPlanEditProcedure
+
+A planned procedure, on whichever plans it is.
+
+| Field | Type | Notes |
+|---|---|---|
+| `ProcNum` | integer (int64) | **required** |
+| `ProcStatus` | [ProcStatOfRow](enums.md#procstatofrow) | **required** |
+| `Priority` | integer (int64), or null | **required** · The procedure's own, by which the window sorts, not the one that it has on a plan (`TreatPlanAttach`). |
+| `CodeNum` | integer (int64) | **required** |
+| `ToothNum` | string | **required** · As stored, as the next two are. |
+| `ToothRange` | string | **required** |
+| `Surf` | string | **required** |
+| `IsLingualClassV` | boolean | **required** · As the procedure's. |
+| `ProcNumLab` | integer (int64), or null | **required** · Of a Canadian lab procedure: its own procedure. |
+| `ProcDate` | string (date), or null | **required** |
+| `AptNum` | integer (int64), or null | **required** |
+| `AptStatus` | [ApptStatus](enums.md#apptstatus) or null | **required** · Of `AptNum`; `null` without one, and when it is gone. |
+| `PlannedAptNum` | integer (int64), or null | **required** |
+| `PlannedAptStatus` | [ApptStatus](enums.md#apptstatus) or null | **required** · Of `PlannedAptNum`; `null` without one, and when it is gone. |
+| `TreatPlanNums` | array of integer (int64) | **required** · The active and inactive plans it is on, that of `TreatPlanNumUnassigned` too, by number. |
