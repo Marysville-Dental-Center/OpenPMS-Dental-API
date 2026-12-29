@@ -2060,11 +2060,11 @@ Operation: `ensurePatientImageFolder` · since 1.0 · permission: any signed-in 
 
 ### `GET /patients/{PatNum}/ImagesToChoose`
 
-**Get the images of a patient that somebody can choose from for a sheet, an e-mail, a task, a claim or the medications.**
+**Get the images of a patient that somebody can choose from for a sheet, an e-mail, a task, a claim, the medications or a lab order.**
 
 For a window in which somebody picks one of the patient's images, without the images screen: one row for each document that is not in a mount and for each mount. All rows, without pages. It is the list `Images` of `getImagesModule`: chart letters are left out, and a category is its number as it is stored, also one that is hidden or gone.
 
-With `Claim` and `Medications` each document is a row of its own, also one in a mount (`MountItemNum`) and a chart letter (`IsChartLetter`). `Claim` has the mounts besides, and of each document its teeth (`ToothNumbers`); `Medications` has no mounts.
+With `Claim`, `Medications` and `LabOrder` each document is a row of its own, also one in a mount (`MountItemNum`) and a chart letter (`IsChartLetter`). `Claim` has the mounts besides, and of each document its teeth (`ToothNumbers`); `Medications` and `LabOrder` have no mounts. `LabOrder` has only documents whose file is a picture by its extension (such as `.jpg`, `.png`, `.tif`; no PDF and no DICOM file).
 
 **`For` says what the image is chosen for, and that decides who may choose.** Exactly this:
 - `Sheet` with `SheetNum`: a `PatImage` field of a stored sheet. Whoever may save this sheet now: `SheetEdit` with its date limit, or the user who made the sheet within the hour, as in `saveSheet`. 404 when the sheet is of another patient or is gone.
@@ -2072,7 +2072,8 @@ With `Claim` and `Medications` each document is a row of its own, also one in a 
 - `Email`: an attachment of an e-mail. `EmailSend`.
 - `Task`: an attachment of a task. The permission of any module. With `TaskNum`, a stored task: 404 when it is not about this patient.
 - `Claim`: an attachment of a claim or a pre-authorization. `ClaimView`. With `ClaimNum`, a stored one: 404 when it is another patient's.
-- `Medications`: a list of medications to compare with the chart's, or an image of a laboratory order (`setEhrLabImages`). `ChartModule`.
+- `Medications`: a list of medications to compare with the chart's. `ChartModule`.
+- `LabOrder`: an image of a laboratory order (`setEhrLabImages`). `ChartModule`.
 
 Without it the answer is 403, and nothing says then which numbers are patients, sheets, tasks or claims.
 
@@ -3010,8 +3011,8 @@ A document or a mount. `IsSigned` is left out when it is `false`.
 | `IsSigned` | boolean | The document has a signature. Whether it is valid is asked when somebody opens it (`getDocumentSignature`). |
 | `HasSmallPicture` | boolean | There is a small picture that shows the item as it looks now. Left out when the file store did not say so in time: then a client asks for the picture itself, and 404 `no_thumbnail` says that there is none. |
 | `SmallPictureVersion` | string | With `HasSmallPicture`: changes with the picture. It is the `ETag` with which that is answered. |
-| `MountItemNum` | integer (int64) | Only in `getImagesToChoose` with `Claim` or `Medications`: the slot in which the document lies; left out for one that is in no mount. |
-| `IsChartLetter` | boolean | Only in `getImagesToChoose` with `Claim` or `Medications`: the document is a chart letter. Left out when it is `false`. |
+| `MountItemNum` | integer (int64) | Only in `getImagesToChoose` with `Claim`, `Medications` or `LabOrder`: the slot in which the document lies; left out for one that is in no mount. |
+| `IsChartLetter` | boolean | Only in `getImagesToChoose` with `Claim`, `Medications` or `LabOrder`: the document is a chart letter. Left out when it is `false`. |
 | `ToothNumbers` | string | Only in `getImagesToChoose` with `Claim`: the teeth of the document, or those of its slot when it has none of its own; comma-separated, in universal numbering. Left out without any. |
 
 ### InsPending

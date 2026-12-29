@@ -1331,7 +1331,7 @@ The document, what is drawn on it, its display filters, the other image of its p
 
 Not in it: whether a signature is valid, because that needs the whole file (`getDocumentSignature`); the tasks it is attached to (`listTaskAttachments`); and what stands against a delete, which `deleteDocument` says.
 
-Reading changes nothing and is no entry in the security log: the opening of the patient's images is that of `getImagesModule`. With `ChartModule` alone only an image the chart shows (`getDocumentFile` says which; 403 for another). With `SheetNum`, or `SheetDefNum` and `PatNum`, also a picture on that sheet, with the right to the sheet, as in `getDocumentFile`; with `For` and `PatNum` also an image that somebody chooses, as there; without `ImagingModule` and `ChartModule` only these. A caller who may open it only in one of these ways gets what decides how it looks and nothing that somebody wrote about it but its description: `Note`, `Signature` and `SigIsTopaz` of the `Document` are left out, `Pair`, `Analysis` and `Place` are `null`, and a `Finding` has no `Details`. 404 for a document that is gone.
+Reading changes nothing and is no entry in the security log: the opening of the patient's images is that of `getImagesModule`. With `ChartModule` alone only an image the chart shows (`getDocumentFile` says which; 403 for another). With `SheetNum`, or `SheetDefNum` and `PatNum`, also a picture on that sheet, with the right to the sheet, as in `getDocumentFile`; with `For` and `PatNum` also an image that somebody chooses, as there; without `ImagingModule` and `ChartModule` only these. A caller who may open it only in one of these ways gets what decides how it looks and nothing that somebody wrote about it but its description: `Note`, `Signature` and `SigIsTopaz` of the `Document` are left out, `Pair`, `Analysis` and `Place` are `null`, `IsPairOfAnotherPatient` is left out, and a `Finding` has no `Details`. 404 for a document that is gone.
 
 Operation: `getDocumentView` · since 1.0 · permission: `AppointmentsModule` or `FamilyModule` or `AccountModule` or `TPModule` or `ChartModule` or `ImagingModule` or `ManageModule`
 
@@ -4057,6 +4057,7 @@ All of: [DocumentShown](#documentshown), the fields below.
 |---|---|---|
 | `Drawings` | array of [ImageDrawingShown](#imagedrawingshown) | **required** · By number. Those of the image, with the findings on it; those without a place (`getImageAnalysis`) are left out. A finding of an image in a mount has the mount's coordinates (`MountNum`). |
 | `Place` | object, or null | **required** · Where it is in a mount; `null` for a single image, and when the mount is gone. |
+| `FileSize` | integer (int64) | The size of the file in bytes. Left out when the file store did not say it in time, which never holds up the answer for long, and when there is no such file. |
 | `Covers` | [Covers](#covers) | **required** |
 
 ### Covers
@@ -4077,7 +4078,8 @@ An image with what decides how it looks.
 | `ETag` | string | **required** · The document's own, for `If-Match`. |
 | `IsNoteFile` | boolean | **required** · The document has no file yet: its note holds the file, or an address to fetch it from. `convertDocumentNote` makes a file of it. |
 | `Adjustments` | [DocumentAdjust](#documentadjust) or null | **required** · `null`: no filters. |
-| `Pair` | object, or null | **required** · The other image of a 16-bit pair; `null` when the document is in none. |
+| `Pair` | object, or null | **required** · The other image of a 16-bit pair; `null` when the document is in none, and with `IsPairOfAnotherPatient`. |
+| `IsPairOfAnotherPatient` | boolean | The document is one of a 16-bit pair whose other image belongs to another patient. Nothing else is said of that image, and `Pair` is `null`. Left out when it is `false`. |
 | `Analysis` | object, or null | **required** · The last request to an analysis service, as `getImageAnalysis` answers it; `null` when the image was never sent. What it found is among the drawings. |
 
 ### DocumentAdjust
@@ -4729,8 +4731,8 @@ A document or a mount. `IsSigned` is left out when it is `false`.
 | `IsSigned` | boolean | The document has a signature. Whether it is valid is asked when somebody opens it (`getDocumentSignature`). |
 | `HasSmallPicture` | boolean | There is a small picture that shows the item as it looks now. Left out when the file store did not say so in time: then a client asks for the picture itself, and 404 `no_thumbnail` says that there is none. |
 | `SmallPictureVersion` | string | With `HasSmallPicture`: changes with the picture. It is the `ETag` with which that is answered. |
-| `MountItemNum` | integer (int64) | Only in `getImagesToChoose` with `Claim` or `Medications`: the slot in which the document lies; left out for one that is in no mount. |
-| `IsChartLetter` | boolean | Only in `getImagesToChoose` with `Claim` or `Medications`: the document is a chart letter. Left out when it is `false`. |
+| `MountItemNum` | integer (int64) | Only in `getImagesToChoose` with `Claim`, `Medications` or `LabOrder`: the slot in which the document lies; left out for one that is in no mount. |
+| `IsChartLetter` | boolean | Only in `getImagesToChoose` with `Claim`, `Medications` or `LabOrder`: the document is a chart letter. Left out when it is `false`. |
 | `ToothNumbers` | string | Only in `getImagesToChoose` with `Claim`: the teeth of the document, or those of its slot when it has none of its own; comma-separated, in universal numbering. Left out without any. |
 
 ### ImagesMove

@@ -3438,6 +3438,7 @@ What somebody chooses an image for; `getImagesToChoose` says who may.
 | `Task` |  |
 | `Claim` |  |
 | `Medications` |  |
+| `LabOrder` |  |
 
 ## ImageDrawType
 
