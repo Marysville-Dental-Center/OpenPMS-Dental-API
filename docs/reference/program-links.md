@@ -8,6 +8,261 @@ Links from the client to other programs (imaging programs and other bridges, bui
 
 ## Operations
 
+### `GET /postcards`
+
+**Get the state of a clinic's postcards.**
+
+For the first picture of the window that mails postcards to patients through the practice's own account at the vendor of the program link `PostcardMania`: whether there is an account, what the cards carry, and the orders whose outcome isn't known. Nothing is asked of the vendor for it.
+
+**The account** is the clinic's own when it has a key of its own, else the practice's. In every operation here, a user who is limited to clinics may name only theirs: 403 `clinic_not_allowed`, also for 0.
+
+Operation: `getPostcards` · since 1.0 · permission: `Advertising`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `ClinicNum` | query | integer (int64) | **required** · The clinic that mails; 0 for the practice without one. |
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [PostcardsState](#postcardsstate)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+
+### `POST /postcards/DesignEditor`
+
+**Get the address of the vendor's editor for a design, new or there.**
+
+With `DesignID`, the editor for that one; an uploaded one can't be edited (422 `vendor_refused`), and of a template the vendor makes a copy, so `DesignID` of the answer can be another. With `Name` and `Size`, a new one.
+
+The address is good for a few minutes and lets whoever has it in: a client opens it once, in its own browser window, never in the system's browser, and keeps it nowhere. It has `Cache-Control: no-store`, is not kept for the `Idempotency-Key`, and is in no log, trace or event; a request for a new design that is sent again makes another one. Designs are real with a test account too. Refused as `listPostcardDesigns`, "The connection".
+
+Operation: `openPostcardDesign` · since 1.0 · permission: `Advertising`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The address. (application/json: [PostcardDesignEditor](#postcarddesigneditor)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `GET /postcards/Designs`
+
+**List the postcard designs on the account.**
+
+Asked of the vendor each time, at most 2,000. The account can have designs of other clinics too; the vendor doesn't keep them apart.
+
+**The connection,** here and wherever the vendor is asked: 409 `link_off` while the link is off, 409 `not_configured` without a key and secret that can be read, 422 `credentials_refused` when the vendor doesn't take them, 422 `vendor_refused` with the vendor's reason in `detail` for the user to read, 502 `link_unreachable`, and 503 `postcards_busy` when the vendor is out of order or wants a pause (`Retry-After`). The key and secret are in no answer.
+
+Operation: `listPostcardDesigns` · since 1.0 · permission: `Advertising`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `ClinicNum` | query | integer (int64) | **required** · The clinic that mails; 0 for the practice without one. |
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [PostcardDesigns](#postcarddesigns)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+
+### `POST /postcards/Estimate`
+
+**Get the vendor's price for a mailing.**
+
+Buys nothing. The server makes the order from the patients as they are stored now, by the rules of `checkPostcardRecipients`, and the vendor prices it. The vendor gets each receiver's first name (or the preferred one, by the link's setting), last name and address, the clinic's return address (else the practice's), and `P` with the `PatNum` only when the link's setting says so; nothing else of a patient. 409 `agreement_missing` without a recorded agreement.
+
+`EstimateID` is what `orderPostcards` takes: this user's, for 60 minutes. Refused: 422 `no_recipients` when nobody gets a card, 422 for a `MailDate` in the past, and as `listPostcardDesigns`, "The connection". The names and addresses are in no answer, log, trace or event, nor kept.
+
+Operation: `estimatePostcards` · since 1.0 · permission: `Advertising`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+
+Request body (`application/json`): [PostcardRecipientsRequest](#postcardrecipientsrequest) and object
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [PostcardEstimate](#postcardestimate)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /postcards/OrderCancel`
+
+**Cancel an order at the vendor.**
+
+While it is `Pending`: until 11:30 PM Eastern time of the day it was placed. Later it is 409 `too_late`. When no clear answer came, the server asks for the order and answers what the vendor says of it now. One that is cancelled already is no error. Entered in the security log (`Advertising`). For an order that `listPostcardOrders` gives this user (else 404). Refused as `listPostcardDesigns`, "The connection".
+
+Operation: `cancelPostcardOrder` · since 1.0 · permission: `Advertising`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [PostcardVendorOrder](#postcardvendororder)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /postcards/OrderResolve`
+
+**Settle a postcard order whose outcome isn't known.**
+
+For an order that is `InDoubt`; any other is 409 `not_in_doubt`, but the same `Outcome` again is no error. `Look`: the server looks for it at the vendor now. `NotPlaced`: a person looked in the vendor's portal, and it isn't there; it becomes `Refused`. `SendAgain`: the server looks once more, and only when the vendor doesn't have it, sends the order again under the same reference, made anew from the same patients. A server that isn't sure that the vendor refuses a reference it knows answers `SendAgain` with 409 `send_again_not_offered`; a client must be ready for it and lets a person look.
+
+Operation: `resolvePostcardOrder` · since 1.0 · permission: `Advertising`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [PostcardOrder](#postcardorder)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `GET /postcards/Orders`
+
+**List the account's recent orders, as the vendor has them.**
+
+Asked of the vendor each time: of its newest 100, those that were ordered here for `ClinicNum`; with `IsAllClinics` all of them, those ordered in its portal too, and for a user who is limited to clinics those of their clinics. Refused as `listPostcardDesigns`, "The connection".
+
+Operation: `listPostcardOrders` · since 1.0 · permission: `Advertising`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `ClinicNum` | query | integer (int64) | **required** · The clinic whose account is asked; 0 for the practice. |
+| `IsAllClinics` | query | boolean | Not only this clinic's. |
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [PostcardVendorOrders](#postcardvendororders)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+
+### `POST /postcards/Orders`
+
+**Order a mailing that was estimated.**
+
+**This buys it.** The client shows the estimate first (receivers, design, class, day, price, and whether the account is a test one) and asks the user. The server makes the order again from the stored patients; when it is no longer what was estimated, it is 409 `mailing_changed`, and the client gets a new estimate. 409 `estimate_ended` when the `EstimateID` is another user's, too old, or
+from before the server's last start.
+
+**What became of it** is `State`:
+- `Placed`: the vendor has it, with its order and batch number. Whether it must still be paid for shows in the vendor's portal.
+- `Refused`: the vendor said no, for `Message`, and nothing was bought.
+- `InDoubt`: no clear answer came, and the vendor doesn't show the order yet. It may have been bought. The server goes on looking for it, which buys nothing, and raises the alert `postcards_order_in_doubt.<PostcardOrderNum>`, which closes when it is found or a person settles it (`resolvePostcardOrder`).
+
+**Never twice.** Each mailing has a reference of its own at the vendor, kept before the order goes out, and an `EstimateID` buys once: the same request again answers what became of it, or is 409 `send_in_progress` while the first one still runs. The server never sends an order again by itself.
+
+*A question,* as 409 `confirm_required` with its `Reason`: `order_in_doubt`, when another order of this clinic is in doubt: the new one may be the same mailing.
+
+Each attempt is entered in the security log (`Advertising`): the clinic, the design, the number of receivers, the estimate, the reference and the outcome, never a name. Refused as `estimatePostcards`.
+
+Operation: `orderPostcards` · since 1.0 · permission: `Advertising`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [PostcardOrder](#postcardorder)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /postcards/Recipients`
+
+**Say which of the chosen patients get a postcard.**
+
+One card for each patient, or with `IsOneCardPerHousehold` one for each address (street, unit and zip, whatever the capitals and spaces), addressed to the guarantor. No card for an address outside the United States or without street, city, state and zip. The patients are chosen from `listPatientsForMailing`; one whom that would not give this user for their clinic is 422.
+
+With `IsAskingVendor` the vendor checks the addresses too, and `InvalidPatNums` has those it can't deliver to. It gets the addresses without names, and only when the practice has recorded a business associate agreement with it (409 `agreement_missing`). Refused as `listPostcardDesigns`, "The connection". Without it nothing is asked of the vendor.
+
+Operation: `checkPostcardRecipients` · since 1.0 · permission: `Advertising` · only reads, so it may be sent again
+
+Request body (`application/json`): [PostcardRecipientsRequest](#postcardrecipientsrequest) and object
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [PostcardRecipients](#postcardrecipients)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /postcards/Test`
+
+**Test an account at the postcard vendor.**
+
+For the setup window, before its values are saved: a member that is left out means the stored one of that clinic, or of the practice when the clinic has none of its own. The server signs in anew and asks for the money on the account. Nothing is stored and nothing of a patient is sent. Also while the link is off. What is sent is in no log, error or event, and is not kept for the `Idempotency-Key`. A test that passes ends the wait after refused keys. Refused as `listPostcardDesigns`, "The connection", but for `link_off`.
+
+Operation: `testPostcardAccount` · since 1.0 · permission: `Setup`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | It works. (application/json: [PostcardAccountTested](#postcardaccounttested)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
 ### `GET /programproperties`
 
 **List program link settings.**
@@ -708,6 +963,104 @@ Operation: `deleteToolButItem` · since 1.0 · permission: `Setup`
 |---|---|---|
 | `IsAccepted` | boolean | **required** · Whether the account was accepted and the address found. |
 | `Reason` | string, or null | **required** · Why not, for staff; `null` when it was. |
+
+### PostcardAccountTested
+
+| Field | Type | Notes |
+|---|---|---|
+| `Environment` | one of `Sandbox`, `Production` | **required** · As it was sent or is stored. |
+| `MoneyOnAccount` | number, money, or null | **required** · Null when the vendor names none. |
+
+### PostcardDesignEditor
+
+| Field | Type | Notes |
+|---|---|---|
+| `DesignID` | integer (int64) | **required** |
+| `Url` | string | **required** |
+
+### PostcardDesigns
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of object | **required** |
+
+### PostcardEstimate
+
+| Field | Type | Notes |
+|---|---|---|
+| `EstimateID` | string | **required** |
+| `ExpiresAt` | string (date-time) | **required** |
+| `Recipients` | [PostcardRecipients](#postcardrecipients) | **required** |
+| `EstimatedTotal` | number, money | **required** |
+| `LineItems` | array of object | **required** |
+| `Environment` | one of `Sandbox`, `Production` | **required** |
+
+### PostcardOrder
+
+| Field | Type | Notes |
+|---|---|---|
+| `PostcardOrderNum` | integer (int64) | **required** |
+| `State` | one of `Placed`, `Refused`, `InDoubt` | **required** · See `orderPostcards`. |
+| `Reference` | string | **required** · Its reference at the vendor. |
+| `StartedAt` | string (date-time) | **required** |
+| `UserNum` | integer (int64) | **required** · Who ordered it. |
+| `ClinicNum` | integer (int64) | **required** |
+| `DesignID` | integer (int64) | **required** |
+| `MailClass` | one of `FirstClass`, `Standard` | **required** |
+| `MailDate` | string (date) | **required** |
+| `Recipients` | integer | **required** · The number of cards. |
+| `EstimatedTotal` | number, money | **required** |
+| `Environment` | one of `Sandbox`, `Production` | **required** |
+| `OrderID` | integer (int64), or null | **required** · Its number at the vendor. |
+| `BatchID` | integer (int64), or null | **required** |
+| `Message` | string, or null | **required** · With `Refused`: why, in the vendor's words, for the user to read. Only in the answer to the request itself, else null: it can name an address. |
+
+### PostcardRecipients
+
+| Field | Type | Notes |
+|---|---|---|
+| `Recipients` | integer | **required** · The number of cards. |
+| `OutsideUS` | integer | **required** · Patients left out for it. |
+| `IncompleteAddress` | integer | **required** · Patients left out for it. |
+| `SharedCard` | integer | **required** · Patients who share the card of another one of their household. |
+| `InvalidPatNums` | array of integer (int64) | With `IsAskingVendor`: patients among `PatNums` whose address the vendor can't deliver to. |
+
+### PostcardRecipientsRequest
+
+| Field | Type | Notes |
+|---|---|---|
+| `ClinicNum` | integer (int64) | **required** · The clinic that mails; 0 for the practice without one. |
+| `PatNums` | array of integer (int64) | **required** · One that is named twice counts once. A larger mailing is several. |
+| `IsOneCardPerHousehold` | boolean |  |
+
+### PostcardVendorOrder
+
+| Field | Type | Notes |
+|---|---|---|
+| `OrderID` | integer (int64) | **required** |
+| `OrderDate` | string, or null | **required** · As the vendor writes it. |
+| `Status` | string, or null | **required** · The vendor's word: `Pending`, `Processing`, `Processed`, `Delivered`, `Undeliverable`, `Canceled`, or a later one of its own. |
+| `DesignID` | integer (int64), or null | **required** |
+| `BatchID` | integer (int64), or null | **required** |
+| `Reference` | string, or null | **required** |
+| `IsCancelable` | boolean | **required** · It is `Pending`. |
+
+### PostcardVendorOrders
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [PostcardVendorOrder](#postcardvendororder) | **required** · Newest first. |
+
+### PostcardsState
+
+| Field | Type | Notes |
+|---|---|---|
+| `IsConfigured` | boolean | **required** · There is an account with a key and a secret for this clinic. |
+| `Environment` | one of `Sandbox`, `Production` | **required** · `Sandbox`: nothing is printed or mailed. |
+| `IsAgreementOnFile` | boolean | **required** · Without it nothing of a patient is sent to the vendor. |
+| `ReturnAddress` | string, or null | **required** · As it is printed, in lines; null when neither the clinic nor the practice has an address. |
+| `DefaultMailClass` | one of `FirstClass`, `Standard` | **required** |
+| `OrdersInDoubt` | array of [PostcardOrder](#postcardorder) | **required** · This clinic's, whoever ordered them, newest first. |
 
 ### Program
 
