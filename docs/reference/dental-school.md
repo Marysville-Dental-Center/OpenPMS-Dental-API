@@ -212,7 +212,7 @@ Request body (`application/json`): [ReqStudentCreate](#reqstudentcreate)
 
 **Count the requirements of a class's students in a course.**
 
-What the program's window for the requirements of many students shows: every student of the class, by last name, first name and number, with how many requirements of the course they have and how many of those are completed. A student without any is there with 0. A user whose provider is a student gets their own row only. Students are providers, so `Covers` names no patient.
+What the program's window for the requirements of many students shows: every student of the class, by last name, first name and number, with how many requirements of the course they have and how many of those are completed. A student without any is there with 0. For a caller who is a provider (403 `not_granted`); one who is a student gets their own row only. Students are providers, so `Covers` names no patient.
 
 Operation: `listClassRequirements` · since 1.0 · permission: any signed-in user
 
@@ -239,7 +239,7 @@ Operation: `listClassRequirements` · since 1.0 · permission: any signed-in use
 
 **Get the requirements of one student with their patients and appointments.**
 
-What the program's window for a student's requirements shows, by course, then by the requirement's text and number. A user whose provider is a student gets their own only (403 `not_granted`).
+What the program's window for a student's requirements shows, by course, then by the requirement's text and number. For a caller who is a provider (403 `not_granted`). A user whose provider is a student gets their own only (403 `not_granted`).
 
 Operation: `listStudentRequirements` · since 1.0 · permission: any signed-in user
 
