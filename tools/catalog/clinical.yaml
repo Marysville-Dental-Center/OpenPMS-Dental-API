@@ -4430,6 +4430,35 @@ domains:
             Enters the security log. The patient's medication entry stays. A procedure the prescription was written for does not
             hold it back. 409 `access_record` for the record of a monitoring report.
         actions:
+          - name: EditData
+            scope: item
+            method: GET
+            operationId: getRxPatEdit
+            summary: Get a prescription with all its edit window shows.
+            description: >-
+              What the program's Edit Rx window shows of a stored prescription, in one answer: the prescription, the sheet it was printed on, and the procedures it can be written for. `RowETag` is what `updateRxPat` takes as `If-Match`; the answer's own `ETag` is the whole window's. It changes nothing and is no
+              opening of the patient's record. The record of a monitoring report (`RxType`) is answered too, but no window changes it. One that is not stored yet has `getNewRxPatEdit`.
+            permission: [ChartModule]
+            changed_by: &rxPatEditChanges
+              Events:
+                - {Types: [rxpat.*, procedure.*, procmultivisit.*, sheet.*, patient.*], By: PatNum}
+                - {Types: [system.screens_changed], By: PatNum}
+              Also: [Date, Rights]
+            response: RxPatEditWindow
+            response_description: The prescription's window.
+          - name: NewEditData
+            scope: collection
+            method: GET
+            operationId: getNewRxPatEdit
+            summary: Get what the edit window shows for a new prescription.
+            description: >-
+              As `getRxPatEdit`, for a prescription of the patient that is not stored yet, dated today. `RxPat`, `RowETag` and `SheetNum` are `null`. What a template fills in is in `getRxDef`, which of its alerts concern the patient in `listRxAlertMatches`.
+            permission: [ChartModule]
+            query:
+              - {name: PatNum, required: true, description: The patient., schema: {type: integer, format: int64, minimum: 1}}
+            changed_by: *rxPatEditChanges
+            response: RxPatEditWindow
+            response_description: The new prescription's window.
           - name: Print
             scope: collection
             method: POST
@@ -4778,6 +4807,37 @@ domains:
             response: PdmpReport
             response_description: The report's address, or why there is none.
         schemas:
+          RxPatEditWindow:
+            type: object
+            x-table: rxpat
+            description: What the window of one prescription shows.
+            required: [PatNum, RxPat, RowETag, SheetNum, PatientClinicNum, PriProv, Procedures, Covers]
+            properties:
+              PatNum: {type: integer, format: int64}
+              RxPat: {oneOf: [{$ref: '#/components/schemas/RxPat'}, {type: 'null'}], description: '`null` for a new one.'}
+              RowETag: {type: [string, 'null'], description: 'The `ETag` of `getRxPat`; `null` for a new one.'}
+              SheetNum: {type: [integer, 'null'], format: int64, description: 'The sheet it was printed on, of several the first; `null` when there is none. A deleted sheet does not count.'}
+              PatientClinicNum: {type: [integer, 'null'], format: int64, description: 'The patient''s clinic, which a new prescription begins with.'}
+              PriProv: {type: [integer, 'null'], format: int64, description: 'The patient''s primary provider, offered when the user is no provider.'}
+              Procedures:
+                type: array
+                description: >-
+                  The patient's procedures that the prescription can be written for: the planned ones, those completed on its day or in the year before it, and the one it names, whatever its status, unless that was deleted. For a prescription without a day, and for a new one, the day is today. By the status's name, then by the day (`DateComplete` of a completed one, else `DateTP`), then by `ProcDate`. They are the same whatever `RxHasProc` says.
+                items: {$ref: '#/components/schemas/RxPatProcedure'}
+              Covers: {$ref: 'common.yaml#/components/schemas/Covers'}
+          RxPatProcedure:
+            type: object
+            description: A procedure that a prescription can be written for.
+            required: [ProcNum, CodeNum, ProcStatus, DateTP, DateComplete, ToothNum, Surf, IsInProcess]
+            properties:
+              ProcNum: {type: integer, format: int64}
+              CodeNum: {type: integer, format: int64}
+              ProcStatus: {$ref: '#/components/schemas/ProcStatOfRow'}
+              DateTP: {type: [string, 'null'], format: date}
+              DateComplete: {type: [string, 'null'], format: date}
+              ToothNum: {type: string}
+              Surf: {type: string}
+              IsInProcess: {type: boolean, description: The procedure is complete and its treatment is not.}
           PdmpReport:
             type: object
             required: [State, Url, QueryID, Scores, Message, Details, Source, RxNum, CertificateNotAfter]
