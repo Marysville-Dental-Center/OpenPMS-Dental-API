@@ -4344,7 +4344,7 @@ Request body (`application/json`): object
 
 **Change the type of insurance plans.**
 
-Check Insurance Plan Fees' other change, on every plan of `PlanNums` that has another type. From a percentage type to `f` (flat copay) or `c` (capitation) the plan's percentages above 0 are deleted first, which those types do not use. The plan uses the Blue Book after only when it becomes category percentage and the Blue Book is on; else its blue book rows are deleted. Each change is in the plan's edit log. Refused with 409 when a plan is gone. Emits one `insplan.updated` without a number.
+Check Insurance Plan Fees' other change, on every plan of `PlanNums` that has another type. From a percentage type to `f` (flat copay) or `c` (capitation) the plan's percentages above 0 are deleted first, which those types do not use. The plan uses the Blue Book after only when it becomes category percentage and the Blue Book is on; else its blue book rows are deleted. Each change is in the plan's edit log. Refused with 409 `gone` when a plan is gone: the client reads the list again. Emits one `insplan.updated` without a number.
 
 Operation: `changeInsPlansPlanType` · since 1.0 · permission: `InsPlanEdit` · can answer with `listInsPlansShown` (`Openpms-Screen`)
 
@@ -5116,7 +5116,7 @@ Operation: `listInsVerifies` · since 1.0 · permission: `InsuranceVerification`
 
 **Assign verifications, or set their status or note, together.**
 
-Each field sent is written to every record of `InsVerifyNums`, and `DateLastAssigned` becomes now. All must exist (409 otherwise, nothing written). Emits `insverify.updated` for each.
+Each field sent is written to every record of `InsVerifyNums`, and `DateLastAssigned` becomes now. All must exist (409 `gone` otherwise, nothing written: the client reads the list again). Emits `insverify.updated` for each.
 
 Operation: `assignInsVerifies` · since 1.0 · permission: `InsuranceVerification` · can answer with `listInsVerifyWorklist` (`Openpms-Screen`)
 

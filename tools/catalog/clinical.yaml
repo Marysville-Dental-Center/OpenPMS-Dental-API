@@ -172,6 +172,7 @@ domains:
               saved by itself gives its procedure, and the other lab, its status.
               A signed note can be refused as in `saveProcedureNote` (409 `prompts_left`, 409 `sign_again`). 409 `no_category`: the first lab fee of a practice needs a category for its procedure code, and the practice has none; Setup adds one.
               409, each with the window's words: `code_missing` when the procedure's code is gone, and another one is picked; `treatment_area` when the new code has another treatment area than the old one; `setting_complete_off` when the practice doesn't let procedures be completed in their window or the chart (`AllowSettingProcsComplete`): the appointment is completed instead; `patient_paid` when a completed procedure with patient payments is to have another status: they are taken off first; `group_note` for a group note, which `updateProcedureGroupNote` saves.
+              409 `ortho_procedure`: the status of a completed procedure of an ortho case, its code and its fee do not change until it is detached.
             signer: 1
             permission: [ChartModule, TPModule, AppointmentsModule, AccountModule]
             billing_write: true
@@ -329,6 +330,7 @@ domains:
               (`409` `hidden_code`), and every status when the patient does not exist any more (`409` `patient_missing`).
               Labs (Canada) and their procedure change together, as in `saveProcedure`.
               409 `code_missing`, `setting_complete_off`, `patient_paid` and `group_note` are as in `saveProcedure`; `same_status` is a procedure that has the status already: the client reads it again.
+              409 `deleted`: another user deleted the procedure. 409 `ortho_procedure`: one that is linked to an ortho case stays completed until it is detached.
             permission: [ChartModule, AppointmentsModule]
             billing_write: true
             event: procedure.updated
@@ -3943,7 +3945,7 @@ domains:
               For a row whose definition is named Other (any case), as an import makes from what a patient typed: it gets the
               definition sent, and its `Reaction` (the typed text) is cleared unless `KeepText`. With `Merge` the row is set inactive, for a patient who has
               an active one of that definition already; that one stays. The row's other fields may be sent with it and are saved in the same step. The security log has one line, with the text typed before and the definition. 409
-              `not_other` when the row's definition is not Other; 422 when the definition sent is.
+              `not_other` when the row's definition is not Other; 422 `other` when the definition sent is.
             permission: [PatAllergyListEdit]
             event: allergy.updated
             request:
@@ -4075,7 +4077,7 @@ domains:
               For a row whose definition is named Other (any case), as an import makes from what a patient typed: it gets the
               definition sent, and its `PatNote` (the typed text) is cleared unless `KeepText`. With `Merge` the row is set inactive, for a patient who has
               an active one of that definition already; that one stays. It keeps its status and dates otherwise, unless they are sent with it: the row's other fields are saved in the same step. Refused with 409 `pregnancy_exams` as `updateDisease` is, with the dates it will have. The security log has one line, with the text typed before and the definition. 409
-              `not_other` when the row's definition is not Other; 422 when the definition sent is.
+              `not_other` when the row's definition is not Other; 422 `other` when the definition sent is.
             permission: [PatProblemListEdit]
             event: disease.updated
             request:

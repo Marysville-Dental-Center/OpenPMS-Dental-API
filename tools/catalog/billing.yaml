@@ -1825,7 +1825,7 @@ domains:
             cannot exceed what is left of that production.
           update: >-
             The Save of the program's Edit Payment Plan Charge window, on a stored charge. Needs `PayPlanEdit`, and on a plan with a rate `PayPlanChargeDateEdit` to change the date.
-            **Refused:** a charge with a payment (409 `charge_has_payments`) and a down payment's charge (409 `down_payment`: only a new plan has another one); the words "Down Payment" in the note; on a dynamic plan more principal than
+            **Refused:** a charge with a payment (409 `charge_has_payments`) and a down payment's charge (409 `down_payment`: only a new plan has another one); a credit (409 `credit`: `saveStaticPayPlan` changes it with the plan); the words "Down Payment" in the note; on a dynamic plan more principal than
             is left of the production, or a negative one for an adjustment's charge; on a patient or insurance plan another provider or clinic, and with a rate another principal (422 `pay_plan_refused`, with the fields in `errors`). A closed plan's charges are changed like an open one's.
 
 

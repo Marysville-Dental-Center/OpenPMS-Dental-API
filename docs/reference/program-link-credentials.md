@@ -157,7 +157,7 @@ changes a record of the practice. `Message` says what failed in words for staff,
   the clinic or for the practice, whose own key is taken with it. Any other `AppId` alone, and an `AppKey` alone,
   is `Passed` false with `credentials_missing`, and nothing is sent.
   `IsSandbox` says which of the processor's two environments is asked, as ticked in the window; left out, as
-  stored. It chooses between the two fixed addresses and nothing else: no address is taken from the request.
+  stored. It chooses between the two fixed addresses and nothing else: no address is taken from the request. For any other link it is 422 `test`.
   A test in another environment than the stored one isn't recorded in `Tests`.
 - `Podium`, `EdgeExpress` and `Xcharge`: the program has no test; `409` `test_not_offered`.
 A failed test says why in `FailureCode` (decision 2026-12-12, added within `v1`): a client branches on it,

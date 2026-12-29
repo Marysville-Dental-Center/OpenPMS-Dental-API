@@ -798,7 +798,7 @@ domains:
               ID, and covers the patient at `Ordinal`, moving other coverage down. Entries of family members for
               the same insurance (`AlsoInsPendingNums`) are covered on the same subscription. The entries are then
               deleted; one whose patient already has the subscription only goes, with a note. A discount plan a covered patient had
-              is dropped. Needs `InsPlanEdit`, plus `CarrierCreate` to create a carrier. 409 if the entry was already converted; 422 `not_usable` if the entry is not usable (no carrier name for a new carrier, no member ID). Emits `inspending.deleted`
+              is dropped. Needs `InsPlanEdit`, plus `CarrierCreate` to create a carrier. 409 `gone` if the entry was already converted or deleted; 422 `not_usable` if the entry is not usable (no carrier name for a new carrier, no member ID). Emits `inspending.deleted`
               and the created and updated events of the records it makes.
             permission: [InsPlanEdit]
             request:

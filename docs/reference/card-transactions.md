@@ -54,7 +54,7 @@ Operation: `listCardTransactions` · since 1.0 · permission: `AccountModule`
 
 **Ask Global Payments whether it reaches a terminal.**
 
-For Global Payments V2's setup window, "Test terminal": a request that moves no money and shows nothing on the terminal. With the clinic's stored app ID and key, or with those typed in the window and not saved yet, which are kept as little as in `listCardTerminals`. `Status` is Global Payments' word for it. **An app ID and its key are used together,** never one of a clinic with one of another. Without either it is the clinic's own pair, or the practice's where the clinic has no app ID of its own. `AppKey` without `AppId` is 422. `AppId` without `AppKey` is for a window that wasn't told the stored key: it must be the app ID stored for the clinic or for the practice, whose own key is taken with it; any other is 422, and nothing is sent to Global Payments. The same 409s as `listCardTerminals`. Feature `CardWaitsByServer` on `/cardtransactions`.
+For Global Payments V2's setup window, "Test terminal": a request that moves no money and shows nothing on the terminal. With the clinic's stored app ID and key, or with those typed in the window and not saved yet, which are kept as little as in `listCardTerminals`. `Status` is Global Payments' word for it. **An app ID and its key are used together,** never one of a clinic with one of another. Without either it is the clinic's own pair, or the practice's where the clinic has no app ID of its own. `AppKey` without `AppId` is 422. `AppId` without `AppKey` is for a window that wasn't told the stored key: it must be the app ID stored for the clinic or for the practice, whose own key is taken with it; any other is 422 `credentials`, and nothing is sent to Global Payments. The same 409s as `listCardTerminals`. Feature `CardWaitsByServer` on `/cardtransactions`.
 
 Operation: `checkCardTerminal` · since 1.0 · permission: `Setup`
 
@@ -332,7 +332,7 @@ Each time there is the reason `LateApproval` with the alert `card_transaction_la
 **A window that goes silent.** When the client that ran it hasn't asked with `Watching` for 30 seconds, a setting, by the time it is approved, or doesn't ask within 30 seconds after, the approval is treated in the same way, with `Keep`: the client may have lost its connection or its computer. That is not final. When the window asks again, it goes on as before; the approval is its own, and the alert ends by itself, unless somebody has closed it or settled something meanwhile. After this call the alert never ends by itself.
 
 **A page.** With `Closed` or `NotShown` nobody can pay on it any more, so the server asks the processor at once, and this call waits for the answer for a few seconds. Where the processor clearly knows of no payment, it is `NotSent` (`NotFound`) and raises no alert: PayConnect says so at the first question, Global Payments V1 has to say it three times, 3 seconds apart, settings, because it says the same of a page that isn't finished.
-An error is no such answer; then it stays `Sent` and is asked for until its time is over. With `InBrowser` the page is open in a browser that the client can't close, so it can still be paid, and the server goes on asking until its time is over. For a `SaveCard` on PayConnect's page `InBrowser` is 422: the card's token reaches only the client's own window.
+An error is no such answer; then it stays `Sent` and is asked for until its time is over. With `InBrowser` the page is open in a browser that the client can't close, so it can still be paid, and the server goes on asking until its time is over. For a `SaveCard` on PayConnect's page `InBrowser` is 422 `leave`, as is any `How` that doesn't fit the transaction: the card's token reaches only the client's own window.
 A new page for the same payment, for another amount or because staff changed "Save card", is a new transaction: the client leaves the old one first.
 **`NotSent` and `Declined` of a page that was left are not final before `DateTimeWaitEnds`.** A card that was entered just before the page was closed may be approved a moment later. So the server goes on asking the processor until then and once after it, for either processor. An approval found then makes the transaction `Approved` with `LateApproval`, and it is treated as the table above says. Until then `startCardTransaction` holds back the same charge.
 `NotShown` is for a page that could not be drawn at all. One that was drawn and closed before anything was typed was shown: `Closed`.
@@ -380,7 +380,7 @@ incomplete, the alert `card_transaction_in_doubt.<CardTransactionNum>` is raised
 then tells staff that a person has to look at the processor before the card is run again. The same result, sent again whole, is an approval that comes late (below); else a person settles it (`settleCardTransaction`). `Declined` or `NotSent` after it doesn't take its place: 409, in the security log, and still `InDoubt`.
 What only describes the charge (`MerchantFee`, `AuthCode`, `CardBrand`, `CardLast4`, `EntryMethod`, `PaymentStatus`) never does this: it is cut or left out where it can't be kept as it came.
 
-**What is refused:** the `Reference` of another transaction (422), a result that is none of the four (400), a result that differs from the one on record, and any for a purchase on CareCredit's page, whose result the server reads itself (409 both).
+**What is refused:** the `Reference` of another transaction (422 `reference`), a result that is none of the four (400), a result that differs from the one on record, and any for a purchase on CareCredit's page, whose result the server reads itself (409 both).
 So is any result for a transaction that the server sends (`RunBy`): 409 `by_server`, also for an approval, since no client sent it. The attempt is in the security log.
 
 **Storing it is not writing it.** The approval is stored before any payment is written, and `listOpenCardApprovals` has it until the payment is there. The payment is written at once only when the transaction had been `Sent` and the result comes from the client that
@@ -692,6 +692,8 @@ The client may send the picture again, with a new `Idempotency-Key`: PayConnect 
 **Who may sign it:** the client that started it, as for `runCardTransaction`; anybody else is 403 `not_yours`.
 
 **The picture is passed on and forgotten.** It is stored nowhere, not with the transaction or the payment either, and is in no answer, log, trace, event or error. What is kept for the `Idempotency-Key` has neither the picture nor anything computed from it: the same key sent again is answered as before, whatever picture comes with it.
+
+A picture that is no JPEG of at most 300 KB is 422 `signature`: nothing was sent, and the customer signs once more or on paper.
 
 Operation: `signCardTransaction` · since 1.0 · permission: `PaymentCreate` or `PaymentEdit` or `InsPayCreate` or `InsPayEdit` or `AccountModule` · can answer with `getAccountModule` (`Openpms-Screen`)
 

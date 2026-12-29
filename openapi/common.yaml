@@ -359,6 +359,8 @@ components:
             seconds: `service_stopping`, the server is just stopping or starting anew; `reports_busy`, a report got no turn within ten seconds,
             because as many as the server runs at once were running; `position_unknown`, an answer that says how new it is (`Openpms-As-Of`), or `streamEvents`
             asked for its position, while the server can't tell it. A client says nothing to the user before it has tried again a few times.
+            `503` `database_unavailable`: the practice's database can't be reached. What only reads is sent again after a minute; a save again only with the same
+            `Idempotency-Key`, since a part of it may be stored.
         errors:
           type: array
           description: Field-level validation errors.
