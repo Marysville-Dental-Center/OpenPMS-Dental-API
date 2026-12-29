@@ -2964,7 +2964,7 @@ portion and not in another, for example when a payment is moved to another day. 
 `Used.IsCopy` says that the report was read from a copy of the database, which can be some seconds behind.
 
 **Who may run it.** The report's definition says so, and nothing else does: the user needs all of its `Permissions`. `Reports` is asked only where the definition names it, and then
-for one of the report's `Entries` that the administrator has not hidden, or, for a report without entries, for any report. An entry may allow fewer choices than the report takes (its `Only`); a user with that entry alone gets `403` for any other.
+for one of the report's `Entries`, or, for a report without entries, for any report. An entry that the administrator has hidden counts the same: hiding takes it out of the Reports menu, and other windows still open it. An entry may allow fewer choices than the report takes (its `Only`); a user with that entry alone gets `403` for any other.
 
 **All providers, all clinics.** Without `ProvNums` and `ClinicNums` a report counts everything that the user may see: also what has no provider or no clinic, and what belongs
 to one who is hidden, deleted or not in the database any more. So a client with "All" chosen leaves them out and doesn't send a list.
