@@ -179,6 +179,7 @@ Operation: `listCvxs` · since 1.0 · permission: any signed-in user
 | `Limit` | query | integer | Maximum number of items to return. |
 | `CvxCode` | query | string | Only items whose CvxCode is this value. |
 | `Search` | query | string, at most 255 characters | Only codes whose code or description contains this text. |
+| `CvxCodes` | query | array of string | Only items whose CvxCode is one of these (at most 1000). |
 
 | Response | Meaning |
 |---|---|

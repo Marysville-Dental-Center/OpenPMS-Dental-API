@@ -1079,6 +1079,7 @@ An intervention ordered or performed for a patient, such as tobacco cessation or
 | `DateEntry` | string (date), or null | The date of the intervention |
 | `CodeSet` | [InterventionCodeSet](enums.md#interventioncodeset) | AboveNormalWeight, BelowNormalWeight, TobaccoCessation, Nutrition, PhysicalActivity, Dialysis |
 | `IsPatDeclined` | boolean | Indicates whether the intervention was offered/recommended to the patient and the patient declined the treatment/referral |
+| `CodeDescription` | string, or null | read-only · The code's name in its table of the practice (of HCPCS the short one); null when the code isn't there or its table is not known. Only in the answers of `listInterventions` and `getIntervention`; no part of the `ETag`. |
 
 ### InterventionCreate
 

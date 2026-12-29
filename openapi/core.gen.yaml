@@ -18414,6 +18414,7 @@ paths:
           By: All
         - Types:
           - ehrcode.updated
+          - codesystem.updated
           By: All
           When:
           - Parts
@@ -18456,7 +18457,8 @@ paths:
                 SmokingSnoMed:
                   type: string
                   maxLength: 32
-                  description: The status as its SNOMED CT code; empty for none.
+                  description: The status as its SNOMED CT code (6 to 18 digits); empty for none. Anything else is refused
+                    (400), unless it is what is stored.
                 Premed:
                   type: boolean
                 MedUrgNote:
@@ -32201,6 +32203,21 @@ paths:
           minLength: 1
           maxLength: 255
         x-filter: Special
+      - name: CvxCodes
+        in: query
+        description: Only items whose CvxCode is one of these (at most 1000).
+        style: form
+        explode: false
+        schema:
+          type: array
+          items:
+            type: string
+          minItems: 1
+          maxItems: 1000
+        x-filter:
+          Column: CvxCode
+          Compare: In
+          Key: CvxCode
       responses:
         '200':
           description: A page of items.
@@ -47085,16 +47102,18 @@ paths:
         **When a rule holds** is its `Cardinality`. `One`: at once. The others count the conditions that the patient meets:
         `TwoOrMore` needs two of any category, `OneOfEachCategory` one of each category that the rule has conditions of (problems,
         medications, allergies, demographics, lab results, vital signs), and `All` every condition of the rule, also two of
-        one kind: each number and each code of each list, each age and gender, each limit of a vital sign. What a rule can''t
-        be read for (a limit without a number or without `<`, `>` or `=`) never holds.
+        one kind: each number and each code of each list, each age and gender, each limit of a vital sign. A condition that
+        can''t be read (a limit without a number or without `<`, `>` or `=`) is never met.
 
 
         **What the patient has:** active problems, active allergies, medications not stopped (one whose stop date is today
         still counts), the results of all lab orders, age and gender. A problem or medication that meets a rule in several
         ways counts once; the same thing recorded twice counts twice. Height, weight and BMI count only when a vital sign
         was entered, and are that one''s. Several limits on the age count as one condition, which is met when all of them
-        are, and so do several on the height, the weight or the BMI. `<=` and `>=` include the value itself. A patient without
-        a birth date is 0 years old. Vaccines are not compared; `All` passes them over.
+        are, and so do several on the height, the weight or the BMI. `<`, `>` and `=` are taken as typed, `<=` and `>=` include
+        the value itself, and a measured value is compared as it was typed. What is not known meets nothing: an age without
+        a birth date, a height or weight that was not taken (0), and a BMI without both. Vaccines are not compared; `All`
+        passes them over.
 
 
         **What is entered and not stored yet** is counted as the patient''s with `IsNew`. For an entry that is only changed,
@@ -107588,6 +107607,21 @@ paths:
           Column: RxCui
           Compare: Equals
           Key: RxCui
+      - name: RxCuis
+        in: query
+        description: Only items whose RxCui is one of these (at most 1000).
+        style: form
+        explode: false
+        schema:
+          type: array
+          items:
+            type: string
+          minItems: 1
+          maxItems: 1000
+        x-filter:
+          Column: RxCui
+          Compare: In
+          Key: RxCui
       - name: Search
         in: query
         description: Only concepts whose code or description contains this text, or as `SearchBy` says.
@@ -160474,6 +160508,14 @@ components:
           - 'null'
           format: date
           description: Date the encounter occurred
+        CodeDescription:
+          type:
+          - string
+          - 'null'
+          description: The code's name in its table of the practice (of HCPCS the short one); null when the code isn't there
+            or its table is not known. Only in the answers of `listEncounters` and `getEncounter`; no part of the `ETag`.
+          readOnly: true
+          x-computed: true
       x-key: EncounterNum
     EncounterCreate:
       type: object
@@ -160573,6 +160615,9 @@ components:
         ObservationIdentifierTextAlt:
           type: string
           maxLength: 255
+        ObservationIdentifierTextOriginal:
+          type: string
+          maxLength: 255
         VitalsignNum:
           type: integer
           format: int64
@@ -160580,11 +160625,11 @@ components:
         Height:
           type: number
           minimum: 0
-          description: In inches.
+          description: In inches; left out or 0 when it was not taken.
         Weight:
           type: number
           minimum: 0
-          description: In pounds.
+          description: In pounds; left out or 0 when it was not taken.
       x-core: true
     EnumAutomationTrigger:
       type: string
@@ -172919,6 +172964,14 @@ components:
           type: boolean
           description: Indicates whether the intervention was offered/recommended to the patient and the patient declined
             the treatment/referral
+        CodeDescription:
+          type:
+          - string
+          - 'null'
+          description: The code's name in its table of the practice (of HCPCS the short one); null when the code isn't there
+            or its table is not known. Only in the answers of `listInterventions` and `getIntervention`; no part of the `ETag`.
+          readOnly: true
+          x-computed: true
       x-key: InterventionNum
     InterventionCodeSet:
       type: string
@@ -176352,8 +176405,10 @@ components:
         InterventionMessage:
           type: string
           description: 'What the window shows under Conditions: the rule''s `Description` and a colon, then a line for each
-            thing that met it, with its code and name. A code without an entry in its list is named by the code. Lines end
-            with CR LF.'
+            thing that counted, and nothing for a limit that was met beside one of its kind that was not. A code is named
+            as the practice''s lists of codes have it; a problem whose code has no name there by its own name, a medication
+            without its code. A lab result has the short LOINC name of the code that the rule names, else its own text, its
+            second text, its original text, or that code. Lines end with CR LF.'
         References:
           type: array
           description: What a reference can be looked up for, in the order of the lines. A problem has one for its own number
@@ -177280,6 +177335,7 @@ components:
       - Vitalsigns
       - DocumentedToday
       - ETags
+      - Covers
       properties:
         PatNum:
           type: integer
@@ -177387,6 +177443,10 @@ components:
                 format: int64
               ETag:
                 type: string
+        Covers:
+          allOf:
+          - $ref: common.yaml#/components/schemas/Covers
+          description: The patient, and the guarantor, with whom the family financial note of `PatientNote` is stored.
       x-core: true
     MedicalHistoryCode:
       type: object
