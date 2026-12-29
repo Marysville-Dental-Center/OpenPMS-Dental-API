@@ -6800,9 +6800,11 @@ paths:
           - payplancharge.*
           - payplanlink.*
           - patient.*
+          - patientlink.*
           By: PatNum
         - Types:
           - definition.*
+          - program.*
           By: All
         - Types:
           - system.screens_changed
@@ -7086,9 +7088,11 @@ paths:
           - payplancharge.*
           - payplanlink.*
           - patient.*
+          - patientlink.*
           By: PatNum
         - Types:
           - definition.*
+          - program.*
           By: All
         - Types:
           - system.screens_changed
@@ -16038,6 +16042,7 @@ paths:
         - Types:
           - payment.*
           - creditcard.*
+          - cardtransaction.*
           - patient.updated
           - patient.deleted
           By: PatNum
@@ -86132,12 +86137,14 @@ paths:
           - orthoplanlink.*
           - inssub.*
           - patient.*
+          - patientlink.*
           By: PatNum
         - Types:
           - insplan.*
           - carrier.*
           - procedurecode.*
           - definition.*
+          - program.*
           By: All
         - Types:
           - system.screens_changed
@@ -144382,6 +144389,7 @@ paths:
           - recurringcharge.*
           By: All
         - Types:
+          - payment.*
           - patient.updated
           - patient.deleted
           By: PatNum

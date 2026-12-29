@@ -437,8 +437,8 @@ Operation: `getNewAdjustmentEdit` · since 1.0 · permission: `AccountModule` or
 
 | May have changed after | Which |
 |---|---|
-| `adjustment.*`, `procedure.*`, `claimproc.*`, `paysplit.*`, `payplan.*`, `payplancharge.*`, `payplanlink.*`, `patient.*` | of a patient in `Covers.PatNums` |
-| `definition.*` | any |
+| `adjustment.*`, `procedure.*`, `claimproc.*`, `paysplit.*`, `payplan.*`, `payplancharge.*`, `payplanlink.*`, `patient.*`, `patientlink.*` | of a patient in `Covers.PatNums` |
+| `definition.*`, `program.*` | any |
 | `system.screens_changed` | of a patient in `Covers.PatNums` |
 | without an event of its own | the caller's permissions or clinics changed |
 
@@ -577,8 +577,8 @@ Operation: `getAdjustmentEdit` · since 1.0 · permission: `AccountModule` or `C
 
 | May have changed after | Which |
 |---|---|
-| `adjustment.*`, `procedure.*`, `claimproc.*`, `paysplit.*`, `payplan.*`, `payplancharge.*`, `payplanlink.*`, `patient.*` | of a patient in `Covers.PatNums` |
-| `definition.*` | any |
+| `adjustment.*`, `procedure.*`, `claimproc.*`, `paysplit.*`, `payplan.*`, `payplancharge.*`, `payplanlink.*`, `patient.*`, `patientlink.*` | of a patient in `Covers.PatNums` |
+| `definition.*`, `program.*` | any |
 | `system.screens_changed` | of a patient in `Covers.PatNums` |
 | without an event of its own | the caller's permissions or clinics changed |
 
@@ -2681,8 +2681,8 @@ Operation: `getPayPlanEdit` · since 1.0 · permission: `AccountModule`
 
 | May have changed after | Which |
 |---|---|
-| `payplan.*`, `payplancharge.*`, `payplanlink.*`, `paysplit.*`, `payment.*`, `claimproc.*`, `claimpayment.*`, `procedure.*`, `adjustment.*`, `orthoplanlink.*`, `inssub.*`, `patient.*` | of a patient in `Covers.PatNums` |
-| `insplan.*`, `carrier.*`, `procedurecode.*`, `definition.*` | any |
+| `payplan.*`, `payplancharge.*`, `payplanlink.*`, `paysplit.*`, `payment.*`, `claimproc.*`, `claimpayment.*`, `procedure.*`, `adjustment.*`, `orthoplanlink.*`, `inssub.*`, `patient.*`, `patientlink.*` | of a patient in `Covers.PatNums` |
+| `insplan.*`, `carrier.*`, `procedurecode.*`, `definition.*`, `program.*` | any |
 | `system.screens_changed` | of a patient in `Covers.PatNums` |
 | without an event of its own | another day has begun |
 | without an event of its own | the caller's permissions or clinics changed |

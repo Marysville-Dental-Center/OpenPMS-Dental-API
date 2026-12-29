@@ -83,7 +83,7 @@ Operation: `listRecurringChargeHistory` · since 1.0 · permission: `AccountModu
 | May have changed after | Which |
 |---|---|
 | `recurringcharge.*` | any |
-| `patient.updated`, `patient.deleted` | of a patient in `Covers.PatNums` |
+| `payment.*`, `patient.updated`, `patient.deleted` | of a patient in `Covers.PatNums` |
 | without an event of its own | the caller's permissions or clinics changed |
 
 | Response | Meaning |

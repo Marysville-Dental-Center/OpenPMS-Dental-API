@@ -3087,7 +3087,7 @@ paths:
       x-changed-by:
         Events:
           - {Types: [recurringcharge.*], By: All}
-          - {Types: [patient.updated, patient.deleted], By: PatNum}
+          - {Types: [payment.*, patient.updated, patient.deleted], By: PatNum}
         Also: [Rights]
       parameters:
         - {name: DateFrom, in: query, required: true, description: 'On or after this day. The window proposes a month.', schema: {type: string, format: date}}

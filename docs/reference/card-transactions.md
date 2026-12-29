@@ -96,7 +96,7 @@ Operation: `listPortalPayments` · since 1.0 · permission: `AccountModule`
 
 | May have changed after | Which |
 |---|---|
-| `payment.*`, `creditcard.*`, `patient.updated`, `patient.deleted` | of a patient in `Covers.PatNums` |
+| `payment.*`, `creditcard.*`, `cardtransaction.*`, `patient.updated`, `patient.deleted` | of a patient in `Covers.PatNums` |
 | without an event of its own | somebody newly belongs in the list: ask whenever it is opened or refreshed |
 | without an event of its own | the caller's permissions or clinics changed |
 
