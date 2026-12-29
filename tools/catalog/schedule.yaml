@@ -698,7 +698,8 @@ domains:
               Events:
                 - {Types: [provider.*, claim.*, insplan.*, carrier.*, clinic.*], By: All}
                 - {Types: [patient.updated, patient.deleted, system.screens_changed], By: PatNum}
-              Also: [Clock, Rights]
+              Also: [Clock, Rights, Preferences]
+              Preferences: [EasyNoClinics]
             response: ProviderOpenClaims
             response_description: The claims.
           - name: Merge

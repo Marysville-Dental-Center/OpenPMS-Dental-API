@@ -4825,7 +4825,7 @@ Operation: `listInsPlanSubscribers` · since 1.0 · permission: `FamilyModule` o
 
 | May have changed after | Which |
 |---|---|
-| `inssub.*`, `system.screens_changed` | any |
+| `inssub.*`, `insplan.deleted`, `system.screens_changed` | any |
 | `patient.*` | of a patient in `Covers.PatNums` |
 
 | Response | Meaning |
