@@ -270,7 +270,7 @@ domains:
             description: |
               Uses the settings of the program link as they are saved: a client saves them first. The answer has the address of Intuit's page, with a new `state` of the server's. The client opens it in the system's browser; the person signs in there and chooses the company, and Intuit sends
               the browser to `RedirectUri` with `code`, `state` and `realmId`. The client passes these to `completeQuickBooksOnlineSignIn`. It gets them in one of three ways: from its own listener on this computer, when `RedirectUri` is an `http://localhost` address (Intuit takes one with sandbox keys only);
-              from that listener on `RelayPort`, when the practice's own page at `RedirectUri` sends the browser on to it; else the person pastes the address the browser ended at.
+              from that listener on `RelayPort`, when the practice's own page at `RedirectUri` sends the browser on to it; else the person pastes the address the browser ended at, or its query part alone: all three stand in it.
 
               The sign-in is this user's, counts once, and ends after 30 minutes (`ExpiresAt`) or when the same user begins another. The connection there is stays until the new one is complete.
 
@@ -327,21 +327,12 @@ domains:
             operationId: getQuickBooksOnlineLists
             summary: Get the accounts and classes of the connected company.
             description: >-
-              Asked of Intuit each time, for the setup window, in which the practice chooses which of them are offered (`saveProgramLink`). Active ones alone, each list by name: for deposits the accounts of the types Bank and Other Current Asset, for income those of Income and Other Income. Every page Intuit has is read, at most 50,000 of a kind.
+              Asked of Intuit each time, for the setup window, in which the practice chooses which of them are offered (`saveProgramLink`). It is also the test of the connection. Active ones alone, each list by name: for deposits the accounts of the types Bank and Other Current Asset, for income those of Income and Other Income. Every page Intuit has is read, at most 50,000 of a kind.
 
 
               `AccountingEdit`, or `Setup`. Refused as said at `sendDepositToQuickBooksOnline`, "The connection". Intuit counts such reads, so a client asks when the window opens and not on a timer.
             permission: [AccountingEdit, Setup]
             response: QuickBooksOnlineLists
-          - name: Test
-            scope: collection
-            operationId: testQuickBooksOnline
-            summary: Test the connection to QuickBooks Online.
-            description: >-
-              Asks Intuit for the name of the connected company and answers the connection with it. A name that differs from the stored one is stored. Rights and refusals as for `getQuickBooksOnlineLists`.
-            permission: [AccountingEdit, Setup]
-            request: none
-            response: QuickBooksOnlineConnection
         schemas:
           QuickBooksOnlineConnection:
             type: object
@@ -350,7 +341,7 @@ domains:
               State: {type: string, enum: [NotConnected, Connected, NeedsReconnect], description: '`NeedsReconnect`: there is a connection, but Intuit no longer takes it. Only a person can connect again; the server doesn''t ask Intuit before that.'}
               CompanyName: {type: [string, 'null'], description: 'The connected company, as Intuit named it when it was connected.'}
               Environment: {type: string, enum: [Production, Sandbox]}
-              ExpiresAt: {type: [string, 'null'], format: date-time, description: 'When the connection ends unless it is used before. Each use moves it on, up to a limit of Intuit''s.'}
+              ExpiresAt: {type: [string, 'null'], format: date-time, description: 'When the connection ends: the nearer of the day it would end unused and the last day that Intuit allows it, where Intuit names one. Each renewal moves the first on, and the server renews by itself at least every 30 days; after the second a person connects again.'}
           QuickBooksOnlineSignIn:
             type: object
             required: [AuthorizeUrl, State, RedirectUri, RelayPort, ExpiresAt]
