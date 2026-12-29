@@ -307,7 +307,7 @@ domains:
               - {name: Limit, description: 'At most this many rows; 0 for the count alone.', schema: {type: integer, minimum: 0, maximum: 1000, default: 1000}}
             changed_by:
               Events:
-                - {Types: [payment.*, creditcard.*, patient.updated, patient.deleted], By: PatNum}
+                - {Types: [payment.*, creditcard.*, cardtransaction.*, patient.updated, patient.deleted], By: PatNum}
               Also: [NewRows, Rights]
             response: PortalPaymentList
             response_description: The portal's payments.

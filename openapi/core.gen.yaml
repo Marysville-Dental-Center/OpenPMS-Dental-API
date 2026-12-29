@@ -5897,9 +5897,11 @@ paths:
           - payplancharge.*
           - payplanlink.*
           - patient.*
+          - patientlink.*
           By: PatNum
         - Types:
           - definition.*
+          - program.*
           By: All
         - Types:
           - system.screens_changed
@@ -15094,6 +15096,7 @@ paths:
         - Types:
           - payment.*
           - creditcard.*
+          - cardtransaction.*
           - patient.updated
           - patient.deleted
           By: PatNum
@@ -84787,12 +84790,14 @@ paths:
           - orthoplanlink.*
           - inssub.*
           - patient.*
+          - patientlink.*
           By: PatNum
         - Types:
           - insplan.*
           - carrier.*
           - procedurecode.*
           - definition.*
+          - program.*
           By: All
         - Types:
           - system.screens_changed
@@ -154945,6 +154950,7 @@ components:
       - SpeechDictate
       - PredeterminationDecide
       - PatientServicesSetup
+      - EmailMessageDelete
       x-enum-values:
         None: 0
         AppointmentsModule: 1
@@ -155236,6 +155242,7 @@ components:
         SpeechDictate: 10204
         PredeterminationDecide: 10205
         PatientServicesSetup: 10206
+        EmailMessageDelete: 10207
       description: A hard-coded list of permissions which may be granted to usergroups.
     EnumPopupLevel:
       type: string

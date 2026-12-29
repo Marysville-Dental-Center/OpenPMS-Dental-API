@@ -70,6 +70,7 @@ EcwAppointmentRevise
 EditReadOnlyTasks
 EhrEmergencyAccess
 EhrMeasureEventEdit
+EmailMessageDelete
 EmailSend
 EquipmentDelete
 EquipmentSetup

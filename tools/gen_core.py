@@ -101,8 +101,13 @@ def read_tables(opms):
             body = src[cm.end():i - 1]
             fields, doc, attrs = [], [], []
             depth = 0
+            prop = None  # the property that the line before began
             for line in body.splitlines():
                 s = line.strip()
+                # A column that a row may come without is a property over a private field: `get { return GetIfKnown(_name,nameof(Name)); }`.
+                if prop and "GetIfKnown(" in s:
+                    fields.append(prop)
+                prop = None
                 if depth == 0:
                     if s.startswith("///"):
                         doc.append(s[3:])
@@ -111,11 +116,15 @@ def read_tables(opms):
                         attrs.append(s)
                         continue
                     code = re.sub(r"\s*//(?!/).*$", "", s)
-                    fm = re.match(r"^public\s+([\w<>\[\],\. ?]+?)\s+(\w+)\s*(=(?!>).*)?;$", code)  # `=>` is computed, no column
+                    fm = re.match(r"^public\s+([\w<>\[\],\. ?]+?)\s+(\w+)\s*(?:(\{)|(=(?!>).*)?;)$", code)  # `=>` is computed, no column
                     if fm and "(" not in fm.group(1):
                         # A column the program spells with a small first letter is served as all others are; MariaDB takes both.
-                        fields.append({"type": fm.group(1).strip(), "name": fm.group(2)[0].upper() + fm.group(2)[1:],
-                                       "summary": strip_xml(" ".join(doc)), "attrs": " ".join(attrs)})
+                        field = {"type": fm.group(1).strip(), "name": fm.group(2)[0].upper() + fm.group(2)[1:],
+                                 "summary": strip_xml(" ".join(doc)), "attrs": " ".join(attrs)}
+                        if fm.group(3):
+                            prop = field
+                        else:
+                            fields.append(field)
                 depth += s.count("{") - s.count("}")
                 if s and not s.startswith("///") and not (s.startswith("[") and s.endswith("]")):
                     doc, attrs = [], []
