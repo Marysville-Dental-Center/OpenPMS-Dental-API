@@ -28950,9 +28950,15 @@ paths:
 
 
         **Clinics:** with `ClinicNum`, only the clock events and adjustments of that clinic count, and an employee is listed
-        who has any, or whose user works there. Left out, all that the caller may see: a user who is limited to clinics gets
-        those of theirs and those without a clinic, and 403 `clinic_restricted` for another clinic. In a practice without
-        clinics it says nothing.'
+        who has any, or who belongs to it. Left out, all that the caller may see: a user who is limited to clinics gets those
+        of theirs and those without a clinic, and 403 `clinic_restricted` for another clinic. In a practice without clinics
+        it says nothing.
+
+
+        **Which clinic an employee belongs to** is told by their users, hidden ones too; with several users, each counts:
+        - without a user: to none; - a user whose `ClinicNum` is 0: to none, whatever clinics are listed for the user (`userclinics`);
+        - a user with a `ClinicNum` and no clinic listed: to none and to every clinic; - a user with a `ClinicNum` and clinics
+        listed: to exactly those clinics. The user''s own `ClinicNum` is not one of them unless it is listed.'
       parameters:
       - name: DateStart
         in: query
@@ -29154,10 +29160,11 @@ paths:
         `timecard_not_own`.
 
 
-        **Clinics:** with `ClinicNum`, the employees whose user works in that clinic and those whose user is at none, as the
-        program''s time clock lists them. Left out, all that the caller may see: a user who is limited to clinics gets the
-        employees of theirs and those at none, and 403 `clinic_restricted` for another clinic. One''s own row is there without
-        `ClinicNum` in any case. In a practice without clinics it says nothing.'
+        **Clinics:** with `ClinicNum`, the employees who belong to that clinic and those who belong to none, as the program''s
+        time clock lists them; `listTimeCardsManaged` says which clinic an employee belongs to. Left out, all that the caller
+        may see: a user who is limited to clinics gets the employees of theirs and those of none, and 403 `clinic_restricted`
+        for another clinic, and for one of `EmployeeNums` who belongs to other clinics only. One''s own row is always allowed,
+        and is there without `ClinicNum` in any case. In a practice without clinics it says nothing.'
       parameters:
       - name: EmployeeNums
         in: query
@@ -188846,6 +188853,7 @@ components:
       - LastClockStatus
       - IsOpen
       - Until
+      - ClockedOut
       properties:
         EmployeeNum:
           type: integer
@@ -188870,7 +188878,14 @@ components:
           - 'null'
           format: date-time
           description: 'A clock-out entered ahead of time, by the server''s clock: the employee is clocked in until then,
-            although `IsOpen` is false.'
+            although `IsOpen` is false. A client that goes by a clock of its own compares `ClockedOut` with that instead.'
+        ClockedOut:
+          type:
+          - string
+          - 'null'
+          format: date-time
+          description: The end of the last span, whether it has passed or is still to come; `null` while the span is open,
+            on a break, and for an employee who never clocked in.
       x-core: true
     ClockStates:
       type: object
