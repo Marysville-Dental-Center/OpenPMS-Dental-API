@@ -1863,8 +1863,9 @@ domains:
             allOf:
               - {$ref: '#/components/schemas/Procedure'}
               - type: object
-                required: [Note, NoteUserNum, IsNoteSigned]
+                required: [ETag, Note, NoteUserNum, IsNoteSigned]
                 properties:
+                  ETag: {type: string, description: 'The `ETag` that `getProcedure` answers with, so a client can send it in `ETags` of `deleteProcedures` without reading the procedure again.'}
                   Note: {type: string, description: 'Its newest note, of several in one second the last by number; empty without one.'}
                   NoteUserNum: {type: [integer, 'null'], format: int64, description: Who wrote it.}
                   IsNoteSigned: {type: boolean}
