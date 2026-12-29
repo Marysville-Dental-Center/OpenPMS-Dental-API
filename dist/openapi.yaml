@@ -152737,7 +152737,8 @@ paths:
             IsList: false
             IsSum: false
             When: null
-            Description: Their newest payment of the type `NOAH`, or null for none.
+            Description: Their own part, by its splits, of the newest payment of the type `NOAH` that has one for them, whoever
+              it is entered under. Null for none.
           - Key: DateEffective
             Kind: Date
             IsList: false
@@ -152894,13 +152895,15 @@ paths:
             IsList: false
             IsSum: false
             When: null
-            Description: The fees of all procedures of the appointment.
+            Description: The fees of all finished procedures of the appointment, also of those that the program does not pay
+              for.
           - Key: AmountPaid
             Kind: Money
             IsList: false
             IsSum: false
             When: null
-            Description: What the patient has paid in all with the type `NOAH`.
+            Description: The patient's own part, by the splits, of all payments of the type `NOAH`, whoever they are entered
+              under.
           - Key: ClinicNum
             Kind: Clinic
             IsList: false
@@ -152924,7 +152927,8 @@ paths:
             IsList: false
             IsSum: false
             When: null
-            Description: The provider's state licence at that clinic, else their general one.
+            Description: The provider's state licence for that clinic, else the default one for their clinics, also where
+              it is blank (then null). Only a provider with neither has their general one.
           - Key: ProvFName
             Kind: Text
             IsList: false
@@ -159689,13 +159693,15 @@ paths:
             IsList: true
             IsSum: false
             When: null
-            Description: Their races and ethnicities in words.
+            Description: 'Their races and ethnicities in words, each once, in the order in which they were entered: `DECLINED
+              TO SPECIFY`, `MULTIRACIAL`, or the description of the code in `cdcrec`. A code without one stands here itself.'
           - Key: RaceCodes
             Kind: Text
             IsList: true
             IsSum: false
             When: null
-            Description: The codes of these, in the same order.
+            Description: Their codes, each once, in the same order. Two codes can have the same words, so there may be more
+              codes than words.
           - Key: Gender
             Kind: Text
             IsList: false

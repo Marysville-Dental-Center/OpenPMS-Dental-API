@@ -611,7 +611,7 @@ In the order of `PatNum`.
 | `Zip` | Text |  | The zip code. |
 | `HouseholdIncome` | Text |  | The patient field `Household Gross Income`, as it is written. |
 | `PercentOfPoverty` | Text |  | The patient field `Household % of Poverty`, as it is written. |
-| `Copay` | Money |  | Their newest payment of the type `NOAH`, or null for none. |
+| `Copay` | Money |  | Their own part, by its splits, of the newest payment of the type `NOAH` that has one for them, whoever it is entered under. Null for none. |
 | `DateEffective` | Date |  | The day from which the program's plan is in effect, or null. |
 | `EligibilityStatus` | Text |  | The patient field `Eligibility Status`, as it is written. |
 
@@ -653,12 +653,12 @@ In the order of `PatNum`, `Date`, `AptNum`.
 | `StudentStatus` | Text |  | The patient's `StudentStatus`: `f` full time, `p` part time, or something else for neither. |
 | `ProcCode` | Text |  | The code of the appointment's first procedure that the program pays for. The file has one for each visit. |
 | `Fee` | Money |  | That procedure's fee for one unit (`ProcFee`). |
-| `TotalFee` | Money |  | The fees of all procedures of the appointment. |
-| `AmountPaid` | Money |  | What the patient has paid in all with the type `NOAH`. |
+| `TotalFee` | Money |  | The fees of all finished procedures of the appointment, also of those that the program does not pay for. |
+| `AmountPaid` | Money |  | The patient's own part, by the splits, of all payments of the type `NOAH`, whoever they are entered under. |
 | `ClinicNum` | Clinic |  | The appointment's clinic, or null for none. |
 | `SiteId` | Text |  | The five digits at the end of the clinic's description, after `_`; null when it has none. |
 | `ProvNum` | Provider |  | The appointment's provider. |
-| `StateLicense` | Text |  | The provider's state licence at that clinic, else their general one. |
+| `StateLicense` | Text |  | The provider's state licence for that clinic, else the default one for their clinics, also where it is blank (then null). Only a provider with neither has their general one. |
 | `ProvFName` | Text |  | The provider's first name. |
 | `ProvMI` | Text |  | Their middle initial. |
 | `ProvLName` | Text |  | Their last name. |
@@ -2378,8 +2378,8 @@ In the order of `Date`, `PatNum`.
 | `SchoolCode` | Text |  | The site's note, where its code stands. |
 | `GradeLevel` | Text |  | The patient's `GradeLevel`. |
 | `PatientBirthdate` | Date |  | Their birth date, whole for whoever may run the report. |
-| `Races` | list of Text |  | Their races and ethnicities in words. |
-| `RaceCodes` | list of Text |  | The codes of these, in the same order. |
+| `Races` | list of Text |  | Their races and ethnicities in words, each once, in the order in which they were entered: `DECLINED TO SPECIFY`, `MULTIRACIAL`, or the description of the code in `cdcrec`. A code without one stands here itself. |
+| `RaceCodes` | list of Text |  | Their codes, each once, in the same order. Two codes can have the same words, so there may be more codes than words. |
 | `Gender` | Text |  | The patient's `Gender`. |
 | `Urgency` | Text |  | The patient's `Urgency`. |
 | `BillingType` | Definition |  | Their billing type (`BillingTypes`). |
