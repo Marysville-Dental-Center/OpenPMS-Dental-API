@@ -97,7 +97,7 @@ one goes on where it stopped, with `Range`. `ETag` is the SHA-256, and `If-Range
 waits so long, and a little longer by chance.
 
 The files of the release before stay for 24 hours after a new one is published. After that, and for any other SHA-256, `404` `release_replaced`: the client begins again with
-`getPublishedRelease`. `416` for a range beyond the end.
+`getPublishedRelease`. `416` `range_not_there` for a range beyond the end: the client begins again at 0.
 
 Needs what `getPublishedRelease` needs, and is there when that is.
 
@@ -251,7 +251,7 @@ instead." The release's number is the server's own.
 **One line for each computer and build:** the same again is answered `204` too and enters nothing, whichever code it has. The computer's name is what the client says it is; the server vouches for it as little as for the refusal.
 
 **Only for a release that computers can be getting:** the published one, and the one before it while its files stay (`downloadReleaseFiles`). For any other build `409`
-`release_replaced`, and no line. `429` with `Retry-After` when there were too many in all.
+`release_replaced`, and no line. `429` `too_many_refusals` with `Retry-After` when there were too many in all.
 
 When the line can't be stored it is `503` `audit_unavailable`. The client goes on with its update whatever the answer is.
 

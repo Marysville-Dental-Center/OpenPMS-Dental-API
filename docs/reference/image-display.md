@@ -298,7 +298,7 @@ Operation: `listImageDraws` · since 1.0 · permission: `ImagingModule`
 
 **Create a image drawing.**
 
-One call for a gesture, when the pen or the mouse button is let go. Exactly one of `DocNum` and `MountNum` is set (422 otherwise). `ImageEdit` keeps its date limit against the image's date, or the mount's for a drawing on a mount; a signed image, and a mount with one, needs `SignedImageEdit` as well. An image or a mount has one scale (`ScaleValue`): a second one replaces it. A text needs its place and some text (422). Not entered in the security log. A signature is not touched by a drawing. The thumbnail goes.
+One call for a gesture, when the pen or the mouse button is let go. Exactly one of `DocNum` and `MountNum` is set (422 `one_image_or_mount` otherwise). `ImageEdit` keeps its date limit against the image's date, or the mount's for a drawing on a mount; a signed image, and a mount with one, needs `SignedImageEdit` as well. An image or a mount has one scale (`ScaleValue`): a second one replaces it. A text needs its place and some text (422 `text_required`), a scale its number and decimals (422 `scale_required`), and all else its points (422 `points_required`). Not entered in the security log. A signature is not touched by a drawing. The thumbnail goes.
 
 Operation: `createImageDraw` · since 1.0 · permission: `ImageEdit`
 
@@ -340,7 +340,7 @@ Operation: `getImageDraw` · since 1.0 · permission: `ImagingModule`
 
 **Update a image drawing: only the fields sent change.**
 
-As `create`, by the image or mount it is on, which does not change (422). A finding of an analysis service takes other colors, other points and another place of its text; its kind, the words and their size stay (409 `analysis_finding`).
+As `create`, by the image or mount it is on, which does not change (422 `drawing_fixed`; also when a scale is to become something else, or something else a scale). A finding of an analysis service takes other colors, other points and another place of its text; its kind, the words and their size stay (409 `analysis_finding`).
 
 Operation: `updateImageDraw` · since 1.0 · permission: `ImageEdit`
 

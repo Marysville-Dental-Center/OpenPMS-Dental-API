@@ -34,7 +34,7 @@ Operation: `listTaskAttachments` · since 1.0 · permission: any signed-in user
 
 **Create a task attachment.**
 
-A text without a document, or a document of the task's patient (400). Tells the task's viewers; the task itself does not change.
+A text without a document, or a document of the task's patient (400). Tells the task's viewers; the task itself does not change. 409 `task_deleted` when the task is gone. 409 `attachments_view_only` when the practice has set up no image category for these attachments, or the task is about no patient: `detail` says which, and the attachments there are can only be looked at.
 
 Operation: `createTaskAttachment` · since 1.0 · permission: any signed-in user · can answer with `getTaskView` or `getTaskEdit` (`Openpms-Screen`)
 
@@ -104,7 +104,7 @@ Request body (`application/json`): [TaskAttachmentUpdate](#taskattachmentupdate)
 
 **Delete a task attachment.**
 
-The document stays.
+The document stays. 409 `task_deleted` and `attachments_view_only` as in `createTaskAttachment`.
 
 Operation: `deleteTaskAttachment` · since 1.0 · permission: `TaskEdit` · can answer with `getTaskView` or `getTaskEdit` (`Openpms-Screen`)
 

@@ -297,7 +297,7 @@ The Post of the program's Receive window, with inventory tracking on or off. An 
 **Checked, in this order,** all before the first write:
 - Every order item is there (409 `item_deleted`: "An order item was deleted by another user."), and its order is placed (409 `order_not_placed`).
 - A supply tracked by lot has its lot number (422 `lot_required`).
-- A quantity above 9999 is refused (422): it is a barcode that was read into the wrong box.
+- A quantity above 9999 is refused (422 `quantity_too_large`): it is a barcode that was read into the wrong box.
 - More than was ordered, with what was received before, is asked (409 `question`, `more_than_ordered`).
 
 **Written, in this order:** the lots, found by their number or made, an expiry date that a lot does not have yet filled in; a receipt row for each line, at the order item's price; the quantities on hand; `DateReceived` of each item that is now received whole, and of the
@@ -356,7 +356,7 @@ Operation: `repairSupplyStock` · since 1.0 · permission: `InventoryAdjust`
 The Save of the program's Edit Supply window. A new supply is sent without `SupplyNum`, with its supplier, category and description; a stored one with it and `If-Match`. Fields left out of a stored one stay, and its supplier never changes (400 for another).
 
 **Checked, in this order,** all before the first write:
-- There is a description (422), and the supplier and the category exist.
+- There is a description (422 `description_required`), and the supplier and the category exist.
 - `LevelOnHand` of a stored supply, when it is another than now, is refused while inventory tracking is on (409 `tracking_on`): stock then changes by counts and adjustments.
 - `InsertBefore` is a supply of the same category; one that is gone or elsewhere means last.
 
@@ -445,7 +445,7 @@ Operation: `getSupply` · since 1.0 · permission: any signed-in user
 
 **Update a supply: only the fields sent change.**
 
-Changes the fields sent and nothing of the stock, for example `OrderQty` from the ordering list. A description must stay (422), and a supply keeps its supplier (400 for another). A new category or place moves the others there. The window that edits a supply saves with `saveSupply`.
+Changes the fields sent and nothing of the stock, for example `OrderQty` from the ordering list. A description must stay (422 `description_required`), and a supply keeps its supplier (400 for another). A new category or place moves the others there. The window that edits a supply saves with `saveSupply`.
 
 Operation: `updateSupply` · since 1.0 · permission: any signed-in user · can answer with `listSuppliesShown` (`Openpms-Screen`)
 
@@ -499,7 +499,7 @@ Operation: `deleteSupply` · since 1.0 · permission: any signed-in user · can 
 
 **Adjust a supply's stock by hand.**
 
-Adds an adjustment ledger row of `Quantity` (signed) for the supply, or for one lot of it, at the supply's price, with the reason, and updates the quantity on hand. Works with inventory tracking on or off. A supply tracked by lot may be adjusted without `SupplyLotNum`: that is its stock without a lot. A lot of another supply is 422, and a blank reason too. Entered in the security log with the reason (`InventoryAdjust`). Emits `supply.updated` and `supplyledger.created`.
+Adds an adjustment ledger row of `Quantity` (signed) for the supply, or for one lot of it, at the supply's price, with the reason, and updates the quantity on hand. Works with inventory tracking on or off. A supply tracked by lot may be adjusted without `SupplyLotNum`: that is its stock without a lot. A lot of another supply is 422 `lot_of_other_supply`, and a blank reason too. Entered in the security log with the reason (`InventoryAdjust`). Emits `supply.updated` and `supplyledger.created`.
 
 Operation: `adjustSupplyStock` · since 1.0 · permission: `InventoryAdjust` · can answer with `getSupplyStock` or `listSuppliesShown` (`Openpms-Screen`)
 
@@ -636,12 +636,14 @@ One scan, or one quantity typed, saved as soon as it is counted.
 **The count:** `SupplyCountNum`, the one the client shows; when it is no longer open, the line is not saved (409 `count_not_open`), and never goes into another count without a word. Without `SupplyCountNum`, the open count, which is made with this
 line when there is none; one that is `Posting` is 409 `count_posting`.
 
-**The lot:** `SupplyLotNum`, a lot of this supply (422 for another's); or `LotNumber`, for a lot found while counting, which becomes one when the count is posted, or is the supply's lot when it has one of that number; neither means the stock without a lot.
+**The lot:** `SupplyLotNum`, a lot of this supply (422 `lot_of_other_supply` for another's); or `LotNumber`, for a lot found while counting, which becomes one when the count is posted, or is the supply's lot when it has one of that number; neither means the stock without a lot.
 
-**The quantities:** `QtyCounted` is 0 or more and at most 9999 (422). With `IsAdded` it is above 0 and added to what the line has, in the same statement, so that two scanners both count. `QtyProgram` is read from the ledger at that
+**The quantities:** `QtyCounted` is 0 or more and at most 9999 (422; `quantity_too_large` above it, mostly a barcode read into the wrong box). With `IsAdded` it is above 0 and added to what the line has, in the same statement, so that two scanners both count. `QtyProgram` is read from the ledger at that
 moment. One line for each supply and lot; counting it again replaces it.
 
 The line is one statement: it is saved or it is not. The same request with the same `Idempotency-Key` never adds a scan twice.
+
+409 `line_removed`: another user took the line away at the same moment. The supply is counted again.
 
 Operation: `saveSupplyCountLine` · since 1.0 · permission: any signed-in user · can answer with `getSupplyCountOpen` (`Openpms-Screen`)
 
@@ -1036,7 +1038,7 @@ Operation: `getSupplyLot` · since 1.0 · permission: any signed-in user
 
 **Update a supply lot: only the fields sent change.**
 
-Corrects the lot number or the expiry date; the quantity changes only through stock movements. A lot number is required (422), and one that another lot of the supply has is 409 `lot_exists` ("This supply already has a lot with this number."), capitals and blanks around it aside. Entered in the security log (`InventoryAdjust`) with the old and the new values.
+Corrects the lot number or the expiry date; the quantity changes only through stock movements. A lot number is required (422 `lot_number_required`), and one that another lot of the supply has is 409 `lot_exists` ("This supply already has a lot with this number."), capitals and blanks around it aside. Entered in the security log (`InventoryAdjust`) with the old and the new values.
 
 Operation: `updateSupplyLot` · since 1.0 · permission: `InventoryAdjust` · can answer with `getSupplyStock` (`Openpms-Screen`)
 
@@ -1562,7 +1564,7 @@ Request body (`application/json`): [SupplyProcCodeCreate](#supplyproccodecreate)
 
 **Save the default materials of a procedure code.**
 
-The whole list of one code, in its order; an empty one takes them all away, so `Items` is always sent. Each supply exists and comes once, with a quantity above 0 (422). The new rows are written before the old ones are deleted: a stop leaves rows twice, never a code without its materials, and the same request with the same `Idempotency-Key` finishes it.
+The whole list of one code, in its order; an empty one takes them all away, so `Items` is always sent. Each supply exists and comes once, with a quantity above 0 (422 `materials_invalid`, with the rows in `errors`). The new rows are written before the old ones are deleted: a stop leaves rows twice, never a code without its materials, and the same request with the same `Idempotency-Key` finishes it.
 
 Operation: `replaceSupplyProcCodes` · since 1.0 · permission: `Setup`
 
@@ -1687,7 +1689,7 @@ then stock without a lot); of less, it gives back stock without a lot first, the
 
 **Checked, in this order,** all before the first write:
 - With lines, inventory tracking is on (409 `tracking_off`); without any, the procedures leave the list also while it is off. Each line's procedure is in `ProcNums` (400). A procedure that is not complete, or gone, is passed over and named in `ProcNumsSkipped`.
-- The permission. The supplies exist; a lot is one of its supply (422); no quantity is above 9999 (422): that is a barcode read into the wrong box.
+- The permission. The supplies exist; a lot is one of its supply (422 `lot_of_other_supply`); no quantity is above 9999 (422): that is a barcode read into the wrong box.
 - An implant that is taken now without a lot needs `ReasonImplantWithoutLot` (422 `implant_lot_required`, "The lot number of an implant is recorded with the procedure. Please enter the lot number from the package of <supply>.").
 - Lots named that hold less than is taken from them are asked about (409 `question`, `lot_short`). For one entered by its number, the supply's stock without a lot counts too.
 

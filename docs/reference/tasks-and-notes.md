@@ -1261,7 +1261,7 @@ Request body (`application/json`): [TaskListCreate](#tasklistcreate)
 
 For each active list under `Parent`, or on the trunk `Trunk` names: its open tasks and the tasks unread by the user, including the lists below it. Where the practice does not track new tasks by user (`TasksNewTrackedByUser`), and on the `Repeating`, `Day`, `Week` and `Month` trunks always, a task counts as unread while its status is New. A task that is done is never unread.
 
-**Clinics:** for a user who is limited to clinics only the tasks of theirs and those without a clinic count, whatever the filter. A task's clinic is that of its appointment, or of its patient.
+**Clinics:** for a user who is limited to clinics only the tasks of theirs and those without a clinic count, whatever the filter. A task's clinic is that of its appointment, or of its patient. 422 `date_required` for the `Day`, `Week` or `Month` trunk without its `Date`.
 
 Operation: `listTaskListCounts` · since 1.0 · permission: any signed-in user
 
@@ -1484,7 +1484,7 @@ Operation: `listTaskNotes` · since 1.0 · permission: any signed-in user
 
 **Create a task note.**
 
-By the signed-in user (`UserNum`, if sent, must be theirs), dated now whatever `DateTimeNote` says.
+By the signed-in user (`UserNum`, if sent, must be theirs), dated now whatever `DateTimeNote` says. 409 `task_deleted` when the task is gone, also for a change of the note: the client says so and closes the task.
 
 Operation: `createTaskNote` · since 1.0 · permission: any signed-in user · can answer with `getTaskView` or `getTaskEdit` (`Openpms-Screen`)
 
@@ -1815,7 +1815,7 @@ What the program's tasks area shows: the lists of this level with what is new in
 
 **Pages.** At most `Limit` tasks; the pages that follow (`Next`) have only tasks, and their `Lists` and `Path` are empty. They belong together when they have the same `Openpms-As-Of`.
 
-**When it is out of date.** Events say so, and the clock: a reminder comes in at its time (`getMyTasks` has the caller's), and with the day the dated tabs are another day's. `Counts` are those of the answer: a change in a list that is not shown is no reason to ask again. It changes nothing: `refreshDatedTasks` makes the copies of repeating tasks, and can answer with this.
+**When it is out of date.** Events say so, and the clock: a reminder comes in at its time (`getMyTasks` has the caller's), and with the day the dated tabs are another day's. `Counts` are those of the answer: a change in a list that is not shown is no reason to ask again. It changes nothing: `refreshDatedTasks` makes the copies of repeating tasks, and can answer with this. 422 `date_required` when `Tab` is `Day`, `Week` or `Month` and `Date` is left out.
 
 Operation: `getTaskView` · since 1.0 · permission: any signed-in user
 

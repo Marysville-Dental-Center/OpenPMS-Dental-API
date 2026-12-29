@@ -235,7 +235,7 @@ count: a locked month is still reconciled.
 **Checked, in this order,** all before the first write:
 - A new one has its account, its date and its entries (400); the account of a stored one never changes (400).
 - A reconciliation that is locked takes a new date and nothing else (409 `reconcile_locked`), until the lock is taken off: with `IsLocked` `false` in this save, or, when the user took it off, made changes and locked it again before saving, with `Unlock`.
-- Each entry is of the account (422), and on no other reconciliation: one that somebody else has cleared meanwhile is 409 `entry_taken`, with its number, and is never taken away.
+- Each entry is of the account (422 `wrong_account`, with its place in `errors`), and on no other reconciliation: one that somebody else has cleared meanwhile is 409 `entry_taken`, with its number, and is never taken away.
 - To be locked, the ending balance less the starting balance is the debits less the credits of the entries, to the cent (422 `not_matching`, "Target change must match sum of transactions."). It is asked again with the lock: refused there, because an amount was changed meanwhile, a new reconciliation is taken back with its entries, and a stored one is as it was before the save.
 
 **Written, in this order:** the reconciliation, not locked yet; the entries it clears now; those it held and does not any more are detached; the lock; the security log. The entries are attached only while they are free, so of two saves at the same moment only one gets an entry: the other takes back what it attached, a new reconciliation too, and

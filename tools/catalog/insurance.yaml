@@ -429,8 +429,7 @@ domains:
               plan).
 
 
-              The carrier, the employer and, with Legacy Blue Book, a new plan's out-of-network schedule are found or made last,
-              after every check and answer. A new carrier takes what the window does not show (tax ID, ERA settings and so on)
+              The carrier, the employer and, with Legacy Blue Book, a new plan's out-of-network schedule are found or made last, after every check and answer. In Canada no carrier is made here: for one that does not exist it is 409 `carrier_not_found`, and the client offers `createCarrier` first. A new carrier takes what the window does not show (tax ID, ERA settings and so on)
               from the carrier shown before it was typed over: `Plan.CarrierNum` when one was picked, else the plan's, and only
               when the name or the electronic ID is still that carrier's. With `IsBlankPlan` the plan's carrier was not shown: a
               new one takes nothing, unless a carrier was picked after Blank Plan (`Plan.CarrierNum`), and the log entries say
@@ -1345,7 +1344,7 @@ domains:
               added, and `Ordinal`, `IsPending`, `Relationship` and `PatID` of the rest become the patient's. A coverage of the
               clone's with a claim for its plan dated today is left as it is and answered in `Kept`. The clone's estimates and
               `HasIns` follow when anything changed. `createPatientClone` and `syncPatientClones` do this themselves; coverage already the
-              same is left alone. `PatNumClone` must be a clone of `PatNum`, or the other way round (422).
+              same is left alone. `PatNumClone` must be a clone of `PatNum`, or the other way round (422 `not_a_clone`).
             permission: [PatientEdit]
             request:
               type: object

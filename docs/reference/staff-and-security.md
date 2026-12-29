@@ -788,7 +788,7 @@ Operation: `listPayPeriods` · since 1.0 · permission: any signed-in user
 
 **Create a pay period.**
 
-The three dates are required, the last day not before the first and the paychecks' day not before the last (422). 409 `overlaps` when it has any day in common with another period, also when it lies wholly inside one or around it.
+The three dates are required (422 `date_required`), the last day not before the first and the paychecks' day not before the last (422 `dates_reversed`); `errors` names the date. 409 `overlaps` when it has any day in common with another period, also when it lies wholly inside one or around it.
 
 Operation: `createPayPeriod` · since 1.0 · permission: `Setup` or `TimecardsEditAll`
 
@@ -1209,7 +1209,7 @@ Operation: `listTimeCardRules` · since 1.0 · permission: any signed-in user
 
 **Create a time card rule.**
 
-At least one of the options is required (422), and the employee, if one is named, exists (422). Writes the refresh signal `TimeCardRules`, as every write here.
+At least one of the options is required (422 `no_option`), and the employee, if one is named, exists (422 `employee_not_found`: the client reads the employees again). Writes the refresh signal `TimeCardRules`, as every write here.
 
 Operation: `createTimeCardRule` · since 1.0 · permission: `Setup` or `TimecardsEditAll`
 

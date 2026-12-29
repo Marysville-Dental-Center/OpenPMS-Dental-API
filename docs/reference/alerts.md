@@ -118,7 +118,7 @@ Operation: `deleteAlertCategory` · since 1.0 · permission: `SecurityAdmin`
 
 **Copy a category with its alert types.**
 
-Makes a category of the practice's own from this one, built-in or not: `(Copy)` is added to its description and it has the same types. Nobody is subscribed to it. The answer is the copy. Entered in the security log.
+Makes a category of the practice's own from this one, built-in or not: `(Copy)` is added to its description and it has the same types. Nobody is subscribed to it. The answer is the copy. Entered in the security log. 409 `description_too_long` when `(Copy)` doesn't fit any more: this category's description is made shorter first.
 
 Operation: `copyAlertCategory` · since 1.0 · permission: `SecurityAdmin`
 

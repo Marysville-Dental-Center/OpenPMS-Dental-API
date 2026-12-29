@@ -612,6 +612,7 @@ domains:
               **When it is out of date.** Events say so, and the clock: a reminder comes in at its time (`getMyTasks` has the caller's), and with the day the dated tabs are another day's. `Counts` are those
               of the answer: a change in a list that is not shown is no reason to ask again. It changes nothing: `refreshDatedTasks` makes the copies of repeating tasks, and can answer with
               this.
+              422 `date_required` when `Tab` is `Day`, `Week` or `Month` and `Date` is left out.
             permission: []
             query:
               - {name: Tab, required: true, description: Which tab., schema: {$ref: '#/components/schemas/TaskViewTab'}}
@@ -1131,6 +1132,7 @@ domains:
         descriptions:
           create: >-
             By the signed-in user (`UserNum`, if sent, must be theirs), dated now whatever `DateTimeNote` says.
+            409 `task_deleted` when the task is gone, also for a change of the note: the client says so and closes the task.
           update: >-
             Changes the text or the date (`Note`, `DateTimeNote`); nothing is written when neither differs. `TaskNum` and `UserNum` do not change.
         schemas:
@@ -1240,6 +1242,7 @@ domains:
 
 
               **Clinics:** for a user who is limited to clinics only the tasks of theirs and those without a clinic count, whatever the filter. A task's clinic is that of its appointment, or of its patient.
+              422 `date_required` for the `Day`, `Week` or `Month` trunk without its `Date`.
             permission: []
             query:
               - Parent
