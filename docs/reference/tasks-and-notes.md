@@ -860,7 +860,7 @@ Operation: `listRefAttachs` · since 1.0 · permission: `FamilyModule` or `Chart
 
 **Create a patient referral.**
 
-Operation: `createRefAttach` · since 1.0 · permission: `RefAttachAdd` · can answer with `getFamilyModule` or `getPatientReferrals` or `getProcedureEditData` (`Openpms-Screen`)
+Operation: `createRefAttach` · since 1.0 · permission: `RefAttachAdd` · can answer with `getFamilyModule` or `getChartModule` or `getPatientReferrals` or `getProcedureEditData` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -933,7 +933,7 @@ Operation: `getRefAttach` · since 1.0 · permission: `FamilyModule` or `ChartMo
 
 Only a referral out (`RefTo`) keeps a `ProvNum`. The change is entered in the security log. Emits `refattache.updated`.
 
-Operation: `updateRefAttach` · since 1.0 · permission: `RefAttachAdd` · can answer with `getFamilyModule` or `getPatientReferrals` or `getProcedureEditData` or `listProceduresReferred` (`Openpms-Screen`)
+Operation: `updateRefAttach` · since 1.0 · permission: `RefAttachAdd` · can answer with `getFamilyModule` or `getChartModule` or `getPatientReferrals` or `getProcedureEditData` or `listProceduresReferred` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -960,7 +960,7 @@ Request body (`application/json`): [RefAttachUpdate](#refattachupdate)
 
 Those after it on the patient's list move up one. Emits `refattache.deleted`.
 
-Operation: `deleteRefAttach` · since 1.0 · permission: `RefAttachDelete` · can answer with `getFamilyModule` or `getPatientReferrals` or `getProcedureEditData` or `listProceduresReferred` (`Openpms-Screen`)
+Operation: `deleteRefAttach` · since 1.0 · permission: `RefAttachDelete` · can answer with `getFamilyModule` or `getChartModule` or `getPatientReferrals` or `getProcedureEditData` or `listProceduresReferred` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -986,7 +986,7 @@ Operation: `deleteRefAttach` · since 1.0 · permission: `RefAttachDelete` · ca
 
 It changes places with the one before or after it; the first does not move up, nor the last down. With `ProcNum` the list is the referrals of that procedure, as its window shows them: the one before or after is of the same procedure.
 
-Operation: `moveRefAttach` · since 1.0 · permission: `RefAttachAdd` · can answer with `getFamilyModule` or `getPatientReferrals` (`Openpms-Screen`)
+Operation: `moveRefAttach` · since 1.0 · permission: `RefAttachAdd` · can answer with `getFamilyModule` or `getChartModule` or `getPatientReferrals` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|

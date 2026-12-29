@@ -123,7 +123,7 @@ Operation: `listPayorTypes` · since 1.0 · permission: `FamilyModule` or `Chart
 
 **Create a payor type.**
 
-Operation: `createPayorType` · since 1.0 · permission: `FamilyModule` or `ChartModule` · can answer with `getFamilyModule` (`Openpms-Screen`)
+Operation: `createPayorType` · since 1.0 · permission: `FamilyModule` or `ChartModule` · can answer with `getFamilyModule` or `getChartModule` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -164,7 +164,7 @@ Operation: `getPayorType` · since 1.0 · permission: `FamilyModule` or `ChartMo
 
 **Update a payor type: only the fields sent change.**
 
-Operation: `updatePayorType` · since 1.0 · permission: `FamilyModule` or `ChartModule` · can answer with `getFamilyModule` (`Openpms-Screen`)
+Operation: `updatePayorType` · since 1.0 · permission: `FamilyModule` or `ChartModule` · can answer with `getFamilyModule` or `getChartModule` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -189,7 +189,7 @@ Request body (`application/json`): [PayorTypeUpdate](#payortypeupdate)
 
 **Delete a payor type.**
 
-Operation: `deletePayorType` · since 1.0 · permission: `FamilyModule` or `ChartModule` · can answer with `getFamilyModule` (`Openpms-Screen`)
+Operation: `deletePayorType` · since 1.0 · permission: `FamilyModule` or `ChartModule` · can answer with `getFamilyModule` or `getChartModule` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|

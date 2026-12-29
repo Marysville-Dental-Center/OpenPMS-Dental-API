@@ -192,6 +192,7 @@ domains:
           delete: A vital signs exam that names it loses the link.
 
       - path: ehrmeasureevents
+        screens: {create: [getChartModule], update: [getChartModule], delete: [getChartModule]}
         table: EhrMeasureEvent
         label: measure events
         label_one: measure event

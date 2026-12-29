@@ -52,7 +52,7 @@ Operation: `getEhrPatient` · since 1.0 · permission: `FamilyModule` or `ChartM
 
 `VacShareOk` needs `ChartModule` or `PatientEdit`, the other fields `PatientEdit`. Emits `ehrpatient.updated`.
 
-Operation: `updateEhrPatient` · since 1.0 · permission: `PatientEdit` or `ChartModule` · can answer with `getFamilyModule` (`Openpms-Screen`)
+Operation: `updateEhrPatient` · since 1.0 · permission: `PatientEdit` or `ChartModule` · can answer with `getFamilyModule` or `getChartModule` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -629,7 +629,7 @@ Operation: `listPatFields` · since 1.0 · permission: `FamilyModule` or `Appoin
 
 **Create a patient field value.**
 
-Operation: `createPatField` · since 1.0 · permission: any signed-in user · can answer with `getFamilyModule` or `getAccountModule` (`Openpms-Screen`)
+Operation: `createPatField` · since 1.0 · permission: any signed-in user · can answer with `getFamilyModule` or `getChartModule` or `getAccountModule` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -672,7 +672,7 @@ Operation: `getPatField` · since 1.0 · permission: `FamilyModule` or `Appointm
 
 The old and the new value are entered in the security log. Emits `patfield.updated`.
 
-Operation: `updatePatField` · since 1.0 · permission: any signed-in user · can answer with `getFamilyModule` or `getAccountModule` (`Openpms-Screen`)
+Operation: `updatePatField` · since 1.0 · permission: any signed-in user · can answer with `getFamilyModule` or `getChartModule` or `getAccountModule` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -699,7 +699,7 @@ Request body (`application/json`): [PatFieldUpdate](#patfieldupdate)
 
 The value is entered in the security log. Emits `patfield.deleted`.
 
-Operation: `deletePatField` · since 1.0 · permission: any signed-in user · can answer with `getFamilyModule` or `getAccountModule` (`Openpms-Screen`)
+Operation: `deletePatField` · since 1.0 · permission: any signed-in user · can answer with `getFamilyModule` or `getChartModule` or `getAccountModule` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -1661,7 +1661,7 @@ Operation: `getPatient` · since 1.0 · permission: `FamilyModule` or `Appointme
 
 Changes only the fields sent. Aging, balances and other computed fields cannot be written. Changing `Guarantor` moves only this patient (use `Move` and `SetGuarantor` for family changes), and a head of household whose family has other members cannot change it (409 `guarantor_has_family`); `SuperFamily` null takes the family out of its super family. Address, phone and billing changes the practice shares across the family (by preference) are copied to the other members, never the `Email`; `Save` copies only what staff checked. `ApptModNote` and `PlannedIsDone` need `AppointmentsModule` or `ChartModule`; `FamFinUrgNote` and `BillingCycleDay` `AccountModule`; `SmokingSnoMed`, `Premed`, `MedUrgNote` and `PreferContactConfidential` `ChartModule`; `PatientEdit` covers these, and every other field needs it. `PatientBillingEdit` alone is enough for one change: `BillingType`, sent by itself, as the plan of the patient's primary coverage added in the last day names it, where the practice wants that (`PatInitBillingTypeFromPriInsPlan`). A birth date the chart already has is changed only with `PatientDOBView`; a first one needs no more than the change. An archived patient's change needs `ArchivedPatientEdit`, but not for the fields above, `BillingType`, `TxtMsgOk`, `TrophyFolder` and the status `Prospective`, sent without `SameForFamily`: they are changed outside the edit patient screen, which alone asks for it. When the patient is also a referral source, its name, address, phone, SSN and e-mail address follow. An `Email` another chart already holds is refused with 409 `email_taken`: an address belongs to one chart, except on non-patient, archived and deleted charts (it signs a patient in to the practice's portal). Entered in the security log; emits `patient.updated`. `SameForFamily` chooses instead what is copied, as staff checked the "same for family" boxes of the edit patient screen: every field of each group named, as the patient has it after the change, whether the family shared it before or not. An unknown name is refused (400). With `Source` `Ins834`, a member of an insurance enrollment file, nothing is copied to the family unless `SameForFamily` names it, and the security log has the import's line; the permissions asked are the same. `WhenEmailTaken` `LeaveOut` saves the rest without an address that is taken. When a signed-in member of staff turns `TxtMsgOk` from `Yes` to `No` (not with the source `Ins834`), the patient may get one text that confirms it: `OptOutText` of the answer says what became of it.
 
-Operation: `updatePatient` · since 1.0 · permission: `PatientEdit` or `AppointmentsModule` or `ChartModule` or `AccountModule` or `PatientBillingEdit` · can answer with `getFamilyModule` or `getAccountModule` (`Openpms-Screen`)
+Operation: `updatePatient` · since 1.0 · permission: `PatientEdit` or `AppointmentsModule` or `ChartModule` or `AccountModule` or `PatientBillingEdit` · can answer with `getFamilyModule` or `getChartModule` or `getAccountModule` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -2296,7 +2296,7 @@ copies it to the family: `OptOutText` of the answer says what became of it.
 
 The answer masks `SSN` and `Birthdate` as `getPatientEdit` does. An `SSN` sent back as it was masked is no change.
 
-Operation: `savePatientEdit` · since 1.0 · permission: `PatientEdit` · can answer with `getFamilyModule` (`Openpms-Screen`)
+Operation: `savePatientEdit` · since 1.0 · permission: `PatientEdit` · can answer with `getFamilyModule` or `getChartModule` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -2502,7 +2502,7 @@ Operation: `listPatRestrictions` · since 1.0 · permission: `FamilyModule` or `
 
 **Create a patient restriction.**
 
-Operation: `createPatRestriction` · since 1.0 · permission: `PatientApptRestrict` · can answer with `getFamilyModule` (`Openpms-Screen`)
+Operation: `createPatRestriction` · since 1.0 · permission: `PatientApptRestrict` · can answer with `getFamilyModule` or `getChartModule` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -2544,7 +2544,7 @@ Operation: `getPatRestriction` · since 1.0 · permission: `FamilyModule` or `Ap
 
 **Delete a patient restriction.**
 
-Operation: `deletePatRestriction` · since 1.0 · permission: `PatientApptRestrict` · can answer with `getFamilyModule` (`Openpms-Screen`)
+Operation: `deletePatRestriction` · since 1.0 · permission: `PatientApptRestrict` · can answer with `getFamilyModule` or `getChartModule` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|

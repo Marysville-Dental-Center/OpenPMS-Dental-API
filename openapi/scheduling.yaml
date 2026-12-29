@@ -1228,8 +1228,10 @@ paths:
       tags: [SchedulingReleases]
       x-since: "1.0"
       x-permission: [AppointmentCreate]
+      x-screens: [getChartModule]
       parameters:
         - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
+        - {$ref: 'common.yaml#/components/parameters/Screen'}
       requestBody:
         required: true
         content:
@@ -1346,8 +1348,10 @@ paths:
       tags: [SchedulingReleases]
       x-since: "1.0"
       x-permission: [AppointmentCreate]
+      x-screens: [getChartModule]
       parameters:
         - {$ref: 'common.yaml#/components/parameters/IfMatch'}
+        - {$ref: 'common.yaml#/components/parameters/Screen'}
       requestBody:
         required: true
         content:
@@ -1383,9 +1387,11 @@ paths:
       tags: [SchedulingReleases]
       x-since: "1.0"
       x-permission: [AppointmentCreate]
+      x-screens: [getChartModule]
       parameters:
         - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
         - {$ref: 'common.yaml#/components/parameters/IfMatch'}
+        - {$ref: 'common.yaml#/components/parameters/Screen'}
       requestBody:
         content:
           application/json:
@@ -1535,9 +1541,11 @@ paths:
       tags: [SchedulingReleases]
       x-since: "1.0"
       x-permission: [AppointmentCreate]
+      x-screens: [getChartModule]
       x-patient-scope: true
       parameters:
         - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
+        - {$ref: 'common.yaml#/components/parameters/Screen'}
       requestBody:
         required: true
         content:

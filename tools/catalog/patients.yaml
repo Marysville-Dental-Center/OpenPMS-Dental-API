@@ -8,7 +8,7 @@ domains:
       a guarantor.
     resources:
       - path: patients
-        screens: {create: [getFamilyModule], update: [getFamilyModule, getAccountModule], delete: [getFamilyModule]}
+        screens: {create: [getFamilyModule], update: [getFamilyModule, getChartModule, getAccountModule], delete: [getFamilyModule]}
         table: Patient
         label: patients
         label_one: patient
@@ -281,7 +281,7 @@ domains:
           - name: Save
             scope: item
             operationId: savePatientEdit
-            screens: [getFamilyModule]
+            screens: [getFamilyModule, getChartModule]
             summary: Save the edit patient screen.
             description: |
               Everything is checked before the first write. A part or field left out is unchanged, and a field sent as it was read is no
@@ -2216,7 +2216,7 @@ domains:
               UserNum: {type: [integer, 'null'], format: int64, description: 'The user who has it, with `Holder` `User`.'}
 
       - path: patfields
-        screens: {create: [getFamilyModule, getAccountModule], update: [getFamilyModule, getAccountModule], delete: [getFamilyModule, getAccountModule]}
+        screens: {create: [getFamilyModule, getChartModule, getAccountModule], update: [getFamilyModule, getChartModule, getAccountModule], delete: [getFamilyModule, getChartModule, getAccountModule]}
         table: PatField
         label: patient field values
         label_one: patient field value
@@ -2330,7 +2330,7 @@ domains:
             response_description: The patient's races and ethnicities.
 
       - path: patrestrictions
-        screens: {create: [getFamilyModule], delete: [getFamilyModule]}
+        screens: {create: [getFamilyModule, getChartModule], delete: [getFamilyModule, getChartModule]}
         table: PatRestriction
         label: patient restrictions
         label_one: patient restriction
@@ -2416,7 +2416,7 @@ domains:
             response: self
 
       - path: ehrpatients
-        screens: {update: [getFamilyModule]}
+        screens: {update: [getFamilyModule, getChartModule]}
         table: EhrPatient
         label: EHR patient details
         label_one: EHR patient details
