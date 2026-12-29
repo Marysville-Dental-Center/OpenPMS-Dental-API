@@ -405,7 +405,9 @@ paths:
         - *The plan's amounts:* its individual general annual maximum and individual general deductible, as the program
           reads them (`Benefits.IsAnnualMax`, `IsGeneralDeductible`: a `benefit` of the plan, not of the patient plan,
           with no procedure code or code group, in the general coverage category or none, no quantity, a calendar or
-          service year, coverage level individual; of several, the last added).
+          service year, coverage level individual; of several, the last added). From the version that serves
+          `getTreatPlanModule`: the annual maximum and the deductible that `getPatientInsuranceSummary` shows (`AnnualMax`
+          and `Deductible`), which estimates go by, a patient's own in place of the plan's.
         - *The payer's remaining amounts:* for the deductible, the last line with `EB01` `C`, `EB02` `IND`, `EB03` none or
           `35`, `EB06` `29` and an amount (`EB07`) no greater than the plan's individual deductible; for the maximum, the
           same with `EB01` `F` and the plan's individual annual maximum. A line without an amount is not read.
