@@ -389,7 +389,9 @@ What the program's Manage Time Cards window shows, prints and exports: one row f
 
 **An employee whose hours cannot be told,** because a span is open or ends on another day, has `Errors` and no figures.
 
-**Clinics:** with `ClinicNum`, only the clock events and adjustments of that clinic count, and an employee is listed who has any, or whose user works there. Left out, all that the caller may see: a user who is limited to clinics gets those of theirs and those without a clinic, and 403 `clinic_restricted` for another clinic. In a practice without clinics it says nothing.
+**Clinics:** with `ClinicNum`, only the clock events and adjustments of that clinic count, and an employee is listed who has any, or who belongs to it. Left out, all that the caller may see: a user who is limited to clinics gets those of theirs and those without a clinic, and 403 `clinic_restricted` for another clinic. In a practice without clinics it says nothing.
+
+**Which clinic an employee belongs to** is told by their users, hidden ones too; with several users, each counts: - without a user: to none; - a user whose `ClinicNum` is 0: to none, whatever clinics are listed for the user (`userclinics`); - a user with a `ClinicNum` and no clinic listed: to none and to every clinic; - a user with a `ClinicNum` and clinics listed: to exactly those clinics. The user's own `ClinicNum` is not one of them unless it is listed.
 
 Operation: `listTimeCardsManaged` · since 1.0 · permission: `TimecardsEditAll`
 
@@ -476,7 +478,7 @@ What the client needs to offer clocking in or out: for each employee their last 
 
 **Whom:** those of `EmployeeNums`, hidden ones too; one that is gone is left out. Without it, all who are not hidden. For a user who may read only their own time card (see the resource), that employee alone; asking for another is 403 `timecard_not_own`.
 
-**Clinics:** with `ClinicNum`, the employees whose user works in that clinic and those whose user is at none, as the program's time clock lists them. Left out, all that the caller may see: a user who is limited to clinics gets the employees of theirs and those at none, and 403 `clinic_restricted` for another clinic. One's own row is there without `ClinicNum` in any case. In a practice without clinics it says nothing.
+**Clinics:** with `ClinicNum`, the employees who belong to that clinic and those who belong to none, as the program's time clock lists them; `listTimeCardsManaged` says which clinic an employee belongs to. Left out, all that the caller may see: a user who is limited to clinics gets the employees of theirs and those of none, and 403 `clinic_restricted` for another clinic, and for one of `EmployeeNums` who belongs to other clinics only. One's own row is always allowed, and is there without `ClinicNum` in any case. In a practice without clinics it says nothing.
 
 Operation: `listClockStates` · since 1.0 · permission: any signed-in user
 
@@ -2354,7 +2356,8 @@ The ClockEvent fields to change; fields left out keep their value.
 | `EmployeeNum` | integer (int64) | **required** |
 | `LastClockStatus` | one of `Home`, `Lunch`, `Break`, `None`, or null | **required** · The `ClockStatus` of the last clock event: `Break` only on a break; on an open span, what the one before it ended with. `null` for an employee who never clocked in. |
 | `IsOpen` | boolean | **required** · The last span, or the break, has no end yet: the employee is clocked in, or with `Break` on a break. |
-| `Until` | string (date-time), or null | **required** · A clock-out entered ahead of time, by the server's clock: the employee is clocked in until then, although `IsOpen` is false. |
+| `Until` | string (date-time), or null | **required** · A clock-out entered ahead of time, by the server's clock: the employee is clocked in until then, although `IsOpen` is false. A client that goes by a clock of its own compares `ClockedOut` with that instead. |
+| `ClockedOut` | string (date-time), or null | **required** · The end of the last span, whether it has passed or is still to come; `null` while the span is open, on a break, and for an employee who never clocked in. |
 
 ### DentalSchoolUserGroupSet
 
