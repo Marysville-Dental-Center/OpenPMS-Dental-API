@@ -1155,7 +1155,7 @@ Operation: `getNewClaimProcEditData` · since 1.0 · permission: `ClaimView` or 
 
 **Compute insurance estimates for procedures that may not be saved, writing nothing, as the program's in-memory estimates do.**
 
-The program's `Procedures.ComputeEstimates` with `saveToDb` false, for the windows that show estimates before anything is saved: the Treatment Plan's lists (`TreatmentPlanModules`, every plan, active or not, and dated ones), Edit Procedure and Edit All Procedures while they are open, the chart's and the appointment's procedures being added, and the fee checks (`Procedures.ShouldFeesChange`). The same estimate code as `recomputeClaimEstimates`, so the practice has one estimate rule, the API's (decision 2026-12-16); this one writes nothing: no `claimproc`, no blue book row, no log. `Procedures` are taken in the order given, each as the window holds it: a saved one by `ProcNum` with the fields sent in place of the stored ones, an unsaved one (`ProcNum` null) wholly from the request. `ClaimProcs` are the window's estimate rows as it holds them (the overrides typed but not saved); a saved procedure's rows left out are read. `History` uses the benefits the patient (or family) used (`ClaimProcs.GetHistList`); `Cumulative` makes each procedure count the pending benefits of those before it, as the Treatment Plan's loop list does; `EstimateDate` is the date a procedure is estimated as of (a scheduled procedure's appointment, a dated treatment plan), with the patient's age then. When any procedure of the call has an `EstimateDate`, the call follows the recompute's dated rules (`recomputeClaimEstimates`' `ProcedureOptions` `EstimateDate`), and a procedure of it without one is estimated as of today; only a call with no date at all estimates each procedure as of its own date (decision 2026-12-17). Answers with each procedure's estimate rows as the program's list holds them after the computation: `ClaimProcNum` 0 for a row that does not exist. Read only: not a billing write. Feature `ClaimsArea` on `/claims` (decision 2026-12-16); `409` `claims_owned_by_program` while the program owns the area (it then computes its own).
+The program's `Procedures.ComputeEstimates` with `saveToDb` false, for the windows that show estimates before anything is saved: the Treatment Plan's lists (`TreatmentPlanModules`, every plan, active or not, and dated ones), Edit Procedure and Edit All Procedures while they are open, the chart's and the appointment's procedures being added, and the fee checks (`Procedures.ShouldFeesChange`). The same estimate code as `recomputeClaimEstimates`, so the practice has one estimate rule, the API's (decision 2026-12-16); this one writes nothing: no `claimproc`, no blue book row, no log. `Procedures` are taken in the order given, each as the window holds it: a saved one by `ProcNum` with the fields sent in place of the stored ones, an unsaved one (`ProcNum` null) wholly from the request. `ClaimProcs` are the window's estimate rows as it holds them (the overrides typed but not saved); a saved procedure's rows left out are read. `History` uses the benefits the patient (or family) used (`ClaimProcs.GetHistList`); `Cumulative` makes each procedure count the pending benefits of those before it, as the Treatment Plan's loop list does; `EstimateDate` is the date a procedure is estimated as of (a scheduled procedure's appointment, a dated treatment plan), with the patient's age then. When any procedure of the call has an `EstimateDate`, the call follows the recompute's dated rules (`recomputeClaimEstimates`' `ProcedureOptions` `EstimateDate`), and a procedure of it without one is estimated as of today; only a call with no date at all estimates each procedure as of its own date (decision 2026-12-17). **One row alone** (`OnlyRow`): the figures of the Claim Procedure window while somebody types an override, also of a row that a payment is being typed for (`FormClaimProc.ComputeAmounts`, `ClaimProcs.ComputeBaseEst`). Nothing but the one row in `ClaimProcs` is worked out, and nothing else is in the answer: no other row of its procedure is estimated, added or left out, and what the insurances before this one pay and write off is taken as it is stored (`OtherInsurance` of `getClaimProcEditData`). The row's `Status` is taken as it is typed and never judged, so a received, supplemental or pre-authorization row is asked in the same way. Which of its figures are worked out anew follows the status, as in the window: all of an estimate and of a row that is not received; of a received row only when the preference `InsEstRecalcReceived` is on; of a supplemental, a pre-authorization and a finished capitation row none, so it comes back as it was sent. The same is true of a row marked `NoBillIns` that is not of capitation, and of the row of a lab procedure. Answers with each procedure's estimate rows as the program's list holds them after the computation: `ClaimProcNum` 0 for a row that does not exist. Read only: not a billing write. Feature `ClaimsArea` on `/claims` (decision 2026-12-16); `409` `claims_owned_by_program` while the program owns the area (it then computes its own).
 
 Operation: `previewClaimEstimates` · since 1.0 · permission: `ClaimView` or `TPModule` or `ChartModule` or `AccountModule` or `AppointmentsModule` or `ProcEdit` or `ProcComplEdit`
 
@@ -2261,9 +2261,9 @@ What the program's Edit Claim window shows, in one answer: the claim or pre-auth
 
 **A claim whose plan is gone** is answered, with `IsPlanGone`: the program names the repair and closes.
 
-**With `Parts`** comes what only some buttons need: `PaymentEntry`, for entering a payment, and `OrthoBanding`, the claim that an ortho payment goes to.
+**With `Parts`** comes what only some buttons need: `PaymentEntry`, for entering a payment; `OrthoBanding`, the claim that an ortho payment goes to; `SeatProcedures`, to date a claim that waits for its seat on one of them (`releaseClaimSeatHold`); and `MedicalEob`, for the question after a medical claim was received. A server that does not know a part refuses it with 400.
 
-It changes nothing, is no opening of the patient's record, and does not take the window for this person: that stays an operation of its own. The claim is answered whatever its clinic. The figures of one row while somebody types are `previewClaimEstimates`.
+It changes nothing, is no opening of the patient's record, and does not take the window for this person: that is `takeClaimEditLock`. The claim is answered whatever its clinic. The figures of one row while somebody types are `previewClaimEstimates`.
 
 Operation: `getClaimEdit` · since 1.0 · permission: `ClaimView`
 
@@ -2278,7 +2278,7 @@ Operation: `getClaimEdit` · since 1.0 · permission: `ClaimView`
 | `insplan.*`, `carrier.*`, `clearinghouse.created`, `clearinghouse.updated`, `clearinghouse.deleted`, `substitutionlink.*`, `procedurecode.*` | any |
 | `system.screens_changed` | of a patient in `Covers.PatNums` |
 | without an event of its own | the caller's permissions or clinics changed |
-| without an event of its own | a preference changed: `LanguageAndRegion`, `ClearinghouseDefaultDent`, `ClearinghouseDefaultMed`, `AllowedFeeSchedsAutomate`, `OrthoPlacementProcsList` |
+| without an event of its own | a preference changed: `LanguageAndRegion`, `ClearinghouseDefaultDent`, `ClearinghouseDefaultMed`, `AllowedFeeSchedsAutomate`, `OrthoPlacementProcsList`, `ClaimCheckForMedicalEOB` |
 
 | Response | Meaning |
 |---|---|
@@ -2287,6 +2287,83 @@ Operation: `getClaimEdit` · since 1.0 · permission: `ClaimView`
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+
+### `GET /claims/{ClaimNum}/EditLock`
+
+**Get who has a claim open for editing.**
+
+One person edits a claim at a time (`RecordLocks`). A window that only shows the claim, because somebody else has it, learns here when it is free. The event `claimeditlock.changed` says when somebody took a claim or gave it back through this API. A computer that stopped tells nothing, and neither does a program that keeps its holds in the database itself, so a waiting window also asks every `KeepSeconds`. A claim that became free is never taken without the person: two who wait would race.
+
+Operation: `getClaimEditLock` · since 1.0 · permission: `ClaimView`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `ClaimNum` | path | integer (int64) | **required** ·  |
+
+| May have changed after | Which |
+|---|---|
+| `claimeditlock.*` | of this record |
+
+| Response | Meaning |
+|---|---|
+| `200` | Who has it. (application/json: [ClaimEditLock](#claimeditlock)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+
+### `POST /claims/{ClaimNum}/GiveBackEditLock`
+
+**Give a claim back that the caller had open for editing.**
+
+For a window that closes (`RecordLocks.Release`), also after the claim was deleted. Only the caller's own hold at this computer ends; without one nothing changes, and that is no error. Emits `claimeditlock.changed` when a hold ended.
+
+Operation: `giveBackClaimEditLock` · since 1.0 · permission: `ClaimView`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `ClaimNum` | path | integer (int64) | **required** ·  |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+
+Request body (`application/json`): [ClaimEditLockRequest](#claimeditlockrequest)
+
+| Response | Meaning |
+|---|---|
+| `200` | Who has it now. (application/json: [ClaimEditLockAnswer](#claimeditlockanswer)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /claims/{ClaimNum}/KeepEditLock`
+
+**Keep a claim that the caller has open for editing.**
+
+Says that the window is still open (`RecordLocks.KeepAlive`). `IsMine` false: the hold is lost, because an administrator released it or because it wasn't kept in time and somebody else took the claim. The window then only shows the claim, and what was typed and not saved stays on the screen to be copied. It never takes a claim. Emits nothing.
+
+Operation: `keepClaimEditLock` · since 1.0 · permission: `ClaimView`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `ClaimNum` | path | integer (int64) | **required** ·  |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+
+Request body (`application/json`): [ClaimEditLockRequest](#claimeditlockrequest)
+
+| Response | Meaning |
+|---|---|
+| `200` | Whether it is still the caller's, and who has it. (application/json: [ClaimEditLockAnswer](#claimeditlockanswer)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
 ### `POST /claims/{ClaimNum}/ReceivePayment`
@@ -2317,6 +2394,30 @@ Request body (`application/json`): [ClaimPaymentEntry](#claimpaymententry)
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /claims/{ClaimNum}/ReleaseEditLock`
+
+**Release a claim that somebody else has open for editing.**
+
+For an administrator, when a claim is wanted and its holder can't be reached (`RecordLocks.ReleaseAny`). Whoever has the claim loses it, and learns so with their next `keepClaimEditLock`; what they typed and did not save isn't saved, so a client asks first. The claim isn't taken by this: `takeClaimEditLock` does that. The security log gets a line with who had it and where, in the claim's patient. `Released` null: nobody had it, and nothing is logged. 404 when the claim does not exist. Emits `claimeditlock.changed` when a hold ended.
+
+Operation: `releaseClaimEditLock` · since 1.0 · permission: `SecurityAdmin`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `ClaimNum` | path | integer (int64) | **required** ·  |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+
+| Response | Meaning |
+|---|---|
+| `200` | Who had it. (application/json: object) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
@@ -2489,6 +2590,38 @@ Request body (`application/json`): object
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /claims/{ClaimNum}/TakeEditLock`
+
+**Take a claim for editing, or learn who has it.**
+
+For a window that opens a claim to change it, after `getClaimEdit` or beside it (`RecordLocks.TryTake`). `IsMine` true: the claim is the caller's at this computer, taken now or already theirs, as after the program stopped and the same person opens the claim there again. `IsMine` false: `Holder` has it, and the window only shows the claim. A hold that was not kept for `FreeMinutes` is no hold, and the claim is taken.
+
+A window that has the claim calls `keepClaimEditLock` every `KeepSeconds` and `giveBackClaimEditLock` when it closes, however it closes. Several windows of the same person at the same computer share one hold.
+
+**It guards the window and no save.** A save compares versions as before (`If-Match`). The server's own work goes by the same holds: a claim that somebody has open isn't sent, paid from an ERA or dated on its seat meanwhile, but taken up later. A window that gets no answer, or any error but 404, opens the claim as before and without a hold.
+
+404 when the claim does not exist. Who takes it is the signed-in user, so a call without one is 403 `staff_only`. Emits `claimeditlock.changed` when the claim was taken now.
+
+Operation: `takeClaimEditLock` · since 1.0 · permission: `ClaimView`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `ClaimNum` | path | integer (int64) | **required** ·  |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+
+Request body (`application/json`): [ClaimEditLockRequest](#claimeditlockrequest)
+
+| Response | Meaning |
+|---|---|
+| `200` | Whether it is the caller's, and who has it. (application/json: [ClaimEditLockAnswer](#claimeditlockanswer)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
@@ -5763,6 +5896,8 @@ The claim table holds information about individual claims. Each row represents o
 | `Radiographs` | integer (int32) | The number of x-rays enclosed |
 | `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum. 0 if no clinic. Since one claim cannot have procs from multiple clinics, the clinicNum is set when creating the claim and then cannot be changed. The claim would have to be deleted and recreated. Otherwise, if changing at the claim level, a feature would have to be added that synched all procs, claimprocs, and probably some other tables |
 | `ClaimForm` | integer (int64), or null | refers to `claimform.ClaimFormNum` · FK to claimform.ClaimFormNum. 0 if not assigned to use the claimform for the insplan |
+| `AttachedImages` | integer (int32) | read-only · The number of intraoral images attached. Not the number of files attached. This is the value that goes on the 2006 claimform |
+| `AttachedModels` | integer (int32) | read-only · The number of models attached |
 | `AttachedFlags` | string, at most 255 characters | A comma-delimited set of flag keywords. Can have one or more of the following: EoB,Note,Perio,Misc,Unsup. Must also contain one of these: Mail or Elect |
 | `AttachmentID` | string, at most 255 characters | Example: NEA#1234567 or dxc123456789. If present, and if the claim note does not already start with this Id, then it will be prepended to the claim note for both e-claims and mail. If using e-claims, this same ID will be used for all PWK segements |
 | `CanadianMaterialsForwarded` | string, at most 10 characters | A08. Any combination of E(email), C(correspondence), M(models), X(x-rays), and I(images). So up to 5 char. Gets converted to a single char A-Z for e-claims |
@@ -5812,7 +5947,7 @@ The claim table holds information about individual claims. Each row represents o
 | `SeatHold` | [ClaimSeatHold](#claimseathold) or null | read-only · Feature `ClaimSeatDate` (decision 2026-12-19, "Claims dated on the seat"). The seat hold of the claim's procedures: present while the claim waits for its procedures' seat (`State` `Waiting`), and after it was released, so a reader sees why the claim's dates differ from the chart's; null for a claim whose procedures were never held. Not a column: the implementation keeps holds in its own records. |
 | `LegacySend` | [ClaimLegacySend](#claimlegacysend) or null | read-only · Feature `ClaimsLegacySending` (decision 2026-12-23). The claim's latest send by the Open PMS program through its own connections (`beginLegacyClaimSend`), whatever became of it; null for a claim never sent that way. While its `State` is `Sending` or `Unknown` the claim is not sent, changed or deleted (`409` `claim_being_sent`), and `ClaimStatus` is what it was before. Not a column: the implementation keeps the sends in its own records. |
 
-Never returned: `AttachedImages`, `AttachedModels`, `SecurityHash`.
+Never returned: `SecurityHash`.
 
 ### ClaimCreateResult
 
@@ -5844,7 +5979,7 @@ What the window for a claim shows.
 | `InsPlans` | array of [InsPlan](#insplan) | **required** · The plans of those subscriptions and of the claim, by number. |
 | `ClaimProcs` | array of [ClaimProc](#claimproc) | **required** · The claim's rows in the window's order, those of lab procedures (Canada) among them. |
 | `OtherClaimProcs` | array of [ClaimProc](#claimproc) | **required** · The estimates and rows of the same procedures that are not on this claim, whatever their coverage, by number. |
-| `Procedures` | array of [Procedure](#procedure) | **required** · The procedures of `ClaimProcs` and their lab procedures, by number. |
+| `Procedures` | array of [Procedure](#procedure) | **required** · The procedures of `ClaimProcs` and their lab procedures, by number. From the next version of the server on also those that the claim's seat hold names (`Claim.SeatHold.ProcNums`), whatever claim they are on. |
 | `Totals` | [ClaimEditTotals](#claimedittotals) | **required** |
 | `Payments` | array of object | **required** · The insurance payments that have an amount of this claim, by number. |
 | `Trackings` | array of [ClaimTracking](#claimtracking) | **required** · The claim's status history (`TrackingType` `StatusHistory`), the newest first. |
@@ -5856,6 +5991,8 @@ What the window for a claim shows.
 | `ExtractedTeeth` | array of object | **required** · The patient's teeth that were extracted, for a claim of a prosthesis. Only for a practice in Canada; empty elsewhere. |
 | `PaymentEntry` | object | With `Parts` `PaymentEntry`. |
 | `OrthoBanding` | object | With `Parts` `OrthoBanding`. |
+| `SeatProcedures` | array of object | With `Parts` `SeatProcedures`: the patient's completed procedures that have one of the seat codes of the claim's hold (`Claim.SeatHold.SeatCodes`), the newest first, whatever their teeth and date. Empty when there is none, and for a claim without a hold. |
+| `MedicalEob` | object | With `Parts` `MedicalEob`: what the question is about whether to attach a medical claim's EOB to the dental claims (`MedicalEobL.PromptToAttachMedicalEob`). Both lists are empty while the preference `ClaimCheckForMedicalEOB` is off, for a claim that is not medical or institutional, and for a pre-authorization. |
 | `Covers` | [Covers](#covers) | **required** |
 
 ### ClaimAttach
@@ -5889,6 +6026,43 @@ The condition codes (up to eleven, `Code0` to `Code10`) of one institutional cla
 | `Code8` | string, at most 2 characters | Corresponds with condition code 26 on the UB04 |
 | `Code9` | string, at most 2 characters | Corresponds with condition code 27 on the UB04 |
 | `Code10` | string, at most 2 characters | Corresponds with condition code 28 on the UB04 |
+
+### ClaimEditLock
+
+Who has a claim open for editing.
+
+| Field | Type | Notes |
+|---|---|---|
+| `ClaimNum` | integer (int64) | **required** |
+| `Holder` | [ClaimEditLockHolder](#claimeditlockholder) or null | **required** · Who has it; null when nobody does, also when the hold was not kept for `FreeMinutes`. |
+| `KeepSeconds` | integer | **required** · How often a window that has the claim calls `keepClaimEditLock`, and one that waits asks again. |
+| `FreeMinutes` | integer | **required** · After how many minutes without `keepClaimEditLock` a hold no longer counts (the setting of `ClaimEditLockFreeMinutes`). |
+
+### ClaimEditLockAnswer
+
+Whether the caller has the claim, and who has it.
+
+All of: [ClaimEditLock](#claimeditlock), the fields below.
+
+| Field | Type | Notes |
+|---|---|---|
+| `IsMine` | boolean | **required** · The caller has it, at this computer. |
+
+### ClaimEditLockHolder
+
+| Field | Type | Notes |
+|---|---|---|
+| `LockNum` | integer (int64) | **required** · The number of this hold. Another number is another opening, also of the same person. |
+| `UserNum` | integer (int64) | **required** |
+| `UserName` | string | **required** · Empty when the user does not exist any more. |
+| `ComputerName` | string | **required** |
+| `DateTimeTaken` | string (date-time) | **required** · Since when. |
+
+### ClaimEditLockRequest
+
+| Field | Type | Notes |
+|---|---|---|
+| `ComputerName` | string, at most 255 characters | **required** · The computer that the window is open on. Upper and lower case are the same. |
 
 ### ClaimEditSave
 
@@ -5929,6 +6103,7 @@ Where and how the claim would go if it were sent now.
 | `Ordinal` | integer | **required** · The place of the claim's coverage among the patient's; 0 when it is none of them any more. |
 | `CanSendElect` | boolean | **required** · The carrier takes this claim electronically, by `NoSendElect` and `Ordinal`. |
 | `UnconfirmedSend` | string (date-time), or null | **required** · When the program last tried to send it without learning whether it went, as its history says (a note that begins with "May have been sent"); null when there is no such doubt, and for a claim that does not wait to be sent. |
+| `HasIcd9` | boolean | A procedure on it has a diagnosis of the old list, as in `getClaimsToSend`. From the next version of the server on. |
 
 ### ClaimEditTotals
 
@@ -5959,6 +6134,7 @@ The sums of the rows as they are stored. A capitation claim's estimate and payme
 | `ClaimProcs` | array of [ClaimProcUpdate](#claimprocupdate) and object | The window's estimate rows not saved, or saved and changed. |
 | `History` | boolean | Count the benefits already used (`GetHistList`). |
 | `Cumulative` | boolean | Each procedure counts the pending benefits of those before it (the Treatment Plan's loop list). |
+| `OnlyRow` | boolean | True: works out the one row in `ClaimProcs` alone, whatever its status, and answers it alone. `Procedures` then has the one saved procedure of the row, and `ClaimProcs` exactly that row, both as the window holds them (400 otherwise). `History` is false for a row that was opened from a claim or from entering a payment, where the deductible stays as the row has it and no maximum is counted; true for one opened from Edit Procedure, where the history is as of today; `TreatPlanNum` goes with it as described there. Not with `Cumulative`, `EstimateDate`, `UseProcDateOnProc` or `IsInitialEntry` (400). Left out or false, nothing is different from before; a server without it refuses it with 400. |
 | `TreatPlanNum` | integer (int64) | Counts, too, what the procedures before this one on that treatment plan use up, in the order and with the amounts that `getTreatPlanModule` shows. For the Claim Procedure window, and the estimate of a row added there, when Edit Procedure was opened from a treatment plan; what Edit Procedure works out itself (another fee or code, not billed to insurance) counts neither this nor the history, and is asked with `History` false and without this. For one saved procedure that is on this active or inactive plan of the patient, and not with `History` false (400 otherwise). Without it nothing changes in the answer's amounts. |
 | `AsOf` | string (date) | With `TreatPlanNum`: as of `getTreatPlanModule`. |
 | `SortByTooth` | boolean | Changes nothing: the plan's order is the practice's (`TreatPlanSortByTooth`). |

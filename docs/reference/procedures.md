@@ -4152,6 +4152,8 @@ The claim table holds information about individual claims. Each row represents o
 | `Radiographs` | integer (int32) | The number of x-rays enclosed |
 | `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum. 0 if no clinic. Since one claim cannot have procs from multiple clinics, the clinicNum is set when creating the claim and then cannot be changed. The claim would have to be deleted and recreated. Otherwise, if changing at the claim level, a feature would have to be added that synched all procs, claimprocs, and probably some other tables |
 | `ClaimForm` | integer (int64), or null | refers to `claimform.ClaimFormNum` · FK to claimform.ClaimFormNum. 0 if not assigned to use the claimform for the insplan |
+| `AttachedImages` | integer (int32) | read-only · The number of intraoral images attached. Not the number of files attached. This is the value that goes on the 2006 claimform |
+| `AttachedModels` | integer (int32) | read-only · The number of models attached |
 | `AttachedFlags` | string, at most 255 characters | A comma-delimited set of flag keywords. Can have one or more of the following: EoB,Note,Perio,Misc,Unsup. Must also contain one of these: Mail or Elect |
 | `AttachmentID` | string, at most 255 characters | Example: NEA#1234567 or dxc123456789. If present, and if the claim note does not already start with this Id, then it will be prepended to the claim note for both e-claims and mail. If using e-claims, this same ID will be used for all PWK segements |
 | `CanadianMaterialsForwarded` | string, at most 10 characters | A08. Any combination of E(email), C(correspondence), M(models), X(x-rays), and I(images). So up to 5 char. Gets converted to a single char A-Z for e-claims |
@@ -4201,7 +4203,7 @@ The claim table holds information about individual claims. Each row represents o
 | `SeatHold` | [ClaimSeatHold](#claimseathold) or null | read-only · Feature `ClaimSeatDate` (decision 2026-12-19, "Claims dated on the seat"). The seat hold of the claim's procedures: present while the claim waits for its procedures' seat (`State` `Waiting`), and after it was released, so a reader sees why the claim's dates differ from the chart's; null for a claim whose procedures were never held. Not a column: the implementation keeps holds in its own records. |
 | `LegacySend` | [ClaimLegacySend](#claimlegacysend) or null | read-only · Feature `ClaimsLegacySending` (decision 2026-12-23). The claim's latest send by the Open PMS program through its own connections (`beginLegacyClaimSend`), whatever became of it; null for a claim never sent that way. While its `State` is `Sending` or `Unknown` the claim is not sent, changed or deleted (`409` `claim_being_sent`), and `ClaimStatus` is what it was before. Not a column: the implementation keeps the sends in its own records. |
 
-Never returned: `AttachedImages`, `AttachedModels`, `SecurityHash`.
+Never returned: `SecurityHash`.
 
 ### ClaimLegacySend
 
