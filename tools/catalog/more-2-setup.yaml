@@ -130,7 +130,7 @@ domains:
               `Check` counts and writes nothing. `Fix` needs the number that `Check` answered (`NumberExpected`), so that a person has seen it: 409
               `count_changed` when it is another by now. What is deleted can't be brought back, so a client asks for a recent backup first
               (`getBackupStatus`, `startBackup`) and enters a step without one with `logStepWithoutBackup`. A `Fix` that was stopped goes on with the next one.
-              The space comes back to the disk when the server's host next optimizes the table, which this operation doesn't do.
+              The space comes back to the disk when the server's host next optimizes the table, which this operation doesn't do. It emits no event: a transaction's text is read when one opens it.
             permission: [Setup]
             request:
               type: object

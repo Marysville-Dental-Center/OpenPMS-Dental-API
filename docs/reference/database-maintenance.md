@@ -143,7 +143,7 @@ Request body (`application/json`): object
 
 The text (`etransmessagetext`) of every electronic transaction (`etrans`) dated more than a year before today is deleted and the transaction stays, without its text; a text that a newer transaction shares stays too. An ERA (`ERA_835`) keeps its text, however old, because it is a financial document that is opened from its claims later. Texts that no transaction names any more go as well.
 
-`Check` counts and writes nothing. `Fix` needs the number that `Check` answered (`NumberExpected`), so that a person has seen it: 409 `count_changed` when it is another by now. What is deleted can't be brought back, so a client asks for a recent backup first (`getBackupStatus`, `startBackup`) and enters a step without one with `logStepWithoutBackup`. A `Fix` that was stopped goes on with the next one. The space comes back to the disk when the server's host next optimizes the table, which this operation doesn't do.
+`Check` counts and writes nothing. `Fix` needs the number that `Check` answered (`NumberExpected`), so that a person has seen it: 409 `count_changed` when it is another by now. What is deleted can't be brought back, so a client asks for a recent backup first (`getBackupStatus`, `startBackup`) and enters a step without one with `logStepWithoutBackup`. A `Fix` that was stopped goes on with the next one. The space comes back to the disk when the server's host next optimizes the table, which this operation doesn't do. It emits no event: a transaction's text is read when one opens it.
 
 Operation: `clearOldTransactionTexts` · since 1.0 · permission: `Setup`
 
