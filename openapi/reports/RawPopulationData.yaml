@@ -14,8 +14,8 @@ Tables:
     Order: [Date, PatNum]
     Columns:
       - {Key: PatNum, Kind: Patient, Description: The patient.}
-      - {Key: Date, Kind: Date, Description: 'The day of their first finished procedure in the period, or null for none.'}
-      - {Key: ProvNum, Kind: Provider, Description: 'The provider of that procedure, or null.'}
+      - {Key: Date, Kind: Date, Description: 'The day of their first finished procedure in the period; without one, that of their first adjustment of `BrokenAdjTypes` in it.'}
+      - {Key: ProvNum, Kind: Provider, Description: 'The provider of that procedure or adjustment, or null for none.'}
       - {Key: County, Kind: Text, Description: The patient's county.}
       - {Key: CountyCode, Kind: Text, Description: The county's code.}
       - {Key: School, Kind: Text, Description: The patient's site (grade school).}
@@ -29,4 +29,5 @@ Tables:
       - {Key: BillingType, Kind: Definition, Description: Their billing type (`BillingTypes`).}
       - {Key: PlannedIsDone, Kind: YesNo, Description: Whether the planned treatment is marked as done.}
       - {Key: BrokenCount, Kind: Count, Description: How many adjustments of `BrokenAdjTypes` they have in the period.}
+      - {Key: PatientFullName, Kind: Text, Description: 'Their name with the one they prefer (last name, the name they prefer in quotes, first name, middle initial).'}
 Cut: None

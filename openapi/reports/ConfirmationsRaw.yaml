@@ -7,7 +7,7 @@ Options:
   - {Name: AptNums, Kind: Numbers, Default: [], Description: 'The `AptNum` of the rows. `400` without any. A client with more than 1,000 sends several runs and puts their rows together.'}
   - Name: Fields
     Kind: Choices
-    Values: [LName, FName, MiddleI, Preferred, Salutation, Address, Address2, City, State, Zip, HmPhone, WkPhone, WirelessPhone, PatientBirthdate, AptDateTime, BillingType, CreditType, SSN, ChartNumber, FeeSched, Position, Gender, PatStatus, Email, EstBalance, AddrNote, FamFinUrgNote, MedUrgNote, ApptModNote, StudentStatus, SchoolName, PriProv, SecProv, Guarantor, ImageFolder, PriCarrier, PriRelationship, SecCarrier, SecRelationship]
+    Values: [LName, FName, MiddleI, Preferred, Salutation, Address, Address2, City, State, Zip, HmPhone, WkPhone, WirelessPhone, PatientBirthdate, AptDateTime, BillingType, CreditType, SSN, ChartNumber, FeeSched, Position, Gender, PatStatus, Email, EstBalance, AddrNote, FamFinUrgNote, MedUrgNote, ApptModNote, StudentStatus, SchoolName, PriProv, SecProv, Guarantor, ImageFolder, PriCarrier, PriRelationship, SecCarrier, SecRelationship, PatientFullName, GuarantorFullName]
     Default: [LName, FName, MiddleI, Preferred, Salutation, Address, Address2, City, State, Zip, HmPhone, WkPhone, WirelessPhone, PatientBirthdate, AptDateTime]
     Description: The columns, in this order.
 Tables:
@@ -56,4 +56,6 @@ Tables:
       - {Key: PriRelationship, Kind: Text, When: 'With it in `Fields`.', Description: 'The `Relationship` of the patient to the subscriber of the primary insurance, or null without one.'}
       - {Key: SecCarrier, Kind: Text, When: 'With it in `Fields`.', Description: That of the secondary insurance.}
       - {Key: SecRelationship, Kind: Text, When: 'With it in `Fields`.', Description: That of the secondary insurance.}
+      - {Key: PatientFullName, Kind: Text, When: 'With it in `Fields`.', Description: 'Their name with the one they prefer (last name, the name they prefer in quotes, first name, middle initial).'}
+      - {Key: GuarantorFullName, Kind: Text, When: 'With it in `Fields`.', Description: 'The guarantor''s name in the same form.'}
 Cut: None
