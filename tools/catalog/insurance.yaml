@@ -437,6 +437,13 @@ domains:
               that the plan had none.
 
 
+              **Whether a limit counts toward the yearly maximum** (`YearlyMaximum` of a benefit; feature `BenefitYearlyMaximum` on `/insplans`): left out of a
+              stored benefit it stays. A plan of its own gets it with its copies. A new benefit without the member takes it from the one benefit that the same save
+              deletes and that says the same: code, code group or category, level and kind of period, while the amount may differ; with none or several it is
+              `Undecided`. On a benefit that can't have one it is 422 `not_a_limit`, and a benefit that has `Counts` or `Separate` becomes such a one only with
+              `Undecided` sent (422 `yearly_maximum_is_set`).
+
+
               **Send an `Idempotency-Key`.** Nothing rolls back: a save that fails after its first write answers `save_stopped`
               (500, or 503 with the database away), and the same request sent again with the same key goes on from the step it
               reached, writing nothing twice. Without a key it cannot be finished: the next request is a save of its own, checked
@@ -684,7 +691,7 @@ domains:
               The program reads the file and sends each plan in it. The plan with `TrojanID` gets the carrier with exactly these
               details (made when there is none), the employer of that name (made too), `GroupName` and `GroupNum`; every
               subscription of it gets `BenefitNotes`. With `Benefits` those replace the plan's benefits, and the estimates of
-              everyone it covers follow. `PlanNote` replaces the note when sent. When no plan has the ID, nothing is written and
+              everyone it covers follow; one of them without `YearlyMaximum` takes it from the benefit it replaces, as in `saveInsPlanEdit`. `PlanNote` replaces the note when sent. When no plan has the ID, nothing is written and
               `PlanNum` is `null`. Everything is checked before the first write.
             permission: []
             request:
@@ -950,6 +957,7 @@ domains:
               CodeGroupNum: {type: [integer, "null"], format: int64}
               TreatArea: {$ref: '#/components/schemas/TreatmentArea'}
               ToothRange: {type: string, maxLength: 255}
+              YearlyMaximum: {$ref: '#/components/schemas/BenefitYearlyMaximum'}
           InsPlanSubscribers:
             type: object
             required: [Items, Count, HasMore]
@@ -1531,6 +1539,10 @@ domains:
           - PatPlanNums
         create_required: [BenefitType, CoverageLevel]
         read_only: [PlanNum, PatPlanNum]
+        beside:
+          YearlyMaximum:
+            $ref: '#/components/schemas/BenefitYearlyMaximum'
+        update_conflict: true
         create_writable: [PlanNum, PatPlanNum]
         permissions: {read: [FamilyModule, TPModule, ClaimView], create: [InsPlanEdit], update: [InsPlanEdit], delete: [InsPlanEdit]}
         descriptions:
@@ -1542,10 +1554,36 @@ domains:
             category is given, a waiting period counted in months or years, an age limit with a positive
             `Quantity`, `TreatArea` only for frequency limitations and `ToothRange` only for age limits and
             exclusions. `TimePeriod` defaults to the plan's benefit year. A field the benefit does not use is
-            `null`.
+            `null`. Without `YearlyMaximum` it is `Undecided`; on a benefit that can't have one, 422 `not_a_limit`.
           update: >-
             The owner (`PlanNum` or `PatPlanNum`) cannot change. The estimates of the patients covered are recomputed after every
-            write of a benefit.
+            write of a benefit, its `YearlyMaximum` too. `YearlyMaximum` left out stays; on a benefit that can't have one it is 422
+            `not_a_limit`, and a benefit that has `Counts` or `Separate` becomes one that can't only with `Undecided` in the same request
+            (422 `yearly_maximum_is_set`).
+          delete: Its `YearlyMaximum` goes with it.
+        schemas:
+          BenefitYearlyMaximum:
+            type: string
+            enum: [Undecided, Counts, Separate]
+            description: |
+              Whether what is paid under this limit counts toward the yearly maximum, a person's and the family's. Only a limitation
+              with an amount and without a quantity, for a code, a code group or a category other than General, can have one; every other
+              benefit is `Undecided`.
+
+              - `Counts`: it does, and a procedure under the limit gets no more than is left of the yearly maximum.
+              - `Separate`: it doesn't.
+              - `Undecided`: nobody has said. The estimate goes by the kind of the limit: toward a person's maximum without a category
+                counts what is paid under a code group's limit, and under no other limit of the person's; toward one on General, under none
+                of these. What is paid under a limit of the family's counts toward the person's maximum. Toward the family's maximum
+                counts everything in General. Beside a maximum on General a limit on a hidden category isn't looked at.
+
+              Of several limits of one procedure the closest decides: the code's, then the code group's, then the lowest category's; of
+              limits equally close `Counts`, then `Separate`. What isn't in General, such as orthodontics, is outside the person's
+              maximum when it has a limit, and always outside the family's, except with `Counts`. An override of a patient's has its own.
+
+              Where the practice's database doesn't keep it yet, every benefit is `Undecided`, and another value is refused with 409
+              `not_available`. Taken by a server that lists the feature `BenefitYearlyMaximum` on `/insplans` (`getCapabilities`); an
+              earlier one refuses the field, and loses nothing, as it has none. Added 2026-12-29 within `v1`.
 
       - path: covcats
         table: CovCat

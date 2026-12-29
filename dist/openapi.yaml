@@ -16628,7 +16628,7 @@ paths:
         copayments and limitations, `CodeNum` only when no coverage category is given, a waiting period counted in months
         or years, an age limit with a positive `Quantity`, `TreatArea` only for frequency limitations and `ToothRange` only
         for age limits and exclusions. `TimePeriod` defaults to the plan''s benefit year. A field the benefit does not use
-        is `null`.'
+        is `null`. Without `YearlyMaximum` it is `Undecided`; on a benefit that can''t have one, 422 `not_a_limit`.'
   /benefits/{BenefitNum}:
     get:
       operationId: getBenefit
@@ -16692,6 +16692,8 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
         '412':
           $ref: '#/components/responses/PreconditionFailed'
         '422':
@@ -16699,7 +16701,9 @@ paths:
         default:
           $ref: '#/components/responses/Problem'
       description: The owner (`PlanNum` or `PatPlanNum`) cannot change. The estimates of the patients covered are recomputed
-        after every write of a benefit.
+        after every write of a benefit, its `YearlyMaximum` too. `YearlyMaximum` left out stays; on a benefit that can't have
+        one it is 422 `not_a_limit`, and a benefit that has `Counts` or `Separate` becomes one that can't only with `Undecided`
+        in the same request (422 `yearly_maximum_is_set`).
     delete:
       operationId: deleteBenefit
       summary: Delete a benefit.
@@ -16725,6 +16729,7 @@ paths:
           $ref: '#/components/responses/PreconditionFailed'
         default:
           $ref: '#/components/responses/Problem'
+      description: Its `YearlyMaximum` goes with it.
     parameters:
     - name: BenefitNum
       in: path
@@ -63519,8 +63524,9 @@ paths:
       description: The program reads the file and sends each plan in it. The plan with `TrojanID` gets the carrier with exactly
         these details (made when there is none), the employer of that name (made too), `GroupName` and `GroupNum`; every subscription
         of it gets `BenefitNotes`. With `Benefits` those replace the plan's benefits, and the estimates of everyone it covers
-        follow. `PlanNote` replaces the note when sent. When no plan has the ID, nothing is written and `PlanNum` is `null`.
-        Everything is checked before the first write.
+        follow; one of them without `YearlyMaximum` takes it from the benefit it replaces, as in `saveInsPlanEdit`. `PlanNote`
+        replaces the note when sent. When no plan has the ID, nothing is written and `PlanNum` is `null`. Everything is checked
+        before the first write.
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
@@ -64073,6 +64079,14 @@ paths:
         the name or the electronic ID is still that carrier''s. With `IsBlankPlan` the plan''s carrier was not shown: a new
         one takes nothing, unless a carrier was picked after Blank Plan (`Plan.CarrierNum`), and the log entries say that
         the plan had none.
+
+
+        **Whether a limit counts toward the yearly maximum** (`YearlyMaximum` of a benefit; feature `BenefitYearlyMaximum`
+        on `/insplans`): left out of a stored benefit it stays. A plan of its own gets it with its copies. A new benefit without
+        the member takes it from the one benefit that the same save deletes and that says the same: code, code group or category,
+        level and kind of period, while the amount may differ; with none or several it is `Undecided`. On a benefit that can''t
+        have one it is 422 `not_a_limit`, and a benefit that has `Counts` or `Separate` becomes such a one only with `Undecided`
+        sent (422 `yearly_maximum_is_set`).
 
 
         **Send an `Idempotency-Key`.** Nothing rolls back: a save that fails after its first write answers `save_stopped`
@@ -178078,6 +178092,9 @@ components:
           description: 'Added in Open Dental 25.3: comma-separated tooth numbers this benefit row is limited to. Empty for
             benefits that apply to every tooth. The column is nullable (varchar(255) DEFAULT NULL), which loads as an empty
             string'
+        YearlyMaximum:
+          $ref: '#/components/schemas/BenefitYearlyMaximum'
+          x-beside: true
       x-key: BenefitNum
     BenefitCoverageLevel:
       type: string
@@ -178182,6 +178199,9 @@ components:
           description: 'Added in Open Dental 25.3: comma-separated tooth numbers this benefit row is limited to. Empty for
             benefits that apply to every tooth. The column is nullable (varchar(255) DEFAULT NULL), which loads as an empty
             string'
+        YearlyMaximum:
+          $ref: '#/components/schemas/BenefitYearlyMaximum'
+          x-beside: true
       required:
       - BenefitType
       - CoverageLevel
@@ -178309,6 +178329,30 @@ components:
           description: 'Added in Open Dental 25.3: comma-separated tooth numbers this benefit row is limited to. Empty for
             benefits that apply to every tooth. The column is nullable (varchar(255) DEFAULT NULL), which loads as an empty
             string'
+        YearlyMaximum:
+          $ref: '#/components/schemas/BenefitYearlyMaximum'
+          x-beside: true
+    BenefitYearlyMaximum:
+      type: string
+      enum:
+      - Undecided
+      - Counts
+      - Separate
+      description: "Whether what is paid under this limit counts toward the yearly maximum, a person's and the family's. Only\
+        \ a limitation\nwith an amount and without a quantity, for a code, a code group or a category other than General,\
+        \ can have one; every other\nbenefit is `Undecided`.\n\n- `Counts`: it does, and a procedure under the limit gets\
+        \ no more than is left of the yearly maximum.\n- `Separate`: it doesn't.\n- `Undecided`: nobody has said. The estimate\
+        \ goes by the kind of the limit: toward a person's maximum without a category\n  counts what is paid under a code\
+        \ group's limit, and under no other limit of the person's; toward one on General, under none\n  of these. What is\
+        \ paid under a limit of the family's counts toward the person's maximum. Toward the family's maximum\n  counts everything\
+        \ in General. Beside a maximum on General a limit on a hidden category isn't looked at.\n\nOf several limits of one\
+        \ procedure the closest decides: the code's, then the code group's, then the lowest category's; of\nlimits equally\
+        \ close `Counts`, then `Separate`. What isn't in General, such as orthodontics, is outside the person's\nmaximum when\
+        \ it has a limit, and always outside the family's, except with `Counts`. An override of a patient's has its own.\n\
+        \nWhere the practice's database doesn't keep it yet, every benefit is `Undecided`, and another value is refused with\
+        \ 409\n`not_available`. Taken by a server that lists the feature `BenefitYearlyMaximum` on `/insplans` (`getCapabilities`);\
+        \ an\nearlier one refuses the field, and loses nothing, as it has none. Added 2026-12-29 within `v1`.\n"
+      x-core: true
     BillingList:
       type: object
       required:
@@ -227960,6 +228004,8 @@ components:
         ToothRange:
           type: string
           maxLength: 255
+        YearlyMaximum:
+          $ref: '#/components/schemas/BenefitYearlyMaximum'
       x-core: true
     InsPlanEditCarrier:
       type: object
