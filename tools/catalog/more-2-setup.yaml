@@ -95,7 +95,7 @@ domains:
               Every run through the API: the checks (`run...MaintenanceCheck`, `runEmailMaintenance`, `repairRecallsWithMissingType`,
               `repairRecallTriggersWithBadCode`) and the window's tools (`cleanNotesWhiteSpace`, `cleanInvalidCharacters`, `detachInvalidPayPlanPayments`,
               `moveConversionIncomeTransfers`, `fixInsurancePayments`, `updateRepeatChargeAmounts` without its preview, `refreshAppointmentDescriptions` with
-              `DateStart`, `setAllInsPlans` with `PlanType`). It stands in place of the text files that the program writes into the shared folder. The Family Balancer is a
+              `DateStart`, `setAllInsPlans` with `PlanType`, `clearOldTransactionTexts`, `replaceNullTexts`, `recalculateDroppedPlanEstimates`). It stands in place of the text files that the program writes into the shared folder. The Family Balancer is a
               workflow job: its runs are in `listWorkflowRuns`.
 
 
@@ -117,6 +117,94 @@ domains:
               - {name: Limit, description: Maximum number of rows to return., schema: {type: integer, minimum: 1, maximum: 1000, default: 100}}
             response: MaintenanceRunList
             response_description: A page of runs.
+          - name: OldTransactionTexts
+            scope: collection
+            operationId: clearOldTransactionTexts
+            summary: Take the texts of electronic transactions of more than a year ago out of the database, as Database Maintenance's Etrans does.
+            description: >-
+              The text (`etransmessagetext`) of every electronic transaction (`etrans`) dated more than a year before today is deleted and the
+              transaction stays, without its text; a text that a newer transaction shares stays too. An ERA (`ERA_835`) keeps its text, however old, because it is a financial
+              document that is opened from its claims later. Texts that no transaction names go as well, but for those newer than the last text of an earlier day's transaction: they may be about to get theirs.
+
+
+              `Check` counts and writes nothing. `Fix` needs the number that `Check` answered (`NumberExpected`), so that a person has seen it: 409
+              `count_changed` when it is another by now. What is deleted can't be brought back, so a client asks for a recent backup first
+              (`getBackupStatus`, `startBackup`) and enters a step without one with `logStepWithoutBackup`. A `Fix` that was stopped goes on with the next one.
+              The space comes back to the disk when the server's host next optimizes the table, which this operation doesn't do. It emits no event: a transaction's text is read when one opens it.
+            permission: [Setup]
+            request:
+              type: object
+              required: [Mode]
+              properties:
+                Mode: {type: string, enum: [Check, Fix]}
+                NumberExpected: {type: [integer, 'null'], format: int64, minimum: 0, description: 'For `Fix`, required: `NumberFound` of the `Check`.'}
+            response: OldTransactionTextsResult
+            response_description: What was found or deleted.
+          - name: NullTexts
+            scope: collection
+            operationId: replaceNullTexts
+            summary: Make the texts in the program's tables that are NULL empty, as Database Maintenance's Remove Nulls does.
+            description: >-
+              Goes over every column of the program's tables that holds text and may be NULL. `Check` counts the values and writes nothing; `Fix` makes them the empty text,
+              which the program reads the same. Columns that the server may not write are left as they are and named in `LeftOut`. The time stamp of a changed row becomes the time now where the table keeps one.
+              It can take minutes. A `Fix` that was stopped is run again and does the rest. It emits no event, because nobody reads a row differently afterwards.
+            permission: [Setup]
+            request:
+              type: object
+              required: [Mode]
+              properties:
+                Mode: {type: string, enum: [Check, Fix]}
+            response: NullTextsResult
+            response_description: What was found or changed.
+          - name: DroppedPlanEstimates
+            scope: collection
+            operationId: recalculateDroppedPlanEstimates
+            summary: Compute the estimates again of patients who still have one of an insurance they no longer have, as Database Maintenance's Recalc Estimates does.
+            description: >-
+              The patients are those with an estimate (`ClaimProc` of the status `Estimate` or `CapEstimate`) of a coverage that isn't theirs any more. Only the procedures that have such an estimate are computed,
+              as when Edit Procedure is closed with OK: for the plans the patient has now, and the estimates of the dropped ones are deleted. What is on a claim is no estimate and stays.
+
+
+              `Check` counts the patients and their procedures and writes nothing. `Fix` needs the number of patients that `Check` answered (`NumberExpected`), so that a person has seen it: 409 `count_changed`
+              when it is another by now. It answers at once, and the server computes the estimates, up to 200 patients a minute, also after a stop in between; each patient's are told by events as those of other saves are.
+              `StillToCompute` says how many patients are left. A patient whose estimates can't be computed for a day becomes an alert.
+              Feature `ClaimsArea` on `/claims`; 409 `claims_owned_by_program` while the program owns the area.
+            permission: [Setup]
+            billing_write: "when Mode is Fix"
+            request:
+              type: object
+              required: [Mode]
+              properties:
+                Mode: {type: string, enum: [Check, Fix]}
+                NumberExpected: {type: [integer, 'null'], format: int64, minimum: 0, description: 'For `Fix`, required: `NumberFound` of the `Check`.'}
+            response: DroppedPlanEstimatesResult
+            response_description: What was found.
+          - name: Checks
+            scope: collection
+            method: GET
+            operationId: listMaintenanceChecks
+            summary: List what Database Maintenance remembers of its checks.
+            description: >-
+              A row for each check that was run or hidden once (`databasemaintenance`), by name. A check without a row is shown, is not old and never ran. Which checks there are is the client's to know.
+            permission: [Setup]
+            response: MaintenanceCheckList
+            response_description: The checks.
+          - name: ShowChecks
+            scope: collection
+            operationId: updateMaintenanceChecks
+            summary: Hide checks of Database Maintenance's list, or show them again.
+            description: >-
+              A check without a row gets one. Hiding changes only the window's list: a hidden check can still be run. A check that is for one time (`InsPayPlanWithNonZeroGuarantor`,
+              `PatientInvalidSuperFamilyHead`, `PaySplitTransfersWithNoUnearnedType`, `PerioMeasureDuplicateMissingTeeth`, `ToothChartInvalidInitialTypes`) becomes old (`IsOld`) by itself with its first `Fix`, as in the program.
+            permission: [Setup]
+            request:
+              type: object
+              required: [Checks, IsHidden]
+              properties:
+                Checks: {type: array, minItems: 1, maxItems: 500, uniqueItems: true, items: {type: string, minLength: 1, maxLength: 100, pattern: '^[A-Za-z0-9_]+$'}, description: 'The checks by the program''s method names.'}
+                IsHidden: {type: boolean}
+            response: MaintenanceCheckList
+            response_description: All the checks, as they are now.
         schemas:
           WhiteSpaceColumn:
             type: string
@@ -208,6 +296,56 @@ domains:
                     ValueShown: {type: string, description: 'Up to 120 characters of the value from 30 before the first such character, each of them written as `[U+XXXX]`, line ends and tabs as spaces, and `...` where the value goes on.'}
               Log: {type: string, description: 'For `Fix`, the program''s text, as in the security log, then a line for each column with signed values, as in `cleanNotesWhiteSpace`. Empty after a `Scan`.'}
 
+          OldTransactionTextsResult:
+            type: object
+            required: [Mode, NumberFound, Texts, Before, Log]
+            properties:
+              Mode: {type: string, enum: [Check, Fix]}
+              NumberFound: {type: integer, format: int64, minimum: 0, description: 'The transactions whose text goes, or went.'}
+              Texts: {type: integer, format: int64, minimum: 0, description: 'The texts that go, or went. Several transactions can share one, and some belong to none.'}
+              Before: {type: string, format: date, description: 'Transactions before this day of the practice are meant.'}
+              Log: {type: string}
+          NullTextsResult:
+            type: object
+            required: [Mode, NumberFound, Columns, LeftOut, Log]
+            properties:
+              Mode: {type: string, enum: [Check, Fix]}
+              NumberFound: {type: integer, format: int64, minimum: 0, description: 'The values that are NULL, or were made empty.'}
+              Columns:
+                type: array
+                description: The columns with such values, by name.
+                items:
+                  type: object
+                  required: [Column, Count]
+                  properties:
+                    Column: {type: string, description: 'Table and column, `patient.Email` for example.'}
+                    Count: {type: integer, format: int64, minimum: 1}
+              LeftOut: {type: array, items: {type: string}, description: 'The columns that the server may not write, by name. Their values are not counted.'}
+              Log: {type: string}
+          DroppedPlanEstimatesResult:
+            type: object
+            required: [Mode, NumberFound, Procedures, StillToCompute, Log]
+            properties:
+              Mode: {type: string, enum: [Check, Fix]}
+              NumberFound: {type: integer, format: int64, minimum: 0, description: 'The patients with such an estimate.'}
+              Procedures: {type: integer, format: int64, minimum: 0, description: 'Their procedures with such an estimate.'}
+              StillToCompute: {type: integer, format: int64, minimum: 0, description: 'The patients of this and earlier runs whose estimates the server has still to compute.'}
+              Log: {type: string}
+          MaintenanceCheckList:
+            type: object
+            required: [Items]
+            properties:
+              Items:
+                type: array
+                description: By name.
+                items:
+                  type: object
+                  required: [Check, IsHidden, IsOld, DateLastRun]
+                  properties:
+                    Check: {type: string, description: 'The check by the program''s method name.'}
+                    IsHidden: {type: boolean}
+                    IsOld: {type: boolean, description: 'A check for one time that has been run.'}
+                    DateLastRun: {type: [string, 'null'], format: date-time, description: 'When its `Fix` last ran; null when it never did.'}
           MaintenanceRunMode:
             type: string
             description: '`Check`, `Breakdown` and `Scan` only look; `Fix` changes rows.'

@@ -32562,6 +32562,102 @@ paths:
         type: integer
         format: int64
         minimum: 1
+  /databasemaintenances/Checks:
+    get:
+      operationId: listMaintenanceChecks
+      summary: List what Database Maintenance remembers of its checks.
+      tags:
+      - Database Maintenance
+      x-since: '1.0'
+      x-permission:
+      - Setup
+      description: A row for each check that was run or hidden once (`databasemaintenance`), by name. A check without a row
+        is shown, is not old and never ran. Which checks there are is the client's to know.
+      responses:
+        '200':
+          description: The checks.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MaintenanceCheckList'
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        default:
+          $ref: common.yaml#/components/responses/Problem
+  /databasemaintenances/DroppedPlanEstimates:
+    post:
+      operationId: recalculateDroppedPlanEstimates
+      summary: Compute the estimates again of patients who still have one of an insurance they no longer have, as Database
+        Maintenance's Recalc Estimates does.
+      tags:
+      - Database Maintenance
+      x-since: '1.0'
+      x-permission:
+      - Setup
+      description: 'The patients are those with an estimate (`ClaimProc` of the status `Estimate` or `CapEstimate`) of a coverage
+        that isn''t theirs any more. Only the procedures that have such an estimate are computed, as when Edit Procedure is
+        closed with OK: for the plans the patient has now, and the estimates of the dropped ones are deleted. What is on a
+        claim is no estimate and stays.
+
+
+        `Check` counts the patients and their procedures and writes nothing. `Fix` needs the number of patients that `Check`
+        answered (`NumberExpected`), so that a person has seen it: 409 `count_changed` when it is another by now. It answers
+        at once, and the server computes the estimates, up to 200 patients a minute, also after a stop in between; each patient''s
+        are told by events as those of other saves are. `StillToCompute` says how many patients are left. A patient whose
+        estimates can''t be computed for a day becomes an alert. Feature `ClaimsArea` on `/claims`; 409 `claims_owned_by_program`
+        while the program owns the area.'
+      x-billing-write: true
+      x-billing-write-when: when Mode is Fix
+      parameters:
+      - $ref: common.yaml#/components/parameters/IdempotencyKey
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - Mode
+              properties:
+                Mode:
+                  type: string
+                  enum:
+                  - Check
+                  - Fix
+                NumberExpected:
+                  type:
+                  - integer
+                  - 'null'
+                  format: int64
+                  minimum: 0
+                  description: 'For `Fix`, required: `NumberFound` of the `Check`.'
+      responses:
+        '200':
+          description: What was found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DroppedPlanEstimatesResult'
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        '409':
+          $ref: common.yaml#/components/responses/Conflict
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
+        default:
+          $ref: common.yaml#/components/responses/Problem
   /databasemaintenances/InvalidCharacters:
     post:
       operationId: cleanInvalidCharacters
@@ -32722,6 +32818,124 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+  /databasemaintenances/NullTexts:
+    post:
+      operationId: replaceNullTexts
+      summary: Make the texts in the program's tables that are NULL empty, as Database Maintenance's Remove Nulls does.
+      tags:
+      - Database Maintenance
+      x-since: '1.0'
+      x-permission:
+      - Setup
+      description: Goes over every column of the program's tables that holds text and may be NULL. `Check` counts the values
+        and writes nothing; `Fix` makes them the empty text, which the program reads the same. Columns that the server may
+        not write are left as they are and named in `LeftOut`. The time stamp of a changed row becomes the time now where
+        the table keeps one. It can take minutes. A `Fix` that was stopped is run again and does the rest. It emits no event,
+        because nobody reads a row differently afterwards.
+      parameters:
+      - $ref: common.yaml#/components/parameters/IdempotencyKey
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - Mode
+              properties:
+                Mode:
+                  type: string
+                  enum:
+                  - Check
+                  - Fix
+      responses:
+        '200':
+          description: What was found or changed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NullTextsResult'
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        '409':
+          $ref: common.yaml#/components/responses/Conflict
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
+        default:
+          $ref: common.yaml#/components/responses/Problem
+  /databasemaintenances/OldTransactionTexts:
+    post:
+      operationId: clearOldTransactionTexts
+      summary: Take the texts of electronic transactions of more than a year ago out of the database, as Database Maintenance's
+        Etrans does.
+      tags:
+      - Database Maintenance
+      x-since: '1.0'
+      x-permission:
+      - Setup
+      description: 'The text (`etransmessagetext`) of every electronic transaction (`etrans`) dated more than a year before
+        today is deleted and the transaction stays, without its text; a text that a newer transaction shares stays too. An
+        ERA (`ERA_835`) keeps its text, however old, because it is a financial document that is opened from its claims later.
+        Texts that no transaction names go as well, but for those newer than the last text of an earlier day''s transaction:
+        they may be about to get theirs.
+
+
+        `Check` counts and writes nothing. `Fix` needs the number that `Check` answered (`NumberExpected`), so that a person
+        has seen it: 409 `count_changed` when it is another by now. What is deleted can''t be brought back, so a client asks
+        for a recent backup first (`getBackupStatus`, `startBackup`) and enters a step without one with `logStepWithoutBackup`.
+        A `Fix` that was stopped goes on with the next one. The space comes back to the disk when the server''s host next
+        optimizes the table, which this operation doesn''t do. It emits no event: a transaction''s text is read when one opens
+        it.'
+      parameters:
+      - $ref: common.yaml#/components/parameters/IdempotencyKey
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - Mode
+              properties:
+                Mode:
+                  type: string
+                  enum:
+                  - Check
+                  - Fix
+                NumberExpected:
+                  type:
+                  - integer
+                  - 'null'
+                  format: int64
+                  minimum: 0
+                  description: 'For `Fix`, required: `NumberFound` of the `Check`.'
+      responses:
+        '200':
+          description: What was found or deleted.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OldTransactionTextsResult'
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        '409':
+          $ref: common.yaml#/components/responses/Conflict
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
+        default:
+          $ref: common.yaml#/components/responses/Problem
   /databasemaintenances/Runs:
     get:
       operationId: listMaintenanceRuns
@@ -32734,8 +32948,9 @@ paths:
       description: 'Every run through the API: the checks (`run...MaintenanceCheck`, `runEmailMaintenance`, `repairRecallsWithMissingType`,
         `repairRecallTriggersWithBadCode`) and the window''s tools (`cleanNotesWhiteSpace`, `cleanInvalidCharacters`, `detachInvalidPayPlanPayments`,
         `moveConversionIncomeTransfers`, `fixInsurancePayments`, `updateRepeatChargeAmounts` without its preview, `refreshAppointmentDescriptions`
-        with `DateStart`, `setAllInsPlans` with `PlanType`). It stands in place of the text files that the program writes
-        into the shared folder. The Family Balancer is a workflow job: its runs are in `listWorkflowRuns`.
+        with `DateStart`, `setAllInsPlans` with `PlanType`, `clearOldTransactionTexts`, `replaceNullTexts`, `recalculateDroppedPlanEstimates`).
+        It stands in place of the text files that the program writes into the shared folder. The Family Balancer is a workflow
+        job: its runs are in `listWorkflowRuns`.
 
 
         A run has numbers and no names: who, when, which check and how many rows. The text of the result (`Log`) is not kept,
@@ -32807,6 +33022,65 @@ paths:
           $ref: common.yaml#/components/responses/Forbidden
         '404':
           $ref: common.yaml#/components/responses/NotFound
+        default:
+          $ref: common.yaml#/components/responses/Problem
+  /databasemaintenances/ShowChecks:
+    post:
+      operationId: updateMaintenanceChecks
+      summary: Hide checks of Database Maintenance's list, or show them again.
+      tags:
+      - Database Maintenance
+      x-since: '1.0'
+      x-permission:
+      - Setup
+      description: 'A check without a row gets one. Hiding changes only the window''s list: a hidden check can still be run.
+        A check that is for one time (`InsPayPlanWithNonZeroGuarantor`, `PatientInvalidSuperFamilyHead`, `PaySplitTransfersWithNoUnearnedType`,
+        `PerioMeasureDuplicateMissingTeeth`, `ToothChartInvalidInitialTypes`) becomes old (`IsOld`) by itself with its first
+        `Fix`, as in the program.'
+      parameters:
+      - $ref: common.yaml#/components/parameters/IdempotencyKey
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - Checks
+              - IsHidden
+              properties:
+                Checks:
+                  type: array
+                  minItems: 1
+                  maxItems: 500
+                  uniqueItems: true
+                  items:
+                    type: string
+                    minLength: 1
+                    maxLength: 100
+                    pattern: ^[A-Za-z0-9_]+$
+                  description: The checks by the program's method names.
+                IsHidden:
+                  type: boolean
+      responses:
+        '200':
+          description: All the checks, as they are now.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MaintenanceCheckList'
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        '409':
+          $ref: common.yaml#/components/responses/Conflict
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
   /definitions:
@@ -152865,6 +153139,38 @@ components:
         DirectX: 0
         Simple2D: 1
         OpenGL: 2
+    DroppedPlanEstimatesResult:
+      type: object
+      required:
+      - Mode
+      - NumberFound
+      - Procedures
+      - StillToCompute
+      - Log
+      properties:
+        Mode:
+          type: string
+          enum:
+          - Check
+          - Fix
+        NumberFound:
+          type: integer
+          format: int64
+          minimum: 0
+          description: The patients with such an estimate.
+        Procedures:
+          type: integer
+          format: int64
+          minimum: 0
+          description: Their procedures with such an estimate.
+        StillToCompute:
+          type: integer
+          format: int64
+          minimum: 0
+          description: The patients of this and earlier runs whose estimates the server has still to compute.
+        Log:
+          type: string
+      x-core: true
     DrugManufacturer:
       type: object
       description: A vaccine manufacturer with its MVX code, offered when a vaccine is recorded.
@@ -175163,6 +175469,37 @@ components:
             type: string
             format: date
       x-core: true
+    MaintenanceCheckList:
+      type: object
+      required:
+      - Items
+      properties:
+        Items:
+          type: array
+          description: By name.
+          items:
+            type: object
+            required:
+            - Check
+            - IsHidden
+            - IsOld
+            - DateLastRun
+            properties:
+              Check:
+                type: string
+                description: The check by the program's method name.
+              IsHidden:
+                type: boolean
+              IsOld:
+                type: boolean
+                description: A check for one time that has been run.
+              DateLastRun:
+                type:
+                - string
+                - 'null'
+                format: date-time
+                description: When its `Fix` last ran; null when it never did.
+      x-core: true
     MaintenanceRun:
       type: object
       required:
@@ -177722,6 +178059,49 @@ components:
         SendElect: 0
         NoSendElect: 1
         NoSendSecondaryElect: 2
+    NullTextsResult:
+      type: object
+      required:
+      - Mode
+      - NumberFound
+      - Columns
+      - LeftOut
+      - Log
+      properties:
+        Mode:
+          type: string
+          enum:
+          - Check
+          - Fix
+        NumberFound:
+          type: integer
+          format: int64
+          minimum: 0
+          description: The values that are NULL, or were made empty.
+        Columns:
+          type: array
+          description: The columns with such values, by name.
+          items:
+            type: object
+            required:
+            - Column
+            - Count
+            properties:
+              Column:
+                type: string
+                description: Table and column, `patient.Email` for example.
+              Count:
+                type: integer
+                format: int64
+                minimum: 1
+        LeftOut:
+          type: array
+          items:
+            type: string
+          description: The columns that the server may not write, by name. Their values are not counted.
+        Log:
+          type: string
+      x-core: true
     OAuthType:
       type: string
       enum:
@@ -177806,6 +178186,37 @@ components:
         IsDone:
           type: boolean
           description: No entry of `DateTo` or before is left.
+      x-core: true
+    OldTransactionTextsResult:
+      type: object
+      required:
+      - Mode
+      - NumberFound
+      - Texts
+      - Before
+      - Log
+      properties:
+        Mode:
+          type: string
+          enum:
+          - Check
+          - Fix
+        NumberFound:
+          type: integer
+          format: int64
+          minimum: 0
+          description: The transactions whose text goes, or went.
+        Texts:
+          type: integer
+          format: int64
+          minimum: 0
+          description: The texts that go, or went. Several transactions can share one, and some belong to none.
+        Before:
+          type: string
+          format: date
+          description: Transactions before this day of the practice are meant.
+        Log:
+          type: string
       x-core: true
     OnlinePayment:
       type: object

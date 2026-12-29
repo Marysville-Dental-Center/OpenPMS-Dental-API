@@ -8,6 +8,50 @@ The tools of the program's Database Maintenance window that go over the text of 
 
 ## Operations
 
+### `GET /databasemaintenances/Checks`
+
+**List what Database Maintenance remembers of its checks.**
+
+A row for each check that was run or hidden once (`databasemaintenance`), by name. A check without a row is shown, is not old and never ran. Which checks there are is the client's to know.
+
+Operation: `listMaintenanceChecks` · since 1.0 · permission: `Setup`
+
+| Response | Meaning |
+|---|---|
+| `200` | The checks. (application/json: [MaintenanceCheckList](#maintenancechecklist)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+
+### `POST /databasemaintenances/DroppedPlanEstimates`
+
+**Compute the estimates again of patients who still have one of an insurance they no longer have, as Database Maintenance's Recalc Estimates does.**
+
+The patients are those with an estimate (`ClaimProc` of the status `Estimate` or `CapEstimate`) of a coverage that isn't theirs any more. Only the procedures that have such an estimate are computed, as when Edit Procedure is closed with OK: for the plans the patient has now, and the estimates of the dropped ones are deleted. What is on a claim is no estimate and stays.
+
+`Check` counts the patients and their procedures and writes nothing. `Fix` needs the number of patients that `Check` answered (`NumberExpected`), so that a person has seen it: 409 `count_changed` when it is another by now. It answers at once, and the server computes the estimates, up to 200 patients a minute, also after a stop in between; each patient's are told by events as those of other saves are. `StillToCompute` says how many patients are left. A patient whose estimates can't be computed for a day becomes an alert. Feature `ClaimsArea` on `/claims`; 409 `claims_owned_by_program` while the program owns the area.
+
+Operation: `recalculateDroppedPlanEstimates` · since 1.0 · permission: `Setup` · billing write (see the proposal, section 8)
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | What was found. (application/json: [DroppedPlanEstimatesResult](#droppedplanestimatesresult)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
 ### `POST /databasemaintenances/InvalidCharacters`
 
 **Find or remove characters that grids and printouts cannot draw, as Database Maintenance's Invalid Characters (GDI+) does.**
@@ -68,11 +112,63 @@ Request body (`application/json`): object
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
+### `POST /databasemaintenances/NullTexts`
+
+**Make the texts in the program's tables that are NULL empty, as Database Maintenance's Remove Nulls does.**
+
+Goes over every column of the program's tables that holds text and may be NULL. `Check` counts the values and writes nothing; `Fix` makes them the empty text, which the program reads the same. Columns that the server may not write are left as they are and named in `LeftOut`. The time stamp of a changed row becomes the time now where the table keeps one. It can take minutes. A `Fix` that was stopped is run again and does the rest. It emits no event, because nobody reads a row differently afterwards.
+
+Operation: `replaceNullTexts` · since 1.0 · permission: `Setup`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | What was found or changed. (application/json: [NullTextsResult](#nulltextsresult)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /databasemaintenances/OldTransactionTexts`
+
+**Take the texts of electronic transactions of more than a year ago out of the database, as Database Maintenance's Etrans does.**
+
+The text (`etransmessagetext`) of every electronic transaction (`etrans`) dated more than a year before today is deleted and the transaction stays, without its text; a text that a newer transaction shares stays too. An ERA (`ERA_835`) keeps its text, however old, because it is a financial document that is opened from its claims later. Texts that no transaction names go as well, but for those newer than the last text of an earlier day's transaction: they may be about to get theirs.
+
+`Check` counts and writes nothing. `Fix` needs the number that `Check` answered (`NumberExpected`), so that a person has seen it: 409 `count_changed` when it is another by now. What is deleted can't be brought back, so a client asks for a recent backup first (`getBackupStatus`, `startBackup`) and enters a step without one with `logStepWithoutBackup`. A `Fix` that was stopped goes on with the next one. The space comes back to the disk when the server's host next optimizes the table, which this operation doesn't do. It emits no event: a transaction's text is read when one opens it.
+
+Operation: `clearOldTransactionTexts` · since 1.0 · permission: `Setup`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | What was found or deleted. (application/json: [OldTransactionTextsResult](#oldtransactiontextsresult)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
 ### `GET /databasemaintenances/Runs`
 
 **List the runs of Database Maintenance's checks and tools with what they found, newest first.**
 
-Every run through the API: the checks (`run...MaintenanceCheck`, `runEmailMaintenance`, `repairRecallsWithMissingType`, `repairRecallTriggersWithBadCode`) and the window's tools (`cleanNotesWhiteSpace`, `cleanInvalidCharacters`, `detachInvalidPayPlanPayments`, `moveConversionIncomeTransfers`, `fixInsurancePayments`, `updateRepeatChargeAmounts` without its preview, `refreshAppointmentDescriptions` with `DateStart`, `setAllInsPlans` with `PlanType`). It stands in place of the text files that the program writes into the shared folder. The Family Balancer is a workflow job: its runs are in `listWorkflowRuns`.
+Every run through the API: the checks (`run...MaintenanceCheck`, `runEmailMaintenance`, `repairRecallsWithMissingType`, `repairRecallTriggersWithBadCode`) and the window's tools (`cleanNotesWhiteSpace`, `cleanInvalidCharacters`, `detachInvalidPayPlanPayments`, `moveConversionIncomeTransfers`, `fixInsurancePayments`, `updateRepeatChargeAmounts` without its preview, `refreshAppointmentDescriptions` with `DateStart`, `setAllInsPlans` with `PlanType`, `clearOldTransactionTexts`, `replaceNullTexts`, `recalculateDroppedPlanEstimates`). It stands in place of the text files that the program writes into the shared folder. The Family Balancer is a workflow job: its runs are in `listWorkflowRuns`.
 
 A run has numbers and no names: who, when, which check and how many rows. The text of the result (`Log`) is not kept, it is only in the answer to the run. A run that failed is listed too; a request that was refused for its fields or for want of a right is no run. An answer given again for the same `Idempotency-Key` is no new run either, but a request that is taken up again after a stop is one. A tool that is asked for a few columns at a time has a run for each request.
 
@@ -99,7 +195,42 @@ Operation: `listMaintenanceRuns` · since 1.0 · permission: `Setup`
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
+### `POST /databasemaintenances/ShowChecks`
+
+**Hide checks of Database Maintenance's list, or show them again.**
+
+A check without a row gets one. Hiding changes only the window's list: a hidden check can still be run. A check that is for one time (`InsPayPlanWithNonZeroGuarantor`, `PatientInvalidSuperFamilyHead`, `PaySplitTransfersWithNoUnearnedType`, `PerioMeasureDuplicateMissingTeeth`, `ToothChartInvalidInitialTypes`) becomes old (`IsOld`) by itself with its first `Fix`, as in the program.
+
+Operation: `updateMaintenanceChecks` · since 1.0 · permission: `Setup`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | All the checks, as they are now. (application/json: [MaintenanceCheckList](#maintenancechecklist)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
 ## Schemas
+
+### DroppedPlanEstimatesResult
+
+| Field | Type | Notes |
+|---|---|---|
+| `Mode` | one of `Check`, `Fix` | **required** |
+| `NumberFound` | integer (int64) | **required** · The patients with such an estimate. |
+| `Procedures` | integer (int64) | **required** · Their procedures with such an estimate. |
+| `StillToCompute` | integer (int64) | **required** · The patients of this and earlier runs whose estimates the server has still to compute. |
+| `Log` | string | **required** |
 
 ### InvalidCharactersResult
 
@@ -109,6 +240,12 @@ Operation: `listMaintenanceRuns` · since 1.0 · permission: `Setup`
 | `Columns` | array of object | **required** · One entry for each column named, in the program's order. |
 | `Previews` | array of object | **required** · For `Scan`, the first values that have such a character, in the order of the columns and their keys; empty after a `Fix`. |
 | `Log` | string | **required** · For `Fix`, the program's text, as in the security log, then a line for each column with signed values, as in `cleanNotesWhiteSpace`. Empty after a `Scan`. |
+
+### MaintenanceCheckList
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of object | **required** · By name. |
 
 ### MaintenanceRunList
 
@@ -137,6 +274,26 @@ Operation: `listMaintenanceRuns` · since 1.0 · permission: `Setup`
 ### NextLink
 
 The URL of the next page, or null on the last page.
+
+### NullTextsResult
+
+| Field | Type | Notes |
+|---|---|---|
+| `Mode` | one of `Check`, `Fix` | **required** |
+| `NumberFound` | integer (int64) | **required** · The values that are NULL, or were made empty. |
+| `Columns` | array of object | **required** · The columns with such values, by name. |
+| `LeftOut` | array of string | **required** · The columns that the server may not write, by name. Their values are not counted. |
+| `Log` | string | **required** |
+
+### OldTransactionTextsResult
+
+| Field | Type | Notes |
+|---|---|---|
+| `Mode` | one of `Check`, `Fix` | **required** |
+| `NumberFound` | integer (int64) | **required** · The transactions whose text goes, or went. |
+| `Texts` | integer (int64) | **required** · The texts that go, or went. Several transactions can share one, and some belong to none. |
+| `Before` | string (date) | **required** · Transactions before this day of the practice are meant. |
+| `Log` | string | **required** |
 
 ### ServerDateTime
 
