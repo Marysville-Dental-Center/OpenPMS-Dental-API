@@ -18920,6 +18920,72 @@ paths:
       x-billing-write: true
       x-screens:
       - getClaimEdit
+  /claimattaches/Files:
+    post:
+      operationId: uploadClaimAttach
+      summary: Give the API a file to attach to a claim.
+      tags:
+      - Claim Details
+      x-since: '1.0'
+      x-permission: []
+      description: '`multipart/form-data` with an `Attach` JSON part and a `File` part. The file gets a name as `uploadEmailAttach`
+        gives it one, in the same folder: claims and e-mails share it. The API writes the file, reads it back and compares
+        it before it has its name. 422 `hash_mismatch` when the bytes that came are not those of `Sha256`, `empty_file` without
+        any, `file_too_large` above `MaxFileBytes` (`getDocumentStore`); 503 `store_unavailable`, with `Retry-After`, when
+        the store does not answer; 409 `files_not_accepted` while `AcceptsFiles` is false. Name it then in `createClaimAttach`
+        or in the `Attachments` of `saveClaimEdit` (`ActualFileName`).
+
+
+        `FileKey` makes the call safe to repeat: the same key and content of the same user are answered with the same name
+        (409 `file_key_used` for anything else). A file given here that no claim, no message and no template names 7 days
+        after it was given is removed; no other file ever is. It needs what attaching to this claim needs (`createClaimAttach`):
+        nothing more for a claim that is not sent yet, `ClaimSentEdit` or `PreAuthSentEdit` for its `DateSent` for one that
+        is. 404 for a claim that does not exist; 409 `store_not_folder` where the practice keeps its files in the database.'
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+              - Attach
+              - File
+              properties:
+                Attach:
+                  $ref: '#/components/schemas/ClaimAttachFileNew'
+                File:
+                  type: string
+                  contentMediaType: application/octet-stream
+            encoding:
+              Attach:
+                contentType: application/json
+              File:
+                contentType: '*/*'
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmailAttachFileStored'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
   /claimattaches/{ClaimAttachNum}:
     get:
       operationId: getClaimAttach
@@ -18988,6 +19054,71 @@ paths:
         type: integer
         format: int64
         minimum: 1
+  /claimattaches/{ClaimAttachNum}/File:
+    get:
+      operationId: getClaimAttachFile
+      summary: Get the file of a claim's attachment.
+      tags:
+      - Claim Details
+      x-since: '1.0'
+      x-permission:
+      - ClaimView
+      description: 'For whoever opens it from the claim, exports it, or sends it with the claim in a format that the API does
+        not send (the attachments of a Canadian claim). The bytes as stored, wherever the practice keeps its files. With `If-None-Match`
+        a client that keeps files is answered `304` when it has the current one. 404 `file_missing` when it is not in the
+        store; 503 `store_unavailable` when the store does not answer; 409 `files_not_accepted` while `AcceptsFiles` (`getDocumentStore`)
+        is false. Never cached by anything between (`Cache-Control: private, no-cache`).'
+      parameters:
+      - name: ClaimAttachNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - name: Attachment
+        in: query
+        description: 'true: answered as a file to be saved, under its displayed name.'
+        schema:
+          type: boolean
+          default: false
+      - name: Range
+        in: header
+        schema:
+          type: string
+          examples:
+          - bytes=0-
+        description: A part of the file, for a video.
+      responses:
+        '200':
+          description: The file.
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                contentMediaType: application/octet-stream
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        default:
+          $ref: '#/components/responses/Problem'
+        '206':
+          description: The part of the file asked for with `Range`.
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                contentMediaType: application/octet-stream
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
   /claimcondcodelogs:
     get:
       operationId: listClaimCondCodeLogs
@@ -38503,7 +38634,11 @@ paths:
         **The images the chart shows**, as the program''s Chart does: a document whose category is an image category marked
         for the chart (`X` in the `ItemValue` of the definition) and not hidden, and a document in a mount of such a category.
         The kind of file does not matter. None while the practice keeps its images in the database (`Kind` of `getDocumentStore`),
-        where the program''s chart shows none.'
+        where the program''s chart shows none.
+
+
+        **A file that came with a laboratory''s result** which is attached to no patient yet (`DocNum` of a `medlabresults`
+        row): with `ChartModule`, from the version on that serves `getMedLabMessage`. Its document has no patient.'
       parameters:
       - name: DocNum
         in: path
@@ -67753,6 +67888,87 @@ paths:
         type: integer
         format: int64
         minimum: 1
+  /maintitems/{MaintItemNum}/Files:
+    post:
+      operationId: uploadMaintFile
+      summary: Give the API a file of a maintenance item.
+      tags:
+      - Equipment Maintenance
+      x-since: '1.0'
+      x-permission:
+      - MaintenanceSetup
+      - MaintenanceRecord
+      description: '`multipart/form-data` with an `About` JSON part and a `File` part. A step''s picture (`StepPicture`) or
+        a file that is a result (`Result`). The API writes the file, reads it back and compares it before it has its name.
+        422 `hash_mismatch` when the bytes that came are not those of `Sha256`, `empty_file` without any, `file_too_large`
+        above `MaxFileBytes` (`getDocumentStore`); 503 `store_unavailable`, with `Retry-After`, when the store does not answer;
+        409 `files_not_accepted` while `AcceptsFiles` is false.
+
+
+        The client gives the name and saves it in the step (`ImageFileName`) or as the value of the completion; the program''s
+        names begin with the time (`20260302-101112_gauge.jpg`). The same name with the same content is answered as stored
+        already, which makes the call safe to repeat; with another content it is 409 `name_in_use`, also when the two names
+        differ only in capitals. For an item that exists, the file is given before the step or the completion is saved, so
+        that no record names a file that is not there. A new item is saved first, with its pictures'' names, and then they
+        are given.
+
+
+        A step''s picture is a `.jpg`, `.jpeg`, `.png`, `.bmp` or `.gif` of 20 MB at most, with a name by the rule of `ImageFileName`
+        (422 `not_this_type`, `file_too_large`), and opens as a picture (422 `not_a_picture`). It needs `MaintenanceSetup`;
+        a result needs `MaintenanceRecord` or `MaintenanceSetup`, as recording and correcting do. 409 `store_not_folder` where
+        the practice keeps its files in the database. Nothing deletes a file.'
+      parameters:
+      - name: MaintItemNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+              - About
+              - File
+              properties:
+                About:
+                  $ref: '#/components/schemas/MaintFileNew'
+                File:
+                  type: string
+                  contentMediaType: application/octet-stream
+            encoding:
+              About:
+                contentType: application/json
+              File:
+                contentType: '*/*'
+      responses:
+        '200':
+          description: The file as stored.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PracticeFile'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
   /maintitems/{MaintItemNum}/Setup:
     post:
       operationId: saveMaintItemSetup
@@ -68212,6 +68428,71 @@ paths:
         type: integer
         format: int64
         minimum: 1
+  /maintrecordvalues/{MaintRecordValueNum}/File:
+    get:
+      operationId: getMaintRecordValueFile
+      summary: Get the file that is the result of a completion.
+      tags:
+      - Equipment Maintenance
+      x-since: '1.0'
+      x-permission: []
+      description: 'Of a value whose field is an attachment: `ValueText` is the file''s name in the item''s folder. The bytes
+        as stored, wherever the practice keeps its files. With `If-None-Match` a client that keeps files is answered `304`
+        when it has the current one. 404 `file_missing` when it is not in the store; 503 `store_unavailable` when the store
+        does not answer; 409 `files_not_accepted` while `AcceptsFiles` (`getDocumentStore`) is false. Never cached by anything
+        between (`Cache-Control: private, no-cache`). 404 `file_missing` also for a value that is no attachment, and for a
+        name that is no file''s. For any signed-in member of the staff (403 `staff_only`).'
+      parameters:
+      - name: MaintRecordValueNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - name: Attachment
+        in: query
+        description: 'true: answered as a file to be saved, under its own name.'
+        schema:
+          type: boolean
+          default: false
+      - name: Range
+        in: header
+        schema:
+          type: string
+          examples:
+          - bytes=0-
+        description: A part of the file, for a video.
+      responses:
+        '200':
+          description: The file.
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                contentMediaType: application/octet-stream
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        default:
+          $ref: '#/components/responses/Problem'
+        '206':
+          description: The part of the file asked for with `Range`.
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                contentMediaType: application/octet-stream
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
   /maintsteps:
     get:
       operationId: listMaintSteps
@@ -68387,6 +68668,70 @@ paths:
         type: integer
         format: int64
         minimum: 1
+  /maintsteps/{MaintStepNum}/Picture:
+    get:
+      operationId: getMaintStepPicture
+      summary: Get the picture of a checklist step.
+      tags:
+      - Equipment Maintenance
+      x-since: '1.0'
+      x-permission: []
+      description: 'The bytes as stored, wherever the practice keeps its files. With `If-None-Match` a client that keeps files
+        is answered `304` when it has the current one. 404 `file_missing` when it is not in the store; 503 `store_unavailable`
+        when the store does not answer; 409 `files_not_accepted` while `AcceptsFiles` (`getDocumentStore`) is false. Never
+        cached by anything between (`Cache-Control: private, no-cache`). 404 `file_missing` also for a step without a picture.
+        For any signed-in member of the staff (403 `staff_only`).'
+      parameters:
+      - name: MaintStepNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - name: Attachment
+        in: query
+        description: 'true: answered as a file to be saved, under its own name.'
+        schema:
+          type: boolean
+          default: false
+      - name: Range
+        in: header
+        schema:
+          type: string
+          examples:
+          - bytes=0-
+        description: A part of the file, for a video.
+      responses:
+        '200':
+          description: The picture.
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                contentMediaType: application/octet-stream
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        default:
+          $ref: '#/components/responses/Problem'
+        '206':
+          description: The part of the file asked for with `Range`.
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                contentMediaType: application/octet-stream
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
   /medicalorders:
     get:
       operationId: listMedicalOrders
@@ -70279,6 +70624,48 @@ paths:
           $ref: '#/components/responses/Conflict'
         '422':
           $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+  /medlabs/{MedLabNum}/Message:
+    get:
+      operationId: getMedLabMessage
+      summary: Get the laboratory's message that an order came in.
+      tags:
+      - Medical Labs
+      x-since: '1.0'
+      x-permission:
+      - ChartModule
+      description: 'The archived HL7 message (`FileName`) as text, as the program''s window for an order shows it. Several
+        orders can have come in one message; the client asks once for each `FileName`. It has a patient''s name, birth date
+        and results, so the answer has `Cache-Control: no-store`. 404 `file_missing` when the message is not in the store
+        any more, or its stored name leads out of it; 503 `store_unavailable` when the store does not answer; 409 `files_not_accepted`
+        while `AcceptsFiles` (`getDocumentStore`) is false. Reading is no entry in the security log. The files in a message
+        are documents of their own (`DocNum` of `medlabresults`, `getDocumentFile`).'
+      parameters:
+      - name: MedLabNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MedLabMessage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
         default:
           $ref: '#/components/responses/Problem'
         '503':
@@ -80043,7 +80430,8 @@ paths:
         - `Claim`: an attachment of a claim or a pre-authorization. `ClaimView`. With `ClaimNum`, a stored one: 404 when it
         is another patient''s.
 
-        - `Medications`: a list of medications to compare with the chart''s. `ChartModule`.
+        - `Medications`: a list of medications to compare with the chart''s, or an image of a laboratory order (`setEhrLabImages`).
+        `ChartModule`.
 
 
         Without it the answer is 403, and nothing says then which numbers are patients, sheets, tasks or claims.
@@ -88254,6 +88642,223 @@ paths:
         type: integer
         format: int64
         minimum: 1
+  /practicefiles:
+    get:
+      operationId: listPracticeFiles
+      summary: List the pictures or letter templates that somebody can choose from.
+      tags:
+      - Documents and Sheets
+      x-since: '1.0'
+      x-permission: []
+      description: 'The files that lie in the folder itself, by name: those in folders below it are left out, but can be asked
+        for by their name (`getPracticeFile`). Of the pictures'' folders the pictures alone, by their extension: `.jpg`, `.jpeg`,
+        `.tga`, `.bmp`, `.tif`, `.tiff`, `.gif`, `.emf`, `.exif`, `.ico`, `.png`, `.wmf` and `.tig`. All of them, without
+        pages. A folder that nobody made yet has none.
+
+
+        For any signed-in member of the staff (403 `staff_only`). The backgrounds of claim forms have no list: their folder
+        is the store''s root, with every patient''s folder in it.
+
+
+        503 `store_unavailable` when the store does not answer; 409 `files_not_accepted` while `AcceptsFiles` (`getDocumentStore`)
+        is false, `store_not_folder` where the practice keeps its files in the database, `folder_not_served` for letter templates
+        that are kept outside the store (`PracticeFolder`).'
+      parameters:
+      - name: Folder
+        in: query
+        description: Which files. `ClaimForms` is 400.
+        schema:
+          $ref: '#/components/schemas/PracticeFolder'
+        required: true
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PracticeFileList'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        default:
+          $ref: '#/components/responses/Problem'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+  /practicefiles/File:
+    get:
+      operationId: getPracticeFile
+      summary: Get a picture or a letter template by its name.
+      tags:
+      - Documents and Sheets
+      x-since: '1.0'
+      x-permission: []
+      description: 'The bytes as stored, wherever the practice keeps its files. With `If-None-Match` a client that keeps files
+        is answered `304` when it has the current one. 404 `file_missing` when it is not in the store; 503 `store_unavailable`
+        when the store does not answer; 409 `files_not_accepted` while `AcceptsFiles` (`getDocumentStore`) is false. Never
+        cached by anything between (`Cache-Control: private, no-cache`). 409 `store_not_folder` where the practice keeps its
+        files in the database, `folder_not_served` for letter templates that are kept outside the store (`PracticeFolder`).
+
+
+        **The name** is the one that a record has: a field of a sheet or a layout, an item of a claim form, the text of an
+        e-mail or a wiki page, a letter. It can have folders of its own before it (`logos/north.png`). Each part is the plain
+        name of a file or a folder: with `..`, a drive, a share or a separator at its start it leads nowhere, and the answer
+        is 404 `file_missing`, as for a file that is not there. A file whose name differs only in capitals is found when it
+        is the only one.
+
+
+        **Who may read:** any signed-in member of the staff (403 `staff_only`). Of `ClaimForms` they get what an item of a
+        stored claim form names (`ImageFileName`); a name that no stored item has yet needs `Setup` (403). No name leads to
+        a patient''s folder, or to a folder that has an operation or a `Folder` of its own (attachments, EOBs, amendments,
+        laboratory files, maintenance): 404 `file_missing`.
+
+
+        A picture that a program has built in is not here. Never here either: a page''s link to a file or a folder of the
+        practice''s network (`[[file:…]]`), which the client opens itself.'
+      parameters:
+      - name: Folder
+        in: query
+        description: Which files.
+        schema:
+          $ref: '#/components/schemas/PracticeFolder'
+        required: true
+      - name: Name
+        in: query
+        description: The name as the record has it.
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 1000
+        required: true
+      - name: ClinicNum
+        in: query
+        description: 'With `SheetImages`: the clinic''s own picture of this name when it has one (in the folder with the clinic''s
+          number), else the practice''s. 400 with another folder.'
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - name: Attachment
+        in: query
+        description: 'true: answered as a file to be saved, under its own name.'
+        schema:
+          type: boolean
+          default: false
+      - name: Range
+        in: header
+        schema:
+          type: string
+          examples:
+          - bytes=0-
+        description: A part of the file, for a video.
+      responses:
+        '200':
+          description: The file.
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                contentMediaType: application/octet-stream
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        default:
+          $ref: '#/components/responses/Problem'
+        '206':
+          description: The part of the file asked for with `Range`.
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                contentMediaType: application/octet-stream
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+  /practicefiles/Files:
+    post:
+      operationId: uploadPracticeFile
+      summary: Put a picture or a letter template into its folder.
+      tags:
+      - Documents and Sheets
+      x-since: '1.0'
+      x-permission: []
+      description: '`multipart/form-data` with an `About` JSON part and a `File` part. The API writes the file, reads it back
+        and compares it before it has its name. 422 `hash_mismatch` when the bytes that came are not those of `Sha256`, `empty_file`
+        without any, `file_too_large` above `MaxFileBytes` (`getDocumentStore`); 503 `store_unavailable`, with `Retry-After`,
+        when the store does not answer; 409 `files_not_accepted` while `AcceptsFiles` is false.
+
+
+        The file keeps the name that is sent, a plain one, because records name it so. The same name with the same content
+        is answered as stored already, which makes the call safe to repeat; with another content it is 409 `name_in_use`,
+        also when the two names differ only in capitals. 422 `not_this_type` for a file that is no picture by its extension
+        (`listPracticeFiles` says which are), and for a letter template that is no `.docx`, `.docm`, `.dotx`, `.dotm`, `.doc`,
+        `.dot`, `.rtf` or `.odt`.
+
+
+        **A letter template that was changed** goes over the stored one with `Replaces`, the `Sha256` of the file that the
+        change began with: 409 `file_changed` when the stored one is another by now, and nothing is written. A picture is
+        never replaced: sheets and messages that were sent show it.
+
+
+        **Who may write:** `SheetImages`: `Setup`. `EmailImages`: `EmailSend`, `Setup` or `Billing`. `Wiki` and `LetterTemplates`:
+        any signed-in member of the staff. `ClaimForms` is 400: the program puts no file there. Nothing here deletes a file.
+        No entry in the security log.'
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+              - About
+              - File
+              properties:
+                About:
+                  $ref: '#/components/schemas/PracticeFileNew'
+                File:
+                  type: string
+                  contentMediaType: application/octet-stream
+            encoding:
+              About:
+                contentType: application/json
+              File:
+                contentType: '*/*'
+      responses:
+        '200':
+          description: The file as stored.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PracticeFile'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
   /preferences:
     get:
       operationId: listPreferences
@@ -176752,6 +177357,32 @@ components:
             default: false
             description: 'A medical EOB picked by the user: the claim''s `EoB` flag and the `ClaimEdit` log too.'
       x-core: true
+    ClaimAttachFileNew:
+      type: object
+      required:
+      - ClaimNum
+      - DisplayedFileName
+      - FileKey
+      - Sha256
+      properties:
+        ClaimNum:
+          type: integer
+          format: int64
+          minimum: 1
+          description: The claim that it will be attached to.
+        DisplayedFileName:
+          type: string
+          minLength: 1
+          maxLength: 255
+          description: The name that shows on the claim; its extension is the file's.
+        FileKey:
+          type: string
+          format: uuid
+          description: Made by the client once for this file, and sent again with it.
+        Sha256:
+          type: string
+          pattern: ^[0-9a-f]{64}$
+      x-core: true
     ClaimAttachList:
       type: object
       required:
@@ -226437,6 +227068,28 @@ components:
           - $ref: '#/components/schemas/EnumMaintFailingAnswer'
           description: 'For a `YesNo` field, the answer that fails the check: a completion with it is flagged and needs corrective
             actions; `None` when neither answer fails. Ignored (stored as `No`) for the other types.'
+    MaintFileNew:
+      type: object
+      required:
+      - Use
+      - FileName
+      - Sha256
+      properties:
+        Use:
+          type: string
+          enum:
+          - StepPicture
+          - Result
+          description: A step's picture, or a file that is the result of a completion.
+        FileName:
+          type: string
+          minLength: 1
+          maxLength: 255
+          description: The plain name of a file, with its extension, as the step or the completion has it.
+        Sha256:
+          type: string
+          pattern: ^[0-9a-f]{64}$
+      x-core: true
     MaintItem:
       type: object
       description: One maintenance item and its schedule (a fixed interval, chosen weekdays or once), the days of notice before
@@ -227219,8 +227872,8 @@ components:
           description: 'The step''s reference picture: a file name in the item''s folder of the practice''s images folder,
             written there by the client before it saves the step; "" when the step has none. A name has at most 255 characters,
             only letters, digits, spaces, `-`, `_` and `.`, is not `.` or `..`, and ends in `.jpg`, `.jpeg`, `.png`, `.bmp`
-            or `.gif` (any case); another is refused (422). The API stores and checks the name only; the file stays in the
-            file store.'
+            or `.gif` (any case); another is refused (422). Saving a step stores and checks the name only. From the version
+            on that serves `uploadMaintFile` the file can be given with it, and is read with `getMaintStepPicture`.'
       x-key: MaintStepNum
     MaintStepCreate:
       type: object
@@ -227248,8 +227901,8 @@ components:
           description: 'The step''s reference picture: a file name in the item''s folder of the practice''s images folder,
             written there by the client before it saves the step; "" when the step has none. A name has at most 255 characters,
             only letters, digits, spaces, `-`, `_` and `.`, is not `.` or `..`, and ends in `.jpg`, `.jpeg`, `.png`, `.bmp`
-            or `.gif` (any case); another is refused (422). The API stores and checks the name only; the file stays in the
-            file store.'
+            or `.gif` (any case); another is refused (422). Saving a step stores and checks the name only. From the version
+            on that serves `uploadMaintFile` the file can be given with it, and is read with `getMaintStepPicture`.'
       required:
       - MaintItemNum
       - Description
@@ -227287,8 +227940,8 @@ components:
           description: 'The step''s reference picture: a file name in the item''s folder of the practice''s images folder,
             written there by the client before it saves the step; "" when the step has none. A name has at most 255 characters,
             only letters, digits, spaces, `-`, `_` and `.`, is not `.` or `..`, and ends in `.jpg`, `.jpeg`, `.png`, `.bmp`
-            or `.gif` (any case); another is refused (422). The API stores and checks the name only; the file stays in the
-            file store.'
+            or `.gif` (any case); another is refused (422). Saving a step stores and checks the name only. From the version
+            on that serves `uploadMaintFile` the file can be given with it, and is read with `getMaintStepPicture`.'
     MaintWorkDaySettings:
       type: object
       required:
@@ -227932,6 +228585,22 @@ components:
           $ref: '#/components/schemas/NextLink'
         ServerDateTime:
           $ref: '#/components/schemas/ServerDateTime'
+    MedLabMessage:
+      type: object
+      required:
+      - Text
+      - ModifiedAt
+      properties:
+        Text:
+          type: string
+          description: The message as it is stored; what is no UTF-8 in it is the replacement character.
+        ModifiedAt:
+          type:
+          - string
+          - 'null'
+          format: date-time
+          description: When the file was last written, as far as the store says it.
+      x-core: true
     MedLabOrder:
       type: object
       x-table: medlab
@@ -245456,6 +246125,75 @@ components:
           - string
           - 'null'
           description: Why not, for staff; `null` when it was.
+      x-core: true
+    PracticeFile:
+      type: object
+      required:
+      - Name
+      - Size
+      - ModifiedAt
+      properties:
+        Name:
+          type: string
+          description: The file's name, as records name it.
+        Size:
+          type: integer
+          format: int64
+        ModifiedAt:
+          type:
+          - string
+          - 'null'
+          format: date-time
+          description: When it was last written, as far as the store says it.
+      x-core: true
+    PracticeFileList:
+      type: object
+      required:
+      - Items
+      properties:
+        Items:
+          type: array
+          items:
+            $ref: '#/components/schemas/PracticeFile'
+      x-core: true
+    PracticeFileNew:
+      type: object
+      required:
+      - Folder
+      - Name
+      - Sha256
+      properties:
+        Folder:
+          $ref: '#/components/schemas/PracticeFolder'
+        Name:
+          type: string
+          minLength: 1
+          maxLength: 255
+          description: 'The plain name of a file, with its extension: no separator, no `:`, no control character, not only
+            dots and spaces, and no name that Windows keeps for a device.'
+        Sha256:
+          type: string
+          pattern: ^[0-9a-f]{64}$
+        Replaces:
+          type: string
+          pattern: ^[0-9a-f]{64}$
+          description: 'With `LetterTemplates`: the `Sha256` of the stored file that this one goes over. 400 with another
+            folder.'
+      x-core: true
+    PracticeFolder:
+      type: string
+      enum:
+      - SheetImages
+      - ClaimForms
+      - EmailImages
+      - Wiki
+      - LetterTemplates
+      description: 'Files of the practice that belong to no patient. `SheetImages`: the pictures of sheets and their layouts.
+        `ClaimForms`: the backgrounds of claim forms. `EmailImages`: the pictures in e-mails and e-mail templates. `Wiki`:
+        the pictures of the wiki''s pages. `LetterTemplates`: the templates of letter merges, in the folder of the preference
+        `LetterMergePath`. That one can be anywhere on the practice''s network; the API has it only when it is inside the
+        store (below one of the `Roots` of `getDocumentStore`), and is 409 `folder_not_served` otherwise: the client then
+        opens it itself.'
       x-core: true
     Pref:
       type: object
@@ -291473,6 +292211,11 @@ x-events:
   Description: A claim attachment was created.
   Permission:
   - ClaimView
+- Type: claimattach.updated
+  Resource: /claimattaches
+  Description: A claim attachment was updated.
+  Permission:
+  - ClaimView
 - Type: claimattach.deleted
   Resource: /claimattaches
   Description: A claim attachment was deleted.
@@ -292543,6 +293286,10 @@ x-events:
 - Type: maintrecord.updated
   Resource: /maintrecords
   Description: A maintenance completion was updated.
+  Permission: []
+- Type: maintrecordvalue.updated
+  Resource: /maintrecordvalues
+  Description: A maintenance completion value was updated.
   Permission: []
 - Type: orthocase.created
   Resource: /orthocases

@@ -311,6 +311,18 @@ domains:
           OriginalPIDSegment: The patient segment of the HL7 message, kept to match the patient later.
         permissions: {read: [ChartModule]}
         actions:
+          - name: Message
+            scope: item
+            method: GET
+            operationId: getMedLabMessage
+            summary: Get the laboratory's message that an order came in.
+            description: >-
+              The archived HL7 message (`FileName`) as text, as the program's window for an order shows it. Several orders can have come in one message; the client asks once for each `FileName`. It has a patient's name, birth date and results, so
+              the answer has `Cache-Control: no-store`. 404 `file_missing` when the message is not in the store any more, or its stored name leads out of it; 503 `store_unavailable` when the store does not answer; 409 `files_not_accepted` while
+              `AcceptsFiles` (`getDocumentStore`) is false. Reading is no entry in the security log. The files in a message are documents of their own (`DocNum` of `medlabresults`, `getDocumentFile`).
+            permission: [ChartModule]
+            store: true
+            response: MedLabMessage
           - name: Orders
             scope: collection
             method: GET
@@ -512,6 +524,12 @@ domains:
                 FilesNotStored: {type: integer, minimum: 0, description: 'The embedded files of the messages that were not stored: damaged, incomplete, of another kind, or refused by the store.'}
             response_description: What was done.
         schemas:
+          MedLabMessage:
+            type: object
+            required: [Text, ModifiedAt]
+            properties:
+              Text: {type: string, description: 'The message as it is stored; what is no UTF-8 in it is the replacement character.'}
+              ModifiedAt: {type: [string, 'null'], format: date-time, description: 'When the file was last written, as far as the store says it.'}
           MedLabOrder:
             type: object
             x-table: medlab

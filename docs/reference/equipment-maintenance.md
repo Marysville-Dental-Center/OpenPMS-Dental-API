@@ -339,6 +339,37 @@ Operation: `deleteMaintItem` · since 1.0 · permission: `MaintenanceSetup`
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `default` | An error. |
 
+### `POST /maintitems/{MaintItemNum}/Files`
+
+**Give the API a file of a maintenance item.**
+
+`multipart/form-data` with an `About` JSON part and a `File` part. A step's picture (`StepPicture`) or a file that is a result (`Result`). The API writes the file, reads it back and compares it before it has its name. 422 `hash_mismatch` when the bytes that came are not those of `Sha256`, `empty_file` without any, `file_too_large` above `MaxFileBytes` (`getDocumentStore`); 503 `store_unavailable`, with `Retry-After`, when the store does not answer; 409 `files_not_accepted` while `AcceptsFiles` is false.
+
+The client gives the name and saves it in the step (`ImageFileName`) or as the value of the completion; the program's names begin with the time (`20260302-101112_gauge.jpg`). The same name with the same content is answered as stored already, which makes the call safe to repeat; with another content it is 409 `name_in_use`, also when the two names differ only in capitals. For an item that exists, the file is given before the step or the completion is saved, so that no record names a file that is not there. A new item is saved first, with its pictures' names, and then they are given.
+
+A step's picture is a `.jpg`, `.jpeg`, `.png`, `.bmp` or `.gif` of 20 MB at most, with a name by the rule of `ImageFileName` (422 `not_this_type`, `file_too_large`), and opens as a picture (422 `not_a_picture`). It needs `MaintenanceSetup`; a result needs `MaintenanceRecord` or `MaintenanceSetup`, as recording and correcting do. 409 `store_not_folder` where the practice keeps its files in the database. Nothing deletes a file.
+
+Operation: `uploadMaintFile` · since 1.0 · permission: `MaintenanceSetup` or `MaintenanceRecord`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `MaintItemNum` | path | integer (int64) | **required** ·  |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+
+Request body (`multipart/form-data`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The file as stored. (application/json: [PracticeFile](#practicefile)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+| `503` | A dependency is down (the database, the file store, an outside party). |
+
 ### `POST /maintitems/{MaintItemNum}/Setup`
 
 **Save a maintenance item with its whole checklist and result fields in one request.**
@@ -523,6 +554,31 @@ Operation: `getMaintRecordValue` · since 1.0 · permission: any signed-in user
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
+### `GET /maintrecordvalues/{MaintRecordValueNum}/File`
+
+**Get the file that is the result of a completion.**
+
+Of a value whose field is an attachment: `ValueText` is the file's name in the item's folder. The bytes as stored, wherever the practice keeps its files. With `If-None-Match` a client that keeps files is answered `304` when it has the current one. 404 `file_missing` when it is not in the store; 503 `store_unavailable` when the store does not answer; 409 `files_not_accepted` while `AcceptsFiles` (`getDocumentStore`) is false. Never cached by anything between (`Cache-Control: private, no-cache`). 404 `file_missing` also for a value that is no attachment, and for a name that is no file's. For any signed-in member of the staff (403 `staff_only`).
+
+Operation: `getMaintRecordValueFile` · since 1.0 · permission: any signed-in user
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `MaintRecordValueNum` | path | integer (int64) | **required** ·  |
+| `Attachment` | query | boolean | true: answered as a file to be saved, under its own name. |
+| `Range` | header | string | A part of the file, for a video. |
+
+| Response | Meaning |
+|---|---|
+| `200` | The file. (application/octet-stream: string) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+| `206` | The part of the file asked for with `Range`. (application/octet-stream: string) |
+| `503` | A dependency is down (the database, the file store, an outside party). |
+
 ### `GET /maintsteps`
 
 **List maintenance checklist steps.**
@@ -627,6 +683,31 @@ Operation: `deleteMaintStep` · since 1.0 · permission: `MaintenanceSetup`
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `default` | An error. |
+
+### `GET /maintsteps/{MaintStepNum}/Picture`
+
+**Get the picture of a checklist step.**
+
+The bytes as stored, wherever the practice keeps its files. With `If-None-Match` a client that keeps files is answered `304` when it has the current one. 404 `file_missing` when it is not in the store; 503 `store_unavailable` when the store does not answer; 409 `files_not_accepted` while `AcceptsFiles` (`getDocumentStore`) is false. Never cached by anything between (`Cache-Control: private, no-cache`). 404 `file_missing` also for a step without a picture. For any signed-in member of the staff (403 `staff_only`).
+
+Operation: `getMaintStepPicture` · since 1.0 · permission: any signed-in user
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `MaintStepNum` | path | integer (int64) | **required** ·  |
+| `Attachment` | query | boolean | true: answered as a file to be saved, under its own name. |
+| `Range` | header | string | A part of the file, for a video. |
+
+| Response | Meaning |
+|---|---|
+| `200` | The picture. (application/octet-stream: string) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+| `206` | The part of the file asked for with `Range`. (application/octet-stream: string) |
+| `503` | A dependency is down (the database, the file store, an outside party). |
 
 ## Schemas
 
@@ -953,7 +1034,7 @@ One step of a maintenance item's checklist, in `ItemOrder`, optionally with a re
 | `MaintItemNum` | integer (int64), or null | set on create only · refers to `maintitem.MaintItemNum` · FK to maintitem.MaintItemNum |
 | `ItemOrder` | integer (int32) | 0-based position in the checklist |
 | `Description` | string, at most 255 characters | The step, for example "Drain and refill the reservoir" |
-| `ImageFileName` | string, at most 255 characters | The step's reference picture: a file name in the item's folder of the practice's images folder, written there by the client before it saves the step; "" when the step has none. A name has at most 255 characters, only letters, digits, spaces, `-`, `_` and `.`, is not `.` or `..`, and ends in `.jpg`, `.jpeg`, `.png`, `.bmp` or `.gif` (any case); another is refused (422). The API stores and checks the name only; the file stays in the file store. |
+| `ImageFileName` | string, at most 255 characters | The step's reference picture: a file name in the item's folder of the practice's images folder, written there by the client before it saves the step; "" when the step has none. A name has at most 255 characters, only letters, digits, spaces, `-`, `_` and `.`, is not `.` or `..`, and ends in `.jpg`, `.jpeg`, `.png`, `.bmp` or `.gif` (any case); another is refused (422). Saving a step stores and checks the name only. From the version on that serves `uploadMaintFile` the file can be given with it, and is read with `getMaintStepPicture`. |
 
 ### MaintStepCreate
 
@@ -964,7 +1045,7 @@ Fields for a new MaintStep.
 | `MaintItemNum` | integer (int64), or null | **required** · set on create only · refers to `maintitem.MaintItemNum` · FK to maintitem.MaintItemNum |
 | `ItemOrder` | integer (int32) | 0-based position in the checklist |
 | `Description` | string, at most 255 characters | **required** · The step, for example "Drain and refill the reservoir" |
-| `ImageFileName` | string, at most 255 characters | The step's reference picture: a file name in the item's folder of the practice's images folder, written there by the client before it saves the step; "" when the step has none. A name has at most 255 characters, only letters, digits, spaces, `-`, `_` and `.`, is not `.` or `..`, and ends in `.jpg`, `.jpeg`, `.png`, `.bmp` or `.gif` (any case); another is refused (422). The API stores and checks the name only; the file stays in the file store. |
+| `ImageFileName` | string, at most 255 characters | The step's reference picture: a file name in the item's folder of the practice's images folder, written there by the client before it saves the step; "" when the step has none. A name has at most 255 characters, only letters, digits, spaces, `-`, `_` and `.`, is not `.` or `..`, and ends in `.jpg`, `.jpeg`, `.png`, `.bmp` or `.gif` (any case); another is refused (422). Saving a step stores and checks the name only. From the version on that serves `uploadMaintFile` the file can be given with it, and is read with `getMaintStepPicture`. |
 
 ### MaintStepList
 
@@ -982,7 +1063,7 @@ The MaintStep fields to change; fields left out keep their value.
 |---|---|---|
 | `ItemOrder` | integer (int32) | 0-based position in the checklist |
 | `Description` | string, at most 255 characters | The step, for example "Drain and refill the reservoir" |
-| `ImageFileName` | string, at most 255 characters | The step's reference picture: a file name in the item's folder of the practice's images folder, written there by the client before it saves the step; "" when the step has none. A name has at most 255 characters, only letters, digits, spaces, `-`, `_` and `.`, is not `.` or `..`, and ends in `.jpg`, `.jpeg`, `.png`, `.bmp` or `.gif` (any case); another is refused (422). The API stores and checks the name only; the file stays in the file store. |
+| `ImageFileName` | string, at most 255 characters | The step's reference picture: a file name in the item's folder of the practice's images folder, written there by the client before it saves the step; "" when the step has none. A name has at most 255 characters, only letters, digits, spaces, `-`, `_` and `.`, is not `.` or `..`, and ends in `.jpg`, `.jpeg`, `.png`, `.bmp` or `.gif` (any case); another is refused (422). Saving a step stores and checks the name only. From the version on that serves `uploadMaintFile` the file can be given with it, and is read with `getMaintStepPicture`. |
 
 ### MaintWorkDaySettings
 
@@ -1003,6 +1084,14 @@ The MaintStep fields to change; fields left out keep their value.
 ### NextLink
 
 The URL of the next page, or null on the last page.
+
+### PracticeFile
+
+| Field | Type | Notes |
+|---|---|---|
+| `Name` | string | **required** · The file's name, as records name it. |
+| `Size` | integer (int64) | **required** |
+| `ModifiedAt` | string (date-time), or null | **required** · When it was last written, as far as the store says it. |
 
 ### ServerDateTime
 

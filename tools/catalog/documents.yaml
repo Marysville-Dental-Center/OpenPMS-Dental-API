@@ -173,6 +173,9 @@ domains:
 
               **The images the chart shows**, as the program's Chart does: a document whose category is an image category marked for the chart (`X` in the `ItemValue` of the definition) and not hidden, and a document
               in a mount of such a category. The kind of file does not matter. None while the practice keeps its images in the database (`Kind` of `getDocumentStore`), where the program's chart shows none.
+
+
+              **A file that came with a laboratory's result** which is attached to no patient yet (`DocNum` of a `medlabresults` row): with `ChartModule`, from the version on that serves `getMedLabMessage`. Its document has no patient.
             permission: [ImagingModule, ChartModule, FamilyModule, AppointmentsModule, AccountModule, TPModule, ManageModule]
             file: true
             store: true
@@ -3093,3 +3096,117 @@ domains:
         permissions: {read: [], create: [EFormEdit, Setup], update: [EFormEdit, Setup], delete: [EFormEdit, Setup]}
         descriptions:
           list: A definition's fields in `ItemOrder`. With their translations they are in `getEFormDefWhole`.
+
+      # ------------------------------------------------------------------ files that belong to no patient
+      - path: practicefiles
+        composite: true
+        key: Name
+        noun: PracticeFile
+        label: practice files
+        label_one: practice file
+        permissions: {read: []}
+        actions:
+          - name: ""
+            scope: collection
+            method: GET
+            operationId: listPracticeFiles
+            summary: List the pictures or letter templates that somebody can choose from.
+            description: >-
+              The files that lie in the folder itself, by name: those in folders below it are left out, but can be asked for by their name (`getPracticeFile`). Of the pictures' folders the pictures alone, by
+              their extension: `.jpg`, `.jpeg`, `.tga`, `.bmp`, `.tif`, `.tiff`, `.gif`, `.emf`, `.exif`, `.ico`, `.png`, `.wmf` and `.tig`. All of them, without pages. A folder that nobody made yet has none.
+
+
+              For any signed-in member of the staff (403 `staff_only`). The backgrounds of claim forms have no list: their folder is the store's root, with every patient's folder in it.
+
+
+              503 `store_unavailable` when the store does not answer; 409 `files_not_accepted` while `AcceptsFiles` (`getDocumentStore`) is false, `store_not_folder` where the practice keeps its files in the database, `folder_not_served` for
+              letter templates that are kept outside the store (`PracticeFolder`).
+            permission: []
+            store: true
+            query:
+              - {name: Folder, required: true, description: 'Which files. `ClaimForms` is 400.', schema: {$ref: '#/components/schemas/PracticeFolder'}}
+            response: PracticeFileList
+          - name: File
+            scope: collection
+            method: GET
+            operationId: getPracticeFile
+            summary: Get a picture or a letter template by its name.
+            description: >-
+              The bytes as stored, wherever the practice keeps its files. With `If-None-Match` a client that keeps files is answered `304` when it has the current one. 404 `file_missing` when it is not in the store; 503 `store_unavailable` when the store does not answer; 409 `files_not_accepted` while `AcceptsFiles` (`getDocumentStore`) is false. Never cached by anything between (`Cache-Control: private, no-cache`). 409 `store_not_folder` where the practice keeps its files in the database, `folder_not_served` for letter templates that are kept outside the store (`PracticeFolder`).
+
+
+              **The name** is the one that a record has: a field of a sheet or a layout, an item of a claim form, the text of an e-mail or a wiki page, a letter. It can have folders of its own before it (`logos/north.png`). Each part is the plain
+              name of a file or a folder: with `..`, a drive, a share or a separator at its start it leads nowhere, and the answer is 404 `file_missing`, as for a file that is not there. A file whose name differs only in capitals is found when it is
+              the only one.
+
+
+              **Who may read:** any signed-in member of the staff (403 `staff_only`). Of `ClaimForms` they get what an item of a stored claim form names (`ImageFileName`); a name that no stored
+              item has yet needs `Setup` (403). No name leads to a patient's folder, or to a folder that has an operation or a `Folder` of its own (attachments, EOBs, amendments, laboratory files, maintenance):
+              404 `file_missing`.
+
+
+              A picture that a program has built in is not here. Never here either: a page's link to a file or a folder of the practice's network (`[[file:…]]`), which the client opens itself.
+            permission: []
+            file: true
+            store: true
+            query:
+              - {name: Folder, required: true, description: 'Which files.', schema: {$ref: '#/components/schemas/PracticeFolder'}}
+              - {name: Name, required: true, description: 'The name as the record has it.', schema: {type: string, minLength: 1, maxLength: 1000}}
+              - {name: ClinicNum, description: 'With `SheetImages`: the clinic''s own picture of this name when it has one (in the folder with the clinic''s number), else the practice''s. 400 with another folder.', schema: {type: integer, format: int64, minimum: 1}}
+              - {name: Attachment, description: 'true: answered as a file to be saved, under its own name.', schema: {type: boolean, default: false}}
+            response: none
+            response_description: The file.
+          - name: Files
+            scope: collection
+            method: POST
+            operationId: uploadPracticeFile
+            summary: Put a picture or a letter template into its folder.
+            description: >-
+              `multipart/form-data` with an `About` JSON part and a `File` part. The API writes the file, reads it back and compares it before it has its name. 422 `hash_mismatch` when the bytes that came are not those of `Sha256`, `empty_file` without any, `file_too_large` above `MaxFileBytes` (`getDocumentStore`); 503 `store_unavailable`, with `Retry-After`, when the store does not answer; 409 `files_not_accepted` while `AcceptsFiles` is false.
+
+
+              The file keeps the name that is sent, a plain one, because records name it so. The same name with the same content is answered as stored already, which makes the call safe to repeat; with another content it is 409 `name_in_use`,
+              also when the two names differ only in capitals. 422 `not_this_type` for a file that is no picture by its extension (`listPracticeFiles` says which are), and for a letter template that is no `.docx`, `.docm`, `.dotx`, `.dotm`,
+              `.doc`, `.dot`, `.rtf` or `.odt`.
+
+
+              **A letter template that was changed** goes over the stored one with `Replaces`, the `Sha256` of the file that the change began with: 409 `file_changed` when the stored one is another by now, and nothing is written. A picture is
+              never replaced: sheets and messages that were sent show it.
+
+
+              **Who may write:** `SheetImages`: `Setup`. `EmailImages`: `EmailSend`, `Setup` or `Billing`. `Wiki` and `LetterTemplates`: any signed-in member of the staff. `ClaimForms` is
+              400: the program puts no file there. Nothing here deletes a file. No entry in the security log.
+            permission: []
+            store: true
+            multipart: {part: About, types: '*/*'}
+            request: PracticeFileNew
+            response: PracticeFile
+            response_description: The file as stored.
+        schemas:
+          PracticeFolder:
+            type: string
+            enum: [SheetImages, ClaimForms, EmailImages, Wiki, LetterTemplates]
+            description: >-
+              Files of the practice that belong to no patient. `SheetImages`: the pictures of sheets and their layouts. `ClaimForms`: the backgrounds of claim forms. `EmailImages`: the pictures in e-mails and e-mail templates. `Wiki`: the
+              pictures of the wiki's pages. `LetterTemplates`: the templates of letter merges, in the folder of the preference `LetterMergePath`. That one can be anywhere on the practice's network; the API has it only when it is inside the
+              store (below one of the `Roots` of `getDocumentStore`), and is 409 `folder_not_served` otherwise: the client then opens it itself.
+          PracticeFile:
+            type: object
+            required: [Name, Size, ModifiedAt]
+            properties:
+              Name: {type: string, description: 'The file''s name, as records name it.'}
+              Size: {type: integer, format: int64}
+              ModifiedAt: {type: [string, 'null'], format: date-time, description: 'When it was last written, as far as the store says it.'}
+          PracticeFileList:
+            type: object
+            required: [Items]
+            properties:
+              Items: {type: array, items: {$ref: '#/components/schemas/PracticeFile'}}
+          PracticeFileNew:
+            type: object
+            required: [Folder, Name, Sha256]
+            properties:
+              Folder: {$ref: '#/components/schemas/PracticeFolder'}
+              Name: {type: string, minLength: 1, maxLength: 255, description: 'The plain name of a file, with its extension: no separator, no `:`, no control character, not only dots and spaces, and no name that Windows keeps for a device.'}
+              Sha256: {type: string, pattern: '^[0-9a-f]{64}$'}
+              Replaces: {type: string, pattern: '^[0-9a-f]{64}$', description: 'With `LetterTemplates`: the `Sha256` of the stored file that this one goes over. 400 with another folder.'}

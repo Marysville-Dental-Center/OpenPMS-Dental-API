@@ -1185,6 +1185,28 @@ domains:
         descriptions:
           delete: Deletes an item with no recorded completion, with its steps and fields; refused with 409 otherwise (hide it instead).
         actions:
+          - name: Files
+            scope: item
+            method: POST
+            operationId: uploadMaintFile
+            summary: Give the API a file of a maintenance item.
+            description: >-
+              `multipart/form-data` with an `About` JSON part and a `File` part. A step's picture (`StepPicture`) or a file that is a result (`Result`). The API writes the file, reads it back and compares it before it has its name. 422 `hash_mismatch` when the bytes that came are not those of `Sha256`, `empty_file` without any, `file_too_large` above `MaxFileBytes` (`getDocumentStore`); 503 `store_unavailable`, with `Retry-After`, when the store does not answer; 409 `files_not_accepted` while `AcceptsFiles` is false.
+
+
+              The client gives the name and saves it in the step (`ImageFileName`) or as the value of the completion; the program's names begin with the time (`20260302-101112_gauge.jpg`). The same name with the same content is
+              answered as stored already, which makes the call safe to repeat; with another content it is 409 `name_in_use`, also when the two names differ only in capitals. For an item that exists, the file is given before the step or the completion is saved, so that
+              no record names a file that is not there. A new item is saved first, with its pictures' names, and then they are given.
+
+
+              A step's picture is a `.jpg`, `.jpeg`, `.png`, `.bmp` or `.gif` of 20 MB at most, with a name by the rule of `ImageFileName` (422 `not_this_type`, `file_too_large`), and opens as a picture (422 `not_a_picture`). It needs
+              `MaintenanceSetup`; a result needs `MaintenanceRecord` or `MaintenanceSetup`, as recording and correcting do. 409 `store_not_folder` where the practice keeps its files in the database. Nothing deletes a file.
+            permission: [MaintenanceSetup, MaintenanceRecord]
+            store: true
+            multipart: {part: About, types: '*/*'}
+            request: MaintFileNew
+            response: PracticeFile
+            response_description: The file as stored.
           - name: Setup
             scope: collection
             operationId: createMaintItemSetup
@@ -1298,6 +1320,13 @@ domains:
             request: MaintWorkDaySettings
             response: MaintWorkDaySettings
         schemas:
+          MaintFileNew:
+            type: object
+            required: [Use, FileName, Sha256]
+            properties:
+              Use: {type: string, enum: [StepPicture, Result], description: 'A step''s picture, or a file that is the result of a completion.'}
+              FileName: {type: string, minLength: 1, maxLength: 255, description: 'The plain name of a file, with its extension, as the step or the completion has it.'}
+              Sha256: {type: string, pattern: '^[0-9a-f]{64}$'}
           MaintItemSetupRequest:
             type: object
             required: [Item, Steps, Fields]
@@ -1427,13 +1456,29 @@ domains:
             The step's reference picture: a file name in the item's folder of the practice's images folder,
             written there by the client before it saves the step; "" when the step has none. A name has at most
             255 characters, only letters, digits, spaces, `-`, `_` and `.`, is not `.` or `..`, and ends in `.jpg`,
-            `.jpeg`, `.png`, `.bmp` or `.gif` (any case); another is refused (422). The API stores and checks the
-            name only; the file stays in the file store.
+            `.jpeg`, `.png`, `.bmp` or `.gif` (any case); another is refused (422). Saving a step stores and checks the
+            name only. From the version on that serves `uploadMaintFile` the file can be given with it, and is read with
+            `getMaintStepPicture`.
         ops: [list, get, create, update, delete]
         filters: [MaintItemNum]
         create_required: [MaintItemNum, Description]
         read_only: [MaintItemNum]
         permissions: {read: [], create: [MaintenanceSetup], update: [MaintenanceSetup], delete: [MaintenanceSetup]}
+        actions:
+          - name: Picture
+            scope: item
+            method: GET
+            operationId: getMaintStepPicture
+            summary: Get the picture of a checklist step.
+            description: >-
+              The bytes as stored, wherever the practice keeps its files. With `If-None-Match` a client that keeps files is answered `304` when it has the current one. 404 `file_missing` when it is not in the store; 503 `store_unavailable` when the store does not answer; 409 `files_not_accepted` while `AcceptsFiles` (`getDocumentStore`) is false. Never cached by anything between (`Cache-Control: private, no-cache`). 404 `file_missing` also for a step without a picture. For any signed-in member of the staff (403 `staff_only`).
+            permission: []
+            file: true
+            store: true
+            query:
+              - {name: Attachment, description: 'true: answered as a file to be saved, under its own name.', schema: {type: boolean, default: false}}
+            response: none
+            response_description: The picture.
 
       - path: maintfields
         table: MaintField
@@ -1542,3 +1587,19 @@ domains:
         ops: [list, get]
         filters: [MaintRecordNum, MaintStepNum, MaintFieldNum, IsFlagged, MaintRecordNums]
         permissions: {read: []}
+        actions:
+          - name: File
+            scope: item
+            method: GET
+            operationId: getMaintRecordValueFile
+            summary: Get the file that is the result of a completion.
+            description: >-
+              Of a value whose field is an attachment: `ValueText` is the file's name in the item's folder. The bytes as stored, wherever the practice keeps its files. With `If-None-Match` a client that keeps files is answered `304` when it has the current one. 404 `file_missing` when it is not in the store; 503 `store_unavailable` when the store does not answer; 409 `files_not_accepted` while `AcceptsFiles` (`getDocumentStore`) is false. Never cached by anything between (`Cache-Control: private, no-cache`). 404 `file_missing` also for a value that is no attachment, and for a name that is no file's. For any signed-in member of the staff
+              (403 `staff_only`).
+            permission: []
+            file: true
+            store: true
+            query:
+              - {name: Attachment, description: 'true: answered as a file to be saved, under its own name.', schema: {type: boolean, default: false}}
+            response: none
+            response_description: The file.
