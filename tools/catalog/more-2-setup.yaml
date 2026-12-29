@@ -383,6 +383,43 @@ domains:
                 Environment: {type: string, enum: [Production, Testing], description: '`Testing` is the test system.'}
             response: PostalAddressCheckTested
             response_description: What came of it.
+          - name: Credentials
+            method: POST
+            operationId: showProgramLinkCredentials
+            summary: Get the credentials of one program link for one call that the user's computer has to make itself.
+            description: >-
+              For a card terminal, a card form or another program on the user's computer, which the server can't reach or which gets a card number that never comes to the
+              server. Every other call to such a service is the server's own, and its credentials are in no answer.
+
+
+              **What a link gives, and to whom.** `Xcharge`, `EdgeExpress` and `PaySimple`: with `CardTransactionNum`, a card transaction that the caller started
+              (`startCardTransaction`, which has checked the permission), for this link's processor and this clinic, and that is `Prepared` or `Sent`. `Xcharge` also with
+              `CreditCardNum`, a card that X-Charge holds, to change or remove it there (`AccountModule`) or to check it in Database Maintenance (`Setup`).
+              `PreXionViewer`, `DentalStudio` and `Clerri`: any member of the staff who may start the link, by the rule of `getPatientForProgramLink`. No other link has any here (409 `by_server`).
+
+
+              **Whose they are.** The clinic's own for the three card links, and none is taken from another clinic or the practice. `Clerri`: the clinic's, else the practice's. `PreXionViewer` and `DentalStudio`
+              have one for the practice, whatever the clinic.
+
+
+              Each answer is an entry in the security log ("Program link credentials read: <ProgName>, ClinicNum <ClinicNum>.", with the card transaction or the card), which is written before the credentials are
+              answered: when it can't be written, the answer is 503 `audit_unavailable` and has none. The answer has `Cache-Control: no-store` and is not kept for its `Idempotency-Key` either: the same request sent
+              again has its own entry. No log, trace, event or other answer has them. A client asks for each call anew, uses them for that call and keeps them nowhere, not in memory either.
+
+
+              Refused, without an entry: 403 `staff_only`, `clinic_not_allowed`, and without the permission; 422 when what is named with it is missing, is another user's, or
+              doesn't belong to the link or the clinic; 409 `link_off`, `link_discontinued`, `by_server`, `card_transaction_state`, `not_used` (`Clerri`, when the address of its
+              dashboard has no `[ClientKey]`), and `not_configured` when one of the credentials can't be read, or is missing for `EdgeExpress`, `PaySimple` or `Clerri`, with their names in the message. The programs behind `Xcharge`, `PreXionViewer` and `DentalStudio` can be started without a password: an empty one is answered as an empty text.
+            permission: []
+            request:
+              type: object
+              required: [ClinicNum]
+              properties:
+                ClinicNum: {type: integer, format: int64, minimum: 0, description: 'The clinic it is used for; 0 for none.'}
+                CardTransactionNum: {type: integer, format: int64, minimum: 1, description: 'The card transaction that the call is for. One of the two is required for a card link, and neither is taken for another.'}
+                CreditCardNum: {type: integer, format: int64, minimum: 1, description: '`Xcharge`: the saved card that the call is for.'}
+            response: ProgramLinkCredentials
+            response_description: The credentials.
           - name: SetHiddenClinics
             operationId: setProgramLinkHiddenClinics
             summary: Set the clinics that do not see a program link's buttons.
@@ -543,6 +580,20 @@ domains:
             properties:
               IsAccepted: {type: boolean, description: 'Whether the account was accepted and the address found.'}
               Reason: {type: [string, 'null'], description: 'Why not, for staff; `null` when it was.'}
+          ProgramLinkCredentials:
+            type: object
+            description: Those of the link that was asked for; the members of the others are left out.
+            required: [ProgName, ClinicNum]
+            properties:
+              ProgName: {type: string, enum: [Xcharge, EdgeExpress, PaySimple, PreXionViewer, DentalStudio, Clerri]}
+              ClinicNum: {type: integer, format: int64, description: 'Whose they are; 0 for the practice''s.'}
+              UserName: {type: string, readOnly: true, description: '`Xcharge`, `PaySimple`, `PreXionViewer`.'}
+              Password: {type: string, readOnly: true, description: '`Xcharge`, `PreXionViewer`, `DentalStudio`.'}
+              ApiKey: {type: string, readOnly: true, description: '`PaySimple`.'}
+              XWebId: {type: string, readOnly: true, description: '`EdgeExpress`.'}
+              TerminalId: {type: string, readOnly: true, description: '`EdgeExpress`.'}
+              AuthKey: {type: string, readOnly: true, description: '`EdgeExpress`.'}
+              ClientKey: {type: string, readOnly: true, description: '`Clerri`.'}
           ProgramWhole:
             allOf:
               - {$ref: '#/components/schemas/Program'}

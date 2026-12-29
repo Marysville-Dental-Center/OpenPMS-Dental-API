@@ -349,6 +349,40 @@ Operation: `deleteProgram` · since 1.0 · permission: `Setup`
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `default` | An error. |
 
+### `POST /programs/{ProgramNum}/Credentials`
+
+**Get the credentials of one program link for one call that the user's computer has to make itself.**
+
+For a card terminal, a card form or another program on the user's computer, which the server can't reach or which gets a card number that never comes to the server. Every other call to such a service is the server's own, and its credentials are in no answer.
+
+**What a link gives, and to whom.** `Xcharge`, `EdgeExpress` and `PaySimple`: with `CardTransactionNum`, a card transaction that the caller started (`startCardTransaction`, which has checked the permission), for this link's processor and this clinic, and that is `Prepared` or `Sent`. `Xcharge` also with `CreditCardNum`, a card that X-Charge holds, to change or remove it there (`AccountModule`) or to check it in Database Maintenance (`Setup`). `PreXionViewer`, `DentalStudio` and `Clerri`: any member of the staff who may start the link, by the rule of `getPatientForProgramLink`. No other link has any here (409 `by_server`).
+
+**Whose they are.** The clinic's own for the three card links, and none is taken from another clinic or the practice. `Clerri`: the clinic's, else the practice's. `PreXionViewer` and `DentalStudio` have one for the practice, whatever the clinic.
+
+Each answer is an entry in the security log ("Program link credentials read: <ProgName>, ClinicNum <ClinicNum>.", with the card transaction or the card), which is written before the credentials are answered: when it can't be written, the answer is 503 `audit_unavailable` and has none. The answer has `Cache-Control: no-store` and is not kept for its `Idempotency-Key` either: the same request sent again has its own entry. No log, trace, event or other answer has them. A client asks for each call anew, uses them for that call and keeps them nowhere, not in memory either.
+
+Refused, without an entry: 403 `staff_only`, `clinic_not_allowed`, and without the permission; 422 when what is named with it is missing, is another user's, or doesn't belong to the link or the clinic; 409 `link_off`, `link_discontinued`, `by_server`, `card_transaction_state`, `not_used` (`Clerri`, when the address of its dashboard has no `[ClientKey]`), and `not_configured` when one of the credentials can't be read, or is missing for `EdgeExpress`, `PaySimple` or `Clerri`, with their names in the message. The programs behind `Xcharge`, `PreXionViewer` and `DentalStudio` can be started without a password: an empty one is answered as an empty text.
+
+Operation: `showProgramLinkCredentials` · since 1.0 · permission: any signed-in user
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `ProgramNum` | path | integer (int64) | **required** ·  |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The credentials. (application/json: [ProgramLinkCredentials](#programlinkcredentials)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
 ### `POST /programs/{ProgramNum}/RotateSecret`
 
 **Store the next refresh token of a program link, if the last one is still the one read.**
@@ -710,6 +744,22 @@ Fields for a new Program.
 | `ButtonImage` | string, at most 65,535 bytes | The toolbar button's picture, a base64-encoded 22 by 22 image; empty for none. |
 | `FileTemplate` | string, at most 65,535 bytes | For custom program links only. Stores the template of a file to be generated when launching the program link |
 | `FilePath` | string, at most 255 characters | For custom program links only. Stores the path of a file to be generated when launching the program link |
+
+### ProgramLinkCredentials
+
+Those of the link that was asked for; the members of the others are left out.
+
+| Field | Type | Notes |
+|---|---|---|
+| `ProgName` | one of `Xcharge`, `EdgeExpress`, `PaySimple`, `PreXionViewer`, `DentalStudio`, `Clerri` | **required** |
+| `ClinicNum` | integer (int64) | **required** · Whose they are; 0 for the practice's. |
+| `UserName` | string | read-only · `Xcharge`, `PaySimple`, `PreXionViewer`. |
+| `Password` | string | read-only · `Xcharge`, `PreXionViewer`, `DentalStudio`. |
+| `ApiKey` | string | read-only · `PaySimple`. |
+| `XWebId` | string | read-only · `EdgeExpress`. |
+| `TerminalId` | string | read-only · `EdgeExpress`. |
+| `AuthKey` | string | read-only · `EdgeExpress`. |
+| `ClientKey` | string | read-only · `Clerri`. |
 
 ### ProgramLinkToken
 

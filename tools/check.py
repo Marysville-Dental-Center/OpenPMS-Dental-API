@@ -20,6 +20,8 @@ SHOWN_CREDENTIALS = (
     ("SupplierPassword", "Password", "showSupplierPassword"),
     ("ErxCredentials", "Password", "showErxCredentials"),
     ("XChargeToken", "Token", "showCreditCardXChargeToken"),
+    ("ProgramLinkCredentials", "Password", "showProgramLinkCredentials"),
+    ("ProgramLinkCredentials", "ApiKey", "showProgramLinkCredentials"),
 )
 PASCAL = re.compile(r"^[A-Z][A-Za-z0-9]*$")
 COLUMN = re.compile(r"^[A-Z][A-Za-z0-9_]*$")  # core fields keep their database column names
