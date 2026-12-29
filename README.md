@@ -27,16 +27,16 @@ since by additions only; the counts below are as of 2026-12-25.
 
 | | |
 |---|---|
-| Paths / operations | 1,872 / 2,760 |
-| Schemas | 3,054 |
-| Event types | 1,020 |
+| Paths / operations | 1,875 / 2,763 |
+| Schemas | 3,059 |
+| Event types | 1,021 |
 | Open PMS - Dental tables | 464: 349 served by PMS core, 113 left out with a reason, 2 not yet decided ([coverage](docs/coverage.md)) |
 
 ## What it covers
 
 | Part | Paths | Operations | Serves |
 |---|---:|---:|---|
-| PMS core | 1,506 | 2,298 | The practice management data in Open Dental's shape: patients and families, appointments and schedules, insurance and claims, the ledger, procedures and treatment plans, clinical records, documents and sheets, tasks and notes, users and security, setup, EHR, and the rest of the program's tables |
+| PMS core | 1,508 | 2,300 | The practice management data in Open Dental's shape: patients and families, appointments and schedules, insurance and claims, the ledger, procedures and treatment plans, clinical records, documents and sheets, tasks and notes, users and security, setup, EHR, and the rest of the program's tables |
 | Scheduling | 37 | 50 | Booking rules as data, open times, bookings, requests staff confirm, the waitlist, one-time booking links |
 | Forms | 10 | 17 | Which forms and consents are due, filling and signing them, archived signed PDFs |
 | Patient | 32 | 39 | A patient's own self-service (under a patient token), and intake of new patients and referrals |
@@ -45,7 +45,7 @@ since by additions only; the counts below are as of 2026-12-25.
 | Clearinghouse | 40 | 49 | Claims and replies as X12, eligibility, claim status, attachments, routing electronic → fax → mail, payers, evidence |
 | Workflow | 52 | 61 | Reminders, recalls, follow-ups and other scheduled work, configured from the client; runs with reasons; alerts staff see |
 | Speech | 21 | 26 | Dictation jobs and the transcription queue, live phrases, structured drafts from transcripts (off until turned on), consent to record a conversation |
-| Identity and audit | 28 | 36 | Certificate-bound sessions and tokens, permissions, who viewed or changed what |
+| Identity and audit | 29 | 37 | Certificate-bound sessions and tokens, permissions, who viewed or changed what |
 | Payments | 18 | 25 | Processor-neutral payments: hosted card fields, tokens only |
 | Analytics | 10 | 13 | Business metrics as defined measures (104 so far), with groupings and filters, the practice's target for a metric, and the patients behind a number as a separate, audited permission; never SQL |
 | Reference | 1 | 1 | The lists a client keeps in memory, in one answer |
