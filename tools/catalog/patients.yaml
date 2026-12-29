@@ -967,6 +967,29 @@ domains:
             response_description: Done.
           - name: Merge
             scope: collection
+            method: GET
+            operationId: getPatientsToMerge
+            summary: Get the two patients of a merge, to compare them before `mergePatients`.
+            description: |
+              What the program's window Merge Patients shows of whom staff chose: name, birth date, gender and age, by which they see that two charts are one person's. A client asks when a patient was chosen, for that one alone, and shows what it has of the other.
+
+              **`Birthdate` is whole here** for everybody who may call this, also where the answers of other screens leave it out (`searchPatients`). For a caller without `PatientDOBView` each patient answered with a birth date has a line in the security log first ("Date of birth unmasked in Merge Patients"); when it can't be written, the answer is 503 `audit_unavailable` and has nobody. `Cache-Control: no-store`: a client keeps it no longer than the window is open.
+
+              *Clinics:* only patients whom the caller may open, as `MayOpen` of `searchPatients` says it; else 403 `clinic_restricted`, and nobody is answered.
+
+              404 for a number that is no patient, 409 `patient_deleted` for a deleted one, whom `mergePatients` refuses too. It is no opening of the patient's record.
+            permission: [PatientMerge]
+            query:
+              - name: PatNums
+                description: The one or the two patients that were chosen.
+                required: true
+                style: form
+                explode: false
+                schema: {type: array, minItems: 1, maxItems: 2, uniqueItems: true, items: {type: integer, format: int64, minimum: 1}}
+            response: PatientsToMerge
+            response_description: The patients, in the order asked.
+          - name: Merge
+            scope: collection
             operationId: mergePatients
             screens: [getFamilyModule]
             store: true
@@ -1041,9 +1064,8 @@ domains:
               17. *Image files* (images stored in a folder): each file in `From`'s folder is copied to `Into`'s (a name
                   already there gets `<From>_` before it, then a time stamp after it until it is free), its `document` row
                   moved with the new name, and the original deleted (one that cannot be deleted is left; one that cannot be
-                  copied keeps its row on `From`). When the two charts share one folder, only the rows move. A client
-                  counts the documents left on `From` to say "Some files belonging to the from patient were not copied."
-                  as the program does.
+                  copied keeps its row on `From`). When the two charts share one folder, only the rows move. `FilesNotMoved`
+                  of the answer counts the documents left on `From`, for "Some files belonging to the from patient were not copied."
               18. *Signals and the security log:* the tasks' refresh signals (the patient's task list, each task moved);
                   then `PatientMerge` for `Into`: "Patient: <From's name, first name first, as the program writes it>
                   PatNum From: <From> PatNum To: <Into>" (each part on its own line). When a step fails: "Error occurred
@@ -1077,7 +1099,7 @@ domains:
                   description: >-
                     The custom patient fields, by name, that both patients have with different values and for which the
                     merged patient's value is kept (the window's "Yes"); the kept patient's value stays for the others.
-            response: self
+            response: PatientMerged
             response_description: The patient who kept the records.
           - name: CommOptOuts
             scope: item
@@ -2890,6 +2912,35 @@ domains:
                               Times: {type: integer, minimum: 1}
                               CarrierName: {type: string, description: Only for the subscribers of an employer's plans.}
                     HasMore: {type: boolean}
+          PatientsToMerge:
+            type: object
+            required: [Patients]
+            properties:
+              Patients:
+                type: array
+                items:
+                  allOf:
+                    - {$ref: '#/components/schemas/PatientNames'}
+                    - type: object
+                      required: [Title, Birthdate, Gender, Age]
+                      properties:
+                        Title: {type: string}
+                        Birthdate: {type: [string, 'null'], format: date, description: 'Never masked in this answer. Null when none is stored.'}
+                        Gender: {$ref: '#/components/schemas/PatientGender'}
+                        Age: {type: [integer, 'null'], minimum: 0, description: 'In years, today. Null without a birth date.'}
+          PatientMerged:
+            description: The patient who kept the records, and what stayed with the other.
+            allOf:
+              - {$ref: '#/components/schemas/Patient'}
+              - type: object
+                properties:
+                  FilesNotMoved:
+                    type: integer
+                    minimum: 0
+                    description: >-
+                      How many documents the merged patient still has, because their file could not be copied or was not in the patient's folder. A file without a document is not counted. 0 when all of them moved, and
+                      always when the practice keeps its images in the database, as they move with their records. Left out by a server that doesn't tell it, or that could not count them after the merge, which
+                      is done all the same.
           PatientMergedInto:
             type: object
             required: [PatNum, IsMerged, Into]
