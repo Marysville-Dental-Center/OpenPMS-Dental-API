@@ -34,4 +34,5 @@ Tables:
       - {Key: Due, Kind: Money, IsSum: true, Description: 'What was charged until today, with interest, less `Paid`.'}
       - {Key: NotDue, Kind: Money, IsSum: true, When: 'The practice''s payment plans are of version 2 (`PayPlansVersion`).', Description: '`Balance` less `Due`: what is charged later.'}
       - {Key: FamBalance, Kind: Money, IsSum: true, When: With `ShowFamilyBalance`., Description: 'What the guarantor''s family owes, less what insurance is expected to pay. In a sum a family counts once for each of its plans.'}
+      - {Key: GuarantorFullName, Kind: Text, Description: 'The same name with the one they prefer (last name, the name they prefer in quotes, first name, middle initial).'}
 Cut: Family

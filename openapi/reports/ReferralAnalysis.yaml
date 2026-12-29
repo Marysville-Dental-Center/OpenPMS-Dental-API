@@ -1,7 +1,7 @@
 Report: ReferralAnalysis
 Description: >-
   How many patients each referral sent who had finished procedures in a period, and the fees of these procedures. A patient whom several sent is counted for each of them. A broken or cancelled appointment (`D9986`, `D9987`) is no procedure here.
-  For a user who is limited to clinics the procedures go by the clinic of the patient.
+  For a user who is limited to clinics only the procedures of these clinics count, and those without a clinic, by the clinic of the procedure.
 Permissions: [Reports]
 Entries: [{InternalName: ODReferralAnalysis}]
 IsLogged: true
@@ -10,7 +10,7 @@ Fields:
   - {Name: DateTo, Default: ThisMonthLast, Description: The last day of the procedures.}
   - {Name: ProvNums, Description: The procedure's provider.}
 Options:
-  - {Name: OnlyNewPatients, Kind: YesNo, Default: false, Description: 'Whether only patients are counted whose first finished procedure with these providers is in the period.'}
+  - {Name: OnlyNewPatients, Kind: YesNo, Default: false, Description: 'Whether only patients are counted whose first finished procedure with these providers, and in the clinics that the user may see, is in the period.'}
 Tables:
   - Key: Referrals
     Description: 'A row for each referral that a patient came from, the ones with the most patients first.'
