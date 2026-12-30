@@ -2153,6 +2153,8 @@ One patient, including prospective, inactive, archived and deceased ones. A pati
 | `HasSuperBilling` | boolean | 0 by default. If true, this guarantor should be included in superbilling statements |
 | `HasSignedTil` | boolean | Signed Truth in Lending, relates to client permission to be charged interest on a payment plan |
 | `ShortCodeOptIn` | [YN](enums.md#yn) | Indicates if the patient has opted in, out, or not yet to using Short Codes for Appointment Texts |
+| `AgeYears` | integer, or null | read-only · The patient's age in full years as of today, or on the day they died. `null` without a birth date, and for one before 1880 or after that day. In the answers of `getPatient` and `listPatients` and wherever a `PatientFamily` is answered, from the version that serves `getTreatPlanModule`, for every caller, also where `Birthdate` is left out. It isn't stored: a save of the patient that has it ignores it, and `If-Match` doesn't compare it, so a birthday refuses no save. |
+| `AgeMonths` | integer, or null | read-only · The full months beyond `AgeYears`, 0 to 11: a child of 2 years and 3 months has 2 and 3. As `AgeYears` in everything else. |
 
 Never returned: `DiscountPlanNum`, `EmploymentNote`, `PatNumCloneFrom`, `SecurityHash`.
 
@@ -3685,3 +3687,5 @@ For EHR module, one dated vital sign entry. BMI is calulated on demand based on 
 | `PregDiseaseNum` | integer (int64), or null | refers to `disease.DiseaseNum` · FK to disease.DiseaseNum. This will link this vitalsign object to a pregnancy diagnosis for this patient. It will be 0 for non pregnant patients. The disease it is linked to will be inserted automatically based on the default value set. In order to change this code for this specific exam it will have to be changed in the problems list |
 | `BMIPercentile` | integer (int32) | read-only · BMI percentile of patient, based on gender and age and the calculated BMI. We will use the CDC numbers to calculate percentile found here: (http://www.cdc.gov/nchs/data/series/sr_11/sr11_246.pdf) |
 | `Pulse` | integer (int32) | Recorded pulse of the patient. Stored in beats per minute |
+| `AgeYears` | integer, or null | read-only · The patient's age in full years on `DateTaken`, which the percentile goes by. `null` without a birth date, and for one before 1880 or after that day. In the answers of `listVitalsigns`, `getVitalsign`, `saveVitalsign` and `getMedicalHistory`, from the version that serves `getTreatPlanModule`, for every caller. It isn't stored, and `If-Match` doesn't compare it. |
+| `AgeMonths` | integer, or null | read-only · The full months beyond `AgeYears`, 0 to 11. As `AgeYears` in everything else. |

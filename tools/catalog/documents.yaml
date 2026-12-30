@@ -2926,6 +2926,7 @@ domains:
                 allOf: [{$ref: '#/components/schemas/EForm'}]
                 description: As a new one starts; without `EFormNum`.
               Fields: {type: array, items: {$ref: '#/components/schemas/EFormField'}, description: 'In `ItemOrder`; without `EFormFieldNum` and `EFormNum`.'}
+              IsMinor: {type: [boolean, 'null'], description: 'Whether the patient is younger today than the forms settings'' `MinorAge`, as `IsMinor` of `EFormWhole` once the form is stored.'}
           EFormWhole:
             type: object
             required: [EForm, Fields, Signatures, IsAutoImportDue]
@@ -2943,6 +2944,7 @@ domains:
                     IsSigned: {type: boolean}
                     Valid: {type: [boolean, 'null'], description: 'Whether it is still bound to the answers as they are stored. `null` for an empty box, and for a signature pad''s, which only the client can open.'}
               IsAutoImportDue: {type: boolean, description: 'This save made the form, and it has answers that import by themselves.'}
+              IsMinor: {type: [boolean, 'null'], description: 'Whether the patient was younger than the forms settings'' `MinorAge` on the day of the form (`DateTimeShown`; today without one): what a field with the condition `{PatientIsMinor}` is shown by. `null` without a birth date, and for one before 1880 or after that day: such a field isn''t shown then. From the version that serves `getTreatPlanModule`, for every caller. The `ETag` for a save doesn''t cover it.'}
 
       - path: eformfields
         saved_by: {create: [saveEForm], update: [saveEForm], delete: [saveEForm]}

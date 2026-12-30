@@ -370,6 +370,7 @@ Operation: `getLabCaseEdit` · since 1.0 · permission: `AppointmentsModule` or 
 |---|---|
 | `labcase.*` | of this record |
 | `appointment.*`, `patient.updated`, `patient.deleted`, `sheet.*` | of a patient in `Covers.PatNums` |
+| `program.*`, `provider.*` | any |
 | `system.screens_changed` | of a patient in `Covers.PatNums` |
 | without an event of its own | the caller's permissions or clinics changed |
 
@@ -1281,6 +1282,7 @@ What the window for a lab case shows.
 | `Appointment` | [LabCaseAppointment](#labcaseappointment) or null | **required** · The appointment of `AptNum`; `null` without one, or when it is gone. |
 | `PlannedAppointment` | [LabCaseAppointment](#labcaseappointment) or null | **required** · The same of `PlannedAptNum`. |
 | `LabSlipSheetNum` | integer (int64), or null | **required** · The lab slip made for the case, a sheet of the patient that is not deleted; of several the first by number. `null` without one. `deleteLabCase` refuses a case that has one. |
+| `Glidewell` | [LabCaseGlidewell](#labcaseglidewell) or null | **required** · What the window shows for cases that go to Glidewell electronically. `null` unless the program link `Glidewell` is on. |
 | `Covers` | [Covers](#covers) | **required** |
 
 ### Covers
@@ -1301,6 +1303,15 @@ An appointment that a lab case is for.
 | `AptStatus` | [ApptStatus](enums.md#apptstatus) | **required** |
 | `AptDateTime` | string (date-time), or null | **required** · Of a planned one, only its day means anything. |
 | `ProcDescript` | string | **required** |
+
+### LabCaseGlidewell
+
+The accounts at Glidewell, and what is stored of the case when it was sent there. It only shows; the API sends nothing to the laboratory.
+
+| Field | Type | Notes |
+|---|---|---|
+| `Accounts` | array of object | **required** · By `AccountNumber`. |
+| `Sent` | object or null | **required** · `null` for a case that was not sent. |
 
 ### LabCaseSave
 
@@ -1726,3 +1737,5 @@ For EHR module, one dated vital sign entry. BMI is calulated on demand based on 
 | `PregDiseaseNum` | integer (int64), or null | refers to `disease.DiseaseNum` · FK to disease.DiseaseNum. This will link this vitalsign object to a pregnancy diagnosis for this patient. It will be 0 for non pregnant patients. The disease it is linked to will be inserted automatically based on the default value set. In order to change this code for this specific exam it will have to be changed in the problems list |
 | `BMIPercentile` | integer (int32) | read-only · BMI percentile of patient, based on gender and age and the calculated BMI. We will use the CDC numbers to calculate percentile found here: (http://www.cdc.gov/nchs/data/series/sr_11/sr11_246.pdf) |
 | `Pulse` | integer (int32) | Recorded pulse of the patient. Stored in beats per minute |
+| `AgeYears` | integer, or null | read-only · The patient's age in full years on `DateTaken`, which the percentile goes by. `null` without a birth date, and for one before 1880 or after that day. In the answers of `listVitalsigns`, `getVitalsign`, `saveVitalsign` and `getMedicalHistory`, from the version that serves `getTreatPlanModule`, for every caller. It isn't stored, and `If-Match` doesn't compare it. |
+| `AgeMonths` | integer, or null | read-only · The full months beyond `AgeYears`, 0 to 11. As `AgeYears` in everything else. |

@@ -806,6 +806,7 @@ Operation: `listInsSubs` · since 1.0 · permission: `FamilyModule` or `ClaimVie
 | `SubscriberID` | query | string | Only items whose SubscriberID is this value. No index: use it beside another filter. Personal: it stands in the URL. |
 | `SecDateTEdit` | query | string (date-time) | Only subscribers changed at or after this time. No index: use it beside another filter. |
 | `InsSubNums` | query | array of integer (int64) | Only items whose InsSubNum is one of these (at most 1000). |
+| `Subscribers` | query | array of integer (int64) | Only items whose Subscriber is one of these (at most 1000). |
 
 Answer: [InsSubList](#inssublist)
 
@@ -1185,6 +1186,7 @@ All of: [ClaimPaymentCreate](#claimpaymentcreate), the fields below.
 | Field | Type | Notes |
 |---|---|---|
 | `AutoDeposit` | [ClaimPaymentAutoDeposit](#claimpaymentautodeposit) |  |
+| `SavedWithRequiredFieldsMissing` | boolean | Staff saved although fields the practice requires are missing, which the security log says. From the version that serves `getTreatPlanModule`; one before it refuses the member with `400`. |
 
 ### ClaimPaymentAutoDeposit
 
@@ -1223,6 +1225,7 @@ All of: [ClaimPaymentUpdate](#claimpaymentupdate), the fields below.
 | Field | Type | Notes |
 |---|---|---|
 | `AutoDeposit` | [ClaimPaymentAutoDeposit](#claimpaymentautodeposit) |  |
+| `SavedWithRequiredFieldsMissing` | boolean | Staff saved although fields the practice requires are missing, which the security log says, also when nothing else changed. From the version that serves `getTreatPlanModule`; one before it refuses the member with `400`. |
 
 ### ClaimPaymentUpdate
 

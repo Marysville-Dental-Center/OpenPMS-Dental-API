@@ -2804,6 +2804,7 @@ The EFormFieldDef fields to change; fields left out keep their value.
 |---|---|---|
 | `EForm` | [EForm](#eform) | **required** · As a new one starts; without `EFormNum`. |
 | `Fields` | array of [EFormField](#eformfield) | **required** · In `ItemOrder`; without `EFormFieldNum` and `EFormNum`. |
+| `IsMinor` | boolean, or null | Whether the patient is younger today than the forms settings' `MinorAge`, as `IsMinor` of `EFormWhole` once the form is stored. |
 
 ### EForm
 
@@ -2949,6 +2950,7 @@ The EForm fields to change; fields left out keep their value.
 | `Fields` | array of [EFormField](#eformfield) | **required** · In `ItemOrder`. |
 | `Signatures` | array of object | **required** · One for each signature box. |
 | `IsAutoImportDue` | boolean | **required** · This save made the form, and it has answers that import by themselves. |
+| `IsMinor` | boolean, or null | Whether the patient was younger than the forms settings' `MinorAge` on the day of the form (`DateTimeShown`; today without one): what a field with the condition `{PatientIsMinor}` is shown by. `null` without a birth date, and for one before 1880 or after that day: such a field isn't shown then. From the version that serves `getTreatPlanModule`, for every caller. The `ETag` for a save doesn't cover it. |
 
 ### FormBoxSignature
 
@@ -3551,6 +3553,8 @@ One patient, including prospective, inactive, archived and deceased ones. A pati
 | `HasSuperBilling` | boolean | 0 by default. If true, this guarantor should be included in superbilling statements |
 | `HasSignedTil` | boolean | Signed Truth in Lending, relates to client permission to be charged interest on a payment plan |
 | `ShortCodeOptIn` | [YN](enums.md#yn) | Indicates if the patient has opted in, out, or not yet to using Short Codes for Appointment Texts |
+| `AgeYears` | integer, or null | read-only · The patient's age in full years as of today, or on the day they died. `null` without a birth date, and for one before 1880 or after that day. In the answers of `getPatient` and `listPatients` and wherever a `PatientFamily` is answered, from the version that serves `getTreatPlanModule`, for every caller, also where `Birthdate` is left out. It isn't stored: a save of the patient that has it ignores it, and `If-Match` doesn't compare it, so a birthday refuses no save. |
+| `AgeMonths` | integer, or null | read-only · The full months beyond `AgeYears`, 0 to 11: a child of 2 years and 3 months has 2 and 3. As `AgeYears` in everything else. |
 
 Never returned: `DiscountPlanNum`, `EmploymentNote`, `PatNumCloneFrom`, `SecurityHash`.
 

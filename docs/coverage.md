@@ -424,8 +424,8 @@ serves, which are left out on purpose, and which are not decided yet.
 | `fhirsubscription` (FHIRSubscription) | removed: Open Dental's FHIR API subscriptions; the API's own events replace them. |
 | `famaging` (FamAging) | internal: a scratch table for the aging calculation, emptied when it finishes. |
 | `forkreleasepart` (ForkReleasePart) | internal: the program's release channel, stored in the database for distributing the program. |
-| `glidewellacct` (GlidewellAcct) | credentials: a dental lab vendor's account numbers and API keys. |
-| `glidewellmsg` (GlidewellMsg) | internal: the raw requests and responses of one dental lab vendor's bridge; the lab case itself is labcases. |
+| `glidewellacct` (GlidewellAcct) | credentials: a dental lab vendor's account numbers and API keys. `getLabCaseEdit` has the numbers. |
+| `glidewellmsg` (GlidewellMsg) | internal: the raw requests and responses of one dental lab vendor's bridge; the lab case itself is labcases, and `getLabCaseEdit` has what its window shows of them. |
 | `hiequeue` (HieQueue) | internal: the queue of patients waiting for the automatic summary-of-care export. |
 | `limitedbetafeature` (LimitedBetaFeature) | hq: sign-ups for headquarters' limited beta programs. |
 | `loginattempt` (LoginAttempt) | removed: failed sign-ins to the removed web applications (patient portal and similar); the auth part keeps its own lockouts. |

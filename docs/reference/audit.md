@@ -324,7 +324,12 @@ don't enter it: they can't know, as they are also asked for a refresh or ahead o
 | `SubscriberMoveCanceled` | | `InsPlanChangeSubsc` | | Subscriber Move Cancel |
 | `PatientSchedulingBlocked` | `PatNum`, `Change` | | `PatientApptRestrict` | Attempt to restrict patient scheduling was blocked due to lack of user permission. |
 | `ProgramLinkFailed` | `ProgramNum`, `PatNum`, `Reason` | `ChartModule` | | *Program* could not be opened with the patient: it isn't installed on this computer. |
+| `CardVoidUnclear` | `PatNum`, `PayNum`, `Unclear` | | `CreditCardTerminal` | No card transaction was voided: the note of the payment does not say which one it is. |
+| `CardOutcomeUnknown` | `PatNum`, `Transaction`, `Amount`; `CardTransactionNum`, `PayNum` or `Reference`, one of them, where one is known | | `CreditCardTerminal` | X-Web gave no result for a card void of $120.00, transaction *reference*. It may or may not have gone through. |
 | `MaintenanceStep` | `Step`; `Count` for `RedundantIndexesDropped` | `SecurityAdmin` | | Database Maintenance: 3 redundant indexes were dropped. |
+
+`CardVoidUnclear` is told when nothing was asked of the card company, and `CardOutcomeUnknown` when it was asked, no answer came that says yes or no, and the server doesn't know of it (`recordCardTransactionResult` enters its own line). The payment
+of `CardVoidUnclear` may be gone by then, as one that is canceled is deleted.
 
 **On this computer.** *Beside.*
 
@@ -333,12 +338,13 @@ don't enter it: they can't know, as they are also asked for a refresh or ahead o
 | `CameraButtonLearned` | | `Setup` | | Camera button learned on *computer* |
 | `CameraSettingsChanged` | `Changed` | `Setup` | | Camera settings changed on *computer*: Camera; Picture size |
 | `ImageFolderCreated` | | `Setup` | | Created AtoZ Folder |
+| `ImagePathChanged` | | | `Setup` | Data Path |
 | `ScannerChoiceChanged` | `IsOn` | `Setup` | | Show Select Scanner Window option changed from false to true |
 | `SoftphoneSettingsChanged` | `IsOn` | `Setup` | | Softphone settings of this workstation changed (softphone on). |
 | `ClockSet` | `DateTimeFrom`, `DateTimeTo` | `Setup` | | This computer's clock (*computer*) was set from 2026-01-05 15:04:05.120 UTC to 2026-01-05 15:04:09.480 UTC (Time Synchronization window). |
 | `CardResultRemoved` | `CardTransactionNum`; `Reference` and `Amount` where they are known | `PaymentCreate` | | card transaction #*number*: the card company's answer was taken off computer *computer* as entered by hand. *Processor*, number *reference*, $120.00. |
 
-**What a kind takes** is all required, but for `IsWithoutDrawings` and `IsPreFill` (false without them), and `Reference` and `Amount` as said. A member that the kind doesn't take is `400`, and so are a number and a
+**What a kind takes** is all required, but for `IsWithoutDrawings` and `IsPreFill` (false without them), and for what is said to be only where it is known. `ImagePathChanged` is for the folder of the images that this computer alone uses; the practice's has its line from the save. A member that the kind doesn't take is `400`, and so are a number and a
 patient that aren't there.
 
 **The windows.** `WindowOpened` with one of these:
@@ -455,7 +461,7 @@ One line. `logAuditLines` says which members a `Kind` takes; another one is `400
 
 | Field | Type | Notes |
 |---|---|---|
-| `Kind` | one of `WindowOpened`, `ModuleOpened`, `PatientSelected`, `PayPlanChargeOpened`, `ComputerGraphicsOpened`, `ImageCopied`, `ImageExported`, `CcdCreated`, `AutoNotesExported`, `MedicationsExported`, `SheetCopied`, `EmailsSent`, `ScheduleCopied`, `SubscriberMoveCanceled`, `PatientSchedulingBlocked`, `ProgramLinkFailed`, `MaintenanceStep`, `CameraButtonLearned`, `CameraSettingsChanged`, `ImageFolderCreated`, `ScannerChoiceChanged`, `SoftphoneSettingsChanged`, `ClockSet`, `CardResultRemoved` | **required** · What happened; the tables of `logAuditLines` have them all. |
+| `Kind` | one of `WindowOpened`, `ModuleOpened`, `PatientSelected`, `PayPlanChargeOpened`, `ComputerGraphicsOpened`, `ImageCopied`, `ImageExported`, `CcdCreated`, `AutoNotesExported`, `MedicationsExported`, `SheetCopied`, `EmailsSent`, `ScheduleCopied`, `SubscriberMoveCanceled`, `PatientSchedulingBlocked`, `ProgramLinkFailed`, `MaintenanceStep`, `CameraButtonLearned`, `CameraSettingsChanged`, `ImageFolderCreated`, `ScannerChoiceChanged`, `SoftphoneSettingsChanged`, `ClockSet`, `CardResultRemoved`, `CardVoidUnclear`, `CardOutcomeUnknown`, `ImagePathChanged` | **required** · What happened; the tables of `logAuditLines` have them all. |
 | `Window` | one of `AppointmentFieldDefs`, `AppointmentRules`, `AppointmentTypes`, `AppointmentViews`, `AutoCodes`, `AutoNotes`, `Automation`, `Backup`, `Billing`, `BillingFinanceCharges`, `ClaimForms`, `Clearinghouses`, `CodeGroups`, `Computers`, `ConfirmationSetup`, `Counties`, `DatabaseMaintenance`, `DefaultCreditCardProcedures`, `Definitions`, `DentalSchoolClasses`, `DentalSchoolCourses`, `DentalSchools`, `DiscountPlans`, `DisplayFields`, `EForms`, `Ehr`, `Email`, `Employees`, `FeeScheduleGroups`, `FeeScheduleTools`, `FileMonitor`, `GraphicalReportSetup`, `Hie`, `Hl7`, `Imaging`, `ImagingDevices`, `InsuranceBlueBook`, `InsuranceCategories`, `InsuranceFilingCodes`, `InsuranceVerification`, `Laboratories`, `LateCharges`, `Messaging`, `Mounts`, `OnlineScheduling`, `Operatories`, `PatientFieldDefs`, `PayerIds`, `PayPlanTemplates`, `PracticeInfo`, `PracticeWeb`, `Predeterminations`, `Printers`, `ProcedureButtons`, `ProcedureCodeCategories`, `ProgramLinks`, `Providers`, `Questionnaire`, `Reactivation`, `Recall`, `RecallTypes`, `RequiredFields`, `RequirementsNeeded`, `Rx`, `Security`, `Sheets`, `SheetOptions`, `ShowFeatures`, `Sites`, `StateAbbreviations`, `Tasks`, `TimeCards`, `Translations`, `Update`, `UpdateSetup` | The window that was opened. |
 | `Module` | one of `Account`, `TreatPlan`, `Chart` | The module that shows the patient. |
 | `PatNum` | integer (int64) | The patient, for a kind that takes one. Where a record is named, the patient is the record's. |
@@ -467,7 +473,10 @@ One line. `logAuditLines` says which members a `Kind` takes; another one is `400
 | `EobAttachNum` | integer (int64) | The scanned EOB. Its line has no patient, as an EOB can be of several. |
 | `SheetNum` | integer (int64) | The sheet that was copied, not the new one. |
 | `ProgramNum` | integer (int64) | The program link. |
-| `CardTransactionNum` | integer (int64) | The card transaction whose answer was still kept on the computer. Its patient is the line's. |
+| `CardTransactionNum` | integer (int64) | The card transaction: whose answer was still kept on the computer (its patient is the line's), or whose outcome isn't known (it has to be the patient's). |
+| `PayNum` | integer (int64) | The payment whose card transaction was to be voided or refunded. |
+| `Unclear` | one of `Note`, `MoreThanOne` | Why it wasn't known which card transaction to void. - `Note`: the payment's note names none that can be read, or two different ones. - `MoreThanOne`: the payment has more than one. |
+| `Transaction` | one of `Void`, `Refund` | What the card company was asked for. |
 | `IsWithoutDrawings` | boolean | The drawings on the image were left out. |
 | `IsPreFill` | boolean | The new sheet was filled in from the old one and the patient's records. |
 | `List` | one of `Confirmation`, `Recall`, `Reactivation` | The list from which the e-mails were sent. |
@@ -481,8 +490,8 @@ One line. `logAuditLines` says which members a `Kind` takes; another one is `400
 | `IsOn` | boolean | How the setting is now. |
 | `DateTimeFrom` | string (date-time) | What the clock said before. |
 | `DateTimeTo` | string (date-time) | What it was set to. |
-| `Reference` | string | The card company's number of the payment. Never a card number. |
-| `Amount` | number | What the card company approved. |
+| `Reference` | string | The card company's number of the payment or of the transaction. Never a card number. |
+| `Amount` | number | What the card company approved, or what it was asked for. |
 
 ### AuditPrinting
 

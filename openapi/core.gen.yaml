@@ -23150,6 +23150,13 @@ paths:
                   - RepeatCharge
                   default: Account
                   description: Which of the program's windows makes it, for the steps that differ by window.
+                IsTickedByProvider:
+                  type: boolean
+                  default: false
+                  description: 'For `PreAuth` with `Source` `TreatPlan`: the pre-authorization is made for the procedures
+                    that the provider ticked for one, without somebody at the button. The security log says so on the claim.
+                    With another `ClaimType` or `Source` it is `400`. From the version that serves `getTreatPlanModule`; one
+                    before it refuses the member with `400`.'
                 PatPlanNum:
                   type:
                   - integer
@@ -50479,7 +50486,7 @@ paths:
         so neither does this: any signed-in user. Emits `etrans.created`. Feature `ClaimsArea` on `/claims`; `409` `claims_owned_by_program`
         while the program owns the area. While the program sends (feature `ClaimsLegacySending`) this serves only a practice
         whose clearinghouse for eligibility is the OpenPMS API connection; the program asks through any other itself, with
-        `beginLegacyRequest`.'
+        `beginLegacyRequest`, which makes the 270 for it (`WithFiles`).'
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
       requestBody:
@@ -50751,7 +50758,16 @@ paths:
         \  or, when it isn't primary, with another coverage of the patient's whose plan, carrier or subscriber is gone; the\
         \ last kind names all that is gone\n  (added 2026-12-29 within `v1`; a server before the version that serves `getTreatPlanModule`\
         \ refuses `WithFiles` there with `400`).\n- `Eligibility270`: a 270 sent through the practice's own connection. `PatNum`,\
-        \ `PlanNum` and `InsSubNum` are required. Its\n  `etrans` (`BenefitInquiry270`) is written now."
+        \ `PlanNum` and `InsSubNum` are required. Its\n  `etrans` (`BenefitInquiry270`) is written now. With `WithFiles` the\
+        \ answer has in `Files` the finished 270 with this request's\n  batch number, made of the rows as `requestEligibility`\
+        \ makes it, in the format the program writes for the connection (`X270.GenerateMessageText`:\n  5010 for the OpenPMS\
+        \ API's, 4010 for any other); the program only transports it. `ClinicNum`, `GroupNum`, `SubscriberID` and\n  `CarrierNum`\
+        \ are as in `requestEligibility`. Refused with nothing written, no batch number taken: `422` `claims_invalid` with\
+        \ the\n  words of `X270.Validate` (\"Please fix the following errors first:\" and the list), and `400` for a number\
+        \ that names no record\n  or for `NeedsBatchNumber` false. Whether the connection answers a 270 is the program's to\
+        \ check before. The text may hold the connection's sign-in,\n  where the receiver wants it there. What is said of\
+        \ a repeat and of keeping the text holds here too\n  (added 2026-12-29 within `v1`; a server before the version that\
+        \ serves `getTreatPlanModule` refuses `WithFiles` there with `400`)."
       x-billing-write: true
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
@@ -50808,9 +50824,34 @@ paths:
                 WithFiles:
                   type: boolean
                   default: false
-                  description: 'For `ClaimValidation`, else `400`: the answer has the finished text to be checked (`Files`),
-                    the 837 with a batch number and XConnect''s JSON without one. Only where `/claims` lists the feature `ClaimsLegacyFiles`.
-                    Added 2026-12-28 within `v1`.'
+                  description: 'The answer has the finished text (`Files`): for `ClaimValidation` the 837 with a batch number
+                    and XConnect''s JSON without one, for `Eligibility270` the 270. Only where `/claims` lists the feature
+                    `ClaimsLegacyFiles`. Added 2026-12-28 within `v1`, for `Eligibility270` 2026-12-29.'
+                ClinicNum:
+                  type:
+                  - integer
+                  - 'null'
+                  format: int64
+                  minimum: 0
+                  description: 'For `Eligibility270` with `WithFiles`, else `400`, as the next three: the clinic whose clearinghouse
+                    overrides apply; none if left out. The four were added 2026-12-29 within `v1`.'
+                GroupNum:
+                  type:
+                  - string
+                  - 'null'
+                  description: The window's group number, if not saved yet.
+                SubscriberID:
+                  type:
+                  - string
+                  - 'null'
+                  description: The window's subscriber ID, if not saved yet.
+                CarrierNum:
+                  type:
+                  - integer
+                  - 'null'
+                  format: int64
+                  minimum: 1
+                  description: The window's carrier, if not saved yet.
       responses:
         '200':
           description: The result.
@@ -50844,12 +50885,13 @@ paths:
         \ the answer alone, an `etrans` of the claim (`DXCAttachments`) with\n  `ResponseText`. Through XConnect (`RequestType`\
         \ `XConnect`): the request (`Claim_XConnect`) with `MessageText` and, when an answer\n  came, the answer (`ClaimAck_XConnect`)\
         \ it points to; a `MessageText` left out is the text that the begin answered (`WithFiles`). Without an answer, the\
-        \ request's note says \"No response from\n  DentalXChange.\".\n- `Eligibility270`: `MessageText` is the 270 and `ResponseText`\
-        \ its answer, recorded as `requestEligibility` records\n  them: the answer's row by what it is (271, 997, 999, 277,\
-        \ 835, TA1), `AckEtransNum` and the note. `ResponseHtml` is the page some\n  connections give beside the 271 (an `etrans`\
-        \ `HTML` the answer points to).\n\n`Failed`, or an answer to a 270 that is not X12: the 270's row is removed, as the\
-        \ program removes it, and `Error` holds the reason. Repeated for a request already finished, it answers what was written.\
-        \ The limits of `finishLegacyClaimSend` hold for each text. Emits `etrans.created`."
+        \ request's note says \"No response from\n  DentalXChange.\".\n- `Eligibility270`: `MessageText` is the 270 (left\
+        \ out, it is the text that the begin answered `WithFiles`) and `ResponseText` its answer, recorded as `requestEligibility`\
+        \ records\n  them: the answer's row by what it is (271, 997, 999, 277, 835, TA1), `AckEtransNum` and the note. `ResponseHtml`\
+        \ is the page some\n  connections give beside the 271 (an `etrans` `HTML` the answer points to).\n\n`Failed`, or an\
+        \ answer to a 270 that is not X12: the 270's row is removed, as the program removes it, and `Error` holds the reason.\
+        \ Repeated for a request already finished, it answers what was written. The limits of `finishLegacyClaimSend` hold\
+        \ for each text. Emits `etrans.created`."
       x-billing-write: true
       parameters:
       - name: LegacyRequestNum
@@ -51645,7 +51687,16 @@ paths:
         **A Social Security number** that the message names as one is masked as the patient''s own in `getFamilyModule`: in
         the names of its persons, in `Summary` and in `NotRead`. `getEtransMessageText` is the message itself. What is printed
         has the numbers in full: with `Parts=Print` they are whole. A client asks for it when it prints, for nothing but the
-        paper, and does not keep it; that answer has `Cache-Control: no-store`.
+        paper, and does not keep it; that answer has `Cache-Control: no-store` and no `ETag`, and `Openpms-Screen` doesn''t
+        take this part.
+
+
+        **The line of a print** follows the rule of `ForPrint` of `getPatient`. When the answer with `Parts=Print` has something
+        that the caller is otherwise answered masked, the print is entered in the Audit Trail first (`Printing`, "ERA printed",
+        with the number of the transaction, and with the patient when all of the ERA is matched and about one); when that
+        can''t be done the answer is 503 `audit_unavailable` and has nothing of the ERA. It is entered under a user, so a
+        client that acts as none is 403 `user_required`. `PrintEntered` says whether it was: then the client enters no line
+        of its own for this print, otherwise it enters it with `logPrinting` as for every other.
 
 
         **With `Opened`,** the security log gets the entry that the ERA''s window was opened (`InsPayCreate`), before anything
@@ -51694,7 +51745,8 @@ paths:
         in: query
         description: 'What the answer has beside the window itself. Left out, none of them. `Sums`: `Sums` and `UnsentClaims`
           of each claim, for the report of what was posted automatically. `Print`: the numbers of the persons are whole, only
-          for making the paper.'
+          for making the paper, and the print is entered as with `ForPrint` of `getPatient`; `PrintEntered` says whether it
+          was.'
         schema:
           type: array
           maxItems: 5
@@ -58999,7 +59051,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/InsPendingCreate'
+              $ref: '#/components/schemas/InsPendingToCreate'
       responses:
         '201':
           description: Created.
@@ -59027,7 +59079,8 @@ paths:
       x-simple: create
       description: Any signed-in user may, as importing a form does. An entry the same as one the patient already has returns
         409. Texts are trimmed, and dashes and spaces taken out of `SubscriberID`. The patient, the subscriber and the member
-        ID are needed, and `Relationship` is `Self` exactly when the patient is the subscriber.
+        ID are needed, and `Relationship` is `Self` exactly when the patient is the subscriber. With `EFormNum` the security
+        log names the eForm it was taken from.
   /inspendings/{InsPendingNum}:
     get:
       operationId: getInsPending
@@ -61450,6 +61503,23 @@ paths:
           Column: InsSubNum
           Compare: In
           Key: PRIMARY
+      - name: Subscribers
+        in: query
+        description: Only items whose Subscriber is one of these (at most 1000).
+        style: form
+        explode: false
+        schema:
+          type: array
+          items:
+            type: integer
+            format: int64
+            minimum: 1
+          minItems: 1
+          maxItems: 1000
+        x-filter:
+          Column: Subscriber
+          Compare: In
+          Key: Subscriber
       responses:
         '200':
           description: A page of items.
@@ -63933,6 +64003,10 @@ paths:
           - patient.deleted
           - sheet.*
           By: PatNum
+        - Types:
+          - program.*
+          - provider.*
+          By: All
         - Types:
           - system.screens_changed
           By: PatNum
@@ -78220,6 +78294,20 @@ paths:
         default:
           $ref: common.yaml#/components/responses/Problem
       x-simple: get
+      parameters:
+      - name: ForPrint
+        in: query
+        description: 'true: the patient is for a print, such as a heading with the birth date. The answer has the `SSN` and
+          the `Birthdate` whole, for the paper alone: a client asks for it when it prints and for nothing else, and does not
+          keep it. When it has something that the caller is otherwise answered masked or without, the print is entered in
+          the Audit Trail first (`Printing`, "Patient information printed", with the patient); when that can''t be done the
+          answer is 503 `audit_unavailable` and has nothing of the patient. It is entered under a user, so a client that acts
+          as none is 403 `user_required`. The answer has `Cache-Control: no-store` and no `ETag`, and `Openpms-Screen` doesn''t
+          take the parameter. From the version that serves `getTreatPlanModule`; one before it answers as without it and enters
+          nothing.'
+        schema:
+          type: boolean
+          default: false
     put:
       operationId: updatePatient
       summary: 'Update a patient: only the fields sent change.'
@@ -108012,7 +108100,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/ScreenCreate'
+              $ref: '#/components/schemas/ScreenNew'
       responses:
         '201':
           description: Created.
@@ -108091,6 +108179,13 @@ paths:
                   minimum: 1
                   description: 'Of a new screening: the person on the group''s list (422 when not of that group). Left out
                     for somebody who is not on it.'
+                BirthdateFromPatient:
+                  type: boolean
+                  description: '`true`: the server fills in the birth date from the chart of the person, `ScreenPatNum` or
+                    that of the screening that is there (400 without one). It goes before the birth date on the sheet; an
+                    age that is written on the sheet stays, and without one it is the full years the birth date gives today.
+                    Where the chart has no birth date, the sheet''s is taken as without this. From the version that serves
+                    `getTreatPlanModule`.'
       responses:
         '200':
           description: The screening.
@@ -108156,7 +108251,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/ScreenUpdate'
+              $ref: '#/components/schemas/ScreenChange'
       responses:
         '200':
           description: The updated item.
@@ -108175,6 +108270,8 @@ paths:
           $ref: common.yaml#/components/responses/Forbidden
         '404':
           $ref: common.yaml#/components/responses/NotFound
+        '409':
+          $ref: common.yaml#/components/responses/Conflict
         '412':
           $ref: common.yaml#/components/responses/PreconditionFailed
         '422':
@@ -120378,7 +120475,7 @@ paths:
       x-simple: create
       description: '`ToothNum` is one tooth (1 to 32, or A to T). Setting a type already set for the tooth replaces it. Movements
         need `Movement` (millimetres or degrees). A drawing or a text belongs to no tooth: there may be any number. Tooth
-        marks enter no security log.'
+        marks enter no security log, but for a missing tooth that was dictated (`setToothMarks` `IsDictated`).'
       x-screens:
       - getChartModule
   /toothinitials/ClearMovements:
@@ -120467,6 +120564,11 @@ paths:
                   type: integer
                   format: int64
                   minimum: 1
+                IsDictated:
+                  type: boolean
+                  default: false
+                  description: The marks come from a dictation, and the security log names each tooth. Only for `Changes`
+                    that `Set` `Missing`, without `ClearTypes`; anything else is `400`.
                 ClearTypes:
                   type: array
                   maxItems: 9
@@ -139956,6 +140058,11 @@ components:
         properties:
           AutoDeposit:
             $ref: '#/components/schemas/ClaimPaymentAutoDeposit'
+          SavedWithRequiredFieldsMissing:
+            type: boolean
+            default: false
+            description: Staff saved although fields the practice requires are missing, which the security log says. From
+              the version that serves `getTreatPlanModule`; one before it refuses the member with `400`.
       x-core: true
     ClaimPaymentToUpdate:
       description: The fields of an insurance payment to change, and its automatic deposit.
@@ -139965,6 +140072,12 @@ components:
         properties:
           AutoDeposit:
             $ref: '#/components/schemas/ClaimPaymentAutoDeposit'
+          SavedWithRequiredFieldsMissing:
+            type: boolean
+            default: false
+            description: Staff saved although fields the practice requires are missing, which the security log says, also
+              when nothing else changed. From the version that serves `getTreatPlanModule`; one before it refuses the member
+              with `400`.
       x-core: true
     ClaimPaymentUpdate:
       type: object
@@ -149781,6 +149894,12 @@ components:
           items:
             $ref: '#/components/schemas/EFormField'
           description: In `ItemOrder`; without `EFormFieldNum` and `EFormNum`.
+        IsMinor:
+          type:
+          - boolean
+          - 'null'
+          description: Whether the patient is younger today than the forms settings' `MinorAge`, as `IsMinor` of `EFormWhole`
+            once the form is stored.
       x-core: true
     EFormImportRule:
       type: object
@@ -149944,6 +150063,14 @@ components:
         IsAutoImportDue:
           type: boolean
           description: This save made the form, and it has answers that import by themselves.
+        IsMinor:
+          type:
+          - boolean
+          - 'null'
+          description: 'Whether the patient was younger than the forms settings'' `MinorAge` on the day of the form (`DateTimeShown`;
+            today without one): what a field with the condition `{PatientIsMinor}` is shown by. `null` without a birth date,
+            and for one before 1880 or after that day: such a field isn''t shown then. From the version that serves `getTreatPlanModule`,
+            for every caller. The `ETag` for a save doesn''t cover it.'
       x-core: true
     EServiceTypes:
       type: string
@@ -157557,6 +157684,10 @@ components:
           description: The patients of the matched claims, each once, by number.
         Covers:
           $ref: '#/components/schemas/Covers'
+        PrintEntered:
+          type: boolean
+          description: 'Only with `Parts=Print`: this print is entered in the Audit Trail, so the client doesn''t enter it
+            with `logPrinting`.'
       x-core: true
     EraLineWithoutRow:
       type: object
@@ -165943,6 +166074,19 @@ components:
           type: string
           description: As stored.
       x-core: true
+    InsPendingToCreate:
+      description: A new pending insurance entry, and the form it comes from.
+      allOf:
+      - $ref: '#/components/schemas/InsPendingCreate'
+      - type: object
+        properties:
+          EFormNum:
+            type: integer
+            format: int64
+            minimum: 1
+            description: The eForm that was imported. It isn't stored with the entry; the security log of the form's patient
+              names it. `400` when it isn't there.
+      x-core: true
     InsPendingUpdate:
       type: object
       description: The InsPending fields to change; fields left out keep their value.
@@ -168706,6 +168850,7 @@ components:
       - Appointment
       - PlannedAppointment
       - LabSlipSheetNum
+      - Glidewell
       - Covers
       properties:
         LabCase:
@@ -168759,8 +168904,110 @@ components:
           format: int64
           description: The lab slip made for the case, a sheet of the patient that is not deleted; of several the first by
             number. `null` without one. `deleteLabCase` refuses a case that has one.
+        Glidewell:
+          oneOf:
+          - $ref: '#/components/schemas/LabCaseGlidewell'
+          - type: 'null'
+          description: What the window shows for cases that go to Glidewell electronically. `null` unless the program link
+            `Glidewell` is on.
         Covers:
           $ref: common.yaml#/components/schemas/Covers
+      x-core: true
+    LabCaseGlidewell:
+      type: object
+      description: The accounts at Glidewell, and what is stored of the case when it was sent there. It only shows; the API
+        sends nothing to the laboratory.
+      required:
+      - Accounts
+      - Sent
+      properties:
+        Accounts:
+          type: array
+          description: By `AccountNumber`.
+          items:
+            type: object
+            required:
+            - GlidewellAcctNum
+            - AccountNumber
+            - ProvNums
+            properties:
+              GlidewellAcctNum:
+                type: integer
+                format: int64
+              AccountNumber:
+                type: string
+              ProvNums:
+                type: array
+                items:
+                  type: integer
+                  format: int64
+                description: The providers whose default account it is.
+        Sent:
+          description: '`null` for a case that was not sent.'
+          oneOf:
+          - type: object
+            required:
+            - GlidewellAcctNum
+            - Scanner
+            - OrderStatus
+            - VendorRxId
+            - IsAnswerReadable
+            - VendorOrderId
+            - OutboundCarrier
+            - OutboundTrackingNumber
+            - Products
+            - Shade
+            - ToothRange
+            - Notes
+            properties:
+              GlidewellAcctNum:
+                type: integer
+                format: int64
+                description: The account it was sent with, which can be gone from `Accounts`.
+              Scanner:
+                type: string
+                enum:
+                - ITero
+                - Medit
+                description: The scanner it was sent for.
+              OrderStatus:
+                type:
+                - string
+                - 'null'
+                enum:
+                - Initialized
+                - Received
+                - InProgress
+                - OnHold
+                - Shipped
+                - Cancelled
+                - CreditPending
+                - Credited
+                - null
+                description: The last status that the laboratory gave; `null` for one that the program doesn't know.
+              VendorRxId:
+                type: string
+                description: The laboratory's number of the case; empty without one.
+              IsAnswerReadable:
+                type: boolean
+                description: The laboratory's last answer could be read. Without it the members below are empty.
+              VendorOrderId:
+                type: string
+                description: The scanner's order.
+              OutboundCarrier:
+                type: string
+              OutboundTrackingNumber:
+                type: string
+              Products:
+                type: string
+              Shade:
+                type: string
+              ToothRange:
+                type: string
+              Notes:
+                type: string
+                description: The laboratory's notes.
+          - type: 'null'
       x-core: true
     LabCaseList:
       type: object
@@ -170176,7 +170423,7 @@ components:
           items:
             $ref: '#/components/schemas/LegacyClaimFile'
           description: 'Only from `beginLegacyRequest` with `WithFiles`, while the request is `Waiting`: the 837 to be checked,
-            or XConnect''s JSON, which names its `ClaimNum`.'
+            XConnect''s JSON, which names its `ClaimNum`, or the 270.'
       x-core: true
     LegacyRequestKind:
       type: string
@@ -177886,6 +178133,25 @@ components:
           allOf:
           - $ref: '#/components/schemas/YN'
           description: Indicates if the patient has opted in, out, or not yet to using Short Codes for Appointment Texts
+        AgeYears:
+          type:
+          - integer
+          - 'null'
+          description: 'The patient''s age in full years as of today, or on the day they died. `null` without a birth date,
+            and for one before 1880 or after that day. In the answers of `getPatient` and `listPatients` and wherever a `PatientFamily`
+            is answered, from the version that serves `getTreatPlanModule`, for every caller, also where `Birthdate` is left
+            out. It isn''t stored: a save of the patient that has it ignores it, and `If-Match` doesn''t compare it, so a
+            birthday refuses no save.'
+          readOnly: true
+          x-computed: true
+        AgeMonths:
+          type:
+          - integer
+          - 'null'
+          description: 'The full months beyond `AgeYears`, 0 to 11: a child of 2 years and 3 months has 2 and 3. As `AgeYears`
+            in everything else.'
+          readOnly: true
+          x-computed: true
       x-key: PatNum
       x-excluded-fields:
       - DiscountPlanNum
@@ -199016,6 +199282,18 @@ components:
           x-references: sheet.SheetNum
           description: FK to sheet.SheetNum
       x-key: ScreenNum
+    ScreenChange:
+      allOf:
+      - $ref: '#/components/schemas/ScreenUpdate'
+      - type: object
+        properties:
+          BirthdateFromPatient:
+            type: boolean
+            description: '`true`: the server fills in the birth date from the chart of the person, `ScreenPatNum`, sent or
+              stored (400 without one). `Birthdate` is not sent then (400). `Age` that is left out or 0 is the full years
+              the birth date gives today; one that is sent stays. A chart without a birth date fills in nothing. From the
+              version that serves `getTreatPlanModule`.'
+      x-core: true
     ScreenCreate:
       type: object
       description: Fields for a new Screen.
@@ -199249,6 +199527,17 @@ components:
           $ref: common.yaml#/components/schemas/NextLink
         ServerDateTime:
           $ref: common.yaml#/components/schemas/ServerDateTime
+    ScreenNew:
+      allOf:
+      - $ref: '#/components/schemas/ScreenCreate'
+      - type: object
+        properties:
+          BirthdateFromPatient:
+            type: boolean
+            description: '`true`: the server fills in the birth date from the chart of the person, `ScreenPatNum` (400 without
+              one). `Birthdate` is not sent then (400). `Age` that is left out or 0 is the full years the birth date gives
+              today; one that is sent stays. A chart without a birth date fills in nothing. From the version that serves `getTreatPlanModule`.'
+      x-core: true
     ScreenPat:
       type: object
       description: A patient expected at a screening group, entered before the screening, with the permission given (`PatScreenPerm`)
@@ -211347,6 +211636,23 @@ components:
           type: integer
           format: int32
           description: Recorded pulse of the patient. Stored in beats per minute
+        AgeYears:
+          type:
+          - integer
+          - 'null'
+          description: The patient's age in full years on `DateTaken`, which the percentile goes by. `null` without a birth
+            date, and for one before 1880 or after that day. In the answers of `listVitalsigns`, `getVitalsign`, `saveVitalsign`
+            and `getMedicalHistory`, from the version that serves `getTreatPlanModule`, for every caller. It isn't stored,
+            and `If-Match` doesn't compare it.
+          readOnly: true
+          x-computed: true
+        AgeMonths:
+          type:
+          - integer
+          - 'null'
+          description: The full months beyond `AgeYears`, 0 to 11. As `AgeYears` in everything else.
+          readOnly: true
+          x-computed: true
       x-key: VitalsignNum
       x-saved-by:
         create:
