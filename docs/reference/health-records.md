@@ -6,11 +6,9 @@ The electronic health record items the client keeps when EHR features are on: la
 
 [Reference index](README.md) · Health records and labs
 
-**Window's reads:** [`getVaccinePatWhole`](#get-vaccinepatsvaccinepatnumwhole)
+**Window's reads:** [`listReminderRulesForPatient`](#get-reminderrulesforpatient) · [`getVaccinePatWhole`](#get-vaccinepatsvaccinepatnumwhole)
 
 **Saves:** [`saveOidInternals`](#post-oidinternalssave) · [`saveVaccinePat`](#post-vaccinepatssave)
-
-**Other operations:** [`listReminderRulesForPatient`](#get-reminderrulesforpatient)
 
 ## Simple operations
 
@@ -59,13 +57,26 @@ Request body (`application/json`): object
 
 **List the reminders that apply to a patient.**
 
-The reminder rules whose criterion the patient matches today, as the client shows them in the chart.
+The reminder rules whose criterion the patient meets today, in the order of their numbers, all in one answer (`Next` is always null). A client shows the `Message` of each.
+
+- `Problem`, `Medication` and `Allergy`: the patient's list has the record that `CriterionFK` names, whatever its status: resolved and inactive ones count too, and so do medications that were stopped. A medication that is known only by its text is no match.
+- `Age`: the age in whole years on the practice's day is below (`<18`) or above (`>65`) the number, never the number itself. Without a birth date, or before it, no such rule is met.
+- `Gender`: the patient's `Gender` is the word in `CriterionValue`.
+- `LabResult`: `CriterionValue` is a part of a test's name (`TestName`) in the patient's `labresults`; the value of the result says nothing.
+
+Upper and lower case are the same. A rule that names no record, or whose `CriterionValue` is empty or can't be read, is never met. A patient without a record has no reminders. 400 without `PatNum`.
 
 Operation: `listReminderRulesForPatient` · since 1.0 · permission: `ChartModule`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `PatNum` | query | integer (int64) | **required** · The patient. |
+
+| May have changed after | Which |
+|---|---|
+| `reminderrule.*`, `medication.*` | any |
+| `patient.updated`, `patient.deleted`, `disease.*`, `medicationpat.*`, `allergy.*`, `labpanel.*`, `labresult.*` | of this patient |
+| without an event of its own | another day has begun |
 
 | Response | Meaning |
 |---|---|

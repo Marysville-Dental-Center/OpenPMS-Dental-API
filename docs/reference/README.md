@@ -16,7 +16,7 @@ Generated from the specification (`dist/openapi.yaml`, which has everything in o
 | [Patients and family](#patients-and-family) | 19 | 5 | 18 | 54 |
 | [Appointments and schedule](#appointments-and-schedule) | 16 | 8 | 18 | 119 |
 | [Chart and procedures](#chart-and-procedures) | 20 | 20 | 51 | 106 |
-| [Health records and labs](#health-records-and-labs) | 6 | 7 | 53 | 17 |
+| [Health records and labs](#health-records-and-labs) | 7 | 7 | 53 | 16 |
 | [Images and documents](#images-and-documents) | 10 | 14 | 26 | 65 |
 | [Insurance and claims](#insurance-and-claims) | 24 | 10 | 40 | 161 |
 | [Money](#money) | 34 | 10 | 24 | 118 |
@@ -186,7 +186,7 @@ Also: [the tables](tables.md), [enumerations](enums.md), [events](events.md), [t
 | [EHR Labs](ehr-labs.md) | 1 | 1 | 9 | 1 | Lab orders and their results in the shape of the HL7 lab results interface: the order, its clinical information, notes, specimens with their conditions and reject reasons, results, the people results are copied to, and the images attached. Results usually arrive as HL7 messages and are filed by the program. |
 | [EHR Records](ehr-records.md) |  | 1 | 8 | 3 | A patient's EHR records beyond the medical history: amendments to the record, appointment observations, care plans, encounters, family health history, items not performed and why, the events counted for the quality measures, and summaries of care received. Available when EHR is turned on. |
 | [EHR Setup](ehr-setup.md) | 1 | 2 | 8 | 1 | How the EHR features are set up: the providers who report quality measures, the measure thresholds, clinical decision support rules and who may see and edit them, education resources, vaccine manufacturers and units, and the automatic export of summaries of care for a health information exchange. |
-| [Health Records](health-records.md) | 1 | 2 | 9 | 1 | The electronic health record items the client keeps when EHR features are on: lab and radiology orders, lab panels and results, interventions (such as tobacco cessation counselling), vaccines given or refused, clinical reminder rules, and the object identifiers the practice uses in exchanged documents. Problems, medications, allergies and vital signs are in the Clinical tag. |
+| [Health Records](health-records.md) | 2 | 2 | 9 |  | The electronic health record items the client keeps when EHR features are on: lab and radiology orders, lab panels and results, interventions (such as tobacco cessation counselling), vaccines given or refused, clinical reminder rules, and the object identifiers the practice uses in exchanged documents. Problems, medications, allergies and vital signs are in the Clinical tag. |
 | [HL7 Interface](hl7-interface.md) | 1 | 1 | 6 | 1 | The HL7 interface with another medical or practice system: its definitions (messages, segments and fields, in or out), the messages sent and received, and which procedures were sent. The HL7 service exchanges the messages; the client and the API queue them. |
 | [Medical Labs](medical-labs.md) | 2 |  | 5 | 7 | Medical lab orders and results received from a lab's HL7 interface (structured for reading rather than for HL7): the order with its observations, specimens and the facilities that performed the tests. Results arrive through the HL7 interface; the client attaches unmatched results to a patient and views their history. |
 
@@ -194,6 +194,7 @@ Also: [the tables](tables.md), [enumerations](enums.md), [events](events.md), [t
 
 - [`getEhrLabWhole`](ehr-labs.md#get-ehrlabsehrlabnumwhole): Get one lab order with its rows.
 - [`getAllHieClinics`](ehr-setup.md#get-hieclinicsall): All health information exchange settings at once, with one ETag.
+- [`listReminderRulesForPatient`](health-records.md#get-reminderrulesforpatient): List the reminders that apply to a patient.
 - [`getVaccinePatWhole`](health-records.md#get-vaccinepatsvaccinepatnumwhole): Get one patient vaccine with its rows.
 - [`getHL7DefWhole`](hl7-interface.md#get-hl7defshl7defnumwhole): Get one HL7 definition with its rows.
 - [`listMedLabOrders`](medical-labs.md#get-medlabsorders): Get the medical lab orders, one row for each specimen.
