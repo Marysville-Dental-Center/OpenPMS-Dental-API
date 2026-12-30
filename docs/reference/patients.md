@@ -1057,6 +1057,7 @@ Operation: `getPatientAppointments` · since 1.0 · permission: `AppointmentsMod
 |---|---|
 | `appointment.*`, `procedure.*`, `recall.*`, `patient.*`, `patientlink.*`, `patrestriction.*` | of a patient in `Covers.PatNums` |
 | `task.created`, `task.updated`, `task.deleted` | any, only with `WithOpenTasks` |
+| `procedurecode.*` | any |
 | `system.screens_changed` | of a patient in `Covers.PatNums` |
 | without an event of its own | another day has begun |
 | without an event of its own | the caller's permissions or clinics changed |
@@ -1587,7 +1588,7 @@ Operation: `getPatientKioskForms` · since 1.0 · permission: `AppointmentsModul
 
 | May have changed after | Which |
 |---|---|
-| `sheet.*`, `system.screens_changed` | of a patient in `Covers.PatNums` |
+| `sheet.*`, `patient.deleted`, `system.screens_changed` | of a patient in `Covers.PatNums` |
 
 | Response | Meaning |
 |---|---|
@@ -1624,7 +1625,7 @@ Operation: `getLetterToothChart` · since 1.0 · permission: `AppointmentsModule
 |---|---|
 | `patient.*`, `procedure.*`, `toothinitial.*`, `orthohardware.*`, `system.screens_changed` | of a patient in `Covers.PatNums` |
 | `sheet.*` | any, only with `SheetNum` |
-| `sheetdef.*` | any, only with `SheetDefNum` |
+| `sheetdef.*`, `sheetfielddef.*` | any, only with `SheetDefNum` |
 | without an event of its own | another day has begun |
 | without an event of its own | the caller's permissions or clinics changed |
 

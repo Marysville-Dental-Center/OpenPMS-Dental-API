@@ -25,7 +25,7 @@ Generated from the specification (`dist/openapi.yaml`, which has everything in o
 | [Messages and calls](#messages-and-calls) | 1 |  | 8 | 107 |
 | [Tasks and notes](#tasks-and-notes) | 9 | 4 | 25 | 34 |
 | [Staff and security](#staff-and-security) | 10 | 6 | 23 | 55 |
-| [Setup and lists](#setup-and-lists) | 6 | 5 | 37 | 37 |
+| [Setup and lists](#setup-and-lists) | 6 | 5 | 37 | 38 |
 | [Supplies and equipment](#supplies-and-equipment) | 11 | 4 | 19 | 23 |
 | [Reports and the service itself](#reports-and-the-service-itself) | 1 | 3 | 4 | 92 |
 
@@ -486,7 +486,7 @@ Also: [the tables](tables.md), [enumerations](enums.md), [events](events.md), [t
 | [Setup](setup.md) |  | 1 | 11 | 20 | How the practice is set up: definitions (the practice's lists of statuses, types and categories), preferences, per-clinic and per-workstation settings, workstations, sites, ZIP codes, definition links and the columns shown in the client's grids. Workstations used to load these whole and reload them on a refresh signal; with the API they read them once and follow the `definition.*`, `preference.*` and other events, or read changes with `DateTStamp` where the table has one. |
 | [Setup Lists](setup-lists.md) | 3 | 2 | 9 | 4 | Smaller lists the client is set up with: chart views, the reports shown in the reports menu, the shared spelling dictionary, where patient and appointment fields are hidden, counties, the office's address book of businesses, the rules for importing forms, and the client's dashboard layouts. |
 | [Practice Lists](practice-lists.md) |  |  | 12 | 8 | Smaller practice lists and links: state abbreviations, required fields and their conditions, printer choices per workstation, users' last appointment views, which clinics pharmacies, providers and referral sources belong to, providers' supplemental IDs for payers, and procedure-code overrides per insurance plan. |
-| [Automation](automation.md) | 2 | 2 | 5 | 1 | Automations (a trigger such as completing a procedure or checking a patient in, with conditions, causes an action such as a popup, a commlog or a sheet to fill) and auto codes (one button that picks the right procedure code from the surfaces and the tooth). |
+| [Automation](automation.md) | 2 | 2 | 5 | 2 | Automations (a trigger such as completing a procedure or checking a patient in, with conditions, causes an action such as a popup, a commlog or a sheet to fill) and auto codes (one button that picks the right procedure code from the surfaces and the tooth). |
 | [Settings](settings.md) |  |  |  | 3 | The practice's behaviour values in one catalog, each a setting staff change, a value read from the practice's setup, or a constant. |
 | [Reference data](reference-data.md) | 1 |  |  | 1 | The practice's setup lists for a client that keeps them in memory, all in one call, each with a version. Which changed since the client asked last is told without sending them again. And the names of records that a text names by number. |
 
