@@ -93691,8 +93691,9 @@ paths:
       x-permission:
       - ChartModule
       description: 'Every group note of the patient that isn''t deleted, by number, with its newest text; with `ProcDateFrom`
-        and `ProcDateTo` only those of these days. `MayChange` is the caller''s own answer, for now: the save checks it again.
-        From the version that serves `getTreatPlanModule`: `ProcDateFrom`, `ProcDateTo` and `MayChange`.'
+        and `ProcDateTo` only those of these days. `MayChange` and `MayAppend` are the caller''s own answers, for now: the
+        save checks them again. A note is never both: one that isn''t locked is changed, a locked one is added to. From the
+        version that serves `getTreatPlanModule`: `ProcDateFrom`, `ProcDateTo`, `MayChange` and `MayAppend`.'
       parameters:
       - name: PatNum
         in: query
@@ -256390,7 +256391,12 @@ components:
                   type: boolean
                   description: 'Whether the caller may change the note''s text now, by the rules of `updateProcedureGroupNote`:
                     it isn''t locked, the caller has its permission within the date limit, and may edit it where somebody
-                    else signed it. False for a locked one, which is only added to.'
+                    else signed it. False for a locked one, which is only added to (`MayAppend`).'
+                MayAppend:
+                  type: boolean
+                  description: 'Whether the caller may add text to the note now, by the rules of `saveProcedureNote` with
+                    `AppendNote`. True only for a locked note: false for one that isn''t locked, also where `MayChange` is
+                    true.'
       x-core: true
     ProcedureGroupNoteNew:
       type: object
