@@ -13,8 +13,13 @@ What the transcription service last said of itself (decision 2026-12-21), so a c
 **Get the transcription service's state.**
 
 What a client shows before and while someone dictates. `State` is `Offline` when nothing was heard from a transcription service within the time it was given (`PostWithinSeconds`), or never; the rest is then as last posted. Where several services are registered, the most able one is described (`Ready`, then `Loading`, then `PausedForOtherProgram`). Readable by anyone signed in. Feature `TranscriberState` on `/speech/transcriber`.
+With `PracticeTerms=true` (Feature `PracticeTerms`) the answer has the practice's own terms too, for the client to write into the `Prompt` it sends. Ask once per sign-in, not with every read of the state: they are counted anew each time and change slowly.
 
 Operation: `getSpeechTranscriber` · since 1.0 · permission: any signed-in user
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `PracticeTerms` | query | boolean | Answer `PracticeTerms` too. |
 
 | Response | Meaning |
 |---|---|
@@ -58,6 +63,7 @@ Request body (`application/json`): [SpeechTranscriberState](#speechtranscriberst
 | `Version` | string, or null |  |
 | `DateTimeStarted` | string (date-time), or null |  |
 | `DateTimeLastHeard` | string (date-time), or null | When it last posted its state; null when none ever has. |
+| `PracticeTerms` | array of string | Only when asked for (`PracticeTerms=true`): the abbreviations (`AbbrDesc`) of the procedure codes that the whole practice completed most often in the last 180 days, by `ProcDate`, the most used first and equal ones by name; codes with the same abbreviation count together, and those without one are left out. Nothing of a patient's. |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
 
 ### ServerDateTime
