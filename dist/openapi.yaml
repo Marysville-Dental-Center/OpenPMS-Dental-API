@@ -53680,7 +53680,16 @@ paths:
         **A Social Security number** that the message names as one is masked as the patient''s own in `getFamilyModule`: in
         the names of its persons, in `Summary` and in `NotRead`. `getEtransMessageText` is the message itself. What is printed
         has the numbers in full: with `Parts=Print` they are whole. A client asks for it when it prints, for nothing but the
-        paper, and does not keep it; that answer has `Cache-Control: no-store`.
+        paper, and does not keep it; that answer has `Cache-Control: no-store` and no `ETag`, and `Openpms-Screen` doesn''t
+        take this part.
+
+
+        **The line of a print** follows the rule of `ForPrint` of `getPatient`. When the answer with `Parts=Print` has something
+        that the caller is otherwise answered masked, the print is entered in the Audit Trail first (`Printing`, "ERA printed",
+        with the number of the transaction, and with the patient when all of the ERA is matched and about one); when that
+        can''t be done the answer is 503 `audit_unavailable` and has nothing of the ERA. It is entered under a user, so a
+        client that acts as none is 403 `user_required`. `PrintEntered` says whether it was: then the client enters no line
+        of its own for this print, otherwise it enters it with `logPrinting` as for every other.
 
 
         **With `Opened`,** the security log gets the entry that the ERA''s window was opened (`InsPayCreate`), before anything
@@ -53729,7 +53738,8 @@ paths:
         in: query
         description: 'What the answer has beside the window itself. Left out, none of them. `Sums`: `Sums` and `UnsentClaims`
           of each claim, for the report of what was posted automatically. `Print`: the numbers of the persons are whole, only
-          for making the paper.'
+          for making the paper, and the print is entered as with `ForPrint` of `getPatient`; `PrintEntered` says whether it
+          was.'
         schema:
           type: array
           maxItems: 5
@@ -209146,6 +209156,10 @@ components:
           description: The patients of the matched claims, each once, by number.
         Covers:
           $ref: '#/components/schemas/Covers'
+        PrintEntered:
+          type: boolean
+          description: 'Only with `Parts=Print`: this print is entered in the Audit Trail, so the client doesn''t enter it
+            with `logPrinting`.'
       x-core: true
     EraLineWithoutRow:
       type: object
