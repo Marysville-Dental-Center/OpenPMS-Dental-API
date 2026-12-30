@@ -2397,12 +2397,20 @@ Feature `ClaimsLegacySending` on `/claims` (decision 2026-12-23), refused as `be
   where the receiver wants it there. What is said of a repeat and of keeping the text holds here too
   (added 2026-12-29 within `v1`; a server before the version that serves `getTreatPlanModule` refuses `WithFiles` there with `400`).
 
-Four kinds record only that the program signs in at a clearinghouse, for whom and on which computer: no `etrans`, no batch number and no file, so `WithFiles` is `400` for them (added 2026-12-29 within `v1`; a server before the version that serves `getTreatPlanModule` refuses them with `400`). What they bring is recorded by the operation for it. The program's own call may take long, so `DateTimeExpected` is a day after the begin.
+Four kinds record only that the program calls a clearinghouse, for whom and on which computer: no `etrans` and no batch number. Two of them, `ClaimAttachments` and `AttachmentCheck`, have a text to ask for; `WithFiles` is `400` for the others (added 2026-12-29 within `v1`; a server before the version that serves `getTreatPlanModule` refuses them with `400`). What they bring is recorded by the operation for it. The program's own call may take long, so `DateTimeExpected` is a day after the begin.
 - `ReportFetch`: the reports and ERAs of a connection are fetched, by a person or by the program itself; each goes through `importLegacyReport`. One begin
   for a run. `ClinicNum` says whose connection it is.
-- `ClaimAttachments`: attachments of a claim are sent to its clearinghouse. `ClaimNum` is required. - `AttachmentCheck`: a clearinghouse is asked whether a claim needs attachments. `ClaimNum` is required. - `BenefitsPage`: the clearinghouse's page about a patient's benefits, which is shown and not recorded. `ClinicNum` says whose connection it is;
+- `ClaimAttachments`: attachments of a claim are sent to its clearinghouse. `ClaimNum` is required. With `WithFiles` the answer has in `Files` the text that
+  opens them, made of the claim as it is then, for the connection with the settings of the claim's own clinic: ClaimConnect's `openAttachment` (the whole SOAP message, without the
+  element `Credentials`, which the program puts before the element `attachment`), for a ClaimConnect connection with XConnect on and its key set the JSON of XConnect's
+  `/attachments/create`, and EDS's JSON that asks for an attachment ID. `Narrative` goes into the first two. The pictures, a later narrative, the submit and the
+  delete are the program's.
+- `AttachmentCheck`: a clearinghouse is asked whether a claim needs attachments. `ClaimNum` is required. With `WithFiles` the answer has in `Files` the JSON of EDS's
+  question; no other connection has one.
+- `BenefitsPage`: the clearinghouse's page about a patient's benefits, which is shown and not recorded. `ClinicNum` says whose connection it is;
   `PatNum`, `PlanNum` and `InsSubNum` where the window has them.
 
+The texts of `ClaimAttachments` and `AttachmentCheck` are refused with nothing recorded: `422` `format_not_made` for a connection that has none, and `claims_invalid`, in the program's words, for a claim whose plan, carrier, provider, patient or subscriber is gone, for a carrier without a payer ID (ClaimConnect and XConnect), and for EDS without a provider's tax ID or NPI or a billing zip code of 9 digits. No password is in them; EDS's have the connection's `LocationID`, as EDS wants it there. What is said of a repeat and of keeping the text holds here too (added 2026-12-30 within `v1`; a server before the version that serves `getTreatPlanModule` refuses both kinds with `400`).
 **The sign-in** (feature `ClaimsLegacyFiles` on `/claims`, 2026-12-29). With `WithSignIn` the answer of every kind has in `SignIn` what the program signs in with at the clearinghouse for this request, by the rules of `beginLegacyClaimSend`: read at each answer, for the claim's clinic or `ClinicNum`, answered again to the same request with the same `Idempotency-Key` while the request is `Waiting` and for `Workflow.LegacySend.SignInMinutes`, and only to the practice's own program (`403` `client_not_trusted_for_sign_in`). Only the sign-in ends then: the request goes on, and its finish is taken. `Connection` stands beside it, as there.
 
 Operation: `beginLegacyRequest` · since 1.0 · permission: any signed-in user · billing write (see the proposal, section 8)
@@ -5978,7 +5986,7 @@ A request of one of the program's own connections, and what was recorded of it. 
 | `AckEtype` | string, or null | What the answer is, an `etrans` `Etype`. |
 | `Note` | string, or null | The request's note, as recorded. |
 | `Error` | string, or null | What the program shows as the error; null for a good answer. |
-| `Files` | array of [LegacyClaimFile](#legacyclaimfile) | Only from `beginLegacyRequest` with `WithFiles`, while the request is `Waiting`: the 837 to be checked, XConnect's JSON, which names its `ClaimNum`, or the 270. |
+| `Files` | array of [LegacyClaimFile](#legacyclaimfile) | Only from `beginLegacyRequest` with `WithFiles`, while the request is `Waiting`: the 837 to be checked, XConnect's JSON, the 270, or what a claim's attachments begin with. XConnect's JSON and those for attachments name their `ClaimNum`. |
 | `SignIn` | [LegacySignIn](#legacysignin) |  |
 | `Connection` | [LegacyConnection](#legacyconnection) |  |
 
