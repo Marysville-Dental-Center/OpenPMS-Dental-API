@@ -6425,6 +6425,11 @@ domains:
                 like it with `422` `format_not_made`, or `claims_invalid` when the practice can't be its sender; the claim's missing data is not judged, for the
                 clearinghouse is asked about it. A repeat with the same `Idempotency-Key` answers the same text while the request is `Waiting`.
                 What is said there of keeping the text holds here too, with the request in the send's place.
+                With `NeedsBatchNumber` false and `WithFiles` the text in `Files` is the JSON that XConnect checks (its Claim Validation), made of
+                the claim as it is then, with the settings of its own clinic; the program adds the sign-in and sends it. Refused, with nothing recorded: `422`
+                `format_not_made` for a connection that isn't ClaimConnect's, the only one with XConnect, and `claims_invalid`, in the program's words, for a claim whose
+                plan the patient no longer has, for a carrier without a payer ID, for a claim that is not primary, secondary or tertiary, and for one with a deleted procedure or a provider or subscriber that is gone
+                (added 2026-12-29 within `v1`; a server before the version that serves `getTreatPlanModule` refuses `WithFiles` there with `400`).
               - `Eligibility270`: a 270 sent through the practice's own connection. `PatNum`, `PlanNum` and `InsSubNum` are required. Its
                 `etrans` (`BenefitInquiry270`) is written now.
             permission: []
@@ -6441,7 +6446,7 @@ domains:
                 PlanNum: {type: [integer, 'null'], format: int64, minimum: 1}
                 InsSubNum: {type: [integer, 'null'], format: int64, minimum: 1}
                 NeedsBatchNumber: {type: boolean, default: true, description: 'false for a request without one (XConnect''s).'}
-                WithFiles: {type: boolean, default: false, description: 'For `ClaimValidation` with a batch number, else `400`: the answer has the finished 837 (`Files`). Only where `/claims` lists the feature `ClaimsLegacyFiles`. Added 2026-12-28 within `v1`.'}
+                WithFiles: {type: boolean, default: false, description: 'For `ClaimValidation`, else `400`: the answer has the finished text to be checked (`Files`), the 837 with a batch number and XConnect''s JSON without one. Only where `/claims` lists the feature `ClaimsLegacyFiles`. Added 2026-12-28 within `v1`.'}
             response: LegacyRequest
           - name: LegacyRequests/{LegacyRequestNum}/Finish
             scope: collection
@@ -6453,7 +6458,7 @@ domains:
 
               - `ClaimValidation` through ClaimConnect: the answer alone, an `etrans` of the claim (`DXCAttachments`) with
                 `ResponseText`. Through XConnect (`RequestType` `XConnect`): the request (`Claim_XConnect`) with `MessageText` and, when an answer
-                came, the answer (`ClaimAck_XConnect`) it points to; without one, the request's note says "No response from
+                came, the answer (`ClaimAck_XConnect`) it points to; a `MessageText` left out is the text that the begin answered (`WithFiles`). Without an answer, the request's note says "No response from
                 DentalXChange.".
               - `Eligibility270`: `MessageText` is the 270 and `ResponseText` its answer, recorded as `requestEligibility` records
                 them: the answer's row by what it is (271, 997, 999, 277, 835, TA1), `AckEtransNum` and the note. `ResponseHtml` is the page some
@@ -7289,7 +7294,7 @@ domains:
               AckEtype: {type: [string, 'null'], description: 'What the answer is, an `etrans` `Etype`.'}
               Note: {type: [string, 'null'], description: 'The request''s note, as recorded.'}
               Error: {type: [string, 'null'], description: 'What the program shows as the error; null for a good answer.'}
-              Files: {type: array, items: {$ref: '#/components/schemas/LegacyClaimFile'}, description: 'Only from `beginLegacyRequest` with `WithFiles`, while the request is `Waiting`: the 837 to be checked.'}
+              Files: {type: array, items: {$ref: '#/components/schemas/LegacyClaimFile'}, description: 'Only from `beginLegacyRequest` with `WithFiles`, while the request is `Waiting`: the 837 to be checked, or XConnect''s JSON, which names its `ClaimNum`.'}
       - path: etransmessagetexts
         table: EtransMessageText
         key: EtransMessageTextNum
