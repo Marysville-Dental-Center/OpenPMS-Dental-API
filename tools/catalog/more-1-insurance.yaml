@@ -328,7 +328,7 @@ domains:
           overridden per clinic by a row with the same `HqClearinghouseNum` and a `ClinicNum`. The sign-in name and the
           settings of the connection are answered by `getClearinghouseEdit` alone, and the password never.
         ops: [list, get, delete]
-        also_emits: [created, updated]
+        also_emits: [created]
         filters: [HqClearinghouseNum, Eformat]
         exclude: [LoginID, CommBridge, ClientProgram, EnableXConnect, ModemPort]
         computed:

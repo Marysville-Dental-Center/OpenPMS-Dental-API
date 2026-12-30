@@ -14,6 +14,7 @@ its CrudColumn attributes and its <summary> give the schema. Credentials are nev
 import argparse, copy, glob, os, re, sys
 import yaml
 import personal
+from told import told, unused
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
@@ -378,6 +379,9 @@ def table_schemas(cls, t, res, enums, used_enums, warnings):
     # beside: fields kept in a table of their own beside the row's, written with it, marked `x-beside`.
     for name, sch in (res.get("beside") or {}).items():
         props[name] = dict(sch, **{"x-beside": True})
+    known = {f["name"] for f in t["fields"]} | set(props)
+    for of in ("exclude", "read_only", "create_required", "create_writable", "update_writable"):
+        warnings.extend(f"error: {cls}: {of} names {n}, which is no field" for n in res.get(of) or [] if n not in known)
     key = res.get("key") or next((n for n, s in props.items() if s.get("readOnly") and n.endswith("Num")), None)
     full = {"type": "object", "description": (res.get("description") or t["summary"] or cls).strip(),
             "x-table": t["table"], "properties": props}
@@ -496,6 +500,7 @@ def filter_param(flt, props, cls=None):
 def build(catalog, tables, enums):
     paths, schemas, warnings, used_enums, tags = {}, {}, [], set(), []
     events = []
+    event_texts = {}  # what the actions say of an event
     seen_ops = set()
     trees = []
     saved_by = {}  # {table class: {create|update|delete: [operationIds]}}: the save that writes the row as its window does
@@ -652,8 +657,8 @@ def build(catalog, tables, enums):
                 for header, shared in ((res.get("answer_headers") or {}).get(verb) or {}).items() if op else []:
                     ok = op["responses"][{"create": "201", "update": "200", "delete": "204"}[verb]]
                     ok.setdefault("headers", {})[header] = {"$ref": f"{COMMON}/headers/{shared}"}
-            # op_query: {get|update|delete: [filter specs]}: optional query parameters of a generated operation (a caller's case, e.g. `Context`).
-            for verb, op in (("get", item.get("get")), ("update", item.get("put")), ("delete", item.get("delete"))):
+            # op_query: {get|create|update|delete: [filter specs]}: optional query parameters of a generated operation (a caller's case, e.g. `Context`).
+            for verb, op in (("get", item.get("get")), ("create", coll.get("post")), ("update", item.get("put")), ("delete", item.get("delete"))):
                 for q in ((res.get("op_query") or {}).get(verb) or []) if op else []:
                     fp = filter_param(q, props)
                     if fp: op.setdefault("parameters", []).append(fp)
@@ -732,14 +737,23 @@ def build(catalog, tables, enums):
                     op["x-billing-write"] = True
                     if isinstance(a["billing_write"], str):
                         op["x-billing-write-when"] = a["billing_write"]
-                if a.get("event") and not any(e["Type"] == a["event"] for e in events):  # a specific event this action emits (style.md, Events)
-                    events.append({"Type": a["event"], "Resource": p, "Description": a.get("event_description", a["summary"]),
-                                   "Permission": perms.get("read", [])})
+                if a.get("event"):  # a specific event this action emits (style.md, Events)
+                    emitted = next((e for e in events if e["Type"] == a["event"]), None)
+                    if emitted is None:
+                        emitted = {"Type": a["event"], "Resource": p, "Description": a["summary"],
+                                   "Permission": perms.get("read", [])}
+                        events.append(emitted)
+                    # event_description: one text for the event, whichever actions say it, also in place of the plain operations' own.
+                    said = a.get("event_description")
+                    if said and event_texts.setdefault(a["event"], said) != said:
+                        warnings.append(f"error: {p}: the event {a['event']} has two texts: {said}")
+                    emitted["Description"] = said or emitted["Description"]
                 params = []
                 if on_item:
                     params.append({"name": key, "in": "path", "required": True, "schema": {"type": "integer", "format": "int64", "minimum": 1}})
                 for q in a.get("path_params", []):  # what the action's name has in braces beside the key (`Categories/{Category}`)
-                    params.append({"name": q["name"], "in": "path", "required": True, "schema": q["schema"]})
+                    params.append({"name": q["name"], "in": "path", "required": True, "schema": q["schema"],
+                                   **({"description": q["description"]} if q.get("description") else {})})
                 for q in a.get("query", []):
                     fp = filter_param(q, props)
                     if fp: params.append(fp)
@@ -900,6 +914,9 @@ def grantable(opms):
     src = open(os.path.join(opms, "OpenPmsDental", "User Controls", "UserControlSecurityTree.cs"), encoding="utf-8-sig").read()
     return sorted(set(re.findall(r"SetNode\(\s*EnumPermType\.(\w+)", src)))
 
+# Said of a record whatever its operations are: who may do one that it hasn't got, and what it is called.
+SAID_AHEAD = re.compile(r" permissions (list|get|read|create|update|delete|save|whole)(: \w+)?$| (label|label_one)$")
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--opms", default=os.path.join(os.path.dirname(ROOT), "OpenPMS-Dental"))
@@ -923,6 +940,7 @@ def main():
         with open(os.path.join(HERE, "grantable.txt"), "w") as fh:
             fh.write("# GENERATED by tools/gen_core.py from the program's Security window: the permissions an administrator can grant.\n")
             fh.write("\n".join(grantable(args.opms)) + "\n")
+    catalog = told(catalog)
     paths, schemas, tags, warnings, events = build(catalog, tables, enums)
     out = {"x-generated": "by tools/gen_core.py from tools/catalog/ and the Open PMS - Dental table classes; do not edit",
            "x-tags": tags, "x-events": events, "paths": dict(sorted(paths.items())), "components": {"schemas": dict(sorted(schemas.items()))}}
@@ -930,11 +948,13 @@ def main():
     with open(args.out, "w") as fh:
         fh.write("# GENERATED by tools/gen_core.py. Do not edit: change tools/catalog/ and regenerate.\n")
         yaml.safe_dump(out, fh, sort_keys=False, allow_unicode=True, width=120)
+    left = [u for u in unused(catalog) if not SAID_AHEAD.search(u)]
     n_res = sum(len(d["resources"]) for d in catalog)
     print(f"{n_res} resources, {len(paths)} paths, {len(schemas)} schemas; {len(tables)} tables and {len(enums)} enums read")
+    warnings.extend(f"error: the catalog says it and nothing uses it: {u}" for u in left)
     for w in warnings:
-        print("warning:", w)
-    return 1 if any(w.startswith("duplicate") or "not found" in w for w in warnings) else 0
+        print(w if w.startswith("error") else f"warning: {w}")
+    return 1 if any(w.startswith(("duplicate", "error")) or "not found" in w for w in warnings) else 0
 
 if __name__ == "__main__":
     sys.exit(main())
