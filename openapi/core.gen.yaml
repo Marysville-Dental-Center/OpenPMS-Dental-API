@@ -25044,8 +25044,21 @@ paths:
         API does not build is not checked for that format''s own data: the program does that before `beginLegacyClaimSend`.
         So where the practice asks that a new claim miss no data, nothing counts as missing for such a format (decision 2026-12-23).
         A server with the feature `ClaimsLegacyFiles` checks also the data of the formats that it makes for the program''s
-        connections (`beginLegacyClaimSend`, `WithFiles`), with what the receiver of a clearinghouse asks for besides. Writes
-        nothing. Feature `ClaimsArea` on `/claims`.'
+        connections (`beginLegacyClaimSend`, `WithFiles`), with what the receiver of a clearinghouse asks for besides. There
+        a connection that is not the OpenPMS API''s is nothing that keeps a claim from being sent, and for a format the server
+        doesn''t make the finding says what to set instead.
+
+        **What kind of finding it is.** From the version that serves `getTreatPlanModule`, `Findings` has every text of `MissingData`
+        and `Warnings` with its `Kind`, so a client never goes by the words. `TermDate` counts where Send Claims sends a claim
+        the first time. A resend goes without it, and a client leaves it out there; Edit Claim says it in its own words before
+        it sends. `CanSend` counts every finding that is no warning.
+
+        **Through which connection.** `ClearinghouseNum` checks the claims for the connection that a person chose, as `beginLegacyClaimSend`
+        sends through the one it is given; left out, each claim is checked for its own. The settings of the connection that
+        count are always those of the claim''s own clinic, as `beginLegacyClaimSend` sends. Only where `/claims` lists the
+        feature `ClaimsLegacyFiles`: another server refuses the member. With it, the program must be the one that sends (`409`
+        `claims_sent_by_api`), and the caller must work in the claims'' clinics, as for `beginLegacyClaimSend` with `Context`
+        `SendClaims` (`403` `clinic_restricted`). Writes nothing. Feature `ClaimsArea` on `/claims`.'
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
       requestBody:
@@ -25064,6 +25077,13 @@ paths:
                   items:
                     type: integer
                     format: int64
+                ClearinghouseNum:
+                  type: integer
+                  format: int64
+                  minimum: 1
+                  description: The practice's clearinghouse (never a clinic's own row) that the claims are to go through,
+                    whichever each claim's payer would pick. `400` when there is none with this number. Added 2026-12-29 within
+                    `v1`.
       responses:
         '200':
           description: One result per claim, in the order asked.
@@ -144832,6 +144852,35 @@ components:
           deprecated: true
           description: 'Changes nothing: the plan''s order is the practice''s (`TreatPlanSortByTooth`).'
       x-core: true
+    ClaimFinding:
+      type: object
+      description: One thing the checks of a claim found.
+      required:
+      - Kind
+      - IsWarning
+      - Text
+      properties:
+        Kind:
+          type: string
+          description: '`TermDate`: a provider''s term ended before the claim''s date of service. `Connection`: a rule of
+            the connection the claim goes through, beside those of its format (EDS''s), which the program lists in a window
+            of its own. `Other`: anything else. More kinds may come; a client takes one it doesn''t know as `Other`.'
+        IsWarning:
+          type: boolean
+          description: true for an entry of `Warnings`, false for one of `MissingData`.
+        Text:
+          type: string
+          description: The entry, as it stands there.
+        Place:
+          type: string
+          description: 'For `Connection`: what it is about, such as the billing provider or a line of the claim.'
+        Message:
+          type: string
+          description: 'For `Connection`: `Text` without the connection''s name and the place.'
+        HowToFix:
+          type: string
+          description: 'For `Connection`: what staff do about it, in the program''s words.'
+      x-core: true
     ClaimForm:
       type: object
       description: Stores the information for printing different types of claim forms. Each claimform has many claimformitems
@@ -147270,6 +147319,12 @@ components:
           items:
             type: string
           description: What the program warns of but sends anyway.
+        Findings:
+          type: array
+          items:
+            $ref: '#/components/schemas/ClaimFinding'
+          description: Every text of `MissingData`, then every one of `Warnings`, in their order, with its kind. Absent before
+            the version that serves `getTreatPlanModule` (added 2026-12-29 within `v1`).
         AttachmentsIncompleteProcNums:
           type: array
           items:
