@@ -218,7 +218,7 @@ x-tags:
   description: 'Links from the client to other programs (imaging programs and other bridges, built in or added by the practice),
     their settings, the toolbar buttons that launch them, and providers'' electronic prescribing enrollment. A link does nothing
     until the practice enables it. Settings that hold credentials are never returned with the others: `showProgramLinkCredentials`
-    answers those of six links, for a call that only the user''s computer can make.'
+    answers those of nine links, for a call that the user''s computer makes.'
 - name: Staff Messaging
   description: 'The messaging lights: buttons on the client''s main window that staff use to call each other (a user, an extra
     element such as a room, and a short message, with a sound), and the messages sent with them. A message lights the buttons
@@ -94316,8 +94316,8 @@ paths:
       x-since: '1.0'
       x-permission: []
       description: 'For a card terminal, a card form or another program on the user''s computer, which the server can''t reach
-        or which gets a card number that never comes to the server. Every other call to such a service is the server''s own,
-        and its credentials are in no answer.
+        or which gets a card number that never comes to the server, and for the calls that the client makes to `DentalTekSmartOfficePhone`
+        and `Pearl`. Every other call to such a service is the server''s own, and its credentials are in no answer.
 
 
         **What a link gives, and to whom.** `Xcharge`, `EdgeExpress` and `PaySimple`: with `CardTransactionNum`, a card transaction
@@ -94327,12 +94327,15 @@ paths:
         card are the server''s own calls (409 `by_server`), as are those of the sources `XWeb` and `EdgeExpressCNP`. `Xcharge`
         also with `CreditCardNum`, a card that X-Charge holds, to change or remove it there (`AccountModule`) or to check
         it in Database Maintenance (`Setup`). `PreXionViewer`, `DentalStudio` and `Clerri`: any member of the staff who may
-        start the link, by the rule of `getPatientForProgramLink`. No other link has any here (409 `by_server`).
+        start the link, by the rule of `getPatientForProgramLink`; so also `DentalTekSmartOfficePhone`, for a call that is
+        dialed, and `DemandForce`, for the file that its program on the computer reads. `Pearl`, for a sign-in there: `ImageCreate`.
+        No other link has any here (409 `by_server`).
 
 
         **Whose they are.** The clinic''s own for `Xcharge` and `EdgeExpress`, and none is taken from another clinic or the
         practice. `PaySimple`: the clinic''s, and the practice''s where the clinic has no such setting at all. `Clerri`: the
-        clinic''s, else the practice''s. `PreXionViewer` and `DentalStudio` have one for the practice, whatever the clinic.
+        clinic''s, else the practice''s. `PreXionViewer`, `DentalStudio`, `DentalTekSmartOfficePhone`, `DemandForce` and `Pearl`
+        have one for the practice, whatever the clinic.
 
 
         Each answer is an entry in the security log ("Program link credentials read: <ProgName>, for <the clinic>", with the
@@ -94346,9 +94349,10 @@ paths:
         at its start), and without the permission; 422 when what is named with it is missing, is another user''s, or doesn''t
         belong to the link or the clinic; 409 `link_off`, `link_discontinued`, `by_server`, `card_transaction_state`, `not_used`
         (`Clerri`, when the address of its dashboard has no `[ClientKey]`), and `not_configured` when one of the credentials
-        can''t be read, or is missing for `EdgeExpress`, `PaySimple` or `Clerri`, with their names in the message. The programs
-        behind `Xcharge`, `PreXionViewer` and `DentalStudio` can be started without a password: an empty one is answered as
-        an empty text.'
+        can''t be read, or is missing for `EdgeExpress`, `PaySimple`, `Clerri`, `DemandForce` or `Pearl`, with their names
+        in the message. The programs behind `Xcharge`, `PreXionViewer` and `DentalStudio` can be started without a password,
+        and `DentalTekSmartOfficePhone` can know the caller by the name of the Windows user: an empty one is answered as an
+        empty text.'
       parameters:
       - name: ProgramNum
         in: path
@@ -191974,6 +191978,9 @@ components:
           - PreXionViewer
           - DentalStudio
           - Clerri
+          - DentalTekSmartOfficePhone
+          - DemandForce
+          - Pearl
         ClinicNum:
           type: integer
           format: int64
@@ -191991,7 +191998,8 @@ components:
           type: string
           x-secret: true
           readOnly: true
-          description: '`PaySimple`.'
+          description: '`PaySimple`; `DentalTekSmartOfficePhone` (the token of its settings), `DemandForce` (the license key),
+            `Pearl` (the client secret).'
         XWebId:
           type: string
           readOnly: true

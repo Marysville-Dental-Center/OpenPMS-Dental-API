@@ -2,7 +2,7 @@
 
 # Program Links
 
-Links from the client to other programs (imaging programs and other bridges, built in or added by the practice), their settings, the toolbar buttons that launch them, and providers' electronic prescribing enrollment. A link does nothing until the practice enables it. Settings that hold credentials are never returned with the others: `showProgramLinkCredentials` answers those of six links, for a call that only the user's computer can make.
+Links from the client to other programs (imaging programs and other bridges, built in or added by the practice), their settings, the toolbar buttons that launch them, and providers' electronic prescribing enrollment. A link does nothing until the practice enables it. Settings that hold credentials are never returned with the others: `showProgramLinkCredentials` answers those of nine links, for a call that the user's computer makes.
 
 [Reference index](README.md) · Reports and the service itself
 
@@ -522,15 +522,15 @@ Request body (`application/json`): object
 
 **Get the credentials of one program link for one call that the user's computer has to make itself.**
 
-For a card terminal, a card form or another program on the user's computer, which the server can't reach or which gets a card number that never comes to the server. Every other call to such a service is the server's own, and its credentials are in no answer.
+For a card terminal, a card form or another program on the user's computer, which the server can't reach or which gets a card number that never comes to the server, and for the calls that the client makes to `DentalTekSmartOfficePhone` and `Pearl`. Every other call to such a service is the server's own, and its credentials are in no answer.
 
-**What a link gives, and to whom.** `Xcharge`, `EdgeExpress` and `PaySimple`: with `CardTransactionNum`, a card transaction that the caller started (`startCardTransaction`, which has checked the permission), for this link's processor and this clinic, and that is `Prepared` or `Sent`. Its `Source` is `XServer` for `Xcharge`, `EdgeExpressRCM` for `EdgeExpress`, and `PaySimple` or `PaySimpleACH` for `PaySimple`, there only for a number that is typed: a void, a refund and a saved card are the server's own calls (409 `by_server`), as are those of the sources `XWeb` and `EdgeExpressCNP`. `Xcharge` also with `CreditCardNum`, a card that X-Charge holds, to change or remove it there (`AccountModule`) or to check it in Database Maintenance (`Setup`). `PreXionViewer`, `DentalStudio` and `Clerri`: any member of the staff who may start the link, by the rule of `getPatientForProgramLink`. No other link has any here (409 `by_server`).
+**What a link gives, and to whom.** `Xcharge`, `EdgeExpress` and `PaySimple`: with `CardTransactionNum`, a card transaction that the caller started (`startCardTransaction`, which has checked the permission), for this link's processor and this clinic, and that is `Prepared` or `Sent`. Its `Source` is `XServer` for `Xcharge`, `EdgeExpressRCM` for `EdgeExpress`, and `PaySimple` or `PaySimpleACH` for `PaySimple`, there only for a number that is typed: a void, a refund and a saved card are the server's own calls (409 `by_server`), as are those of the sources `XWeb` and `EdgeExpressCNP`. `Xcharge` also with `CreditCardNum`, a card that X-Charge holds, to change or remove it there (`AccountModule`) or to check it in Database Maintenance (`Setup`). `PreXionViewer`, `DentalStudio` and `Clerri`: any member of the staff who may start the link, by the rule of `getPatientForProgramLink`; so also `DentalTekSmartOfficePhone`, for a call that is dialed, and `DemandForce`, for the file that its program on the computer reads. `Pearl`, for a sign-in there: `ImageCreate`. No other link has any here (409 `by_server`).
 
-**Whose they are.** The clinic's own for `Xcharge` and `EdgeExpress`, and none is taken from another clinic or the practice. `PaySimple`: the clinic's, and the practice's where the clinic has no such setting at all. `Clerri`: the clinic's, else the practice's. `PreXionViewer` and `DentalStudio` have one for the practice, whatever the clinic.
+**Whose they are.** The clinic's own for `Xcharge` and `EdgeExpress`, and none is taken from another clinic or the practice. `PaySimple`: the clinic's, and the practice's where the clinic has no such setting at all. `Clerri`: the clinic's, else the practice's. `PreXionViewer`, `DentalStudio`, `DentalTekSmartOfficePhone`, `DemandForce` and `Pearl` have one for the practice, whatever the clinic.
 
 Each answer is an entry in the security log ("Program link credentials read: <ProgName>, for <the clinic>", with the card transaction or the card), which is written before the credentials are answered: when it can't be written, the answer is 503 `audit_unavailable` and has none. The answer has `Cache-Control: no-store` and is not kept for its `Idempotency-Key` either: the same request sent again has its own entry. No log, trace, event or other answer has them. A client asks for each call anew, uses them for that call and keeps them nowhere, not in memory either.
 
-Refused, without an entry: 403 `staff_only`, `clinic_not_allowed` (not with a card transaction, whose clinic was settled at its start), and without the permission; 422 when what is named with it is missing, is another user's, or doesn't belong to the link or the clinic; 409 `link_off`, `link_discontinued`, `by_server`, `card_transaction_state`, `not_used` (`Clerri`, when the address of its dashboard has no `[ClientKey]`), and `not_configured` when one of the credentials can't be read, or is missing for `EdgeExpress`, `PaySimple` or `Clerri`, with their names in the message. The programs behind `Xcharge`, `PreXionViewer` and `DentalStudio` can be started without a password: an empty one is answered as an empty text.
+Refused, without an entry: 403 `staff_only`, `clinic_not_allowed` (not with a card transaction, whose clinic was settled at its start), and without the permission; 422 when what is named with it is missing, is another user's, or doesn't belong to the link or the clinic; 409 `link_off`, `link_discontinued`, `by_server`, `card_transaction_state`, `not_used` (`Clerri`, when the address of its dashboard has no `[ClientKey]`), and `not_configured` when one of the credentials can't be read, or is missing for `EdgeExpress`, `PaySimple`, `Clerri`, `DemandForce` or `Pearl`, with their names in the message. The programs behind `Xcharge`, `PreXionViewer` and `DentalStudio` can be started without a password, and `DentalTekSmartOfficePhone` can know the caller by the name of the Windows user: an empty one is answered as an empty text.
 
 Operation: `showProgramLinkCredentials` · since 1.0 · permission: any signed-in user
 
@@ -846,11 +846,11 @@ Those of the link that was asked for; the members of the others are left out.
 
 | Field | Type | Notes |
 |---|---|---|
-| `ProgName` | one of `Xcharge`, `EdgeExpress`, `PaySimple`, `PreXionViewer`, `DentalStudio`, `Clerri` | **required** |
+| `ProgName` | one of `Xcharge`, `EdgeExpress`, `PaySimple`, `PreXionViewer`, `DentalStudio`, `Clerri`, `DentalTekSmartOfficePhone`, `DemandForce`, `Pearl` | **required** |
 | `ClinicNum` | integer (int64) | **required** · Whose they are; 0 for the practice's. |
 | `UserName` | string | read-only · `Xcharge`, `PaySimple`, `PreXionViewer`. |
 | `Password` | string | read-only · `Xcharge`, `PreXionViewer`, `DentalStudio`. |
-| `ApiKey` | string | read-only · `PaySimple`. |
+| `ApiKey` | string | read-only · `PaySimple`; `DentalTekSmartOfficePhone` (the token of its settings), `DemandForce` (the license key), `Pearl` (the client secret). |
 | `XWebId` | string | read-only · `EdgeExpress`. |
 | `TerminalId` | string | read-only · `EdgeExpress`. |
 | `AuthKey` | string | read-only · `EdgeExpress`. |
