@@ -156773,9 +156773,9 @@ paths:
           - AccountNum
         - Key: Equity
           When: null
-          Description: The equity accounts in the same way, but the account of the retained earnings has its row also without
-            an entry, when there were earlier years. The last row is the net income of the year up to the day, which belongs
-            to no account yet.
+          Description: The equity accounts in the same way, but the account of the retained earnings always has its row, also
+            when it has no entry, holds nothing or is inactive. The last row is the net income of the year up to the day,
+            which belongs to no account yet.
           Columns:
           - Key: AccountNum
             Kind: Account

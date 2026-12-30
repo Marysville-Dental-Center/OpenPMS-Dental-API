@@ -213,7 +213,7 @@ In the order of `Description`, `AccountNum`.
 | `Description` | Text |  | The account's description. |
 | `Amount` | Money | yes | The credits less the debits. |
 
-**Table `Equity`.** The equity accounts in the same way, but the account of the retained earnings has its row also without an entry, when there were earlier years. The last row is the net income of the year up to the day, which belongs to no account yet.
+**Table `Equity`.** The equity accounts in the same way, but the account of the retained earnings always has its row, also when it has no entry, holds nothing or is inactive. The last row is the net income of the year up to the day, which belongs to no account yet.
 
 In the order of `IsNetIncome`, `Description`, `AccountNum`.
 
