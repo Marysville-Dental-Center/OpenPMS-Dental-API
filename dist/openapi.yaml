@@ -3021,7 +3021,8 @@ paths:
       - name: DateFrom
         in: query
         required: true
-        description: On or after this day.
+        description: On or after this day. With 1880-01-01 or an earlier day the range has no beginning, and the rows without
+          a date are in it too, as the oldest.
         schema:
           type: string
           format: date
@@ -246769,8 +246770,8 @@ components:
           description: The patients asked for (`PatNum`, `PatNums`); left out without them.
     PaymentOnlineTransaction:
       type: object
-      description: The newest transaction of a payment on a processor's page. The rest of the processor's answer is not in
-        it.
+      description: The first transaction of a payment on a processor's page, so the sale, also when a void or a return came
+        after it. The rest of the processor's answer is not in it.
       required:
       - Processor
       - Number
