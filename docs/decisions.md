@@ -4,6 +4,7 @@ Accepted decisions about the API, newest first. Proposals are in [proposal.md](p
 
 | Date | Decision |
 |---|---|
+| 2026-12-30 | **An EOB attached to an insurance payment is logged** (`attachEob`; from the version that serves `getTreatPlanModule`). Its removal already was; now the security log says who added it, too. |
 | 2026-12-30 | **The newest session is first** (`listAuthSessions`; the text only). It was so from the beginning, and a client that shows who signed in last may rely on it. |
 | 2026-12-30 | **A letter's tooth chart follows the procedure codes too** (`getLetterToothChart`; `x-changed-by` has `procedurecode.*`). `IsLingualClassV` depends on the treatment area of the procedure's code. |
 | 2026-12-30 | **What sorts a report's rows without the clinic's column** (`Order` of a report's table; the text only). An answer without `ClinicNum`, as in a practice without clinics, isn't sorted by the clinic's name or place either; the text said so of the column alone. |

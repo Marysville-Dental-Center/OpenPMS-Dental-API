@@ -50660,8 +50660,8 @@ paths:
         those of `Sha256`; 503 `store_unavailable` when the store does not answer, and nothing is made.
 
         `FileKey` makes the call safe to repeat: the same key and content are answered with the EOB that was made (409 `file_key_used`
-        for another content or owner). A pre-authorization''s is entered in the security log (`ImageCreate`), a payment''s
-        is not.
+        for another content or owner). A pre-authorization''s is entered in the security log (`ImageCreate`); from the version
+        that serves `getTreatPlanModule` a payment''s is too (`InsPayEdit`).
 
         '
       parameters:
