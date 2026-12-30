@@ -101752,7 +101752,8 @@ paths:
         high security. Refused: a discontinued link enabled, `eClinicalWorks` enabled without an enabled HL7 definition when
         the program saves through the API and the API does not exchange its messages yet (409 `hl7_not_exchanged`), a web
         address that is not a full `https://` one, and Headquarters'' `Location ID` of `XDR` from a user restricted to clinics
-        (403 `clinic_not_allowed`). Emits `program.updated`, or `program.created`.
+        (403 `clinic_not_allowed`). A save of `eRx` also empties `ClinicKey` in every row of `clinicerx`, which nothing reads
+        any more. Emits `program.updated`, or `program.created`.
 
 
         `Preferences` are the program preferences that the link''s window saves with it, and those only: `AccountingSoftware`
@@ -159519,8 +159520,9 @@ paths:
         Description: 'What is owed to the whole practice at the end of each month, for the graph of accounts receivable. The
           server keeps the months that have ended, so what was entered later for one of their days may be missing. The month
           that hasn''t ended is worked out each time, and as of its last day too: what is dated later in the month counts
-          already. The first month is that of the practice''s first entry, however early the period begins. It can''t be split:
-          it is for users who see all providers, and `403` `clinic_restricted` for one who is limited to clinics.'
+          already. The first month is that of the practice''s first entry, however early the period begins. What is owed by
+          entries without a date is owed in every month, so there are months before that one only when it isn''t 0. It can''t
+          be split: it is for users who see all providers, and `403` `clinic_restricted` for one who is limited to clinics.'
         Permissions:
         - GraphicalReports
         - ReportProdIncAllProviders
