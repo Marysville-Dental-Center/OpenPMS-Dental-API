@@ -77448,7 +77448,7 @@ paths:
 
         | `RecallType` | `Recalls` | `Setup` |
 
-        | `OrthoChartField` | `Entries` in ortho charts | `Setup` |
+        | `OrthoChartField` | `Entries` in ortho charts; without `FieldName`, the names in use | `Setup` |
 
         | `Operatory` | `FutureAppointments`: those in it from now on, but for the unscheduled list | `Setup` |
 
@@ -77471,6 +77471,11 @@ paths:
         **An operatory''s appointments are counted in every clinic**, also for a user who is limited to some: `CountElsewhere`
         says how many of `Count` are other clinics''. An operatory where `Count` isn''t 0 can''t be hidden: `updateOperatory`
         and `replaceOperatorys` refuse it with 409 `in_use` by the same count.
+
+
+        **The names of the ortho charts'' fields:** `Kind=OrthoChartField` without `FieldName` answers `FieldNames`, every
+        name in any patient''s chart with its number of entries, so that a name in use can be chosen for a column. `Uses`
+        is empty then; `Use`, `Offset` and `Limit` change nothing.
 
 
         A number that nothing uses, or that is gone, has counts of 0. It is no opening of a patient''s record.
@@ -77501,7 +77506,7 @@ paths:
           minimum: 1
       - name: FieldName
         in: query
-        description: The name of the ortho chart's field. Only for `OrthoChartField`, and required there.
+        description: The name of the ortho chart's field. Only for `OrthoChartField`; left out there, the answer is `FieldNames`.
         schema:
           type: string
           minLength: 1
@@ -188701,6 +188706,16 @@ components:
           format: int64
           description: Unusual ItemOrder column. Set implicitly based on the order procedures were added to the procedure
             button. This should prevent "random" ordered procedures on buttons with multiple procedures
+        Visit:
+          type:
+          - integer
+          - 'null'
+          format: int32
+          description: The visit of the treatment the code is done at, 1 to 99, as `getProcButtonWhole` has it in `Codes`;
+            null for none and for an auto code. A save of the visits alone changes the list `ProcButtonItems` of `getReferenceData`
+            too and emits `procbutton.updated`. From the version that serves `getTreatPlanModule`.
+          readOnly: true
+          x-computed: true
       x-key: ProcButtonItemNum
       x-excluded-fields:
       - OldCode
@@ -195549,6 +195564,23 @@ components:
                         description: Only for the subscribers of an employer's plans.
               HasMore:
                 type: boolean
+        FieldNames:
+          type: array
+          description: 'Only for `OrthoChartField` without `FieldName`: the names of the fields in all ortho charts, by name.
+            Names that differ only in upper and lower case or in blanks at the end are one, in one of its spellings. An entry
+            without a name counts under the empty name. The signature''s column is there only when an entry has its name.'
+          items:
+            type: object
+            required:
+            - FieldName
+            - Count
+            properties:
+              FieldName:
+                type: string
+              Count:
+                type: integer
+                minimum: 1
+                description: Its entries, as `Entries` counts them for this name.
       x-core: true
     RecordsForSheet:
       type: object

@@ -826,7 +826,7 @@ Who has a medication, a carrier, an employer, a referral source or a fee schedul
 | `Referral` | `ReferredTo`; `ReferredFrom`; `Custom`; `Patients`: who names the source in any of these ways, each once | |
 | `FeeSched` | `Patients` who are not deleted; the insurance plans that name it as `PlansFeeSched`, `PlansCopay`, `PlansAllowed` or `PlansManual`, and `Plans`, each plan once | `FeeSchedEdit` |
 | `RecallType` | `Recalls` | `Setup` |
-| `OrthoChartField` | `Entries` in ortho charts | `Setup` |
+| `OrthoChartField` | `Entries` in ortho charts; without `FieldName`, the names in use | `Setup` |
 | `Operatory` | `FutureAppointments`: those in it from now on, but for the unscheduled list | `Setup` |
 
 **Each patient stands once** in a way of use, with `Times`, how often they have it there; a subscriber stands once for each carrier. By last name, first name and `PatNum`. Plans, recalls, entries and appointments are numbers alone: their `Items` is empty and
@@ -837,6 +837,8 @@ employer that nobody subscribes to is in no count, so `deleteCarrier` and `delet
 
 **An operatory's appointments are counted in every clinic**, also for a user who is limited to some: `CountElsewhere` says how many of `Count` are other clinics'. An operatory where `Count` isn't 0 can't be hidden: `updateOperatory` and `replaceOperatorys` refuse it with 409 `in_use` by the same count.
 
+**The names of the ortho charts' fields:** `Kind=OrthoChartField` without `FieldName` answers `FieldNames`, every name in any patient's chart with its number of entries, so that a name in use can be chosen for a column. `Uses` is empty then; `Use`, `Offset` and `Limit` change nothing.
+
 A number that nothing uses, or that is gone, has counts of 0. It is no opening of a patient's record.
 
 Operation: `listRecordUses` · since 1.0 · permission: any signed-in user
@@ -845,7 +847,7 @@ Operation: `listRecordUses` · since 1.0 · permission: any signed-in user
 |---|---|---|---|
 | `Kind` | query | one of `Medication`, `Carrier`, `Employer`, `Referral`, `FeeSched`, `RecallType`, `OrthoChartField`, `Operatory` | **required** · What kind of record. |
 | `Num` | query | integer (int64) | Its number. Required but for `OrthoChartField`. |
-| `FieldName` | query | string, at most 255 characters | The name of the ortho chart's field. Only for `OrthoChartField`, and required there. |
+| `FieldName` | query | string, at most 255 characters | The name of the ortho chart's field. Only for `OrthoChartField`; left out there, the answer is `FieldNames`. |
 | `Use` | query | [RecordUseKind](enums.md#recordusekind) | Only this way of use, for its next names. |
 | `Offset` | query | integer | Number of names of each way of use to skip. |
 | `Limit` | query | integer | Maximum number of names of each way of use; 0 for the counts alone. |
@@ -3655,6 +3657,7 @@ A record a text names by number, with the exact words that name it (added 2026-1
 | Field | Type | Notes |
 |---|---|---|
 | `Uses` | array of object | **required** |
+| `FieldNames` | array of object | Only for `OrthoChartField` without `FieldName`: the names of the fields in all ortho charts, by name. Names that differ only in upper and lower case or in blanks at the end are one, in one of its spellings. An entry without a name counts under the empty name. The signature's column is there only when an entry has its name. |
 
 ### RecordsForSheet
 
