@@ -18553,7 +18553,16 @@ paths:
         lacks leaves what is stored: without `Versions` the version, without a `CarrierName` the name, and then no carrier
         is added. An entry without an `ElectID`, or whose carrier cannot be written, is left out and counted in `Skipped`;
         the others go on. For a practice in Canada only (409 `not_canada`). Emits `carrier.created` for each new one and one
-        `carrier.updated` without a number.'
+        `carrier.updated` without a number.
+
+
+        *With `ListText`* the list is kept. An automatic import whose text is, byte for byte, that of the newest list kept
+        (the `etrans` of the type `ItransNcpl` with the latest `DateTimeTrans`) changes nothing and answers `IsSameList`.
+        Every other import, by hand also one of the same list, ends with a new `etrans` of that type with the text, for the
+        default dental clearinghouse (409 `no_default_clearinghouse` without one, and nothing is imported), of no patient
+        and no user. It is written last, and only when every carrier that was to be written could be: after an import that
+        stopped or left a carrier out, the next check takes the list again. Emits `etrans.created`. A text over 15 MiB is
+        `422` `message_too_large`, and nothing is imported; the whole request may have 16 MiB.'
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
@@ -18584,6 +18593,19 @@ paths:
                   maxItems: 2000
                   items:
                     $ref: '#/components/schemas/CanadianCarrierEntry'
+                ListText:
+                  type:
+                  - string
+                  - 'null'
+                  minLength: 1
+                  description: The network's list as it was read, unchanged. Without it nothing is compared and no list is
+                    kept.
+                ListDateTime:
+                  type:
+                  - string
+                  - 'null'
+                  format: date-time
+                  description: 'Of when the list is, with an offset: the `DateTimeTrans` of its `etrans`. Left out: now.'
       responses:
         '200':
           description: The result.
@@ -172312,6 +172334,10 @@ components:
         Skipped:
           type: integer
           description: Entries and carriers that could not be written.
+        IsSameList:
+          type: boolean
+          description: 'Only of an automatic import with `ListText`: whether the list is the newest one kept, so that nothing
+            was done.'
       x-core: true
     CanadianNetwork:
       type: object
