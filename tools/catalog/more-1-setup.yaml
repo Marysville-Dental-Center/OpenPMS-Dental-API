@@ -259,6 +259,61 @@ domains:
               table: AutomationCondition
               parent: AutomationNum
               order: By `AutomationConditionNum`.
+        actions:
+          - name: ToRun
+            scope: collection
+            method: GET
+            operationId: listAutomationsToRun
+            summary: Get the automations whose conditions are met at a step.
+            description: |
+              A client asks at the step itself (a patient is opened, a procedure completed, a claim made), once what was done is saved: the conditions are compared with what is stored now. The answer has the automations of `Trigger` whose conditions are all met for the patient, by `AutomationNum`, which is the order to run them in. What each does is in `getReferenceData` (`Automations`), and the client does it, each with the operation for it. An automation that isn't met is left out, and nothing is said of a condition.
+
+              - With `ProcedureComplete` and `ProcSchedule`, only the automations that have one of `ProcCodes` in their own `ProcCodes`; without `ProcCodes` none.
+              - The conditions `IsProcRequired`, `IsControlled` and `IsPatientInstructionPresent` are about the prescriptions `RxNums`, and `ClaimContainsProcCode` about the claim `ClaimNum`. Where these are not sent, or are another patient's, such a condition is not met.
+              - `NeedsSheet` is met while the patient has no sheet of today with that description.
+              - `Problem` and `Allergy` count the active ones, `Medication` every one on the patient's list, `Labresult` the names of the tests.
+              - `InsuranceNotEffective` is about the coverage with `Ordinal` 1: today is outside its dates.
+              - `PatientProcedureClinicMismatch` is met only with `ProcedureComplete`, and `CarriersMatch` only with `DoNotBillInsuranceCheck`; of several `CarriersMatch` one is enough.
+              - `Equals` compares a name as it stands, `Contains` a part of it in upper or lower case. A comparison that a field doesn't have, or a text that is no number where one is needed, is not met.
+
+              Doing one automation can change what the next one's condition asks for (a sheet that was just saved). A client that goes by that asks again after it, and goes on behind the automation that it has done.
+
+              Reading is no entry in the security log. 400 without `PatNum` or `Trigger`.
+            permission: []
+            query:
+              - {name: PatNum, description: The patient of the step., required: true, schema: {type: integer, format: int64, minimum: 1}}
+              - {name: Trigger, description: The step., required: true, schema: {$ref: '#/components/schemas/EnumAutomationTrigger'}}
+              - name: ProcCodes
+                description: 'The codes of the procedures that were completed or scheduled: `ProcCode`, as it is stored.'
+                style: form
+                explode: false
+                schema: {type: array, items: {type: string, minLength: 1, maxLength: 15}, maxItems: 1000}
+              - name: RxNums
+                description: With `RxCreate`, the prescriptions that were written.
+                style: form
+                explode: false
+                schema: {type: array, items: {type: integer, format: int64, minimum: 1}, maxItems: 1000}
+              - {name: ClaimNum, description: 'With `ClaimCreate` and `ClaimOpen`, the claim.', schema: {type: integer, format: int64, minimum: 1}}
+            response: AutomationsToRun
+            response_description: The automations, in their order.
+        schemas:
+          AutomationsToRun:
+            type: object
+            required: [Items]
+            properties:
+              Items:
+                type: array
+                items:
+                  type: object
+                  required: [AutomationNum, ReferralNum]
+                  properties:
+                    AutomationNum: {type: integer, format: int64}
+                    ReferralNum:
+                      type: [integer, 'null']
+                      format: int64
+                      description: >-
+                        For the action `PrintReferralLetter`: the first referral source that the patient came from, to whom the letter goes (`fillSheet`); null
+                        where the patient has none, so there is no letter to print. Null for every other action.
 
       - path: automationconditions
         table: AutomationCondition

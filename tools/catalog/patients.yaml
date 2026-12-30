@@ -1303,7 +1303,7 @@ domains:
             permission: [AppointmentsModule, FamilyModule, AccountModule, TPModule, ChartModule, ImagingModule, ManageModule]
             changed_by:
               Events:
-                - {Types: [sheet.*, system.screens_changed], By: PatNum}
+                - {Types: [sheet.*, patient.deleted, system.screens_changed], By: PatNum}
             response: PatientKioskForms
             response_description: The forms, in their order.
           - name: RecordsForSheet
