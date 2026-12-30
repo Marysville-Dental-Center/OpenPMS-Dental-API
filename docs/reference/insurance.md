@@ -3293,7 +3293,7 @@ Request body (`application/json`): [DiscountPlanSubCreate](#discountplansubcreat
 
 **Give a patient a discount plan, or change the one they have.**
 
-The Save of the program's discount plan window: the patient's subscription is changed when there is one, else made; the discounts of their treatment planned procedures are worked out again, and their treatment plans become discount plan ones. `PlanNote`, when it differs, is written on the plan itself (`InsPlanEdit`, 403 without it). Refused with 409 (`has_insurance`) while a patient without a discount plan has insurance. Emits `discountplansub.created` or `discountplansub.updated`.
+The Save of the program's discount plan window: the patient's subscription (of several, the one made first) is changed when there is one, else made; the discounts of their treatment planned procedures are worked out again, and their treatment plans become discount plan ones. `PlanNote`, when it differs, is written on the plan itself (`InsPlanEdit`, 403 without it). Refused with 409 (`has_insurance`) while a patient without a discount plan has insurance. Emits `discountplansub.created` or `discountplansub.updated`.
 
 Operation: `saveDiscountPlanSub` · since 1.0 · permission: any signed-in user · can answer with `getFamilyModule` or `getTreatPlanModule` (`Openpms-Screen`)
 
@@ -3337,7 +3337,7 @@ Operation: `getDiscountPlanSub` · since 1.0 · permission: `FamilyModule` or `T
 
 **Update a discount plan subscription: only the fields sent change.**
 
-The client saves with `saveDiscountPlanSub`, which finds the patient's row.
+The client saves with `saveDiscountPlanSub`, which finds the patient's row. Of several any one can be named; the discounts go by the one made first.
 
 Operation: `updateDiscountPlanSub` · since 1.0 · permission: any signed-in user · can answer with `getFamilyModule` or `getTreatPlanModule` (`Openpms-Screen`)
 
@@ -3390,7 +3390,7 @@ Operation: `deleteDiscountPlanSub` · since 1.0 · permission: any signed-in use
 
 **Take a patient off their discount plan.**
 
-The discounts of the patient's treatment planned procedures become 0, the subscription is deleted, and their treatment plans become insurance ones. With `SaveNote` a subscriber note that is not blank is kept as a commlog. The operations that add insurance to a patient do this themselves, always keeping the note. `ForInsurance` is for a client that shows a patient who has both (from before): every discount plan of the patient goes, the notes are kept, and the log entry says that it was dropped automatically. Refused with 409 (`no_insurance`) when the patient has no insurance.
+The discounts of the patient's treatment planned procedures become 0, the subscription is deleted, and their treatment plans become insurance ones. With `SaveNote` a subscriber note that is not blank is kept as a commlog. The operations that add insurance to a patient do this themselves, always keeping the note. `ForInsurance` is for a client that shows a patient who has both (from before): every discount plan of the patient goes, the notes are kept, and the log entry says that it was dropped automatically. Refused with 409 (`no_insurance`) when the patient has no insurance. Of several subscriptions of a patient any one can be named; without `ForInsurance` only that one goes, and the treatment plans stay discount plan ones while another is left. 404 for one that is not there, or no longer.
 
 Operation: `dropDiscountPlanSub` · since 1.0 · permission: any signed-in user · can answer with `getFamilyModule` or `getTreatPlanModule` (`Openpms-Screen`)
 
