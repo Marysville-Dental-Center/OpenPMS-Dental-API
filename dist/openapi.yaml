@@ -55838,7 +55838,9 @@ paths:
 
         **Who may read it:** any transaction with `ClaimView` or `ClaimSend`. A request for benefits and its answer (`BenefitInquiry270`,
         `BenefitResponse271`, `Eligibility_CA`, `EligResponse_CA`) also with each of the other permissions, those of `getInsPlanEdit`,
-        whose window opens their history; with these alone anything else is 403 `not_granted`.
+        whose window opens their history (`listInsPlanBenefitRequests`). So is a page (`HTML`) that is the acknowledgement
+        (`AckEtransNum`) of a `BenefitResponse271`: the clearinghouse''s own view of the same benefits. With these permissions
+        alone anything else is 403 `not_granted`, a page of any other kind too.
 
 
         **Clinics:** a transaction for a claim of a clinic that the caller may not use, which `getClaimHistory` leaves out,
@@ -65858,6 +65860,68 @@ paths:
           $ref: '#/components/responses/NotFound'
         default:
           $ref: '#/components/responses/Problem'
+  /insplans/{PlanNum}/BenefitRequests:
+    get:
+      operationId: listInsPlanBenefitRequests
+      summary: List the electronic requests for benefits that were sent for an insurance plan's subscription.
+      tags:
+      - Insurance
+      x-since: '1.0'
+      x-permission:
+      - FamilyModule
+      - ClaimView
+      - TPModule
+      - InsuranceVerification
+      description: 'For the button History of the plan''s window: the requests (`BenefitInquiry270`, `Eligibility_CA`) that
+        were sent for both this plan and this subscription, the lowest `EtransNum` first, all of them at once. A request and
+        its answer are opened with `getEtransEdit`.
+
+
+        404 for a number that is no plan; a subscription without requests under the plan has none.'
+      parameters:
+      - name: PlanNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - name: InsSubNum
+        in: query
+        description: The subscription that the plan's window is opened with.
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+        required: true
+      responses:
+        '200':
+          description: The requests.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InsPlanBenefitRequests'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        default:
+          $ref: '#/components/responses/Problem'
+      x-changed-by:
+        Events:
+        - Types:
+          - etrans.*
+          - inssub.*
+          - insplan.deleted
+          - system.screens_changed
+          By: All
+        - Types:
+          - patient.*
+          By: PatNum
   /insplans/{PlanNum}/Changes:
     get:
       operationId: listInsPlanChanges
@@ -65961,8 +66025,9 @@ paths:
         nor any of these changes it.
 
 
-        Asked for at their buttons: the note of another subscription (`getInsPlanBenefitNotes`), what stops another subscriber
-        (`getInsSubUse`), and more of the other subscribers (`listInsPlanSubscribers`).'
+        Asked for at their buttons: the note of another subscription (`getInsPlanBenefitNotes`), the history of its requests
+        for benefits (`listInsPlanBenefitRequests`), what stops another subscriber (`getInsSubUse`), and more of the other
+        subscribers (`listInsPlanSubscribers`).'
       parameters:
       - name: PlanNum
         in: path
@@ -230181,6 +230246,61 @@ components:
           type: string
           description: Blank when none has one.
           x-max-bytes: 65535
+      x-core: true
+    InsPlanBenefitRequest:
+      type: object
+      x-table: etrans
+      description: A request for benefits, as a plan's history lists it.
+      required:
+      - EtransNum
+      - Etype
+      - DateTimeTrans
+      - Note
+      - PatNum
+      - PatientName
+      properties:
+        EtransNum:
+          type: integer
+          format: int64
+        Etype:
+          type: string
+          enum:
+          - BenefitInquiry270
+          - Eligibility_CA
+        DateTimeTrans:
+          type:
+          - string
+          - 'null'
+          format: date-time
+          description: As `getEtrans` has it.
+        Note:
+          type: string
+          description: What came of it, as the window shows it under Response.
+        PatNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: '`null` on an old request, which was for the subscriber.'
+        PatientName:
+          description: 'Whom it was for: the names of `PatNum`, or of the subscriber where that is `null`. `null` when their
+            record is gone.'
+          oneOf:
+          - $ref: '#/components/schemas/PatientNames'
+          - type: 'null'
+      x-core: true
+    InsPlanBenefitRequests:
+      type: object
+      required:
+      - Items
+      - Covers
+      properties:
+        Items:
+          type: array
+          items:
+            $ref: '#/components/schemas/InsPlanBenefitRequest'
+        Covers:
+          $ref: '#/components/schemas/Covers'
       x-core: true
     InsPlanChange:
       type: object
