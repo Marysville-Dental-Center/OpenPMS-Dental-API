@@ -2,7 +2,7 @@
 
 # Audit
 
-Every write and every read of patient data through the API is recorded as an audit event, with the person, the client, the device, the session and the request ID; writes also go to the Open PMS security log under the real user. This part reads both: the API's own events and the security log (which also holds what the Open PMS client and other programs recorded), so a patient's request for the history of their record can be answered from one place.  **Nothing is ever changed or deleted** through the API, and only one line is entered here: that a client printed something (`logPrinting`). Each audit event is chained to the one before it by a hash, and security log rows keep their own hash, so tampering can be detected (`GET /audit/events/Verify`). Reading the audit trail is itself audited.
+Every write and every read of patient data through the API is recorded as an audit event, with the person, the client, the device, the session and the request ID; writes also go to the Open PMS security log under the real user. This part reads both: the API's own events and the security log (which also holds what the Open PMS client and other programs recorded), so a patient's request for the history of their record can be answered from one place.  **Nothing is ever changed or deleted** through the API, and only two operations enter lines here, of what a client did that no save has a line for: `logPrinting` and `logAuditLines`. Each audit event is chained to the one before it by a hash, and security log rows keep their own hash, so tampering can be detected (`GET /audit/events/Verify`). Reading the audit trail is itself audited.
 
 [Reference index](README.md)
 
@@ -38,7 +38,7 @@ Operation: `listAuditEvents` · since 1.0 · permission: `AuditTrail` or `ViewAp
 | `PermType` | query | string | Only events checked against this permission (an `EnumPermType` name). |
 | `Actor` | query | one of `Staff`, `Service`, `Patient`, `DeviceStaff`, `DevicePatient`, `DeviceEmployee`, `Client` | Only events by this kind of caller. |
 | `Source` | query | one of `Api`, `SecurityLog`, `Imported`, `All` |  |
-| `LogSource` | query | string | Only security log rows from this source (the Open PMS `LogSources` name, such as `API`, `PatientPortal`, `WebSched`). |
+| `LogSource` | query | string | Only security log rows from this source (the Open PMS `LogSources` name, such as `API`, `PatientPortal`, `WebSched`, or `ToldByClient`). |
 | `RequestId` | query | string, at most 64 characters |  |
 | `ClinicNum` | query | integer (int64) | Only items of this clinic. `0` is the practice's headquarters (no clinic). |
 | `From` | query | string (date-time) | Only events at or after this time. |
@@ -91,7 +91,7 @@ Operation: `getAuditTrail` · since 1.0 · permission: `AuditTrail`
 | `PatNum` | query | integer (int64) | Only lines of this patient. |
 | `PermType` | query | string, at most 60 characters | Only lines of this permission (an `EnumPermType` name). |
 | `UserNum` | query | integer (int64) | Only lines of this user; `0` is the lines without one. |
-| `LogSource` | query | string, at most 60 characters | Only lines from this source (a `LogSources` name); `None` is the lines without one. |
+| `LogSource` | query | string, at most 60 characters | Only lines from this source (a `LogSources` name, or `ToldByClient`); `None` is the lines without one. |
 | `After` | query | string, at most 100 characters | The `Next` of the page before, for the lines that come after it. It holds for the same filters only. |
 | `Limit` | query | integer | How many lines at most. How many the program's window shows is the preference `AuditTrailEntriesDisplayed`; for more than 1,000 a client asks for further pages. |
 
@@ -303,6 +303,182 @@ Request body (`application/json`): [AuditPrinting](#auditprinting)
 | Response | Meaning |
 |---|---|
 | `204` | The line is stored. |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `503` | A dependency is down (the database, the file store, an outside party). |
+| `default` | An error. |
+
+### `POST /audit/trail/Lines`
+
+**Enter in the security log what a client did that no save has a line for.**
+
+A window was opened, data left the program, a tool was run, something was set on this computer. The client says which `Kind` it was, with numbers and typed values. **The server writes the
+sentence** and chooses the permission under which the line stands, whose patient it is and which record it names. A text can't be sent.
+
+**No kind is a save.** What is saved through the API has its line from the operation that saves it, and what is printed has `logPrinting`. A `Kind` that isn't in the tables is `400`.
+
+**Told by a client.** Each line has the `LogSource` `ToldByClient`, so that somebody who reads the audit trail can tell it from what the server did itself. The user is the signed-in one, and the
+computer the session's.
+
+**Several at once.** All lines of a request are checked first. When one is refused, none is entered, and `errors` names it (`Lines[2].PatNum`). They are entered in the order sent, all with
+the time at which they are entered.
+
+**Permission.** The caller needs the one that the table names, any of them where there are several; without it the whole request is `403` `not_granted`. Where it names none, only a signed-in member of
+the staff is asked for: whether somebody may open the window or copy the image isn't decided here. A line can stand under another permission than the one that is asked.
+
+**When.** *Before*: the client sends the line first and goes on only after the `204`; without the line nothing leaves the program. *Beside*: the client sends it once the thing was done, and what was done
+stays done when the line can't be entered. When it can't be entered the answer is `503` `audit_unavailable`, in both cases, and the client sends the same request again with the same
+`Idempotency-Key`. A line *before* says that it was begun: when it then fails, the line stays.
+
+**Opened.** *Beside.*
+
+| `Kind` | Takes | Permission | Stands under | Words |
+|---|---|---|---|---|
+| `WindowOpened` | `Window` | the window's, below | | the window's, below |
+| `ModuleOpened` | `Module`, `PatNum` | `AccountModule`, `TPModule` or `ChartModule`, as the `Module` | | (none) |
+| `PatientSelected` | `PatNum` | | `PatientSelected` | Patient selected. |
+| `PayPlanChargeOpened` | `PayPlanChargeNum` | `PayPlanChargeDateEdit` | | Patient Payment Plan Charge with amount due of $120.00 was viewed. |
+| `ComputerGraphicsOpened` | `ComputerPrefNum`, of another computer | `Setup` | `GraphicsRemoteEdit` | Edited graphical settings for *computer* |
+
+`ModuleOpened` is entered once each time a module shows another patient than before, and not when it is refreshed. The reads of the modules (`getAccountModule`, `getTreatPlanModule`, `getChartModule`)
+don't enter it: they can't know, as they are also asked for a refresh or ahead of time, and a client that shows a kept answer may ask nothing.
+`PatientSelected` is only for a practice that has `AuditTrailPatientSelected` on; how soon the same patient counts again is the client's to judge.
+`getEra` and `listEras` enter the opening of their windows themselves (`Opened`).
+
+**Data leaves the program.** *Before*, but for `SheetCopied` and `EmailsSent`.
+
+| `Kind` | Takes | Permission | Stands under | Words |
+|---|---|---|---|---|
+| `ImageCopied` | `DocNum`, `MountNum`, `EhrAmendmentNum` or `EobAttachNum`, one of them; `IsWithoutDrawings` | | `Copy` | Patient image *description* from 1/5/2026 copied to clipboard |
+| `ImageExported` | `DocNum`, with `MountNum` when it is one of a mount's; or `MountNum` alone | `ImageExport`, by the day the image or mount was made | | Document Exported: *description* from 1/5/2026 within mount *description* with category *category* |
+| `CcdCreated` | `PatNum` | | `Copy` | CCD generated |
+| `AutoNotesExported` | | `AutoNoteQuickNoteEdit` | | Auto Note Export |
+| `MedicationsExported` | `Count` | `MedicationDefEdit` | `Setup` | Exported 250 medications |
+| `SheetCopied` | `SheetNum`, the sheet copied from; `IsPreFill` | | `Copy` | Patient form *description* from 1/5/2026 copied via Pre-Fill |
+| `EmailsSent` | `List`, `Count` | `EmailSend` | | Recall Emails Sent: 12 |
+
+`SheetCopied` and `EmailsSent` are *beside*: they are told once the copy is saved, and once for all e-mails of a list. No file's name and no folder is in a line; the description and the date say what it was.
+
+**Done.** *Beside.*
+
+| `Kind` | Takes | Permission | Stands under | Words |
+|---|---|---|---|---|
+| `ScheduleCopied` | `DateFrom`, `DateTo` | `Schedules` | | 1/5/2026 - 1/9/2026 was copied. |
+| `SubscriberMoveCanceled` | | `InsPlanChangeSubsc` | | Subscriber Move Cancel |
+| `PatientSchedulingBlocked` | `PatNum`, `Change` | | `PatientApptRestrict` | Attempt to restrict patient scheduling was blocked due to lack of user permission. |
+| `ProgramLinkFailed` | `ProgramNum`, `PatNum`, `Reason` | `ChartModule` | | *Program* could not be opened with the patient: it isn't installed on this computer. |
+| `MaintenanceStep` | `Step`; `Count` for `RedundantIndexesDropped` | `SecurityAdmin` | | Database Maintenance: 3 redundant indexes were dropped. |
+
+**On this computer.** *Beside.*
+
+| `Kind` | Takes | Permission | Stands under | Words |
+|---|---|---|---|---|
+| `CameraButtonLearned` | | `Setup` | | Camera button learned on *computer* |
+| `CameraSettingsChanged` | `Changed` | `Setup` | | Camera settings changed on *computer*: Camera; Picture size |
+| `ImageFolderCreated` | | `Setup` | | Created AtoZ Folder |
+| `ScannerChoiceChanged` | `IsOn` | `Setup` | | Show Select Scanner Window option changed from false to true |
+| `SoftphoneSettingsChanged` | `IsOn` | `Setup` | | Softphone settings of this workstation changed (softphone on). |
+| `ClockSet` | `DateTimeFrom`, `DateTimeTo` | `Setup` | | This computer's clock (*computer*) was set from 2026-01-05 15:04:05.120 UTC to 2026-01-05 15:04:09.480 UTC (Time Synchronization window). |
+| `CardResultRemoved` | `CardTransactionNum`; `Reference` and `Amount` where they are known | `PaymentCreate` | | card transaction #*number*: the card company's answer was taken off computer *computer* as entered by hand. *Processor*, number *reference*, $120.00. |
+
+**What a kind takes** is all required, but for `IsWithoutDrawings` and `IsPreFill` (false without them), and `Reference` and `Amount` as said. A member that the kind doesn't take is `400`, and so are a number and a
+patient that aren't there.
+
+**The windows.** `WindowOpened` with one of these:
+
+| `Window` | Permission | Stands under | Words |
+|---|---|---|---|
+| `AppointmentFieldDefs` | `Setup` |  | Appointment Field Defs |
+| `AppointmentRules` | `Setup` |  | Appointment Rules |
+| `AppointmentTypes` | `Setup` |  | Appointment Types |
+| `AppointmentViews` | `Setup` |  | Appointment Views |
+| `AutoCodes` | `Setup` |  | Auto Codes |
+| `AutoNotes` | `AutoNoteQuickNoteEdit` |  | Auto Notes Setup |
+| `Automation` | `Setup` |  | Automation |
+| `Backup` | `Backup` |  | FormBackup was accessed |
+| `Billing` | `Billing` |  | (none) |
+| `BillingFinanceCharges` | `Setup` |  | Billing/Finance Charges window opened |
+| `ClaimForms` | `Setup` |  | Claim Forms |
+| `Clearinghouses` | `Setup` |  | Clearinghouses |
+| `CodeGroups` | `Setup` |  | Code Groups |
+| `Computers` | `Setup` |  | Computers |
+| `ConfirmationSetup` | `Setup` |  | Confirmation Setup |
+| `Counties` | `Setup` |  | Counties |
+| `DatabaseMaintenance` | `Setup` |  | Database Maintenance |
+| `DefaultCreditCardProcedures` | `Setup` |  | Default CC Procedures |
+| `Definitions` | `DefEdit` |  | Definitions |
+| `DentalSchoolClasses` | `Setup` |  | Dental School Classes |
+| `DentalSchoolCourses` | `Setup` |  | Dental School Courses |
+| `DentalSchools` | `Setup` |  | Dental Schools |
+| `DiscountPlans` | `Setup` |  | Discount Plans |
+| `DisplayFields` | `Setup` |  | Display Fields |
+| `EForms` | `Setup` |  | EForms |
+| `Ehr` | | `Setup` | EHR |
+| `Email` | `Setup` |  | Email |
+| `Employees` | `Setup` |  | Employees |
+| `FeeScheduleGroups` | `FeeSchedEdit` |  | Fee Schedule Groups |
+| `FeeScheduleTools` | `Setup` |  | Fee Schedule Tools |
+| `FileMonitor` | `Setup` |  | File Monitor opened. |
+| `GraphicalReportSetup` | `GraphicalReportSetup` |  | Accessed graphical reports setup controls. |
+| `Hie` | `Setup` |  | HIE |
+| `Hl7` | `Setup` |  | HL7 |
+| `Imaging` | `Setup` |  | Imaging |
+| `ImagingDevices` | `Setup` |  | Imaging Devices |
+| `InsuranceBlueBook` | `Setup` |  | Insurance Blue Book |
+| `InsuranceCategories` | `Setup` |  | Insurance Categories |
+| `InsuranceFilingCodes` | `Setup` |  | Insurance Filing Codes |
+| `InsuranceVerification` | `Setup` |  | Insurance Verification |
+| `Laboratories` | `Setup` |  | Laboratories |
+| `LateCharges` | `Setup` |  | Late Charges window |
+| `Messaging` | `Setup` |  | Messaging |
+| `Mounts` | `Setup` |  | Mounts |
+| `OnlineScheduling` | `Setup` |  | Online Scheduling |
+| `Operatories` | `Setup` |  | Operatories |
+| `PatientFieldDefs` | `Setup` |  | Patient Field Defs |
+| `PayerIds` | `Setup` |  | Payer IDs |
+| `PayPlanTemplates` | `Setup` |  | Pay Plan Templates |
+| `PracticeInfo` | `Setup` |  | Practice Info |
+| `PracticeWeb` | | `Reports` | Practice Web |
+| `Predeterminations` | `Setup` |  | Predeterminations |
+| `Printers` | `PrinterSetup` |  | Printers |
+| `ProcedureButtons` | `Setup` |  | Procedure Buttons |
+| `ProcedureCodeCategories` | `DefEdit` | `Setup` | Definitions |
+| `ProgramLinks` | `Setup` |  | Program Links |
+| `Providers` | `ProviderAdd`, `ProviderEdit`, `ProviderAlphabetize`, `AdminDentalInstructors`, `AdminDentalStudents` | `ProviderEdit` | Provider Setup |
+| `Questionnaire` | `Setup` |  | Questionnaire |
+| `Reactivation` | `Setup` |  | Reactivation |
+| `Recall` | `Setup` |  | Recall |
+| `RecallTypes` | `Setup` |  | Recall Types |
+| `RequiredFields` | `Setup` |  | Required Fields |
+| `RequirementsNeeded` | `Setup` |  | Requirements Needed |
+| `Rx` | `Setup` |  | Rx |
+| `Security` | `SecurityAdmin` |  | Security Window |
+| `Sheets` | `Setup` |  | Sheets |
+| `SheetOptions` | `Setup` |  | ShowForms |
+| `ShowFeatures` | `ShowFeatures` |  | Show Features |
+| `Sites` | `Setup` |  | Sites |
+| `StateAbbreviations` | `Setup` |  | StateAbbrs |
+| `Tasks` | `Setup` |  | Task |
+| `TimeCards` | | `Setup` | Time Card Setup |
+| `Translations` | `Setup` |  | Translations |
+| `Update` | | `Setup` | Opened Update Window. |
+| `UpdateSetup` | `UpdateInstall`, `SecurityAdmin` | `Setup` | Update Setup window accessed. |
+
+**What other operations enter.** They keep their own lines and have no kind here: `logPrinting`, `logSheetOutput`, `logClaimFormOutput`, `logPatientFieldView`, `logFeeWindowOpened`, `logTaskAction`, `logBlockoutCopied`,
+`logScheduleCopyUse`, `logChartLetterMismatch`, `logCaptureEvent`, `logCaptureDiscarded`, `logSignerChange`, `logStepWithoutBackup` and `logReleaseRefusal`. What is done in one of these has one line, never two.
+
+Operation: `logAuditLines` · since 1.0 · permission: any signed-in user
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+
+Request body (`application/json`): [AuditLines](#auditlines)
+
+| Response | Meaning |
+|---|---|
+| `204` | All lines are stored. |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
@@ -523,6 +699,47 @@ Operation: `getAuditExportFile` · since 1.0 · permission: `AuditTrail`
 | `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
 
+### AuditLines
+
+| Field | Type | Notes |
+|---|---|---|
+| `Lines` | array of [AuditLine](#auditline) | **required** · In the order in which they happened. |
+
+### AuditLine
+
+One line. `logAuditLines` says which members a `Kind` takes; another one is `400`.
+
+| Field | Type | Notes |
+|---|---|---|
+| `Kind` | one of `WindowOpened`, `ModuleOpened`, `PatientSelected`, `PayPlanChargeOpened`, `ComputerGraphicsOpened`, `ImageCopied`, `ImageExported`, `CcdCreated`, `AutoNotesExported`, `MedicationsExported`, `SheetCopied`, `EmailsSent`, `ScheduleCopied`, `SubscriberMoveCanceled`, `PatientSchedulingBlocked`, `ProgramLinkFailed`, `MaintenanceStep`, `CameraButtonLearned`, `CameraSettingsChanged`, `ImageFolderCreated`, `ScannerChoiceChanged`, `SoftphoneSettingsChanged`, `ClockSet`, `CardResultRemoved` | **required** · What happened; the tables of `logAuditLines` have them all. |
+| `Window` | one of `AppointmentFieldDefs`, `AppointmentRules`, `AppointmentTypes`, `AppointmentViews`, `AutoCodes`, `AutoNotes`, `Automation`, `Backup`, `Billing`, `BillingFinanceCharges`, `ClaimForms`, `Clearinghouses`, `CodeGroups`, `Computers`, `ConfirmationSetup`, `Counties`, `DatabaseMaintenance`, `DefaultCreditCardProcedures`, `Definitions`, `DentalSchoolClasses`, `DentalSchoolCourses`, `DentalSchools`, `DiscountPlans`, `DisplayFields`, `EForms`, `Ehr`, `Email`, `Employees`, `FeeScheduleGroups`, `FeeScheduleTools`, `FileMonitor`, `GraphicalReportSetup`, `Hie`, `Hl7`, `Imaging`, `ImagingDevices`, `InsuranceBlueBook`, `InsuranceCategories`, `InsuranceFilingCodes`, `InsuranceVerification`, `Laboratories`, `LateCharges`, `Messaging`, `Mounts`, `OnlineScheduling`, `Operatories`, `PatientFieldDefs`, `PayerIds`, `PayPlanTemplates`, `PracticeInfo`, `PracticeWeb`, `Predeterminations`, `Printers`, `ProcedureButtons`, `ProcedureCodeCategories`, `ProgramLinks`, `Providers`, `Questionnaire`, `Reactivation`, `Recall`, `RecallTypes`, `RequiredFields`, `RequirementsNeeded`, `Rx`, `Security`, `Sheets`, `SheetOptions`, `ShowFeatures`, `Sites`, `StateAbbreviations`, `Tasks`, `TimeCards`, `Translations`, `Update`, `UpdateSetup` | The window that was opened. |
+| `Module` | one of `Account`, `TreatPlan`, `Chart` | The module that shows the patient. |
+| `PatNum` | integer (int64) | The patient, for a kind that takes one. Where a record is named, the patient is the record's. |
+| `PayPlanChargeNum` | integer (int64) | The charge that was opened. The line names its payment plan. |
+| `ComputerPrefNum` | integer (int64) | The settings of the other computer. |
+| `DocNum` | integer (int64) | The image or document. |
+| `MountNum` | integer (int64) | The mount. |
+| `EhrAmendmentNum` | integer (int64) | The amendment whose file it is. |
+| `EobAttachNum` | integer (int64) | The scanned EOB. Its line has no patient, as an EOB can be of several. |
+| `SheetNum` | integer (int64) | The sheet that was copied, not the new one. |
+| `ProgramNum` | integer (int64) | The program link. |
+| `CardTransactionNum` | integer (int64) | The card transaction whose answer was still kept on the computer. Its patient is the line's. |
+| `IsWithoutDrawings` | boolean | The drawings on the image were left out. |
+| `IsPreFill` | boolean | The new sheet was filled in from the old one and the patient's records. |
+| `List` | one of `Confirmation`, `Recall`, `Reactivation` | The list from which the e-mails were sent. |
+| `Count` | integer (int32) | How many. |
+| `DateFrom` | string (date) | The first day copied. |
+| `DateTo` | string (date) | The last day copied; the same as `DateFrom` for one day, and never before it. |
+| `Change` | one of `Allow`, `Restrict` | What was tried with the patient's scheduling. |
+| `Reason` | one of `NotInstalled`, `NotAnswering`, `Refused`, `Other` | Why the program link failed. - `NotInstalled`: the program isn't on this computer, or isn't registered there. - `NotAnswering`: it was started and didn't answer. - `Refused`: it answered and didn't take the patient. - `Other`: another error. The error's own words are never sent, as they can hold patient data. |
+| `Step` | one of `RedundantIndexesDropped`, `SpecialCharactersRemoved`, `ReplicationUnsafeFixesAllowed` | The step of Database Maintenance. |
+| `Changed` | array of one of `Camera`, `PictureSize`, `PhotoSource`, `MainWindowSpace`, `PhotoSession` | Which of the camera's settings changed. |
+| `IsOn` | boolean | How the setting is now. |
+| `DateTimeFrom` | string (date-time) | What the clock said before. |
+| `DateTimeTo` | string (date-time) | What it was set to. |
+| `Reference` | string | The card company's number of the payment. Never a card number. |
+| `Amount` | number | What the card company approved. |
+
 ### AuditPrinting
 
 What was printed. `logPrinting` says which members a `Kind` takes; another one is `400`.
@@ -575,7 +792,7 @@ What was printed. `logPrinting` says which members a `Kind` takes; another one i
 | `PatientName` | string, or null | **required** · The patient's name (last name, the name they prefer in quotes, first name, middle initial), or null for none. |
 | `CompName` | string | **required** · The name of the computer. |
 | `FKey` | integer (int64) | **required** · The record that the line is about, as its `PermType` says; 0 for none. |
-| `LogSource` | string | **required** · A `LogSources` name. A client must accept one that it does not know. |
+| `LogSource` | string | **required** · A `LogSources` name, or `ToldByClient` for a line that a client told with `logAuditLines`. A client must accept one that it does not know. |
 | `DateTPrevious` | string (date-time), or null | **required** · When the record was last changed before this, or null when that isn't known. |
 | `DateService` | string (date), or null | **required** · For a line of `OrthoChartEditFull`, the date of service that its text names; the window groups the lines by it. Null when the text names none, and for every other line. |
 
