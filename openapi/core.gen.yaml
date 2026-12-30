@@ -199969,6 +199969,7 @@ components:
       - DateLastProc
       - DateBalBegan
       - HasInsPending
+      - HasUnreceivedClaim
       - HasUnsentProcs
       - HasAddress
       - IsAdult
@@ -200058,7 +200059,13 @@ components:
         HasInsPending:
           type: boolean
           x-computed: true
-          description: A primary, secondary or other claim is not received yet.
+          description: A primary, secondary or other claim is not received yet. A capitation claim does not count.
+        HasUnreceivedClaim:
+          type: boolean
+          x-computed: true
+          description: Any claim of the family is not received yet, a capitation claim too; only pre-authorizations do not
+            count. By this a client asks staff before it sends the account to the agency (`sendTransworldPlacements`, which
+            sends what it is given).
         HasUnsentProcs:
           type: boolean
           x-computed: true

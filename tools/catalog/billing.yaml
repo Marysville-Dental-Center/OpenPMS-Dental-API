@@ -3509,7 +3509,7 @@ domains:
             type: object
             x-table: patient
             description: A family's account.
-            required: [PatNum, LName, FName, MiddleI, Preferred, ClinicNum, PriProv, BillingType, Bal_0_30, Bal_31_60, Bal_61_90, BalOver90, BalTotal, InsEst, PayPlanDue, DateLastPay, DateLastProc, DateBalBegan, HasInsPending, HasUnsentProcs, HasAddress, IsAdult, LastTransType, LastTransDateTime, LastStatusType, LastStatusDateTime, DateTimeSuspended, ServiceType]
+            required: [PatNum, LName, FName, MiddleI, Preferred, ClinicNum, PriProv, BillingType, Bal_0_30, Bal_31_60, Bal_61_90, BalOver90, BalTotal, InsEst, PayPlanDue, DateLastPay, DateLastProc, DateBalBegan, HasInsPending, HasUnreceivedClaim, HasUnsentProcs, HasAddress, IsAdult, LastTransType, LastTransDateTime, LastStatusType, LastStatusDateTime, DateTimeSuspended, ServiceType]
             properties:
               PatNum: {type: integer, format: int64, description: The guarantor.}
               LName: {type: string}
@@ -3529,7 +3529,8 @@ domains:
               DateLastPay: {type: [string, 'null'], format: date, x-computed: true, description: The last payment by the family that is no income transfer.}
               DateLastProc: {type: [string, 'null'], format: date, x-computed: true, description: The last completed procedure with a fee.}
               DateBalBegan: {type: [string, 'null'], format: date, x-computed: true, description: Since when the account owes something that no payment has covered.}
-              HasInsPending: {type: boolean, x-computed: true, description: 'A primary, secondary or other claim is not received yet.'}
+              HasInsPending: {type: boolean, x-computed: true, description: 'A primary, secondary or other claim is not received yet. A capitation claim does not count.'}
+              HasUnreceivedClaim: {type: boolean, x-computed: true, description: 'Any claim of the family is not received yet, a capitation claim too; only pre-authorizations do not count. By this a client asks staff before it sends the account to the agency (`sendTransworldPlacements`, which sends what it is given).'}
               HasUnsentProcs: {type: boolean, x-computed: true, description: 'A completed procedure of the last six months was not billed to insurance, though it is not marked so.'}
               HasAddress: {type: boolean, x-computed: true, description: 'Address, city, state and zip are all filled in, as the agency needs them.'}
               IsAdult: {type: boolean, x-computed: true, description: 'The birth date is known and the guarantor is 18 or older, as the agency needs it.'}

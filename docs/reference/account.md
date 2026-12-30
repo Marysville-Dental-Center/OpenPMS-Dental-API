@@ -5669,7 +5669,8 @@ A family's account.
 | `DateLastPay` | string (date), or null | **required** · The last payment by the family that is no income transfer. |
 | `DateLastProc` | string (date), or null | **required** · The last completed procedure with a fee. |
 | `DateBalBegan` | string (date), or null | **required** · Since when the account owes something that no payment has covered. |
-| `HasInsPending` | boolean | **required** · A primary, secondary or other claim is not received yet. |
+| `HasInsPending` | boolean | **required** · A primary, secondary or other claim is not received yet. A capitation claim does not count. |
+| `HasUnreceivedClaim` | boolean | **required** · Any claim of the family is not received yet, a capitation claim too; only pre-authorizations do not count. By this a client asks staff before it sends the account to the agency (`sendTransworldPlacements`, which sends what it is given). |
 | `HasUnsentProcs` | boolean | **required** · A completed procedure of the last six months was not billed to insurance, though it is not marked so. |
 | `HasAddress` | boolean | **required** · Address, city, state and zip are all filled in, as the agency needs them. |
 | `IsAdult` | boolean | **required** · The birth date is known and the guarantor is 18 or older, as the agency needs it. |
