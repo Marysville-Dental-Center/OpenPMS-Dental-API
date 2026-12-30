@@ -909,7 +909,7 @@ domains:
               | `Referral` | `ReferredTo`; `ReferredFrom`; `Custom`; `Patients`: who names the source in any of these ways, each once | |
               | `FeeSched` | `Patients` who are not deleted; the insurance plans that name it as `PlansFeeSched`, `PlansCopay`, `PlansAllowed` or `PlansManual`, and `Plans`, each plan once | `FeeSchedEdit` |
               | `RecallType` | `Recalls` | `Setup` |
-              | `OrthoChartField` | `Entries` in ortho charts | `Setup` |
+              | `OrthoChartField` | `Entries` in ortho charts; without `FieldName`, the names in use | `Setup` |
               | `Operatory` | `FutureAppointments`: those in it from now on, but for the unscheduled list | `Setup` |
 
               **Each patient stands once** in a way of use, with `Times`, how often they have it there; a subscriber stands once for each carrier. By last name, first name and `PatNum`. Plans, recalls, entries and appointments are numbers alone: their `Items` is empty and
@@ -920,12 +920,14 @@ domains:
 
               **An operatory's appointments are counted in every clinic**, also for a user who is limited to some: `CountElsewhere` says how many of `Count` are other clinics'. An operatory where `Count` isn't 0 can't be hidden: `updateOperatory` and `replaceOperatorys` refuse it with 409 `in_use` by the same count.
 
+              **The names of the ortho charts' fields:** `Kind=OrthoChartField` without `FieldName` answers `FieldNames`, every name in any patient's chart with its number of entries, so that a name in use can be chosen for a column. `Uses` is empty then; `Use`, `Offset` and `Limit` change nothing.
+
               A number that nothing uses, or that is gone, has counts of 0. It is no opening of a patient's record.
             permission: []
             query:
               - {name: Kind, required: true, description: What kind of record., schema: {type: string, enum: [Medication, Carrier, Employer, Referral, FeeSched, RecallType, OrthoChartField, Operatory]}}
               - {name: Num, description: Its number. Required but for `OrthoChartField`., schema: {type: integer, format: int64, minimum: 1}}
-              - {name: FieldName, description: 'The name of the ortho chart''s field. Only for `OrthoChartField`, and required there.', schema: {type: string, minLength: 1, maxLength: 255}}
+              - {name: FieldName, description: 'The name of the ortho chart''s field. Only for `OrthoChartField`; left out there, the answer is `FieldNames`.', schema: {type: string, minLength: 1, maxLength: 255}}
               - {name: Use, description: 'Only this way of use, for its next names.', schema: {$ref: '#/components/schemas/RecordUseKind'}}
               - {name: Offset, description: Number of names of each way of use to skip., schema: {type: integer, minimum: 0, default: 0}}
               - {name: Limit, description: 'Maximum number of names of each way of use; 0 for the counts alone.', schema: {type: integer, minimum: 0, maximum: 1000, default: 200}}
@@ -3627,6 +3629,17 @@ domains:
                               Times: {type: integer, minimum: 1}
                               CarrierName: {type: string, description: Only for the subscribers of an employer's plans.}
                     HasMore: {type: boolean}
+              FieldNames:
+                type: array
+                description: >-
+                  Only for `OrthoChartField` without `FieldName`: the names of the fields in all ortho charts, by name. Names that differ only in upper and lower case or in blanks at the end are one, in one of its spellings. An entry without a name counts under the empty name. The signature's column is
+                  there only when an entry has its name.
+                items:
+                  type: object
+                  required: [FieldName, Count]
+                  properties:
+                    FieldName: {type: string}
+                    Count: {type: integer, minimum: 1, description: 'Its entries, as `Entries` counts them for this name.'}
           PatientsToMerge:
             type: object
             required: [Patients]
