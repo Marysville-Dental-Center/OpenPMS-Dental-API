@@ -3514,13 +3514,15 @@ Operation: `getStatementEdit` · since 1.0 · permission: `AccountModule` or `Bi
 
 The message that `sendStatements` would send for this statement now, for somebody who wants to look at it first: from the statement's own subject and text or the Billing Defaults of the patient's clinic, the names and amounts filled in, with the autograph where the practice has it added. It is made by the same rule and in the same place as the one that goes out. For an invoice, a limited statement, one of a single patient and a receipt the amounts are worked out as of today, as when it goes; for any other they are the statement's own (`BalTotal`, `InsEst`).
 
-It only reads: nothing is sent, drawn, filed or noted. `sendStatements` sends it; somebody who changes the text sends their own with `sendEmailMessage`, and gives no autograph with it, as it is in the text already.
+It only reads: nothing is sent, drawn, filed or noted. `sendStatements` sends it; somebody who changes the text sends their own with `sendEmailMessage`, and gives no autograph with it, as it is in the text already. A client that adds the sender's own autograph asks with `IncludeAutograph` false.
 
 Operation: `previewStatementEmail` · since 1.0 · permission: `AccountModule` or `Billing`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `StatementNum` | path | integer (int64) | **required** ·  |
+| `ExcludeTransfers` | query | boolean | The statement was drawn without income transfers (`ExcludeTransfers` of `createStatementDocument` and `getStatementPdf`): the amounts in the text are worked out without them too, so that both say the same. It counts for an invoice, a limited statement and one of a single patient; the amounts of any other stay as they are. |
+| `IncludeAutograph` | query | boolean | False: the text without the autograph, also where the practice has it added. `HtmlType` is then that of the text alone. |
 
 | Response | Meaning |
 |---|---|

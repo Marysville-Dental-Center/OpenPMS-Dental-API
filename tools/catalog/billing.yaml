@@ -2581,8 +2581,12 @@ domains:
 
 
               It only reads: nothing is sent, drawn, filed or noted. `sendStatements` sends it; somebody who changes the text sends their own
-              with `sendEmailMessage`, and gives no autograph with it, as it is in the text already.
+              with `sendEmailMessage`, and gives no autograph with it, as it is in the text already. A client that adds the sender's own autograph asks
+              with `IncludeAutograph` false.
             permission: [AccountModule, Billing]
+            query:
+              - {name: ExcludeTransfers, description: 'The statement was drawn without income transfers (`ExcludeTransfers` of `createStatementDocument` and `getStatementPdf`): the amounts in the text are worked out without them too, so that both say the same. It counts for an invoice, a limited statement and one of a single patient; the amounts of any other stay as they are.', schema: {type: boolean, default: false}}
+              - {name: IncludeAutograph, description: 'False: the text without the autograph, also where the practice has it added. `HtmlType` is then that of the text alone.', schema: {type: boolean, default: true}}
             response: StatementEmailPreview
             response_description: The e-mail.
           - name: Delete
