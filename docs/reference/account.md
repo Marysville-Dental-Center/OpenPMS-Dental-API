@@ -695,6 +695,7 @@ Operation: `getDepositWhole` · since 1.0 · permission: `DepositSlips` or `InsP
 **Find the fee that applies to a procedure for a patient.**
 
 The amount the practice would charge, by the client's rules: the fee schedule is the patient's primary insurance plan's, else the patient's, else the provider's; within it the row for the provider and clinic, then the provider, then the clinic, then the schedule's default, effective on `AsOf`. For a PPO the higher of the schedule's fee and the provider's usual fee is used, as the client does. Use it to price a treatment-planned procedure (a booked visit's procedures, a cancellation fee) before creating it.
+From the version that serves `getTreatPlanModule`, the answer for a patient is the fee that `createProcedure` and `createProcedures` store when `ProcFee` is left out (but for `EC`, `EO` and `R`, whose fee is 0 there): ask with the `ProvNum`, `ClinicNum`, `ToothNum` and `ToothRange` that the procedure gets, and for a completed one with its date as `AsOf`. With the preference `MedicalFeeUsedForNewProcs` a code that has a medical code has that one's fee, by the schedule of the medical plan, else as above; a patient without a first insurance and without a schedule has it by the primary provider's. With a PPO the fee of the patient's primary provider is taken where it is higher, and always with `InsPpoAlwaysUseUcrFee`; so it is where the first insurance excludes the code or pays 0 percent of it and the plan has the office's fee for that. `FeeSched`, `FeeNum` and `Source` are those of the amount that is answered. A discount plan changes no fee.
 
 Operation: `lookupFee` · since 1.0 · permission: any signed-in user
 
@@ -707,6 +708,8 @@ Operation: `lookupFee` · since 1.0 · permission: any signed-in user
 | `ClinicNum` | query | integer (int64) | Only items of this clinic. `0` is the practice's headquarters (no clinic). |
 | `FeeSched` | query | integer (int64) | Use this fee schedule instead of choosing one. |
 | `AsOf` | query | string (date) | The day the fee must be in effect; today if left out. |
+| `ToothNum` | query | string, at most 2 characters | The procedure's tooth, as in `Procedure`: an exclusion of the plan can be for some teeth only. From the version that serves `getTreatPlanModule`. |
+| `ToothRange` | query | string, at most 100 characters | The procedure's teeth, as in `Procedure`. From the version that serves `getTreatPlanModule`. |
 
 | Response | Meaning |
 |---|---|
@@ -2876,9 +2879,9 @@ One patient's insurance coverage, in ordinal order.
 | `CodeNum` | integer (int64) | **required** |
 | `Amount` | number, money | **required** |
 | `FeeSched` | integer (int64) | **required** · The fee schedule used. |
-| `FeeNum` | integer (int64), or null | The fee row used; null when no row exists (the amount is then 0). |
-| `Source` | one of `Plan`, `Patient`, `Provider`, `Given` | Where the fee schedule came from. |
-| `UcrAmount` | number, money, or null | The provider's usual fee, when it was compared. |
+| `FeeNum` | integer (int64), or null | The fee row used; null when no row exists (the amount is then 0). It is one of the medical code where the fee is that code's. |
+| `Source` | one of `Plan`, `Patient`, `Provider`, `Given` | Whose fee schedule it is: `Plan` the first insurance's or the medical plan's, `Patient` the patient's own, `Provider` the provider's, or the primary provider's where that fee is taken instead, `Given` the one asked for. |
+| `UcrAmount` | number, money, or null | The provider's usual fee, when it was compared or taken. |
 
 ### FeeSchedCount
 
