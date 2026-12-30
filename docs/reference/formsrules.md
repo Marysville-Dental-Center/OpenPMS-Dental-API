@@ -263,6 +263,7 @@ A task to file when the form is signed, because a person must act on it. It is f
 | `PdfRetryEvery` | string (duration-hms) | How often a signed form's PDF that could not be archived is made again on its own (at least a minute). |
 | `PdfRetryTries` | integer | How many times in all; then only `remakeFormDocument` makes it. |
 | `DraftHours` | integer | How long a form being filled and not yet signed is kept, in hours; then it is dropped and the form starts again. |
+| `SheetMakerHours` | integer | How long the user who made a sheet with `saveSheet` may go on saving it without `SheetEdit` while nobody has signed it or changed it since, in hours. |
 | `PlannedTeethFields` | array of string, at most 100 characters | The `ReportableName`s of a consent's text fields the server fills with the planned teeth, as patterns compared without regard to case: `#` stands for one digit and `*` for any characters (`consent##_tooth` matches `consent01_tooth`). So a practice's own forms need no renaming. An implementation may seed it with the names the practice's forms use. |
 | `PlannedSurfacesFields` | array of string, at most 100 characters | The same, for the fields filled with each planned tooth's surfaces. |
 
