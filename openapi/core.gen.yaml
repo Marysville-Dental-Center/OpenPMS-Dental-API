@@ -94404,6 +94404,82 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+  /programs/{ProgramNum}/PhoneCall:
+    post:
+      operationId: callPhoneNumber
+      summary: Have the phone system of a program link call a number.
+      tags:
+      - Program Links
+      x-since: '1.0'
+      x-permission: []
+      description: 'For every place where a client shows a phone number that can be dialed. The link''s phone system rings
+        the user''s own phone and connects it. `DentalTekSmartOfficePhone` alone does it, and any other link is refused (409
+        `no_phone_calls`). The server makes the call with the link''s token, which is in no answer.
+
+
+        **What goes out** is the digits of `PhoneNumber` and nothing else: no name, and nothing that says whose number it
+        is.
+
+
+        **A call is never sent twice by itself.** `Placed`: the phone system took it. `Refused`: it answered that it did not.
+        `Unknown`: it didn''t answer within 10 seconds, or its answer can''t be read, so it isn''t known whether a phone rang.
+        A client tells the user so and doesn''t try again without being asked. The same request with the same `Idempotency-Key`
+        gets the first answer and calls nobody. 502 `link_unreachable`: the phone system could not be reached and nothing
+        was sent.
+
+
+        **Two settings of the link need the user''s computer**, and then the server sends nothing and the client calls itself:
+        409 `dialed_by_windows_user` when the link has no token, as the phone system then knows the caller by the name of
+        the Windows user, and 409 `dialed_with_local_token` when the link''s token is the word `premise`, as the phone system''s
+        own program on that computer then gives a token for each call.
+
+
+        For any signed-in member of the staff (403 `staff_only`). Also refused: 409 `link_off`, and `not_configured` when
+        the token can''t be read; 422 without a digit. No log, trace, event or error has the number or the token.'
+      parameters:
+      - name: ProgramNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - $ref: common.yaml#/components/parameters/IdempotencyKey
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - PhoneNumber
+              properties:
+                PhoneNumber:
+                  type: string
+                  minLength: 1
+                  maxLength: 255
+                  description: As it is shown; only its digits count.
+      responses:
+        '200':
+          description: What came of it.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PhoneCallAnswer'
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        '409':
+          $ref: common.yaml#/components/responses/Conflict
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
+        default:
+          $ref: common.yaml#/components/responses/Problem
   /programs/{ProgramNum}/RotateSecret:
     post:
       operationId: rotateProgramLinkSecret
@@ -184733,6 +184809,20 @@ components:
             items:
               $ref: '#/components/schemas/PharmClinic'
             description: By `PharmClinicNum`.
+    PhoneCallAnswer:
+      type: object
+      required:
+      - Result
+      properties:
+        Result:
+          type: string
+          enum:
+          - Placed
+          - Refused
+          - Unknown
+          description: '`Placed`: the phone system took the call. `Refused`: it did not, and nobody was called. `Unknown`:
+            it isn''t known whether a phone rang.'
+      x-core: true
     PhoneNumbersReformatted:
       type: object
       x-table: patient
