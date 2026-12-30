@@ -2116,7 +2116,9 @@ Operation: `listClaimsWithUnattachedPayments` · since 1.0 · permission: `Setup
 
 **Check claims as the program's Send Claims checks them, without sending.**
 
-For each claim, what the program's checks find: `Eclaims.GetMissingData` and the 837's own validation for the format the claim goes in (5010 dental, professional or institutional), the Send Claims window's checks and the send-time refusals (`ClaimL.SendClaimSendQueueItems`), and the X12 sender check every send makes (`x837Controller.CanMakeSender`: the clearinghouse's sender TIN, or the practice's TIN, name and telephone; the program's words from `X12Sender.GetSender`; decision 2026-12-17, S16); and whether a procedure on it still needs attachments its provider has not completed (`getProcedureAttachments`). A claim with `MissingData` is not sent; the work list shows its reasons. A claim the program sends in a format the API does not build is not checked for that format's own data: the program does that before `beginLegacyClaimSend`. So where the practice asks that a new claim miss no data, nothing counts as missing for such a format (decision 2026-12-23). A server with the feature `ClaimsLegacyFiles` checks also the data of the formats that it makes for the program's connections (`beginLegacyClaimSend`, `WithFiles`), with what the receiver of a clearinghouse asks for besides. Writes nothing. Feature `ClaimsArea` on `/claims`.
+For each claim, what the program's checks find: `Eclaims.GetMissingData` and the 837's own validation for the format the claim goes in (5010 dental, professional or institutional), the Send Claims window's checks and the send-time refusals (`ClaimL.SendClaimSendQueueItems`), and the X12 sender check every send makes (`x837Controller.CanMakeSender`: the clearinghouse's sender TIN, or the practice's TIN, name and telephone; the program's words from `X12Sender.GetSender`; decision 2026-12-17, S16); and whether a procedure on it still needs attachments its provider has not completed (`getProcedureAttachments`). A claim with `MissingData` is not sent; the work list shows its reasons. A claim the program sends in a format the API does not build is not checked for that format's own data: the program does that before `beginLegacyClaimSend`. So where the practice asks that a new claim miss no data, nothing counts as missing for such a format (decision 2026-12-23). A server with the feature `ClaimsLegacyFiles` checks also the data of the formats that it makes for the program's connections (`beginLegacyClaimSend`, `WithFiles`), with what the receiver of a clearinghouse asks for besides. There a connection that is not the OpenPMS API's is nothing that keeps a claim from being sent, and for a format the server doesn't make the finding says what to set instead.
+**What kind of finding it is.** From the version that serves `getTreatPlanModule`, `Findings` has every text of `MissingData` and `Warnings` with its `Kind`, so a client never goes by the words. `TermDate` counts where Send Claims sends a claim the first time. A resend goes without it, and a client leaves it out there; Edit Claim says it in its own words before it sends. `CanSend` counts every finding that is no warning.
+**Through which connection.** `ClearinghouseNum` checks the claims for the connection that a person chose, as `beginLegacyClaimSend` sends through the one it is given; left out, each claim is checked for its own. The settings of the connection that count are always those of the claim's own clinic, as `beginLegacyClaimSend` sends. Only where `/claims` lists the feature `ClaimsLegacyFiles`: another server refuses the member. With it, the program must be the one that sends (`409` `claims_sent_by_api`), and the caller must work in the claims' clinics, as for `beginLegacyClaimSend` with `Context` `SendClaims` (`403` `clinic_restricted`). Writes nothing. Feature `ClaimsArea` on `/claims`.
 
 Operation: `validateClaims` · since 1.0 · permission: `ClaimSend` or `ClaimView`
 
@@ -7013,8 +7015,22 @@ One value code with its amount on an institutional claim (up to twelve per claim
 | `CanSend` | boolean | **required** |
 | `MissingData` | array of string | **required** · What keeps it from being sent, in the program's words. |
 | `Warnings` | array of string | **required** · What the program warns of but sends anyway. |
+| `Findings` | array of [ClaimFinding](#claimfinding) | Every text of `MissingData`, then every one of `Warnings`, in their order, with its kind. Absent before the version that serves `getTreatPlanModule` (added 2026-12-29 within `v1`). |
 | `AttachmentsIncompleteProcNums` | array of integer (int64) | Its procedures whose attachments wait for their provider. |
 | `References` | array of [RecordReference](#recordreference) | The records `MissingData` names by number, with the words that name them and, for who may see it, the name. Absent when it names none (added 2026-12-29 within `v1`). |
+
+### ClaimFinding
+
+One thing the checks of a claim found.
+
+| Field | Type | Notes |
+|---|---|---|
+| `Kind` | string | **required** · `TermDate`: a provider's term ended before the claim's date of service. `Connection`: a rule of the connection the claim goes through, beside those of its format (EDS's), which the program lists in a window of its own. `Other`: anything else. More kinds may come; a client takes one it doesn't know as `Other`. |
+| `IsWarning` | boolean | **required** · true for an entry of `Warnings`, false for one of `MissingData`. |
+| `Text` | string | **required** · The entry, as it stands there. |
+| `Place` | string | For `Connection`: what it is about, such as the billing provider or a line of the claim. |
+| `Message` | string | For `Connection`: `Text` without the connection's name and the place. |
+| `HowToFix` | string | For `Connection`: what staff do about it, in the program's words. |
 
 ### ClaimWindowPerson
 
