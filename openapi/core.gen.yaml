@@ -155782,7 +155782,7 @@ components:
         Group:
           allOf:
           - $ref: '#/components/schemas/EraCode'
-          description: Who bears it, for example `CO`, `PR`, `OA`.
+          description: Who bears it, for example `CO`, `PR`, `OA`. Reason 45 is `CO` whatever the message says, but for `PR`.
         Reason:
           description: The claim adjustment reason code; null where the message has none.
           oneOf:

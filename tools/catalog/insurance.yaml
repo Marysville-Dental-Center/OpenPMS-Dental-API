@@ -4390,7 +4390,7 @@ domains:
               An amount that the payer did not pay, and why.
             required: [Group, Reason, Amount, IsDeductible, UnknownAmounts]
             properties:
-              Group: {allOf: [{$ref: '#/components/schemas/EraCode'}], description: 'Who bears it, for example `CO`, `PR`, `OA`.'}
+              Group: {allOf: [{$ref: '#/components/schemas/EraCode'}], description: 'Who bears it, for example `CO`, `PR`, `OA`. Reason 45 is `CO` whatever the message says, but for `PR`.'}
               Reason: {description: 'The claim adjustment reason code; null where the message has none.', oneOf: [{$ref: '#/components/schemas/EraCode'}, {type: 'null'}]}
               Amount: {type: number, x-money: true}
               IsDeductible: {type: boolean}
