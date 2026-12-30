@@ -6500,7 +6500,14 @@ domains:
                 or, when it isn't primary, with another coverage of the patient's whose plan, carrier or subscriber is gone; the last kind names all that is gone
                 (added 2026-12-29 within `v1`; a server before the version that serves `getTreatPlanModule` refuses `WithFiles` there with `400`).
               - `Eligibility270`: a 270 sent through the practice's own connection. `PatNum`, `PlanNum` and `InsSubNum` are required. Its
-                `etrans` (`BenefitInquiry270`) is written now.
+                `etrans` (`BenefitInquiry270`) is written now. With `WithFiles` the answer has in `Files` the finished 270 with this request's
+                batch number, made of the rows as `requestEligibility` makes it, in the format the program writes for the connection (`X270.GenerateMessageText`:
+                5010 for the OpenPMS API's, 4010 for any other); the program only transports it. `ClinicNum`, `GroupNum`, `SubscriberID` and
+                `CarrierNum` are as in `requestEligibility`. Refused with nothing written, no batch number taken: `422` `claims_invalid` with the
+                words of `X270.Validate` ("Please fix the following errors first:" and the list), and `400` for a number that names no record
+                or for `NeedsBatchNumber` false. Whether the connection answers a 270 is the program's to check before. The text may hold the connection's sign-in,
+                where the receiver wants it there. What is said of a repeat and of keeping the text holds here too
+                (added 2026-12-29 within `v1`; a server before the version that serves `getTreatPlanModule` refuses `WithFiles` there with `400`).
             permission: []
             billing_write: true
             request:
@@ -6515,7 +6522,11 @@ domains:
                 PlanNum: {type: [integer, 'null'], format: int64, minimum: 1}
                 InsSubNum: {type: [integer, 'null'], format: int64, minimum: 1}
                 NeedsBatchNumber: {type: boolean, default: true, description: 'false for a request without one (XConnect''s).'}
-                WithFiles: {type: boolean, default: false, description: 'For `ClaimValidation`, else `400`: the answer has the finished text to be checked (`Files`), the 837 with a batch number and XConnect''s JSON without one. Only where `/claims` lists the feature `ClaimsLegacyFiles`. Added 2026-12-28 within `v1`.'}
+                WithFiles: {type: boolean, default: false, description: 'The answer has the finished text (`Files`): for `ClaimValidation` the 837 with a batch number and XConnect''s JSON without one, for `Eligibility270` the 270. Only where `/claims` lists the feature `ClaimsLegacyFiles`. Added 2026-12-28 within `v1`, for `Eligibility270` 2026-12-29.'}
+                ClinicNum: {type: [integer, 'null'], format: int64, minimum: 0, description: 'For `Eligibility270` with `WithFiles`, else `400`, as the next three: the clinic whose clearinghouse overrides apply; none if left out. The four were added 2026-12-29 within `v1`.'}
+                GroupNum: {type: [string, 'null'], description: 'The window''s group number, if not saved yet.'}
+                SubscriberID: {type: [string, 'null'], description: 'The window''s subscriber ID, if not saved yet.'}
+                CarrierNum: {type: [integer, 'null'], format: int64, minimum: 1, description: 'The window''s carrier, if not saved yet.'}
             response: LegacyRequest
           - name: LegacyRequests/{LegacyRequestNum}/Finish
             scope: collection
@@ -6529,7 +6540,7 @@ domains:
                 `ResponseText`. Through XConnect (`RequestType` `XConnect`): the request (`Claim_XConnect`) with `MessageText` and, when an answer
                 came, the answer (`ClaimAck_XConnect`) it points to; a `MessageText` left out is the text that the begin answered (`WithFiles`). Without an answer, the request's note says "No response from
                 DentalXChange.".
-              - `Eligibility270`: `MessageText` is the 270 and `ResponseText` its answer, recorded as `requestEligibility` records
+              - `Eligibility270`: `MessageText` is the 270 (left out, it is the text that the begin answered `WithFiles`) and `ResponseText` its answer, recorded as `requestEligibility` records
                 them: the answer's row by what it is (271, 997, 999, 277, 835, TA1), `AckEtransNum` and the note. `ResponseHtml` is the page some
                 connections give beside the 271 (an `etrans` `HTML` the answer points to).
 
@@ -7304,7 +7315,7 @@ domains:
               owns the area.
               While the program sends (feature `ClaimsLegacySending`) this serves only a practice whose clearinghouse for
               eligibility is the OpenPMS API connection; the program asks through any other itself, with
-              `beginLegacyRequest`.
+              `beginLegacyRequest`, which makes the 270 for it (`WithFiles`).
             permission: []
             event: etrans.created
             event_description: An electronic transaction record was created (an eligibility request and its answer, by `requestEligibility`).
@@ -7371,7 +7382,7 @@ domains:
               AckEtype: {type: [string, 'null'], description: 'What the answer is, an `etrans` `Etype`.'}
               Note: {type: [string, 'null'], description: 'The request''s note, as recorded.'}
               Error: {type: [string, 'null'], description: 'What the program shows as the error; null for a good answer.'}
-              Files: {type: array, items: {$ref: '#/components/schemas/LegacyClaimFile'}, description: 'Only from `beginLegacyRequest` with `WithFiles`, while the request is `Waiting`: the 837 to be checked, or XConnect''s JSON, which names its `ClaimNum`.'}
+              Files: {type: array, items: {$ref: '#/components/schemas/LegacyClaimFile'}, description: 'Only from `beginLegacyRequest` with `WithFiles`, while the request is `Waiting`: the 837 to be checked, XConnect''s JSON, which names its `ClaimNum`, or the 270.'}
       - path: etransmessagetexts
         table: EtransMessageText
         key: EtransMessageTextNum
