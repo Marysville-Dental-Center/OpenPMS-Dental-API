@@ -763,6 +763,10 @@ components:
               text: {type: string, maxLength: 200, description: 'The exact words in the text that name the record, such as `claim 1234`; a client replaces every whole occurrence.'}
               name: {type: string, maxLength: 400, description: 'The record named the way staff know it, as `RecordReference.Name` (added 2026-12-19 within `v1`); absent where the caller may not see the record.'}
               withheld: {type: boolean, default: false, description: 'As `RecordReference.Withheld` (added 2026-12-19 within `v1`): true when `name` is left out for this caller on purpose.'}
+              short: {type: string, maxLength: 400, description: 'As `RecordReference.Short` (added 2026-12-29 within `v1`, from the version that serves `getTreatPlanModule`); only beside `name`.'}
+              subject: {type: string, maxLength: 400, description: 'As `RecordReference.Subject` (added 2026-12-29 within `v1`, from the version that serves `getTreatPlanModule`); only beside `name`.'}
+              patNum: {type: integer, format: int64, minimum: 1, description: 'As `RecordReference.PatNum` (added 2026-12-29 within `v1`, from the version that serves `getTreatPlanModule`); only beside `name`.'}
+              isGone: {type: boolean, default: false, description: 'As `RecordReference.IsGone` (added 2026-12-29 within `v1`, from the version that serves `getTreatPlanModule`).'}
     RecordKind:
       type: string
       description: >-
@@ -775,12 +779,14 @@ components:
         (`deposit 9`), a patient's eForm (`EFormNum`, `eForm 21`), an image or other document (`DocNum`, `image 40`), a
         statement (`statement 77`), a batch of statements to print (`print batch 6`), an adjustment (`adjustment 15`), a
         clinic (`clinic 2`), a recall type (`recall type 1`) and a scheduling rule set (`rule set 1`); and (added 2026-12-24, within `v1`) a card
-        transaction (`CardTransactionNum`, `card transaction 12`) and (added 2026-12-25, within `v1`) a supply (`supply 12`, named by its description). The words of the
+        transaction (`CardTransactionNum`, `card transaction 12`) and (added 2026-12-25, within `v1`) a supply (`supply 12`, named by its description); and (added
+        2026-12-29, within `v1`) a mount of images (`MountNum`, `mount 40`) and a sheet (`SheetNum`, `sheet 9`), each named as an image is, and an insurance payment (`ClaimPaymentNum`,
+        `insurance payment 12`: a payer's check or electronic payment, named by its carrier, check number, amount and date). The words of the
         kinds the program also names are the program's own. Each is named as staff know it: a report by its type, payer
         and date, a batch by its claims and date, a run by its job and time, an eForm or an image by its description and
         date, the other records of a patient by the patient and date (and amount, where it has one). A client that does
         not know a kind leaves the words as they are.
-      enum: [Claim, Patient, Procedure, Appointment, Task, TaskList, Delivery, Mailing, Era, Payment, InsPlan, Carrier, Provider, User, Clearinghouse, ClearinghouseTransaction, ClearinghouseReport, ClearinghouseBatch, EligibilityInquiry, WorkflowJob, WorkflowRun, PayPlan, Deposit, EForm, Document, Statement, StatementMailing, Adjustment, Clinic, RecallType, SchedulingRule, CardTransaction, Supply]
+      enum: [Claim, Patient, Procedure, Appointment, Task, TaskList, Delivery, Mailing, Era, Payment, InsPlan, Carrier, Provider, User, Clearinghouse, ClearinghouseTransaction, ClearinghouseReport, ClearinghouseBatch, EligibilityInquiry, WorkflowJob, WorkflowRun, PayPlan, Deposit, EForm, Document, Statement, StatementMailing, Adjustment, Clinic, RecallType, SchedulingRule, CardTransaction, Supply, Mount, InsPayment, Sheet]
     InsuranceLimitMet:
       type: object
       description: >-
@@ -835,6 +841,31 @@ components:
             is a patient's token or a shared device (added 2026-12-19 within `v1`). A client then shows the record by its
             kind alone and reads no name of its own. A reference with neither `Name` nor `Withheld` comes from an
             implementation that does not name records; a client may name it by its own rules.
+        Short:
+          type: string
+          maxLength: 400
+          description: >-
+            The name for a narrow place, such as a cell of a list (added 2026-12-29 within `v1`, from the version that serves `getTreatPlanModule`, as the next three members): a claim without which insurance, amount and
+            status ("the claim of Sampleton, Alex, 06/10/2026, Example Dental Benefits"), a delivery or mailing with its claim's short name, a payment plan without its amount; for every other kind the same as `Name`. `Short` and
+            `Subject` come with `Name` and are absent where it is.
+        Subject:
+          type: string
+          maxLength: 400
+          description: >-
+            `Short` without its leading words, for a place that says already what the record is, such as a list's row behind its title: "Sampleton, Alex, 06/10/2026, Example Dental Benefits" of a claim or of its delivery,
+            "Sampleton, Alex, 12/21/2026 10:00 AM" of an appointment, "Bitewing, 12/01/2026" of an image. A preauthorization keeps the word ("preauthorization Sampleton, Alex, ..."). Where a name has no leading words it is the same as `Short`.
+        PatNum:
+          type: integer
+          format: int64
+          minimum: 1
+          description: >-
+            The patient of the record, so that a client can open it, or see that a text names this patient already. A patient's is their own number, a delivery's or mailing's that of its claim, a task's the patient it is about. Only beside
+            `Name`; absent when the record is no patient's, or gone.
+        IsGone:
+          type: boolean
+          default: false
+          description: >-
+            True when the record isn't there; `Name` then says so by its kind ("a deleted claim"). Left out when it is there, and never given with `Withheld`.
     FieldError:
       type: object
       required: [field, code]

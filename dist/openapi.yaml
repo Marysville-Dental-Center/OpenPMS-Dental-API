@@ -1041,7 +1041,8 @@ tags:
     the headings and the words, and prints or exports.'
 - name: Reference data
   description: The practice's setup lists for a client that keeps them in memory, all in one call, each with a version. Which
-    changed since the client asked last is told without sending them again.
+    changed since the client asked last is told without sending them again. And the names of records that a text names by
+    number.
 paths:
   /health:
     get:
@@ -169688,6 +169689,91 @@ paths:
           $ref: '#/components/responses/Forbidden'
         default:
           $ref: '#/components/responses/Problem'
+  /records/Names:
+    post:
+      operationId: getRecordNames
+      summary: Name records that stored texts name by number, up to 500 at once.
+      description: 'Texts of the practice name a record by its kind and number: "claim #456" in a task, a note, the Audit
+        Trail or the description of an image. This answers such records of any kinds as `RecordReference`s, each
+
+        named as in every other answer that has references. A client uses it for texts whose own read answers no references.
+
+
+        **The answer** has one reference for each record, in the order in which they were asked for; a record that is asked
+        for twice is answered once, at its first place. `Text` is the form in which stored
+
+        texts name it (`claim #456`).
+
+
+        **What a caller may not see** has `Withheld`, as everywhere: by the permission of the record''s kind, by its clinic,
+        and everything for a shared device''s own token. A patient''s token is refused (403). A record that
+
+        isn''t there has `IsGone`.
+
+
+        **When to ask again.** A name is made from the record as it is at that moment. This answer has no events of its own:
+        a screen asks again when it reads its texts again.
+
+
+        More than 500 records are refused: `422` `too_many_records`. A client asks for the rest in a second request.
+
+        '
+      tags:
+      - Reference data
+      x-since: '1.0'
+      x-permission: []
+      x-reads-only: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReferenceRecordNameRequest'
+            example:
+              Records:
+              - Kind: Claim
+                Num: 456
+              - Kind: Mount
+                Num: 40
+              - Kind: Task
+                Num: 88
+      responses:
+        '200':
+          description: The records, named for the caller.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReferenceRecordNames'
+              example:
+                References:
+                - Kind: Claim
+                  Num: 456
+                  Text: 'claim #456'
+                  Name: the claim of Sampleton, Alex, 06/10/2026, Example Dental Benefits (primary), $412.00, Sent 06/12/2026
+                  Short: the claim of Sampleton, Alex, 06/10/2026, Example Dental Benefits
+                  Subject: Sampleton, Alex, 06/10/2026, Example Dental Benefits
+                  PatNum: 2
+                - Kind: Mount
+                  Num: 40
+                  Text: 'mount #40'
+                  Withheld: true
+                - Kind: Task
+                  Num: 88
+                  Text: 'task #88'
+                  Name: a deleted task
+                  Short: a deleted task
+                  Subject: a deleted task
+                  IsGone: true
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
 components:
   schemas:
     AbnormalFlag:
@@ -262702,6 +262788,26 @@ components:
                 default: false
                 description: 'As `RecordReference.Withheld` (added 2026-12-19 within `v1`): true when `name` is left out for
                   this caller on purpose.'
+              short:
+                type: string
+                maxLength: 400
+                description: As `RecordReference.Short` (added 2026-12-29 within `v1`, from the version that serves `getTreatPlanModule`);
+                  only beside `name`.
+              subject:
+                type: string
+                maxLength: 400
+                description: As `RecordReference.Subject` (added 2026-12-29 within `v1`, from the version that serves `getTreatPlanModule`);
+                  only beside `name`.
+              patNum:
+                type: integer
+                format: int64
+                minimum: 1
+                description: As `RecordReference.PatNum` (added 2026-12-29 within `v1`, from the version that serves `getTreatPlanModule`);
+                  only beside `name`.
+              isGone:
+                type: boolean
+                default: false
+                description: As `RecordReference.IsGone` (added 2026-12-29 within `v1`, from the version that serves `getTreatPlanModule`).
     ProblemStatus:
       type: string
       enum:
@@ -271534,10 +271640,13 @@ components:
         batch of statements to print (`print batch 6`), an adjustment (`adjustment 15`), a clinic (`clinic 2`), a recall type
         (`recall type 1`) and a scheduling rule set (`rule set 1`); and (added 2026-12-24, within `v1`) a card transaction
         (`CardTransactionNum`, `card transaction 12`) and (added 2026-12-25, within `v1`) a supply (`supply 12`, named by
-        its description). The words of the kinds the program also names are the program''s own. Each is named as staff know
-        it: a report by its type, payer and date, a batch by its claims and date, a run by its job and time, an eForm or an
-        image by its description and date, the other records of a patient by the patient and date (and amount, where it has
-        one). A client that does not know a kind leaves the words as they are.'
+        its description); and (added 2026-12-29, within `v1`) a mount of images (`MountNum`, `mount 40`) and a sheet (`SheetNum`,
+        `sheet 9`), each named as an image is, and an insurance payment (`ClaimPaymentNum`, `insurance payment 12`: a payer''s
+        check or electronic payment, named by its carrier, check number, amount and date). The words of the kinds the program
+        also names are the program''s own. Each is named as staff know it: a report by its type, payer and date, a batch by
+        its claims and date, a run by its job and time, an eForm or an image by its description and date, the other records
+        of a patient by the patient and date (and amount, where it has one). A client that does not know a kind leaves the
+        words as they are.'
       enum:
       - Claim
       - Patient
@@ -271572,6 +271681,9 @@ components:
       - SchedulingRule
       - CardTransaction
       - Supply
+      - Mount
+      - InsPayment
+      - Sheet
     RecordReference:
       type: object
       description: A record a text names by number, with the exact words that name it (added 2026-12-19). A client shows the
@@ -271612,6 +271724,33 @@ components:
             the caller is a patient''s token or a shared device (added 2026-12-19 within `v1`). A client then shows the record
             by its kind alone and reads no name of its own. A reference with neither `Name` nor `Withheld` comes from an implementation
             that does not name records; a client may name it by its own rules.'
+        Short:
+          type: string
+          maxLength: 400
+          description: 'The name for a narrow place, such as a cell of a list (added 2026-12-29 within `v1`, from the version
+            that serves `getTreatPlanModule`, as the next three members): a claim without which insurance, amount and status
+            ("the claim of Sampleton, Alex, 06/10/2026, Example Dental Benefits"), a delivery or mailing with its claim''s
+            short name, a payment plan without its amount; for every other kind the same as `Name`. `Short` and `Subject`
+            come with `Name` and are absent where it is.'
+        Subject:
+          type: string
+          maxLength: 400
+          description: '`Short` without its leading words, for a place that says already what the record is, such as a list''s
+            row behind its title: "Sampleton, Alex, 06/10/2026, Example Dental Benefits" of a claim or of its delivery, "Sampleton,
+            Alex, 12/21/2026 10:00 AM" of an appointment, "Bitewing, 12/01/2026" of an image. A preauthorization keeps the
+            word ("preauthorization Sampleton, Alex, ..."). Where a name has no leading words it is the same as `Short`.'
+        PatNum:
+          type: integer
+          format: int64
+          minimum: 1
+          description: The patient of the record, so that a client can open it, or see that a text names this patient already.
+            A patient's is their own number, a delivery's or mailing's that of its claim, a task's the patient it is about.
+            Only beside `Name`; absent when the record is no patient's, or gone.
+        IsGone:
+          type: boolean
+          default: false
+          description: True when the record isn't there; `Name` then says so by its kind ("a deleted claim"). Left out when
+            it is there, and never given with `Withheld`.
     RecordUseKind:
       type: string
       enum:
@@ -272240,6 +272379,38 @@ components:
         SettingValue:
           type: string
           description: The value as it is stored.
+    ReferenceRecordNameRequest:
+      type: object
+      required:
+      - Records
+      properties:
+        Records:
+          type: array
+          maxItems: 500
+          description: The records to name.
+          items:
+            type: object
+            required:
+            - Kind
+            - Num
+            properties:
+              Kind:
+                $ref: '#/components/schemas/RecordKind'
+              Num:
+                type: integer
+                format: int64
+                minimum: 1
+                description: The record's number.
+    ReferenceRecordNames:
+      type: object
+      required:
+      - References
+      properties:
+        References:
+          type: array
+          description: Each record once, in the order asked for.
+          items:
+            $ref: '#/components/schemas/RecordReference'
     ReferenceUpdateHistory:
       type: object
       description: 'A version of the program and when it was installed here (`updatehistory`). What was made before a version
