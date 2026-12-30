@@ -3667,7 +3667,7 @@ domains:
           ClaimToSend:
             type: object
             description: One claim that waits to be sent.
-            required: [ClaimNum, PatNum, PatName, ClaimStatus, DateService, CarrierName, ClinicNum, ProvTreat, MedType, ClearinghouseNum, NoSendElect, Ordinal, CanSendElect, ProcCodes, CustomTracking, HasIcd9, UnconfirmedSend, LegacySend, SecDateTEdit]
+            required: [ClaimNum, PatNum, PatName, ClaimStatus, DateService, CarrierName, CarrierNum, ClinicNum, ProvTreat, MedType, ClearinghouseNum, NoSendElect, Ordinal, CanSendElect, ProcCodes, CustomTracking, HasIcd9, UnconfirmedSend, LegacySend, SecDateTEdit]
             properties:
               ClaimNum: {type: integer, format: int64}
               PatNum: {type: [integer, 'null'], format: int64, description: 'null when the claim''s patient does not exist any more.'}
@@ -3675,6 +3675,7 @@ domains:
               ClaimStatus: {type: string, enum: [W, P]}
               DateService: {type: [string, 'null'], format: date}
               CarrierName: {type: string}
+              CarrierNum: {type: [integer, 'null'], format: int64, description: 'The carrier of the claim''s plan (`PlanNum`), which `CarrierName` names; `null` when the plan or its carrier does not exist any more.'}
               ClinicNum: {type: [integer, 'null'], format: int64}
               ProvTreat: {type: [integer, 'null'], format: int64}
               MedType: {$ref: '#/components/schemas/EnumClaimMedType'}

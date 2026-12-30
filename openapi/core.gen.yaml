@@ -146788,6 +146788,7 @@ components:
       - ClaimStatus
       - DateService
       - CarrierName
+      - CarrierNum
       - ClinicNum
       - ProvTreat
       - MedType
@@ -146826,6 +146827,13 @@ components:
           format: date
         CarrierName:
           type: string
+        CarrierNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: The carrier of the claim's plan (`PlanNum`), which `CarrierName` names; `null` when the plan or its
+            carrier does not exist any more.
         ClinicNum:
           type:
           - integer

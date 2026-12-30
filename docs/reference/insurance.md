@@ -7114,6 +7114,7 @@ One claim that waits to be sent.
 | `ClaimStatus` | one of `W`, `P` | **required** |
 | `DateService` | string (date), or null | **required** |
 | `CarrierName` | string | **required** |
+| `CarrierNum` | integer (int64), or null | **required** · The carrier of the claim's plan (`PlanNum`), which `CarrierName` names; `null` when the plan or its carrier does not exist any more. |
 | `ClinicNum` | integer (int64), or null | **required** |
 | `ProvTreat` | integer (int64), or null | **required** |
 | `MedType` | [EnumClaimMedType](enums.md#enumclaimmedtype) | **required** |
