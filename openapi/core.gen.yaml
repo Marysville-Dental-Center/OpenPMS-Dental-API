@@ -51730,8 +51730,11 @@ paths:
         `EraAutoPostWriteOff` allows it, remarks and adjustment reason codes, and its status; and the total row (`ProcNum`
         0) with what the lines did not place, unless all of it is zero or the claim is a preauthorization or capitation. The
         program inserts the supplemental rows before the window and deletes them on Cancel; here nothing is written: a row
-        the preview makes has `ClaimProcNum` 0 and a `RowKey`, by which `receiveEraClaim`''s `Payment` names it. Feature `ClaimsArea`
-        on `/claims` (decision 2026-12-16); `409` `claims_owned_by_program` while the program owns the area.
+        the preview makes has `ClaimProcNum` 0 and a `RowKey`, by which `receiveEraClaim`''s `Payment` names it. From the
+        version that serves `getTreatPlanModule`, the rows stand in the window''s order, in which `receiveEraClaim` saves
+        them too: the total row that the preview makes, the claim''s rows by `LineNumber` (those of line 0, a total payment
+        and transfers, first) and then as they were entered, the new supplemental rows. Feature `ClaimsArea` on `/claims`
+        (decision 2026-12-16); `409` `claims_owned_by_program` while the program owns the area.
 
 
         Nothing is written, so it may be asked again whenever no answer came. From the version that serves `getEraEdit`, the
@@ -51824,31 +51827,34 @@ paths:
         the allowed fees (`FeeL.SaveAllowedFeesFromClaimPayment`, when the caller has `FeeSchedEdit` or `AllowFeeEditWhileReceivingClaim`,
         the plan has an allowed fee schedule that is not hidden and a row has an allowed amount: after the question `save_allowed_fees`,
         "Save the allowed amounts to the allowed fee schedule?", `Yes` or `No`, each procedure''s fee in that schedule inserted
-        or updated, with the security log `ProcFeeEdit` and `LogFeeEdit` for each); the receive (`Etranss.ReceiveEraPayment`:
-        each row inserted or updated, a preauthorization row''s estimate as its total override, the claim''s paid, deductible
-        and write-off totals, the write-offs of a category percentage or flat copay plan left out unless `IncludeWriteOffPercCoPay`,
-        the claim `R` with the ERA claim''s received date once every row is received (not for a supplemental payment), the
-        security log `InsPayCreate` "ERA claim payment received", the supplemental transfers removed, blue book data, the
-        next insurance''s claims recalculated when `ClaimPrimaryReceivedRecalcSecondary` is on, and the income transfer for
-        the claim''s procedures when the caller has `PaymentCreate`); the audit entries of the allowed overrides against the
-        rows as they were stored (`ClaimProcs.CreateAuditTrailEntriesForOverrides`); when the caller has `ClaimSend`, the
-        medical EOB (the questions `medical_eob.{ClaimNum}` and `medical_eob_files.{ClaimNum}`, as `createClaimAttach` states
-        them) and the next insurance''s claims (`next_insurance_claims`, or `primary_claims` after a medical claim, by `PromptForSecondaryClaim`
-        and `ClaimMedReceivedPromptForPrimaryClaim`, as `sendClaims` describes them); the claim snapshot when `ClaimSnapshotEnabled`
-        is on and the claim is not a preauthorization (`InsPayment`); and each row''s payment audit entry, from the ERA (`ClaimProcs.CreateAuditTrailEntryForClaimProcPayment`);
-        and, for each row the user changed in the Claim Procedure window the ERA window opens on a row (`FormClaimProc`, not
-        saving; decision 2026-12-17), the logs that window writes at its OK: the payment entry''s (`MakeAuditTrailEntries`:
-        `InsPayCreate` for a new payment, `InsPayEdit` for a change, the window not being Edit Claim''s; `InsWriteOffEdit`
-        when the write-off or its estimate changed), `InsPayEdit` "Date and amount not changed." for a row on an insurance
-        payment, `ClaimProcClaimAttachedProvEdit` for a provider changed on a received, not received or capitation row, and
-        `ClaimProcFieldsBilledToInsEdit` for the billed fields (`CreateAuditTrailEntryForBilledToIns`); the overrides'' entry
-        of those rows is the save''s own above (`CreateAuditTrailEntriesForOverrides`), not a second one. The API writes them;
-        the client writes none of its own. The questions are asked before anything is written. What the window cannot enter
-        is refused (decision 2026-12-17): a `Payment.Mode` other than its own (above) is `422` `era_claim_refused`; `Payment`''s
-        `DateCP` and its `ByTotal` amounts (`InsPayAmt`, `WriteOff`, `DedApplied`), and a row''s `NewRow`, `FromClaimProcNum`,
-        `Status`, `PayPlanNum` and `SecDateTEdit` are `400`; a row (its `ClaimProcNum`, or `RowKey` for a row the preview
-        makes) or an `InsPayPlanNum` that `previewEraClaim` would no longer answer is `409` `era_claim_changed`. Emits `claim.received`.
-        Feature `ClaimsArea` on `/claims`; `409` `claims_owned_by_program` while the program owns the area.
+        or updated, with the security log `ProcFeeEdit` and `LogFeeEdit` for each; from the version that serves `getTreatPlanModule`,
+        the allowed amounts that count, for the question and for the fees, are those of rows with a procedure that are no
+        transfers (`IsTransfer`), and not below 0; 0 is one; of two rows with one code the later one''s fee stays); the receive
+        (`Etranss.ReceiveEraPayment`: each row inserted or updated, a preauthorization row''s estimate as its total override,
+        the claim''s paid, deductible and write-off totals, the write-offs of a category percentage or flat copay plan left
+        out unless `IncludeWriteOffPercCoPay`, the claim `R` with the ERA claim''s received date once every row is received
+        (not for a supplemental payment), the security log `InsPayCreate` "ERA claim payment received", the supplemental transfers
+        removed, blue book data, the next insurance''s claims recalculated when `ClaimPrimaryReceivedRecalcSecondary` is on,
+        and the income transfer for the claim''s procedures when the caller has `PaymentCreate`); the audit entries of the
+        allowed overrides against the rows as they were stored (`ClaimProcs.CreateAuditTrailEntriesForOverrides`); when the
+        caller has `ClaimSend`, the medical EOB (the questions `medical_eob.{ClaimNum}` and `medical_eob_files.{ClaimNum}`,
+        as `createClaimAttach` states them) and the next insurance''s claims (`next_insurance_claims`, or `primary_claims`
+        after a medical claim, by `PromptForSecondaryClaim` and `ClaimMedReceivedPromptForPrimaryClaim`, as `sendClaims` describes
+        them); the claim snapshot when `ClaimSnapshotEnabled` is on and the claim is not a preauthorization (`InsPayment`);
+        and each row''s payment audit entry, from the ERA (`ClaimProcs.CreateAuditTrailEntryForClaimProcPayment`); and, for
+        each row the user changed in the Claim Procedure window the ERA window opens on a row (`FormClaimProc`, not saving;
+        decision 2026-12-17), the logs that window writes at its OK: the payment entry''s (`MakeAuditTrailEntries`: `InsPayCreate`
+        for a new payment, `InsPayEdit` for a change, the window not being Edit Claim''s; `InsWriteOffEdit` when the write-off
+        or its estimate changed), `InsPayEdit` "Date and amount not changed." for a row on an insurance payment, `ClaimProcClaimAttachedProvEdit`
+        for a provider changed on a received, not received or capitation row, and `ClaimProcFieldsBilledToInsEdit` for the
+        billed fields (`CreateAuditTrailEntryForBilledToIns`); the overrides'' entry of those rows is the save''s own above
+        (`CreateAuditTrailEntriesForOverrides`), not a second one. The API writes them; the client writes none of its own.
+        The questions are asked before anything is written. What the window cannot enter is refused (decision 2026-12-17):
+        a `Payment.Mode` other than its own (above) is `422` `era_claim_refused`; `Payment`''s `DateCP` and its `ByTotal`
+        amounts (`InsPayAmt`, `WriteOff`, `DedApplied`), and a row''s `NewRow`, `FromClaimProcNum`, `Status`, `PayPlanNum`
+        and `SecDateTEdit` are `400`; a row (its `ClaimProcNum`, or `RowKey` for a row the preview makes) or an `InsPayPlanNum`
+        that `previewEraClaim` would no longer answer is `409` `era_claim_changed`. Emits `claim.received`. Feature `ClaimsArea`
+        on `/claims`; `409` `claims_owned_by_program` while the program owns the area.
 
         **Whole or not at all** (docs/style.md, "Ledger saves"; decision 2026-12-25). Nothing rolls back, so the payment is
         a ledger save: the claim procedures, the claim''s totals and status, the allowed fees, the log, then what follows
