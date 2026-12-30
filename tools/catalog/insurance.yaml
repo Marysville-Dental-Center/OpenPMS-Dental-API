@@ -6705,11 +6705,11 @@ domains:
                 came, the answer (`ClaimAck_XConnect`) it points to; a `MessageText` left out is the text that the begin answered (`WithFiles`). Without an answer, the request's note says "No response from
                 DentalXChange.".
               - `Eligibility270`: `MessageText` is the 270 (left out, it is the text that the begin answered `WithFiles`) and `ResponseText` its answer, recorded as `requestEligibility` records
-                them: the answer's row by what it is (271, 997, 999, 277, 835, TA1), `AckEtransNum` and the note. `ResponseHtml` is the page some
+                them: the answer's row by what it is (271, 997, 999, TA1), `AckEtransNum` and the note. `ResponseHtml` is the page some
                 connections give beside the 271 (an `etrans` `HTML` the answer points to).
               - `ReportFetch`, `ClaimAttachments`, `AttachmentCheck` and `BenefitsPage`: nothing but the end of the request. A text sent with them is `400`.
 
-              `Failed`, or an answer to a 270 that is not X12: the 270's row is removed, as the program removes it, and `Error` holds
+              `Failed`, or an answer to a 270 that is none of these (a 277, an 835, or not X12): nothing of it is kept, the 270's row is removed, and `Error` holds
               the reason. Repeated for a request already finished, it answers what was written. The limits of
               `finishLegacyClaimSend` hold for each text. Emits `etrans.created`.
             permission: []
