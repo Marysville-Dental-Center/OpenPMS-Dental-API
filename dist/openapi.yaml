@@ -26752,8 +26752,8 @@ paths:
 
         **With `Parts`** comes what only some buttons need: `PaymentEntry`, for entering a payment; `OrthoBanding`, the claim
         that an ortho payment goes to; `SeatProcedures`, to date a claim that waits for its seat on one of them (`releaseClaimSeatHold`);
-        and `MedicalEob`, for the question after a medical claim was received. A server that does not know a part refuses
-        it with 400.
+        `MedicalEob`, for the question after a medical claim was received; and `ProcedureNotes`, for a narrative. A server
+        that does not know a part refuses it with 400.
 
 
         It changes nothing, is no opening of the patient''s record, and does not take the window for this person: that is
@@ -26815,6 +26815,12 @@ paths:
           - clearinghouse.delivery.*
           - clearinghouse.mailing.*
           By: PatNum
+        - Types:
+          - procnote.*
+          - procgroupitem.*
+          By: PatNum
+          When:
+          - Parts
         - Types:
           - insplan.*
           - carrier.*
@@ -78005,7 +78011,9 @@ paths:
         x-personal: true
       - name: PatNums
         in: query
-        description: Only these patients (at most 1000).
+        description: 'Only these patients (at most 1000). Without `PatStatus` and `PatStatuses` the deleted ones are there
+          too, with their `PatStatus`, as an old claim, a payment or an entry of the audit trail can name one: from the version
+          that serves `getTreatPlanModule`; one before it leaves them out.'
         schema:
           type: array
           items:
@@ -92536,8 +92544,38 @@ paths:
         default:
           $ref: '#/components/responses/Problem'
       x-simple: list
-      description: Deleted procedures are left out unless `D` is asked for. Group-note procedures (code `~GRP~`) are included;
-        `GroupNotes` gives them with their members.
+      description: 'Deleted procedures are left out unless `D` is asked for. Asked by `ProcNums` without a status, the deleted
+        ones are there too, with `ProcStatus` `D`: an old claim, a payment or an entry of the audit trail can name one. Group-note
+        procedures (code `~GRP~`) are included; `GroupNotes` gives them with their members. Asked by `ProcNums`, each procedure
+        also says whether a payment is attached and whether the insurance has answered (`HasPaySplits`, `HasReceivedClaimProc`);
+        otherwise the two are left out. Both from the version that serves `getTreatPlanModule`.'
+      x-changed-by:
+        Events:
+        - Types:
+          - procedure.*
+          By: PatNum
+        - Types:
+          - claimproc.*
+          - paysplit.*
+          By: PatNum
+          When:
+          - ProcNums
+        - Types:
+          - appointment.*
+          By: PatNum
+          When:
+          - Scheduled
+        - Types:
+          - procnote.*
+          By: PatNum
+          When:
+          - HasNote
+        - Types:
+          - system.screens_changed
+          By: PatNum
+          When:
+          - ProcNums
+          - Scheduled
     post:
       operationId: createProcedure
       summary: Create a procedure.
@@ -94605,6 +94643,7 @@ paths:
           - patplan.*
           - inssub.*
           - toothinitial.*
+          - appointment.*
           By: PatNum
         - Types:
           - insplan.*
@@ -177013,6 +177052,45 @@ components:
                 - integer
                 - 'null'
                 format: int64
+        ProcedureNotes:
+          type: array
+          description: 'With `Parts` `ProcedureNotes`: what a narrative for the claim is written from. The notes of the claim''s
+            procedures as they are now, by date and number, then those of the group notes that one of these procedures is
+            in, each once. A deleted procedure and a note without a text are left out.'
+          items:
+            type: object
+            required:
+            - ProcNum
+            - IsGroupNote
+            - ProcDate
+            - Note
+            - UserNum
+            - EntryDateTime
+            properties:
+              ProcNum:
+                type: integer
+                format: int64
+                description: The procedure, or the group note.
+              IsGroupNote:
+                type: boolean
+              ProcDate:
+                type:
+                - string
+                - 'null'
+                format: date
+              Note:
+                type: string
+              UserNum:
+                type:
+                - integer
+                - 'null'
+                format: int64
+                description: Who wrote it.
+              EntryDateTime:
+                type:
+                - string
+                - 'null'
+                format: date-time
         MedicalEob:
           type: object
           description: 'With `Parts` `MedicalEob`: what the question is about whether to attach a medical claim''s EOB to
@@ -177145,7 +177223,8 @@ components:
       - OrthoBanding
       - SeatProcedures
       - MedicalEob
-      description: A part of `getClaimEdit` that only some buttons need.
+      - ProcedureNotes
+      description: A part of `getClaimEdit` that only some buttons need. `ProcedureNotes` from the version that serves `getTreatPlanModule`.
       x-core: true
     ClaimEditSave:
       type: object
@@ -179588,6 +179667,14 @@ components:
         IsOrthoLinked:
           type: boolean
           description: Its procedure belongs to an ortho case.
+        AptProvNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: 'The provider (`ProvNum`) of its procedure''s appointment, or of the planned one when it is on no other:
+            the fee of hygiene work can be that provider''s (`EnterpriseHygProcUsePriProvFee`). Null without an appointment.
+            From the version that serves `getTreatPlanModule`.'
         Covers:
           $ref: '#/components/schemas/Covers'
       x-core: true
@@ -232658,6 +232745,14 @@ components:
         IsOrthoLinked:
           type: boolean
           description: Its procedure belongs to an ortho case.
+        AptProvNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: 'The provider (`ProvNum`) of its procedure''s appointment, or of the planned one when it is on no other:
+            the fee of hygiene work can be that provider''s (`EnterpriseHygProcUsePriProvFee`). Null without an appointment.
+            From the version that serves `getTreatPlanModule`.'
         Covers:
           $ref: '#/components/schemas/Covers'
       x-core: true
@@ -236452,25 +236547,25 @@ components:
     Patient:
       type: object
       description: 'One patient, including prospective, inactive, archived and deceased ones. A patient whose `PatStatus`
-        is `Deleted` is hidden from lists unless `PatStatus=Deleted` is asked for, and cannot be changed. The family is every
-        patient with the same `Guarantor`; a new patient sent without `Guarantor` becomes their own guarantor (a family of
-        one), and one sent with a `Guarantor` joins that family. `PriProv` defaults to the clinic''s, then the practice''s
-        default provider, and `BillingType` to the practice''s default billing type. The family''s aging (`Bal_0_30` to `BalOver90`,
-        `BalTotal`, `InsEst`, `PayPlanDue`) is stored on the guarantor only and is computed by the ledger, as are `EstBalance`
-        and `HasIns`: they are read-only. Changing `Guarantor` with `PUT` moves only this patient; use `Move` and `SetGuarantor`
-        for family changes. Every write is entered in the security log. A new patient with the same first name, last name
-        and birth date as an existing one is refused with 409 `duplicate_patient`; search with `Simple` first. As in the program,
-        `SSN` is sent only to callers with `PatientSSNView` (others get it masked, all but the last four characters as `x`)
-        and `Birthdate` only to callers with `PatientDOBView` (others get no `Birthdate` field, and may not filter on it);
-        writing either needs the same permission (a masked `SSN` sent back unchanged is ignored), and `HasSuperBilling` needs
-        `PatientBillingEdit`. A client masks both on screen when the practice''s `PatientSSNMasked` or `PatientDOBMasked`
-        is on, until the user asks to see them (`logPatientFieldView`). The answers made for a screen, as `searchPatients`,
-        are masked by the server in that case too, and `showPatientField` answers the value. A mask never replaces what is
-        stored: the masked `SSN` of a patient, sent back by anybody in any save of the patient, is no change, and a `Birthdate`
-        that was left out is left out of the save too. `Guarantor` and `SuperFamily` must name the head of a family (a patient
-        who is their own guarantor; 422 `not_a_guarantor`). Deleting a patient is a soft delete (`PatStatus` becomes `Deleted`
-        and the patient their own guarantor), refused with 409 while the patient has procedures, appointments, claims, payments
-        or adjustments, or is the guarantor of others.'
+        is `Deleted` is hidden from lists unless `PatStatus=Deleted` is asked for, or the patient by number (`PatNums` of
+        `listPatients`), and cannot be changed. The family is every patient with the same `Guarantor`; a new patient sent
+        without `Guarantor` becomes their own guarantor (a family of one), and one sent with a `Guarantor` joins that family.
+        `PriProv` defaults to the clinic''s, then the practice''s default provider, and `BillingType` to the practice''s default
+        billing type. The family''s aging (`Bal_0_30` to `BalOver90`, `BalTotal`, `InsEst`, `PayPlanDue`) is stored on the
+        guarantor only and is computed by the ledger, as are `EstBalance` and `HasIns`: they are read-only. Changing `Guarantor`
+        with `PUT` moves only this patient; use `Move` and `SetGuarantor` for family changes. Every write is entered in the
+        security log. A new patient with the same first name, last name and birth date as an existing one is refused with
+        409 `duplicate_patient`; search with `Simple` first. As in the program, `SSN` is sent only to callers with `PatientSSNView`
+        (others get it masked, all but the last four characters as `x`) and `Birthdate` only to callers with `PatientDOBView`
+        (others get no `Birthdate` field, and may not filter on it); writing either needs the same permission (a masked `SSN`
+        sent back unchanged is ignored), and `HasSuperBilling` needs `PatientBillingEdit`. A client masks both on screen when
+        the practice''s `PatientSSNMasked` or `PatientDOBMasked` is on, until the user asks to see them (`logPatientFieldView`).
+        The answers made for a screen, as `searchPatients`, are masked by the server in that case too, and `showPatientField`
+        answers the value. A mask never replaces what is stored: the masked `SSN` of a patient, sent back by anybody in any
+        save of the patient, is no change, and a `Birthdate` that was left out is left out of the save too. `Guarantor` and
+        `SuperFamily` must name the head of a family (a patient who is their own guarantor; 422 `not_a_guarantor`). Deleting
+        a patient is a soft delete (`PatStatus` becomes `Deleted` and the patient their own guarantor), refused with 409 while
+        the patient has procedures, appointments, claims, payments or adjustments, or is the guarantor of others.'
       x-table: patient
       properties:
         PatNum:
@@ -253765,6 +253860,20 @@ components:
           type: boolean
           description: 'Added in Open Dental 25.4: the "Do Not Bill Insurance" decision for this procedure, which its claimprocs
             copy when they are estimated. False on rows made before 25.4'
+        HasPaySplits:
+          type: boolean
+          description: A part of a payment is attached to it, whatever its amount and kind, transfers of income among them,
+            as `getChartModule` says it. Only in the answer of `listProcedures` with `ProcNums`, like `HasReceivedClaimProc`;
+            both say yes or no, so that a client need not read claims and payments. From the version that serves `getTreatPlanModule`.
+          readOnly: true
+          x-computed: true
+        HasReceivedClaimProc:
+          type: boolean
+          description: 'The insurance has answered for it: one of its claim procedures is `Received`, `Supplemental` or `CapClaim`;
+            one that is only sent doesn''t count. The provider of such a procedure can''t be changed where the preference
+            `ProcProvChangesClaimProcWithClaim` is on. Only as `HasPaySplits`.'
+          readOnly: true
+          x-computed: true
         IsLingualClassV:
           type:
           - boolean
@@ -255076,6 +255185,17 @@ components:
           oneOf:
           - $ref: '#/components/schemas/ChartModuleProcNote'
           - type: 'null'
+        AptDateTime:
+          type:
+          - string
+          - 'null'
+          format: date-time
+          description: 'When its appointment is (`Procedure.AptNum`), which dates a procedure that is set complete: null without
+            an appointment, for one that has no time, and for one that is gone. With `IsAptGone` from the version that serves
+            `getTreatPlanModule`.'
+        IsAptGone:
+          type: boolean
+          description: The appointment that `Procedure.AptNum` names is gone.
         MultiVisit:
           description: One of the visits of a treatment that takes several; null for any other procedure.
           oneOf:
@@ -255771,6 +255891,10 @@ components:
           $ref: '#/components/schemas/NextLink'
         ServerDateTime:
           $ref: '#/components/schemas/ServerDateTime'
+        Covers:
+          $ref: '#/components/schemas/Covers'
+          description: The patient asked for (`PatNum`), or with `ProcNums` the patients of the procedures in `Items`; left
+            out without either.
     ProcedureMultiVisit:
       type: object
       description: One of the visits of a treatment that takes several.

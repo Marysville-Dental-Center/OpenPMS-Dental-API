@@ -322,7 +322,7 @@ Operation: `listPatients` · since 1.0 · permission: `FamilyModule` or `Appoint
 | `Email` | query | string | Only items whose Email is this value. Personal: it stands in the URL. |
 | `TxtMsgOk` | query | [YN](enums.md#yn) | Only items whose TxtMsgOk is this value. No index: use it beside another filter. |
 | `Phone` | query | string, at most 30 characters | Only patients with this phone number in `HmPhone`, `WkPhone` or `WirelessPhone`. Punctuation is ignored and the last 10 digits are compared. Personal: it stands in the URL. |
-| `PatNums` | query | array of integer (int64) | Only these patients (at most 1000). |
+| `PatNums` | query | array of integer (int64) | Only these patients (at most 1000). Without `PatStatus` and `PatStatuses` the deleted ones are there too, with their `PatStatus`, as an old claim, a payment or an entry of the audit trail can name one: from the version that serves `getTreatPlanModule`; one before it leaves them out. |
 | `SecDateEntryFrom` | query | string (date) | Only patients entered on or after this date. |
 | `ClinicNums` | query | array of integer (int64) | Only items whose ClinicNum is one of these (at most 1000; 0: without a clinic). |
 | `FeeSched` | query | integer (int64) | Only items whose FeeSched is this value. |

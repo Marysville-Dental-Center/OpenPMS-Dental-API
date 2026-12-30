@@ -754,7 +754,7 @@ A part of `getChartModule`:  - `ProgressNotes`: `ProgressNotes` and `NotesNext`.
 
 ## ClaimEditPart
 
-A part of `getClaimEdit` that only some buttons need.
+A part of `getClaimEdit` that only some buttons need. `ProcedureNotes` from the version that serves `getTreatPlanModule`.
 
 | Value | Stored as |
 |---|---|
@@ -762,6 +762,7 @@ A part of `getClaimEdit` that only some buttons need.
 | `OrthoBanding` |  |
 | `SeatProcedures` |  |
 | `MedicalEob` |  |
+| `ProcedureNotes` |  |
 
 ## ClaimPaymentEditPart
 
