@@ -28,7 +28,7 @@ since by additions, and lost on 2026-12-29 what no release ever served ([decisio
 | | |
 |---|---|
 | Paths / operations | 1,892 / 2,567 |
-| Schemas | 3,151 |
+| Schemas | 3,152 |
 | Event types | 1,007 |
 | Open PMS - Dental tables | 464: 349 served by PMS core, 113 left out with a reason, 2 not yet decided ([coverage](docs/coverage.md)) |
 
