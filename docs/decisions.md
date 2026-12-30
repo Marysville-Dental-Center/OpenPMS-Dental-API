@@ -4,6 +4,7 @@ Accepted decisions about the API, newest first. Proposals are in [proposal.md](p
 
 | Date | Decision |
 |---|---|
+| 2026-12-30 | **An eForm that imported by itself has its line in the audit trail** (`EFormImported`, a kind of `logAuditLines`, with `EFormNum` and `LeftOut`; from the version that serves `getTreatPlanModule`). The import is several saves, and only the client knows what all of them changed and left out, so no save can enter the line, and no operation is new. The client sends reasons and numbers; names of entries are neither sent nor logged. |
 | 2026-12-30 | **The order of an ERA claim's rows, and which allowed amounts are saved as fees** (`previewEraClaim`, `receiveEraClaim`, `receiveClaimPayment`; from the version that serves `getTreatPlanModule`). The rows stand and are saved by the lines of the claim, as in the program's window. An allowed amount is saved to the plan's allowed fee schedule from a row with a procedure that is no transfer, when it is not below 0; without such a row `save_allowed_fees` isn't asked. |
 | 2026-12-30 | **An EOB attached to an insurance payment is logged** (`attachEob`; from the version that serves `getTreatPlanModule`). Its removal already was; now the security log says who added it, too. |
 | 2026-12-30 | **The newest session is first** (`listAuthSessions`; the text only). It was so from the beginning, and a client that shows who signed in last may rely on it. |
