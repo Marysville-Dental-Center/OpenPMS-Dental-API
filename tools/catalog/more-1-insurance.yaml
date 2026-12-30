@@ -238,6 +238,10 @@ domains:
 
 
               **How many:** the newest 1,000 of the days asked, counted back by whole days. `ItemsNext` says that there are older ones; they come with `ItemsBefore`. Without `ClinicNums`, all ERAs.
+
+
+              **With `Opened`,** the security log gets the entry that the report was opened (`Reports`), before anything is answered; when that can't be done the answer is 503. A client sends it when the window opens and not when it
+              refreshes.
             permission: [Reports]
             query:
               - {name: DateFrom, required: true, description: 'ERAs received on or after this day.', schema: {type: string, format: date}}
@@ -266,6 +270,7 @@ domains:
               - {name: Preauths, description: 'false: without the ERAs that have only preauthorizations.', schema: {type: boolean, default: true}}
               - {name: ZeroPayments, description: 'false: without the ERAs that paid nothing. One whose amount can''t be read is not one of them.', schema: {type: boolean, default: true}}
               - {name: ItemsBefore, description: 'The older ERAs: those received before this day. `ItemsNext` of the answer before.', schema: {type: string, format: date}}
+              - {name: Opened, description: 'true: the window is opened with this read; it is entered in the security log. Sent only to a server that lists the feature `OpenedReports` on `/procedurelogs`.', schema: {type: boolean, default: false}}
             changed_by:
               Events:
                 - {Types: [etrans835.*, etrans.deleted, system.screens_changed], By: All}

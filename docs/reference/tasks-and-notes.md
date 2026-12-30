@@ -213,6 +213,8 @@ Operation: `getAllQuickPasteNotes` · since 1.0 · permission: any signed-in use
 
 What the program's window for tracking referred procedures shows: the referrals of some days that belong to a procedure, with the patient and whom they were referred to. By day, then by number. `Count` is the number of rows on all pages. Nothing here is an opening of a patient's record.
 
+**With `Opened`,** the security log gets the entry that the report was opened (`Reports`), before anything is answered; when that can't be done the answer is 503. A client sends it when the window opens and not when it refreshes or asks for the next page.
+
 Operation: `listProceduresReferred` · since 1.0 · permission: `Reports`
 
 | Parameter | In | Type | Notes |
@@ -222,6 +224,7 @@ Operation: `listProceduresReferred` · since 1.0 · permission: `Reports`
 | `WithCompleted` | query | boolean | Also those whose procedure is done (`DateProcComplete`). |
 | `Offset` | query | integer | Number of rows to skip. |
 | `Limit` | query | integer | Maximum number of rows to return; 0 for the count alone. |
+| `Opened` | query | boolean | true: the window is opened with this read; it is entered in the security log. Sent only to a server that lists the feature `OpenedReports` on `/procedurelogs`. |
 
 | May have changed after | Which |
 |---|---|

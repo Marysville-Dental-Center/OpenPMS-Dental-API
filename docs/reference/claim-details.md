@@ -88,6 +88,8 @@ The ERAs by date and number, each as in `getEraList` with the sums of its matche
 
 **How many:** the newest 1,000 of the days asked, counted back by whole days. `ItemsNext` says that there are older ones; they come with `ItemsBefore`. Without `ClinicNums`, all ERAs.
 
+**With `Opened`,** the security log gets the entry that the report was opened (`Reports`), before anything is answered; when that can't be done the answer is 503. A client sends it when the window opens and not when it refreshes.
+
 Operation: `getEraAutoProcessedReport` · since 1.0 · permission: `Reports`
 
 | Parameter | In | Type | Notes |
@@ -106,6 +108,7 @@ Operation: `getEraAutoProcessedReport` · since 1.0 · permission: `Reports`
 | `Preauths` | query | boolean | false: without the ERAs that have only preauthorizations. |
 | `ZeroPayments` | query | boolean | false: without the ERAs that paid nothing. One whose amount can't be read is not one of them. |
 | `ItemsBefore` | query | string (date) | The older ERAs: those received before this day. `ItemsNext` of the answer before. |
+| `Opened` | query | boolean | true: the window is opened with this read; it is entered in the security log. Sent only to a server that lists the feature `OpenedReports` on `/procedurelogs`. |
 
 | May have changed after | Which |
 |---|---|

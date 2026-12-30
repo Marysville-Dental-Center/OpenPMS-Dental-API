@@ -49294,7 +49294,11 @@ paths:
 
 
         **How many:** the newest 1,000 of the days asked, counted back by whole days. `ItemsNext` says that there are older
-        ones; they come with `ItemsBefore`. Without `ClinicNums`, all ERAs.'
+        ones; they come with `ItemsBefore`. Without `ClinicNums`, all ERAs.
+
+
+        **With `Opened`,** the security log gets the entry that the report was opened (`Reports`), before anything is answered;
+        when that can''t be done the answer is 503. A client sends it when the window opens and not when it refreshes.'
       parameters:
       - name: DateFrom
         in: query
@@ -49403,6 +49407,13 @@ paths:
         schema:
           type: string
           format: date
+      - name: Opened
+        in: query
+        description: 'true: the window is opened with this read; it is entered in the security log. Sent only to a server
+          that lists the feature `OpenedReports` on `/procedurelogs`.'
+        schema:
+          type: boolean
+          default: false
       responses:
         '200':
           description: The ERAs.
@@ -99678,7 +99689,12 @@ paths:
       - Reports
       description: 'What the program''s window for tracking referred procedures shows: the referrals of some days that belong
         to a procedure, with the patient and whom they were referred to. By day, then by number. `Count` is the number of
-        rows on all pages. Nothing here is an opening of a patient''s record.'
+        rows on all pages. Nothing here is an opening of a patient''s record.
+
+
+        **With `Opened`,** the security log gets the entry that the report was opened (`Reports`), before anything is answered;
+        when that can''t be done the answer is 503. A client sends it when the window opens and not when it refreshes or asks
+        for the next page.'
       parameters:
       - name: DateFrom
         in: query
@@ -99715,6 +99731,13 @@ paths:
           minimum: 0
           maximum: 1000
           default: 1000
+      - name: Opened
+        in: query
+        description: 'true: the window is opened with this read; it is entered in the security log. Sent only to a server
+          that lists the feature `OpenedReports` on `/procedurelogs`.'
+        schema:
+          type: boolean
+          default: false
       responses:
         '200':
           description: The referrals.
