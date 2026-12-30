@@ -186,7 +186,8 @@ domains:
           A user's subscription to an alert category, for one clinic (`ClinicNum` -1: every clinic; `null`: the headquarters, or a practice without clinics).
           Without one a user sees only the alerts addressed to them. `Type` is kept for older rows; new subscriptions use
           `AlertCategoryNum`.
-        ops: [list, get, create, update, delete]
+        ops: [list, get]
+        also_emits: [created, deleted]
         filters: [UserNum, AlertCategoryNum]
         create_required: [UserNum, AlertCategoryNum]
         field_descriptions:
@@ -534,12 +535,11 @@ domains:
           One tab of the client's dashboard: its grid size, its order and the dashboard it belongs to
           (`DashboardGroupName`), for one user or user group. The cells on it are `dashboardcells`. The API's own
           measures and dashboards are in the analytics part.
-        ops: [list, get, create, update, delete]
+        ops: [list, get]
+        also_emits: [created, deleted]
         filters: [UserNum, UserGroupNum, DashboardGroupName]
         create_required: [DashboardTabName, DashboardGroupName]
         permissions: {read: [GraphicalReports], create: [GraphicalReportSetup], update: [GraphicalReportSetup], delete: [GraphicalReportSetup]}
-        descriptions:
-          delete: Deletes the tab and its cells.
         actions:
           - name: Groups/{DashboardGroupName}
             scope: collection

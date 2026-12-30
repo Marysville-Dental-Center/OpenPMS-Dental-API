@@ -636,32 +636,6 @@ Operation: `getVitalsign` · since 1.0 · permission: `ChartModule`
 
 Answer: [Vitalsign](clinical.md#vitalsign)
 
-### `POST /vitalsigns`
-
-Height in inches, weight in pounds, blood pressure in mmHg, pulse in beats a minute; `DateTaken` defaults to today.
-
-Operation: `createVitalsign` · since 1.0 · permission: `ChartModule` · can answer with `getMedicalHistory` (`Openpms-Screen`)
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
-
-Request body (`application/json`): [VitalsignCreate](#vitalsigncreate)
-
-Answer: [Vitalsign](clinical.md#vitalsign)
-
-### `PUT /vitalsigns/{VitalsignNum}`
-
-Operation: `updateVitalsign` · since 1.0 · permission: `ChartModule` · can answer with `getMedicalHistory` (`Openpms-Screen`)
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
-
-Request body (`application/json`): [VitalsignUpdate](#vitalsignupdate)
-
-Answer: [Vitalsign](clinical.md#vitalsign)
-
 ### `DELETE /vitalsigns/{VitalsignNum}`
 
 What was recorded as not performed for it (`EhrNotPerformedNum`) goes with it; a pregnancy it is linked to stays. Enters the security log.
@@ -1121,31 +1095,6 @@ The RxPat fields to change; fields left out keep their value.
 | `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum |
 | `RxType` | [RxTypes](enums.md#rxtypes) | to check what bridge is being used to access pdmp. Indexed in database |
 
-### VitalsignCreate
-
-Fields for a new Vitalsign.
-
-| Field | Type | Notes |
-|---|---|---|
-| `PatNum` | integer (int64), or null | **required** · set on create only · refers to `patient.PatNum` · FK to patient.PatNum |
-| `Height` | number | Height of patient in inches. Fractions might be needed some day. Allowed to be 0. Six possible LOINC codes, most applicable is 8302-2, "Body height" |
-| `Weight` | number | Lbs. Allowed to be 0. Six possible LOINC codes, most applicable is 29463-7, "Body weight" |
-| `BpSystolic` | integer (int32) | Units are mmHg (millimeters of mercury). Allowed to be 0. LOINC code 8480-6 |
-| `BpDiastolic` | integer (int32) | Units are mmHg (millimeters of mercury). Allowed to be 0. LOINC code 8462-4 |
-| `DateTaken` | string (date), or null | The date that the vitalsigns were taken |
-| `HasFollowupPlan` | boolean | For an abnormal BMI measurement this must be true in order to meet quality measurement. //intervention? I think these should be deprecated and use an Intervention object instead |
-| `IsIneligible` | boolean | If a BMI was not recorded, this must be true in order to meet quality measurement. For children, this is used as an IsPregnant flag, the only valid reason for not taking BMI on children. //intervention? I think these should be deprecated and use an Intervention object instead |
-| `Documentation` | string, at most 65,535 bytes | For HasFollowupPlan or IsIneligible, this documents the specifics. //intervention? I think these should be deprecated and use an Intervention object instead |
-| `ChildGotNutrition` | boolean | //intervention? I think these should be deprecated and use an Intervention object instead |
-| `ChildGotPhysCouns` | boolean | //intervention? I think these should be deprecated and use an Intervention object instead |
-| `WeightCode` | string, at most 255 characters | Used for CQMs. SNOMED CT code either Normal="", Overweight="238131007", or Underweight="248342006". Set when BMI is found to be "out of range", based on age groups. Should be calculated when vital sign is saved. Calculate based on age as of Jan 1 of the year vitals were taken. Not currently displayed to user |
-| `HeightExamCode` | string, at most 30 characters | FK to ehrcode.CodeValue. Also FK to LOINC.LoincCode. Used for CQMs. LOINC code used to describe the height exam performed. Examples: Body Height Measured=3137-7, Body Height Stated=3138-5, Body Height --pre surgery=8307-1. We will default to Body Height=8302-2, but user can choose another from the list of 6 allowed. Can be blank if BP only |
-| `WeightExamCode` | string, at most 30 characters | FK to ehrcode.CodeValue. Also FK to LOINC.LoincCode. Used for CQMs. LOINC code used to describe the weight exam performed. Examples: Body Weight Measured=3141-9, Body Weight Stated=3142-7, Body Weight --with clothes=8350-1. We will default to Body Weight=29463-7, but user can choose another from the list of 6 allowed. Can be blank if BP only |
-| `BMIExamCode` | string, at most 30 characters | FK to ehrcode.CodeValue. Also FK to LOINC.LoincCode. Used for CQMs. LOINC code used to describe the BMI percentile calculated. We will use LOINC 59576-9 - BMI Percentile Per age and gender. Can be blank if BP only |
-| `EhrNotPerformedNum` | integer (int64), or null | refers to `ehrnotperformed.EhrNotPerformedNum` · FK to ehrnotperformed.EhrNotPerformedNum. This will link a vitalsign to the EhrNotPerformed object where the reason not performed will be stored. The linking will allow us to display the not performed reason directly in the vital sign window and will make CQM queries easier. Will be 0 if not linked to an EhrNotPerformed object |
-| `PregDiseaseNum` | integer (int64), or null | refers to `disease.DiseaseNum` · FK to disease.DiseaseNum. This will link this vitalsign object to a pregnancy diagnosis for this patient. It will be 0 for non pregnant patients. The disease it is linked to will be inserted automatically based on the default value set. In order to change this code for this specific exam it will have to be changed in the problems list |
-| `Pulse` | integer (int32) | Recorded pulse of the patient. Stored in beats per minute |
-
 ### VitalsignList
 
 | Field | Type | Notes |
@@ -1153,27 +1102,3 @@ Fields for a new Vitalsign.
 | `Items` | array of [Vitalsign](clinical.md#vitalsign) | **required** |
 | `Next` | [NextLink](clinical.md#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](clinical.md#serverdatetime) | **required** |
-
-### VitalsignUpdate
-
-The Vitalsign fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
-| `Height` | number | Height of patient in inches. Fractions might be needed some day. Allowed to be 0. Six possible LOINC codes, most applicable is 8302-2, "Body height" |
-| `Weight` | number | Lbs. Allowed to be 0. Six possible LOINC codes, most applicable is 29463-7, "Body weight" |
-| `BpSystolic` | integer (int32) | Units are mmHg (millimeters of mercury). Allowed to be 0. LOINC code 8480-6 |
-| `BpDiastolic` | integer (int32) | Units are mmHg (millimeters of mercury). Allowed to be 0. LOINC code 8462-4 |
-| `DateTaken` | string (date), or null | The date that the vitalsigns were taken |
-| `HasFollowupPlan` | boolean | For an abnormal BMI measurement this must be true in order to meet quality measurement. //intervention? I think these should be deprecated and use an Intervention object instead |
-| `IsIneligible` | boolean | If a BMI was not recorded, this must be true in order to meet quality measurement. For children, this is used as an IsPregnant flag, the only valid reason for not taking BMI on children. //intervention? I think these should be deprecated and use an Intervention object instead |
-| `Documentation` | string, at most 65,535 bytes | For HasFollowupPlan or IsIneligible, this documents the specifics. //intervention? I think these should be deprecated and use an Intervention object instead |
-| `ChildGotNutrition` | boolean | //intervention? I think these should be deprecated and use an Intervention object instead |
-| `ChildGotPhysCouns` | boolean | //intervention? I think these should be deprecated and use an Intervention object instead |
-| `WeightCode` | string, at most 255 characters | Used for CQMs. SNOMED CT code either Normal="", Overweight="238131007", or Underweight="248342006". Set when BMI is found to be "out of range", based on age groups. Should be calculated when vital sign is saved. Calculate based on age as of Jan 1 of the year vitals were taken. Not currently displayed to user |
-| `HeightExamCode` | string, at most 30 characters | FK to ehrcode.CodeValue. Also FK to LOINC.LoincCode. Used for CQMs. LOINC code used to describe the height exam performed. Examples: Body Height Measured=3137-7, Body Height Stated=3138-5, Body Height --pre surgery=8307-1. We will default to Body Height=8302-2, but user can choose another from the list of 6 allowed. Can be blank if BP only |
-| `WeightExamCode` | string, at most 30 characters | FK to ehrcode.CodeValue. Also FK to LOINC.LoincCode. Used for CQMs. LOINC code used to describe the weight exam performed. Examples: Body Weight Measured=3141-9, Body Weight Stated=3142-7, Body Weight --with clothes=8350-1. We will default to Body Weight=29463-7, but user can choose another from the list of 6 allowed. Can be blank if BP only |
-| `BMIExamCode` | string, at most 30 characters | FK to ehrcode.CodeValue. Also FK to LOINC.LoincCode. Used for CQMs. LOINC code used to describe the BMI percentile calculated. We will use LOINC 59576-9 - BMI Percentile Per age and gender. Can be blank if BP only |
-| `EhrNotPerformedNum` | integer (int64), or null | refers to `ehrnotperformed.EhrNotPerformedNum` · FK to ehrnotperformed.EhrNotPerformedNum. This will link a vitalsign to the EhrNotPerformed object where the reason not performed will be stored. The linking will allow us to display the not performed reason directly in the vital sign window and will make CQM queries easier. Will be 0 if not linked to an EhrNotPerformed object |
-| `PregDiseaseNum` | integer (int64), or null | refers to `disease.DiseaseNum` · FK to disease.DiseaseNum. This will link this vitalsign object to a pregnancy diagnosis for this patient. It will be 0 for non pregnant patients. The disease it is linked to will be inserted automatically based on the default value set. In order to change this code for this specific exam it will have to be changed in the problems list |
-| `Pulse` | integer (int32) | Recorded pulse of the patient. Stored in beats per minute |

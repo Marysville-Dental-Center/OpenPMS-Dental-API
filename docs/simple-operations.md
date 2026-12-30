@@ -17,28 +17,28 @@ rest: a row that stands for itself, or one field of it. In the specification it 
 
 ## The five
 
-The examples use deposits: `/deposits`, with the key `DepositNum`.
+The examples use recalls: `/recalls`, with the key `RecallNum`.
 
 | | Request | Answer |
 |---|---|---|
-| **list** | `GET /deposits` | `200`, a page of rows |
-| **get** | `GET /deposits/{DepositNum}` | `200`, the row, with its `ETag` |
-| **create** | `POST /deposits` with `Idempotency-Key` | `201`, the row as stored, with its `ETag` and its address in `Location` |
-| **update** | `PUT /deposits/{DepositNum}` with `If-Match` | `200`, the row as stored, with its new `ETag` |
-| **delete** | `DELETE /deposits/{DepositNum}` with `If-Match` | `204`, without a body |
+| **list** | `GET /recalls` | `200`, a page of rows |
+| **get** | `GET /recalls/{RecallNum}` | `200`, the row, with its `ETag` |
+| **create** | `POST /recalls` with `Idempotency-Key` | `201`, the row as stored, with its `ETag` and its address in `Location` |
+| **update** | `PUT /recalls/{RecallNum}` with `If-Match` | `200`, the row as stored, with its new `ETag` |
+| **delete** | `DELETE /recalls/{RecallNum}` with `If-Match` | `204`, without a body |
 
-They are named after the table: `listDeposits`, `getDeposit`, `createDeposit`, `updateDeposit`, `deleteDeposit`. In
+They are named after the table: `listRecalls`, `getRecall`, `createRecall`, `updateRecall`, `deleteRecall`. In
 [`dist/openapi.yaml`](../dist/openapi.yaml) each is complete and marked `x-simple: list` and so on, so a client can make its code for all of them from one pattern.
 
 ### List
 
 ```json
-{"Items": [ ... ], "Next": "/api/v1/deposits?Offset=100&Limit=100", "ServerDateTime": "2026-03-10T16:02:11Z"}
+{"Items": [ ... ], "Next": "/api/v1/recalls?Offset=100&Limit=100", "ServerDateTime": "2026-03-10T16:02:11Z"}
 ```
 
 - **Pages:** `Offset` is how many rows to skip, and `Limit` how many to answer (100 when left out, at most 1,000). Or follow `Next` until it is `null`.
 - **Filters** stand in the table's row. Several together all have to hold. A filter named after a field takes that value (`ProvNum=4`); one in the plural takes several,
-  separated by commas (`DepositNums=17,18`), at most 1,000; one with `From` or `To` takes a day, which counts whole. A filter marked "No index" is slow alone: use it beside another. For a
+  separated by commas (`RecallNums=17,18`), at most 1,000; one with `From` or `To` takes a day, which counts whole. A filter marked "No index" is slow alone: use it beside another. For a
   generator, `x-filter` says what each compares.
 - **Only what changed:** where a table has the filter `DateTStamp`, send the `ServerDateTime` of the last answer and get what changed since. Rows deleted meanwhile
   are not in it; events tell of those.
@@ -80,6 +80,6 @@ Every refusal is a [problem](guide.md#6-errors) with a `code`.
 ## Who may, and what follows
 
 - **Permission:** any one of those in the table is enough. Some operations ask for more in certain cases, and their description says which.
-- **Events:** a create, an update and a delete are told to everyone who may read the row, as `deposit.created`, `deposit.updated` and `deposit.deleted`, with the row's key and never its contents
+- **Events:** a create, an update and a delete are told to everyone who may read the row, as `recall.created`, `recall.updated` and `recall.deleted`, with the row's key and never its contents
   ([events](guide.md#7-events)).
 - **The rest is as the program does it:** the security log under the user's name, the histories, the signals to other workstations.

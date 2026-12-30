@@ -69,28 +69,6 @@ Operation: `getLanguagePat` · since 1.0 · permission: any signed-in user
 
 Answer: [LanguagePat](#languagepat)
 
-### `POST /languagepats`
-
-Set exactly one of `PrefName` and `EFormFieldDefNum`; one translation per text and language (409).
-
-Operation: `createLanguagePat` · since 1.0 · permission: `Setup` or `EFormEdit`
-
-Request body (`application/json`): [LanguagePatCreate](#languagepatcreate)
-
-Answer: [LanguagePat](#languagepat)
-
-### `PUT /languagepats/{LanguagePatNum}`
-
-Operation: `updateLanguagePat` · since 1.0 · permission: `Setup` or `EFormEdit`
-
-Request body (`application/json`): [LanguagePatUpdate](#languagepatupdate)
-
-Answer: [LanguagePat](#languagepat)
-
-### `DELETE /languagepats/{LanguagePatNum}`
-
-Operation: `deleteLanguagePat` · since 1.0 · permission: `Setup` or `EFormEdit`
-
 ## `/languages`
 
 ### `GET /languages`
@@ -288,17 +266,6 @@ The practice's translation, into a patient's preferred language, of a text shown
 | `Translation` | string, at most 65,535 bytes | The translated text. Max 65,000 characters. Might store complex email templates |
 | `EFormFieldDefNum` | integer (int64), or null | refers to `eformfielddef.EFormFieldDefNum` · FK to eformfielddef.EFormFieldDefNum. This is how eForms get translated. Once a def is converted to an eForm, this is not needed. The eForm fields have all the translated text. Will be 0 if this is a pref translation |
 
-### LanguagePatCreate
-
-Fields for a new LanguagePat.
-
-| Field | Type | Notes |
-|---|---|---|
-| `PrefName` | string, at most 255 characters | FK to pref.PrefName. There are about 30 of these in use. This allows us to translate the value stored for templates like email, postcard, text, etc. Will be empty string if this is an eForm translation.> |
-| `Language` | string, at most 255 characters | **required** · The language, as a three-letter ISO 639-2 code or the practice's own name for a language. |
-| `Translation` | string, at most 65,535 bytes | **required** · The translated text. Max 65,000 characters. Might store complex email templates |
-| `EFormFieldDefNum` | integer (int64), or null | refers to `eformfielddef.EFormFieldDefNum` · FK to eformfielddef.EFormFieldDefNum. This is how eForms get translated. Once a def is converted to an eForm, this is not needed. The eForm fields have all the translated text. Will be 0 if this is a pref translation |
-
 ### LanguagePatList
 
 | Field | Type | Notes |
@@ -306,17 +273,6 @@ Fields for a new LanguagePat.
 | `Items` | array of [LanguagePat](#languagepat) | **required** |
 | `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
-### LanguagePatUpdate
-
-The LanguagePat fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
-| `PrefName` | string, at most 255 characters | FK to pref.PrefName. There are about 30 of these in use. This allows us to translate the value stored for templates like email, postcard, text, etc. Will be empty string if this is an eForm translation.> |
-| `Language` | string, at most 255 characters | The language, as a three-letter ISO 639-2 code or the practice's own name for a language. |
-| `Translation` | string, at most 65,535 bytes | The translated text. Max 65,000 characters. Might store complex email templates |
-| `EFormFieldDefNum` | integer (int64), or null | refers to `eformfielddef.EFormFieldDefNum` · FK to eformfielddef.EFormFieldDefNum. This is how eForms get translated. Once a def is converted to an eForm, this is not needed. The eForm fields have all the translated text. Will be 0 if this is a pref translation |
 
 ### Letter
 

@@ -415,20 +415,6 @@ Operation: `getClaimTracking` · since 1.0 · permission: `ClaimView`
 
 Answer: [ClaimTracking](insurance.md#claimtracking)
 
-### `POST /claimtrackings`
-
-A follow-up note or status on a claim (a call to the payer, a reply, an error). `TrackingDefNum` is a claim custom-tracking status definition; it is required when the practice does not allow "none". `TrackingErrorDefNum` names an error definition. The claim's `CustomTracking` is set to the newest status. Written by staff and by the workflow job that follows claims up.
-
-Operation: `createClaimTracking` · since 1.0 · permission: `UpdateCustomTracking` · can answer with `getClaimEdit` or `getClaimsToSend` (`Openpms-Screen`)
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
-
-Request body (`application/json`): [ClaimTrackingCreate](#claimtrackingcreate)
-
-Answer: [ClaimTracking](insurance.md#claimtracking)
-
 ### `PUT /claimtrackings/{ClaimTrackingNum}`
 
 Changes the note or the status, or assigns the entry to a user (`UserNum`); the entry's time is renewed. With the feature `ClaimsArea` on `/claims` (decision 2026-12-16), an update that carries `TrackingDefNum` also sets the claim's `CustomTracking` to it, as the program's tracking window saves an entry (`FormClaimCustomTrackingUpdate`: the claim's status set with the entry's, whichever entry it is and whether or not it changed), and emits `claim.updated`. An entry keeps its `TrackingType`: another one is 400 (`read_only`), the stored one may be sent from the version that serves `getTreatPlanModule`; one before it refuses the member. A client leaves it out.
@@ -442,19 +428,6 @@ Operation: `updateClaimTracking` · since 1.0 · permission: `UpdateCustomTracki
 Request body (`application/json`): [ClaimTrackingUpdate](#claimtrackingupdate)
 
 Answer: [ClaimTracking](insurance.md#claimtracking)
-
-### `DELETE /claimtrackings/{ClaimTrackingNum}`
-
-Operation: `deleteClaimTracking` · since 1.0 · permission: `UpdateCustomTracking` · can answer with `getClaimEdit` or `getClaimsToSend` (`Openpms-Screen`)
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
-
-| Response | Meaning |
-|---|---|
-| `200` | Done, as with `204`, when `Openpms-Screen` asked for a screen. The answer is that screen alone. (application/json: object) |
-| `204` | Deleted. |
 
 ## `/covcats`
 
@@ -1245,19 +1218,6 @@ The ClaimPayment fields to change; fields left out keep their value.
 | `PayType` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum. 0 if not attached to any definitions |
 | `PayGroup` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum. The payment group for this claim payment |
 | `IsPartial` | boolean |  |
-
-### ClaimTrackingCreate
-
-Fields for a new ClaimTracking.
-
-| Field | Type | Notes |
-|---|---|---|
-| `ClaimNum` | integer (int64), or null | **required** · set on create only · refers to `claim.ClaimNum` · FK to claim.ClaimNum |
-| `TrackingType` | [ClaimTrackingType](enums.md#claimtrackingtype) | Identifies the type of claimtracking row |
-| `UserNum` | integer (int64), or null | refers to `user.UserNum` · FK to user.UserNum |
-| `Note` | string, at most 65,535 bytes | Generic column for additional info |
-| `TrackingDefNum` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum for custom tracking when TrackingType=StatusHistory |
-| `TrackingErrorDefNum` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum for custom tracking errors when TrackingType=StatusHistory |
 
 ### ClaimTrackingUpdate
 

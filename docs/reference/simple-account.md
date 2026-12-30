@@ -133,20 +133,6 @@ Request body (`application/json`): [DepositWithItems](#depositwithitems)
 
 Answer: [Deposit](account.md#deposit)
 
-### `PUT /deposits/{DepositNum}`
-
-From the version that serves `sendDepositToQuickBooksOnline`: while the server is sending the deposit to QuickBooks Online, a changed date or memo is 409 `send_in_progress`.
-
-Operation: `updateDeposit` · since 1.0 · permission: `DepositSlips` · can answer with `getDepositList` or `getDepositWhole` (`Openpms-Screen`)
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
-
-Request body (`application/json`): [DepositUpdate](#depositupdate)
-
-Answer: [Deposit](account.md#deposit)
-
 ### `DELETE /deposits/{DepositNum}`
 
 The Delete of the program's Edit Deposit Slip window. Needs `DepositSlips` on the deposit's date. Its payments can be deposited again.
@@ -692,19 +678,6 @@ The Adjustment fields to change; fields left out keep their value.
 | `Items` | array of [Deposit](account.md#deposit) | **required** |
 | `Next` | [NextLink](account.md#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](account.md#serverdatetime) | **required** |
-
-### DepositUpdate
-
-The Deposit fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
-| `DateDeposit` | string (date), or null | The date of the deposit |
-| `BankAccountInfo` | string, at most 65,535 bytes | User editable. Usually includes name on the account and account number. Possibly the bank name as well |
-| `Memo` | string, at most 255 characters | Short description to help identify the deposit |
-| `Batch` | string, at most 25 characters | Holds the batch number for the deposit. Does not have a default value. 25 character limit |
-| `DepositAccountNum` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum. Links this deposit to a definition of type AutoDeposit. When set to a valid value, it indicates that this deposit is an "auto deposit" |
-| `IsSentToQuickBooksOnline` | boolean | Bool that indicates of a deposit has already been sent via QuickBooks Online. Defaults to false. Only true when successfully sent from FormDepositEdit.cs |
 
 ### DepositWithItems
 

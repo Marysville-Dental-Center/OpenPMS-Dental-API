@@ -114,28 +114,6 @@ Operation: `getPrinter` · since 1.0 · permission: any signed-in user
 
 Answer: [Printer](#printer)
 
-### `POST /printers`
-
-One per workstation and print situation (409).
-
-Operation: `createPrinter` · since 1.0 · permission: `PrinterSetup`
-
-Request body (`application/json`): [PrinterCreate](#printercreate)
-
-Answer: [Printer](#printer)
-
-### `PUT /printers/{PrinterNum}`
-
-Operation: `updatePrinter` · since 1.0 · permission: `PrinterSetup`
-
-Request body (`application/json`): [PrinterUpdate](#printerupdate)
-
-Answer: [Printer](#printer)
-
-### `DELETE /printers/{PrinterNum}`
-
-Operation: `deletePrinter` · since 1.0 · permission: `PrinterSetup`
-
 ## `/providercliniclinks`
 
 Better saved with [`saveProvider`](schedule.md#post-providerssave).
@@ -257,20 +235,6 @@ Answer: [RequiredFieldList](#requiredfieldlist)
 Operation: `getRequiredField` · since 1.0 · permission: any signed-in user
 
 Answer: [RequiredField](#requiredfield)
-
-### `POST /requiredfields`
-
-Operation: `createRequiredField` · since 1.0 · permission: `Setup`
-
-Request body (`application/json`): [RequiredFieldCreate](#requiredfieldcreate)
-
-Answer: [RequiredField](#requiredfield)
-
-### `DELETE /requiredfields/{RequiredFieldNum}`
-
-Deletes the requirement with its conditions.
-
-Operation: `deleteRequiredField` · since 1.0 · permission: `Setup`
 
 ## `/scheduledprocesses`
 
@@ -494,19 +458,6 @@ The printer one workstation uses for one print situation (statements, claims, la
 | `FileExtension` | string, at most 255 characters | String that holds the file extension type for this printer. No leading period. Example pdf or xps. Only used when IsVirtualPrinter is true |
 | `IsVirtualPrinter` | boolean | Bool that indicates if this printer is a virtual printer (pdf, xps, etc) |
 
-### PrinterCreate
-
-Fields for a new Printer.
-
-| Field | Type | Notes |
-|---|---|---|
-| `ComputerNum` | integer (int64), or null | **required** · set on create only · refers to `computer.ComputerNum` · FK to computer.ComputerNum. This will be changed some day to refer to the computername, because it would make more sense as a key than a cryptic number |
-| `PrintSit` | [PrintSituation](enums.md#printsituation) | One of about 10 different situations where printing takes place. PrintSituation.Default is the program's own default situation, not the Windows default printer. If no printer object exists for a situation, the Default situation's row applies, and without that the Windows default printer is used with no prompt (25.4 documentation; see PrintSituationRules) |
-| `PrinterName` | string, at most 255 characters | The name of the printer as set from the specified computer. Empty means "use the Default situation's printer, or the Windows default" |
-| `DisplayPrompt` | boolean | If true, then user will be prompted for printer. Otherwise, print directly with little user interaction. A row must exist when this is true, even with no printer chosen |
-| `FileExtension` | string, at most 255 characters | String that holds the file extension type for this printer. No leading period. Example pdf or xps. Only used when IsVirtualPrinter is true |
-| `IsVirtualPrinter` | boolean | Bool that indicates if this printer is a virtual printer (pdf, xps, etc) |
-
 ### PrinterList
 
 | Field | Type | Notes |
@@ -514,18 +465,6 @@ Fields for a new Printer.
 | `Items` | array of [Printer](#printer) | **required** |
 | `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
-### PrinterUpdate
-
-The Printer fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
-| `PrintSit` | [PrintSituation](enums.md#printsituation) | One of about 10 different situations where printing takes place. PrintSituation.Default is the program's own default situation, not the Windows default printer. If no printer object exists for a situation, the Default situation's row applies, and without that the Windows default printer is used with no prompt (25.4 documentation; see PrintSituationRules) |
-| `PrinterName` | string, at most 255 characters | The name of the printer as set from the specified computer. Empty means "use the Default situation's printer, or the Windows default" |
-| `DisplayPrompt` | boolean | If true, then user will be prompted for printer. Otherwise, print directly with little user interaction. A row must exist when this is true, even with no printer chosen |
-| `FileExtension` | string, at most 255 characters | String that holds the file extension type for this printer. No leading period. Example pdf or xps. Only used when IsVirtualPrinter is true |
-| `IsVirtualPrinter` | boolean | Bool that indicates if this printer is a virtual printer (pdf, xps, etc) |
 
 ### ProviderClinicLink
 
@@ -636,15 +575,6 @@ The RequiredFieldCondition fields to change; fields left out keep their value.
 | `Operator` | [ConditionOperator](enums.md#conditionoperator) | The operator that is being applied to the ConditionType |
 | `ConditionValue` | string, at most 255 characters | The value that the condition is being compared against. Could be 18, Fulltime, Male, etc |
 | `ConditionRelationship` | [LogicalOperator](enums.md#logicaloperator) | 0-None,1-And,2-Or. This field is only used when comparing continuous values such as age or date |
-
-### RequiredFieldCreate
-
-Fields for a new RequiredField.
-
-| Field | Type | Notes |
-|---|---|---|
-| `FieldType` | [RequiredFieldType](enums.md#requiredfieldtype) | **required** · The area of the program that uses this field |
-| `FieldName` | [RequiredFieldName](enums.md#requiredfieldname) | **required** |
 
 ### RequiredFieldList
 

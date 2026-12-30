@@ -1893,14 +1893,14 @@ domains:
         label: deposits
         label_one: deposit
         event: deposit
-        screens: {create: [getDepositList, getNewDepositEdit], update: [getDepositList, getDepositWhole], delete: [getDepositList, getNewDepositEdit]}
+        screens: {create: [getDepositList, getNewDepositEdit], delete: [getDepositList, getNewDepositEdit]}
         description: >-
           One bank deposit: the patient payments and insurance payments that were taken to the bank together. They name it in their `DepositNum`.
 
 
           `deposit.updated` is also sent when something of the deposit's window changes that is not in its own row: a payment on it (its date, amount, type, clinic, check, or that it was taken off), and its accounting
           transaction. So who shows deposits need not follow every payment.
-        ops: [list, get, create, update, delete]
+        ops: [list, get, create, delete]
         filters:
           - Batch
           - {name: DateFrom, description: 'Only deposits made on or after this date.', schema: {type: string, format: date}}
@@ -1916,8 +1916,6 @@ domains:
             A deposit slip for patient payments and insurance payments not yet deposited; `Amount` is their total.
             Partial insurance payments and payments of zero cannot be deposited. `BankAccountInfo` defaults to the
             practice's bank number.
-          update: >-
-            From the version that serves `sendDepositToQuickBooksOnline`: while the server is sending the deposit to QuickBooks Online, a changed date or memo is 409 `send_in_progress`.
           delete: >-
             The Delete of the program's Edit Deposit Slip window. Needs `DepositSlips` on the deposit's date. Its payments can be deposited again.
 
@@ -2071,7 +2069,7 @@ domains:
               **QuickBooks** stays the client's work and comes after the save, so a deposit is never there and not here. When QuickBooks has taken it, the client saves the deposit again with
               `SentToQuickBooks`: that writes the log entry and, for QuickBooks Online, sets the mark on the deposit, which is never taken off. When QuickBooks refuses it, the user decides whether to keep the deposit or
               delete it. From the version that serves `sendDepositToQuickBooksOnline`, that operation sends the deposit to QuickBooks Online and sets the mark itself; `SentToQuickBooks` `Desktop` stays the client's.
-              While it is sending, a changed date or memo is 409 `send_in_progress`, here and in `updateDeposit`.
+              While it is sending, a changed date or memo is 409 `send_in_progress`.
             permission: [DepositSlips]
             billing_write: true
             if_match: optional
