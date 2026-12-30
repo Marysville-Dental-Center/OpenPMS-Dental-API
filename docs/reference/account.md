@@ -242,7 +242,7 @@ Operation: `getAccountCharges` · since 1.0 · permission: `AccountModule` or `C
 | `system.screens_changed` | of a patient in `Covers.PatNums` |
 | without an event of its own | another day has begun |
 | without an event of its own | the caller's permissions or clinics changed |
-| without an event of its own | a preference changed: `PrePayAllowedForTpProcs`, `BalancesDontSubtractIns`, `AdjustmentsOffsetEachOther`, `PayPlansVersion`, `RigorousAccounting`, `AllowPrepayProvider`, `PrepaymentUnearnedType`, `TpUnearnedType`, `IncomeTransfersTreatNegativeProductionAsIncome`, `SalesTaxDoAutomate`, `SalesTaxAdjustmentType`, `EasyNoClinics` |
+| without an event of its own | a preference changed: `PrePayAllowedForTpProcs`, `BalancesDontSubtractIns`, `AdjustmentsOffsetEachOther`, `PayPlansVersion`, `RigorousAccounting`, `AllowPrepayProvider`, `PrepaymentUnearnedType`, `TpUnearnedType`, `IncomeTransfersTreatNegativeProductionAsIncome`, `SalesTaxDoAutomate`, `SalesTaxPercentage`, `SalesTaxAdjustmentType`, `EasyNoClinics` |
 
 | Response | Meaning |
 |---|---|
@@ -1728,7 +1728,7 @@ Operation: `getNewPaymentEdit` · since 1.0 · permission: `AccountModule` or `P
 | `system.screens_changed` | of a patient in `Covers.PatNums` |
 | without an event of its own | another day has begun |
 | without an event of its own | the caller's permissions or clinics changed |
-| without an event of its own | a preference changed: `PrePayAllowedForTpProcs`, `BalancesDontSubtractIns`, `AdjustmentsOffsetEachOther`, `PayPlansVersion`, `RigorousAccounting`, `AllowPrepayProvider`, `PrepaymentUnearnedType`, `TpUnearnedType`, `IncomeTransfersTreatNegativeProductionAsIncome`, `SalesTaxDoAutomate`, `SalesTaxAdjustmentType`, `EasyNoClinics` |
+| without an event of its own | a preference changed: `PrePayAllowedForTpProcs`, `BalancesDontSubtractIns`, `AdjustmentsOffsetEachOther`, `PayPlansVersion`, `RigorousAccounting`, `AllowPrepayProvider`, `PrepaymentUnearnedType`, `TpUnearnedType`, `IncomeTransfersTreatNegativeProductionAsIncome`, `SalesTaxDoAutomate`, `SalesTaxPercentage`, `SalesTaxAdjustmentType`, `EasyNoClinics` |
 
 | Response | Meaning |
 |---|---|
@@ -1955,7 +1955,7 @@ Operation: `getPaymentEdit` · since 1.0 · permission: `AccountModule` or `Char
 | `system.screens_changed` | of a patient in `Covers.PatNums` |
 | without an event of its own | another day has begun |
 | without an event of its own | the caller's permissions or clinics changed |
-| without an event of its own | a preference changed: `PrePayAllowedForTpProcs`, `BalancesDontSubtractIns`, `AdjustmentsOffsetEachOther`, `PayPlansVersion`, `RigorousAccounting`, `AllowPrepayProvider`, `PrepaymentUnearnedType`, `TpUnearnedType`, `IncomeTransfersTreatNegativeProductionAsIncome`, `SalesTaxDoAutomate`, `SalesTaxAdjustmentType`, `EasyNoClinics` |
+| without an event of its own | a preference changed: `PrePayAllowedForTpProcs`, `BalancesDontSubtractIns`, `AdjustmentsOffsetEachOther`, `PayPlansVersion`, `RigorousAccounting`, `AllowPrepayProvider`, `PrepaymentUnearnedType`, `TpUnearnedType`, `IncomeTransfersTreatNegativeProductionAsIncome`, `SalesTaxDoAutomate`, `SalesTaxPercentage`, `SalesTaxAdjustmentType`, `EasyNoClinics` |
 
 | Response | Meaning |
 |---|---|
@@ -2485,9 +2485,11 @@ Operation: `listPayPlanFigures` · since 1.0 · permission: `AccountModule`
 
 | May have changed after | Which |
 |---|---|
-| `payplan.*`, `payplancharge.*`, `payplanlink.*`, `paysplit.*`, `procedure.*`, `adjustment.*`, `patient.updated`, `patient.deleted` | of a patient in `Covers.PatNums` |
+| `payplan.*`, `payplancharge.*`, `payplanlink.*`, `paysplit.*`, `claimproc.*`, `procedure.*`, `adjustment.*`, `patient.updated`, `patient.deleted` | of a patient in `Covers.PatNums` |
+| `procedurecode.*` | any |
 | without an event of its own | another day has begun |
 | without an event of its own | the caller's permissions or clinics changed |
+| without an event of its own | a preference changed: `SalesTaxDoAutomate`, `SalesTaxPercentage` |
 
 | Response | Meaning |
 |---|---|
@@ -2804,7 +2806,7 @@ Operation: `getPayPlanEdit` · since 1.0 · permission: `AccountModule`
 | `system.screens_changed` | of a patient in `Covers.PatNums` |
 | without an event of its own | another day has begun |
 | without an event of its own | the caller's permissions or clinics changed |
-| without an event of its own | a preference changed: `PayPlanItemDateShowProc`, `PayPlansVersion` |
+| without an event of its own | a preference changed: `PayPlanItemDateShowProc`, `PayPlansVersion`, `DynamicPayPlanPrepaymentUnearnedType`, `PrepaymentUnearnedType`, `AllowPrepayProvider`, `SalesTaxDoAutomate`, `SalesTaxPercentage` |
 
 | Response | Meaning |
 |---|---|

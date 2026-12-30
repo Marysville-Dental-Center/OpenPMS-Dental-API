@@ -4901,6 +4901,7 @@ paths:
         - TpUnearnedType
         - IncomeTransfersTreatNegativeProductionAsIncome
         - SalesTaxDoAutomate
+        - SalesTaxPercentage
         - SalesTaxAdjustmentType
         - EasyNoClinics
   /accountmodules/{PatNum}/Ledger:
@@ -85314,6 +85315,7 @@ paths:
         - TpUnearnedType
         - IncomeTransfersTreatNegativeProductionAsIncome
         - SalesTaxDoAutomate
+        - SalesTaxPercentage
         - SalesTaxAdjustmentType
         - EasyNoClinics
   /payments/Online:
@@ -87673,14 +87675,22 @@ paths:
           - payplancharge.*
           - payplanlink.*
           - paysplit.*
+          - claimproc.*
           - procedure.*
           - adjustment.*
           - patient.updated
           - patient.deleted
           By: PatNum
+        - Types:
+          - procedurecode.*
+          By: All
         Also:
         - Date
         - Rights
+        - Preferences
+        Preferences:
+        - SalesTaxDoAutomate
+        - SalesTaxPercentage
   /payplans/NewEdit:
     get:
       operationId: getNewPayPlanEdit
@@ -88289,6 +88299,11 @@ paths:
         Preferences:
         - PayPlanItemDateShowProc
         - PayPlansVersion
+        - DynamicPayPlanPrepaymentUnearnedType
+        - PrepaymentUnearnedType
+        - AllowPrepayProvider
+        - SalesTaxDoAutomate
+        - SalesTaxPercentage
   /payplans/{PayPlanNum}/IssueCharges:
     post:
       operationId: issueDynamicPayPlanCharges

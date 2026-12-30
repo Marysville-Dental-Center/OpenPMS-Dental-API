@@ -121,7 +121,7 @@ domains:
                 - {Types: [deposit.*, reconcile.*, transaction.*, journalentry.*, account.*, recurringcharge.*, insplan.*, carrier.*, clinic.*, procedurecode.*, definition.*], By: All}
                 - {Types: [system.screens_changed], By: PatNum}
               Also: [Date, Rights, Preferences]
-              Preferences: [PrePayAllowedForTpProcs, BalancesDontSubtractIns, AdjustmentsOffsetEachOther, PayPlansVersion, RigorousAccounting, AllowPrepayProvider, PrepaymentUnearnedType, TpUnearnedType, IncomeTransfersTreatNegativeProductionAsIncome, SalesTaxDoAutomate, SalesTaxAdjustmentType, EasyNoClinics]
+              Preferences: [PrePayAllowedForTpProcs, BalancesDontSubtractIns, AdjustmentsOffsetEachOther, PayPlansVersion, RigorousAccounting, AllowPrepayProvider, PrepaymentUnearnedType, TpUnearnedType, IncomeTransfersTreatNegativeProductionAsIncome, SalesTaxDoAutomate, SalesTaxPercentage, SalesTaxAdjustmentType, EasyNoClinics]
             response: PaymentEditWindow
             response_description: The payment's window.
           - name: NewEdit
@@ -1194,8 +1194,10 @@ domains:
               - {name: PayPlanNums, required: true, description: 'The plans.', style: form, explode: false, schema: {type: array, minItems: 1, maxItems: 100, items: {type: integer, format: int64, minimum: 1}}}
             changed_by:
               Events:
-                - {Types: [payplan.*, payplancharge.*, payplanlink.*, paysplit.*, procedure.*, adjustment.*, patient.updated, patient.deleted], By: PatNum}
-              Also: [Date, Rights]
+                - {Types: [payplan.*, payplancharge.*, payplanlink.*, paysplit.*, claimproc.*, procedure.*, adjustment.*, patient.updated, patient.deleted], By: PatNum}
+                - {Types: [procedurecode.*], By: All}
+              Also: [Date, Rights, Preferences]
+              Preferences: [SalesTaxDoAutomate, SalesTaxPercentage]
             response: PayPlanFigureList
             response_description: The plans.
           - name: Edit
@@ -1222,7 +1224,7 @@ domains:
                 - {Types: [insplan.*, carrier.*, procedurecode.*, definition.*, program.*], By: All}
                 - {Types: [system.screens_changed], By: PatNum}
               Also: [Date, Rights, Preferences]
-              Preferences: [PayPlanItemDateShowProc, PayPlansVersion]
+              Preferences: [PayPlanItemDateShowProc, PayPlansVersion, DynamicPayPlanPrepaymentUnearnedType, PrepaymentUnearnedType, AllowPrepayProvider, SalesTaxDoAutomate, SalesTaxPercentage]
             response: PayPlanEditWindow
             response_description: The plan's window.
           - name: NewEdit
@@ -3349,7 +3351,7 @@ domains:
                 - {Types: [definition.*, procedurecode.*, clinic.*], By: All}
                 - {Types: [system.screens_changed], By: PatNum}
               Also: [Date, Rights, Preferences]
-              Preferences: [PrePayAllowedForTpProcs, BalancesDontSubtractIns, AdjustmentsOffsetEachOther, PayPlansVersion, RigorousAccounting, AllowPrepayProvider, PrepaymentUnearnedType, TpUnearnedType, IncomeTransfersTreatNegativeProductionAsIncome, SalesTaxDoAutomate, SalesTaxAdjustmentType, EasyNoClinics]
+              Preferences: [PrePayAllowedForTpProcs, BalancesDontSubtractIns, AdjustmentsOffsetEachOther, PayPlansVersion, RigorousAccounting, AllowPrepayProvider, PrepaymentUnearnedType, TpUnearnedType, IncomeTransfersTreatNegativeProductionAsIncome, SalesTaxDoAutomate, SalesTaxPercentage, SalesTaxAdjustmentType, EasyNoClinics]
             response: AccountCharges
             response_description: The charges with what is left on them.
           - name: PatientBalances
