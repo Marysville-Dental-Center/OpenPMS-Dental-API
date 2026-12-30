@@ -119,6 +119,36 @@ Operation: `getStatementPdf` · since 1.0 · permission: `AccountModule` or `Bil
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
+### `GET /workflow/statements/{StatementNum}/csv`
+
+**Get a statement's entries as a CSV file.**
+
+The file that the Statement window's "Export as CSV" makes, finished: a client keeps, attaches or sends the bytes as they are. Besides one of the permissions below it needs `StatementCSV` (403).
+
+**What is in it.** A header line and a line with `Invoice/Statement Number`, `Date Created` (`DateSent`), `Procedure Total` (`BalTotal`), `Ins Estimate` (`InsEst`; for an invoice `Adjustment Total`) and `Total Amount` (`BalTotal` less `InsEst`; for an invoice `BalTotal`), as the statement has them stored. Two empty lines. Then a header line and a line for each row of the statement's main table, in its order, also in the service date view: `Date`, `Patient Number`, `Patient Name`, `Code`, `Description`, `Charges`, `Credits`, `Balance`.
+
+**The rows** are made by the same rule and in the same place as those of the document (`createStatementDocument`, `getStatementPdf`), from the account as it is now: a statement keeps its range and its choices, not its rows. Asked for together with the document it has the same rows; long after, it has what was changed since. `ExcludeTransfers` is not stored either, so a client sends what it drew the document with.
+
+**The form.** UTF-8 without a byte order mark, lines end with CR LF. Every value is in double quotes, and one inside a value is doubled; the header lines have none. The lines of values, and the first header line, end with a comma. Dates are written as on the document. A description may have a line break in its quotes.
+
+It only reads: nothing is stored, filed or noted, and it needs no document. To keep the file with the patient's images, a client gives it with `uploadDocumentFile` and `createDocument` and the `Origin` `StatementCsv`, in the category that `createStatementDocument` takes. 422 `patient_missing` when the statement's patient does not exist any more.
+
+Operation: `getStatementCsv` · since 1.0 · permission: `AccountModule` or `Billing`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `StatementNum` | path | integer (int64) | **required** ·  |
+| `ExcludeTransfers` | query | boolean | Without the income transfers, as in `getStatementPdf`. The service date view shows them in both. |
+
+| Response | Meaning |
+|---|---|
+| `200` | The file, never cached (`Cache-Control: no-store`). (text/csv: string) |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
 ### `GET /workflow/statementmailings`
 
 **List the print batches of mail statements, newest first.**

@@ -946,7 +946,7 @@ domains:
                   TaskNum: {type: integer, format: int64, minimum: 1, description: 'Only with the `Origin` `TaskAttachment`: the task, once it is saved. It must be about this patient (422 `not_the_tasks_patient`).'}
           DocumentOrigin:
             type: string
-            enum: [TreatPlan, PayPlan, Sheet, EForm, LetterMerge, MedLab, PerioChart, ToothChart, TaskAttachment, ClaimAttachment, ClaimResponse, ServiceDateView, ImagesForm, MountDrop, NoteFile, TigerView]
+            enum: [TreatPlan, PayPlan, Sheet, EForm, LetterMerge, MedLab, PerioChart, ToothChart, TaskAttachment, ClaimAttachment, ClaimResponse, ServiceDateView, ImagesForm, MountDrop, NoteFile, TigerView, StatementCsv]
             description: |
               Where the document comes from, when it is part of other work than bringing images in. It then needs that work's permission instead of `ImageCreate` (403 `not_granted`). Left out for a scan, an import, a photo and everything else. The same is sent with `uploadDocumentFile` and
               `createDocument`. Not for a file with a `Purpose` or a `Reassign`, and with `MountItemNum` only `MountDrop` (400).
@@ -969,6 +969,7 @@ domains:
               - `NoteFile`: a file fetched from the address in a document's note, for `convertDocumentNote`. `ImagingModule`. Only with `uploadDocumentFile`.
               - `TigerView`: a file that this imaging program left in the folder of its bridge. Any signed-in user, while its program link is enabled (403 `program_disabled`), and only a file with the extension `.tig`.
                 Not for `importDocument`: such a file tells only the patient's number, no name and no birth date to compare.
+              - `StatementCsv`: the CSV file of a statement (`getStatementCsv`), with the extension `.csv`. `StatementCSV`.
 
               A statement or a receipt is `createStatementDocument`'s, and a scanned EOB is `attachEob`'s.
           DocumentChange:
