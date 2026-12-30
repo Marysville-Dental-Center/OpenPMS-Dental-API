@@ -1118,7 +1118,7 @@ tags:
   description: 'Links from the client to other programs (imaging programs and other bridges, built in or added by the practice),
     their settings, the toolbar buttons that launch them, and providers'' electronic prescribing enrollment. A link does nothing
     until the practice enables it. Settings that hold credentials are never returned with the others: `showProgramLinkCredentials`
-    answers those of six links, for a call that only the user''s computer can make.'
+    answers those of seven links, for a call that only the user''s computer can make.'
 - name: Program link credentials
   description: 'The program''s program links whose calls to an outside party the API makes (their periodic work runs in the
     API): their credentials, kept in the API''s key store and never returned, and a connection test.'
@@ -96689,12 +96689,14 @@ paths:
         it there (`AccountModule`) or to check it in Database Maintenance (`Setup`): the answer then also has `CardToken`,
         the token under which that card is held, with one entry in the security log for both. With `CardTransactionNum` it
         has none, as `startCardTransaction` answers the token. `PreXionViewer`, `DentalStudio` and `Clerri`: any member of
-        the staff who may start the link, by the rule of `getPatientForProgramLink`. No other link has any here (409 `by_server`).
+        the staff who may start the link, by the rule of `getPatientForProgramLink`; so also `DemandForce`, for the file that
+        its program on the computer reads. No other link has any here (409 `by_server`).
 
 
         **Whose they are.** The clinic''s own for `Xcharge` and `EdgeExpress`, and none is taken from another clinic or the
         practice. `PaySimple`: the clinic''s, and the practice''s where the clinic has no such setting at all. `Clerri`: the
-        clinic''s, else the practice''s. `PreXionViewer` and `DentalStudio` have one for the practice, whatever the clinic.
+        clinic''s, else the practice''s. `PreXionViewer`, `DentalStudio` and `DemandForce` have one for the practice, whatever
+        the clinic.
 
 
         Each answer is an entry in the security log ("Program link credentials read: <ProgName>, for <the clinic>", with the
@@ -96709,9 +96711,9 @@ paths:
         belong to the link or the clinic; 409 `link_off`, `link_discontinued`, `by_server`, `card_transaction_state`, `other_source`
         (the saved card is Global Payments V2''s), `no_token` (X-Charge''s gateway holds the saved card under none), `not_used`
         (`Clerri`, when the address of its dashboard has no `[ClientKey]`), and `not_configured` when one of the credentials
-        can''t be read, or is missing for `EdgeExpress`, `PaySimple` or `Clerri`, with their names in the message. The programs
-        behind `Xcharge`, `PreXionViewer` and `DentalStudio` can be started without a password: an empty one is answered as
-        an empty text.'
+        can''t be read, or is missing for `EdgeExpress`, `PaySimple`, `Clerri` or `DemandForce`, with their names in the message.
+        The programs behind `Xcharge`, `PreXionViewer` and `DentalStudio` can be started without a password: an empty one
+        is answered as an empty text.'
       parameters:
       - name: ProgramNum
         in: path
@@ -96967,29 +96969,37 @@ paths:
   /programs/{ProgramNum}/Token:
     post:
       operationId: getProgramLinkToken
-      summary: Get a short-lived token with which a program link opens the other program signed in.
+      summary: Get a token with which a program link uses the other program signed in.
       tags:
       - Program Links
       x-since: '1.0'
       x-permission: []
-      description: '`XVWeb` alone has one, and any other link is refused (409 `no_token`). The server signs in there with
-        the link''s user name and password and answers only the token, which is good for a few minutes; the client puts it
-        in the address that it opens. A token that was asked for before is answered again until 10 seconds before its end.
+      description: '`XVWeb` and `Pearl` have one, and any other link is refused (409 `no_token`). The server signs in there
+        with the link''s credentials and answers only the token.
 
 
-        **A link starts without it too:** the other program then asks for its own sign-in. So after any refusal below, or
-        no answer, the client opens the link without a token.
+        **`XVWeb`:** good for a few minutes, with the link''s user name and password; the client puts it in the address that
+        it opens. A token that was asked for before is answered again until 10 seconds before its end. **The link starts without
+        it too:** the other program then asks for its own sign-in. So after any refusal below, or no answer, the client opens
+        the link without a token. For any signed-in member of the staff who may start the link, by the rule of `getPatientForProgramLink`.
+        A client keeps it nowhere and asks each time.
 
 
-        For any signed-in member of the staff who may start the link, by the rule of `getPatientForProgramLink` (403 `staff_only`;
-        409 `link_off`). Each answer has an entry in the audit log before it; when that can''t be done, it is 503 `audit_unavailable`.
-        It has `Cache-Control: no-store`, is not kept for its `Idempotency-Key`, and is in no log, trace or event. A client
-        keeps it nowhere and asks each time.
+        **`Pearl`:** good for some days, with the link''s client ID and client secret; the client sends images there with
+        it, after `TokenType` in the header `Authorization`. The practice has one, answered until an hour before its end.
+        A client keeps it in memory alone, until then, and doesn''t ask for each image. When Pearl refuses it, the client
+        asks once more with `WasRefused`. For who has `ImagingModule` or `ImageCreate`.
 
 
-        Refused with 409 `not_configured` when the link has no address, user name or password that can be read, or when its
-        address is not one of `https`: the password goes out encrypted or not at all. 502 `link_refused` when the other side
-        answers with anything but a token, and `link_unreachable` when it doesn''t answer within 15 seconds.'
+        Refused: 403 `staff_only`, and without the permission; 409 `link_off`. Each answer has an entry before it, for `XVWeb`
+        in the audit log and for `Pearl` in the security log ("Program link token read: Pearl."); when that can''t be done,
+        it is 503 `audit_unavailable`. It has `Cache-Control: no-store`, is not kept for its `Idempotency-Key`, and is in
+        no log, trace or event.
+
+
+        Refused with 409 `not_configured` when one of the link''s credentials is missing or can''t be read, or when the address
+        of `XVWeb` is none or not one of `https`: the password goes out encrypted or not at all. 502 `link_refused` when the
+        other side answers with anything but a token, and `link_unreachable` when it doesn''t answer within 15 seconds.'
       parameters:
       - name: ProgramNum
         in: path
@@ -96999,7 +97009,18 @@ paths:
           format: int64
           minimum: 1
       - $ref: '#/components/parameters/IdempotencyKey'
-      x-no-body: true
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                WasRefused:
+                  type: boolean
+                  default: false
+                  description: '`Pearl`: it refused the token that was answered before. Another one is asked for, unless the
+                    practice''s is less than a minute old.'
       responses:
         '200':
           description: The token.
@@ -257471,6 +257492,7 @@ components:
           - PreXionViewer
           - DentalStudio
           - Clerri
+          - DemandForce
         ClinicNum:
           type: integer
           format: int64
@@ -257488,7 +257510,7 @@ components:
           type: string
           x-secret: true
           readOnly: true
-          description: '`PaySimple`.'
+          description: '`PaySimple`; `DemandForce` (the license key).'
         XWebId:
           type: string
           readOnly: true
@@ -257576,7 +257598,11 @@ components:
           type: string
           x-secret: true
           readOnly: true
-          description: As it goes into the address, not encoded yet.
+          description: As it goes into the address or the header, not encoded yet.
+        TokenType:
+          type: string
+          readOnly: true
+          description: '`Pearl`: what stands before the token in the header `Authorization`.'
         ExpiresAt:
           type: string
           format: date-time

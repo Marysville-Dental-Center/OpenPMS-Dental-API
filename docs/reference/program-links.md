@@ -2,7 +2,7 @@
 
 # Program Links
 
-Links from the client to other programs (imaging programs and other bridges, built in or added by the practice), their settings, the toolbar buttons that launch them, and providers' electronic prescribing enrollment. A link does nothing until the practice enables it. Settings that hold credentials are never returned with the others: `showProgramLinkCredentials` answers those of six links, for a call that only the user's computer can make.
+Links from the client to other programs (imaging programs and other bridges, built in or added by the practice), their settings, the toolbar buttons that launch them, and providers' electronic prescribing enrollment. A link does nothing until the practice enables it. Settings that hold credentials are never returned with the others: `showProgramLinkCredentials` answers those of seven links, for a call that only the user's computer can make.
 
 [Reference index](README.md) · Reports and the service itself
 
@@ -524,13 +524,13 @@ Request body (`application/json`): object
 
 For a card terminal, a card form or another program on the user's computer, which the server can't reach or which gets a card number that never comes to the server. Every other call to such a service is the server's own, and its credentials are in no answer.
 
-**What a link gives, and to whom.** `Xcharge`, `EdgeExpress` and `PaySimple`: with `CardTransactionNum`, a card transaction that the caller started (`startCardTransaction`, which has checked the permission), for this link's processor and this clinic, and that is `Prepared` or `Sent`. Its `Source` is `XServer` for `Xcharge`, `EdgeExpressRCM` for `EdgeExpress`, and `PaySimple` or `PaySimpleACH` for `PaySimple`, there only for a number that is typed: a void, a refund and a saved card are the server's own calls (409 `by_server`), as are those of the sources `XWeb` and `EdgeExpressCNP`. `Xcharge` also with `CreditCardNum`, a saved card that X-Charge's gateway holds, whatever its `CCSource`, to change or remove it there (`AccountModule`) or to check it in Database Maintenance (`Setup`): the answer then also has `CardToken`, the token under which that card is held, with one entry in the security log for both. With `CardTransactionNum` it has none, as `startCardTransaction` answers the token. `PreXionViewer`, `DentalStudio` and `Clerri`: any member of the staff who may start the link, by the rule of `getPatientForProgramLink`. No other link has any here (409 `by_server`).
+**What a link gives, and to whom.** `Xcharge`, `EdgeExpress` and `PaySimple`: with `CardTransactionNum`, a card transaction that the caller started (`startCardTransaction`, which has checked the permission), for this link's processor and this clinic, and that is `Prepared` or `Sent`. Its `Source` is `XServer` for `Xcharge`, `EdgeExpressRCM` for `EdgeExpress`, and `PaySimple` or `PaySimpleACH` for `PaySimple`, there only for a number that is typed: a void, a refund and a saved card are the server's own calls (409 `by_server`), as are those of the sources `XWeb` and `EdgeExpressCNP`. `Xcharge` also with `CreditCardNum`, a saved card that X-Charge's gateway holds, whatever its `CCSource`, to change or remove it there (`AccountModule`) or to check it in Database Maintenance (`Setup`): the answer then also has `CardToken`, the token under which that card is held, with one entry in the security log for both. With `CardTransactionNum` it has none, as `startCardTransaction` answers the token. `PreXionViewer`, `DentalStudio` and `Clerri`: any member of the staff who may start the link, by the rule of `getPatientForProgramLink`; so also `DemandForce`, for the file that its program on the computer reads. No other link has any here (409 `by_server`).
 
-**Whose they are.** The clinic's own for `Xcharge` and `EdgeExpress`, and none is taken from another clinic or the practice. `PaySimple`: the clinic's, and the practice's where the clinic has no such setting at all. `Clerri`: the clinic's, else the practice's. `PreXionViewer` and `DentalStudio` have one for the practice, whatever the clinic.
+**Whose they are.** The clinic's own for `Xcharge` and `EdgeExpress`, and none is taken from another clinic or the practice. `PaySimple`: the clinic's, and the practice's where the clinic has no such setting at all. `Clerri`: the clinic's, else the practice's. `PreXionViewer`, `DentalStudio` and `DemandForce` have one for the practice, whatever the clinic.
 
 Each answer is an entry in the security log ("Program link credentials read: <ProgName>, for <the clinic>", with the card transaction or the card), which is written before the credentials are answered: when it can't be written, the answer is 503 `audit_unavailable` and has none. The answer has `Cache-Control: no-store` and is not kept for its `Idempotency-Key` either: the same request sent again has its own entry. No log, trace, event or other answer has them. A client asks for each call anew, uses them for that call and keeps them nowhere, not in memory either.
 
-Refused, without an entry: 403 `staff_only`, `clinic_not_allowed` (not with a card transaction, whose clinic was settled at its start), and without the permission; 422 when what is named with it is missing, is another user's, or doesn't belong to the link or the clinic; 409 `link_off`, `link_discontinued`, `by_server`, `card_transaction_state`, `other_source` (the saved card is Global Payments V2's), `no_token` (X-Charge's gateway holds the saved card under none), `not_used` (`Clerri`, when the address of its dashboard has no `[ClientKey]`), and `not_configured` when one of the credentials can't be read, or is missing for `EdgeExpress`, `PaySimple` or `Clerri`, with their names in the message. The programs behind `Xcharge`, `PreXionViewer` and `DentalStudio` can be started without a password: an empty one is answered as an empty text.
+Refused, without an entry: 403 `staff_only`, `clinic_not_allowed` (not with a card transaction, whose clinic was settled at its start), and without the permission; 422 when what is named with it is missing, is another user's, or doesn't belong to the link or the clinic; 409 `link_off`, `link_discontinued`, `by_server`, `card_transaction_state`, `other_source` (the saved card is Global Payments V2's), `no_token` (X-Charge's gateway holds the saved card under none), `not_used` (`Clerri`, when the address of its dashboard has no `[ClientKey]`), and `not_configured` when one of the credentials can't be read, or is missing for `EdgeExpress`, `PaySimple`, `Clerri` or `DemandForce`, with their names in the message. The programs behind `Xcharge`, `PreXionViewer` and `DentalStudio` can be started without a password: an empty one is answered as an empty text.
 
 Operation: `showProgramLinkCredentials` · since 1.0 · permission: any signed-in user
 
@@ -640,15 +640,17 @@ Request body (`application/json`): object
 
 ### `POST /programs/{ProgramNum}/Token`
 
-**Get a short-lived token with which a program link opens the other program signed in.**
+**Get a token with which a program link uses the other program signed in.**
 
-`XVWeb` alone has one, and any other link is refused (409 `no_token`). The server signs in there with the link's user name and password and answers only the token, which is good for a few minutes; the client puts it in the address that it opens. A token that was asked for before is answered again until 10 seconds before its end.
+`XVWeb` and `Pearl` have one, and any other link is refused (409 `no_token`). The server signs in there with the link's credentials and answers only the token.
 
-**A link starts without it too:** the other program then asks for its own sign-in. So after any refusal below, or no answer, the client opens the link without a token.
+**`XVWeb`:** good for a few minutes, with the link's user name and password; the client puts it in the address that it opens. A token that was asked for before is answered again until 10 seconds before its end. **The link starts without it too:** the other program then asks for its own sign-in. So after any refusal below, or no answer, the client opens the link without a token. For any signed-in member of the staff who may start the link, by the rule of `getPatientForProgramLink`. A client keeps it nowhere and asks each time.
 
-For any signed-in member of the staff who may start the link, by the rule of `getPatientForProgramLink` (403 `staff_only`; 409 `link_off`). Each answer has an entry in the audit log before it; when that can't be done, it is 503 `audit_unavailable`. It has `Cache-Control: no-store`, is not kept for its `Idempotency-Key`, and is in no log, trace or event. A client keeps it nowhere and asks each time.
+**`Pearl`:** good for some days, with the link's client ID and client secret; the client sends images there with it, after `TokenType` in the header `Authorization`. The practice has one, answered until an hour before its end. A client keeps it in memory alone, until then, and doesn't ask for each image. When Pearl refuses it, the client asks once more with `WasRefused`. For who has `ImagingModule` or `ImageCreate`.
 
-Refused with 409 `not_configured` when the link has no address, user name or password that can be read, or when its address is not one of `https`: the password goes out encrypted or not at all. 502 `link_refused` when the other side answers with anything but a token, and `link_unreachable` when it doesn't answer within 15 seconds.
+Refused: 403 `staff_only`, and without the permission; 409 `link_off`. Each answer has an entry before it, for `XVWeb` in the audit log and for `Pearl` in the security log ("Program link token read: Pearl."); when that can't be done, it is 503 `audit_unavailable`. It has `Cache-Control: no-store`, is not kept for its `Idempotency-Key`, and is in no log, trace or event.
+
+Refused with 409 `not_configured` when one of the link's credentials is missing or can't be read, or when the address of `XVWeb` is none or not one of `https`: the password goes out encrypted or not at all. 502 `link_refused` when the other side answers with anything but a token, and `link_unreachable` when it doesn't answer within 15 seconds.
 
 Operation: `getProgramLinkToken` · since 1.0 · permission: any signed-in user
 
@@ -656,6 +658,8 @@ Operation: `getProgramLinkToken` · since 1.0 · permission: any signed-in user
 |---|---|---|---|
 | `ProgramNum` | path | integer (int64) | **required** ·  |
 | `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+
+Request body (`application/json`): object
 
 | Response | Meaning |
 |---|---|
@@ -886,11 +890,11 @@ Those of the link that was asked for; the members of the others are left out.
 
 | Field | Type | Notes |
 |---|---|---|
-| `ProgName` | one of `Xcharge`, `EdgeExpress`, `PaySimple`, `PreXionViewer`, `DentalStudio`, `Clerri` | **required** |
+| `ProgName` | one of `Xcharge`, `EdgeExpress`, `PaySimple`, `PreXionViewer`, `DentalStudio`, `Clerri`, `DemandForce` | **required** |
 | `ClinicNum` | integer (int64) | **required** · Whose they are; 0 for the practice's. |
 | `UserName` | string | read-only · `Xcharge`, `PaySimple`, `PreXionViewer`. |
 | `Password` | string | read-only · `Xcharge`, `PreXionViewer`, `DentalStudio`. |
-| `ApiKey` | string | read-only · `PaySimple`. |
+| `ApiKey` | string | read-only · `PaySimple`; `DemandForce` (the license key). |
 | `XWebId` | string | read-only · `EdgeExpress`. |
 | `TerminalId` | string | read-only · `EdgeExpress`. |
 | `AuthKey` | string | read-only · `EdgeExpress`. |
@@ -901,7 +905,8 @@ Those of the link that was asked for; the members of the others are left out.
 
 | Field | Type | Notes |
 |---|---|---|
-| `Token` | string | **required** · read-only · As it goes into the address, not encoded yet. |
+| `Token` | string | **required** · read-only · As it goes into the address or the header, not encoded yet. |
+| `TokenType` | string | read-only · `Pearl`: what stands before the token in the header `Authorization`. |
 | `ExpiresAt` | string (date-time) | **required** · read-only |
 
 ### ProgramLinksEnsured
