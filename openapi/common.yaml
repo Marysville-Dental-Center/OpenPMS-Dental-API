@@ -523,7 +523,7 @@ components:
           format: int64
           description: >-
             For `400` with `code` `validation_failed` (`saveClaimEdit`): the row of `ClaimProcs` that is not of the claim. Added 2026-12-29 within
-            `v1`.
+            `v1`. For `409` with `code` `row_changed` (`saveClaimEdit`, `updateClaimProc`): the row that changed since it was read. Added 2026-12-30 within `v1`.
         CodeNum:
           type: integer
           format: int64
