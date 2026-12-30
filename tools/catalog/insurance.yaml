@@ -2404,21 +2404,31 @@ domains:
             scope: collection
             method: GET
             operationId: getClaimsToSend
-            summary: Get the claims that wait to be sent, as Insurance Claims lists them.
+            summary: Get the claims that wait to be sent, as Insurance Claims lists them, or chosen claims in the same form.
             description: >-
               Every claim that is waiting to be sent (`W`) or probably sent (`P`), of all clinics the caller may use and of no clinic: the upper list of the program's Insurance Claims
               window (`Claims.GetQueueList`). All of them are answered at once, by date of service, last name, first name and the claim's number; the client filters by clinic, provider, carrier, custom tracking and code.
+
+
+              **Chosen claims** (`ClaimNums`): exactly these, whatever their status, with the same members and in the same order. For a window that sends or prints claims which it has already, as Edit Claim, the
+              Account and the Treatment Plan do. Like `getClaimEdit` it answers a claim whatever its clinic. One that is gone is left out, and `Covers` has the patients of those that are there.
 
 
               **What a claim is missing** is not in it: `validateClaims` checks a claim. A client that keeps its result drops it when the claim's `SecDateTEdit` is another one.
 
 
               **What is new** in the list comes when it is opened or refreshed, which always asks the server: whoever has it open is told of changes to its own rows only.
-              A `claim.created` of a patient who is not in `Covers` may be a newer claim for this list.
+              Without `ClaimNums`, a `claim.created` of a patient who is not in `Covers` may be a newer claim for this list.
 
 
               It changes nothing and fetches nothing from a clearinghouse.
             permission: [ClaimSend]
+            query:
+              - name: ClaimNums
+                description: 'Exactly these claims, whatever their status and clinic. One that is gone is left out. Left out, every claim that waits. Added 2026-12-30 within `v1`.'
+                style: form
+                explode: false
+                schema: {type: array, minItems: 1, maxItems: 1000, items: {type: integer, format: int64, minimum: 1}}
             changed_by:
               Events:
                 - {Types: [claim.*, claimproc.*, etrans.*, procedure.*, patient.*, patplan.*], By: PatNum}
@@ -3750,13 +3760,13 @@ domains:
               Covers: {$ref: '#/components/schemas/Covers'}
           ClaimToSend:
             type: object
-            description: One claim that waits to be sent.
+            description: One claim that waits to be sent, or one of `ClaimNums`.
             required: [ClaimNum, PatNum, PatName, ClaimStatus, DateService, CarrierName, CarrierNum, ClinicNum, ProvTreat, MedType, ClearinghouseNum, NoSendElect, Ordinal, CanSendElect, ProcCodes, CustomTracking, HasIcd9, UnconfirmedSend, LegacySend, SecDateTEdit]
             properties:
               ClaimNum: {type: integer, format: int64}
               PatNum: {type: [integer, 'null'], format: int64, description: 'null when the claim''s patient does not exist any more.'}
               PatName: {type: string, description: '`last name, first name middle initial`.'}
-              ClaimStatus: {type: string, enum: [W, P]}
+              ClaimStatus: {type: string, enum: [U, H, W, P, S, R, I], description: 'Without `ClaimNums` only `W` and `P`. A client must accept one that it does not know.'}
               DateService: {type: [string, 'null'], format: date}
               CarrierName: {type: string}
               CarrierNum: {type: [integer, 'null'], format: int64, description: 'The carrier of the claim''s plan (`PlanNum`), which `CarrierName` names; `null` when the plan or its carrier does not exist any more.'}
