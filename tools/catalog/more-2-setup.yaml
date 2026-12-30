@@ -1619,14 +1619,13 @@ domains:
         description: >-
           The practice's translation, into a patient's preferred language, of a text shown or sent to patients:
           a message template preference (`PrefName`) or an eForm field (`EFormFieldDefNum`).
-        ops: [list, get, create, update, delete]
+        ops: [list, get]
+        also_emits: [created, deleted]
         filters: [PrefName, Language, EFormFieldDefNum]
         field_descriptions:
           Language: The language, as a three-letter ISO 639-2 code or the practice's own name for a language.
         create_required: [Language, Translation]
         permissions: {read: [], create: [Setup, EFormEdit], update: [Setup, EFormEdit], delete: [Setup, EFormEdit]}
-        descriptions:
-          create: Set exactly one of `PrefName` and `EFormFieldDefNum`; one translation per text and language (409).
         actions:
           - name: Set
             scope: collection
@@ -1726,12 +1725,11 @@ domains:
           A field that must be filled in on a patient, insurance or claim payment window (`FieldType`,
           `FieldName`), always or when its conditions (`requiredfieldconditions`) hold. The API checks the same
           rules on writes to those records.
-        ops: [list, get, create, delete]
+        ops: [list, get]
+        also_emits: [created, deleted]
         filters: [FieldType, FieldName]
         create_required: [FieldType, FieldName]
         permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}
-        descriptions:
-          delete: Deletes the requirement with its conditions.
         actions:
           - name: Add
             scope: collection
@@ -1831,13 +1829,12 @@ domains:
         description: >-
           The printer one workstation uses for one print situation (statements, claims, labels and so on),
           whether to ask first, and whether it prints to a file of a given type instead.
-        ops: [list, get, create, update, delete]
+        ops: [list, get]
+        also_emits: [created, deleted]
         filters: [ComputerNum]
         create_required: [ComputerNum]
         read_only: [ComputerNum]
         permissions: {read: [], create: [PrinterSetup], update: [PrinterSetup], delete: [PrinterSetup]}
-        descriptions:
-          create: One per workstation and print situation (409).
         actions:
           - name: Set
             scope: collection

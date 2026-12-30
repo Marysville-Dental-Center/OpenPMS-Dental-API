@@ -169,18 +169,6 @@ Operation: `getDefLink` · since 1.0 · permission: any signed-in user
 
 Answer: [DefLink](#deflink)
 
-### `POST /deflinks`
-
-Operation: `createDefLink` · since 1.0 · permission: `Setup`
-
-Request body (`application/json`): [DefLinkCreate](#deflinkcreate)
-
-Answer: [DefLink](#deflink)
-
-### `DELETE /deflinks/{DefLinkNum}`
-
-Operation: `deleteDefLink` · since 1.0 · permission: `Setup`
-
 ## `/displayfields`
 
 Better saved with [`saveChartView`](setup-lists.md#post-chartviewssave), [`setDisplayFields`](setup.md#put-displayfieldscategoriescategory).
@@ -201,26 +189,6 @@ Answer: [DisplayFieldList](#displayfieldlist)
 Operation: `getDisplayField` · since 1.0 · permission: any signed-in user
 
 Answer: [DisplayField](setup.md#displayfield)
-
-### `POST /displayfields`
-
-Operation: `createDisplayField` · since 1.0 · permission: `Setup`
-
-Request body (`application/json`): [DisplayFieldCreate](#displayfieldcreate)
-
-Answer: [DisplayField](setup.md#displayfield)
-
-### `PUT /displayfields/{DisplayFieldNum}`
-
-Operation: `updateDisplayField` · since 1.0 · permission: `Setup`
-
-Request body (`application/json`): [DisplayFieldUpdate](#displayfieldupdate)
-
-Answer: [DisplayField](setup.md#displayfield)
-
-### `DELETE /displayfields/{DisplayFieldNum}`
-
-Operation: `deleteDisplayField` · since 1.0 · permission: `Setup`
 
 ## `/preferences`
 
@@ -511,16 +479,6 @@ Links a definition to another record, by `LinkType`: for example the appointment
 | `FKey` | integer (int64) | A foreign key to a table associated with the DefLinkType. Uses include: ClinicNum with DefLinkType ClinicSpecialty, PatNum with DefLinkType Patient |
 | `LinkType` | [DefLinkType](enums.md#deflinktype) | The type of link |
 
-### DefLinkCreate
-
-Fields for a new DefLink.
-
-| Field | Type | Notes |
-|---|---|---|
-| `DefNum` | integer (int64), or null | **required** · refers to `definition.DefNum` · FK to definition.DefNum. The definition that is linked to |
-| `FKey` | integer (int64) | **required** · A foreign key to a table associated with the DefLinkType. Uses include: ClinicNum with DefLinkType ClinicSpecialty, PatNum with DefLinkType Patient |
-| `LinkType` | [DefLinkType](enums.md#deflinktype) | **required** · The type of link |
-
 ### DefLinkList
 
 | Field | Type | Notes |
@@ -549,21 +507,6 @@ The Def fields to change; fields left out keep their value.
 | `IsHidden` | boolean | If hidden, the item will not show on any list, but can still be referenced |
 | `Supp` | string, at most 255 characters | Added in Open Dental 26.1: an extra value for the categories that need one more field than ItemValue. Empty for the others |
 
-### DisplayFieldCreate
-
-Fields for a new DisplayField.
-
-| Field | Type | Notes |
-|---|---|---|
-| `InternalName` | string, at most 255 characters | **required** · This is the internal name that OD uses to identify the field within this category. This will be the default description if the user doesn't specify an alternate in Description. For Ortho chart, this column will be "Signature", "Provider", or blank. For SuperFamilyGridCols, if this is a patfield column, then this will be blank |
-| `ItemOrder` | integer (int32) | Order to display in the grid or list. Every entry must have a unique itemorder |
-| `Description` | string, at most 255 characters | Optional alternate description to display for field. Can be in another language. For Ortho, this is the 'key', since InternalName is blank sometimes. For SuperFamilyGridCols, if this is a patfield column, then this will be the name of the patfield.FieldName |
-| `ColumnWidth` | integer (int32) | For grid columns, this lets user override the column width. Especially useful for foreign languages |
-| `Category` | [DisplayFieldCategory](enums.md#displayfieldcategory) | **required** · If category is 0, then this is attached to a ChartView |
-| `ChartViewNum` | integer (int64), or null | refers to `chartview.ChartViewNum` · FK to chartview.ChartViewNum. 0 if attached to a category |
-| `PickList` | string, at most 65,535 bytes | Newline delimited string which contains the selectable options in combo box dropdowns. Specifically for the Ortho chart |
-| `DescriptionOverride` | string, at most 255 characters | Only used in Ortho and SuperFamilyGridCols (PatField). Ortho chart display fields utilize the InternalName field for Signature and Provider indicators, this field is here to override description. Some users want to use different fields but use the same description for multiple tabs. Example: The display field of WeightWeekly shows as "Weight" and in another tab the field for WeightMonthly can also show as "Weight" |
-
 ### DisplayFieldList
 
 | Field | Type | Notes |
@@ -571,21 +514,6 @@ Fields for a new DisplayField.
 | `Items` | array of [DisplayField](setup.md#displayfield) | **required** |
 | `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
-### DisplayFieldUpdate
-
-The DisplayField fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
-| `InternalName` | string, at most 255 characters | This is the internal name that OD uses to identify the field within this category. This will be the default description if the user doesn't specify an alternate in Description. For Ortho chart, this column will be "Signature", "Provider", or blank. For SuperFamilyGridCols, if this is a patfield column, then this will be blank |
-| `ItemOrder` | integer (int32) | Order to display in the grid or list. Every entry must have a unique itemorder |
-| `Description` | string, at most 255 characters | Optional alternate description to display for field. Can be in another language. For Ortho, this is the 'key', since InternalName is blank sometimes. For SuperFamilyGridCols, if this is a patfield column, then this will be the name of the patfield.FieldName |
-| `ColumnWidth` | integer (int32) | For grid columns, this lets user override the column width. Especially useful for foreign languages |
-| `Category` | [DisplayFieldCategory](enums.md#displayfieldcategory) | If category is 0, then this is attached to a ChartView |
-| `ChartViewNum` | integer (int64), or null | refers to `chartview.ChartViewNum` · FK to chartview.ChartViewNum. 0 if attached to a category |
-| `PickList` | string, at most 65,535 bytes | Newline delimited string which contains the selectable options in combo box dropdowns. Specifically for the Ortho chart |
-| `DescriptionOverride` | string, at most 255 characters | Only used in Ortho and SuperFamilyGridCols (PatField). Ortho chart display fields utilize the InternalName field for Signature and Provider indicators, this field is here to override description. Some users want to use different fields but use the same description for multiple tabs. Example: The display field of WeightWeekly shows as "Weight" and in another tab the field for WeightMonthly can also show as "Weight" |
 
 ### NextLink
 

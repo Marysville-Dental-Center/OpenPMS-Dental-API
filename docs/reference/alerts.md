@@ -22,7 +22,7 @@ How they work: [simple operations](../simple-operations.md). What is a table's o
 | `/alertcategorylinks` | [list](simple-alerts.md#get-alertcategorylinks) · [get](simple-alerts.md#get-alertcategorylinksalertcategorylinknum) · [create](simple-alerts.md#post-alertcategorylinks) · [delete](simple-alerts.md#delete-alertcategorylinksalertcategorylinknum) |  |
 | `/alertitems` | [list](simple-alerts.md#get-alertitems) · [get](simple-alerts.md#get-alertitemsalertitemnum) · [create](simple-alerts.md#post-alertitems) |  |
 | `/alertreads` | [list](simple-alerts.md#get-alertreads) · [get](simple-alerts.md#get-alertreadsalertreadnum) · [create](simple-alerts.md#post-alertreads) · [delete](simple-alerts.md#delete-alertreadsalertreadnum) |  |
-| `/alertsubs` | [list](simple-alerts.md#get-alertsubs) · [get](simple-alerts.md#get-alertsubsalertsubnum) · [create](simple-alerts.md#post-alertsubs) · [update](simple-alerts.md#put-alertsubsalertsubnum) · [delete](simple-alerts.md#delete-alertsubsalertsubnum) | [`replaceAlertSubs`](alerts.md#post-alertsubsreplace) |
+| `/alertsubs` | [list](simple-alerts.md#get-alertsubs) · [get](simple-alerts.md#get-alertsubsalertsubnum) | [`replaceAlertSubs`](alerts.md#post-alertsubsreplace) |
 
 ## Operations
 

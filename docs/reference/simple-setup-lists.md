@@ -166,28 +166,6 @@ Operation: `getDashboardLayout` · since 1.0 · permission: `GraphicalReports`
 
 Answer: [DashboardLayout](setup-lists.md#dashboardlayout)
 
-### `POST /dashboardlayouts`
-
-Operation: `createDashboardLayout` · since 1.0 · permission: `GraphicalReportSetup`
-
-Request body (`application/json`): [DashboardLayoutCreate](#dashboardlayoutcreate)
-
-Answer: [DashboardLayout](setup-lists.md#dashboardlayout)
-
-### `PUT /dashboardlayouts/{DashboardLayoutNum}`
-
-Operation: `updateDashboardLayout` · since 1.0 · permission: `GraphicalReportSetup`
-
-Request body (`application/json`): [DashboardLayoutUpdate](#dashboardlayoutupdate)
-
-Answer: [DashboardLayout](setup-lists.md#dashboardlayout)
-
-### `DELETE /dashboardlayouts/{DashboardLayoutNum}`
-
-Deletes the tab and its cells.
-
-Operation: `deleteDashboardLayout` · since 1.0 · permission: `GraphicalReportSetup`
-
 ## `/dictcustoms`
 
 ### `GET /dictcustoms`
@@ -453,20 +431,6 @@ The DashboardCell fields to change; fields left out keep their value.
 | `CellSettings` | string, at most 65,535 bytes | Typically a serialized string that the control will accept in order to change view attributes |
 | `RefreshRateSeconds` | integer (int32) | Not used yet. Frequency at which the cached data behind this cell should be retrieved |
 
-### DashboardLayoutCreate
-
-Fields for a new DashboardLayout.
-
-| Field | Type | Notes |
-|---|---|---|
-| `UserNum` | integer (int64), or null | refers to `userod.UserNum` · FK to userod.UserNum |
-| `UserGroupNum` | integer (int64), or null | refers to `usergroup.UserGroupNum` · FK to usergroup.UserGroupNum |
-| `DashboardTabName` | string, at most 255 characters | **required** · Text shown in the tab header |
-| `DashboardTabOrder` | integer (int32) | Orders the tabs in the tab control. 0 based |
-| `DashboardRows` | integer (int32) | Number of rows for this DashboardLayout. Min value of 1 |
-| `DashboardColumns` | integer (int32) | Number of columns for this DashboardLayout. Min value of 1 |
-| `DashboardGroupName` | string, at most 255 characters | **required** · Groups multiple DashboardLayout(s) together |
-
 ### DashboardLayoutList
 
 | Field | Type | Notes |
@@ -474,20 +438,6 @@ Fields for a new DashboardLayout.
 | `Items` | array of [DashboardLayout](setup-lists.md#dashboardlayout) | **required** |
 | `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
-### DashboardLayoutUpdate
-
-The DashboardLayout fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
-| `UserNum` | integer (int64), or null | refers to `userod.UserNum` · FK to userod.UserNum |
-| `UserGroupNum` | integer (int64), or null | refers to `usergroup.UserGroupNum` · FK to usergroup.UserGroupNum |
-| `DashboardTabName` | string, at most 255 characters | Text shown in the tab header |
-| `DashboardTabOrder` | integer (int32) | Orders the tabs in the tab control. 0 based |
-| `DashboardRows` | integer (int32) | Number of rows for this DashboardLayout. Min value of 1 |
-| `DashboardColumns` | integer (int32) | Number of columns for this DashboardLayout. Min value of 1 |
-| `DashboardGroupName` | string, at most 255 characters | Groups multiple DashboardLayout(s) together |
 
 ### DictCustom
 

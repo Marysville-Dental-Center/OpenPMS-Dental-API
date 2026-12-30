@@ -4827,14 +4827,15 @@ domains:
 
       - path: vitalsigns
         saved_by: {create: [saveVitalsign], update: [saveVitalsign]}
-        screens: {create: [getMedicalHistory], update: [getMedicalHistory], delete: [getMedicalHistory]}
+        screens: {delete: [getMedicalHistory]}
         table: Vitalsign
         key: VitalsignNum
         noun: Vitalsign
         label: vital signs
         label_one: vital sign record
         event: vitalsign
-        ops: [list, get, create, update, delete]
+        ops: [list, get, delete]
+        also_emits: [created]
         filters:
           - {name: DateTakenFrom, description: 'Only records taken on or after this date.', schema: {type: string, format: date}}
           - {name: DateTakenTo, description: 'Only records taken on or before this date.', schema: {type: string, format: date}}
@@ -4847,7 +4848,6 @@ domains:
           AgeMonths: {type: [integer, 'null'], description: 'The full months beyond `AgeYears`, 0 to 11. As `AgeYears` in everything else.'}
         permissions: {read: [ChartModule], create: [ChartModule], update: [ChartModule], delete: [ChartModule]}
         descriptions:
-          create: Height in inches, weight in pounds, blood pressure in mmHg, pulse in beats a minute; `DateTaken` defaults to today.
           delete: >-
             What was recorded as not performed for it (`EhrNotPerformedNum`) goes with it; a pregnancy it is linked to stays. Enters the security log.
         actions:

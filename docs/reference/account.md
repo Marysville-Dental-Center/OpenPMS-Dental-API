@@ -19,7 +19,7 @@ How they work: [simple operations](../simple-operations.md). What is a table's o
 | Table | Operations | Better saved with |
 |---|---|---|
 | `/adjustments` | [list](simple-account.md#get-adjustments) · [get](simple-account.md#get-adjustmentsadjnum) · [create](simple-account.md#post-adjustments) · [update](simple-account.md#put-adjustmentsadjnum) · [delete](simple-account.md#delete-adjustmentsadjnum) |  |
-| `/deposits` | [list](simple-account.md#get-deposits) · [get](simple-account.md#get-depositsdepositnum) · [create](simple-account.md#post-deposits) · [update](simple-account.md#put-depositsdepositnum) · [delete](simple-account.md#delete-depositsdepositnum) | [`saveDeposit`](account.md#post-depositssave) |
+| `/deposits` | [list](simple-account.md#get-deposits) · [get](simple-account.md#get-depositsdepositnum) · [create](simple-account.md#post-deposits) · [delete](simple-account.md#delete-depositsdepositnum) | [`saveDeposit`](account.md#post-depositssave) |
 | `/fees` | [list](simple-account.md#get-fees) · [get](simple-account.md#get-feesfeenum) · [create](simple-account.md#post-fees) · [update](simple-account.md#put-feesfeenum) · [delete](simple-account.md#delete-feesfeenum) | [`saveFees`](account.md#post-feessave) |
 | `/feescheds` | [list](simple-account.md#get-feescheds) · [get](simple-account.md#get-feeschedsfeeschednum) · [create](simple-account.md#post-feescheds) · [update](simple-account.md#put-feeschedsfeeschednum) |  |
 | `/payments` | [list](simple-account.md#get-payments) · [get](simple-account.md#get-paymentspaynum) · [create](simple-account.md#post-payments) · [update](simple-account.md#put-paymentspaynum) · [delete](simple-account.md#delete-paymentspaynum) | [`savePayment`](account.md#post-paymentssave) |
@@ -532,7 +532,7 @@ each of those payments by its number, in `payments` (`PayNums` and `ClaimPayment
 **QuickBooks** stays the client's work and comes after the save, so a deposit is never there and not here. When QuickBooks has taken it, the client saves the deposit again with
 `SentToQuickBooks`: that writes the log entry and, for QuickBooks Online, sets the mark on the deposit, which is never taken off. When QuickBooks refuses it, the user decides whether to keep the deposit or
 delete it. From the version that serves `sendDepositToQuickBooksOnline`, that operation sends the deposit to QuickBooks Online and sets the mark itself; `SentToQuickBooks` `Desktop` stays the client's.
-While it is sending, a changed date or memo is 409 `send_in_progress`, here and in `updateDeposit`.
+While it is sending, a changed date or memo is 409 `send_in_progress`.
 
 Operation: `saveDeposit` · since 1.0 · permission: `DepositSlips` · can answer with `getDepositList` or `getDepositWhole` or `getNewDepositEdit` (`Openpms-Screen`) · billing write (see the proposal, section 8)
 

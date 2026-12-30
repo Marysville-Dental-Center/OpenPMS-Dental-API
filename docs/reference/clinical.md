@@ -29,7 +29,7 @@ How they work: [simple operations](../simple-operations.md). What is a table's o
 | `/medications` | [list](simple-clinical.md#get-medications) · [get](simple-clinical.md#get-medicationsmedicationnum) · [create](simple-clinical.md#post-medications) · [update](simple-clinical.md#put-medicationsmedicationnum) · [delete](simple-clinical.md#delete-medicationsmedicationnum) |  |
 | `/pharmacies` | [list](simple-clinical.md#get-pharmacies) · [get](simple-clinical.md#get-pharmaciespharmacynum) · [create](simple-clinical.md#post-pharmacies) · [update](simple-clinical.md#put-pharmaciespharmacynum) · [delete](simple-clinical.md#delete-pharmaciespharmacynum) | [`savePharmacy`](clinical.md#post-pharmaciessave) |
 | `/rxpats` | [list](simple-clinical.md#get-rxpats) · [get](simple-clinical.md#get-rxpatsrxnum) · [create](simple-clinical.md#post-rxpats) · [update](simple-clinical.md#put-rxpatsrxnum) · [delete](simple-clinical.md#delete-rxpatsrxnum) |  |
-| `/vitalsigns` | [list](simple-clinical.md#get-vitalsigns) · [get](simple-clinical.md#get-vitalsignsvitalsignnum) · [create](simple-clinical.md#post-vitalsigns) · [update](simple-clinical.md#put-vitalsignsvitalsignnum) · [delete](simple-clinical.md#delete-vitalsignsvitalsignnum) | [`saveVitalsign`](clinical.md#post-vitalsignssave) |
+| `/vitalsigns` | [list](simple-clinical.md#get-vitalsigns) · [get](simple-clinical.md#get-vitalsignsvitalsignnum) · [delete](simple-clinical.md#delete-vitalsignsvitalsignnum) | [`saveVitalsign`](clinical.md#post-vitalsignssave) |
 
 ## Operations
 

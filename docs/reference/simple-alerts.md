@@ -146,26 +146,6 @@ Operation: `getAlertSub` · since 1.0 · permission: any signed-in user
 
 Answer: [AlertSub](alerts.md#alertsub)
 
-### `POST /alertsubs`
-
-Operation: `createAlertSub` · since 1.0 · permission: `SecurityAdmin`
-
-Request body (`application/json`): [AlertSubCreate](#alertsubcreate)
-
-Answer: [AlertSub](alerts.md#alertsub)
-
-### `PUT /alertsubs/{AlertSubNum}`
-
-Operation: `updateAlertSub` · since 1.0 · permission: `SecurityAdmin`
-
-Request body (`application/json`): [AlertSubUpdate](#alertsubupdate)
-
-Answer: [AlertSub](alerts.md#alertsub)
-
-### `DELETE /alertsubs/{AlertSubNum}`
-
-Operation: `deleteAlertSub` · since 1.0 · permission: `SecurityAdmin`
-
 ## Schemas
 
 ### AlertCategoryLink
@@ -253,25 +233,3 @@ Fields for a new AlertRead.
 | `Items` | array of [AlertRead](#alertread) | **required** |
 | `Next` | [NextLink](alerts.md#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](alerts.md#serverdatetime) | **required** |
-
-### AlertSubCreate
-
-Fields for a new AlertSub.
-
-| Field | Type | Notes |
-|---|---|---|
-| `UserNum` | integer (int64), or null | **required** · refers to `userod.UserNum` · FK to userod.UserNum |
-| `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · The clinic; -1 for every clinic, `null` for the headquarters (or a practice without clinics). |
-| `Type` | [AlertType](enums.md#alerttype) | Deprecated |
-| `AlertCategoryNum` | integer (int64), or null | **required** · refers to `alertcategory.AlertCategoryNum` · FK to alertcategory.AlertCategoryNum |
-
-### AlertSubUpdate
-
-The AlertSub fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
-| `UserNum` | integer (int64), or null | refers to `userod.UserNum` · FK to userod.UserNum |
-| `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · The clinic; -1 for every clinic, `null` for the headquarters (or a practice without clinics). |
-| `Type` | [AlertType](enums.md#alerttype) | Deprecated |
-| `AlertCategoryNum` | integer (int64), or null | refers to `alertcategory.AlertCategoryNum` · FK to alertcategory.AlertCategoryNum |

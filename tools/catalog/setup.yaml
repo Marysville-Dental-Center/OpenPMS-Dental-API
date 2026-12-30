@@ -769,7 +769,8 @@ domains:
         description: >-
           Links a definition to another record, by `LinkType`: for example the appointment types and operatories
           online booking offers for a booking definition, or a clinic's specialties.
-        ops: [list, get, create, delete]
+        ops: [list, get]
+        also_emits: [created, deleted]
         filters: [DefNum, FKey, LinkType, FKeys]
         create_required: [DefNum, FKey, LinkType]
         permissions:
@@ -806,7 +807,8 @@ domains:
         description: >-
           A column or field the practice chose to show in one of the client's grids and lists (`Category`), in
           `ItemOrder`, with an optional label and width. A category with no rows shows its default columns.
-        ops: [list, get, create, update, delete]
+        ops: [list, get]
+        also_emits: [created, deleted]
         filters: [Category, ChartViewNum]
         create_required: [InternalName, Category]
         permissions:

@@ -6884,47 +6884,6 @@ paths:
         default:
           $ref: common.yaml#/components/responses/Problem
       x-simple: list
-    post:
-      operationId: createAlertSub
-      summary: Create a alert subscription.
-      tags:
-      - Alerts
-      x-since: '1.0'
-      x-permission:
-      - SecurityAdmin
-      parameters:
-      - $ref: common.yaml#/components/parameters/IdempotencyKey
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/AlertSubCreate'
-      responses:
-        '201':
-          description: Created.
-          headers:
-            ETag:
-              $ref: common.yaml#/components/headers/ETag
-            Location:
-              $ref: common.yaml#/components/headers/Location
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/AlertSub'
-        '400':
-          $ref: common.yaml#/components/responses/BadRequest
-        '401':
-          $ref: common.yaml#/components/responses/Unauthorized
-        '403':
-          $ref: common.yaml#/components/responses/Forbidden
-        '409':
-          $ref: common.yaml#/components/responses/Conflict
-        '422':
-          $ref: common.yaml#/components/responses/UnprocessableEntity
-        default:
-          $ref: common.yaml#/components/responses/Problem
-      x-simple: create
   /alertsubs/Replace:
     post:
       operationId: replaceAlertSubs
@@ -7054,73 +7013,6 @@ paths:
         default:
           $ref: common.yaml#/components/responses/Problem
       x-simple: get
-    put:
-      operationId: updateAlertSub
-      summary: 'Update a alert subscription: only the fields sent change.'
-      tags:
-      - Alerts
-      x-since: '1.0'
-      x-permission:
-      - SecurityAdmin
-      parameters:
-      - $ref: common.yaml#/components/parameters/IfMatch
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/AlertSubUpdate'
-      responses:
-        '200':
-          description: The updated item.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/AlertSub'
-          headers:
-            ETag:
-              $ref: common.yaml#/components/headers/ETag
-        '400':
-          $ref: common.yaml#/components/responses/BadRequest
-        '401':
-          $ref: common.yaml#/components/responses/Unauthorized
-        '403':
-          $ref: common.yaml#/components/responses/Forbidden
-        '404':
-          $ref: common.yaml#/components/responses/NotFound
-        '412':
-          $ref: common.yaml#/components/responses/PreconditionFailed
-        '422':
-          $ref: common.yaml#/components/responses/UnprocessableEntity
-        default:
-          $ref: common.yaml#/components/responses/Problem
-      x-simple: update
-    delete:
-      operationId: deleteAlertSub
-      summary: Delete a alert subscription.
-      tags:
-      - Alerts
-      x-since: '1.0'
-      x-permission:
-      - SecurityAdmin
-      parameters:
-      - $ref: common.yaml#/components/parameters/IfMatch
-      responses:
-        '204':
-          description: Deleted.
-        '401':
-          $ref: common.yaml#/components/responses/Unauthorized
-        '403':
-          $ref: common.yaml#/components/responses/Forbidden
-        '404':
-          $ref: common.yaml#/components/responses/NotFound
-        '409':
-          $ref: common.yaml#/components/responses/Conflict
-        '412':
-          $ref: common.yaml#/components/responses/PreconditionFailed
-        default:
-          $ref: common.yaml#/components/responses/Problem
-      x-simple: delete
     parameters:
     - name: AlertSubNum
       in: path
@@ -26271,55 +26163,6 @@ paths:
         default:
           $ref: common.yaml#/components/responses/Problem
       x-simple: list
-    post:
-      operationId: createClaimTracking
-      summary: Create a claim tracking entry.
-      tags:
-      - Insurance
-      x-since: '1.0'
-      x-permission:
-      - UpdateCustomTracking
-      parameters:
-      - $ref: common.yaml#/components/parameters/IdempotencyKey
-      - $ref: common.yaml#/components/parameters/Screen
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/ClaimTrackingCreate'
-      responses:
-        '201':
-          description: Created.
-          headers:
-            ETag:
-              $ref: common.yaml#/components/headers/ETag
-            Location:
-              $ref: common.yaml#/components/headers/Location
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ClaimTracking'
-        '400':
-          $ref: common.yaml#/components/responses/BadRequest
-        '401':
-          $ref: common.yaml#/components/responses/Unauthorized
-        '403':
-          $ref: common.yaml#/components/responses/Forbidden
-        '409':
-          $ref: common.yaml#/components/responses/Conflict
-        '422':
-          $ref: common.yaml#/components/responses/UnprocessableEntity
-        default:
-          $ref: common.yaml#/components/responses/Problem
-      x-simple: create
-      description: A follow-up note or status on a claim (a call to the payer, a reply, an error). `TrackingDefNum` is a claim
-        custom-tracking status definition; it is required when the practice does not allow "none". `TrackingErrorDefNum` names
-        an error definition. The claim's `CustomTracking` is set to the newest status. Written by staff and by the workflow
-        job that follows claims up.
-      x-screens:
-      - getClaimEdit
-      - getClaimsToSend
   /claimtrackings/Assign:
     post:
       operationId: assignClaimTrackings
@@ -26451,40 +26294,6 @@ paths:
         the claim''s status set with the entry''s, whichever entry it is and whether or not it changed), and emits `claim.updated`.
         An entry keeps its `TrackingType`: another one is 400 (`read_only`), the stored one may be sent from the version that
         serves `getTreatPlanModule`; one before it refuses the member. A client leaves it out.'
-      x-screens:
-      - getClaimEdit
-      - getClaimsToSend
-    delete:
-      operationId: deleteClaimTracking
-      summary: Delete a claim tracking entry.
-      tags:
-      - Insurance
-      x-since: '1.0'
-      x-permission:
-      - UpdateCustomTracking
-      parameters:
-      - $ref: common.yaml#/components/parameters/IfMatch
-      - $ref: common.yaml#/components/parameters/Screen
-      responses:
-        '200':
-          $ref: common.yaml#/components/responses/ScreenAlone
-        '204':
-          description: Deleted.
-        '401':
-          $ref: common.yaml#/components/responses/Unauthorized
-        '403':
-          $ref: common.yaml#/components/responses/Forbidden
-        '404':
-          $ref: common.yaml#/components/responses/NotFound
-        '409':
-          $ref: common.yaml#/components/responses/Conflict
-        '412':
-          $ref: common.yaml#/components/responses/PreconditionFailed
-        '422':
-          $ref: common.yaml#/components/responses/UnprocessableEntity
-        default:
-          $ref: common.yaml#/components/responses/Problem
-      x-simple: delete
       x-screens:
       - getClaimEdit
       - getClaimsToSend
@@ -31867,47 +31676,6 @@ paths:
         default:
           $ref: common.yaml#/components/responses/Problem
       x-simple: list
-    post:
-      operationId: createDashboardLayout
-      summary: Create a dashboard layout.
-      tags:
-      - Setup Lists
-      x-since: '1.0'
-      x-permission:
-      - GraphicalReportSetup
-      parameters:
-      - $ref: common.yaml#/components/parameters/IdempotencyKey
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/DashboardLayoutCreate'
-      responses:
-        '201':
-          description: Created.
-          headers:
-            ETag:
-              $ref: common.yaml#/components/headers/ETag
-            Location:
-              $ref: common.yaml#/components/headers/Location
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/DashboardLayout'
-        '400':
-          $ref: common.yaml#/components/responses/BadRequest
-        '401':
-          $ref: common.yaml#/components/responses/Unauthorized
-        '403':
-          $ref: common.yaml#/components/responses/Forbidden
-        '409':
-          $ref: common.yaml#/components/responses/Conflict
-        '422':
-          $ref: common.yaml#/components/responses/UnprocessableEntity
-        default:
-          $ref: common.yaml#/components/responses/Problem
-      x-simple: create
   /dashboardlayouts/Groups/{DashboardGroupName}:
     get:
       operationId: getDashboardGroup
@@ -32022,74 +31790,6 @@ paths:
         default:
           $ref: common.yaml#/components/responses/Problem
       x-simple: get
-    put:
-      operationId: updateDashboardLayout
-      summary: 'Update a dashboard layout: only the fields sent change.'
-      tags:
-      - Setup Lists
-      x-since: '1.0'
-      x-permission:
-      - GraphicalReportSetup
-      parameters:
-      - $ref: common.yaml#/components/parameters/IfMatch
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/DashboardLayoutUpdate'
-      responses:
-        '200':
-          description: The updated item.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/DashboardLayout'
-          headers:
-            ETag:
-              $ref: common.yaml#/components/headers/ETag
-        '400':
-          $ref: common.yaml#/components/responses/BadRequest
-        '401':
-          $ref: common.yaml#/components/responses/Unauthorized
-        '403':
-          $ref: common.yaml#/components/responses/Forbidden
-        '404':
-          $ref: common.yaml#/components/responses/NotFound
-        '412':
-          $ref: common.yaml#/components/responses/PreconditionFailed
-        '422':
-          $ref: common.yaml#/components/responses/UnprocessableEntity
-        default:
-          $ref: common.yaml#/components/responses/Problem
-      x-simple: update
-    delete:
-      operationId: deleteDashboardLayout
-      summary: Delete a dashboard layout.
-      tags:
-      - Setup Lists
-      x-since: '1.0'
-      x-permission:
-      - GraphicalReportSetup
-      parameters:
-      - $ref: common.yaml#/components/parameters/IfMatch
-      responses:
-        '204':
-          description: Deleted.
-        '401':
-          $ref: common.yaml#/components/responses/Unauthorized
-        '403':
-          $ref: common.yaml#/components/responses/Forbidden
-        '404':
-          $ref: common.yaml#/components/responses/NotFound
-        '409':
-          $ref: common.yaml#/components/responses/Conflict
-        '412':
-          $ref: common.yaml#/components/responses/PreconditionFailed
-        default:
-          $ref: common.yaml#/components/responses/Problem
-      x-simple: delete
-      description: Deletes the tab and its cells.
     parameters:
     - name: DashboardLayoutNum
       in: path
@@ -33225,47 +32925,6 @@ paths:
         default:
           $ref: common.yaml#/components/responses/Problem
       x-simple: list
-    post:
-      operationId: createDefLink
-      summary: Create a definition link.
-      tags:
-      - Setup
-      x-since: '1.0'
-      x-permission:
-      - Setup
-      parameters:
-      - $ref: common.yaml#/components/parameters/IdempotencyKey
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/DefLinkCreate'
-      responses:
-        '201':
-          description: Created.
-          headers:
-            ETag:
-              $ref: common.yaml#/components/headers/ETag
-            Location:
-              $ref: common.yaml#/components/headers/Location
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/DefLink'
-        '400':
-          $ref: common.yaml#/components/responses/BadRequest
-        '401':
-          $ref: common.yaml#/components/responses/Unauthorized
-        '403':
-          $ref: common.yaml#/components/responses/Forbidden
-        '409':
-          $ref: common.yaml#/components/responses/Conflict
-        '422':
-          $ref: common.yaml#/components/responses/UnprocessableEntity
-        default:
-          $ref: common.yaml#/components/responses/Problem
-      x-simple: create
   /deflinks/Set:
     post:
       operationId: setDefLinks
@@ -33360,32 +33019,6 @@ paths:
         default:
           $ref: common.yaml#/components/responses/Problem
       x-simple: get
-    delete:
-      operationId: deleteDefLink
-      summary: Delete a definition link.
-      tags:
-      - Setup
-      x-since: '1.0'
-      x-permission:
-      - Setup
-      parameters:
-      - $ref: common.yaml#/components/parameters/IfMatch
-      responses:
-        '204':
-          description: Deleted.
-        '401':
-          $ref: common.yaml#/components/responses/Unauthorized
-        '403':
-          $ref: common.yaml#/components/responses/Forbidden
-        '404':
-          $ref: common.yaml#/components/responses/NotFound
-        '409':
-          $ref: common.yaml#/components/responses/Conflict
-        '412':
-          $ref: common.yaml#/components/responses/PreconditionFailed
-        default:
-          $ref: common.yaml#/components/responses/Problem
-      x-simple: delete
     parameters:
     - name: DefLinkNum
       in: path
@@ -33740,7 +33373,7 @@ paths:
         \ on the deposit, which is never taken off. When QuickBooks refuses it, the user decides whether to keep the deposit\
         \ or\ndelete it. From the version that serves `sendDepositToQuickBooksOnline`, that operation sends the deposit to\
         \ QuickBooks Online and sets the mark itself; `SentToQuickBooks` `Desktop` stays the client's.\nWhile it is sending,\
-        \ a changed date or memo is 409 `send_in_progress`, here and in `updateDeposit`.\n"
+        \ a changed date or memo is 409 `send_in_progress`.\n"
       x-billing-write: true
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
@@ -33815,53 +33448,6 @@ paths:
         default:
           $ref: common.yaml#/components/responses/Problem
       x-simple: get
-    put:
-      operationId: updateDeposit
-      summary: 'Update a deposit: only the fields sent change.'
-      tags:
-      - Account
-      x-since: '1.0'
-      x-permission:
-      - DepositSlips
-      parameters:
-      - $ref: common.yaml#/components/parameters/IfMatch
-      - $ref: common.yaml#/components/parameters/Screen
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/DepositUpdate'
-      responses:
-        '200':
-          description: The updated item.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Deposit'
-          headers:
-            ETag:
-              $ref: common.yaml#/components/headers/ETag
-        '400':
-          $ref: common.yaml#/components/responses/BadRequest
-        '401':
-          $ref: common.yaml#/components/responses/Unauthorized
-        '403':
-          $ref: common.yaml#/components/responses/Forbidden
-        '404':
-          $ref: common.yaml#/components/responses/NotFound
-        '412':
-          $ref: common.yaml#/components/responses/PreconditionFailed
-        '422':
-          $ref: common.yaml#/components/responses/UnprocessableEntity
-        default:
-          $ref: common.yaml#/components/responses/Problem
-      x-simple: update
-      description: 'From the version that serves `sendDepositToQuickBooksOnline`: while the server is sending the deposit
-        to QuickBooks Online, a changed date or memo is 409 `send_in_progress`.'
-      x-screens:
-      - getDepositList
-      - getDepositWhole
     delete:
       operationId: deleteDeposit
       summary: Delete a deposit.
@@ -35898,47 +35484,6 @@ paths:
         default:
           $ref: common.yaml#/components/responses/Problem
       x-simple: list
-    post:
-      operationId: createDisplayField
-      summary: Create a display field.
-      tags:
-      - Setup
-      x-since: '1.0'
-      x-permission:
-      - Setup
-      parameters:
-      - $ref: common.yaml#/components/parameters/IdempotencyKey
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/DisplayFieldCreate'
-      responses:
-        '201':
-          description: Created.
-          headers:
-            ETag:
-              $ref: common.yaml#/components/headers/ETag
-            Location:
-              $ref: common.yaml#/components/headers/Location
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/DisplayField'
-        '400':
-          $ref: common.yaml#/components/responses/BadRequest
-        '401':
-          $ref: common.yaml#/components/responses/Unauthorized
-        '403':
-          $ref: common.yaml#/components/responses/Forbidden
-        '409':
-          $ref: common.yaml#/components/responses/Conflict
-        '422':
-          $ref: common.yaml#/components/responses/UnprocessableEntity
-        default:
-          $ref: common.yaml#/components/responses/Problem
-      x-simple: create
   /displayfields/Categories/{Category}:
     get:
       operationId: getDisplayFieldsOfCategory
@@ -36052,73 +35597,6 @@ paths:
         default:
           $ref: common.yaml#/components/responses/Problem
       x-simple: get
-    put:
-      operationId: updateDisplayField
-      summary: 'Update a display field: only the fields sent change.'
-      tags:
-      - Setup
-      x-since: '1.0'
-      x-permission:
-      - Setup
-      parameters:
-      - $ref: common.yaml#/components/parameters/IfMatch
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/DisplayFieldUpdate'
-      responses:
-        '200':
-          description: The updated item.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/DisplayField'
-          headers:
-            ETag:
-              $ref: common.yaml#/components/headers/ETag
-        '400':
-          $ref: common.yaml#/components/responses/BadRequest
-        '401':
-          $ref: common.yaml#/components/responses/Unauthorized
-        '403':
-          $ref: common.yaml#/components/responses/Forbidden
-        '404':
-          $ref: common.yaml#/components/responses/NotFound
-        '412':
-          $ref: common.yaml#/components/responses/PreconditionFailed
-        '422':
-          $ref: common.yaml#/components/responses/UnprocessableEntity
-        default:
-          $ref: common.yaml#/components/responses/Problem
-      x-simple: update
-    delete:
-      operationId: deleteDisplayField
-      summary: Delete a display field.
-      tags:
-      - Setup
-      x-since: '1.0'
-      x-permission:
-      - Setup
-      parameters:
-      - $ref: common.yaml#/components/parameters/IfMatch
-      responses:
-        '204':
-          description: Deleted.
-        '401':
-          $ref: common.yaml#/components/responses/Unauthorized
-        '403':
-          $ref: common.yaml#/components/responses/Forbidden
-        '404':
-          $ref: common.yaml#/components/responses/NotFound
-        '409':
-          $ref: common.yaml#/components/responses/Conflict
-        '412':
-          $ref: common.yaml#/components/responses/PreconditionFailed
-        default:
-          $ref: common.yaml#/components/responses/Problem
-      x-simple: delete
     parameters:
     - name: DisplayFieldNum
       in: path
@@ -65219,49 +64697,6 @@ paths:
         default:
           $ref: common.yaml#/components/responses/Problem
       x-simple: list
-    post:
-      operationId: createLanguagePat
-      summary: Create a patient text translation.
-      tags:
-      - Letters and Translations
-      x-since: '1.0'
-      x-permission:
-      - Setup
-      - EFormEdit
-      parameters:
-      - $ref: common.yaml#/components/parameters/IdempotencyKey
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/LanguagePatCreate'
-      responses:
-        '201':
-          description: Created.
-          headers:
-            ETag:
-              $ref: common.yaml#/components/headers/ETag
-            Location:
-              $ref: common.yaml#/components/headers/Location
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/LanguagePat'
-        '400':
-          $ref: common.yaml#/components/responses/BadRequest
-        '401':
-          $ref: common.yaml#/components/responses/Unauthorized
-        '403':
-          $ref: common.yaml#/components/responses/Forbidden
-        '409':
-          $ref: common.yaml#/components/responses/Conflict
-        '422':
-          $ref: common.yaml#/components/responses/UnprocessableEntity
-        default:
-          $ref: common.yaml#/components/responses/Problem
-      x-simple: create
-      description: Set exactly one of `PrefName` and `EFormFieldDefNum`; one translation per text and language (409).
   /languagepats/Set:
     post:
       operationId: setLanguagePat
@@ -65348,75 +64783,6 @@ paths:
         default:
           $ref: common.yaml#/components/responses/Problem
       x-simple: get
-    put:
-      operationId: updateLanguagePat
-      summary: 'Update a patient text translation: only the fields sent change.'
-      tags:
-      - Letters and Translations
-      x-since: '1.0'
-      x-permission:
-      - Setup
-      - EFormEdit
-      parameters:
-      - $ref: common.yaml#/components/parameters/IfMatch
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/LanguagePatUpdate'
-      responses:
-        '200':
-          description: The updated item.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/LanguagePat'
-          headers:
-            ETag:
-              $ref: common.yaml#/components/headers/ETag
-        '400':
-          $ref: common.yaml#/components/responses/BadRequest
-        '401':
-          $ref: common.yaml#/components/responses/Unauthorized
-        '403':
-          $ref: common.yaml#/components/responses/Forbidden
-        '404':
-          $ref: common.yaml#/components/responses/NotFound
-        '412':
-          $ref: common.yaml#/components/responses/PreconditionFailed
-        '422':
-          $ref: common.yaml#/components/responses/UnprocessableEntity
-        default:
-          $ref: common.yaml#/components/responses/Problem
-      x-simple: update
-    delete:
-      operationId: deleteLanguagePat
-      summary: Delete a patient text translation.
-      tags:
-      - Letters and Translations
-      x-since: '1.0'
-      x-permission:
-      - Setup
-      - EFormEdit
-      parameters:
-      - $ref: common.yaml#/components/parameters/IfMatch
-      responses:
-        '204':
-          description: Deleted.
-        '401':
-          $ref: common.yaml#/components/responses/Unauthorized
-        '403':
-          $ref: common.yaml#/components/responses/Forbidden
-        '404':
-          $ref: common.yaml#/components/responses/NotFound
-        '409':
-          $ref: common.yaml#/components/responses/Conflict
-        '412':
-          $ref: common.yaml#/components/responses/PreconditionFailed
-        default:
-          $ref: common.yaml#/components/responses/Problem
-      x-simple: delete
     parameters:
     - name: LanguagePatNum
       in: path
@@ -89153,48 +88519,6 @@ paths:
         default:
           $ref: common.yaml#/components/responses/Problem
       x-simple: list
-    post:
-      operationId: createPrinter
-      summary: Create a printer choice.
-      tags:
-      - Practice Lists
-      x-since: '1.0'
-      x-permission:
-      - PrinterSetup
-      parameters:
-      - $ref: common.yaml#/components/parameters/IdempotencyKey
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/PrinterCreate'
-      responses:
-        '201':
-          description: Created.
-          headers:
-            ETag:
-              $ref: common.yaml#/components/headers/ETag
-            Location:
-              $ref: common.yaml#/components/headers/Location
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Printer'
-        '400':
-          $ref: common.yaml#/components/responses/BadRequest
-        '401':
-          $ref: common.yaml#/components/responses/Unauthorized
-        '403':
-          $ref: common.yaml#/components/responses/Forbidden
-        '409':
-          $ref: common.yaml#/components/responses/Conflict
-        '422':
-          $ref: common.yaml#/components/responses/UnprocessableEntity
-        default:
-          $ref: common.yaml#/components/responses/Problem
-      x-simple: create
-      description: One per workstation and print situation (409).
   /printers/Set:
     post:
       operationId: setPrinter
@@ -89339,73 +88663,6 @@ paths:
         default:
           $ref: common.yaml#/components/responses/Problem
       x-simple: get
-    put:
-      operationId: updatePrinter
-      summary: 'Update a printer choice: only the fields sent change.'
-      tags:
-      - Practice Lists
-      x-since: '1.0'
-      x-permission:
-      - PrinterSetup
-      parameters:
-      - $ref: common.yaml#/components/parameters/IfMatch
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/PrinterUpdate'
-      responses:
-        '200':
-          description: The updated item.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Printer'
-          headers:
-            ETag:
-              $ref: common.yaml#/components/headers/ETag
-        '400':
-          $ref: common.yaml#/components/responses/BadRequest
-        '401':
-          $ref: common.yaml#/components/responses/Unauthorized
-        '403':
-          $ref: common.yaml#/components/responses/Forbidden
-        '404':
-          $ref: common.yaml#/components/responses/NotFound
-        '412':
-          $ref: common.yaml#/components/responses/PreconditionFailed
-        '422':
-          $ref: common.yaml#/components/responses/UnprocessableEntity
-        default:
-          $ref: common.yaml#/components/responses/Problem
-      x-simple: update
-    delete:
-      operationId: deletePrinter
-      summary: Delete a printer choice.
-      tags:
-      - Practice Lists
-      x-since: '1.0'
-      x-permission:
-      - PrinterSetup
-      parameters:
-      - $ref: common.yaml#/components/parameters/IfMatch
-      responses:
-        '204':
-          description: Deleted.
-        '401':
-          $ref: common.yaml#/components/responses/Unauthorized
-        '403':
-          $ref: common.yaml#/components/responses/Forbidden
-        '404':
-          $ref: common.yaml#/components/responses/NotFound
-        '409':
-          $ref: common.yaml#/components/responses/Conflict
-        '412':
-          $ref: common.yaml#/components/responses/PreconditionFailed
-        default:
-          $ref: common.yaml#/components/responses/Problem
-      x-simple: delete
     parameters:
     - name: PrinterNum
       in: path
@@ -103258,47 +102515,6 @@ paths:
         default:
           $ref: common.yaml#/components/responses/Problem
       x-simple: list
-    post:
-      operationId: createRequiredField
-      summary: Create a required field.
-      tags:
-      - Practice Lists
-      x-since: '1.0'
-      x-permission:
-      - Setup
-      parameters:
-      - $ref: common.yaml#/components/parameters/IdempotencyKey
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/RequiredFieldCreate'
-      responses:
-        '201':
-          description: Created.
-          headers:
-            ETag:
-              $ref: common.yaml#/components/headers/ETag
-            Location:
-              $ref: common.yaml#/components/headers/Location
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/RequiredField'
-        '400':
-          $ref: common.yaml#/components/responses/BadRequest
-        '401':
-          $ref: common.yaml#/components/responses/Unauthorized
-        '403':
-          $ref: common.yaml#/components/responses/Forbidden
-        '409':
-          $ref: common.yaml#/components/responses/Conflict
-        '422':
-          $ref: common.yaml#/components/responses/UnprocessableEntity
-        default:
-          $ref: common.yaml#/components/responses/Problem
-      x-simple: create
   /requiredfields/Add:
     post:
       operationId: addRequiredFields
@@ -103430,33 +102646,6 @@ paths:
         default:
           $ref: common.yaml#/components/responses/Problem
       x-simple: get
-    delete:
-      operationId: deleteRequiredField
-      summary: Delete a required field.
-      tags:
-      - Practice Lists
-      x-since: '1.0'
-      x-permission:
-      - Setup
-      parameters:
-      - $ref: common.yaml#/components/parameters/IfMatch
-      responses:
-        '204':
-          description: Deleted.
-        '401':
-          $ref: common.yaml#/components/responses/Unauthorized
-        '403':
-          $ref: common.yaml#/components/responses/Forbidden
-        '404':
-          $ref: common.yaml#/components/responses/NotFound
-        '409':
-          $ref: common.yaml#/components/responses/Conflict
-        '412':
-          $ref: common.yaml#/components/responses/PreconditionFailed
-        default:
-          $ref: common.yaml#/components/responses/Problem
-      x-simple: delete
-      description: Deletes the requirement with its conditions.
     parameters:
     - name: RequiredFieldNum
       in: path
@@ -124754,52 +123943,6 @@ paths:
         default:
           $ref: common.yaml#/components/responses/Problem
       x-simple: list
-    post:
-      operationId: createVitalsign
-      summary: Create a vital sign record.
-      tags:
-      - Clinical
-      x-since: '1.0'
-      x-permission:
-      - ChartModule
-      parameters:
-      - $ref: common.yaml#/components/parameters/IdempotencyKey
-      - $ref: common.yaml#/components/parameters/Screen
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/VitalsignCreate'
-      responses:
-        '201':
-          description: Created.
-          headers:
-            ETag:
-              $ref: common.yaml#/components/headers/ETag
-            Location:
-              $ref: common.yaml#/components/headers/Location
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Vitalsign'
-        '400':
-          $ref: common.yaml#/components/responses/BadRequest
-        '401':
-          $ref: common.yaml#/components/responses/Unauthorized
-        '403':
-          $ref: common.yaml#/components/responses/Forbidden
-        '409':
-          $ref: common.yaml#/components/responses/Conflict
-        '422':
-          $ref: common.yaml#/components/responses/UnprocessableEntity
-        default:
-          $ref: common.yaml#/components/responses/Problem
-      x-simple: create
-      description: Height in inches, weight in pounds, blood pressure in mmHg, pulse in beats a minute; `DateTaken` defaults
-        to today.
-      x-screens:
-      - getMedicalHistory
   /vitalsigns/Save:
     post:
       operationId: saveVitalsign
@@ -124962,50 +124105,6 @@ paths:
         default:
           $ref: common.yaml#/components/responses/Problem
       x-simple: get
-    put:
-      operationId: updateVitalsign
-      summary: 'Update a vital sign record: only the fields sent change.'
-      tags:
-      - Clinical
-      x-since: '1.0'
-      x-permission:
-      - ChartModule
-      parameters:
-      - $ref: common.yaml#/components/parameters/IfMatch
-      - $ref: common.yaml#/components/parameters/Screen
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/VitalsignUpdate'
-      responses:
-        '200':
-          description: The updated item.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Vitalsign'
-          headers:
-            ETag:
-              $ref: common.yaml#/components/headers/ETag
-        '400':
-          $ref: common.yaml#/components/responses/BadRequest
-        '401':
-          $ref: common.yaml#/components/responses/Unauthorized
-        '403':
-          $ref: common.yaml#/components/responses/Forbidden
-        '404':
-          $ref: common.yaml#/components/responses/NotFound
-        '412':
-          $ref: common.yaml#/components/responses/PreconditionFailed
-        '422':
-          $ref: common.yaml#/components/responses/UnprocessableEntity
-        default:
-          $ref: common.yaml#/components/responses/Problem
-      x-simple: update
-      x-screens:
-      - getMedicalHistory
     delete:
       operationId: deleteVitalsign
       summary: Delete a vital sign record.

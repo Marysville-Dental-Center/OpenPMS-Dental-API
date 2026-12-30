@@ -6349,14 +6349,15 @@ domains:
             response_description: Set.
       - path: claimtrackings
         saved_by: {create: [assignClaimTrackings], update: [assignClaimTrackings], delete: [assignClaimTrackings]}
-        screens: {create: [getClaimEdit, getClaimsToSend], update: [getClaimEdit, getClaimsToSend], delete: [getClaimEdit, getClaimsToSend]}
+        screens: {update: [getClaimEdit, getClaimsToSend]}
         table: ClaimTracking
         key: ClaimTrackingNum
         noun: ClaimTracking
         label: claim tracking entries
         label_one: claim tracking entry
         event: claimtracking
-        ops: [list, get, create, update, delete]
+        ops: [list, get, update]
+        also_emits: [created, deleted]
         filters:
           - ClaimNum
           - TrackingType
@@ -6368,11 +6369,6 @@ domains:
         read_only: [ClaimNum, DateTimeEntry]
         permissions: {read: [ClaimView], create: [UpdateCustomTracking], update: [UpdateCustomTracking], delete: [UpdateCustomTracking]}
         descriptions:
-          create: >-
-            A follow-up note or status on a claim (a call to the payer, a reply, an error). `TrackingDefNum` is a
-            claim custom-tracking status definition; it is required when the practice does not allow "none".
-            `TrackingErrorDefNum` names an error definition. The claim's `CustomTracking` is set to the newest
-            status. Written by staff and by the workflow job that follows claims up.
           update: >-
             Changes the note or the status, or assigns the entry to a user (`UserNum`); the entry's time is renewed. With
             the feature `ClaimsArea` on `/claims` (decision 2026-12-16), an update that carries `TrackingDefNum` also sets
