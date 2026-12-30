@@ -10328,12 +10328,16 @@ paths:
 
 
         **When a provider is free.** Their hours of the day cover the whole appointment, and at the times of the pattern that
-        are the provider''s (`X`) no appointment has them that counts: one of theirs as provider, or as hygienist when it
-        is a hygiene appointment, at its own `X`. Broken and planned ones and those on the unscheduled list never count, and
-        it makes no difference which clinic an appointment names; one that goes on past midnight counts until then. Hours
-        count when they are for one of the operatories searched, or for none in particular when the provider is the provider
-        or hygienist of one of these operatories. The providers are asked in the order of `ProvNums`, and the first who is
-        free at a time is named.
+        are the provider''s (`X`) no other appointment has them: one of theirs as provider, or as hygienist when it is a hygiene
+        appointment, at its own `X`, in whatever operatory and clinic it is. Broken and planned ones and those on the unscheduled
+        list never count, nor does the present time of `AptNum` itself; one that goes on past midnight counts until then.
+        Hours count when they are for one of the operatories searched, or for none in particular when the provider is the
+        provider or hygienist of one of these operatories. The providers are asked in the order of `ProvNums`, and the first
+        who is free at a time is named.
+
+
+        **Holidays.** On a holiday of the practice there is no opening, whatever hours are entered. On a holiday of a clinic
+        its operatories are closed, and only the hours that count for the other operatories searched are left.
 
 
         **The preference `AppointmentSearchBehavior`** says what else counts:
@@ -10341,10 +10345,10 @@ paths:
 
         - `ProviderTime`: nothing. The answer names no operatory. At least one provider is needed.
 
-        - `ProviderTimeOperatory`: an operatory must be free too, for the whole length: without an appointment that counts
-        and without a blockout of a type that is marked "Do Not Schedule". The provider must be on duty in it for the whole
-        length: by hours that are for this operatory, or for none in particular; and an operatory that has a provider or hygienist
-        of its own takes only these. One that has neither is left out when none of the hours from `DateFrom` to `DateTo` are
+        - `ProviderTimeOperatory`: an operatory must be free too, for the whole length: without another appointment and without
+        a blockout of a type that is marked "Do Not Schedule". The provider must be on duty in it for the whole length: by
+        hours that are for this operatory, or for none in particular; and an operatory that has a provider or hygienist of
+        its own takes only these. One that has neither is left out when none of the hours from `DateFrom` to `DateTo` are
         for an operatory. The operatories are asked in their order. At least one provider or blockout type is needed.
 
 
@@ -10352,7 +10356,8 @@ paths:
         that follow each other in the same operatory. With providers as well one of them must be free at that time too, in
         the same operatory. The rows of a day are in the order of their times, then of the types in their definition list.
         `ByAppointmentType` is for the search beside the schedule: it takes the types that the appointment''s own type is
-        meant for (`AppointmentType.BlockoutTypes`). When the type names none, it is a search for the providers.
+        meant for (`AppointmentType.BlockoutTypes`), looks in them in the same way, together with the providers, and lists
+        the first opening of the day in any of them. When the type names none, it is a search for the providers.
 
 
         **Where.** The operatories that aren''t hidden of `ClinicNums`, or those of the appointment view `ApptViewNum`: one
