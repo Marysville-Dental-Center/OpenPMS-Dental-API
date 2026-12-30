@@ -568,6 +568,9 @@ A connection the client sends electronic claims and eligibility requests through
 | `IsAttachmentSendAllowed` | boolean | Whether claim attachments are sent electronically through this clearinghouse. |
 | `LocationID` | string, at most 255 characters | An identifier the clearinghouse gave the practice, if it uses one. |
 | `CommBridge` | [ClearinghouseBridge](enums.md#clearinghousebridge) | read-only · How the claims reach the clearinghouse. Written by `saveClearinghouse`. |
+| `HasLocationID` | boolean | read-only · Whether the row has a `LocationID`. From the version that serves `getTreatPlanModule`. |
+| `HasISA02` | boolean | read-only · Whether the row has an `ISA02` that isn't blank. From the version that serves `getTreatPlanModule`. |
+| `HasISA04` | boolean | read-only · Whether the row has an `ISA04` that isn't blank. From the version that serves `getTreatPlanModule`. |
 
 Never returned: `ClientProgram`, `CommBridge`, `EnableXConnect`, `LoginID`, `ModemPort`, `Password`.
 
