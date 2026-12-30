@@ -52909,10 +52909,10 @@ paths:
         \ clinic; the program adds the sign-in and sends it. Refused, with nothing recorded: `422`\n  `format_not_made` for\
         \ a connection that isn't ClaimConnect's, the only one with XConnect, and `claims_invalid`, in the program's words,\
         \ for a claim whose\n  plan the patient no longer has, for a carrier without a payer ID, for a claim that is not primary,\
-        \ secondary or tertiary, and for one with a deleted procedure or a provider or subscriber that is gone,\n  or, when\
-        \ it isn't primary, with another coverage of the patient's whose plan or carrier is gone; the last kind names all\
-        \ that is gone\n  (added 2026-12-29 within `v1`; a server before the version that serves `getTreatPlanModule` refuses\
-        \ `WithFiles` there with `400`).\n- `Eligibility270`: a 270 sent through the practice's own connection. `PatNum`,\
+        \ secondary or tertiary, and for one with a deleted procedure or a patient, provider or subscriber that is gone,\n\
+        \  or, when it isn't primary, with another coverage of the patient's whose plan, carrier or subscriber is gone; the\
+        \ last kind names all that is gone\n  (added 2026-12-29 within `v1`; a server before the version that serves `getTreatPlanModule`\
+        \ refuses `WithFiles` there with `400`).\n- `Eligibility270`: a 270 sent through the practice's own connection. `PatNum`,\
         \ `PlanNum` and `InsSubNum` are required. Its\n  `etrans` (`BenefitInquiry270`) is written now."
       x-billing-write: true
       parameters:
@@ -117442,7 +117442,8 @@ paths:
 
 
         It only reads: nothing is sent, drawn, filed or noted. `sendStatements` sends it; somebody who changes the text sends
-        their own with `sendEmailMessage`, and gives no autograph with it, as it is in the text already.'
+        their own with `sendEmailMessage`, and gives no autograph with it, as it is in the text already. A client that adds
+        the sender''s own autograph asks with `IncludeAutograph` false.'
       parameters:
       - name: StatementNum
         in: path
@@ -117451,6 +117452,21 @@ paths:
           type: integer
           format: int64
           minimum: 1
+      - name: ExcludeTransfers
+        in: query
+        description: 'The statement was drawn without income transfers (`ExcludeTransfers` of `createStatementDocument` and
+          `getStatementPdf`): the amounts in the text are worked out without them too, so that both say the same. It counts
+          for an invoice, a limited statement and one of a single patient; the amounts of any other stay as they are.'
+        schema:
+          type: boolean
+          default: false
+      - name: IncludeAutograph
+        in: query
+        description: 'False: the text without the autograph, also where the practice has it added. `HtmlType` is then that
+          of the text alone.'
+        schema:
+          type: boolean
+          default: true
       responses:
         '200':
           description: The e-mail.
@@ -154068,6 +154084,7 @@ components:
       - MountDrop
       - NoteFile
       - TigerView
+      - StatementCsv
       description: "Where the document comes from, when it is part of other work than bringing images in. It then needs that\
         \ work's permission instead of `ImageCreate` (403 `not_granted`). Left out for a scan, an import, a photo and everything\
         \ else. The same is sent with `uploadDocumentFile` and\n`createDocument`. Not for a file with a `Purpose` or a `Reassign`,\
@@ -154088,7 +154105,8 @@ components:
         - `NoteFile`: a file fetched from the address in a document's note, for `convertDocumentNote`. `ImagingModule`. Only\
         \ with `uploadDocumentFile`.\n- `TigerView`: a file that this imaging program left in the folder of its bridge. Any\
         \ signed-in user, while its program link is enabled (403 `program_disabled`), and only a file with the extension `.tig`.\n\
-        \  Not for `importDocument`: such a file tells only the patient's number, no name and no birth date to compare.\n\n\
+        \  Not for `importDocument`: such a file tells only the patient's number, no name and no birth date to compare.\n\
+        - `StatementCsv`: the CSV file of a statement (`getStatementCsv`), with the extension `.csv`. `StatementCSV`.\n\n\
         A statement or a receipt is `createStatementDocument`'s, and a scanned EOB is `attachEob`'s.\n"
       x-core: true
     DocumentPair:

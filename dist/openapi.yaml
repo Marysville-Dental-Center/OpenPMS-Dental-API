@@ -55057,10 +55057,10 @@ paths:
         \ clinic; the program adds the sign-in and sends it. Refused, with nothing recorded: `422`\n  `format_not_made` for\
         \ a connection that isn't ClaimConnect's, the only one with XConnect, and `claims_invalid`, in the program's words,\
         \ for a claim whose\n  plan the patient no longer has, for a carrier without a payer ID, for a claim that is not primary,\
-        \ secondary or tertiary, and for one with a deleted procedure or a provider or subscriber that is gone,\n  or, when\
-        \ it isn't primary, with another coverage of the patient's whose plan or carrier is gone; the last kind names all\
-        \ that is gone\n  (added 2026-12-29 within `v1`; a server before the version that serves `getTreatPlanModule` refuses\
-        \ `WithFiles` there with `400`).\n- `Eligibility270`: a 270 sent through the practice's own connection. `PatNum`,\
+        \ secondary or tertiary, and for one with a deleted procedure or a patient, provider or subscriber that is gone,\n\
+        \  or, when it isn't primary, with another coverage of the patient's whose plan, carrier or subscriber is gone; the\
+        \ last kind names all that is gone\n  (added 2026-12-29 within `v1`; a server before the version that serves `getTreatPlanModule`\
+        \ refuses `WithFiles` there with `400`).\n- `Eligibility270`: a 270 sent through the practice's own connection. `PatNum`,\
         \ `PlanNum` and `InsSubNum` are required. Its\n  `etrans` (`BenefitInquiry270`) is written now."
       x-billing-write: true
       parameters:
@@ -119958,7 +119958,8 @@ paths:
 
 
         It only reads: nothing is sent, drawn, filed or noted. `sendStatements` sends it; somebody who changes the text sends
-        their own with `sendEmailMessage`, and gives no autograph with it, as it is in the text already.'
+        their own with `sendEmailMessage`, and gives no autograph with it, as it is in the text already. A client that adds
+        the sender''s own autograph asks with `IncludeAutograph` false.'
       parameters:
       - name: StatementNum
         in: path
@@ -119967,6 +119968,21 @@ paths:
           type: integer
           format: int64
           minimum: 1
+      - name: ExcludeTransfers
+        in: query
+        description: 'The statement was drawn without income transfers (`ExcludeTransfers` of `createStatementDocument` and
+          `getStatementPdf`): the amounts in the text are worked out without them too, so that both say the same. It counts
+          for an invoice, a limited statement and one of a single patient; the amounts of any other stay as they are.'
+        schema:
+          type: boolean
+          default: false
+      - name: IncludeAutograph
+        in: query
+        description: 'False: the text without the autograph, also where the practice has it added. `HtmlType` is then that
+          of the text alone.'
+        schema:
+          type: boolean
+          default: true
       responses:
         '200':
           description: The e-mail.
@@ -152219,6 +152235,74 @@ paths:
               schema:
                 type: string
                 contentMediaType: application/pdf
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
+  /workflow/statements/{StatementNum}/csv:
+    parameters:
+    - name: StatementNum
+      in: path
+      required: true
+      schema:
+        type: integer
+        format: int64
+        minimum: 1
+    get:
+      operationId: getStatementCsv
+      summary: Get a statement's entries as a CSV file.
+      description: 'The file that the Statement window''s "Export as CSV" makes, finished: a client keeps, attaches or sends
+        the bytes as they are. Besides one of the permissions below it needs `StatementCSV` (403).
+
+
+        **What is in it.** A header line and a line with `Invoice/Statement Number`, `Date Created` (`DateSent`), `Procedure
+        Total` (`BalTotal`), `Ins Estimate` (`InsEst`; for an invoice `Adjustment Total`) and `Total Amount` (`BalTotal` less
+        `InsEst`; for an invoice `BalTotal`), as the statement has them stored. Two empty lines. Then a header line and a
+        line for each row of the statement''s main table, in its order, also in the service date view: `Date`, `Patient Number`,
+        `Patient Name`, `Code`, `Description`, `Charges`, `Credits`, `Balance`.
+
+
+        **The rows** are made by the same rule and in the same place as those of the document (`createStatementDocument`,
+        `getStatementPdf`), from the account as it is now: a statement keeps its range and its choices, not its rows. Asked
+        for together with the document it has the same rows; long after, it has what was changed since. `ExcludeTransfers`
+        is not stored either, so a client sends what it drew the document with.
+
+
+        **The form.** UTF-8 without a byte order mark, lines end with CR LF. Every value is in double quotes, and one inside
+        a value is doubled; the header lines have none. The lines of values, and the first header line, end with a comma.
+        Dates are written as on the document. A description may have a line break in its quotes.
+
+
+        It only reads: nothing is stored, filed or noted, and it needs no document. To keep the file with the patient''s images,
+        a client gives it with `uploadDocumentFile` and `createDocument` and the `Origin` `StatementCsv`, in the category
+        that `createStatementDocument` takes. 422 `patient_missing` when the statement''s patient does not exist any more.'
+      tags:
+      - Workflow statements
+      x-since: '1.0'
+      x-permission:
+      - AccountModule
+      - Billing
+      parameters:
+      - name: ExcludeTransfers
+        in: query
+        description: Without the income transfers, as in `getStatementPdf`. The service date view shows them in both.
+        schema:
+          type: boolean
+          default: false
+      responses:
+        '200':
+          description: 'The file, never cached (`Cache-Control: no-store`).'
+          content:
+            text/csv:
+              schema:
+                type: string
+                contentMediaType: text/csv
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -203924,6 +204008,7 @@ components:
       - MountDrop
       - NoteFile
       - TigerView
+      - StatementCsv
       description: "Where the document comes from, when it is part of other work than bringing images in. It then needs that\
         \ work's permission instead of `ImageCreate` (403 `not_granted`). Left out for a scan, an import, a photo and everything\
         \ else. The same is sent with `uploadDocumentFile` and\n`createDocument`. Not for a file with a `Purpose` or a `Reassign`,\
@@ -203944,7 +204029,8 @@ components:
         - `NoteFile`: a file fetched from the address in a document's note, for `convertDocumentNote`. `ImagingModule`. Only\
         \ with `uploadDocumentFile`.\n- `TigerView`: a file that this imaging program left in the folder of its bridge. Any\
         \ signed-in user, while its program link is enabled (403 `program_disabled`), and only a file with the extension `.tig`.\n\
-        \  Not for `importDocument`: such a file tells only the patient's number, no name and no birth date to compare.\n\n\
+        \  Not for `importDocument`: such a file tells only the patient's number, no name and no birth date to compare.\n\
+        - `StatementCsv`: the CSV file of a statement (`getStatementCsv`), with the extension `.csv`. `StatementCSV`.\n\n\
         A statement or a receipt is `createStatementDocument`'s, and a scanned EOB is `attachEob`'s.\n"
       x-core: true
     DocumentPair:

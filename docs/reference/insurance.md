@@ -3738,8 +3738,8 @@ Feature `ClaimsLegacySending` on `/claims` (decision 2026-12-23), refused as `be
   With `NeedsBatchNumber` false and `WithFiles` the text in `Files` is the JSON that XConnect checks (its Claim Validation), made of
   the claim as it is then, with the settings of its own clinic; the program adds the sign-in and sends it. Refused, with nothing recorded: `422`
   `format_not_made` for a connection that isn't ClaimConnect's, the only one with XConnect, and `claims_invalid`, in the program's words, for a claim whose
-  plan the patient no longer has, for a carrier without a payer ID, for a claim that is not primary, secondary or tertiary, and for one with a deleted procedure or a provider or subscriber that is gone,
-  or, when it isn't primary, with another coverage of the patient's whose plan or carrier is gone; the last kind names all that is gone
+  plan the patient no longer has, for a carrier without a payer ID, for a claim that is not primary, secondary or tertiary, and for one with a deleted procedure or a patient, provider or subscriber that is gone,
+  or, when it isn't primary, with another coverage of the patient's whose plan, carrier or subscriber is gone; the last kind names all that is gone
   (added 2026-12-29 within `v1`; a server before the version that serves `getTreatPlanModule` refuses `WithFiles` there with `400`).
 - `Eligibility270`: a 270 sent through the practice's own connection. `PatNum`, `PlanNum` and `InsSubNum` are required. Its
   `etrans` (`BenefitInquiry270`) is written now.
