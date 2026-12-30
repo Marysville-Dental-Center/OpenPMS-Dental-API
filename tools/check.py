@@ -25,6 +25,7 @@ SHOWN_CREDENTIALS = (
     ("XChargeToken", "Token", "showCreditCardXChargeToken"),
     ("ProgramLinkCredentials", "Password", "showProgramLinkCredentials"),
     ("ProgramLinkCredentials", "ApiKey", "showProgramLinkCredentials"),
+    ("ProgramLinkCredentials", "CardToken", "showProgramLinkCredentials"),
     ("LegacySignIn", "Password", ("LegacyClaimSend", "LegacyRequest")),
 )
 PASCAL = re.compile(r"^[A-Z][A-Za-z0-9]*$")
