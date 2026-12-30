@@ -212,7 +212,7 @@ Every procedure, adjustment and payment plan charge of a patient, a family or a 
 
 **One rule.** It is the rule by which `createIncomeTransfer` moves money, and nothing is worked out here a second time. What is attached to a charge (insurance, adjustments, payments, payment plans) counts on that charge first: `LeftAttached`. What is attached to nothing, or is more than its charge, then pays the open charges: those of the same patient, provider and clinic first, the oldest first: `Left`.
 
-**`Transfer`** gives the account as an income transfer sees it: payment splits are entries of their own, planned procedures and the money that is kept for them are out, and only what is attached counts, so `Left` is `null`. `Problems` then says why no transfer can be made for these patients, and `CanTransfer` and `CanTransferFifo` whether one would move anything.
+**`Transfer`** gives the account as an income transfer sees it: payment splits are entries of their own, planned procedures and the money that is kept for them are out, and only what is attached counts, so `Left` is `null`. `Problems` then says why no transfer can be made for these patients, and `CanTransfer` and `CanTransferFifo` whether one would move anything. What insurance paid by total and isn't on the procedures yet is in none of these: `ClaimPaysAsTotal` has it, and a client whose window opens sends `transferClaimsPayAsTotal` first when there is some.
 
 **A payment on the screen.** With `ExceptPayNum` the splits of that payment don't count: the client puts those of its screen on the charges itself, first the attached ones, then the rest, for which it needs `Credits`. So it asks nothing while staff work. What the stored splits of that payment are on is always in `Charges`: also a planned procedure without `Planned`, and a charge of a patient outside the group.
 
@@ -237,7 +237,7 @@ Operation: `getAccountCharges` · since 1.0 · permission: `AccountModule` or `C
 
 | May have changed after | Which |
 |---|---|
-| `payment.*`, `paysplit.*`, `procedure.*`, `claimproc.*`, `adjustment.*`, `payplan.*`, `payplancharge.*`, `payplanlink.*`, `patient.*`, `patientlink.*`, `statement.*` | of a patient in `Covers.PatNums` |
+| `payment.*`, `paysplit.*`, `procedure.*`, `claimproc.*`, `adjustment.*`, `payplan.*`, `payplancharge.*`, `payplanlink.*`, `orthoproclink.*`, `patient.*`, `patientlink.*`, `statement.*` | of a patient in `Covers.PatNums` |
 | `definition.*`, `procedurecode.*`, `clinic.*` | any |
 | `system.screens_changed` | of a patient in `Covers.PatNums` |
 | without an event of its own | another day has begun |
@@ -1501,6 +1501,8 @@ Request body (`application/json`): object
 
 A payment belongs to the patient who made it (`PatNum`); the patients it pays for are on its splits, so to list what was paid toward one patient read `paysplits?PatNum=`.
 
+**As a screen:** asked by `PatNum` or `PatNums`, the answer has `Covers`, and only what happens to payments of these patients concerns it, a new one of theirs too, whatever the other filters and the page are. So the program's Income Transfer Manager keeps a family's transfers (`PatNums`, `PayType=0`). Asked otherwise it has no `Covers`, and every `payment.*` concerns it.
+
 Operation: `listPayments` · since 1.0 · permission: `AccountModule`
 
 | Parameter | In | Type | Notes |
@@ -1524,6 +1526,10 @@ Operation: `listPayments` · since 1.0 · permission: `AccountModule`
 | `ClinicNums` | query | array of integer (int64) | Only items whose ClinicNum is one of these (at most 1000; 0: without a clinic). |
 | `PayTypes` | query | array of integer (int64) | Only items whose PayType is one of these (at most 1000). |
 | `ProcessStatuses` | query | array of [ProcessStat](enums.md#processstat) | Only items whose ProcessStatus is one of these (at most 1000). |
+
+| May have changed after | Which |
+|---|---|
+| `payment.*` | of a patient in `Covers.PatNums` |
 
 | Response | Meaning |
 |---|---|
@@ -1723,7 +1729,7 @@ Operation: `getNewPaymentEdit` · since 1.0 · permission: `AccountModule` or `P
 
 | May have changed after | Which |
 |---|---|
-| `payment.*`, `paysplit.*`, `procedure.*`, `claimproc.*`, `adjustment.*`, `payplan.*`, `payplancharge.*`, `payplanlink.*`, `patient.*`, `patientlink.*`, `creditcard.*`, `cardtransaction.*`, `carecredit.response.updated` | of a patient in `Covers.PatNums` |
+| `payment.*`, `paysplit.*`, `procedure.*`, `claimproc.*`, `adjustment.*`, `payplan.*`, `payplancharge.*`, `payplanlink.*`, `orthoproclink.*`, `patient.*`, `patientlink.*`, `creditcard.*`, `cardtransaction.*`, `carecredit.response.updated` | of a patient in `Covers.PatNums` |
 | `deposit.*`, `reconcile.*`, `transaction.*`, `journalentry.*`, `account.*`, `recurringcharge.*`, `insplan.*`, `carrier.*`, `clinic.*`, `procedurecode.*`, `definition.*` | any |
 | `system.screens_changed` | of a patient in `Covers.PatNums` |
 | without an event of its own | another day has begun |
@@ -1950,7 +1956,7 @@ Operation: `getPaymentEdit` · since 1.0 · permission: `AccountModule` or `Char
 
 | May have changed after | Which |
 |---|---|
-| `payment.*`, `paysplit.*`, `procedure.*`, `claimproc.*`, `adjustment.*`, `payplan.*`, `payplancharge.*`, `payplanlink.*`, `patient.*`, `patientlink.*`, `creditcard.*`, `cardtransaction.*`, `carecredit.response.updated` | of a patient in `Covers.PatNums` |
+| `payment.*`, `paysplit.*`, `procedure.*`, `claimproc.*`, `adjustment.*`, `payplan.*`, `payplancharge.*`, `payplanlink.*`, `orthoproclink.*`, `patient.*`, `patientlink.*`, `creditcard.*`, `cardtransaction.*`, `carecredit.response.updated` | of a patient in `Covers.PatNums` |
 | `deposit.*`, `reconcile.*`, `transaction.*`, `journalentry.*`, `account.*`, `recurringcharge.*`, `insplan.*`, `carrier.*`, `clinic.*`, `procedurecode.*`, `definition.*` | any |
 | `system.screens_changed` | of a patient in `Covers.PatNums` |
 | without an event of its own | another day has begun |
@@ -2801,7 +2807,7 @@ Operation: `getPayPlanEdit` · since 1.0 · permission: `AccountModule`
 
 | May have changed after | Which |
 |---|---|
-| `payplan.*`, `payplancharge.*`, `payplanlink.*`, `paysplit.*`, `payment.*`, `claimproc.*`, `claimpayment.*`, `procedure.*`, `adjustment.*`, `orthoplanlink.*`, `inssub.*`, `patient.*`, `patientlink.*` | of a patient in `Covers.PatNums` |
+| `payplan.*`, `payplancharge.*`, `payplanlink.*`, `paysplit.*`, `payment.*`, `claimproc.*`, `claimpayment.*`, `procedure.*`, `adjustment.*`, `orthoplanlink.*`, `inssub.*`, `patplan.*`, `patient.*`, `patientlink.*` | of a patient in `Covers.PatNums` |
 | `insplan.*`, `carrier.*`, `procedurecode.*`, `definition.*`, `program.*` | any |
 | `system.screens_changed` | of a patient in `Covers.PatNums` |
 | without an event of its own | another day has begun |
@@ -3547,6 +3553,7 @@ What is owed, charge by charge.
 | `Charges` | array of [AccountCharge](#accountcharge) | **required** · In the order of the rule, the oldest first. |
 | `SettledLeftOut` | integer | **required** · How many settled charges are not in `Charges`; 0 for now. |
 | `Credits` | array of [AccountCredit](#accountcredit) | **required** · The insurance payments by total and the payment splits, with what each still has. **Their order is a part of the rule** and decides which charge is paid: this is the one in which they pay what they are not attached to. First the insurance payments, by the number of their first row; then the splits, by patient, then by their own number; last those of a payment plan that are of nobody in the group, by date, plan and number. With `Transfer` it is empty: the splits are entries of `Charges`. |
+| `ClaimPaysAsTotal` | array of object | **required** · With `Transfer`: what insurance paid by total and isn't on the claims' procedures yet, for each claim, patient, provider and clinic, by the first of its rows. It is what `transferClaimsPayAsTotal` moves, for the patients of `Scope` and whatever `AsOf` is; empty, there is nothing to move. Added up are the received and supplemental rows on no procedure, those of an earlier transfer too, so what was moved comes to 0 and isn't here; nor is anything of a claim whose rows by total come to 0 or less, nor what is below 0, nor a capitation claim's. Empty without `Transfer`: `Credits` has them then. |
 | `Unearned` | array of object | **required** · The family's money that is on no procedure, by its type; the splits of `ExceptPayNum` are out here too. |
 | `Problems` | array of object | **required** · With `Transfer`: why no income transfer can be made, as `createIncomeTransfer` would refuse it. Empty when nothing hinders it. |
 | `CanTransfer` | boolean, or null | **required** · A transfer to the charges that the money belongs to would move something. `null` without `Transfer`. |
@@ -3830,6 +3837,7 @@ All of: [PatientNames](#patientnames), the fields below.
 | `ClinicNum` | integer (int64), or null | **required** |
 | `PatStatus` | [PatientStatus](enums.md#patientstatus) | **required** |
 | `IsInFamily` | boolean | **required** · Of the family of `PatNum`, not only of its super family or of a plan. |
+| `IsInSuperFamily` | boolean | **required** · Of the super family of `PatNum`, whose own family is in it too. `false` for everybody when `PatNum` is in none, and for a deleted patient. |
 | `IsMerged` | boolean | **required** · Merged into another patient: not to be chosen for a split. |
 
 ### Adjustment
@@ -5461,6 +5469,7 @@ One try to charge, refund, void or save a card at the desk. No token and no card
 | `Items` | array of [Payment](#payment) | **required** |
 | `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
+| `Covers` | [Covers](#covers) |  |
 
 ### PaymentOnlineTransaction
 

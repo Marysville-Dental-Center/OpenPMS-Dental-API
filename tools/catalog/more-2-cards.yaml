@@ -903,7 +903,7 @@ domains:
               Covers: {$ref: 'common.yaml#/components/schemas/Covers'}
           PortalPayment:
             type: object
-            required: [Processor, Number, PatNum, PatientName, DateTime, Type, IsPartial, IsDeclined, Amount, CardNumberMasked, CardExpiration, ClinicNum, TransactionID, PayNum, PaymentExists, CanVoid]
+            required: [Processor, Number, PatNum, PatientName, DateTime, Type, IsPartial, IsDeclined, Amount, CardNumberMasked, CardExpiration, ClinicNum, TransactionID, PayNum, PaymentExists, PayDate, PayAmt, CanVoid]
             properties:
               Processor: {type: string, enum: [XWeb, PayConnect]}
               Number: {type: integer, format: int64, description: 'The number of the server''s row for it, in that processor''s table.'}
@@ -920,6 +920,8 @@ domains:
               TransactionID: {type: string, description: 'The processor''s number of it.'}
               PayNum: {type: [integer, 'null'], format: int64}
               PaymentExists: {type: boolean, description: '`false` with a `PayNum`: the payment was deleted.'}
+              PayDate: {type: [string, 'null'], format: date, description: 'The day of the payment `PayNum`, which may be another than the transaction''s; `null` without a payment.'}
+              PayAmt: {type: [number, 'null'], x-money: true, description: 'The whole amount of the payment `PayNum`; `null` without a payment.'}
               CanVoid: {type: boolean, description: 'It can be voided or given back.'}
           OpenCardApprovals:
             type: object
@@ -1133,6 +1135,7 @@ domains:
           - name: Order
             scope: collection
             operationId: setCreditCardOrder
+            screens: [listCreditCards]
             summary: Set the order of a patient's saved cards.
             description: >-
               `CreditCardNums` has every card of the patient, the default one first; 409 `record_changed` when a card was added, moved or deleted meanwhile. Only a

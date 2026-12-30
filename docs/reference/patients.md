@@ -3405,6 +3405,7 @@ All of: [PatientNames](#patientnames), the fields below.
 | `ClinicNum` | integer (int64), or null | **required** |
 | `PatStatus` | [PatientStatus](enums.md#patientstatus) | **required** |
 | `IsInFamily` | boolean | **required** · Of the family of `PatNum`, not only of its super family or of a plan. |
+| `IsInSuperFamily` | boolean | **required** · Of the super family of `PatNum`, whose own family is in it too. `false` for everybody when `PatNum` is in none, and for a deleted patient. |
 | `IsMerged` | boolean | **required** · Merged into another patient: not to be chosen for a split. |
 
 ### OrthoChartRowWhole

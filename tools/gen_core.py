@@ -612,6 +612,10 @@ def build(catalog, tables, enums):
                 if op and verb in retired:
                     op["description"] = f"**Deprecated** and never served: {retired[verb].strip()} It stays in `v1` because `v1` changes only by addition."
                     op["deprecated"] = op["x-not-served"] = True
+            # list_changed_by: the plain list is a screen (`x-changed-by`) for a client that asks by patient, and says in `Covers` whose rows it has then.
+            if res.get("list_changed_by"):
+                coll["get"]["x-changed-by"] = res["list_changed_by"]
+                schemas[list_name(cls)]["properties"]["Covers"] = {"$ref": f"{COMMON}/schemas/Covers", "description": "The patients asked for (`PatNum`, `PatNums`); left out without them."}
             # store: [create|update|delete]: the operation reads or writes the file store, which may be away (an action says `store: true`).
             for verb, op in (("create", coll.get("post")), ("update", item.get("put")), ("delete", item.get("delete"))):
                 if op and verb in (res.get("store") or []):

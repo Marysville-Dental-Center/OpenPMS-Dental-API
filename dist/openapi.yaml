@@ -6702,7 +6702,8 @@ paths:
         **`Transfer`** gives the account as an income transfer sees it: payment splits are entries of their own, planned procedures
         and the money that is kept for them are out, and only what is attached counts, so `Left` is `null`. `Problems` then
         says why no transfer can be made for these patients, and `CanTransfer` and `CanTransferFifo` whether one would move
-        anything.
+        anything. What insurance paid by total and isn''t on the procedures yet is in none of these: `ClaimPaysAsTotal` has
+        it, and a client whose window opens sends `transferClaimsPayAsTotal` first when there is some.
 
 
         **A payment on the screen.** With `ExceptPayNum` the splits of that payment don''t count: the client puts those of
@@ -6816,6 +6817,7 @@ paths:
           - payplan.*
           - payplancharge.*
           - payplanlink.*
+          - orthoproclink.*
           - patient.*
           - patientlink.*
           - statement.*
@@ -33880,6 +33882,7 @@ paths:
         was added, moved or deleted meanwhile. Only a card whose place changes is written, and only its place.'
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -33923,6 +33926,8 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - listCreditCards
   /creditcards/XChargeStored:
     get:
       operationId: listCreditCardsStoredAtXCharge
@@ -88253,8 +88258,19 @@ paths:
           $ref: '#/components/responses/BadRequest'
         default:
           $ref: '#/components/responses/Problem'
-      description: A payment belongs to the patient who made it (`PatNum`); the patients it pays for are on its splits, so
+      description: 'A payment belongs to the patient who made it (`PatNum`); the patients it pays for are on its splits, so
         to list what was paid toward one patient read `paysplits?PatNum=`.
+
+
+        **As a screen:** asked by `PatNum` or `PatNums`, the answer has `Covers`, and only what happens to payments of these
+        patients concerns it, a new one of theirs too, whatever the other filters and the page are. So the program''s Income
+        Transfer Manager keeps a family''s transfers (`PatNums`, `PayType=0`). Asked otherwise it has no `Covers`, and every
+        `payment.*` concerns it.'
+      x-changed-by:
+        Events:
+        - Types:
+          - payment.*
+          By: PatNum
     post:
       operationId: createPayment
       summary: Create a patient payment.
@@ -88758,6 +88774,7 @@ paths:
           - payplan.*
           - payplancharge.*
           - payplanlink.*
+          - orthoproclink.*
           - patient.*
           - patientlink.*
           - creditcard.*
@@ -89247,6 +89264,7 @@ paths:
           - payplan.*
           - payplancharge.*
           - payplanlink.*
+          - orthoproclink.*
           - patient.*
           - patientlink.*
           - creditcard.*
@@ -91820,6 +91838,7 @@ paths:
           - adjustment.*
           - orthoplanlink.*
           - inssub.*
+          - patplan.*
           - patient.*
           - patientlink.*
           By: PatNum
@@ -169873,6 +169892,7 @@ components:
           - InsEst
           - Adjusted
           - PatientPaid
+          - IsOrthoLinked
           properties:
             ProcStatus:
               $ref: '#/components/schemas/ProcStatOfRow'
@@ -169914,6 +169934,9 @@ components:
               type: number
               x-money: true
               description: The splits on it.
+            IsOrthoLinked:
+              type: boolean
+              description: 'It belongs to an ortho case: no adjustment may be put on it.'
         AdjType:
           type: integer
           format: int64
@@ -169972,6 +169995,7 @@ components:
       - Charges
       - SettledLeftOut
       - Credits
+      - ClaimPaysAsTotal
       - Unearned
       - Problems
       - CanTransfer
@@ -170008,6 +170032,54 @@ components:
             to. First the insurance payments, by the number of their first row; then the splits, by patient, then by their
             own number; last those of a payment plan that are of nobody in the group, by date, plan and number. With `Transfer`
             it is empty: the splits are entries of `Charges`.'
+        ClaimPaysAsTotal:
+          type: array
+          description: 'With `Transfer`: what insurance paid by total and isn''t on the claims'' procedures yet, for each
+            claim, patient, provider and clinic, by the first of its rows. It is what `transferClaimsPayAsTotal` moves, for
+            the patients of `Scope` and whatever `AsOf` is; empty, there is nothing to move. Added up are the received and
+            supplemental rows on no procedure, those of an earlier transfer too, so what was moved comes to 0 and isn''t here;
+            nor is anything of a claim whose rows by total come to 0 or less, nor what is below 0, nor a capitation claim''s.
+            Empty without `Transfer`: `Credits` has them then.'
+          items:
+            type: object
+            required:
+            - ClaimProcNum
+            - ClaimNum
+            - Date
+            - PatNum
+            - ProvNum
+            - ClinicNum
+            - Amount
+            properties:
+              ClaimProcNum:
+                type: integer
+                format: int64
+                description: The first of the rows added up here.
+              ClaimNum:
+                type: integer
+                format: int64
+              Date:
+                type:
+                - string
+                - 'null'
+                format: date
+                description: 'Of the first of the rows: when it was paid.'
+              PatNum:
+                type: integer
+                format: int64
+              ProvNum:
+                type:
+                - integer
+                - 'null'
+                format: int64
+              ClinicNum:
+                type:
+                - integer
+                - 'null'
+                format: int64
+              Amount:
+                type: number
+                x-money: true
         Unearned:
           type: array
           description: The family's money that is on no procedure, by its type; the splits of `ExceptPayNum` are out here
@@ -171747,6 +171819,7 @@ components:
         - ClinicNum
         - PatStatus
         - IsInFamily
+        - IsInSuperFamily
         - IsMerged
         properties:
           Guarantor:
@@ -171767,6 +171840,10 @@ components:
           IsInFamily:
             type: boolean
             description: Of the family of `PatNum`, not only of its super family or of a plan.
+          IsInSuperFamily:
+            type: boolean
+            description: Of the super family of `PatNum`, whose own family is in it too. `false` for everybody when `PatNum`
+              is in none, and for a deleted patient.
           IsMerged:
             type: boolean
             description: 'Merged into another patient: not to be chosen for a split.'
@@ -254234,6 +254311,7 @@ components:
           - CarrierNum
           - CarrierName
           - Subscriber
+          - IsOfFamily
           properties:
             PlanNum:
               type: integer
@@ -254250,6 +254328,10 @@ components:
               type: integer
               format: int64
               description: Named in `Patients`.
+            IsOfFamily:
+              type: boolean
+              description: 'Somebody of the patient''s family has this insurance plan: as the subscriber, or covered by a
+                subscription, whoever''s it is. With `false` the program''s window writes "(other fam)" before the carrier.'
         Production:
           type: array
           items:
@@ -256305,6 +256387,9 @@ components:
           $ref: '#/components/schemas/NextLink'
         ServerDateTime:
           $ref: '#/components/schemas/ServerDateTime'
+        Covers:
+          $ref: '#/components/schemas/Covers'
+          description: The patients asked for (`PatNum`, `PatNums`); left out without them.
     PaymentOnlineTransaction:
       type: object
       description: The newest transaction of a payment on a processor's page. The rest of the processor's answer is not in
@@ -258624,6 +258709,8 @@ components:
       - TransactionID
       - PayNum
       - PaymentExists
+      - PayDate
+      - PayAmt
       - CanVoid
       properties:
         Processor:
@@ -258687,6 +258774,18 @@ components:
         PaymentExists:
           type: boolean
           description: '`false` with a `PayNum`: the payment was deleted.'
+        PayDate:
+          type:
+          - string
+          - 'null'
+          format: date
+          description: The day of the payment `PayNum`, which may be another than the transaction's; `null` without a payment.
+        PayAmt:
+          type:
+          - number
+          - 'null'
+          x-money: true
+          description: The whole amount of the payment `PayNum`; `null` without a payment.
         CanVoid:
           type: boolean
           description: It can be voided or given back.

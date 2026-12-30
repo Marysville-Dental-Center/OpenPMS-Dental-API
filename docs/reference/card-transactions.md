@@ -801,11 +801,12 @@ Request body (`application/json`): object
 
 `CreditCardNums` has every card of the patient, the default one first; 409 `record_changed` when a card was added, moved or deleted meanwhile. Only a card whose place changes is written, and only its place.
 
-Operation: `setCreditCardOrder` · since 1.0 · permission: `AccountModule`
+Operation: `setCreditCardOrder` · since 1.0 · permission: `AccountModule` · can answer with `listCreditCards` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): object
 
@@ -1257,6 +1258,8 @@ The URL of the next page, or null on the last page.
 | `TransactionID` | string | **required** · The processor's number of it. |
 | `PayNum` | integer (int64), or null | **required** |
 | `PaymentExists` | boolean | **required** · `false` with a `PayNum`: the payment was deleted. |
+| `PayDate` | string (date), or null | **required** · The day of the payment `PayNum`, which may be another than the transaction's; `null` without a payment. |
+| `PayAmt` | number, money, or null | **required** · The whole amount of the payment `PayNum`; `null` without a payment. |
 | `CanVoid` | boolean | **required** · It can be voided or given back. |
 
 ### RecurringChargeInDoubt
