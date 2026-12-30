@@ -2016,6 +2016,8 @@ Exactly one of `SheetNum` and `EFormNum` (400), and the form must be the patient
 
 **Masks**, as in `getPatientEdit`: `SSN` is masked for a caller without `PatientSSNView`, and for everybody while the preference `PatientSSNMasked` is on; `Birthdate` is left out for a caller without `PatientDOBView`, and for everybody while `PatientDOBMasked` is on. `showPatientField` answers the one that somebody asks to see (`Place` = `FormImport`). A client sends neither back that it was not shown and nobody typed. What the form says is part of the form and is not masked.
 
+**Whether the two differ:** `SSNDiffers` and `BirthdateDiffers` say whether the form has something else than what is stored. They are compared as stored, also for a caller who sees a mask, and only for the form that `SheetNum` or `EFormNum` names, never for a value in the request. Each is left out when the form doesn't have the field or has only a mask in it. The number is compared without the form's hyphens. A birth date that can't be read counts as different; dates are read in the format of the preference `LanguageAndRegion`.
+
 **The lists of the medical history are whole**, with what is stopped, resolved or inactive; `IsActive` tells them apart.
 
 It changes nothing, is no opening of the patient's record and no entry in the security log. 404 for a number that is no patient; a deleted patient is answered, and `importPatientForm` refuses to save one.
@@ -2034,7 +2036,7 @@ Operation: `getPatientFormImport` · since 1.0 · permission: `AppointmentsModul
 | `insplan.*`, `carrier.*`, `employer.*`, `allergydef.*`, `diseasedef.*`, `medication.*`, `referral.*` | any |
 | without an event of its own | another day has begun |
 | without an event of its own | the caller's permissions or clinics changed |
-| without an event of its own | a preference changed: `PatientDOBMasked`, `PatientSSNMasked` |
+| without an event of its own | a preference changed: `LanguageAndRegion`, `PatientDOBMasked`, `PatientSSNMasked` |
 
 | Response | Meaning |
 |---|---|
@@ -3765,6 +3767,8 @@ What a patient's records say of what a filled form can say.
 |---|---|---|
 | `PatNum` | integer (int64) | **required** |
 | `Patient` | object | **required** · The fields that `importPatientForm` takes, and `PatStatus`. |
+| `SSNDiffers` | boolean | Whether the form has another Social Security number than the one stored. Left out when the form has none to compare. |
+| `BirthdateDiffers` | boolean | Whether the form has another birth date than the one stored. Left out when the form has none to compare. |
 | `Note` | object | **required** · The emergency contact. |
 | `IsAddressSameForFamily` | boolean | **required** · Every member of the family, deleted ones too, has the patient's `HmPhone`, `Address`, `Address2`, `City`, `State` and `Zip`. Also `true` for a family of one. |
 | `Members` | array of [PatientNames](#patientnames) and object | **required** · The patient and their family, deleted members too, in the order of `getFamilyModule`. |

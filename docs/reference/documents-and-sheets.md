@@ -3414,7 +3414,14 @@ For a window that shows a new sheet and may be left without a trace, and for lab
 **What is filled:** the fields that the layout's kind knows, the words in brackets in static texts (`[nameFL]`; a word that is not known stays as it is written), and of each `PatImage` the newest picture of its category, as its `DocNum` or `MountNum:` and the number. A label, a routing slip and a screening are in the practice's language, every other sheet in the patient's where the layout has it.
 Social Security numbers and birth dates are whole, as they are printed. Dates, times and amounts are written as the session's `LogFormat` has them (`createAuthSession`), else as in `en-US`; months and days have English names. A field for a Social Security number has its dashes (`123-45-6789`) only where the session's `LogCulture` is `en-US` or was not sent.
 
-**From an exam sheet:** in the static texts of a `PatientLetter`, a `ReferralSlip` and a `ReferralLetter`, `[ExamSheet:Name;Field]` is the field's answer on the patient's newest sheet with that description that is not deleted, by its date and time. `Field` is the name of a group of radio buttons, a `ReportableName` or a `FieldName`: of a group the button that is marked, of a combo box what is chosen, else the value. Without such a sheet, field or mark, and in every other kind of layout, it stays as it is written.
+**From an exam sheet:** in the static texts of a `PatientLetter`, a `ReferralSlip` and a `ReferralLetter`, `[ExamSheet:Name;Field]` is an answer on the patient's newest sheet with that description, of any type, that is not deleted: the one with the latest `DateTimeSheet`, at the same time the one with the higher `SheetNum`. Its fields whose `RadioButtonGroup`, `ReportableName` or `FieldName` is `Field` count, and the first of them by `SheetFieldNum` decides:
+- It has a `RadioButtonGroup`: the `ReportableName` of the one that is marked `X`.
+- Else it has a `ReportableName`: its value.
+- Else it has a `FieldName` other than `misc`: its value, or with a `RadioButtonValue` that of the one that is marked `X`.
+
+The value of a check box is `X` or nothing. The value of a combo box is what is chosen, blank when nothing is.
+
+The words stay as they are written where none of a group is marked, without such a sheet or field, for a `misc` field without a `ReportableName`, and in every other kind of layout.
 
 **Without a patient** (a label of a carrier or a referral, a screening of somebody unknown, a text label) every known word is blank but `dateToday`, `dateTodayLong` and `practiceTitle`. Without `AptNum` the words of an appointment (`apptDateMonthSpelled`, `apptProcs`, `apptProvNameFormal`) are blank.
 
