@@ -93072,22 +93072,24 @@ paths:
         the area needs one, a range for range codes). A member that is left out gets what the program''s own entry gives,
         and the answer has the row as it is stored. A server that fills in all of the following lists the feature `NewProcedureDefaults`
         on `/procedurelogs` (`getCapabilities`; served by no release yet); without it a client sends them. Always sent are
-        the code, `ProcStatus` and the tooth, surface or range that the code needs. `ProvNum`: the code''s own provider (`ProvNumDefault`).
-        Without one, that of the patient''s first appointment today that is not a planned one, whatever its status, and for
-        a hygiene code (`IsHygiene`) its hygienist; without such an appointment, the patient''s primary provider, for a hygiene
-        code the secondary one. A hygienist who is missing or hidden is passed over for the other. When that other one is
-        missing or hidden too, it is the default provider of the patient''s clinic (with clinics on), also a hidden one; else,
-        or when that one is missing, the practice''s. One that is sent stays, also a hidden one: a window sends the provider
-        that it shows. `ClinicNum`: the patient''s; with clinics on that of the appointment, where the provider was looked
-        for there (the code has none of its own), also when `ProvNum` is sent. `PlaceService`: that of the clinic the procedure
-        then has, else the practice''s. `ProcFee`: 0 for `EC`, `EO` and `R`; else by the fee schedule of the first insurance,
-        the patient or the procedure''s provider, the first that is set, as `fees/Lookup` finds it: for a completed procedure
-        the fee in effect on its date, else today''s. With the preference `MedicalFeeUsedForNewProcs` it is the fee of the
-        medical code, by the medical plan first. With a PPO it is never below the fee of the patient''s primary provider,
-        which is always the fee with the preference `InsPpoAlwaysUseUcrFee`, and also where the plan excludes the code and
-        has the office''s fee for that. A discount plan leaves `ProcFee` as it is and fills in `DiscountPlanAmt`: by its dates
-        and limits on `ProcDate`, with its fee of today, for a completed procedure that of `ProcDate`. `MedicalCode` (not
-        for `EC`, `EO` and `R`), `BaseUnits`, `RevCode` and the diagnostic codes are the code''s; a code without diagnostic
+        the code, `ProcStatus` and the tooth, surface or range that the code needs. A member that is sent counts as sent,
+        with null, 0 and `""` too: with `ClinicNum` null no clinic is stored, and the fee and the place of service go by none.
+        Only `ProvNum` null or 0 is filled in as if it were left out (and `DateTP` null). `ProvNum`: the code''s own provider
+        (`ProvNumDefault`). Without one, that of the patient''s first appointment today that is not a planned one, whatever
+        its status, and for a hygiene code (`IsHygiene`) its hygienist; without such an appointment, the patient''s primary
+        provider, for a hygiene code the secondary one. A hygienist who is missing or hidden is passed over for the other.
+        When that other one is missing or hidden too, it is the default provider of the patient''s clinic (with clinics on),
+        also a hidden one; else, or when that one is missing, the practice''s. One that is sent stays, also a hidden one:
+        a window sends the provider that it shows. `ClinicNum`: the patient''s; with clinics on that of the appointment, where
+        the provider was looked for there (the code has none of its own), also when `ProvNum` is sent. `PlaceService`: that
+        of the clinic the procedure then has, else the practice''s. `ProcFee`: 0 for `EC`, `EO` and `R`; else by the fee schedule
+        of the first insurance, the patient or the procedure''s provider, the first that is set, as `fees/Lookup` finds it:
+        for a completed procedure the fee in effect on its date, else today''s. With the preference `MedicalFeeUsedForNewProcs`
+        it is the fee of the medical code, by the medical plan first. With a PPO it is never below the fee of the patient''s
+        primary provider, which is always the fee with the preference `InsPpoAlwaysUseUcrFee`, and also where the plan excludes
+        the code and has the office''s fee for that. A discount plan leaves `ProcFee` as it is and fills in `DiscountPlanAmt`:
+        by its dates and limits on `ProcDate`, with its fee of today, for a completed procedure that of `ProcDate`. `MedicalCode`
+        (not for `EC`, `EO` and `R`), `BaseUnits`, `RevCode` and the diagnostic codes are the code''s; a code without diagnostic
         codes has the practice''s default (`ICD9DefaultForNewProcs`). `UnitQty` is 1, `IcdVersion` the practice''s, `SiteNum`
         the patient''s; `IsCpoe` is true when the user is a provider with a key for EHR reports. `DateTP` is `ProcDate` or
         today, and `ProcDate` is `DateTP`; for `EO` it stays empty. `Priority`, `Dx`, `Prognosis` and the note stay empty:
@@ -93200,44 +93202,46 @@ paths:
         `Chart`, `TreatmentPlan`, `Dictation` and `Appointment`: a client may send the code, the tooth, surface or range,
         the date, the priority and the status alone, and shows the row that is answered. It may do so where the server lists
         the feature `NewProcedureDefaults` on `/procedurelogs`; the fee that is filled in is then the one that `lookupFee`
-        answers. The client of a dictation sends `ProvNum` too, the provider who speaks. The appointment''s window sends the
-        provider and the clinic it shows, as they may not be saved yet, and `AptDate`. For `QuickCharge` the provider that
-        is filled in is the code''s own, else the patient''s primary one, whatever their appointments; `SiteNum` is the patient''s
-        where the practice shows sites, and the day is today, whatever is sent. Its client sends `Edited` or `EditedEntries`,
-        and `BaseUnits` and `RevCode` as its window has them: left out, they are the code''s. A completed one also gets its
-        discount, sales tax and group note, and is linked to the patient''s active ortho case; a planned one goes on `TreatPlanNums`,
-        else on the active plan, which is made when there is none. This is the chart''s quick entry: whatever the status,
-        the first visit is dated today when the patient has none and no completed procedure (never by `D9986` or `D9987`).
-        A new procedure that went through the Edit Procedure window is sent once, at its Save, as the one entry with `Edited`:
-        it is then checked, asked about, dated and logged as `saveProcedure` does, and nothing is written before; cancelling
-        the window sends nothing. When a practice''s auto code suggests another code, `409` `question` `auto_code` names the
-        entry (`Entry`) and the code (`CodeNum`), answered with the entry''s `AutoCode` (with `Edited`, in its `Answers`).
-        `Source` says who enters them and what goes with it. `Dictation`: the chart''s entry, each with a line that it was
-        entered from dictation. `QuickCharge` and `SalesTax` (needs `AccountProcsQuickAdd`): the account''s, one entry with
-        `Edited`, with the account''s line; a quick charge of several codes sends them in one call, with `EditedEntries`,
-        and is one line that names them all, in order: each is checked as with `Edited`, a refusal or question names its `Entry`,
-        and nothing is written until none is left; the sales tax''s fee is worked out here from `SalesTaxProcNums`, its provider
-        is the practice''s for sales tax, and `409` `question` `sales_tax_exists` is asked when one of them has a sales tax
-        adjustment (`409` `no_sales_tax_code`, `none_taxable` or `no_sales_tax` when there is nothing to add). `Screening`:
-        planned or completed as a school screening does, with its line and no first visit. `RepeatingCharge`: the manual charge
-        of a repeating charge''s window, completed, with the charge''s code, fee and note unless others are sent, and no log.
-        `Hl7`: a procedure of an inbound message (PR1), its completion logged with the source HL7 and the first visit dated
-        on its own day; one with an `ExternalId` taken already is `409` `external_id_taken`. `OrthoAuto`: the procedure of
-        an automatic ortho claim, one entry, completed, with nothing but its code, `ProcDate` (the day the claim was due),
-        `ProvNum` and `ClinicNum`; its fee is 0. It gets no estimate, no first visit and no line in the log: `createClaimsFromProcedures`
-        with `OrthoAuto` makes the claim and its estimate next. `Appointment`: the quick add of the appointment window, planned
-        only; the first visit is dated on `AptDate`, not today, and not at all without it. It is put on the appointment when
-        the window is saved, not here. `Screening`, `RepeatingCharge`, `Hl7` and `OrthoAuto` do not look at the setting to
-        complete from the chart; they, `Dictation` and `Appointment` suggest no code. A completed entry needs `ProcComplCreate`,
-        within its date limit; a message''s (`Hl7`) without the limit; `OrthoAuto`''s needs `ClaimView` alone, as the claim
-        that follows. Every other source needs one of the module permissions. `Openpms-Signer` is taken with `Edited` or `EditedEntries`
-        only. When the user was changed in some of the windows of a quick charge, or to different persons, the header has
-        each of them, and an entry says whose it is with `SignerUserNum`: whoever signs, it is one request and one line. Nobody''s
-        signature is guessed: as soon as the header has more than one person, or any entry names its signer, every entry with
-        a `Signature` or `DeviceSignature` names its own (400 `signer_required` at the entry''s field), one without either
-        is the signed-in user''s, and a person of the header whom no entry names is refused (400 `signer_not_named`). Nothing
-        is stored then. A signature that a device or the practice''s digital signature made goes with its entry too (`DeviceSignature`
-        in place of `Signature`), so that a window signed so waits for the others like any other: it is stored on the note''s
+        answers. The client of a dictation sends `ProvNum` too, the provider who speaks. For `Appointment` the client sends
+        both `ProvNum` and `ClinicNum`, for the appointment may not be saved yet: Quick Add sends the code''s own provider,
+        else for a hygiene code the hygienist chosen in the window, else the provider chosen there, and the appointment''s
+        clinic. It sends `AptDate` too. For `QuickCharge` the provider that is filled in is the code''s own, else the patient''s
+        primary one, whatever their appointments; `SiteNum` is the patient''s where the practice shows sites, and the day
+        is today, whatever is sent. Its client sends `Edited` or `EditedEntries`, and `BaseUnits` and `RevCode` as its window
+        has them: left out, they are the code''s. A completed one also gets its discount, sales tax and group note, and is
+        linked to the patient''s active ortho case; a planned one goes on `TreatPlanNums`, else on the active plan, which
+        is made when there is none. This is the chart''s quick entry: whatever the status, the first visit is dated today
+        when the patient has none and no completed procedure (never by `D9986` or `D9987`). A new procedure that went through
+        the Edit Procedure window is sent once, at its Save, as the one entry with `Edited`: it is then checked, asked about,
+        dated and logged as `saveProcedure` does, and nothing is written before; cancelling the window sends nothing. When
+        a practice''s auto code suggests another code, `409` `question` `auto_code` names the entry (`Entry`) and the code
+        (`CodeNum`), answered with the entry''s `AutoCode` (with `Edited`, in its `Answers`). `Source` says who enters them
+        and what goes with it. `Dictation`: the chart''s entry, each with a line that it was entered from dictation. `QuickCharge`
+        and `SalesTax` (needs `AccountProcsQuickAdd`): the account''s, one entry with `Edited`, with the account''s line;
+        a quick charge of several codes sends them in one call, with `EditedEntries`, and is one line that names them all,
+        in order: each is checked as with `Edited`, a refusal or question names its `Entry`, and nothing is written until
+        none is left; the sales tax''s fee is worked out here from `SalesTaxProcNums`, its provider is the practice''s for
+        sales tax, and `409` `question` `sales_tax_exists` is asked when one of them has a sales tax adjustment (`409` `no_sales_tax_code`,
+        `none_taxable` or `no_sales_tax` when there is nothing to add). `Screening`: planned or completed as a school screening
+        does, with its line and no first visit. `RepeatingCharge`: the manual charge of a repeating charge''s window, completed,
+        with the charge''s code, fee and note unless others are sent, and no log. `Hl7`: a procedure of an inbound message
+        (PR1), its completion logged with the source HL7 and the first visit dated on its own day; one with an `ExternalId`
+        taken already is `409` `external_id_taken`. `OrthoAuto`: the procedure of an automatic ortho claim, one entry, completed,
+        with nothing but its code, `ProcDate` (the day the claim was due), `ProvNum` and `ClinicNum`; its fee is 0. It gets
+        no estimate, no first visit and no line in the log: `createClaimsFromProcedures` with `OrthoAuto` makes the claim
+        and its estimate next. `Appointment`: the quick add of the appointment window, planned only; the first visit is dated
+        on `AptDate`, not today, and not at all without it. It is put on the appointment when the window is saved, not here.
+        `Screening`, `RepeatingCharge`, `Hl7` and `OrthoAuto` do not look at the setting to complete from the chart; they,
+        `Dictation` and `Appointment` suggest no code. A completed entry needs `ProcComplCreate`, within its date limit; a
+        message''s (`Hl7`) without the limit; `OrthoAuto`''s needs `ClaimView` alone, as the claim that follows. Every other
+        source needs one of the module permissions. `Openpms-Signer` is taken with `Edited` or `EditedEntries` only. When
+        the user was changed in some of the windows of a quick charge, or to different persons, the header has each of them,
+        and an entry says whose it is with `SignerUserNum`: whoever signs, it is one request and one line. Nobody''s signature
+        is guessed: as soon as the header has more than one person, or any entry names its signer, every entry with a `Signature`
+        or `DeviceSignature` names its own (400 `signer_required` at the entry''s field), one without either is the signed-in
+        user''s, and a person of the header whom no entry names is refused (400 `signer_not_named`). Nothing is stored then.
+        A signature that a device or the practice''s digital signature made goes with its entry too (`DeviceSignature` in
+        place of `Signature`), so that a window signed so waits for the others like any other: it is stored on the note''s
         row, and locks with it (`IsLocked`). It is made before the note is stored. What it is bound to is known then: the
         entry''s `Note` with every line end a line feed, and after it the `UserNum` of who signs. The client encrypts under
         the 16 bytes of the MD5 of that text in UTF-8, as the program''s signature box does. The same digest with every byte
