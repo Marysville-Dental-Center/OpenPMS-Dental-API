@@ -211,6 +211,8 @@ checked as a change of that payment (`PaymentEdit` at its date, the lock, its ac
 **A `Void` without an original** is one of a charge that is not here, run in the processor's own program or before it was recorded: neither `OriginalTransactionNum` nor `OriginalPayNum` is sent. For a patient it comes with a
 `Payment`, dated today, whose splits have the sign the void has; approved, that is the payment. For an insurer's card it has the `ClaimPaymentCarrier`, as a sale has. `OriginalTransactionID` is the number staff typed.
 A `Refund` without an original has a `Payment` as before, and may have the number too, where the processor needs one: with `PaySimple` and `PayConnect` that the server sends it is required (422).
+A `Refund` with `XWeb` that the server sends goes to a saved card. Without `CreditCardNum` the server finds the card itself, by X-Web's answer to the charge that is given back: the one that `OriginalTransactionNum`, `OriginalPayNum` or `OriginalTransactionID` names. So a client that gives back a payment of the patient portal searches for no card.
+When that is none of the patient's saved cards, or more than one card is saved from it, nothing is started: 422 `not_runnable` with `errors` on `CreditCardNum`, and `detail` tells staff why. `CardTransaction.CreditCardNum` of the answer names the card that was found.
 A `Refund` with `PayConnect` that the server sends always tells PayConnect the amount: `Amount`, else the original's as it is known here; without either it is 422 on `Amount`.
 A `Refund`, `Void` or `Force` with `EdgeExpressCNP` that the server sends needs the number and the amount in the same way. A `Force` charges what was authorized: its `OriginalTransactionID` is the number of the authorization, and the payment that it completes is named as told above.
 **Beside an original,** with `CanRun`, the number must be the original's own, spaces at its ends aside: another one is 422 `original_differs` on `OriginalTransactionID`, and nothing is started. Where the server has no number of the original, or two different ones, the one that is sent counts.
@@ -1132,7 +1134,7 @@ One try to charge, refund, void or save a card at the desk. No token and no card
 | `Amount` | number, money | Always positive, for a refund and a void too. What the processor then says that it gave back counts. Required but for `SaveCard`, and where it is entered at the terminal or in PayConnect's form; for a `Void`, left out, the original's. |
 | `TerminalID` | string, at most 100 characters | The terminal, where there is one. |
 | `ComputerName` | string, at most 100 characters | **required** · The computer the client runs on. |
-| `CreditCardNum` | integer (int64), or null | A saved card to charge, or whose token `SaveCard` renews. It must be the patient's. |
+| `CreditCardNum` | integer (int64), or null | A saved card to charge, or whose token `SaveCard` renews. It must be the patient's. A `Refund` with `XWeb` that the server sends may leave it out beside its original. |
 | `Payment` | [PaymentDraft](#paymentdraft) |  |
 | `OriginalTransactionNum` | integer (int64), or null | For a `Void` or `Refund`: the card transaction it undoes. |
 | `OriginalPayNum` | integer (int64), or null | For a `Void` or `Refund` of a payment made before there were card transactions. |
