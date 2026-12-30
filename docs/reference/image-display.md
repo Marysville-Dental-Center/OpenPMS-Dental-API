@@ -30,7 +30,7 @@ How they work: [simple operations](../simple-operations.md). What is a table's o
 
 For the settings that each computer keeps in a file of its own, after the file was saved, and for the test capture. Each item has either `SettingsSaved` or `Test`. Settings that all devices of a computer share change what the others are compared with too: all of them in one call.
 
-It takes the place of what was there for the device, and for `SettingsSaved` for the device and the computer. A test takes the place of an earlier one also when it did not come out well: a failed one replaces a good one. `LogText` is entered in the security log (`Setup`), unchanged and under the device. A computer says this only of itself (403 `other_computer`).
+`SettingsSaved` takes the place of what was there for the device and the computer. A test is the last one from then on, also when it did not come out well; the earlier ones are kept too (`Tests` of `getImagingDeviceSettings`). `LogText` is entered in the security log (`Setup`), unchanged and under the device. A computer says this only of itself (403 `other_computer`).
 
 Checked before the first write: every device is there (404), and every item is complete (400). Sent again with the same `Idempotency-Key`, a call that was cut off is brought to its end, each entry once. What isn't kept counts as not checked, and nothing is captured with it.
 
@@ -91,6 +91,9 @@ The settings every workstation captures with on this device, in the order they w
 - `Test`: the test capture was made with this source, this version of its driver, these image settings and these device settings, and was found good for the depth that is asked for. Else, or with none, 8 bits. Its
   `Polarity` `Invert` too is used only when the test matches and was found good.
 
+- `Tests`, only when asked for by name: an image that waited on its computer is compared with the test of its time, the last one before it was taken, and not with `Test`. Each test is an entry of its own, the newest first by `LogDateTime`. One
+  without facts (`Test` is `null`) vouches for nothing: an image of its time is filed with 8 bits, and no older test takes its place. At most the 1,000 newest are answered; an image older than all of them has no test.
+
 
 **The hashes decide, never that something was saved.** In a copied or restored database there may be a record of settings that aren't there; then a hash differs, and they count as not checked. A test is compared by all that it names.
 
@@ -105,6 +108,7 @@ Operation: `getImagingDeviceSettings` · since 1.0 · permission: any signed-in 
 | `ImagingDeviceNum` | path | integer (int64) | **required** ·  |
 | `Checks` | query | boolean | With what the settings are compared with before a capture. |
 | `ComputerName` | query | string, at most 100 characters | With `Checks`: `SettingsSaved` of this computer alone, whatever its case. |
+| `Tests` | query | boolean | With `Checks`: every test of the device too, at most the 1,000 newest. |
 
 | Response | Meaning |
 |---|---|
@@ -185,6 +189,7 @@ What capturing compares the settings of a device with.
 | `SettingsSaved` | array of [CaptureSettingsSaved](#capturesettingssaved) and [CaptureCheckEntry](#capturecheckentry) | **required** · One for each computer whose settings for this device were saved, by the computer's name. |
 | `DeviceSettingsSaved` | [CaptureDeviceSettingsSaved](#capturedevicesettingssaved) and [CaptureCheckEntry](#capturecheckentry) or null | **required** · `null`: the device has no shared settings (no `Stored` = `1` among its `Items`), and is opened with each computer's own; or they were never saved or it isn't known, and then it isn't opened. |
 | `Test` | [CaptureTest](#capturetest) and [CaptureCheckEntry](#capturecheckentry) or null | **required** · The last one, whatever computer made it. `null`: none, or not known. |
+| `Tests` | array of [CaptureTestOfItsTime](#capturetestofitstime) | Every test of the device, whatever computer made it, the newest first by `LogDateTime`; at most the 1,000 newest. Only with `Tests`, else left out. |
 
 ### CaptureDeviceSettingsSaved
 
@@ -237,3 +242,14 @@ A test capture, what was measured and what staff confirmed. It covers every comp
 | `PixelFlavor` | string, at most 20 characters | **required** · `Chocolate` or `Vanilla`. |
 | `IsPolarityConfirmed` | boolean | **required** |
 | `MaxValue` | integer, or null | **required** · The largest sample that was measured. |
+
+### CaptureTestOfItsTime
+
+A test capture of a device with its entry of the security log.
+
+| Field | Type | Notes |
+|---|---|---|
+| `SecurityLogNum` | integer (int64), or null | **required** · `null` only while its save is not over. |
+| `LogDateTime` | string (date-time) | **required** · When it was made. It counts for the images taken from then until the next entry. |
+| `UserNum` | integer (int64), or null | **required** |
+| `Test` | [CaptureTest](#capturetest) or null | **required** · What was measured and confirmed. `null`: this entry vouches for nothing. Its record can't be read, or is of the old form without the driver's version, or its save is not over. |

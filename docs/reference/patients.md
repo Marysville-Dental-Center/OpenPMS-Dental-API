@@ -826,7 +826,7 @@ Who has a medication, a carrier, an employer, a referral source or a fee schedul
 | `Referral` | `ReferredTo`; `ReferredFrom`; `Custom`; `Patients`: who names the source in any of these ways, each once | |
 | `FeeSched` | `Patients` who are not deleted; the insurance plans that name it as `PlansFeeSched`, `PlansCopay`, `PlansAllowed` or `PlansManual`, and `Plans`, each plan once | `FeeSchedEdit` |
 | `RecallType` | `Recalls` | `Setup` |
-| `OrthoChartField` | `Entries` in ortho charts | `Setup` |
+| `OrthoChartField` | `Entries` in ortho charts; without `FieldName`, the names in use | `Setup` |
 | `Operatory` | `FutureAppointments`: those in it from now on, but for the unscheduled list | `Setup` |
 
 **Each patient stands once** in a way of use, with `Times`, how often they have it there; a subscriber stands once for each carrier. By last name, first name and `PatNum`. Plans, recalls, entries and appointments are numbers alone: their `Items` is empty and
@@ -837,6 +837,8 @@ employer that nobody subscribes to is in no count, so `deleteCarrier` and `delet
 
 **An operatory's appointments are counted in every clinic**, also for a user who is limited to some: `CountElsewhere` says how many of `Count` are other clinics'. An operatory where `Count` isn't 0 can't be hidden: `updateOperatory` and `replaceOperatorys` refuse it with 409 `in_use` by the same count.
 
+**The names of the ortho charts' fields:** `Kind=OrthoChartField` without `FieldName` answers `FieldNames`, every name in any patient's chart with its number of entries, so that a name in use can be chosen for a column. `Uses` is empty then; `Use`, `Offset` and `Limit` change nothing.
+
 A number that nothing uses, or that is gone, has counts of 0. It is no opening of a patient's record.
 
 Operation: `listRecordUses` · since 1.0 · permission: any signed-in user
@@ -845,7 +847,7 @@ Operation: `listRecordUses` · since 1.0 · permission: any signed-in user
 |---|---|---|---|
 | `Kind` | query | one of `Medication`, `Carrier`, `Employer`, `Referral`, `FeeSched`, `RecallType`, `OrthoChartField`, `Operatory` | **required** · What kind of record. |
 | `Num` | query | integer (int64) | Its number. Required but for `OrthoChartField`. |
-| `FieldName` | query | string, at most 255 characters | The name of the ortho chart's field. Only for `OrthoChartField`, and required there. |
+| `FieldName` | query | string, at most 255 characters | The name of the ortho chart's field. Only for `OrthoChartField`; left out there, the answer is `FieldNames`. |
 | `Use` | query | [RecordUseKind](enums.md#recordusekind) | Only this way of use, for its next names. |
 | `Offset` | query | integer | Number of names of each way of use to skip. |
 | `Limit` | query | integer | Maximum number of names of each way of use; 0 for the counts alone. |
@@ -922,6 +924,8 @@ Texts are compared as they are sent: blanks at the ends count (`ClaimNumber`'s d
 The next page is the same request with `Offset` moved on by the rows received; `HasMore` says whether there is one. The number of all matches is not told, as the window shows none either: it has Previous 40, Next 40 and Get All, which asks for page after page of 1,000.
 
 *Masks:* `SSN` is masked for a caller without `PatientSSNView`, and for everybody while the preference `PatientSSNMasked` is on; `Birthdate` is left out for a caller without `PatientDOBView`, and for everybody while `PatientDOBMasked` is on. `showPatientField` answers the one that somebody asks to see. Everybody may search by them, as in the window, and the search needs no permission of its own.
+
+*The members of an enrollment file (X12 834):* `Members` asks for up to 1,000 persons at once by last name, first name and birth date, and the answer has the numbers of the patients whom each of them fits (`Matches`), and no row. It is sent alone. A client asks for a longer file in parts; a patient whom it adds from the file itself it adds to the matches of the later members too.
 
 A client asks with each letter typed. When it gives up a request because a later letter made it useless, the server ends the search.
 
@@ -1057,6 +1061,7 @@ Operation: `getPatientAppointments` · since 1.0 · permission: `AppointmentsMod
 |---|---|
 | `appointment.*`, `procedure.*`, `recall.*`, `patient.*`, `patientlink.*`, `patrestriction.*` | of a patient in `Covers.PatNums` |
 | `task.created`, `task.updated`, `task.deleted` | any, only with `WithOpenTasks` |
+| `procedurecode.*` | any |
 | `system.screens_changed` | of a patient in `Covers.PatNums` |
 | without an event of its own | another day has begun |
 | without an event of its own | the caller's permissions or clinics changed |
@@ -1329,11 +1334,13 @@ Operation: `getPatientFamily` · since 1.0 · permission: `FamilyModule`
 
 ### `POST /patients/{PatNum}/ForProgramLink`
 
-**Get what a program link sends of a patient beyond the patient's own record.**
+**Get what a program link, or a document of the health record, holds of a patient beyond the patient's own record.**
 
 A program link starts another program with a patient. Some links send the Social Security number or the birth date, which the answers made for screens mask or leave out. This answers the two for one patient and one link, and only what that link sends, with the link's own settings. The other fields come from the patient's own record. Whoever starts the link gets both. The audit log has an entry before anything is answered, one a day for the same user, patient and link; when that can't be done, the answer is 503 `audit_unavailable` and has nothing of the patient. It has `Cache-Control: no-store` and is not kept for its `Idempotency-Key`: a client asks each time it starts the link, hands the values to the other program and does not keep them. No log line, event or error has a value.
 
 **Which of the two a link gets** is the server's to say. A link that the program has a bridge for gets what that bridge sends. Any other link, one of the practice's own too, gets what its stored texts name (`[SSN]`, `[Birthdate]`, `[Birthdate_yyyyMMdd]`, in capitals or not): `CommandLine`, `Path`, the path of any computer, and `FileTemplate` where there is a `FilePath`. One that names neither gets neither, and so does a plug-in, which is given the patient's number only. What such a text names of the guarantor or the referring provider is not here: the client has it from their own records. The same for `[MonthlyCardsOnFile]`: the client fills it from `listCreditCards`, whose card numbers are masked. When the user may not use that one (403), the client says that the cards were left out, and doesn't send a blank without a word.
+
+**A document of the electronic health record.** With `HealthRecord` in place of `ProgramNum` this has, despite the operation's name, nothing to do with a link: it answers the same two values for a document that the client makes of this patient. A document that goes to another office holds what it holds today: the birth date in each, and the Social Security number in `SummaryOfCare` when it has nine digits, in `Immunizations` and `Visits` when there is one, and in `LabOrder` never. `SSN` is left out where the document has none, `Properties` is empty, and `PatNum` is always the patient that was asked for, a clone too. A patient without a birth date has `null`; whether the document can be made then is the client's to say. The entry in the audit log names the document, one a day for the same user, patient and document, and all that is said above of the answer holds here too.
 
 Only for a signed-in member of the staff (403 `staff_only`). Refused with 409: `link_off` (the link is switched off); `link_discontinued` (its service no longer exists).
 
@@ -1348,7 +1355,7 @@ Request body (`application/json`): object
 
 | Response | Meaning |
 |---|---|
-| `200` | What the link sends. (application/json: [PatientForProgramLink](#patientforprogramlink)) |
+| `200` | What the link sends, or the document holds. (application/json: [PatientForProgramLink](#patientforprogramlink)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
@@ -1587,7 +1594,7 @@ Operation: `getPatientKioskForms` · since 1.0 · permission: `AppointmentsModul
 
 | May have changed after | Which |
 |---|---|
-| `sheet.*`, `system.screens_changed` | of a patient in `Covers.PatNums` |
+| `sheet.*`, `patient.deleted`, `system.screens_changed` | of a patient in `Covers.PatNums` |
 
 | Response | Meaning |
 |---|---|
@@ -1624,7 +1631,7 @@ Operation: `getLetterToothChart` · since 1.0 · permission: `AppointmentsModule
 |---|---|
 | `patient.*`, `procedure.*`, `toothinitial.*`, `orthohardware.*`, `system.screens_changed` | of a patient in `Covers.PatNums` |
 | `sheet.*` | any, only with `SheetNum` |
-| `sheetdef.*` | any, only with `SheetDefNum` |
+| `sheetdef.*`, `sheetfielddef.*` | any, only with `SheetDefNum` |
 | without an event of its own | another day has begun |
 | without an event of its own | the caller's permissions or clinics changed |
 
@@ -2643,6 +2650,7 @@ One patient, including prospective, inactive, archived and deceased ones. A pati
 | `ShortCodeOptIn` | [YN](enums.md#yn) | Indicates if the patient has opted in, out, or not yet to using Short Codes for Appointment Texts |
 | `AgeYears` | integer, or null | read-only · The patient's age in full years as of today, or on the day they died. `null` without a birth date, and for one before 1880 or after that day. In the answers of `getPatient` and `listPatients` and wherever a `PatientFamily` is answered, from the version that serves `getTreatPlanModule`, for every caller, also where `Birthdate` is left out. It isn't stored: a save of the patient that has it ignores it, and `If-Match` doesn't compare it, so a birthday refuses no save. |
 | `AgeMonths` | integer, or null | read-only · The full months beyond `AgeYears`, 0 to 11: a child of 2 years and 3 months has 2 and 3. As `AgeYears` in everything else. |
+| `MessageFacts` | [PatientMessageFacts](#patientmessagefacts) | read-only · Only in the answer of `getPatient` with `Parts=MessageFacts`. It isn't stored, and `ETag` doesn't count it. |
 
 Never returned: `DiscountPlanNum`, `EmploymentNote`, `PatNumCloneFrom`, `SecurityHash`.
 
@@ -2929,8 +2937,8 @@ The one value that `showPatientField` was asked for; the other member is left ou
 | Field | Type | Notes |
 |---|---|---|
 | `PatNum` | integer (int64) | **required** · The patient to send. It is another than the one asked for where that one is a clone and the practice uses clones (`ShowFeaturePatientClone`): then the original, whose other fields the client sends. |
-| `SSN` | string | The Social Security number as it is stored, blank where there is none. Only when the link sends it. |
-| `Birthdate` | string (date), or null | Null where none is stored. Only when the link sends it. |
+| `SSN` | string | The Social Security number as it is stored, blank where there is none. Only when the link sends it, or the document holds it. |
+| `Birthdate` | string (date), or null | Null where none is stored. Only when the link sends it, and for every document. |
 | `LeftOut` | array of one of `SSN` | **required** · Empty: whoever starts a link gets all that it sends. Kept for clients that read it. |
 | `Properties` | array of [ProgramProperty](#programproperty) | **required** · The settings of this link by their number: all it has, for each clinic and each computer; the client takes the one of its clinic and its computer, as from the list. The value of one marked `IsHighSecurity` is here for whoever starts a link that the program has a bridge for; of any other link it is absent for a caller without `Setup`, as in the list. The `PropertyValue` of a credential is left out, as in every answer. Headquarters' `Location ID` of `XDR` is left out for a user restricted to clinics. Empty for a link that starts a plug-in. |
 
@@ -3117,6 +3125,90 @@ All of: [Patient](#patient), the fields below.
 | `IsMerged` | boolean | **required** |
 | `Into` | array of [PatientNames](#patientnames) | **required** · The patients to offer, by `PatNum`: those the patient was merged into whose status is `Patient` or `Inactive`. Nearly always one; empty while `IsMerged` is false, or when none of them has such a status. |
 
+### PatientMessageFacts
+
+What the templates of e-mails and texts fill in about a patient beyond the patient's own record. Names of providers are in `getReferenceData`. The patient's own `SSN` and `Birthdate` are not here: they are those of `getPatient`, by its rules.
+
+| Field | Type | Notes |
+|---|---|---|
+| `NextAppointment` | [MessageAppointment](#messageappointment) or null | **required** · The patient's first appointment after now with the status `Scheduled`, whatever its clinic; `null` without one. It fills the tags of the date, the time, the provider and the procedures. |
+| `RecallDateDue` | string (date), or null | **required** · The latest `DateDue` of the patient's recalls of any type, also of a recall that is disabled (`[DueDate]`). `null` without a recall, and when none has a date. |
+| `MonthlyCardsOnFile` | string | **required** · The credit cards that are charged regularly and have not ended, as a finished text (`[MonthlyCardsOnFile]`): each number masked, with its expiration, such as `XXXXXXXXXXXX1111 exp:09/28`, separated by commas. Empty without any. Cards that a patient entered in the portal are not among them. |
+| `Guarantor` | [MessageGuarantor](#messageguarantor) or null | **required** · The head of the family, who can be the patient; `null` where the record is gone. |
+| `Family` | array of [MessageFamilyMember](#messagefamilymember) | **required** · Everybody with the same guarantor, the patient too, the guarantor first and then by birth date (`[FamilyList]`). |
+| `ReferredFrom` | array of [MessageReferral](#messagereferral) | **required** · Who referred the patient, in the order of the patient's referrals. One tag takes the first of all, the others the first and the last with `IsDoctor`. A source that is gone is left out. |
+
+### MessageAppointment
+
+An appointment as a message names it.
+
+| Field | Type | Notes |
+|---|---|---|
+| `AptNum` | integer (int64) | **required** |
+| `AptDateTime` | string (date-time) | **required** |
+| `DateTimeAskedToArrive` | string (date-time), or null | **required** · `null`: the time of the appointment itself. |
+| `ProvNum` | integer (int64), or null | **required** |
+| `Procedures` | array of [MessageProcedure](#messageprocedure) | **required** · The procedures that are attached to it, by their number. |
+
+### MessageFamilyMember
+
+One of a family as a message names them.
+
+| Field | Type | Notes |
+|---|---|---|
+| `PatNum` | integer (int64) | **required** |
+| `LName` | string | **required** |
+| `FName` | string | **required** |
+| `MiddleI` | string | **required** |
+| `Preferred` | string | **required** |
+
+### MessageGuarantor
+
+The head of a family as a message names them.
+
+| Field | Type | Notes |
+|---|---|---|
+| `PatNum` | integer (int64) | **required** |
+| `Title` | string | **required** |
+| `FName` | string | **required** |
+| `LName` | string | **required** |
+| `MiddleI` | string | **required** |
+| `HmPhone` | string | **required** |
+| `WkPhone` | string | **required** |
+| `Address` | string | **required** |
+| `Address2` | string | **required** |
+| `City` | string | **required** |
+| `State` | string | **required** |
+| `Zip` | string | **required** |
+
+### MessageProcedure
+
+A procedure as a message names it.
+
+| Field | Type | Notes |
+|---|---|---|
+| `ProcNum` | integer (int64) | **required** |
+| `ProcDate` | string (date), or null | **required** |
+| `ProcCode` | string | **required** |
+| `Descript` | string | **required** · The code's `LaymanTerm`, or its description where it has none. |
+
+### MessageReferral
+
+The source of a referral as a message names it.
+
+| Field | Type | Notes |
+|---|---|---|
+| `ReferralNum` | integer (int64) | **required** |
+| `IsDoctor` | boolean | **required** |
+| `FName` | string | **required** |
+| `LName` | string | **required** |
+| `Telephone` | string | **required** |
+| `Address` | string | **required** |
+| `Address2` | string | **required** |
+| `City` | string | **required** |
+| `ST` | string | **required** |
+| `Zip` | string | **required** |
+
 ### PatientNames
 
 | Field | Type | Notes |
@@ -3180,6 +3272,9 @@ One race or ethnicity of a patient, as a CDC race and ethnicity code (`CdcrecCod
 | `PatNum` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum |
 | `Race` | [PatRace](enums.md#patrace) | read-only · Deprecated. CdcrecCode should be used exclusively |
 | `CdcrecCode` | string, at most 255 characters | FK to cdcrec.CdcrecCode. Example 2054-5. The value 'Declined to Specify' is stored as ASKU-ETHNICITY for ethnicity and ASKU-RACE as race |
+| `Description` | string | read-only · What the practice's list of the CDC's race and ethnicity codes calls `CdcrecCode`. Empty for a code that the list doesn't have, and for the program's own codes `ASKU-RACE` and `ASKU-ETHNICITY` (the patient declined to tell the race, or the ethnicity) and `MULTI-RACE` (more than one race): for those three the client has words of its own. Like the two members beside it in the answers of `listPatientRaces`, `getPatientRace` and `replacePatientRaces`. It isn't stored, `replacePatientRaces` doesn't take it, and it is no part of the `ETag`. |
+| `HeirarchicalCode` | string | read-only · The place of `CdcrecCode` in the order of the codes, such as `R5` or `E1.06`, spelled as in the list. Empty where `Description` has no entry of the list. |
+| `IsEthnicity` | boolean | read-only · An ethnicity and no race: the code's place begins with `E`, or it is `ASKU-ETHNICITY`. `false` for a code that the list doesn't have. |
 
 ### PatientReferrals
 
@@ -3218,8 +3313,9 @@ What to search patients by. Without any of it, all patients that are shown by de
 | `BillingType` | integer (int64), or null | Only patients with this billing type. |
 | `SiteNum` | integer (int64), or null | Only patients of this site. |
 | `ClinicNums` | array of integer (int64) | Only patients of these clinics, those of no clinic, and those with an appointment in one of them. Without it, and unless `AllClinics` is sent, while the preference `PatientSelectFilterRestrictedClinics` is on: a caller who is limited to clinics gets those of all their clinics, and a caller who is not limited gets, as long as `IncludeArchived` is not sent, those of every clinic that is not hidden. |
-| `AllClinics` | boolean | Patients of every clinic, whoever asks and whatever the preference `PatientSelectFilterRestrictedClinics` says. For a search that acts on the only patient found. Not together with `ClinicNums` (422 `invalid`). |
+| `AllClinics` | boolean | Patients of every clinic, whoever asks and whatever the preference `PatientSelectFilterRestrictedClinics` says. For a search that acts on the only patient found. Not together with `ClinicNums` (400 `invalid`). |
 | `PatNums` | array of integer (int64) | Exactly these patients. What else is searched for is then left out of account. |
+| `Members` | array of object, or null | Persons to match with patients, each by all three together; answered in `Matches`. Alone: 400 `invalid` with anything else beside it, also an `Offset` or a `Limit`. |
 | `IncludeInactive` | boolean | Also return inactive patients. |
 | `IncludeArchived` | boolean | Also return archived and deceased patients. |
 | `IncludeMerged` | boolean | `false` leaves out patients who were merged into another chart. One into whom somebody was merged later still is not left out. |
@@ -3237,6 +3333,7 @@ What to search patients by. Without any of it, all patients that are shown by de
 |---|---|---|
 | `Items` | array of [PatientSearchRow](#patientsearchrow) | **required** |
 | `HasMore` | boolean | **required** · More patients match after these. |
+| `Matches` | array of object | Only with `Members`, and then `Items` is empty: one entry for each member, in the order sent. |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
 
 ### PatientSearchRow
@@ -3654,6 +3751,7 @@ A record a text names by number, with the exact words that name it (added 2026-1
 | Field | Type | Notes |
 |---|---|---|
 | `Uses` | array of object | **required** |
+| `FieldNames` | array of object | Only for `OrthoChartField` without `FieldName`: the names of the fields in all ortho charts, by name. Names that differ only in upper and lower case or in blanks at the end are one, in one of its spellings. An entry without a name counts under the empty name. The signature's column is there only when an entry has its name. |
 
 ### RecordsForSheet
 

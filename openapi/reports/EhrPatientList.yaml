@@ -1,0 +1,37 @@
+Report: EhrPatientList
+Description: >-
+  The patients who meet every one of the user's own conditions on their age, problems, medications, allergies, lab results and other facts, with the date or the value by which they meet each. It is opened from the Chart.
+Permissions: [ChartModule]
+Options:
+  - Name: Where
+    Kind: Conditions
+    Description: 'Who is in it: 1 to 20 conditions, and all must hold; without one it is `400`. Each condition adds its own columns to the table, in the order in which the conditions are sent. A field may stand in several conditions.'
+    Conditions:
+      - {Field: Birthdate, Kind: Number, Description: 'Their age today, in years. A patient without a birth date is never in it. Its columns are `Birthdate` and `Age`.'}
+      - {Field: Gender, Kind: Choice, Values: [Male, Female, Unknown, Other], Description: 'With `Equals` and all of them it leaves nobody out, and only adds the column.'}
+      - {Field: CommPref, Kind: Choice, Values: [None, DoNotCall, HmPhone, WkPhone, WirelessPh, Email, SeeNotes, Mail, TextMessage], Description: 'How they want to be reached about what is confidential (the patient''s `PreferContactConfidential`).'}
+      - {Field: Problem, Kind: Text, TakesDates: true, Description: 'The ICD-9 or the SNOMED CT code of a problem, whole. Only with `Equals`. The dates are those on which the problem began.'}
+      - {Field: Medication, Kind: Text, TakesDates: true, Description: 'A part of the name of a medication, that of the practice''s list, or, for one without an entry there, the name that it was recorded with; hidden ones too. Only with `Contains`. The dates are those on which it was started.'}
+      - {Field: Allergy, Kind: Text, TakesDates: true, Description: 'The name of an allergy in the practice''s list, whole. Only with `Equals`. The dates are those of the adverse reaction.'}
+      - {Field: LabResult, Kind: Text, TakesDates: true, ValueKinds: [CE, CWE, DT, FT, NM, SN, ST, TM, TS, TX], Description: 'The LOINC code of a lab result, whole and only one, which the result has as its identifier or as the alternate one. `ValueKind` says which of the results with this code are meant, and `Compare` with `Value` what their value must be. The dates are those of the observation.'}
+Tables:
+  - Key: Patients
+    Description: >-
+      A row for each patient, of every status, deleted ones too. When something of a patient meets a condition several times, for example two dates of the same problem, there is a row for each, and with several such conditions one for each
+      combination. After `FName` come the columns of the conditions, in the order of the conditions. In the answer the `Key` of such a column has the place of its condition behind it, from 0: `ProblemDate_2` is that of the third condition. Rows with the same name and patient are
+      sorted by these columns, from the first on.
+    Order: [LName, FName, PatNum]
+    Columns:
+      - {Key: PatNum, Kind: Patient, Description: The patient.}
+      - {Key: LName, Kind: Text, Description: Their last name.}
+      - {Key: FName, Kind: Text, Description: Their first name.}
+      - {Key: Birthdate, Kind: Date, When: 'For each condition on `Birthdate`.', Description: 'Their birth date, masked for who may not see it.'}
+      - {Key: Age, Kind: Age, When: 'For each condition on `Birthdate`, after it.', Description: 'Their age today, for every user.'}
+      - {Key: Gender, Kind: Text, When: 'For each condition on `Gender`.', Description: 'The patient''s `Gender`.'}
+      - {Key: CommPref, Kind: Text, When: 'For each condition on `CommPref`.', Description: 'The patient''s `PreferContactConfidential`.'}
+      - {Key: ProblemDate, Kind: Date, When: 'For each condition on `Problem`.', Description: 'The day on which the problem began, or null for none.'}
+      - {Key: MedicationDate, Kind: Date, When: 'For each condition on `Medication`.', Description: 'The day on which the medication was started, or null for none.'}
+      - {Key: AllergyDate, Kind: Date, When: 'For each condition on `Allergy`.', Description: 'The day of the adverse reaction, or null for none.'}
+      - {Key: LabValue, Kind: Text, When: 'For each condition on `LabResult`.', Description: 'The value as a text, whatever its kind: the code, or the alternate one where there is none (`CE`, `CWE`); the date or time as it is stored, `YYYY[MM[DD]]` or `YYYYMMDDHHMMSS` (`DT`, `TS`); `10:30:00` (`TM`); the number (`NM`); the comparator, the first number, the separator and the second number, joined without blanks (`SN`); the text (`FT`, `ST`, `TX`).'}
+      - {Key: LabDate, Kind: Text, When: 'For each condition on `LabResult`, after it.', Description: 'The time of the observation as it is stored, `YYYYMMDD[HH[MM[SS]]]` with an offset behind it where it has one, or null for none.'}
+Cut: None

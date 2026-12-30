@@ -27,8 +27,8 @@ since by additions, and lost on 2026-12-29 what no release ever served ([decisio
 
 | | |
 |---|---|
-| Paths / operations | 1,891 / 2,541 |
-| Schemas | 3,144 |
+| Paths / operations | 1,892 / 2,542 |
+| Schemas | 3,152 |
 | Event types | 1,007 |
 | Open PMS - Dental tables | 464: 349 served by PMS core, 113 left out with a reason, 2 not yet decided ([coverage](docs/coverage.md)) |
 
@@ -36,7 +36,7 @@ since by additions, and lost on 2026-12-29 what no release ever served ([decisio
 
 | Part | Paths | Operations | Serves |
 |---|---:|---:|---|
-| PMS core | 1,554 | 2,125 | The practice management data in Open Dental's shape: patients and families, appointments and schedules, insurance and claims, the ledger, procedures and treatment plans, clinical records, documents and sheets, tasks and notes, users and security, setup, EHR, and the rest of the program's tables |
+| PMS core | 1,555 | 2,126 | The practice management data in Open Dental's shape: patients and families, appointments and schedules, insurance and claims, the ledger, procedures and treatment plans, clinical records, documents and sheets, tasks and notes, users and security, setup, EHR, and the rest of the program's tables |
 | Scheduling | 37 | 50 | Booking rules as data, open times, bookings, requests staff confirm, the waitlist, one-time booking links |
 | Forms | 10 | 17 | Which forms and consents are due, filling and signing them, archived signed PDFs |
 | Patient | 26 | 32 | A patient's own self-service (under a patient token), and intake of new patients |
@@ -47,6 +47,7 @@ since by additions, and lost on 2026-12-29 what no release ever served ([decisio
 | Speech | 21 | 26 | Dictation jobs and the transcription queue, live phrases, structured drafts from transcripts (off until turned on), consent to record a conversation |
 | Identity and audit | 25 | 32 | Certificate-bound sessions and tokens, permissions, the practice's security log |
 | Analytics | 10 | 13 | Business metrics as defined measures (104 so far), with groupings and filters, the practice's target for a metric, and the patients behind a number as a separate, audited permission; never SQL |
+| Reports | 6 | 6 | The practice's standard reports (70 so far) in one form: each with its choices, its tables, groups and sums, and a graph's numbers; a long one runs on, and its rows come in pages |
 | Reference | 2 | 2 | The lists a client keeps in memory, in one answer |
 | System | 36 | 37 | Health, capabilities, the event stream, the settings catalog, the program's releases, the state of the backups |
 

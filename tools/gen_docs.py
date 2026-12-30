@@ -161,7 +161,8 @@ def report_section(r):
         lines += [f"A condition of `Options.{o['Name']}` compares one of these:", "", "| Field | Kind | Notes |", "|---|---|---|"]
         for c in o["Conditions"]:
             kind = "one of " + ", ".join(f"`{v}`" for v in c["Values"]) if c["Values"] else c["Kind"] + (f" of `{c['Category']}`" if c["Category"] else "")
-            lines.append(f"| `{c['Field']}` | {kind} | {cell(c['Description'] or '')} |")
+            takes = "Takes " + " and ".join(["`DateFrom`, `DateTo`"] * c["TakesDates"] + ["`ValueKind`"] * bool(c["ValueKinds"])) + "." if c["TakesDates"] or c["ValueKinds"] else ""
+            lines.append(f"| `{c['Field']}` | {kind} | {text(c['Description'], takes)} |")
         lines.append("")
     for t in r["Tables"]:
         grouped = f"Cut into groups by `{t['GroupBy']}`. " if t["GroupBy"] else ""

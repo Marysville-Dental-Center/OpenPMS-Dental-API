@@ -99,21 +99,26 @@ domains:
             another), `R` (referred out) or `Cn` (a condition). The code is `CodeNum` or `ProcCode`. Tooth, surface
             and range are validated against the code's treatment area (a tooth for tooth and surface codes, a
             surface, quadrant, sextant or arch where the area needs one, a range for range codes).
-            From the version that serves `getTreatPlanModule`, a member that is left out gets what the program's own entry gives,
-            and the answer has the row as it is stored.
+            A member that is left out gets what the program's own entry gives, and the answer has the row as it is stored. A server that fills in all of the following lists the
+            feature `NewProcedureDefaults` on `/procedurelogs` (`getCapabilities`; served by no release yet); without it a client sends them. Always sent are the code, `ProcStatus`
+            and the tooth, surface or range that the code needs.
+            A member that is sent counts as sent, with null, 0 and `""` too: with `ClinicNum` null no clinic is stored, and the fee and the place of service
+            go by none. Only `ProvNum` null or 0 is filled in as if it were left out (and `DateTP` null).
             `ProvNum`: the code's own provider (`ProvNumDefault`). Without one, that of the patient's first appointment today
             that is not a planned one, whatever its status, and for a hygiene code (`IsHygiene`) its hygienist; without such an appointment, the patient's
             primary provider, for a hygiene code the secondary one. A hygienist who is missing or hidden is passed over for the
-            other. When that other one is hidden, it is the default provider of the patient's clinic (with clinics on), else the
-            practice's.
+            other. When that other one is missing or hidden too, it is the default provider of the patient's clinic (with clinics on), also
+            a hidden one; else, or when that one is missing, the practice's. One that is sent stays, also a hidden one: a window sends the provider that it shows.
             `ClinicNum`: the patient's; with clinics on that of the appointment, where the provider was looked for there (the code has none of its own),
             also when `ProvNum` is sent.
             `PlaceService`: that of the clinic the procedure then has, else the practice's.
             `ProcFee`: 0 for `EC`, `EO` and `R`; else by the fee schedule of the first insurance, the patient or the
             procedure's provider, the first that is set, as `fees/Lookup` finds it: for a completed procedure the fee in effect on its date, else
             today's. With the preference `MedicalFeeUsedForNewProcs` it is the fee of the medical code, by the medical plan first. With a PPO it is
-            never below the fee of the patient's primary provider, which is also the fee where the plan excludes the code and has the office's fee for that.
-            A discount plan leaves `ProcFee` as it is and fills in `DiscountPlanAmt`.
+            never below the fee of the patient's primary provider, which is always the fee with the preference `InsPpoAlwaysUseUcrFee`, and also
+            where the plan excludes the code and has the office's fee for that.
+            A discount plan leaves `ProcFee` as it is and fills in `DiscountPlanAmt`: by its dates and limits on `ProcDate`, with its
+            fee of today, for a completed procedure that of `ProcDate`.
             `MedicalCode` (not for `EC`, `EO` and `R`), `BaseUnits`, `RevCode` and the diagnostic codes are the code's; a code
             without diagnostic codes has the practice's default (`ICD9DefaultForNewProcs`). `UnitQty` is 1, `IcdVersion` the
             practice's, `SiteNum` the patient's; `IsCpoe` is true when the user is a provider with a key for EHR reports. `DateTP` is `ProcDate` or today, and `ProcDate` is `DateTP`; for `EO` it stays
@@ -193,6 +198,7 @@ domains:
               A signed note can be refused as in `saveProcedureNote` (409 `prompts_left`, 409 `sign_again`). 409 `no_category`: the first lab fee of a practice needs a category for its procedure code, and the practice has none; Setup adds one.
               409, each with the window's words: `code_missing` when the procedure's code is gone, and another one is picked; `treatment_area` when the new code has another treatment area than the old one; `setting_complete_off` when the practice doesn't let procedures be completed in their window or the chart (`AllowSettingProcsComplete`): the appointment is completed instead; `patient_paid` when a completed procedure with patient payments is to have another status: they are taken off first; `group_note` for a group note, which `updateProcedureGroupNote` saves.
               409 `ortho_procedure`: the status of a completed procedure of an ortho case, its code and its fee do not change until it is detached.
+              When the code, date, fee or quantity of a procedure that is paid on a claim changes, the blue book's rows of that claim are brought up to date.
             signer: 1
             permission: [ChartModule, TPModule, AppointmentsModule, AccountModule]
             billing_write: true
@@ -228,8 +234,10 @@ domains:
               One call for one entry of the chart: each procedure with its code, tooth and area, in order. Every entry is
               checked before any is written. A member that an entry leaves out is filled in as in `createProcedure`, alike for
               `Chart`, `TreatmentPlan`, `Dictation` and `Appointment`: a client may send the code, the tooth, surface or range, the date, the priority and the
-              status alone, and shows the row that is answered. The client of a dictation sends `ProvNum` too, the provider who speaks. The appointment's window sends the provider and the clinic it shows, as they
-              may not be saved yet. A completed one also
+              status alone, and shows the row that is answered. It may do so where the server lists the feature `NewProcedureDefaults` on `/procedurelogs`; the fee that is filled in is then the one that `lookupFee` answers.
+              The client of a dictation sends `ProvNum` too, the provider who speaks. For `Appointment` the client sends both `ProvNum` and `ClinicNum`, for
+              the appointment may not be saved yet: Quick Add sends the code's own provider, else for a hygiene code the hygienist chosen in the window, else the provider chosen there, and the appointment's clinic. It sends `AptDate` too. For `QuickCharge` the provider that is filled in is the code's own, else the patient's primary one, whatever their appointments; `SiteNum` is the patient's
+              where the practice shows sites, and the day is today, whatever is sent. Its client sends `Edited` or `EditedEntries`, and `BaseUnits` and `RevCode` as its window has them: left out, they are 0 and nothing, whatever the code has, as with `SalesTax`. A completed one also
               gets its discount, sales tax and group note, and is linked to the patient's active ortho case; a planned one
               goes on `TreatPlanNums`, else on the active plan, which is made when there is none. This is the chart's quick
               entry: whatever the status, the first visit is dated today when the patient has none and no completed
@@ -320,6 +328,7 @@ domains:
               needs: nothing for one not sent yet, `ClaimSentEdit` or `PreAuthSentEdit` at the day it was sent for another. It takes
               no other field; without it, those fields are refused, and one of `ChartModule`, `TPModule`, `AppointmentsModule` and
               `AccountModule` is needed.
+              When the date or fee of a procedure that is paid on a claim changes, the blue book's rows of that claim are brought up to date.
             permission: []
             billing_write: true
             event: procedure.updated
@@ -642,9 +651,14 @@ domains:
             method: GET
             operationId: listProcedureGroupNotes
             summary: List a patient's group notes with the procedures they cover.
+            description: >-
+              Every group note of the patient that isn't deleted, by number, with its newest text; with `ProcDateFrom` and `ProcDateTo` only those of these days. `MayChange` and `MayAppend` are the caller's own answers, for now: the save checks them again. A note is never both: one that isn't locked is changed, a locked one is added to.
+              From the version that serves `getTreatPlanModule`: `ProcDateFrom`, `ProcDateTo`, `MayChange` and `MayAppend`.
             permission: [ChartModule]
             query:
               - {name: PatNum, required: true, description: 'The patient.', schema: {type: integer, format: int64, minimum: 1}}
+              - {name: ProcDateFrom, description: 'Only notes whose `ProcDate` is on or after this day.', schema: {type: string, format: date}}
+              - {name: ProcDateTo, description: 'Only notes whose `ProcDate` is on or before this day.', schema: {type: string, format: date}}
             response: ProcedureGroupNoteList
           - name: GroupNote
             scope: item
@@ -1514,7 +1528,13 @@ domains:
             properties:
               Items:
                 type: array
-                items: {$ref: '#/components/schemas/ProcedureGroupNote'}
+                items:
+                  allOf:
+                    - {$ref: '#/components/schemas/ProcedureGroupNote'}
+                    - type: object
+                      properties:
+                        MayChange: {type: boolean, description: 'Whether the caller may change the note''s text now, by the rules of `updateProcedureGroupNote`: it isn''t locked, the caller has its permission within the date limit, and may edit it where somebody else signed it. False for a locked one, which is only added to (`MayAppend`).'}
+                        MayAppend: {type: boolean, description: 'Whether the caller may add text to the note now, by the rules of `saveProcedureNote` with `AppendNote`. True only for a locked note: false for one that isn''t locked, also where `MayChange` is true.'}
           ProcedureInsuranceHistoryEdit:
             type: object
             description: What the Insurance History window of a coverage shows.
@@ -4411,9 +4431,10 @@ domains:
               same time ask once. The clinic is `ClinicNum` where the preference `ElectronicRxClinicUseSelected` is on, else the patient's; 0 without clinics.
 
 
-              Refused with 409: `erx_off` when the eRx link is off or doesn't use DoseSpot; `not_by_server` while the link's property `DoseSpot Through Service` is not `1`
-              (it is not until the practice turns it on). A client that gets `not_by_server` asks DoseSpot itself, with `showErxCredentials`: so prescribing goes on from the
-              workstation when the property is turned off again, with nothing else to change.
+              Refused with 409: `erx_off` when the eRx link is off or doesn't use DoseSpot; `not_by_server` while the server doesn't ask DoseSpot itself. It does
+              when the link's property `DoseSpot Through Service` is `1` (it is not until the practice turns it on), or the practice's program has no calls of its own any more,
+              whatever the property is then. A client that gets `not_by_server` asks DoseSpot itself, with `showErxCredentials`: so prescribing goes on from the workstation
+              when the property is turned off again, with nothing else to change.
             permission: [ChartModule]
             event: rxpat.updated
             request:
@@ -4540,7 +4561,7 @@ domains:
 
 
               **It ends for `DoseSpot`** when the server asks that service itself: a client should have one place that calls it, so that it can go. With the link's property
-              `DoseSpot Through Service` at `1`, `DoseSpot` is refused with 409 `by_server`.
+              `DoseSpot Through Service` at `1`, or when the practice's program has no calls of its own any more, `DoseSpot` is refused with 409 `by_server`.
             permission: [RxCreate]
             request:
               type: object
@@ -4973,7 +4994,7 @@ domains:
               Events:
                 - {Types: [labcase.*], By: Key}
                 - {Types: [appointment.*, patient.updated, patient.deleted, sheet.*], By: PatNum}
-                - {Types: [program.*, provider.*], By: All}
+                - {Types: [labcaseproduct.*, program.*, provider.*], By: All}
                 - {Types: [system.screens_changed], By: PatNum}
               Also: [Rights]
             response: LabCaseEditWindow

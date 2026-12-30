@@ -47,6 +47,9 @@ domains:
               The patient's age in full years as of today, or on the day they died. `null` without a birth date, and for one before 1880 or after that day. In the answers of `getPatient` and `listPatients` and wherever a `PatientFamily` is
               answered, from the version that serves `getTreatPlanModule`, for every caller, also where `Birthdate` is left out. It isn't stored: a save of the patient that has it ignores it, and `If-Match` doesn't compare it, so a birthday refuses no save.
           AgeMonths: {type: [integer, 'null'], description: 'The full months beyond `AgeYears`, 0 to 11: a child of 2 years and 3 months has 2 and 3. As `AgeYears` in everything else.'}
+          MessageFacts:
+            allOf: [{$ref: '#/components/schemas/PatientMessageFacts'}]
+            description: Only in the answer of `getPatient` with `Parts=MessageFacts`. It isn't stored, and `ETag` doesn't count it.
         more_events:
           - Type: patient.balances_updated
             Permission: [FamilyModule, AppointmentsModule, ChartModule, AccountModule, TPModule, Billing]
@@ -57,8 +60,20 @@ domains:
               A patient left or joined a family, or it has another guarantor. `PatNum` is a guarantor: one event for the family that was left, one for the family joined.
               When a family joins or leaves a super family, or it is disbanded, there is one for the super family too, with its head as `PatNum`. A new patient joins a family too
               (`savePatientEdit`, `addFamily`, a clone): the event names the guarantor, as nobody who shows the family knows the new number.
+        get_changed_by:
+          Events:
+            - {Types: [appointment.*, procedure.*, recall.*, creditcard.*, refattache.*, system.screens_changed], By: PatNum, When: [Parts]}
+            - {Types: [patient.*, referral.*, procedurecode.*], By: All, When: [Parts]}
+          Also: [Date, Rights]
         op_query:
           get:
+            - name: Parts
+              description: >-
+                What the answer has beside the patient. `MessageFacts`: what the templates of e-mails and texts fill in that is not of the patient's own record, the next appointment, the recall's due date and others (`PatientMessageFacts`). They are
+                facts, and the client writes the words. Left out, nothing is looked up. Not together with `ForPrint` (400). From the version that serves `getTreatPlanModule`; one before it answers without `MessageFacts`.
+              style: form
+              explode: false
+              schema: {type: array, maxItems: 1, items: {type: string, enum: [MessageFacts]}}
             - name: ForPrint
               description: >-
                 true: the patient is for a print, such as a heading with the birth date. The answer has the `SSN` and the `Birthdate` whole, for the paper alone: a client asks for it when it prints and for nothing else, and does not keep it.
@@ -405,6 +420,11 @@ domains:
               to see. Everybody may search by them, as in the window, and the search needs no permission of its own.
 
 
+              *The members of an enrollment file (X12 834):* `Members` asks for up to 1,000 persons at once by last name, first name and birth date, and the answer has the
+              numbers of the patients whom each of them fits (`Matches`), and no row. It is sent alone. A client asks for a longer file in parts; a patient whom it adds from the
+              file itself it adds to the matches of the later members too.
+
+
               A client asks with each letter typed. When it gives up a request because a later letter made it useless, the server ends the search.
             request: PatientSearch
             response: PatientSearchResult
@@ -448,6 +468,7 @@ domains:
               Events:
                 - {Types: [appointment.*, procedure.*, recall.*, patient.*, patientlink.*, patrestriction.*], By: PatNum}
                 - {Types: [task.created, task.updated, task.deleted], By: All, When: [WithOpenTasks]}
+                - {Types: [procedurecode.*], By: All}
                 - {Types: [system.screens_changed], By: PatNum}
               Also: [Date, Rights, Preferences]
               Preferences: [RecallTypeSpecialProphy, RecallTypeSpecialPerio]
@@ -909,7 +930,7 @@ domains:
               | `Referral` | `ReferredTo`; `ReferredFrom`; `Custom`; `Patients`: who names the source in any of these ways, each once | |
               | `FeeSched` | `Patients` who are not deleted; the insurance plans that name it as `PlansFeeSched`, `PlansCopay`, `PlansAllowed` or `PlansManual`, and `Plans`, each plan once | `FeeSchedEdit` |
               | `RecallType` | `Recalls` | `Setup` |
-              | `OrthoChartField` | `Entries` in ortho charts | `Setup` |
+              | `OrthoChartField` | `Entries` in ortho charts; without `FieldName`, the names in use | `Setup` |
               | `Operatory` | `FutureAppointments`: those in it from now on, but for the unscheduled list | `Setup` |
 
               **Each patient stands once** in a way of use, with `Times`, how often they have it there; a subscriber stands once for each carrier. By last name, first name and `PatNum`. Plans, recalls, entries and appointments are numbers alone: their `Items` is empty and
@@ -920,12 +941,14 @@ domains:
 
               **An operatory's appointments are counted in every clinic**, also for a user who is limited to some: `CountElsewhere` says how many of `Count` are other clinics'. An operatory where `Count` isn't 0 can't be hidden: `updateOperatory` and `replaceOperatorys` refuse it with 409 `in_use` by the same count.
 
+              **The names of the ortho charts' fields:** `Kind=OrthoChartField` without `FieldName` answers `FieldNames`, every name in any patient's chart with its number of entries, so that a name in use can be chosen for a column. `Uses` is empty then; `Use`, `Offset` and `Limit` change nothing.
+
               A number that nothing uses, or that is gone, has counts of 0. It is no opening of a patient's record.
             permission: []
             query:
               - {name: Kind, required: true, description: What kind of record., schema: {type: string, enum: [Medication, Carrier, Employer, Referral, FeeSched, RecallType, OrthoChartField, Operatory]}}
               - {name: Num, description: Its number. Required but for `OrthoChartField`., schema: {type: integer, format: int64, minimum: 1}}
-              - {name: FieldName, description: 'The name of the ortho chart''s field. Only for `OrthoChartField`, and required there.', schema: {type: string, minLength: 1, maxLength: 255}}
+              - {name: FieldName, description: 'The name of the ortho chart''s field. Only for `OrthoChartField`; left out there, the answer is `FieldNames`.', schema: {type: string, minLength: 1, maxLength: 255}}
               - {name: Use, description: 'Only this way of use, for its next names.', schema: {$ref: '#/components/schemas/RecordUseKind'}}
               - {name: Offset, description: Number of names of each way of use to skip., schema: {type: integer, minimum: 0, default: 0}}
               - {name: Limit, description: 'Maximum number of names of each way of use; 0 for the counts alone.', schema: {type: integer, minimum: 0, maximum: 1000, default: 200}}
@@ -1290,7 +1313,7 @@ domains:
               Events:
                 - {Types: [patient.*, procedure.*, toothinitial.*, orthohardware.*, system.screens_changed], By: PatNum}
                 - {Types: [sheet.*], By: All, When: [SheetNum]}
-                - {Types: [sheetdef.*], By: All, When: [SheetDefNum]}
+                - {Types: [sheetdef.*, sheetfielddef.*], By: All, When: [SheetDefNum]}
               Also: [Date, Rights]
             response: LetterToothChart
             response_description: What the chart is drawn from.
@@ -1306,7 +1329,7 @@ domains:
             permission: [AppointmentsModule, FamilyModule, AccountModule, TPModule, ChartModule, ImagingModule, ManageModule]
             changed_by:
               Events:
-                - {Types: [sheet.*, system.screens_changed], By: PatNum}
+                - {Types: [sheet.*, patient.deleted, system.screens_changed], By: PatNum}
             response: PatientKioskForms
             response_description: The forms, in their order.
           - name: RecordsForSheet
@@ -1521,7 +1544,7 @@ domains:
           - name: ForProgramLink
             scope: item
             operationId: getPatientForProgramLink
-            summary: Get what a program link sends of a patient beyond the patient's own record.
+            summary: Get what a program link, or a document of the health record, holds of a patient beyond the patient's own record.
             description: >-
               A program link starts another program with a patient. Some links send the Social Security number or the birth date, which the answers made for
               screens mask or leave out. This answers the two for one patient and one link, and only what that link sends, with the link's own settings. The other
@@ -1538,16 +1561,23 @@ domains:
               not use that one (403), the client says that the cards were left out, and doesn't send a blank without a word.
 
 
+              **A document of the electronic health record.** With `HealthRecord` in place of `ProgramNum` this has, despite the operation's name, nothing to do with a link: it answers the same two values for a document
+              that the client makes of this patient. A document that goes to another office holds what it holds today: the birth date in each, and the Social Security number in `SummaryOfCare` when it has nine digits, in `Immunizations` and `Visits`
+              when there is one, and in `LabOrder` never. `SSN` is left out where the document has none, `Properties` is empty, and `PatNum` is always the patient that was asked for, a clone too. A patient without a birth date has `null`; whether the document can be made then is
+              the client's to say. The entry in the audit log names the document, one a day for the same user, patient and document, and all that is said above of the answer holds here too.
+
+
               Only for a signed-in member of the staff (403 `staff_only`). Refused with 409: `link_off` (the link is switched off); `link_discontinued` (its
               service no longer exists).
             permission: []
             request:
               type: object
-              required: [ProgramNum]
+              description: Exactly one of the two (400 otherwise).
               properties:
                 ProgramNum: {type: integer, format: int64, minimum: 1, description: 'The program link. It must be switched on.'}
+                HealthRecord: {type: string, enum: [SummaryOfCare, Immunizations, Visits, LabOrder], description: 'The document that the client makes: a summary of care (also a clinical summary and a patient''s export), a report of immunizations, a report of visits, or a lab order''s results.'}
             response: PatientForProgramLink
-            response_description: What the link sends.
+            response_description: What the link sends, or the document holds.
           - name: ForDemandForce
             scope: collection
             method: GET
@@ -1643,6 +1673,103 @@ domains:
 
               Its other fields need nothing of the patient.
             enum: [Texts, Pictures, Appointments, ToothChart, Coverages]
+          PatientMessageFacts:
+            type: object
+            x-table: patient
+            description: >-
+              What the templates of e-mails and texts fill in about a patient beyond the patient's own record. Names of providers are in `getReferenceData`. The patient's own `SSN` and `Birthdate` are not here: they are those of `getPatient`, by its rules.
+            required: [NextAppointment, RecallDateDue, MonthlyCardsOnFile, Guarantor, Family, ReferredFrom]
+            properties:
+              NextAppointment:
+                anyOf: [{$ref: '#/components/schemas/MessageAppointment'}, {type: 'null'}]
+                description: The patient's first appointment after now with the status `Scheduled`, whatever its clinic; `null` without one. It fills the tags of the date, the time, the provider and the procedures.
+              RecallDateDue:
+                type: [string, 'null']
+                format: date
+                description: The latest `DateDue` of the patient's recalls of any type, also of a recall that is disabled (`[DueDate]`). `null` without a recall, and when none has a date.
+              MonthlyCardsOnFile:
+                type: string
+                description: 'The credit cards that are charged regularly and have not ended, as a finished text (`[MonthlyCardsOnFile]`): each number masked, with its expiration, such as `XXXXXXXXXXXX1111 exp:09/28`, separated by commas. Empty without any. Cards that a patient entered in the portal are not among them.'
+              Guarantor:
+                anyOf: [{$ref: '#/components/schemas/MessageGuarantor'}, {type: 'null'}]
+                description: The head of the family, who can be the patient; `null` where the record is gone.
+              Family:
+                type: array
+                items: {$ref: '#/components/schemas/MessageFamilyMember'}
+                description: Everybody with the same guarantor, the patient too, the guarantor first and then by birth date (`[FamilyList]`).
+              ReferredFrom:
+                type: array
+                items: {$ref: '#/components/schemas/MessageReferral'}
+                description: Who referred the patient, in the order of the patient's referrals. One tag takes the first of all, the others the first and the last with `IsDoctor`. A source that is gone is left out.
+          MessageAppointment:
+            type: object
+            x-table: appointment
+            description: An appointment as a message names it.
+            required: [AptNum, AptDateTime, DateTimeAskedToArrive, ProvNum, Procedures]
+            properties:
+              AptNum: {type: integer, format: int64}
+              AptDateTime: {type: string, format: date-time}
+              DateTimeAskedToArrive: {type: [string, 'null'], format: date-time, description: '`null`: the time of the appointment itself.'}
+              ProvNum: {type: [integer, 'null'], format: int64}
+              Procedures:
+                type: array
+                items: {$ref: '#/components/schemas/MessageProcedure'}
+                description: The procedures that are attached to it, by their number.
+          MessageProcedure:
+            type: object
+            x-table: procedurelog
+            description: A procedure as a message names it.
+            required: [ProcNum, ProcDate, ProcCode, Descript]
+            properties:
+              ProcNum: {type: integer, format: int64}
+              ProcDate: {type: [string, 'null'], format: date}
+              ProcCode: {type: string}
+              Descript: {type: string, description: "The code's `LaymanTerm`, or its description where it has none."}
+          MessageGuarantor:
+            type: object
+            x-table: patient
+            description: The head of a family as a message names them.
+            required: [PatNum, Title, FName, LName, MiddleI, HmPhone, WkPhone, Address, Address2, City, State, Zip]
+            properties:
+              PatNum: {type: integer, format: int64}
+              Title: {type: string}
+              FName: {type: string}
+              LName: {type: string}
+              MiddleI: {type: string}
+              HmPhone: {type: string}
+              WkPhone: {type: string}
+              Address: {type: string}
+              Address2: {type: string}
+              City: {type: string}
+              State: {type: string}
+              Zip: {type: string}
+          MessageFamilyMember:
+            type: object
+            x-table: patient
+            description: One of a family as a message names them.
+            required: [PatNum, LName, FName, MiddleI, Preferred]
+            properties:
+              PatNum: {type: integer, format: int64}
+              LName: {type: string}
+              FName: {type: string}
+              MiddleI: {type: string}
+              Preferred: {type: string}
+          MessageReferral:
+            type: object
+            x-table: referral
+            description: The source of a referral as a message names it.
+            required: [ReferralNum, IsDoctor, FName, LName, Telephone, Address, Address2, City, ST, Zip]
+            properties:
+              ReferralNum: {type: integer, format: int64}
+              IsDoctor: {type: boolean}
+              FName: {type: string}
+              LName: {type: string}
+              Telephone: {type: string}
+              Address: {type: string}
+              Address2: {type: string}
+              City: {type: string}
+              ST: {type: string}
+              Zip: {type: string}
           PatientDashboard:
             type: object
             x-table: patient
@@ -2020,6 +2147,7 @@ domains:
                     Description: {type: [string, 'null'], description: 'The allergy''s name, also of a hidden one; `null` when its definition is gone.'}
                     Reaction: {type: string}
                     IsActive: {type: boolean}
+                    DateTStamp: {type: [string, 'null'], format: date-time, description: When the row was changed last.}
               Problems:
                 type: array
                 description: All of the patient, by number.
@@ -2033,6 +2161,7 @@ domains:
                     PatNote: {type: string}
                     ProbStatus: {$ref: '#/components/schemas/ProblemStatus'}
                     IsActive: {type: boolean, description: '`ProbStatus` is `Active`; a resolved or inactive one is not.'}
+                    DateTStamp: {type: [string, 'null'], format: date-time, description: When the row was changed last.}
               Medications:
                 type: array
                 description: All of the patient, by number.
@@ -2049,6 +2178,7 @@ domains:
                     DateStop: {type: [string, 'null'], format: date}
                     RxCui: {type: [integer, 'null'], format: int64}
                     IsActive: {type: boolean, description: 'It has no `DateStop`, or that is today or later, the practice''s day.'}
+                    DateTStamp: {type: [string, 'null'], format: date-time, description: When the row was changed last.}
               ReferredFrom:
                 description: 'The first of the patient''s referrals of the type `RefFrom` by `ItemOrder` whose source is there; `null` for none. Its name is in `Referrals` of `getReferenceData`.'
                 type: [object, 'null']
@@ -2656,8 +2786,8 @@ domains:
             required: [PatNum, LeftOut, Properties]
             properties:
               PatNum: {type: integer, format: int64, description: 'The patient to send. It is another than the one asked for where that one is a clone and the practice uses clones (`ShowFeaturePatientClone`): then the original, whose other fields the client sends.'}
-              SSN: {type: string, description: 'The Social Security number as it is stored, blank where there is none. Only when the link sends it.'}
-              Birthdate: {type: [string, 'null'], format: date, description: 'Null where none is stored. Only when the link sends it.'}
+              SSN: {type: string, description: 'The Social Security number as it is stored, blank where there is none. Only when the link sends it, or the document holds it.'}
+              Birthdate: {type: [string, 'null'], format: date, description: 'Null where none is stored. Only when the link sends it, and for every document.'}
               LeftOut:
                 type: array
                 items: {type: string, enum: [SSN]}
@@ -2764,8 +2894,20 @@ domains:
                 default: false
                 description: >-
                   Patients of every clinic, whoever asks and whatever the preference `PatientSelectFilterRestrictedClinics` says. For a search that acts on the only
-                  patient found. Not together with `ClinicNums` (422 `invalid`).
+                  patient found. Not together with `ClinicNums` (400 `invalid`).
               PatNums: {type: array, maxItems: 200, items: {type: integer, format: int64, minimum: 1}, description: Exactly these patients. What else is searched for is then left out of account.}
+              Members:
+                type: [array, 'null']
+                maxItems: 1000
+                description: >-
+                  Persons to match with patients, each by all three together; answered in `Matches`. Alone: 400 `invalid` with anything else beside it, also an `Offset` or a `Limit`.
+                items:
+                  type: object
+                  description: 'One person. Without one of the three, or with a birth date before 1880, nobody is matched; that is no error.'
+                  properties:
+                    LName: {type: [string, 'null'], maxLength: 255, description: 'The whole last name. Case and blanks at its ends are ignored, and no character stands for others.'}
+                    FName: {type: [string, 'null'], maxLength: 255, description: 'The whole first name, compared in the same way; the preferred name is not.'}
+                    Birthdate: {type: [string, 'null'], format: date}
               IncludeInactive: {type: boolean, default: false, description: Also return inactive patients.}
               IncludeArchived: {type: boolean, default: false, description: Also return archived and deceased patients.}
               IncludeMerged: {type: boolean, default: true, description: '`false` leaves out patients who were merged into another chart. One into whom somebody was merged later still is not left out.'}
@@ -2830,6 +2972,20 @@ domains:
             properties:
               Items: {type: array, items: {$ref: '#/components/schemas/PatientSearchRow'}}
               HasMore: {type: boolean, description: 'More patients match after these.'}
+              Matches:
+                type: array
+                description: >-
+                  Only with `Members`, and then `Items` is empty: one entry for each member, in the order sent.
+                items:
+                  type: object
+                  required: [PatNums]
+                  properties:
+                    PatNums:
+                      type: array
+                      items: {type: integer, format: int64}
+                      description: >-
+                        The patients whom the member fits, by number; empty for none, and with several a person has to choose. They are of every clinic, whoever asks, so that nobody
+                        is entered twice. Archived and deceased patients are named only where no other fits; deleted ones never.
               ServerDateTime: {$ref: 'common.yaml#/components/schemas/ServerDateTime'}
           PatientsChanged:
             type: object
@@ -3220,6 +3376,16 @@ domains:
         ops: [list, get]
         create_required: [PatNum, CdcrecCode]
         read_only: [Race]
+        computed:
+          Description:
+            type: string
+            description: >-
+              What the practice's list of the CDC's race and ethnicity codes calls `CdcrecCode`. Empty for a code that the list doesn't have, and for the program's own codes `ASKU-RACE`
+              and `ASKU-ETHNICITY` (the patient declined to tell the race, or the ethnicity) and `MULTI-RACE` (more than one race): for those three the client has words of its own.
+              Like the two members beside it in the answers of `listPatientRaces`, `getPatientRace` and `replacePatientRaces`. It isn't stored, `replacePatientRaces` doesn't take it, and
+              it is no part of the `ETag`.
+          HeirarchicalCode: {type: string, description: 'The place of `CdcrecCode` in the order of the codes, such as `R5` or `E1.06`, spelled as in the list. Empty where `Description` has no entry of the list.'}
+          IsEthnicity: {type: boolean, description: 'An ethnicity and no race: the code''s place begins with `E`, or it is `ASKU-ETHNICITY`. `false` for a code that the list doesn''t have.'}
         permissions:
           read: [FamilyModule]
         actions:
@@ -3627,6 +3793,17 @@ domains:
                               Times: {type: integer, minimum: 1}
                               CarrierName: {type: string, description: Only for the subscribers of an employer's plans.}
                     HasMore: {type: boolean}
+              FieldNames:
+                type: array
+                description: >-
+                  Only for `OrthoChartField` without `FieldName`: the names of the fields in all ortho charts, by name. Names that differ only in upper and lower case or in blanks at the end are one, in one of its spellings. An entry without a name counts under the empty name. The signature's column is
+                  there only when an entry has its name.
+                items:
+                  type: object
+                  required: [FieldName, Count]
+                  properties:
+                    FieldName: {type: string}
+                    Count: {type: integer, minimum: 1, description: 'Its entries, as `Entries` counts them for this name.'}
           PatientsToMerge:
             type: object
             required: [Patients]

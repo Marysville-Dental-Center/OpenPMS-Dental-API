@@ -794,7 +794,7 @@ Request body (`application/json`): object
 
 Create Users of the program's Provider Setup. The user name is the provider's last name and the first letter of the first name; while that is in use, by a hidden user too, one letter more of the first name, then an `x` after it until it is free. Both names count without the white space around them, a blank first name adds nothing, and no name ends with white space. Every user must change the password at the first sign-in. A provider who has a user is `409` `provider_has_user`, with those providers in `references`, and nothing is written. A group of the Central Manager among `UserGroupNums` is `409` `central_group`.
 
-The users are made one after another, each with their groups. A stop leaves some of them made: the same request, with the same hashes, answers those it made and makes the rest. Entered in the security log under `AddNewUser`, a line for each.
+The users are made one after another, each with their groups. A stop leaves some of them made: the same request, with the same hashes, answers those it made and makes the rest; one that was made without a hash is `409` `provider_has_user` then. Entered in the security log under `AddNewUser`, a line for each.
 
 Operation: `createProviderUsers` · since 1.0 · permission: `SecurityAdmin`
 
@@ -877,7 +877,7 @@ without a clinic goes. What stays is taken away by naming it (an eRx ID sent bla
 of every clinic.
 
 **Checked, in this order,** all before the first write:
-1. A new user has a `PasswordHash` (see the member for its refusals) and a `UserName`, which does not end with white space.
+1. A new user has a `PasswordHash`, unless this server takes no passwords (see the member for its refusals), and a `UserName`, which does not end with white space.
 2. In a practice with clinics a new user's `ClinicNum` is sent, `null` for none.
 3. At least one of `UserGroupNums`.
 4. `LogOffAfterMinutes` is not below 0.
@@ -1500,7 +1500,7 @@ A user to save. Of a stored user a member that is left out stays as it is.
 
 ### UserodPasswordHash
 
-The salted hash of the new password, in the form in which the program stores a new password; the password itself is never sent. A blank one is `422` `password_blank`, one of any other form `422` `invalid_hash`, one that is not strong (`IsStrong`) where the practice requires it (`PasswordsMustBeStrong`) `422` `password_not_strong`, and the user's own name as the password `422` `password_is_user_name`. From the hash the server can tell only some forms of the name: as given, without the white space around it, and that one in lower case, in upper case and with a capital first letter alone. The client that sees the password compares it with the name without regard to case and to white space around either, before it sends the hash. Where eClinicalWorks keeps the practice's passwords (its tight and full modes), none is taken (`409` `passwords_kept_elsewhere`). It is in no answer, log or event, and no part of what an `Idempotency-Key` compares: a request that is sent again with the same key and differs in the hash alone gets the first answer, and the first hash stands.
+The salted hash of the new password, in the form in which the program stores a new password; the password itself is never sent. For a new user: required, unless this server takes no passwords (`422` `password_blank`); left out, `IsStrong` is left out too (`400`). A blank one is `422` `password_blank`, one of any other form `422` `invalid_hash`, one that is not strong (`IsStrong`) where the practice requires it (`PasswordsMustBeStrong`) `422` `password_not_strong`, and the user's own name as the password `422` `password_is_user_name`. From the hash the server can tell only some forms of the name: as given, without the white space around it, and that one in lower case, in upper case and with a capital first letter alone. The client that sees the password compares it with the name without regard to case and to white space around either, before it sends the hash. Where eClinicalWorks keeps the practice's passwords (its tight and full modes), none is taken (`409` `passwords_kept_elsewhere`). It is in no answer, log or event, and no part of what an `Idempotency-Key` compares: a request that is sent again with the same key and differs in the hash alone gets the first answer, and the first hash stands.
 
 ### UserodSaved
 

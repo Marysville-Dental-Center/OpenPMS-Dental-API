@@ -370,7 +370,7 @@ Operation: `getLabCaseEdit` · since 1.0 · permission: `AppointmentsModule` or 
 |---|---|
 | `labcase.*` | of this record |
 | `appointment.*`, `patient.updated`, `patient.deleted`, `sheet.*` | of a patient in `Covers.PatNums` |
-| `program.*`, `provider.*` | any |
+| `labcaseproduct.*`, `program.*`, `provider.*` | any |
 | `system.screens_changed` | of a patient in `Covers.PatNums` |
 | without an event of its own | the caller's permissions or clinics changed |
 
@@ -722,7 +722,7 @@ For the client that calls the prescribing service and opens its page itself: the
 
 Refused with 409: `erx_off` when the eRx link is off, or its option is not this service; `not_configured` when one of the credentials is missing or can't be read, with their names in the message. Both without an entry. A clinic has its own with `DoseSpot`, and none is taken from another clinic; `NewCrop` has one for the practice, whatever the clinic.
 
-**It ends for `DoseSpot`** when the server asks that service itself: a client should have one place that calls it, so that it can go. With the link's property `DoseSpot Through Service` at `1`, `DoseSpot` is refused with 409 `by_server`.
+**It ends for `DoseSpot`** when the server asks that service itself: a client should have one place that calls it, so that it can go. With the link's property `DoseSpot Through Service` at `1`, or when the practice's program has no calls of its own any more, `DoseSpot` is refused with 409 `by_server`.
 
 Operation: `showErxCredentials` · since 1.0 · permission: `RxCreate`
 
@@ -859,7 +859,7 @@ A client shows the chart anew only where `IsChanged` is true.
 
 **What DoseSpot answers never fails this call:** each half has its own status, and the counts asked last stay in the answer. Two calls for the same at the same time ask once. The clinic is `ClinicNum` where the preference `ElectronicRxClinicUseSelected` is on, else the patient's; 0 without clinics.
 
-Refused with 409: `erx_off` when the eRx link is off or doesn't use DoseSpot; `not_by_server` while the link's property `DoseSpot Through Service` is not `1` (it is not until the practice turns it on). A client that gets `not_by_server` asks DoseSpot itself, with `showErxCredentials`: so prescribing goes on from the workstation when the property is turned off again, with nothing else to change.
+Refused with 409: `erx_off` when the eRx link is off or doesn't use DoseSpot; `not_by_server` while the server doesn't ask DoseSpot itself. It does when the link's property `DoseSpot Through Service` is `1` (it is not until the practice turns it on), or the practice's program has no calls of its own any more, whatever the property is then. A client that gets `not_by_server` asks DoseSpot itself, with `showErxCredentials`: so prescribing goes on from the workstation when the property is turned off again, with nothing else to change.
 
 Operation: `refreshErx` · since 1.0 · permission: `ChartModule`
 

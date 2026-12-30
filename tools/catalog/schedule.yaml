@@ -951,7 +951,7 @@ domains:
               Idents: {type: array, maxItems: 1000, items: {$ref: '#/components/schemas/ProviderIdentItem'}, description: Every supplemental ID the provider is to have.}
               User:
                 type: object
-                description: 'The user of a student or an instructor of a dental school (`400` for anybody else). Required for a new one, with `UserName` and `PasswordHash`.'
+                description: 'The user of a student or an instructor of a dental school (`400` for anybody else). Required for a new one, with `UserName`, and with `PasswordHash` unless this server takes no passwords.'
                 properties:
                   UserName: {type: string, minLength: 1, maxLength: 255}
                   PasswordHash: {$ref: '#/components/schemas/UserodPasswordHash', writeOnly: true, x-secret: true}

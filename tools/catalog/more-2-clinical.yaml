@@ -81,6 +81,13 @@ domains:
         description: One procedure code (`CodeNum`) or auto code (`AutoCodeNum`) a procedure button charts, in `ItemOrder`; exactly one of the two is set. Written with its button (`saveProcButton`).
         ops: [list, get]
         filters: [ProcButtonNum, CodeNum, AutoCodeNum]
+        computed:
+          Visit:
+            type: [integer, 'null']
+            format: int32
+            description: >-
+              The visit of the treatment the code is done at, 1 to 99, as `getProcButtonWhole` has it in `Codes`; null for none and for an auto code. A save of the visits alone changes the list `ProcButtonItems` of `getReferenceData` too and emits `procbutton.updated`.
+              From the version that serves `getTreatPlanModule`.
         create_required: [ProcButtonNum]
         exclude: [OldCode]
         permissions: {read: []}

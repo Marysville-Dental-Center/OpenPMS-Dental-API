@@ -298,6 +298,7 @@ One procedure code (`CodeNum`) or auto code (`AutoCodeNum`) a procedure button c
 | `AutoCodeNum` | integer (int64), or null | refers to `autocode.AutoCodeNum` · FK to autocode.AutoCodeNum. 0 if this is a procedure code |
 | `CodeNum` | integer (int64), or null | refers to `procedurecode.CodeNum` · FK to procedurecode.CodeNum. 0 if this is an autocode |
 | `ItemOrder` | integer (int64) | Unusual ItemOrder column. Set implicitly based on the order procedures were added to the procedure button. This should prevent "random" ordered procedures on buttons with multiple procedures |
+| `Visit` | integer (int32), or null | read-only · The visit of the treatment the code is done at, 1 to 99, as `getProcButtonWhole` has it in `Codes`; null for none and for an auto code. A save of the visits alone changes the list `ProcButtonItems` of `getReferenceData` too and emits `procbutton.updated`. From the version that serves `getTreatPlanModule`. |
 
 Never returned: `OldCode`.
 

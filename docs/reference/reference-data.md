@@ -568,6 +568,9 @@ A connection the client sends electronic claims and eligibility requests through
 | `IsAttachmentSendAllowed` | boolean | Whether claim attachments are sent electronically through this clearinghouse. |
 | `LocationID` | string, at most 255 characters | An identifier the clearinghouse gave the practice, if it uses one. |
 | `CommBridge` | [ClearinghouseBridge](enums.md#clearinghousebridge) | read-only · How the claims reach the clearinghouse. Written by `saveClearinghouse`. |
+| `HasLocationID` | boolean | read-only · Whether the row has a `LocationID`. From the version that serves `getTreatPlanModule`. |
+| `HasISA02` | boolean | read-only · Whether the row has an `ISA02` that isn't blank. From the version that serves `getTreatPlanModule`. |
+| `HasISA04` | boolean | read-only · Whether the row has an `ISA04` that isn't blank. From the version that serves `getTreatPlanModule`. |
 
 Never returned: `ClientProgram`, `CommBridge`, `EnableXConnect`, `LoginID`, `ModemPort`, `Password`.
 
@@ -1448,6 +1451,7 @@ One procedure code (`CodeNum`) or auto code (`AutoCodeNum`) a procedure button c
 | `AutoCodeNum` | integer (int64), or null | refers to `autocode.AutoCodeNum` · FK to autocode.AutoCodeNum. 0 if this is a procedure code |
 | `CodeNum` | integer (int64), or null | refers to `procedurecode.CodeNum` · FK to procedurecode.CodeNum. 0 if this is an autocode |
 | `ItemOrder` | integer (int64) | Unusual ItemOrder column. Set implicitly based on the order procedures were added to the procedure button. This should prevent "random" ordered procedures on buttons with multiple procedures |
+| `Visit` | integer (int32), or null | read-only · The visit of the treatment the code is done at, 1 to 99, as `getProcButtonWhole` has it in `Codes`; null for none and for an auto code. A save of the visits alone changes the list `ProcButtonItems` of `getReferenceData` too and emits `procbutton.updated`. From the version that serves `getTreatPlanModule`. |
 
 Never returned: `OldCode`.
 

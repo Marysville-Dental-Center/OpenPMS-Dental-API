@@ -10,7 +10,7 @@ Automations (a trigger such as completing a procedure or checking a patient in, 
 
 **Saves:** [`saveAutoCode`](#post-autocodessave) · [`saveAutomation`](#post-automationssave)
 
-**Other operations:** [`resetAutoCodes`](#post-autocodesreset)
+**Other operations:** [`resetAutoCodes`](#post-autocodesreset) · [`listAutomationsToRun`](#get-automationstorun)
 
 ## Simple operations
 
@@ -123,6 +123,46 @@ Request body (`application/json`): [AutomationSave](#automationsave)
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `GET /automations/ToRun`
+
+**Get the automations whose conditions are met at a step.**
+
+A client asks at the step itself (a patient is opened, a procedure completed, a claim made), once what was done is saved: the conditions are compared with what is stored now. The answer has the automations of `Trigger` whose conditions are all met for the patient, by `AutomationNum`, which is the order to run them in. What each does is in `getReferenceData` (`Automations`), and the client does it, each with the operation for it. An automation that isn't met is left out, and nothing is said of a condition.
+
+- With `ProcedureComplete` and `ProcSchedule`, only the automations that have one of `ProcCodes` in their own `ProcCodes` (spaces around a code don't count); without `ProcCodes` none.
+- The conditions `IsProcRequired`, `IsControlled` and `IsPatientInstructionPresent` are about the prescriptions `RxNums`, and `ClaimContainsProcCode` about the claim `ClaimNum`. Where these are not sent, or are another patient's, such a condition is not met. A controlled medication that has no `RxNum` is told with `HasControlledWithoutRx`, which counts for `IsControlled` only.
+- `NeedsSheet` is met while the patient has no sheet of today with that description.
+- `Problem` and `Allergy` count the active ones, `Medication` every one on the patient's list that names a medication, also stopped ones. `Labresult` compares the names of the tests in `labresults` only.
+- `Age` is never met for a patient without a birth date.
+- `InsuranceNotEffective` is about the coverage with `Ordinal` 1: today is before its first day or after its last. One without a first day has begun, and one without a last day goes on.
+- `PatientProcedureClinicMismatch` is met only with `ProcedureComplete`, and `CarriersMatch` only with `DoNotBillInsuranceCheck`; of several `CarriersMatch` one is enough.
+- `Equals` compares a whole name, without the spaces around it, and `Contains` a part of one; upper and lower case are the same to both.
+- A condition with an unknown field, with a comparison that its field doesn't have, with an empty text to compare with, or with a text that is no number where one is needed is not met. That goes for `NeedsSheet` too.
+
+Doing one automation can change what the next one's condition asks for (a sheet that was just saved). A client that goes by that asks again after it, and goes on behind the automation that it has done.
+
+Reading is no entry in the security log. 400 without `PatNum` or `Trigger`.
+
+Operation: `listAutomationsToRun` · since 1.0 · permission: any signed-in user
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `PatNum` | query | integer (int64) | **required** · The patient of the step. |
+| `Trigger` | query | [EnumAutomationTrigger](enums.md#enumautomationtrigger) | **required** · The step. |
+| `ProcCodes` | query | array of string, at most 15 characters | The codes of the procedures that were completed or scheduled: `ProcCode`, as it is stored. |
+| `RxNums` | query | array of integer (int64) | With `RxCreate`, the prescriptions that were written. |
+| `HasControlledWithoutRx` | query | boolean | With `RxCreate`: true when a controlled medication is among what is new that has no `RxNum`, as one that the patient reported to the service for electronic prescriptions. |
+| `ClaimNum` | query | integer (int64) | With `ClaimCreate` and `ClaimOpen`, the claim. |
+
+| Response | Meaning |
+|---|---|
+| `200` | The automations, in their order. (application/json: [AutomationsToRun](#automationstorun)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
 ### `GET /automations/{AutomationNum}/Whole`
@@ -280,3 +320,9 @@ One condition of an automation, comparing a patient or appointment field with a 
 | `CompareField` | [AutoCondField](enums.md#autocondfield) |  |
 | `Comparison` | [AutoCondComparison](enums.md#autocondcomparison) | Not all comparisons are allowed with all data types |
 | `CompareString` | string, at most 255 characters |  |
+
+### AutomationsToRun
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of object | **required** |

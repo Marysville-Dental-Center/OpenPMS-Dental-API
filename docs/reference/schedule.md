@@ -1844,7 +1844,7 @@ A provider to save. Of a stored provider a member that is left out stays as it i
 | `IsNoClinic` | boolean |  |
 | `ClinicNums` | array of integer (int64) |  |
 | `Idents` | array of [ProviderIdentItem](#provideridentitem) | Every supplemental ID the provider is to have. |
-| `User` | object | The user of a student or an instructor of a dental school (`400` for anybody else). Required for a new one, with `UserName` and `PasswordHash`. |
+| `User` | object | The user of a student or an instructor of a dental school (`400` for anybody else). Required for a new one, with `UserName`, and with `PasswordHash` unless this server takes no passwords. |
 | `InsertBeforeProvNum` | integer (int64), or null | For a new provider outside a dental school only. |
 | `Confirm` | array of one of `default_billing_provider`, `clinic_billing_provider`, `abbr_in_use`, `future_schedule` | The questions answered yes: the `Reason` of each `confirm_required` refusal. |
 
