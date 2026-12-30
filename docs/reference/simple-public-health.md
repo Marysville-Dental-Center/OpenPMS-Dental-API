@@ -26,26 +26,6 @@ Operation: `getScreenGroup` · since 1.0 · permission: any signed-in user
 
 Answer: [ScreenGroup](public-health.md#screengroup)
 
-### `POST /screengroups`
-
-**Deprecated** and never served: The record is written with its rows (`saveScreenGroup`). It stays in `v1` because `v1` changes only by addition.
-
-Operation: `createScreenGroup` · since 1.0 · permission: any signed-in user
-
-Request body (`application/json`): [ScreenGroupCreate](#screengroupcreate)
-
-Answer: [ScreenGroup](public-health.md#screengroup)
-
-### `PUT /screengroups/{ScreenGroupNum}`
-
-**Deprecated** and never served: The record is written with its rows (`saveScreenGroup`). It stays in `v1` because `v1` changes only by addition.
-
-Operation: `updateScreenGroup` · since 1.0 · permission: any signed-in user
-
-Request body (`application/json`): [ScreenGroupUpdate](#screengroupupdate)
-
-Answer: [ScreenGroup](public-health.md#screengroup)
-
 ### `DELETE /screengroups/{ScreenGroupNum}`
 
 Deletes the group with its patients, its screenings and their exam sheets. Its rows go with it. `If-Match` is the `ETag` of `getScreenGroupWhole` or of the screening group alone.
@@ -72,32 +52,6 @@ Answer: [ScreenPatList](#screenpatlist)
 Operation: `getScreenPat` · since 1.0 · permission: any signed-in user
 
 Answer: [ScreenPat](public-health.md#screenpat)
-
-### `POST /screenpats`
-
-**Deprecated** and never served: The rows are written with the record they belong to (`saveScreenGroup`). It stays in `v1` because `v1` changes only by addition.
-
-Operation: `createScreenPat` · since 1.0 · permission: `PatientEdit`
-
-Request body (`application/json`): [ScreenPatCreate](#screenpatcreate)
-
-Answer: [ScreenPat](public-health.md#screenpat)
-
-### `PUT /screenpats/{ScreenPatNum}`
-
-**Deprecated** and never served: The rows are written with the record they belong to (`saveScreenGroup`). It stays in `v1` because `v1` changes only by addition.
-
-Operation: `updateScreenPat` · since 1.0 · permission: `PatientEdit`
-
-Request body (`application/json`): [ScreenPatUpdate](#screenpatupdate)
-
-Answer: [ScreenPat](public-health.md#screenpat)
-
-### `DELETE /screenpats/{ScreenPatNum}`
-
-**Deprecated** and never served: The rows are written with the record they belong to (`saveScreenGroup`). It stays in `v1` because `v1` changes only by addition.
-
-Operation: `deleteScreenPat` · since 1.0 · permission: `PatientEdit`
 
 ## `/screens`
 
@@ -165,21 +119,6 @@ Fields for a new Screen.
 | `ScreenPatNum` | integer (int64), or null | refers to `screenpat.ScreenPatNum` · FK to screenpat.ScreenPatNum |
 | `SheetNum` | integer (int64), or null | refers to `sheet.SheetNum` · FK to sheet.SheetNum |
 
-### ScreenGroupCreate
-
-Fields for a new ScreenGroup.
-
-| Field | Type | Notes |
-|---|---|---|
-| `Description` | string, at most 255 characters | Up to the user |
-| `SGDate` | string (date), or null | **required** · The date of the screening |
-| `ProvName` | string, at most 255 characters | Required. Could be the name of the screener and not a provider necessarily |
-| `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum. ProvNAME is always entered, but ProvNum supplements it by letting user select from list. When entering a provNum, the name will be filled in automatically. Can be 0 if the provider is not in the list, but provName is required |
-| `PlaceService` | [PlaceOfService](enums.md#placeofservice) | Describes where the screening will take place |
-| `County` | string, at most 255 characters | FK to county.CountyName, although it will not crash if key absent |
-| `GradeSchool` | string, at most 255 characters | FK to site.Description, although it will not crash if key absent |
-| `SheetDefNum` | integer (int64), or null | refers to `sheetdef.SheetDefNum` · FK to sheetdef.SheetDefNum |
-
 ### ScreenGroupList
 
 | Field | Type | Notes |
@@ -192,21 +131,6 @@ Fields for a new ScreenGroup.
 
 The URL of the next page, or null on the last page.
 
-### ScreenGroupUpdate
-
-The ScreenGroup fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
-| `Description` | string, at most 255 characters | Up to the user |
-| `SGDate` | string (date), or null | The date of the screening |
-| `ProvName` | string, at most 255 characters | Required. Could be the name of the screener and not a provider necessarily |
-| `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum. ProvNAME is always entered, but ProvNum supplements it by letting user select from list. When entering a provNum, the name will be filled in automatically. Can be 0 if the provider is not in the list, but provName is required |
-| `PlaceService` | [PlaceOfService](enums.md#placeofservice) | Describes where the screening will take place |
-| `County` | string, at most 255 characters | FK to county.CountyName, although it will not crash if key absent |
-| `GradeSchool` | string, at most 255 characters | FK to site.Description, although it will not crash if key absent |
-| `SheetDefNum` | integer (int64), or null | refers to `sheetdef.SheetDefNum` · FK to sheetdef.SheetDefNum |
-
 ### ScreenList
 
 | Field | Type | Notes |
@@ -215,17 +139,6 @@ The ScreenGroup fields to change; fields left out keep their value.
 | `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
 
-### ScreenPatCreate
-
-Fields for a new ScreenPat.
-
-| Field | Type | Notes |
-|---|---|---|
-| `PatNum` | integer (int64), or null | **required** · refers to `patient.PatNum` · FK to patient.PatNum |
-| `ScreenGroupNum` | integer (int64), or null | refers to `screengroup.ScreenGroupNum` · FK to screengroup.ScreenGroupNum. Every screening is attached to a group (classroom) |
-| `SheetNum` | integer (int64), or null | refers to `sheetdef.Sheet_DEF_Num` · Was never used. Was supposed to be FK to sheetdef.Sheet_DEF_Num, so not even named correctly |
-| `PatScreenPerm` | [PatScreenPerm](enums.md#patscreenperm) |  |
-
 ### ScreenPatList
 
 | Field | Type | Notes |
@@ -233,17 +146,6 @@ Fields for a new ScreenPat.
 | `Items` | array of [ScreenPat](public-health.md#screenpat) | **required** |
 | `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
-### ScreenPatUpdate
-
-The ScreenPat fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
-| `PatNum` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum |
-| `ScreenGroupNum` | integer (int64), or null | refers to `screengroup.ScreenGroupNum` · FK to screengroup.ScreenGroupNum. Every screening is attached to a group (classroom) |
-| `SheetNum` | integer (int64), or null | refers to `sheetdef.Sheet_DEF_Num` · Was never used. Was supposed to be FK to sheetdef.Sheet_DEF_Num, so not even named correctly |
-| `PatScreenPerm` | [PatScreenPerm](enums.md#patscreenperm) |  |
 
 ### ScreenUpdate
 

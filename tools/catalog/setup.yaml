@@ -178,8 +178,6 @@ domains:
           in the table of keys, `docs/reference/preference-keys.md`. A preference cannot be created or deleted otherwise; the
           set is fixed by the program's version. `PrefNum` is only a row number.
         ops: [list, get]
-        retired:
-          update: Settings are saved with `savePreferences`, which knows the permission and the values of each.
         filters:
           - PrefName
           - name: PrefNames
@@ -364,10 +362,7 @@ domains:
           a row uses the practice-wide preference. Credentials are never stored or returned here. Written with `setClinicPrefs`, and
           three with the clinic (`saveClinic`).
         ops: [list, get]
-        retired:
-          create: "A clinic's own values are saved with `setClinicPrefs`, which knows the permission and the values of each."
-          update: "A clinic's own values are saved with `setClinicPrefs`, which knows the permission and the values of each."
-          delete: "A clinic goes back to the practice's value with `setClinicPrefs`."
+        also_emits: [created, deleted]
         filters: [PrefName]
         create_required: [ClinicNum, PrefName, ValueString]
         read_as: {PrefName: {as: text, why: 'The preference''s name as stored: one of `PrefName`, or in a row of an older or newer program version another one.'}}

@@ -24,26 +24,6 @@ Operation: `getCDSPermission` · since 1.0 · permission: any signed-in user
 
 Answer: [CDSPermission](ehr-setup.md#cdspermission)
 
-### `POST /cdspermissions`
-
-**Deprecated** and never served: Users' permissions are saved together (`saveCdsPermissions`). It stays in `v1` because `v1` changes only by addition.
-
-Operation: `createCDSPermission` · since 1.0 · permission: `SecurityAdmin`
-
-Request body (`application/json`): [CDSPermissionCreate](#cdspermissioncreate)
-
-Answer: [CDSPermission](ehr-setup.md#cdspermission)
-
-### `PUT /cdspermissions/{CDSPermissionNum}`
-
-**Deprecated** and never served: Users' permissions are saved together (`saveCdsPermissions`). It stays in `v1` because `v1` changes only by addition.
-
-Operation: `updateCDSPermission` · since 1.0 · permission: `SecurityAdmin`
-
-Request body (`application/json`): [CDSPermissionUpdate](#cdspermissionupdate)
-
-Answer: [CDSPermission](ehr-setup.md#cdspermission)
-
 ## `/drugmanufacturers`
 
 ### `GET /drugmanufacturers`
@@ -179,16 +159,6 @@ Operation: `getEhrMeasure` · since 1.0 · permission: any signed-in user
 
 Answer: [EhrMeasure](#ehrmeasure)
 
-### `PUT /ehrmeasures/{EhrMeasureNum}`
-
-**Deprecated** and never served: No window of the program changes a measure; its rows are fixed. It stays in `v1` because `v1` changes only by addition.
-
-Operation: `updateEhrMeasure` · since 1.0 · permission: `Setup`
-
-Request body (`application/json`): [EhrMeasureUpdate](#ehrmeasureupdate)
-
-Answer: [EhrMeasure](#ehrmeasure)
-
 ## `/ehrprovkeys`
 
 ### `GET /ehrprovkeys`
@@ -313,24 +283,6 @@ Operation: `deleteHieClinic` · since 1.0 · permission: `Setup`
 
 ## Schemas
 
-### CDSPermissionCreate
-
-Fields for a new CDSPermission.
-
-| Field | Type | Notes |
-|---|---|---|
-| `UserNum` | integer (int64), or null | **required** · refers to `userod.UserNum` · FK to userod.UserNum |
-| `SetupCDS` | boolean | True if allowed to edit EHR Triggers |
-| `ShowCDS` | boolean | True if user should see EHR triggers that are enabled. If false, no CDS interventions will show |
-| `ShowInfobutton` | boolean | True if user can see Infobutton |
-| `EditBibliography` | boolean | True if user can edit to bibliographic information |
-| `ProblemCDS` | boolean | True to enable Problem based CDS interventions for this user |
-| `MedicationCDS` | boolean | True to enable Medication based CDS interventions for this user |
-| `AllergyCDS` | boolean | True to enable Allergy based CDS interventions for this user |
-| `DemographicCDS` | boolean | True to enable Demographic based CDS interventions for this user |
-| `LabTestCDS` | boolean | True to enable Lab Test based CDS interventions for this user |
-| `VitalCDS` | boolean | True to enable Vital Sign based CDS interventions for this user |
-
 ### CDSPermissionList
 
 | Field | Type | Notes |
@@ -338,24 +290,6 @@ Fields for a new CDSPermission.
 | `Items` | array of [CDSPermission](ehr-setup.md#cdspermission) | **required** |
 | `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
-### CDSPermissionUpdate
-
-The CDSPermission fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
-| `UserNum` | integer (int64), or null | refers to `userod.UserNum` · FK to userod.UserNum |
-| `SetupCDS` | boolean | True if allowed to edit EHR Triggers |
-| `ShowCDS` | boolean | True if user should see EHR triggers that are enabled. If false, no CDS interventions will show |
-| `ShowInfobutton` | boolean | True if user can see Infobutton |
-| `EditBibliography` | boolean | True if user can edit to bibliographic information |
-| `ProblemCDS` | boolean | True to enable Problem based CDS interventions for this user |
-| `MedicationCDS` | boolean | True to enable Medication based CDS interventions for this user |
-| `AllergyCDS` | boolean | True to enable Allergy based CDS interventions for this user |
-| `DemographicCDS` | boolean | True to enable Demographic based CDS interventions for this user |
-| `LabTestCDS` | boolean | True to enable Lab Test based CDS interventions for this user |
-| `VitalCDS` | boolean | True to enable Vital Sign based CDS interventions for this user |
 
 ### DrugManufacturer
 
@@ -498,15 +432,6 @@ One quality measure with the numerator and denominator thresholds the office che
 | `Items` | array of [EhrMeasure](#ehrmeasure) | **required** |
 | `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
-### EhrMeasureUpdate
-
-The EhrMeasure fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
-| `Numerator` | integer (int32) | 0-100, -1 indicates not entered yet |
-| `Denominator` | integer (int32) | 0-100, -1 indicates not entered yet |
 
 ### EhrProvKey
 

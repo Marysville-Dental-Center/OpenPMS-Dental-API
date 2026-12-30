@@ -275,32 +275,6 @@ Operation: `getEFormImportRule` · since 1.0 · permission: any signed-in user
 
 Answer: [EFormImportRule](#eformimportrule)
 
-### `POST /eformimportrules`
-
-**Deprecated** and never served: No import reads these rules. It stays in `v1` because `v1` changes only by addition.
-
-Operation: `createEFormImportRule` · since 1.0 · permission: `Setup`
-
-Request body (`application/json`): [EFormImportRuleCreate](#eformimportrulecreate)
-
-Answer: [EFormImportRule](#eformimportrule)
-
-### `PUT /eformimportrules/{EFormImportRuleNum}`
-
-**Deprecated** and never served: No import reads these rules. It stays in `v1` because `v1` changes only by addition.
-
-Operation: `updateEFormImportRule` · since 1.0 · permission: `Setup`
-
-Request body (`application/json`): [EFormImportRuleUpdate](#eformimportruleupdate)
-
-Answer: [EFormImportRule](#eformimportrule)
-
-### `DELETE /eformimportrules/{EFormImportRuleNum}`
-
-**Deprecated** and never served: No import reads these rules. It stays in `v1` because `v1` changes only by addition.
-
-Operation: `deleteEFormImportRule` · since 1.0 · permission: `Setup`
-
 ## `/fielddeflinks`
 
 Better saved with [`replaceFieldDefLinks`](setup-lists.md#put-fielddeflinks).
@@ -579,16 +553,6 @@ How one field (`FieldName`; empty: every field) is imported from a filled form i
 | `Situation` | [EnumEFormImportSituation](enums.md#enumeformimportsituation) |  |
 | `Action` | [EnumEFormImportAction](enums.md#enumeformimportaction) |  |
 
-### EFormImportRuleCreate
-
-Fields for a new EFormImportRule.
-
-| Field | Type | Notes |
-|---|---|---|
-| `FieldName` | string, at most 255 characters | If empty, this is a global rule. if the field name matches a DbLink value, then this applies to the Db field. Otherwise, it must be a Non-db field. It will first try to match a reportable name and then a label |
-| `Situation` | [EnumEFormImportSituation](enums.md#enumeformimportsituation) | **required** |
-| `Action` | [EnumEFormImportAction](enums.md#enumeformimportaction) | **required** |
-
 ### EFormImportRuleList
 
 | Field | Type | Notes |
@@ -596,16 +560,6 @@ Fields for a new EFormImportRule.
 | `Items` | array of [EFormImportRule](#eformimportrule) | **required** |
 | `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
-### EFormImportRuleUpdate
-
-The EFormImportRule fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
-| `FieldName` | string, at most 255 characters | If empty, this is a global rule. if the field name matches a DbLink value, then this applies to the Db field. Otherwise, it must be a Non-db field. It will first try to match a reportable name and then a label |
-| `Situation` | [EnumEFormImportSituation](enums.md#enumeformimportsituation) |  |
-| `Action` | [EnumEFormImportAction](enums.md#enumeformimportaction) |  |
 
 ### FieldDefLinkCreate
 

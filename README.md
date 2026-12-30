@@ -23,35 +23,34 @@ each is off until the practice turns it on.
 
 **Version 1.0, first complete draft** (2026-11-28). The design was accepted on 2026-11-28
 ([proposal](docs/proposal.md), [decisions](docs/decisions.md)); the files validate as OpenAPI 3.1. It has grown
-since by additions only; the counts below are as of 2026-12-25.
+since by additions, and lost on 2026-12-29 what no release ever served ([decisions](docs/decisions.md)); the counts below are as of that day.
 
 | | |
 |---|---|
-| Paths / operations | 1,954 / 2,845 |
-| Schemas | 3,187 |
-| Event types | 1,021 |
+| Paths / operations | 1,891 / 2,590 |
+| Schemas | 3,138 |
+| Event types | 1,007 |
 | Open PMS - Dental tables | 464: 349 served by PMS core, 113 left out with a reason, 2 not yet decided ([coverage](docs/coverage.md)) |
 
 ## What it covers
 
 | Part | Paths | Operations | Serves |
 |---|---:|---:|---|
-| PMS core | 1,561 | 2,355 | The practice management data in Open Dental's shape: patients and families, appointments and schedules, insurance and claims, the ledger, procedures and treatment plans, clinical records, documents and sheets, tasks and notes, users and security, setup, EHR, and the rest of the program's tables |
+| PMS core | 1,554 | 2,174 | The practice management data in Open Dental's shape: patients and families, appointments and schedules, insurance and claims, the ledger, procedures and treatment plans, clinical records, documents and sheets, tasks and notes, users and security, setup, EHR, and the rest of the program's tables |
 | Scheduling | 37 | 50 | Booking rules as data, open times, bookings, requests staff confirm, the waitlist, one-time booking links |
 | Forms | 10 | 17 | Which forms and consents are due, filling and signing them, archived signed PDFs |
-| Patient | 32 | 39 | A patient's own self-service (under a patient token), and intake of new patients and referrals |
-| Front desk | 29 | 34 | Shared devices and their short sessions, check-in, the day's schedule, the time clock |
+| Patient | 26 | 32 | A patient's own self-service (under a patient token), and intake of new patients |
+| Front desk | 25 | 30 | Shared devices and their short sessions, check-in, the day's schedule |
 | Communication | 54 | 73 | Contacts and prospects, notes, the follow-up inbox, calls, recordings and voicemail, texts, email, fax, opt-outs, softphone settings |
-| Clearinghouse | 40 | 49 | Claims and replies as X12, eligibility, claim status, attachments, routing electronic → fax → mail, payers, evidence |
-| Workflow | 52 | 61 | Reminders, recalls, follow-ups and other scheduled work, configured from the client; runs with reasons; alerts staff see |
+| Clearinghouse | 32 | 36 | Claims and replies as X12, eligibility, routing electronic → fax → mail, payers, evidence |
+| Workflow | 53 | 62 | Reminders, recalls, follow-ups and other scheduled work, configured from the client; runs with reasons; alerts staff see |
 | Speech | 21 | 26 | Dictation jobs and the transcription queue, live phrases, structured drafts from transcripts (off until turned on), consent to record a conversation |
-| Identity and audit | 30 | 38 | Certificate-bound sessions and tokens, permissions, who viewed or changed what |
-| Payments | 18 | 25 | Processor-neutral payments: hosted card fields, tokens only |
+| Identity and audit | 25 | 32 | Certificate-bound sessions and tokens, permissions, the practice's security log |
 | Analytics | 10 | 13 | Business metrics as defined measures (104 so far), with groupings and filters, the practice's target for a metric, and the patients behind a number as a separate, audited permission; never SQL |
-| Reference | 1 | 1 | The lists a client keeps in memory, in one answer |
-| System | 38 | 42 | Health, capabilities, the event stream, webhooks, the settings catalog, the program's releases, the state of the backups |
+| Reference | 2 | 2 | The lists a client keeps in memory, in one answer |
+| System | 36 | 37 | Health, capabilities, the event stream, the settings catalog, the program's releases, the state of the backups |
 
-151 operations are **billing writes** (they change the ledger or insurance); see the proposal, section 8.
+133 operations are **billing writes** (they change the ledger or insurance); see the proposal, section 8.
 
 ## The design in brief
 
@@ -64,7 +63,7 @@ since by additions only; the counts below are as of 2026-12-25.
   permissions are checked on the server for every request, with Open PMS's own permission model; every
   write and every read of patient data is audited. Credentials are never returned.
 - **No arbitrary SQL**, anywhere.
-- **Events:** a Server-Sent Events stream and signed webhooks.
+- **Events:** a Server-Sent Events stream.
 - **Partial implementations are fine:** `GET /capabilities` says which parts and resources a server has.
 
 ## Read it
@@ -111,7 +110,7 @@ python3 tools/gen_docs.py                         # docs/reference/
 ```
 
 Every push runs the same in GitHub Actions, plus OpenAPI 3.1 validation, Spectral, and a breaking-change
-check against `main` (`.github/workflows/spec.yml`). Within `v1`, changes are additive only.
+check against `main` (`.github/workflows/spec.yml`). Within `v1`, changes are additive only; what no release has served may still be taken out until the first whole release ([style](docs/style.md)).
 
 Examples use synthetic data only, and the specification names no practice, vendor or payer: it is written
 for any practice.

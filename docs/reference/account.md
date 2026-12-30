@@ -10,7 +10,7 @@ The ledger: patient payments and how they are split, adjustments, payment plans 
 
 **Saves:** [`saveDeposit`](#post-depositssave) · [`saveFees`](#post-feessave) · [`savePayment`](#post-paymentssave) · [`saveDynamicPayPlan`](#post-payplanssavedynamic) · [`saveStaticPayPlan`](#post-payplanssavestatic)
 
-**Other operations:** [`updateFamiliesAging`](#post-accountmodulesaging) · [`listReceivableAccounts`](#get-accountmodulesreceivables) · [`getAgingRunProgress`](#get-accountmodulesrunaging) · [`runAging`](#post-accountmodulesrunaging) · [`getAccountAging`](#get-accountmodulespatnumaging) · [`updateAccountAging`](#post-accountmodulespatnumaging) · [`getAccountLedger`](#get-accountmodulespatnumledger) · [`getAccountPatientBalances`](#get-accountmodulespatnumpatientbalances) · [`getAccountServiceDateView`](#get-accountmodulespatnumservicedateview) · [`createAdjustments`](#post-adjustmentsmany) · [`createSalesTaxAdjustments`](#post-adjustmentssalestax) · [`getDepositQuickBooksOnlineSend`](#get-depositsdepositnumquickbooksonlinesend) · [`resolveDepositQuickBooksOnlineSend`](#post-depositsdepositnumresolvequickbooksonlinesend) · [`sendDepositToQuickBooksOnline`](#post-depositsdepositnumsendtoquickbooksonline) · [`lookupFee`](#get-feeslookup) · [`startFeeToolRun`](#post-feestoolruns) · [`getFeeToolRun`](#get-feestoolrunsrunnum) · [`cancelFeeToolRun`](#post-feestoolrunsrunnumcancel) · [`logFeeWindowOpened`](#post-feeswindowopened) · [`cleanUpFeeScheds`](#post-feeschedscleanup) · [`generateAllowedFeeScheds`](#post-feeschedsgenerateallowed) · [`hideUnusedFeeScheds`](#post-feeschedshideunused) · [`reorderFeeScheds`](#post-feeschedsreorder) · [`listLedgerSaves`](#get-ledgersaves) · [`settleLedgerSave`](#post-ledgersavesledgersavenumsettle) · [`listConversionIncomeTransfers`](#get-paymentsconversiontransfers) · [`detachInvalidPayPlanPayments`](#post-paymentsdetachinvalidpayplans) · [`createIncomeTransfer`](#post-paymentsincometransfer) · [`runLedgerMaintenanceCheck`](#post-paymentsmaintenancecheck) · [`moveConversionIncomeTransfers`](#post-paymentsmovetoconversiondate) · [`reallocatePayment`](#post-paymentspaynumreallocate) · [`refundPayment`](#post-paymentspaynumrefund) · [`deletePayPlanCharges`](#post-payplanchargesdelete) · [`listProjectedPayPlanCharges`](#get-payplanchargesprojected) · [`zeroPayPlanCharges`](#post-payplanchargeszero) · [`closePaidPayPlans`](#post-payplansclosepaid) · [`offsetOverchargedPayPlans`](#post-payplansoffsetovercharged) · [`closePayPlan`](#post-payplanspayplannumclose) · [`issueDynamicPayPlanCharges`](#post-payplanspayplannumissuecharges) · [`issueNextPayPlanCharge`](#post-payplanspayplannumissuenextcharge) · [`removePayPlanProduction`](#post-payplanspayplannumremoveproduction) · [`signPayPlan`](#post-payplanspayplannumsign) · [`getPayPlanSignature`](#get-payplanspayplannumsignature) · [`getAgingReport`](#get-reportsaging) · [`deleteStatements`](#post-statementsdelete) · [`detachStatementDocument`](#post-statementsdetachdocument) · [`createStatementInvoice`](#post-statementsinvoice) · [`createLimitedStatement`](#post-statementslimited) · [`updateStatements`](#post-statementsupdatemany) · [`deleteStatementDocument`](#post-statementsstatementnumdeletedocument) · [`createStatementDocument`](#post-statementsstatementnumdocument) · [`previewStatementEmail`](#get-statementsstatementnumemailpreview)
+**Other operations:** [`updateFamiliesAging`](#post-accountmodulesaging) · [`listReceivableAccounts`](#get-accountmodulesreceivables) · [`getAgingRunProgress`](#get-accountmodulesrunaging) · [`runAging`](#post-accountmodulesrunaging) · [`getAccountAging`](#get-accountmodulespatnumaging) · [`updateAccountAging`](#post-accountmodulespatnumaging) · [`getAccountLedger`](#get-accountmodulespatnumledger) · [`createAdjustments`](#post-adjustmentsmany) · [`createSalesTaxAdjustments`](#post-adjustmentssalestax) · [`getDepositQuickBooksOnlineSend`](#get-depositsdepositnumquickbooksonlinesend) · [`resolveDepositQuickBooksOnlineSend`](#post-depositsdepositnumresolvequickbooksonlinesend) · [`sendDepositToQuickBooksOnline`](#post-depositsdepositnumsendtoquickbooksonline) · [`lookupFee`](#get-feeslookup) · [`startFeeToolRun`](#post-feestoolruns) · [`getFeeToolRun`](#get-feestoolrunsrunnum) · [`cancelFeeToolRun`](#post-feestoolrunsrunnumcancel) · [`logFeeWindowOpened`](#post-feeswindowopened) · [`cleanUpFeeScheds`](#post-feeschedscleanup) · [`generateAllowedFeeScheds`](#post-feeschedsgenerateallowed) · [`hideUnusedFeeScheds`](#post-feeschedshideunused) · [`reorderFeeScheds`](#post-feeschedsreorder) · [`listLedgerSaves`](#get-ledgersaves) · [`settleLedgerSave`](#post-ledgersavesledgersavenumsettle) · [`listConversionIncomeTransfers`](#get-paymentsconversiontransfers) · [`detachInvalidPayPlanPayments`](#post-paymentsdetachinvalidpayplans) · [`createIncomeTransfer`](#post-paymentsincometransfer) · [`runLedgerMaintenanceCheck`](#post-paymentsmaintenancecheck) · [`moveConversionIncomeTransfers`](#post-paymentsmovetoconversiondate) · [`refundPayment`](#post-paymentspaynumrefund) · [`deletePayPlanCharges`](#post-payplanchargesdelete) · [`listProjectedPayPlanCharges`](#get-payplanchargesprojected) · [`zeroPayPlanCharges`](#post-payplanchargeszero) · [`closePaidPayPlans`](#post-payplansclosepaid) · [`offsetOverchargedPayPlans`](#post-payplansoffsetovercharged) · [`issueDynamicPayPlanCharges`](#post-payplanspayplannumissuecharges) · [`issueNextPayPlanCharge`](#post-payplanspayplannumissuenextcharge) · [`removePayPlanProduction`](#post-payplanspayplannumremoveproduction) · [`signPayPlan`](#post-payplanspayplannumsign) · [`getPayPlanSignature`](#get-payplanspayplannumsignature) · [`deleteStatements`](#post-statementsdelete) · [`detachStatementDocument`](#post-statementsdetachdocument) · [`createStatementInvoice`](#post-statementsinvoice) · [`createLimitedStatement`](#post-statementslimited) · [`updateStatements`](#post-statementsupdatemany) · [`deleteStatementDocument`](#post-statementsstatementnumdeletedocument) · [`createStatementDocument`](#post-statementsstatementnumdocument) · [`previewStatementEmail`](#get-statementsstatementnumemailpreview)
 
 ## Simple operations
 
@@ -23,10 +23,10 @@ How they work: [simple operations](../simple-operations.md). What is a table's o
 | `/fees` | [list](simple-account.md#get-fees) · [get](simple-account.md#get-feesfeenum) · [create](simple-account.md#post-fees) · [update](simple-account.md#put-feesfeenum) · [delete](simple-account.md#delete-feesfeenum) | [`saveFees`](account.md#post-feessave) |
 | `/feescheds` | [list](simple-account.md#get-feescheds) · [get](simple-account.md#get-feeschedsfeeschednum) · [create](simple-account.md#post-feescheds) · [update](simple-account.md#put-feeschedsfeeschednum) |  |
 | `/payments` | [list](simple-account.md#get-payments) · [get](simple-account.md#get-paymentspaynum) · [create](simple-account.md#post-payments) · [update](simple-account.md#put-paymentspaynum) · [delete](simple-account.md#delete-paymentspaynum) | [`savePayment`](account.md#post-paymentssave) |
-| `/payplancharges` | [list](simple-account.md#get-payplancharges) · [get](simple-account.md#get-payplanchargespayplanchargenum) · [create](simple-account.md#post-payplancharges) · [update](simple-account.md#put-payplanchargespayplanchargenum) · [delete](simple-account.md#delete-payplanchargespayplanchargenum) |  |
-| `/payplanlinks` | [list](simple-account.md#get-payplanlinks) · [get](simple-account.md#get-payplanlinkspayplanlinknum) · [create](simple-account.md#post-payplanlinks) · [update](simple-account.md#put-payplanlinkspayplanlinknum) · [delete](simple-account.md#delete-payplanlinkspayplanlinknum) |  |
-| `/payplans` | [list](simple-account.md#get-payplans) · [get](simple-account.md#get-payplanspayplannum) · [create](simple-account.md#post-payplans) · [update](simple-account.md#put-payplanspayplannum) · [delete](simple-account.md#delete-payplanspayplannum) | [`saveDynamicPayPlan`](account.md#post-payplanssavedynamic), [`saveStaticPayPlan`](account.md#post-payplanssavestatic) |
-| `/paysplits` | [list](simple-account.md#get-paysplits) · [get](simple-account.md#get-paysplitssplitnum) · [update](simple-account.md#put-paysplitssplitnum) |  |
+| `/payplancharges` | [list](simple-account.md#get-payplancharges) · [get](simple-account.md#get-payplanchargespayplanchargenum) · [create](simple-account.md#post-payplancharges) · [update](simple-account.md#put-payplanchargespayplanchargenum) |  |
+| `/payplanlinks` | [list](simple-account.md#get-payplanlinks) · [get](simple-account.md#get-payplanlinkspayplanlinknum) |  |
+| `/payplans` | [list](simple-account.md#get-payplans) · [get](simple-account.md#get-payplanspayplannum) · [create](simple-account.md#post-payplans) · [delete](simple-account.md#delete-payplanspayplannum) | [`saveDynamicPayPlan`](account.md#post-payplanssavedynamic), [`saveStaticPayPlan`](account.md#post-payplanssavestatic) |
+| `/paysplits` | [list](simple-account.md#get-paysplits) · [get](simple-account.md#get-paysplitssplitnum) |  |
 | `/statements` | [list](simple-account.md#get-statements) · [get](simple-account.md#get-statementsstatementnum) · [create](simple-account.md#post-statements) · [update](simple-account.md#put-statementsstatementnum) · [delete](simple-account.md#delete-statementsstatementnum) |  |
 
 ## Operations
@@ -297,49 +297,6 @@ Operation: `getAccountLedger` · since 1.0 · permission: `AccountModule`
 | Response | Meaning |
 |---|---|
 | `200` | The result. (application/json: [AccountModuleLedger](#accountmoduleledger)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `GET /accountmodules/{PatNum}/PatientBalances`
-
-**Get each family member's balance.**
-
-Operation: `getAccountPatientBalances` · since 1.0 · permission: `AccountModule`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `PatNum` | path | integer (int64) | **required** ·  |
-
-| Response | Meaning |
-|---|---|
-| `200` | The result. (application/json: [AccountModulePatientBalances](#accountmodulepatientbalances)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `GET /accountmodules/{PatNum}/ServiceDateView`
-
-**Get the account grouped by date of service.**
-
-Each procedure with what was attached to it (adjustments, patient payments, insurance payments and write-offs, payment plan charges), then the unattached entries, with a total for each day and for the account, and the insurance and account balance after each row. The oldest day first; within a day the procedures by patient, each with its attached entries after it, then what is attached to nothing. The part `ServiceDateView` of `getAccountModule` is the same.
-
-Operation: `getAccountServiceDateView` · since 1.0 · permission: `AccountModule`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `PatNum` | path | integer (int64) | **required** ·  |
-| `IsFamily` | query | boolean | true: the whole family. |
-| `DateFrom` | query | string (date) | Only days of service on or after this one; what lies before is one row `BalanceForward`. |
-| `DateTo` | query | string (date) | Only days of service on or before this one. |
-
-| Response | Meaning |
-|---|---|
-| `200` | The result. (application/json: [AccountModuleServiceDateView](#accountmoduleservicedateview)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
@@ -1009,7 +966,7 @@ Operation: `listLedgerSaves` · since 1.0 · permission: `AccountModule`
 
 **Finish a ledger save that stopped, or close it as it is.**
 
-For a save whose client does not send it again. `Finish` writes the steps that are missing, in the name of the user who began the save; it is refused with 409 `record_changed` when what the save wrote has been changed or deleted since, so another person's change is never undone, and with 409 `needs_request` when a step needs a note or a schedule that only the request had. That is so while charges of a static payment plan are missing; `saveDynamicPayPlan`, `closePayPlan` and the deletes can always be finished. `Close` writes nothing to the ledger: a person has looked at the account and put it right by hand. Of a save with `EnteredSince`, `Close` says that it was the same one entered again, so one is there, and `Finish` that both are meant: this one is written too. The first `Finish` of a save that has not been asked about yet is 409 `entered_since`, and the next one is the answer. Where only the request has its note, `Finish` keeps the answer and is 409 `needs_request`; the request sent again then writes it without asking. Either is in the security log, with the user who settled it, and resolves the alert. Needs, beside a permission named here, the one the save itself asked for (403). One of a clinic that is not open to the user is 404, as it is not listed. A save that is finished or closed already is answered as it stands.
+For a save whose client does not send it again. `Finish` writes the steps that are missing, in the name of the user who began the save; it is refused with 409 `record_changed` when what the save wrote has been changed or deleted since, so another person's change is never undone, and with 409 `needs_request` when a step needs a note or a schedule that only the request had. That is so while charges of a static payment plan are missing; `saveDynamicPayPlan`, a save that closes a plan and the deletes can always be finished. `Close` writes nothing to the ledger: a person has looked at the account and put it right by hand. Of a save with `EnteredSince`, `Close` says that it was the same one entered again, so one is there, and `Finish` that both are meant: this one is written too. The first `Finish` of a save that has not been asked about yet is 409 `entered_since`, and the next one is the answer. Where only the request has its note, `Finish` keeps the answer and is 409 `needs_request`; the request sent again then writes it without asking. Either is in the security log, with the user who settled it, and resolves the alert. Needs, beside a permission named here, the one the save itself asked for (403). One of a clinic that is not open to the user is 404, as it is not listed. A save that is finished or closed already is answered as it stands.
 
 Operation: `settleLedgerSave` · since 1.0 · permission: `AdjustmentCreate` or `AdjustmentEdit` or `PaymentCreate` or `PaymentEdit` or `AccountModule` · billing write (see the proposal, section 8)
 
@@ -1363,33 +1320,6 @@ Operation: `getPaymentEdit` · since 1.0 · permission: `AccountModule` or `Char
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
-### `POST /payments/{PayNum}/Reallocate`
-
-**Replace a payment's splits with new ones.**
-
-Deletes the payment's splits and creates the ones given. Each procedure must have an outstanding charge and belong to the family (a treatment-planned procedure only when the practice allows prepayments on planned treatment); each payment plan charge must be on a dynamic plan of the family. The amounts must add up to the payment's amount exactly, or the request is refused with 422.
-
-Operation: `reallocatePayment` · since 1.0 · permission: `PaymentEdit` · can answer with `getAccountModule` (`Openpms-Screen`) · billing write (see the proposal, section 8)
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `PayNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
-
-Request body (`application/json`): object or object
-
-| Response | Meaning |
-|---|---|
-| `200` | The payment's new splits. (application/json: [PaySplitList](#paysplitlist)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
 ### `POST /payments/{PayNum}/Refund`
 
 **Refund a payment with an offsetting negative payment.**
@@ -1528,17 +1458,17 @@ Request body (`application/json`): object
 The program's Close Payment Plans in Setup. It looks at every open plan whose charges to the patient, principal and interest, are all due by today and are covered by what was paid on the plan, patient payments and insurance payments together, compared to the cent.
 A plan without such a charge is never closed.
 
-- **A dynamic plan** is closed when its whole schedule, with the charges still to come, is covered too; not while it waits for treatment to be completed (`DynamicPayPlanTPOption` `AwaitComplete`) and has a planned procedure on it. It is closed as `closePayPlan` closes it.
-- **An insurance plan** (one with an `InsSubNum`) only with `InsurancePlans`. It is closed as `closePayPlan` closes it: its completed amount becomes what insurance paid on it.
-- **An older patient plan** only with `OlderPlans`: it is closed. It has nothing left to charge, so no closing charge is made. The recurring charge of every saved card that paid it is cleared and logged first, as in `closePayPlan`.
+- **A dynamic plan** is closed when its whole schedule, with the charges still to come, is covered too; not while it waits for treatment to be completed (`DynamicPayPlanTPOption` `AwaitComplete`) and has a planned procedure on it. It is closed as `saveDynamicPayPlan` with `Close` closes it.
+- **An insurance plan** (one with an `InsSubNum`) only with `InsurancePlans`. It is closed as `saveStaticPayPlan` with `Close` closes it: its completed amount becomes what insurance paid on it.
+- **An older patient plan** only with `OlderPlans`: it is closed. It has nothing left to charge, so no closing charge is made. The recurring charge of every saved card that paid it is cleared and logged first.
 
-Each has its own line in the security log (`PayPlanEdit`): "Payment Plan closed using Close Payment Plan tool.", with "Patient" or "Insurance" before it for a plan that is not dynamic; and one for a changed completed amount. The global lock does not hold it, as `closePayPlan`.
+Each has its own line in the security log (`PayPlanEdit`): "Payment Plan closed using Close Payment Plan tool.", with "Patient" or "Insurance" before it for a plan that is not dynamic; and one for a changed completed amount. The global lock does not hold it.
 
 
 **One call looks at 50 plans at most** that are paid by their stored charges, the lowest numbers first, so that it ends well within a proxy's time limit. `NextAfterPayPlanNum` in the answer says that there may be more: the client calls again with it as `AfterPayPlanNum` and a new key, until it is null, and adds up what was closed.
 
 
-**Written one plan after the other,** each as `closePayPlan` writes it, under its family's lock, and looked at once more there. Each plan is a ledger save of its own, named `closePaidPayPlans`: `Idempotency-Key` is required. *A stop* leaves the plans after it open, and at most one closed in part; that one is in
+**Written one plan after the other,** each as a save with `Close` writes it, under its family's lock, and looked at once more there. Each plan is a ledger save of its own, named `closePaidPayPlans`: `Idempotency-Key` is required. *A stop* leaves the plans after it open, and at most one closed in part; that one is in
 `listLedgerSaves`, and the same request sent again finishes it and closes the rest. The answer names what this call closed. A plan that another save or the nightly run is writing at the moment (`Busy`, the call does not wait for it), or that has an unfinished save, is in `Skipped` and is closed the next time the tool is used.
 
 Operation: `closePaidPayPlans` · since 1.0 · permission: `Setup` · billing write (see the proposal, section 8)
@@ -1676,7 +1606,12 @@ amount of today on every link that has none, so the plan's production no longer 
 *A stop* leaves a new plan without all its production or its first charges, or a stored one with its new terms and its old production. The same request sent again finishes it. While it is unfinished
 nothing is charged on it, as `listLedgerSaves` says, so a plan is never charged without its down payment. A change by someone else since the `ETag` is 412, and nothing is written.
 
-**`Close`** closes the plan in the same save, as `closePayPlan` says. **`IsClosed` false** opens a closed plan again; left out, a closed plan stays closed.
+**`Close`** closes the plan in the same save, by the program's Close Plan. Closing is always of today, so the global lock does not hold it. The client asks before it sends it.
+
+- Production that was never charged comes off the plan and back to the account; the rest of the other production becomes charges due today without interest, and charges after today become due today.
+- The plan's prepayments are moved onto those charges by an income transfer, whose splits name them; what is left over becomes ordinary unearned money by a second one, also when no charge is left to pay.
+
+Written first is the recurring charge of every saved card that paid the plan, cleared and logged, so that a stop never leaves a card that is charged the whole rest; the plan's own row, closed, comes after its charges. **`IsClosed` false** opens a closed plan again; left out, a closed plan stays closed.
 
 What a rule refuses is 422 `pay_plan_refused`, with every field that is wrong in `errors`. A plan that is not dynamic is 409 `not_dynamic`: `saveStaticPayPlan` saves it.
 
@@ -1730,7 +1665,12 @@ someone else since the `ETag` is 412, and nothing is written.
 **Payments on a charge that goes.** A schedule that is made anew, recalculated or closed loses charges, also paid ones. Their payments stay on the plan and count as before; only the number of the
 charge that is gone is taken off the splits (step `Splits`, before the charge is deleted), so none names a charge that isn't there.
 
-**`Close`** closes the plan in the same save, as `closePayPlan` says. **`IsClosed` false** opens a closed plan again; left out, a closed plan stays closed.
+**`Close`** closes the plan in the same save, by the program's Close Plan. Closing is always of today, so the global lock does not hold it. The client asks before it sends it.
+
+- **A patient plan:** the charges after today and the credits of procedures that are not completed go; one charge "Close Out Charge", due today and without interest, takes the principal that is left, less those credits.
+- **An insurance plan:** its completed amount becomes what insurance has paid on it.
+
+Written first is the recurring charge of every saved card that paid the plan, cleared and logged, so that a stop never leaves a card that is charged the whole rest; the plan's own row, closed, comes after its charges. **`IsClosed` false** opens a closed plan again; left out, a closed plan stays closed.
 
 What a rule refuses is 422 `pay_plan_refused`, with every field that is wrong in `errors`. 409 `plan_closed`: `Adjustments` came for a closed plan that this save does not open.
 
@@ -1743,44 +1683,6 @@ Operation: `saveStaticPayPlan` · since 1.0 · permission: `PayPlanEdit` · can 
 | `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): [PayPlanStaticSave](#payplanstaticsave)
-
-| Response | Meaning |
-|---|---|
-| `200` | The result. (application/json: [PayPlanSaved](#payplansaved)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `POST /payplans/{PayPlanNum}/Close`
-
-**Close a payment plan.**
-
-The program's Close Plan, for a plan as it is stored; a window with changes sends them in its save with `Close`, which does all of this in one call. Needs `PayPlanEdit`. The global lock does not hold it: closing is always of today.
-
-- **A patient plan:** the charges after today and the credits of procedures that are not completed go; one charge "Close Out Charge", due today and without interest, takes the principal that is left, less those credits.
-- **An insurance plan:** its completed amount becomes what insurance has paid on it.
-- **A dynamic plan:** production that was never charged comes off the plan and back to the account; the rest of the other production becomes charges due today without interest, and charges after today become due today. The plan's
-  prepayments are moved onto those charges by an income transfer, whose splits name them; what is left over becomes ordinary unearned money by a second one, also when no charge is left to pay.
-
-The client asks before it calls. **Written, in this order:** the recurring charge of every saved card that paid the plan, cleared and logged, first, so that a stop never leaves a card that is charged the whole rest;
-the closing charges; the charges that go or get today's date; for a dynamic plan the transfers (payments of 0 with their splits) and the links; the plan, closed; the security log; then the aging. This is a ledger save: `Idempotency-Key` is required.
-*A stop* leaves an open plan with closing charges, and perhaps with prepayments moved already. The same request sent again finishes it from there; no closing charge and no transfer is made twice. Until then
-nothing is charged on a dynamic plan, as `listLedgerSaves` says. A plan that is closed already is answered as it stands.
-`409` `patient_missing`, and nothing is written: the patient of a plan that is not dynamic does not exist any more, as an old database may have it.
-
-Operation: `closePayPlan` · since 1.0 · permission: `PayPlanEdit` · can answer with `getAccountModule` or `getPayPlanEdit` (`Openpms-Screen`) · billing write (see the proposal, section 8)
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `PayPlanNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-| `If-Match` | header | string | The `ETag` the record was read with; required unless the request makes a new one. Refused with 412 if it has changed since. |
-| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 | Response | Meaning |
 |---|---|
@@ -1975,7 +1877,7 @@ Operation: `getPayPlanSignature` · since 1.0 · permission: `AccountModule`
 
 **Get one payment plan with its charges and production.**
 
-The plan, its charges and links, and what is paid on it; its `ETag` covers them all and is what the plan's saves, `closePayPlan`, `deletePayPlan` and the operations on its charges take. A procedure completed or a charge issued since then changes it.
+The plan, its charges and links, and what is paid on it; its `ETag` covers them all and is what the plan's saves, `deletePayPlan` and the operations on its charges take. A procedure completed or a charge issued since then changes it.
 
 Operation: `getPayPlanWhole` · since 1.0 · permission: `AccountModule`
 
@@ -1986,31 +1888,6 @@ Operation: `getPayPlanWhole` · since 1.0 · permission: `AccountModule`
 | Response | Meaning |
 |---|---|
 | `200` | The result. (application/json: [PayPlanWhole](#payplanwhole)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `GET /reports/Aging`
-
-**List every guarantor's aging, a page at a time.**
-
-Computes aging for all families as of a day without changing the stored aging, ordered by guarantor name. Only guarantors with a balance, unless `IncludeZero`. For business metrics over time use the analytics part.
-
-Operation: `getAgingReport` · since 1.0 · permission: `Reports`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `DateAsOf` | query | string (date) | Today if left out. |
-| `ClinicNum` | query | integer (int64) | Only items of this clinic. `0` is the practice's headquarters (no clinic). |
-| `IncludeZero` | query | boolean | Include guarantors whose balance is zero. |
-| `Offset` | query | integer | Number of guarantors to skip. |
-| `Limit` | query | integer | Maximum number to return. |
-
-| Response | Meaning |
-|---|---|
-| `200` | The result. (application/json: [ReportAging](#reportaging)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
@@ -2579,15 +2456,6 @@ A run of the practice's `Aging` workflow job, as the Open PMS program's windows 
 | `ClaimNum` | integer (int64), or null |  |
 | `PayNum` | integer (int64), or null |  |
 | `PayPlanNum` | integer (int64), or null | The payment plan it belongs to: of a charge or credit, and of a split or insurance payment on a plan. |
-
-### AccountModulePatientBalances
-
-| Field | Type | Notes |
-|---|---|---|
-| `Guarantor` | integer (int64) | **required** |
-| `FamilyBalance` | number, money | **required** |
-| `FamilyEstBalance` | number, money |  |
-| `Items` | array of object | **required** |
 
 ### AccountModuleServiceDateView
 
@@ -3527,7 +3395,7 @@ What the window of one payment plan shows.
 | `Production` | array of [PayPlanProduction](#payplanproduction) | **required** · What a dynamic plan is for, in the program's order. |
 | `Projected` | array of [PayPlanCharge](#payplancharge) | **required** · A dynamic plan's charges to come, as `listProjectedPayPlanCharges` has them. Empty for the others and for a closed one. |
 | `PeriodsSkipped` | array of string (date) | The dates of a dynamic plan's periods that get no charge, because the period's charge was deleted or moved to another day, by date. `Projected` leaves them out already; a client that works out terms that are not saved yet leaves them out too, except for a down payment. Empty for the others. |
-| `CreditedProcedures` | array of object | The procedures that the credits of a plan that isn't dynamic name, by number. `closePayPlan` takes off the credits of those that are not completed, so a client can say so before it closes the plan. |
+| `CreditedProcedures` | array of object | The procedures that the credits of a plan that isn't dynamic name, by number. Closing the plan takes off the credits of those that are not completed, so a client can say so before it closes the plan. |
 | `ChargesDue` | boolean | **required** · `issueDynamicPayPlanCharges` has something to do. |
 | `OrthoCaseNum` | integer (int64), or null | **required** · The ortho case it belongs to; `null` without one. |
 | `Signature` | [PayPlanSignatureState](#payplansignaturestate) or null | **required** · As `getPayPlanSignature` has it; `null` for a new one. |
@@ -3753,14 +3621,6 @@ Always attached to a payment. Always affects exactly one patient account and one
 | `PayPlanDebitType` | [PayPlanDebitTypes](enums.md#payplandebittypes) | Explicitly specifies what this paysplit should be applied towards in regards to principal or interest |
 
 Never returned: `SecurityHash`.
-
-### PaySplitList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [PaySplit](#paysplit) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
 
 ### Payment
 
@@ -4073,14 +3933,6 @@ A charge added to a patient's account on a schedule (monthly by default) between
 | `ChargeAmtAlt` | number, money | read-only · For a distributor: another amount for some charges of its online services; -1 when it was never set. Written by `saveRepeatCharge`. |
 | `UnearnedTypes` | string, at most 4,000 characters | Comma-separated unearned (prepayment) types, as definition numbers, whose prepayments may pay this charge when `UsePrepay` is on. |
 | `Frequency` | [EnumRepeatChargeFrequency](enums.md#enumrepeatchargefrequency) | 0-Monthly, 1-Quarterly, 2-Annually |
-
-### ReportAging
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of object | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
 
 ### SavedCard
 

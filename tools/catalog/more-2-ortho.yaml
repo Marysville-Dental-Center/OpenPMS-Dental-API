@@ -12,7 +12,7 @@ domains:
     resources:
       - path: orthocases
         saved_by: {create: [saveOrthoCase], update: [saveOrthoCase]}
-        screens: {create: [getAccountModule], update: [getAccountModule], delete: [getAccountModule]}
+        screens: {delete: [getAccountModule]}
         table: OrthoCase
         key: OrthoCaseNum
         noun: OrthoCase
@@ -23,21 +23,16 @@ domains:
           One orthodontic case of a patient: the total fee split into the primary and secondary insurance portions
           and the patient portion, the banding date, the expected and actual debond dates, and whether the
           patient transferred in. A patient has at most one active case: activating one deactivates the others.
-        ops: [list, get, create, update, delete]
+        ops: [list, get, delete]
+        also_emits: [created]
         filters: [ProvNum, IsActive, IsTransfer, OrthoType, PatNums]
         create_required: [PatNum, ProvNum, Fee, BandingDate]
         read_only: [PatNum, SecDateTEntry, SecUserNumEntry, SecDateTEdit]
         field_descriptions:
           OrthoType: The ortho case type, a definition number; null when none.
         permissions: {read: [AccountModule, ChartModule], create: [AccountModule], update: [AccountModule], delete: [AccountModule]}
-        billing_write: [create, update, delete]
+        billing_write: [delete]
         descriptions:
-          create: >-
-            Not served by the reference implementation: a case is made whole, with its schedule and its banding
-            procedure, by `saveOrthoCase`.
-          update: >-
-            Not served by the reference implementation: a case is saved with its schedule by `saveOrthoCase`, and made
-            active by `activateOrthoCase`.
           delete: >-
             Deletes the case with its production schedule and its links to procedures and payment plans; the procedures
             and plans themselves stay, and so do their estimates. Only an active case is deleted (409 `inactive_case`).
@@ -169,17 +164,12 @@ domains:
         description: >-
           A procedure attached to an ortho case, as its banding, a visit or the debond (`ProcLinkType`). The
           procedure's fee and insurance estimate then come from the case.
-        ops: [list, get, create, delete]
+        ops: [list, get]
+        also_emits: [created, deleted]
         filters: [OrthoCaseNum, ProcNum, ProcLinkType, OrthoCaseNums]
         create_required: [OrthoCaseNum, ProcNum, ProcLinkType]
         read_only: [SecDateTEntry, SecUserNumEntry]
         permissions: {read: [AccountModule, ChartModule], create: [AccountModule], delete: [AccountModule]}
-        billing_write: [create, delete]
-        descriptions:
-          create: >-
-            The procedure must be the case's patient's and not already linked to a case (409). Sets the
-            procedure's fee and estimate from the case and its schedule.
-          delete: Detaches the procedure; its fee and estimate are computed again the ordinary way.
 
       - path: orthoschedules
         table: OrthoSchedule
@@ -192,13 +182,11 @@ domains:
           How an ortho case's fee is spread: the amounts for banding, each visit and the debond, with optional
           overrides of the banding and debond dates. Linked to its case through `orthoplanlinks` (`LinkType`
           OrthoSchedule). Created with the case.
-        ops: [list, get, update]
+        ops: [list, get]
+        also_emits: [updated]
         filters: [IsActive, OrthoScheduleNums]
         read_only: [SecDateTEdit]
         permissions: {read: [AccountModule, ChartModule], update: [AccountModule]}
-        billing_write: [update]
-        descriptions:
-          update: Recomputes the fees and estimates of the case's linked procedures that are not complete.
 
       - path: orthoplanlinks
         table: OrthoPlanLink
@@ -210,14 +198,12 @@ domains:
         description: >-
           Attaches a payment plan (a patient or insurance plan) or the production schedule to an ortho case
           (`LinkType` and `FKey`).
-        ops: [list, get, create, update, delete]
+        ops: [list, get]
+        also_emits: [created, updated, deleted]
         filters: [OrthoCaseNum, LinkType, FKey, IsActive, OrthoCaseNums]
         create_required: [OrthoCaseNum, LinkType, FKey]
         read_only: [OrthoCaseNum, LinkType, FKey, SecDateTEntry, SecUserNumEntry]
         permissions: {read: [AccountModule], create: [PayPlanEdit], update: [PayPlanEdit], delete: [PayPlanEdit]}
-        billing_write: [create, update, delete]
-        descriptions:
-          create: A case has at most one active link of each type (409). Linking a payment plan changes what it charges for, as `payplanlinks` does.
 
       - path: orthocharts
         saved_by: {create: [saveOrthoChart], update: [saveOrthoChart], delete: [saveOrthoChart]}
@@ -230,7 +216,8 @@ domains:
         description: >-
           One cell of a patient's ortho chart: the value (`FieldValue`) of one column (`FieldName`, an ortho
           chart display field) in one row (`OrthoChartRowNum`). An empty cell usually has no row.
-        ops: [list, get, create, update, delete]
+        ops: [list, get]
+        also_emits: [created, deleted]
         filters:
           - OrthoChartRowNum
           - FieldName
@@ -240,11 +227,6 @@ domains:
         create_required: [PatNum, OrthoChartRowNum, FieldName]
         read_only: [PatNum, OrthoChartRowNum, FieldName]
         permissions: {read: [ChartModule], create: [OrthoChartEditFull, OrthoChartEditUser], update: [OrthoChartEditFull, OrthoChartEditUser], delete: [OrthoChartEditFull, OrthoChartEditUser]}
-        descriptions:
-          update: >-
-            `OrthoChartEditUser` allows only the cells of rows the user entered, or that nobody signed; `OrthoChartEditFull`
-            allows any. Both have their date limits, by the row's date. Entered in the security log. The program saves a chart
-            with `saveOrthoChart`.
         actions:
           - name: StartDay
             scope: collection
@@ -369,7 +351,8 @@ domains:
         description: >-
           One dated row of a patient's ortho chart, with its provider and an optional signature over the row's
           cells.
-        ops: [list, get, create, update, delete]
+        ops: [list, get]
+        also_emits: [created, updated, deleted]
         filters:
           - ProvNum
           - {name: DateFrom, description: 'Only rows on or after this date.', schema: {type: string, format: date-time}}
@@ -379,8 +362,6 @@ domains:
         field_descriptions:
           Signature: The signature over the row's cells as the client stores it (a signature-pad or drawn signature encoded with the row's text); empty when unsigned.
         permissions: {read: [ChartModule], create: [OrthoChartEditFull, OrthoChartEditUser], update: [OrthoChartEditFull, OrthoChartEditUser], delete: [OrthoChartEditFull]}
-        descriptions:
-          delete: Deletes the row with its cells. `OrthoChartEditFull` with its date limit, by the row's date. Enters the security log.
 
       - path: orthocharttabs
         saved_by: {create: [replaceOrthoChartTabs], update: [replaceOrthoChartTabs], delete: [replaceOrthoChartTabs]}

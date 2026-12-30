@@ -106,16 +106,6 @@ Operation: `getUcum` · since 1.0 · permission: any signed-in user
 
 Answer: [Ucum](#ucum)
 
-### `PUT /ucums/{UcumNum}`
-
-**Deprecated** and never served: The list of units comes from its own publisher and is only read. It stays in `v1` because `v1` changes only by addition.
-
-Operation: `updateUcum` · since 1.0 · permission: `Setup`
-
-Request body (`application/json`): [UcumUpdate](#ucumupdate)
-
-Answer: [Ucum](#ucum)
-
 ## Schemas
 
 ### Loinc
@@ -233,11 +223,3 @@ One unit of measure in UCUM notation (for example `g/L`), and whether the practi
 | `Items` | array of [Ucum](#ucum) | **required** |
 | `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
-### UcumUpdate
-
-The Ucum fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
-| `IsInUse` | boolean | True if this unit of measure is or has ever been in use. Useful for assisting users to select common units |

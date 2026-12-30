@@ -24,32 +24,6 @@ Operation: `getAccountingAutoPay` · since 1.0 · permission: any signed-in user
 
 Answer: [AccountingAutoPay](#accountingautopay)
 
-### `POST /accountingautopays`
-
-**Deprecated** and never served: `saveAccountingSetup` saves the lists of all payment types together. It stays in `v1` because `v1` changes only by addition.
-
-Operation: `createAccountingAutoPay` · since 1.0 · permission: `AccountingEdit`
-
-Request body (`application/json`): [AccountingAutoPayCreate](#accountingautopaycreate)
-
-Answer: [AccountingAutoPay](#accountingautopay)
-
-### `PUT /accountingautopays/{AccountingAutoPayNum}`
-
-**Deprecated** and never served: `saveAccountingSetup` saves the lists of all payment types together. It stays in `v1` because `v1` changes only by addition.
-
-Operation: `updateAccountingAutoPay` · since 1.0 · permission: `AccountingEdit`
-
-Request body (`application/json`): [AccountingAutoPayUpdate](#accountingautopayupdate)
-
-Answer: [AccountingAutoPay](#accountingautopay)
-
-### `DELETE /accountingautopays/{AccountingAutoPayNum}`
-
-**Deprecated** and never served: `saveAccountingSetup` saves the lists of all payment types together. It stays in `v1` because `v1` changes only by addition.
-
-Operation: `deleteAccountingAutoPay` · since 1.0 · permission: `AccountingEdit`
-
 ## `/accounts`
 
 ### `GET /accounts`
@@ -158,15 +132,6 @@ For one payment type (`PayType`, a definition in PaymentTypes), the accounts (`P
 | `PayType` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum |
 | `PickList` | string, at most 255 characters | The `AccountNum`s offered for this payment type, separated by commas. |
 
-### AccountingAutoPayCreate
-
-Fields for a new AccountingAutoPay.
-
-| Field | Type | Notes |
-|---|---|---|
-| `PayType` | integer (int64), or null | **required** · refers to `definition.DefNum` · FK to definition.DefNum |
-| `PickList` | string, at most 255 characters | **required** · The `AccountNum`s offered for this payment type, separated by commas. |
-
 ### AccountingAutoPayList
 
 | Field | Type | Notes |
@@ -174,15 +139,6 @@ Fields for a new AccountingAutoPay.
 | `Items` | array of [AccountingAutoPay](#accountingautopay) | **required** |
 | `Next` | [NextLink](accounting-setup.md#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
-### AccountingAutoPayUpdate
-
-The AccountingAutoPay fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
-| `PayType` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum |
-| `PickList` | string, at most 255 characters | The `AccountNum`s offered for this payment type, separated by commas. |
 
 ### ServerDateTime
 

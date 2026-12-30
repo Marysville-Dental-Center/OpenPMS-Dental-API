@@ -257,9 +257,6 @@ domains:
           service ordered (`Usi*`), the observation and result times, the result status and the parent order of
           a reflex test. Times are stored as HL7 timestamps (text). Saved with everything below it (`saveEhrLab`).
         ops: [list, get, delete]
-        retired:
-          create: "The order is written with everything below it (`saveEhrLab`)."
-          update: "The order is written with everything below it (`saveEhrLab`)."
         filters:
           - ResultStatus
           - {name: OrderNumber, description: 'Only orders with this placer or filler order number. Together with `OrderUniversalID`, which is the universal ID of the same number.', schema: {type: string, minLength: 1, maxLength: 255}}
@@ -373,10 +370,7 @@ domains:
         label_one: lab order clinical information item
         description: Clinical information sent with a lab order (a coded item with its text), as in OBR-13.
         ops: [list, get]
-        retired:
-          create: "The rows are written with the order they belong to (`saveEhrLab`)."
-          update: "The rows are written with the order they belong to (`saveEhrLab`)."
-          delete: "The rows are written with the order they belong to (`saveEhrLab`)."
+        also_emits: [created, updated, deleted]
         filters: [EhrLabNum]
         create_required: [EhrLabNum]
         permissions: {read: [ChartModule], create: [ChartModule], update: [ChartModule], delete: [ChartModule]}
@@ -388,9 +382,7 @@ domains:
         label_one: lab image
         description: An image (`DocNum`) attached to a lab order. A row with `DocNum` -1 marks an order waiting for images.
         ops: [list, get]
-        retired:
-          create: "An order's images are set together (`setEhrLabImages`)."
-          delete: "An order's images are set together (`setEhrLabImages`)."
+        also_emits: [created, deleted]
         filters: [EhrLabNum, DocNum]
         create_required: [EhrLabNum, DocNum]
         permissions: {read: [ChartModule], create: [ChartModule], delete: [ChartModule]}
@@ -401,10 +393,7 @@ domains:
         label_one: lab note
         description: A note on a lab order or on one of its results (`EhrLabResultNum`; 0 for the order).
         ops: [list, get]
-        retired:
-          create: "The rows are written with the order they belong to (`saveEhrLab`)."
-          update: "The rows are written with the order they belong to (`saveEhrLab`)."
-          delete: "The rows are written with the order they belong to (`saveEhrLab`)."
+        also_emits: [created, updated, deleted]
         filters: [EhrLabNum, EhrLabResultNum]
         create_required: [EhrLabNum, Comments]
         permissions: {read: [ChartModule], create: [ChartModule], update: [ChartModule], delete: [ChartModule]}
@@ -417,10 +406,7 @@ domains:
           One result of a lab order (an OBX segment): what was observed, the value (coded, numeric or text, by
           `ValueType`), units, reference range, abnormal flags, status, and the performing lab.
         ops: [list, get]
-        retired:
-          create: "The rows are written with the order they belong to (`saveEhrLab`)."
-          update: "The rows are written with the order they belong to (`saveEhrLab`)."
-          delete: "The rows are written with the order they belong to (`saveEhrLab`)."
+        also_emits: [created, updated, deleted]
         filters:
           - EhrLabNum
           - {name: PatNum, description: Only results of this patient's orders., schema: {type: integer, format: int64, minimum: 1}}
@@ -433,10 +419,7 @@ domains:
         label_one: lab result copy recipient
         description: A person a lab order's results are also sent to.
         ops: [list, get]
-        retired:
-          create: "The rows are written with the order they belong to (`saveEhrLab`)."
-          update: "The rows are written with the order they belong to (`saveEhrLab`)."
-          delete: "The rows are written with the order they belong to (`saveEhrLab`)."
+        also_emits: [created, updated, deleted]
         filters: [EhrLabNum]
         create_required: [EhrLabNum]
         permissions: {read: [ChartModule], create: [ChartModule], update: [ChartModule], delete: [ChartModule]}
@@ -447,10 +430,7 @@ domains:
         label_one: lab specimen
         description: A specimen of a lab order, with its type and collection times.
         ops: [list, get]
-        retired:
-          create: "The rows are written with the order they belong to (`saveEhrLab`)."
-          update: "The rows are written with the order they belong to (`saveEhrLab`)."
-          delete: "The rows are written with the order they belong to (`saveEhrLab`)."
+        also_emits: [created, updated, deleted]
         filters: [EhrLabNum]
         create_required: [EhrLabNum]
         permissions: {read: [ChartModule], create: [ChartModule], update: [ChartModule], delete: [ChartModule]}
@@ -461,10 +441,7 @@ domains:
         label_one: lab specimen condition
         description: A coded condition of a lab specimen (SPM-24).
         ops: [list, get]
-        retired:
-          create: "The rows are written with the order they belong to (`saveEhrLab`)."
-          update: "The rows are written with the order they belong to (`saveEhrLab`)."
-          delete: "The rows are written with the order they belong to (`saveEhrLab`)."
+        also_emits: [created, updated, deleted]
         filters: [EhrLabSpecimenNum]
         create_required: [EhrLabSpecimenNum]
         permissions: {read: [ChartModule], create: [ChartModule], update: [ChartModule], delete: [ChartModule]}
@@ -475,10 +452,7 @@ domains:
         label_one: lab specimen reject reason
         description: A coded reason a lab rejected a specimen (SPM-21).
         ops: [list, get]
-        retired:
-          create: "The rows are written with the order they belong to (`saveEhrLab`)."
-          update: "The rows are written with the order they belong to (`saveEhrLab`)."
-          delete: "The rows are written with the order they belong to (`saveEhrLab`)."
+        also_emits: [created, updated, deleted]
         filters: [EhrLabSpecimenNum]
         create_required: [EhrLabSpecimenNum]
         permissions: {read: [ChartModule], create: [ChartModule], update: [ChartModule], delete: [ChartModule]}
@@ -518,8 +492,7 @@ domains:
           One quality measure with the numerator and denominator thresholds the office checks against. The set of
           measures is fixed by the program. The measures' results are computed by the client's EHR reports.
         ops: [list, get]
-        retired:
-          update: "No window of the program changes a measure; its rows are fixed."
+        also_emits: [updated]
         filters: [MeasureType]
         read_only: [MeasureType]
         permissions: {read: [], update: [Setup]}
@@ -534,9 +507,7 @@ domains:
           interventions and the reference links, edit bibliographies, and which kinds of rule (problem,
           medication, allergy, demographic, lab, vital sign) are shown to them. One row per user; a user without one has none of them.
         ops: [list, get]
-        retired:
-          create: "Users' permissions are saved together (`saveCdsPermissions`)."
-          update: "Users' permissions are saved together (`saveCdsPermissions`)."
+        also_emits: [created]
         filters: [UserNum]
         create_required: [UserNum]
         permissions: {read: [], create: [SecurityAdmin], update: [SecurityAdmin]}

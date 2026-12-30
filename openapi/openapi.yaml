@@ -7,7 +7,7 @@ info:
     The OpenPMS API serves the Open PMS client and every other program that needs a dental practice's data:
     the practice management data in Open Dental's shape (PMS core), the business rules several clients share
     (scheduling, forms, patient self-service, front desk), communication, an in-house clearinghouse
-    interface, workflow, identity and audit, payments and analytics.
+    interface, workflow, identity and audit, and analytics.
 
     **Local to the practice.** The API runs on the practice's own server and network and is never on the
     internet. It depends on no vendor's servers; outside parties are reached only from inside, with the
@@ -35,7 +35,7 @@ servers:
 security:
   - clientCertificate: []
     bearerToken: []
-x-parts: [system, auth, audit, core.gen, scheduling, forms, patient, frontdesk, comm, clearinghouse, workflow, speech, payments, analytics, reports, reference, common]
+x-parts: [system, auth, audit, core.gen, scheduling, forms, patient, frontdesk, comm, clearinghouse, workflow, speech, analytics, reports, reference, common]
 # The subjects of the reference (docs/reference/README.md) and of the readers that know `x-tagGroups`. Each tag stands in exactly one; tools/check.py asks for it.
 x-tagGroups:
   - name: Patients and family
@@ -55,11 +55,10 @@ x-tagGroups:
       Clearinghouse evidence, Clearinghouse inquiries, Clearinghouse payers, Clearinghouse reports, Workflow predeterminations, Workflow frequency
       checks]
   - name: Money
-    tags: [Account, Account Plans and Charges, Accounting, Accounting Setup, Billing Setup, Card Transactions, CareCredit, PaySimple, Payments,
-      PaymentsMethods, PaymentsSchedules, Transworld, Workflow billing charges, Workflow statements]
+    tags: [Account, Account Plans and Charges, Accounting, Accounting Setup, Billing Setup, Card Transactions, CareCredit, PaySimple,
+      Transworld, Workflow billing charges, Workflow statements]
   - name: Forms and the front desk
-    tags: [Forms, FormsRules, PatientIntake, FrontdeskCheckins, FrontdeskDevices, FrontdeskKiosks, FrontdeskSchedule, FrontdeskSessions,
-      FrontdeskTimeclock]
+    tags: [Forms, FormsRules, PatientIntake, FrontdeskCheckins, FrontdeskDevices, FrontdeskKiosks, FrontdeskSchedule, FrontdeskSessions]
   - name: The patient's own access
     tags: [PatientMe]
   - name: Messages and calls

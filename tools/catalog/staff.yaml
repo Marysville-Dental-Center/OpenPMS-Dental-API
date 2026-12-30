@@ -22,9 +22,7 @@ domains:
           failures and lockout, and are cleared by `Unlock`. Users are hidden rather than deleted. Every change is
           entered in the security log.
         ops: [list, get]
-        retired:
-          create: "A user is made with their groups, clinics and password (`saveUserod`, `copyUserod`, `createProviderUsers`)."
-          update: "A user is saved with their groups and clinics (`saveUserod`)."
+        also_emits: [created]
         filters:
           - UserName
           - IsHidden
@@ -465,9 +463,7 @@ domains:
         description: >-
           Puts a user in a group; a user's permissions are those of all their groups. Written with the user (`saveUserod`).
         ops: [list, get]
-        retired:
-          create: "A user's groups are saved with the user (`saveUserod`), which keeps an administrator."
-          delete: "A user's groups are saved with the user (`saveUserod`), which keeps an administrator."
+        also_emits: [created, deleted]
         filters: [UserNum, UserGroupNum]
         create_required: [UserNum, UserGroupNum]
         permissions:
@@ -485,9 +481,7 @@ domains:
           their clinics; the server enforces it. Their clinics are these rows alone, whatever their default clinic is
           (`Userod.ClinicNum`), and with none of them they have no clinic. In a practice without clinics nobody is restricted.
         ops: [list, get]
-        retired:
-          create: "A user's clinics are saved with the user (`saveUserod`), as `ClinicIsRestricted` goes with them."
-          delete: "A user's clinics are saved with the user (`saveUserod`), as `ClinicIsRestricted` goes with them."
+        also_emits: [created, deleted]
         filters: [UserNum]
         create_required: [UserNum, ClinicNum]
         permissions:
@@ -505,10 +499,7 @@ domains:
           A setting kept for one user (`FkeyType` says which: the last clinic used, a definition's display, a grid
           layout and so on). A user reads and writes their own; another user's settings need `SecurityAdmin`.
         ops: [list, get]
-        retired:
-          create: "A user's settings are saved together, one row for each (`setUserOdPrefs`)."
-          update: "A user's settings are saved together, one row for each (`setUserOdPrefs`)."
-          delete: "A setting is deleted by its value null (`setUserOdPrefs`)."
+        also_emits: [created, deleted]
         filters: [UserNum, FkeyType, Fkey]
         create_required: [UserNum, FkeyType]
         field_descriptions:
@@ -571,7 +562,7 @@ domains:
           One entry of the practice's security log: who (`UserNum`) did what (`PermType`, `LogText`) to which
           record (`PatNum`, `FKey`), when and from which workstation. The API writes entries itself, under the real
           user, for the writes that need them; they cannot be written or changed through the API, and deleted only once they
-          are more than 12 months old (`deleteOldSecurityLogs`). The API's own request audit is in `audit/events`.
+          are more than 12 months old (`deleteOldSecurityLogs`).
         ops: [list, get]
         filters:
           - PermType
@@ -732,8 +723,6 @@ domains:
           period as the row itself. Every change is entered in the security log with the old and the new values, the employee and the row by number, and that a note changed, never what it says. A change
           that changes nothing leaves no entry.
         ops: [list, get, update, delete]
-        retired:
-          create: "A punch is the only thing that makes a clock event (`punchClockEvent`). A missed one is entered as an adjustment (`createTimeAdjust`), or the employee clocks in and the time is corrected."
         filters:
           - EmployeeNum
           - ClockStatus

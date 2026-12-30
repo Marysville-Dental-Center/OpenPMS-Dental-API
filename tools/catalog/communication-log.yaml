@@ -691,37 +691,6 @@ domains:
               Preferences: [TasksGlobalFilterType, TasksNewTrackedByUser]
             response: MyTaskList
             response_description: The tasks, by `TaskNum`.
-          - name: Unread
-            scope: collection
-            method: GET
-            operationId: listUnreadTasks
-            summary: List the tasks unread by the caller (or a user).
-            description: The tasks with an unread mark for the user, newest first; another user's need `TaskEdit`.
-            permission: []
-            query:
-              - name: UserNum
-                description: The user; the caller when left out.
-                schema: {type: integer, format: int64, minimum: 1}
-              - name: TaskListNum
-                description: Only in this list and the lists below it.
-                schema: {type: integer, format: int64, minimum: 1}
-            response: list
-            response_description: The unread tasks.
-          - name: Reminders
-            scope: collection
-            method: GET
-            operationId: listDueTaskReminders
-            summary: List the reminder tasks due for the caller.
-            description: >-
-              Reminder tasks that are not done, due at or before `DueBefore` (now when left out), in lists the
-              caller is subscribed to or created by the caller: what the client pops up.
-            permission: []
-            query:
-              - name: DueBefore
-                description: Due at or before this time.
-                schema: {type: string, format: date-time}
-            response: list
-            response_description: The due reminders.
           - name: RefreshDated
             scope: collection
             operationId: refreshDatedTasks

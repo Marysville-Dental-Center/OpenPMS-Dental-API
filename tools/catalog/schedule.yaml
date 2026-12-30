@@ -671,9 +671,7 @@ domains:
           are in `providerclinics`. `SSN` holds the SSN or tax ID (`UsingTIN`) as stored. A provider is saved whole, with
           their numbers, clinics and supplemental IDs (`getProviderWhole`, `saveProvider`).
         ops: [list, get]
-        retired:
-          create: "A provider is made with everything the program's Edit Provider window saves (`saveProvider`)."
-          update: "A provider is saved with their numbers, clinics and supplemental IDs (`saveProvider`), their place in the list with `reorderProviders`."
+        also_emits: [created]
         filters: [IsHidden, IsNotPerson, ProvStatus, Specialty, IsHiddenReport, IsInstructor, SchoolClassNum, Abbr,
                   NationalProvID]
         create_required: [Abbr]
@@ -978,10 +976,7 @@ domains:
           A provider's numbers at one clinic: DEA number, state licence and where it was issued, state prescriber
           ID. `ClinicNum` 0 holds the provider's defaults. Written with the provider (`saveProvider`).
         ops: [list, get]
-        retired:
-          create: "The numbers are saved with the provider (`saveProvider`)."
-          update: "The numbers are saved with the provider (`saveProvider`)."
-          delete: "The numbers are saved with the provider (`saveProvider`)."
+        also_emits: [created, updated, deleted]
         filters: [ProvNum, ClinicNums, ProvNums]
         create_required: [ProvNum]
         exclude: [CareCreditMerchantId]
@@ -1717,10 +1712,7 @@ domains:
           Users may be limited to some clinics (`userclinics`). A clinic is hidden rather than deleted. It is saved whole, with its
           specialties and its own values of three preferences (`getClinicWhole`, `saveClinic`).
         ops: [list, get]
-        retired:
-          create: "A clinic is made with everything the program's Edit Clinic window saves (`saveClinic`)."
-          update: "A clinic is saved with its specialties and its own preferences (`saveClinic`), its place in the list with `reorderClinics`."
-          delete: "No window of the program deletes a clinic, and many records name one: hide it (`saveClinic`)."
+        also_emits: [created, deleted]
         filters: [IsHidden, Region, Abbr]
         create_required: [Description, Abbr]
         exclude: [MedLabAccountNum, IsConfirmDefault, IsNewPatApptExcluded, SmsContractDate, SmsMonthlyLimit]

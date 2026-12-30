@@ -134,9 +134,6 @@ domains:
           A vaccine given to a patient (amount, lot, route, site, the ordering and administering providers), or
           recorded as not given or refused (`CompletionStatus`, `RefusalReason`).
         ops: [list, get, delete]
-        retired:
-          create: "The record is written with its rows (`saveVaccinePat`)."
-          update: "The record is written with its rows (`saveVaccinePat`)."
         filters:
           - VaccineDefNum
           - CompletionStatus
@@ -180,10 +177,7 @@ domains:
           information statement given), coded as for immunization reporting. Observations of one group share
           `VaccineObsNumGroup`. Written with their vaccine (`saveVaccinePat`).
         ops: [list, get]
-        retired:
-          create: "The rows are written with the record they belong to (`saveVaccinePat`)."
-          update: "The rows are written with the record they belong to (`saveVaccinePat`)."
-          delete: "The rows are written with the record they belong to (`saveVaccinePat`)."
+        also_emits: [created, updated, deleted]
         filters: [VaccinePatNum]
         create_required: [IdentifyingCode, ValType]
         permissions: {read: [ChartModule], create: [ChartModule], update: [ChartModule], delete: [ChartModule]}
@@ -231,8 +225,6 @@ domains:
           procedures and so on) in documents it exchanges, such as continuity of care documents. There is one
           row per kind, and the set of kinds is fixed; a kind that was never set may have none.
         ops: [list, get]
-        retired:
-          update: "The roots are saved together (`saveOidInternals`)."
         filters: [IDType]
         permissions: {read: [], update: [Setup]}
         actions:
@@ -816,8 +808,7 @@ domains:
         event: ucum
         description: One unit of measure in UCUM notation (for example `g/L`), and whether the practice uses it (`IsInUse`, which puts it in the client's short lists).
         ops: [list, get]
-        retired:
-          update: "The list of units comes from its own publisher and is only read."
+        also_emits: [updated]
         filters:
           - UcumCode
           - IsInUse

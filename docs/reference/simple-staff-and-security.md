@@ -32,16 +32,6 @@ Operation: `getClockEvent` · since 1.0 · permission: any signed-in user
 
 Answer: [ClockEvent](staff-and-security.md#clockevent)
 
-### `POST /clockevents`
-
-**Deprecated** and never served: A punch is the only thing that makes a clock event (`punchClockEvent`). A missed one is entered as an adjustment (`createTimeAdjust`), or the employee clocks in and the time is corrected. It stays in `v1` because `v1` changes only by addition.
-
-Operation: `createClockEvent` · since 1.0 · permission: `TimecardsEditAll`
-
-Request body (`application/json`): [ClockEventCreate](#clockeventcreate)
-
-Answer: [ClockEvent](staff-and-security.md#clockevent)
-
 ### `PUT /clockevents/{ClockEventNum}`
 
 The Save of the program's Edit Clock Event window. Who may: see the resource. Only the fields sent change; the automatic hours and the times of the real punches never do. The employee cannot be changed (400).
@@ -321,22 +311,6 @@ Operation: `getUserClinic` · since 1.0 · permission: any signed-in user
 
 Answer: [UserClinic](#userclinic)
 
-### `POST /userclinics`
-
-**Deprecated** and never served: A user's clinics are saved with the user (`saveUserod`), as `ClinicIsRestricted` goes with them. It stays in `v1` because `v1` changes only by addition.
-
-Operation: `createUserClinic` · since 1.0 · permission: `SecurityAdmin`
-
-Request body (`application/json`): [UserClinicCreate](#usercliniccreate)
-
-Answer: [UserClinic](#userclinic)
-
-### `DELETE /userclinics/{UserClinicNum}`
-
-**Deprecated** and never served: A user's clinics are saved with the user (`saveUserod`), as `ClinicIsRestricted` goes with them. It stays in `v1` because `v1` changes only by addition.
-
-Operation: `deleteUserClinic` · since 1.0 · permission: `SecurityAdmin`
-
 ## `/usergroupattaches`
 
 Better saved with [`saveUserod`](staff-and-security.md#post-userodssave).
@@ -357,22 +331,6 @@ Answer: [UserGroupAttachList](#usergroupattachlist)
 Operation: `getUserGroupAttach` · since 1.0 · permission: any signed-in user
 
 Answer: [UserGroupAttach](#usergroupattach)
-
-### `POST /usergroupattaches`
-
-**Deprecated** and never served: A user's groups are saved with the user (`saveUserod`), which keeps an administrator. It stays in `v1` because `v1` changes only by addition.
-
-Operation: `createUserGroupAttach` · since 1.0 · permission: `SecurityAdmin`
-
-Request body (`application/json`): [UserGroupAttachCreate](#usergroupattachcreate)
-
-Answer: [UserGroupAttach](#usergroupattach)
-
-### `DELETE /usergroupattaches/{UserGroupAttachNum}`
-
-**Deprecated** and never served: A user's groups are saved with the user (`saveUserod`), which keeps an administrator. It stays in `v1` because `v1` changes only by addition.
-
-Operation: `deleteUserGroupAttach` · since 1.0 · permission: `SecurityAdmin`
 
 ## `/usergroups`
 
@@ -437,32 +395,6 @@ Operation: `getUserOdPref` · since 1.0 · permission: any signed-in user
 
 Answer: [UserOdPref](#userodpref)
 
-### `POST /userodprefs`
-
-**Deprecated** and never served: A user's settings are saved together, one row for each (`setUserOdPrefs`). It stays in `v1` because `v1` changes only by addition.
-
-Operation: `createUserOdPref` · since 1.0 · permission: any signed-in user
-
-Request body (`application/json`): [UserOdPrefCreate](#userodprefcreate)
-
-Answer: [UserOdPref](#userodpref)
-
-### `PUT /userodprefs/{UserOdPrefNum}`
-
-**Deprecated** and never served: A user's settings are saved together, one row for each (`setUserOdPrefs`). It stays in `v1` because `v1` changes only by addition.
-
-Operation: `updateUserOdPref` · since 1.0 · permission: any signed-in user
-
-Request body (`application/json`): [UserOdPrefUpdate](#userodprefupdate)
-
-Answer: [UserOdPref](#userodpref)
-
-### `DELETE /userodprefs/{UserOdPrefNum}`
-
-**Deprecated** and never served: A setting is deleted by its value null (`setUserOdPrefs`). It stays in `v1` because `v1` changes only by addition.
-
-Operation: `deleteUserOdPref` · since 1.0 · permission: any signed-in user
-
 ## `/userods`
 
 Better saved with [`saveUserod`](staff-and-security.md#post-userodssave).
@@ -488,26 +420,6 @@ Operation: `getUserod` · since 1.0 · permission: any signed-in user
 
 Answer: [Userod](staff-and-security.md#userod)
 
-### `POST /userods`
-
-**Deprecated** and never served: A user is made with their groups, clinics and password (`saveUserod`, `copyUserod`, `createProviderUsers`). It stays in `v1` because `v1` changes only by addition.
-
-Operation: `createUserod` · since 1.0 · permission: `SecurityAdmin` or `AddNewUser`
-
-Request body (`application/json`): [UserodCreate](#userodcreate)
-
-Answer: [Userod](staff-and-security.md#userod)
-
-### `PUT /userods/{UserNum}`
-
-**Deprecated** and never served: A user is saved with their groups and clinics (`saveUserod`). It stays in `v1` because `v1` changes only by addition.
-
-Operation: `updateUserod` · since 1.0 · permission: `SecurityAdmin`
-
-Request body (`application/json`): [UserodUpdate](#userodupdate)
-
-Answer: [Userod](staff-and-security.md#userod)
-
 ## Schemas
 
 ### ClockEventChange
@@ -517,25 +429,6 @@ All of: [ClockEventUpdate](#clockeventupdate), the fields below.
 | Field | Type | Notes |
 |---|---|---|
 | `Answers` | object | The question answered: `future_clock_out`. |
-
-### ClockEventCreate
-
-Fields for a new ClockEvent.
-
-| Field | Type | Notes |
-|---|---|---|
-| `EmployeeNum` | integer (int64), or null | **required** · refers to `employee.EmployeeNum` · FK to employee.EmployeeNum |
-| `TimeDisplayed1` | string (date-time), or null | **required** · The time used everywhere. For a break, when it began. |
-| `ClockStatus` | [TimeClockStatus](enums.md#timeclockstatus) | **required** · What the employee clocked out for, `Home` or `Lunch`; on an open span, what the last one ended with. `Break` for a break. |
-| `Note` | string, at most 65,535 bytes |  |
-| `TimeDisplayed2` | string (date-time), or null | The time used everywhere; `null` while the span is open. For a break, when it ended. |
-| `OTimeHours` | string (duration-hms) | Overtime entered by hand, in place of `OTimeAuto`: 0 or more. `-01:00:00`: none entered. |
-| `Adjust` | string (duration-hms) | Hours added or taken off by hand, in place of `AdjustAuto`; counted only with `AdjustIsOverridden`. |
-| `AdjustIsOverridden` | boolean | Whether `Adjust` counts instead of `AdjustAuto`. |
-| `Rate2Hours` | string (duration-hms) | The hours at rate 2 by hand, in place of `Rate2Auto`: 0 or more, a part of the hours worked, not more hours. `-01:00:00`: none entered. A change that leaves hours above 0 here and none entered at rate 3 stores 0 at rate 3. |
-| `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · The clinic the employee clocked in at. |
-| `Rate3Hours` | string (duration-hms) | The hours at rate 3 by hand, in place of `Rate3Auto`: 0 or more, a part of the hours worked, not more hours. `-01:00:00`: none entered. A change that leaves hours above 0 here and none entered at rate 2 stores 0 at rate 2. |
-| `IsWorkingHome` | boolean | Whether the employee works from home in this span. |
 
 ### ClockEventList
 
@@ -664,7 +557,7 @@ The PayPeriod fields to change; fields left out keep their value.
 
 ### SecurityLog
 
-One entry of the practice's security log: who (`UserNum`) did what (`PermType`, `LogText`) to which record (`PatNum`, `FKey`), when and from which workstation. The API writes entries itself, under the real user, for the writes that need them; they cannot be written or changed through the API, and deleted only once they are more than 12 months old (`deleteOldSecurityLogs`). The API's own request audit is in `audit/events`.
+One entry of the practice's security log: who (`UserNum`) did what (`PermType`, `LogText`) to which record (`PatNum`, `FKey`), when and from which workstation. The API writes entries itself, under the real user, for the writes that need them; they cannot be written or changed through the API, and deleted only once they are more than 12 months old (`deleteOldSecurityLogs`).
 
 | Field | Type | Notes |
 |---|---|---|
@@ -777,15 +670,6 @@ A clinic a user may use. A user whose `ClinicIsRestricted` is set sees and chang
 | `UserNum` | integer (int64), or null | refers to `userod.UserNum` · FK to userod.UserNum |
 | `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum |
 
-### UserClinicCreate
-
-Fields for a new UserClinic.
-
-| Field | Type | Notes |
-|---|---|---|
-| `UserNum` | integer (int64), or null | **required** · refers to `userod.UserNum` · FK to userod.UserNum |
-| `ClinicNum` | integer (int64), or null | **required** · refers to `clinic.ClinicNum` · FK to clinic.ClinicNum |
-
 ### UserClinicList
 
 | Field | Type | Notes |
@@ -815,15 +699,6 @@ Puts a user in a group; a user's permissions are those of all their groups. Writ
 | `UserGroupAttachNum` | integer (int64) | read-only · Primary key |
 | `UserNum` | integer (int64), or null | refers to `userod.UserNum` · FK to userod.UserNum |
 | `UserGroupNum` | integer (int64), or null | refers to `usergroup.UserGroupNum` · FK to usergroup.UserGroupNum |
-
-### UserGroupAttachCreate
-
-Fields for a new UserGroupAttach.
-
-| Field | Type | Notes |
-|---|---|---|
-| `UserNum` | integer (int64), or null | **required** · refers to `userod.UserNum` · FK to userod.UserNum |
-| `UserGroupNum` | integer (int64), or null | **required** · refers to `usergroup.UserGroupNum` · FK to usergroup.UserGroupNum |
 
 ### UserGroupAttachList
 
@@ -870,18 +745,6 @@ A setting kept for one user (`FkeyType` says which: the last clinic used, a defi
 | `ValueString` | string, at most 65,535 bytes | The setting's value. Left out for the kind `ProgramPassword`, a user's own password with a vendor, which is never answered: that the row is there says that one is stored. |
 | `ClinicNum` | integer (int64), or null | refers to `Clinic.ClinicNum` · FK to Clinic.ClinicNum |
 
-### UserOdPrefCreate
-
-Fields for a new UserOdPref.
-
-| Field | Type | Notes |
-|---|---|---|
-| `UserNum` | integer (int64), or null | **required** · refers to `userod.UserNum` · FK to userod.UserNum |
-| `Fkey` | integer (int64) | Foreign key to a table associated with FkeyType. Can be 0 if the user preference does not need a foreign key |
-| `FkeyType` | [UserOdFkeyType](enums.md#userodfkeytype) | **required** · Specifies which flag is overridden for the specified definition, since an individual definition can have multiple flags |
-| `ValueString` | string, at most 65,535 bytes | The setting's value. Left out for the kind `ProgramPassword`, a user's own password with a vendor, which is never answered: that the row is there says that one is stored. |
-| `ClinicNum` | integer (int64), or null | refers to `Clinic.ClinicNum` · FK to Clinic.ClinicNum |
-
 ### UserOdPrefList
 
 | Field | Type | Notes |
@@ -890,37 +753,6 @@ Fields for a new UserOdPref.
 | `Next` | [NextLink](staff-and-security.md#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](staff-and-security.md#serverdatetime) | **required** |
 
-### UserOdPrefUpdate
-
-The UserOdPref fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
-| `UserNum` | integer (int64), or null | refers to `userod.UserNum` · FK to userod.UserNum |
-| `Fkey` | integer (int64) | Foreign key to a table associated with FkeyType. Can be 0 if the user preference does not need a foreign key |
-| `FkeyType` | [UserOdFkeyType](enums.md#userodfkeytype) | Specifies which flag is overridden for the specified definition, since an individual definition can have multiple flags |
-| `ValueString` | string, at most 65,535 bytes | The setting's value. Left out for the kind `ProgramPassword`, a user's own password with a vendor, which is never answered: that the row is there says that one is stored. |
-| `ClinicNum` | integer (int64), or null | refers to `Clinic.ClinicNum` · FK to Clinic.ClinicNum |
-
-### UserodCreate
-
-Fields for a new Userod.
-
-| Field | Type | Notes |
-|---|---|---|
-| `UserName` | string, at most 255 characters | **required** |
-| `EmployeeNum` | integer (int64), or null | refers to `employee.EmployeeNum` · FK to employee.EmployeeNum. Used for timecards to block access by other users |
-| `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum. Default clinic for this user. It causes new patients to default to this clinic when entered by this user. If 0, then user has no default clinic or default clinic is HQ if clinics are enabled |
-| `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum. It is possible to have multiple userods attached to a single provider |
-| `IsHidden` | boolean | Set true to hide user from login list |
-| `TaskListInBox` | integer (int64), or null | refers to `tasklist.TaskListNum` · FK to tasklist.TaskListNum. 0 if no inbox setup yet. It is assumed that the TaskList is in the main trunk, but this is not strictly enforced. User can't delete an attached TaskList, but they could move it |
-| `AnesthProvType` | integer (int32) | Defaults to 3 (regular user) unless specified. Helps populates the Anesthetist, Surgeon, Assistant and Circulator dropdowns properly on FormAnestheticRecord/// |
-| `DefaultHidePopups` | boolean | If set to true, the BlockSubsc button will start out pressed for this user |
-| `ClinicIsRestricted` | boolean | When true, prevents user from having access to clinics that are not in the corresponding userclinic table. Many places throughout the program will optionally remove the 'All' option from this user when true |
-| `InboxHidePopups` | boolean | If set to true, the BlockInbox button will start out pressed for this user |
-| `DomainUser` | string, at most 255 characters | The directory account the user is linked to. In an answer: only for a caller with `SecurityAdmin`, or for their own user; otherwise left out. |
-| `IsPasswordResetRequired` | boolean | Whether the user must change the password at the next sign-in. In an answer: only for a caller with `SecurityAdmin`, or for their own user; otherwise left out. |
-
 ### UserodList
 
 | Field | Type | Notes |
@@ -928,22 +760,3 @@ Fields for a new Userod.
 | `Items` | array of [Userod](staff-and-security.md#userod) | **required** |
 | `Next` | [NextLink](staff-and-security.md#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](staff-and-security.md#serverdatetime) | **required** |
-
-### UserodUpdate
-
-The Userod fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
-| `UserName` | string, at most 255 characters |  |
-| `EmployeeNum` | integer (int64), or null | refers to `employee.EmployeeNum` · FK to employee.EmployeeNum. Used for timecards to block access by other users |
-| `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum. Default clinic for this user. It causes new patients to default to this clinic when entered by this user. If 0, then user has no default clinic or default clinic is HQ if clinics are enabled |
-| `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum. It is possible to have multiple userods attached to a single provider |
-| `IsHidden` | boolean | Set true to hide user from login list |
-| `TaskListInBox` | integer (int64), or null | refers to `tasklist.TaskListNum` · FK to tasklist.TaskListNum. 0 if no inbox setup yet. It is assumed that the TaskList is in the main trunk, but this is not strictly enforced. User can't delete an attached TaskList, but they could move it |
-| `AnesthProvType` | integer (int32) | Defaults to 3 (regular user) unless specified. Helps populates the Anesthetist, Surgeon, Assistant and Circulator dropdowns properly on FormAnestheticRecord/// |
-| `DefaultHidePopups` | boolean | If set to true, the BlockSubsc button will start out pressed for this user |
-| `ClinicIsRestricted` | boolean | When true, prevents user from having access to clinics that are not in the corresponding userclinic table. Many places throughout the program will optionally remove the 'All' option from this user when true |
-| `InboxHidePopups` | boolean | If set to true, the BlockInbox button will start out pressed for this user |
-| `DomainUser` | string, at most 255 characters | The directory account the user is linked to. In an answer: only for a caller with `SecurityAdmin`, or for their own user; otherwise left out. |
-| `IsPasswordResetRequired` | boolean | Whether the user must change the password at the next sign-in. In an answer: only for a caller with `SecurityAdmin`, or for their own user; otherwise left out. |

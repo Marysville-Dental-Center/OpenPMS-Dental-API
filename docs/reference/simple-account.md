@@ -419,21 +419,6 @@ Request body (`application/json`): [PayPlanChargeUpdate](#payplanchargeupdate)
 
 Answer: [PayPlanCharge](account.md#payplancharge)
 
-### `DELETE /payplancharges/{PayPlanChargeNum}`
-
-Refused with 409 while a payment split is attached.
-
-Operation: `deletePayPlanCharge` · since 1.0 · permission: `PayPlanEdit` · can answer with `getAccountModule` or `getPayPlanEdit` (`Openpms-Screen`) · billing write (see the proposal, section 8)
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
-
-| Response | Meaning |
-|---|---|
-| `200` | Done, as with `204`, when `Openpms-Screen` asked for a screen. The answer is that screen alone. (application/json: object) |
-| `204` | Deleted. |
-
 ## `/payplanlinks`
 
 ### `GET /payplanlinks`
@@ -455,47 +440,6 @@ Answer: [PayPlanLinkList](#payplanlinklist)
 Operation: `getPayPlanLink` · since 1.0 · permission: `AccountModule`
 
 Answer: [PayPlanLink](account.md#payplanlink)
-
-### `POST /payplanlinks`
-
-Adds a procedure or adjustment (`LinkType`, `FKey`) to a dynamic plan that is neither locked nor closed. `AmountOverride` puts only part of it on the plan; it cannot exceed what is left of the production (`null` for all of it).
-
-Operation: `createPayPlanLink` · since 1.0 · permission: `PayPlanEdit` · can answer with `getAccountModule` or `getPayPlanEdit` (`Openpms-Screen`) · billing write (see the proposal, section 8)
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
-
-Request body (`application/json`): [PayPlanLinkCreate](#payplanlinkcreate)
-
-Answer: [PayPlanLink](account.md#payplanlink)
-
-### `PUT /payplanlinks/{PayPlanLinkNum}`
-
-Only `AmountOverride` changes.
-
-Operation: `updatePayPlanLink` · since 1.0 · permission: `PayPlanEdit` · can answer with `getAccountModule` or `getPayPlanEdit` (`Openpms-Screen`) · billing write (see the proposal, section 8)
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
-
-Request body (`application/json`): [PayPlanLinkUpdate](#payplanlinkupdate)
-
-Answer: [PayPlanLink](account.md#payplanlink)
-
-### `DELETE /payplanlinks/{PayPlanLinkNum}`
-
-Operation: `deletePayPlanLink` · since 1.0 · permission: `PayPlanEdit` · can answer with `getAccountModule` or `getPayPlanEdit` (`Openpms-Screen`) · billing write (see the proposal, section 8)
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
-
-| Response | Meaning |
-|---|---|
-| `200` | Done, as with `204`, when `Openpms-Screen` asked for a screen. The answer is that screen alone. (application/json: object) |
-| `204` | Deleted. |
 
 ## `/payplans`
 
@@ -540,20 +484,6 @@ Operation: `createPayPlan` · since 1.0 · permission: `PayPlanEdit` · can answ
 | `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): [PayPlanDynamicCreate](#payplandynamiccreate)
-
-Answer: [PayPlan](account.md#payplan)
-
-### `PUT /payplans/{PayPlanNum}`
-
-For a dynamic plan: the guarantor cannot change once there are charges or payments, the start date cannot change once there are charges, `PayAmt` and a number of payments cannot both be given, and a rate needs the plan locked where the practice requires it. The schedule of future charges is recomputed.
-
-Operation: `updatePayPlan` · since 1.0 · permission: `PayPlanEdit` · can answer with `getAccountModule` or `getPayPlanEdit` (`Openpms-Screen`) · billing write (see the proposal, section 8)
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
-
-Request body (`application/json`): [PayPlanUpdate](#payplanupdate)
 
 Answer: [PayPlan](account.md#payplan)
 
@@ -606,25 +536,11 @@ Operation: `listPaySplits` · since 1.0 · permission: `AccountModule`
 | `PayPlanNums` | query | array of integer (int64) | Only items whose PayPlanNum is one of these (at most 1000). |
 | `ProcNums` | query | array of integer (int64) | Only items whose ProcNum is one of these (at most 1000). |
 
-Answer: [PaySplitList](account.md#paysplitlist)
+Answer: [PaySplitList](#paysplitlist)
 
 ### `GET /paysplits/{SplitNum}`
 
 Operation: `getPaySplit` · since 1.0 · permission: `AccountModule`
-
-Answer: [PaySplit](account.md#paysplit)
-
-### `PUT /paysplits/{SplitNum}`
-
-Changes the provider or clinic only. The provider of a split with an unearned type changes only where the practice allows prepayments to have providers.
-
-Operation: `updatePaySplit` · since 1.0 · permission: `PaymentEdit` · can answer with `getAccountModule` (`Openpms-Screen`) · billing write (see the proposal, section 8)
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
-
-Request body (`application/json`): [PaySplitUpdate](#paysplitupdate)
 
 Answer: [PaySplit](account.md#paysplit)
 
@@ -986,17 +902,6 @@ Fields for a new PayPlan.
 | `DynamicPayPlanTPOption` | [DynamicPayPlanTPOptions](enums.md#dynamicpayplantpoptions) | Indicates the selected mode for how treatment planned procedures are handled by a dynamic payment plan |
 | `SheetDefNum` | integer (int64), or null | refers to `sheetdef.SheetDefNum` · FK to sheetdef.SheetDefNum. Added in Open Dental 24.4: the payment plan sheet used to print this plan. 0 keeps the built-in printout |
 
-### PayPlanLinkCreate
-
-Fields for a new PayPlanLink.
-
-| Field | Type | Notes |
-|---|---|---|
-| `PayPlanNum` | integer (int64), or null | **required** · set on create only · refers to `payplan.PayPlanNum` · FK to payplan.PayPlanNum |
-| `LinkType` | [PayPlanLinkType](enums.md#payplanlinktype) | **required** · set on create only · The object type being linked to be credited |
-| `FKey` | integer (int64) | **required** · set on create only · Stores the FKey of object being linked, known from link type |
-| `AmountOverride` | number, money | Optional override if full amount of object is not desired |
-
 ### PayPlanLinkList
 
 | Field | Type | Notes |
@@ -1004,14 +909,6 @@ Fields for a new PayPlanLink.
 | `Items` | array of [PayPlanLink](account.md#payplanlink) | **required** |
 | `Next` | [NextLink](account.md#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](account.md#serverdatetime) | **required** |
-
-### PayPlanLinkUpdate
-
-The PayPlanLink fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
-| `AmountOverride` | number, money | Optional override if full amount of object is not desired |
 
 ### PayPlanList
 
@@ -1021,48 +918,13 @@ The PayPlanLink fields to change; fields left out keep their value.
 | `Next` | [NextLink](account.md#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](account.md#serverdatetime) | **required** |
 
-### PayPlanUpdate
-
-The PayPlan fields to change; fields left out keep their value.
+### PaySplitList
 
 | Field | Type | Notes |
 |---|---|---|
-| `PatNum` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum. The patient who had the treatment done |
-| `Guarantor` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum. The person responsible for the payments. Does not need to be in the same family as the patient. Not necessarily the same as the guarantor on the PayPlanCharge |
-| `PayPlanDate` | string (date), or null | Date that the payment plan will display in the account |
-| `APR` | number | Annual percentage rate. eg 18. This does not take into consideration any late payments, but only the percentage used to calculate the amortization schedule |
-| `Note` | string, at most 65,535 bytes | Generally used to archive the terms when the amortization schedule is created |
-| `PlanNum` | integer (int64), or null | refers to `insplan.PlanNum` · FK to insplan.PlanNum. Will be 0 if standard payment plan. But if this is being used to track expected insurance payments, then this will be the foreign key to insplan.PlanNum, and Guarantor will be 0 |
-| `InsSubNum` | integer (int64), or null | refers to `inssub.InsSubNum` · FK to inssub.InsSubNum. Will be 0 if standard payment plan. But if this is being used to track expected insurance payments, then this will be the foreign key to inssub.InsSubNum, and Guarantor will be 0 |
-| `NumberOfPayments` | integer (int32) | The number of payments that will be made to complete the payment plan |
-| `PayAmt` | number, money | Payment amount due per payment plan charge |
-| `DownPayment` | number, money | The amount paid toward the payment plan when it was first opened |
-| `PlanCategory` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum |
-| `ChargeFrequency` | [PayPlanFrequency](enums.md#payplanfrequency) | How often charges are created for the payment plan |
-| `DatePayPlanStart` | string (date), or null | The date of the first payment plan charge. Does not include downpayment |
-| `IsLocked` | boolean | True if the payment plan is locked. Locked payment plans cannot add production or modify terms. There is a checkbox that can't be unchecked. If the preference PayPlanRequireLockForAPR is enabled, full Lock must be checked before saving a plan with APR |
-| `DateInterestStart` | string (date), or null | The date on which the pay plan can begin posting interest charges |
-| `DynamicPayPlanTPOption` | [DynamicPayPlanTPOptions](enums.md#dynamicpayplantpoptions) | Indicates the selected mode for how treatment planned procedures are handled by a dynamic payment plan |
-| `SheetDefNum` | integer (int64), or null | refers to `sheetdef.SheetDefNum` · FK to sheetdef.SheetDefNum. Added in Open Dental 24.4: the payment plan sheet used to print this plan. 0 keeps the built-in printout |
-
-### PaySplitUpdate
-
-The PaySplit fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
-| `ProcDate` | string (date), or null | DEPRECATED. No longer used. In older versions (before 7.0), this was the date that showed on the account. Frequently the same as the date of the payment, but not necessarily. Not when the payment was made |
-| `IsDiscount` | boolean | No longer used |
-| `DiscountType` | integer (int32) | No longer used |
-| `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum |
-| `PayPlanNum` | integer (int64), or null | refers to `payplan.PayPlanNum` · FK to payplan.PayPlanNum. 0 if not attached to a payplan |
-| `ProcNum` | integer (int64), or null | refers to `procedurelog.ProcNum` · FK to procedurelog.ProcNum. 0 if not attached to a procedure |
-| `UnearnedType` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum. Usually 0 unless this is an Unearned / Prepayment split. If there is no procedure attached to the paysplit, defaults to the type set in Pref PrepaymentUnearnedType. In the paysplit UI, 0=None. When this is set, it defaults to the first one in the list of defs which is typically Prepayment |
-| `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum. Can be 0. Need not match the ClinicNum of the Payment, because a payment can be split between clinics |
-| `FSplitNum` | integer (int64) | refers to `paysplit.SplitNum` · FK to paysplit.SplitNum. 0, but in the transfers of PrepaymentsGivenBack: the split that this one takes back. Older versions filled it in for every transfer |
-| `AdjNum` | integer (int64), or null | refers to `adjustment.AdjNum` · FK to adjustment.AdjNum. Can be 0. Indicates that this paysplit is meant to counteract an Adjustment |
-| `PayPlanChargeNum` | integer (int64), or null | refers to `payplancharge.PayPlanChargeNum` · FK to payplancharge.PayPlanChargeNum. Can be 0. Indicates that this paysplit is meant to counteract a PayPlanCharge |
-| `PayPlanDebitType` | [PayPlanDebitTypes](enums.md#payplandebittypes) | Explicitly specifies what this paysplit should be applied towards in regards to principal or interest |
+| `Items` | array of [PaySplit](account.md#paysplit) | **required** |
+| `Next` | [NextLink](account.md#nextlink) | **required** |
+| `ServerDateTime` | [ServerDateTime](account.md#serverdatetime) | **required** |
 
 ### PaymentList
 

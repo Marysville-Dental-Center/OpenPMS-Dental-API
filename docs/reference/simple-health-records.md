@@ -221,16 +221,6 @@ Operation: `getOIDInternal` · since 1.0 · permission: any signed-in user
 
 Answer: [OIDInternal](health-records.md#oidinternal)
 
-### `PUT /oidinternals/{OIDInternalNum}`
-
-**Deprecated** and never served: The roots are saved together (`saveOidInternals`). It stays in `v1` because `v1` changes only by addition.
-
-Operation: `updateOIDInternal` · since 1.0 · permission: `Setup`
-
-Request body (`application/json`): [OIDInternalUpdate](#oidinternalupdate)
-
-Answer: [OIDInternal](health-records.md#oidinternal)
-
 ## `/reminderrules`
 
 ### `GET /reminderrules`
@@ -334,32 +324,6 @@ Operation: `getVaccineObs` · since 1.0 · permission: `ChartModule`
 
 Answer: [VaccineObs](health-records.md#vaccineobs)
 
-### `POST /vaccineobses`
-
-**Deprecated** and never served: The rows are written with the record they belong to (`saveVaccinePat`). It stays in `v1` because `v1` changes only by addition.
-
-Operation: `createVaccineObs` · since 1.0 · permission: `ChartModule`
-
-Request body (`application/json`): [VaccineObsCreate](#vaccineobscreate)
-
-Answer: [VaccineObs](health-records.md#vaccineobs)
-
-### `PUT /vaccineobses/{VaccineObsNum}`
-
-**Deprecated** and never served: The rows are written with the record they belong to (`saveVaccinePat`). It stays in `v1` because `v1` changes only by addition.
-
-Operation: `updateVaccineObs` · since 1.0 · permission: `ChartModule`
-
-Request body (`application/json`): [VaccineObsUpdate](#vaccineobsupdate)
-
-Answer: [VaccineObs](health-records.md#vaccineobs)
-
-### `DELETE /vaccineobses/{VaccineObsNum}`
-
-**Deprecated** and never served: The rows are written with the record they belong to (`saveVaccinePat`). It stays in `v1` because `v1` changes only by addition.
-
-Operation: `deleteVaccineObs` · since 1.0 · permission: `ChartModule`
-
 ## `/vaccinepats`
 
 Better saved with [`saveVaccinePat`](health-records.md#post-vaccinepatssave).
@@ -382,26 +346,6 @@ Answer: [VaccinePatList](#vaccinepatlist)
 ### `GET /vaccinepats/{VaccinePatNum}`
 
 Operation: `getVaccinePat` · since 1.0 · permission: `ChartModule`
-
-Answer: [VaccinePat](health-records.md#vaccinepat)
-
-### `POST /vaccinepats`
-
-**Deprecated** and never served: The record is written with its rows (`saveVaccinePat`). It stays in `v1` because `v1` changes only by addition.
-
-Operation: `createVaccinePat` · since 1.0 · permission: `ChartModule`
-
-Request body (`application/json`): [VaccinePatCreate](#vaccinepatcreate)
-
-Answer: [VaccinePat](health-records.md#vaccinepat)
-
-### `PUT /vaccinepats/{VaccinePatNum}`
-
-**Deprecated** and never served: The record is written with its rows (`saveVaccinePat`). It stays in `v1` because `v1` changes only by addition.
-
-Operation: `updateVaccinePat` · since 1.0 · permission: `ChartModule`
-
-Request body (`application/json`): [VaccinePatUpdate](#vaccinepatupdate)
 
 Answer: [VaccinePat](health-records.md#vaccinepat)
 
@@ -630,15 +574,6 @@ The MedicalOrder fields to change; fields left out keep their value.
 | `Next` | [NextLink](health-records.md#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](health-records.md#serverdatetime) | **required** |
 
-### OIDInternalUpdate
-
-The OIDInternal fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
-| `IDType` | [IdentifierType](enums.md#identifiertype) | Internal data type to be associated with OIDRoot |
-| `IDRoot` | string, at most 255 characters | This is the root OID for this data type, when combined with extension, uniquely identifies a single object |
-
 ### ReminderRuleCreate
 
 Fields for a new ReminderRule.
@@ -700,22 +635,6 @@ The VaccineDef fields to change; fields left out keep their value.
 | `VaccineName` | string, at most 255 characters | Name of vaccine. RXA-5-2 |
 | `DrugManufacturerNum` | integer (int64), or null | refers to `drugmanufacturer.DrugManufacturerNum` · FK to drugmanufacturer.DrugManufacturerNum |
 
-### VaccineObsCreate
-
-Fields for a new VaccineObs.
-
-| Field | Type | Notes |
-|---|---|---|
-| `VaccinePatNum` | integer (int64), or null | refers to `vaccinepat.VaccinePatNum` · FK to vaccinepat.VaccinePatNum |
-| `ValType` | [VaccineObsType](enums.md#vaccineobstype) | **required** · Coded, Dated, Numeric, Text, DateAndTime. Used in HL7 OBX-2 |
-| `IdentifyingCode` | [VaccineObsIdentifier](enums.md#vaccineobsidentifier) | **required** · Identifies the observation question. Used in HL7 OBX-3 |
-| `ValReported` | string, at most 255 characters | The observation value. The type of the value depends on the ValType. Used in HL7 OBX-5 |
-| `ValCodeSystem` | [VaccineObsValCodeSystem](enums.md#vaccineobsvalcodesystem) | CVX, HL70064. The observation value code system when ValType is Coded. Used in HL7 OBX-5 |
-| `VaccineObsNumGroup` | integer (int64), or null | refers to `vaccineobs.VaccineObsNum` · FK to vaccineobs.VaccineObsNum. All vaccineobs records with matching GroupId are in the same group. Set to 0 if this vaccine observation is not part of a group. Used in HL7 OBX-4 |
-| `UcumCode` | string, at most 255 characters | Used in HL7 OBX-6 |
-| `DateObs` | string (date), or null | Date of observation. Used in HL7 OBX-14 |
-| `MethodCode` | string, at most 255 characters | Code from code set CDCPHINVS (this code system is not yet fully defined, so user has to enter manually). Used in HL7 OBX-17. Only required when IdentifyingCode is FundPgmEligCat |
-
 ### VaccineObsList
 
 | Field | Type | Notes |
@@ -724,48 +643,6 @@ Fields for a new VaccineObs.
 | `Next` | [NextLink](health-records.md#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](health-records.md#serverdatetime) | **required** |
 
-### VaccineObsUpdate
-
-The VaccineObs fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
-| `VaccinePatNum` | integer (int64), or null | refers to `vaccinepat.VaccinePatNum` · FK to vaccinepat.VaccinePatNum |
-| `ValType` | [VaccineObsType](enums.md#vaccineobstype) | Coded, Dated, Numeric, Text, DateAndTime. Used in HL7 OBX-2 |
-| `IdentifyingCode` | [VaccineObsIdentifier](enums.md#vaccineobsidentifier) | Identifies the observation question. Used in HL7 OBX-3 |
-| `ValReported` | string, at most 255 characters | The observation value. The type of the value depends on the ValType. Used in HL7 OBX-5 |
-| `ValCodeSystem` | [VaccineObsValCodeSystem](enums.md#vaccineobsvalcodesystem) | CVX, HL70064. The observation value code system when ValType is Coded. Used in HL7 OBX-5 |
-| `VaccineObsNumGroup` | integer (int64), or null | refers to `vaccineobs.VaccineObsNum` · FK to vaccineobs.VaccineObsNum. All vaccineobs records with matching GroupId are in the same group. Set to 0 if this vaccine observation is not part of a group. Used in HL7 OBX-4 |
-| `UcumCode` | string, at most 255 characters | Used in HL7 OBX-6 |
-| `DateObs` | string (date), or null | Date of observation. Used in HL7 OBX-14 |
-| `MethodCode` | string, at most 255 characters | Code from code set CDCPHINVS (this code system is not yet fully defined, so user has to enter manually). Used in HL7 OBX-17. Only required when IdentifyingCode is FundPgmEligCat |
-
-### VaccinePatCreate
-
-Fields for a new VaccinePat.
-
-| Field | Type | Notes |
-|---|---|---|
-| `VaccineDefNum` | integer (int64), or null | refers to `vaccinedef.VaccineDefNum` · FK to vaccinedef.VaccineDefNum. Can be 0 if and only if CompletionStatus=NotAdministered, in which case CVX code is assumed to be 998 (not administered) and there is no manufacturer |
-| `DateTimeStart` | string (date-time), or null | The datetime that the vaccine was administered |
-| `DateTimeEnd` | string (date-time), or null | Typically set to the same as DateTimeStart. User can change |
-| `AdministeredAmt` | number | Size of the dose of the vaccine. 0 indicates unknown and gets converted to 999 on HL7 output |
-| `DrugUnitNum` | integer (int64), or null | refers to `drugunit.DrugUnitNum` · FK to drugunit.DrugUnitNum. Unit of measurement of the AdministeredAmt. 0 represents null. When going out in HL7 RXA-7, the units must be valid UCUM or the export will be blocked. Sometime in the future, we may want to convert this column to a string and name it "UcumCode". For now left alone for backwards compatibility |
-| `LotNumber` | string, at most 255 characters | Optional. Used in HL7 RXA-9.1 |
-| `PatNum` | integer (int64), or null | **required** · set on create only · refers to `patient.PatNum` · FK to patient.PatNum |
-| `Note` | string, at most 65,535 bytes | Documentation sometimes required |
-| `FilledCity` | string, at most 255 characters | The city where the vaccine was filled. This can be different than the practice office city for historical vaccine information. Exported in HL7 ORC-3 |
-| `FilledST` | string, at most 255 characters | The state where the vaccine was filled. This can be different than the practice office state for historical vaccine infromation. Exported in HL7 ORC-3 |
-| `CompletionStatus` | [VaccineCompletionStatus](enums.md#vaccinecompletionstatus) | Exported in HL7 RXA-20. Corresponds to HL7 table 0322 (guide page 225) |
-| `AdministrationNoteCode` | [VaccineAdministrationNote](enums.md#vaccineadministrationnote) | Exported in HL7 RXA-9. Corresponds to CDC code set NIP001 (http://hl7v2-iz-testing.nist.gov/mu-immunization/) |
-| `ProvNumOrdering` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum. The provider who ordered the vaccine. Exported in HL7 ORD-12 |
-| `ProvNumAdminister` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum. The provider who administered the vaccine. Exported in HL7 RXA-10 |
-| `DateExpire` | string (date), or null | The date that the vaccine expires. Exported in HL7 RXA-16 |
-| `RefusalReason` | [VaccineRefusalReason](enums.md#vaccinerefusalreason) | Exported in HL7 RXA-18. Corresponds to CDC code set NIP002 (http://hl7v2-iz-testing.nist.gov/mu-immunization/) |
-| `ActionCode` | [VaccineAction](enums.md#vaccineaction) | Exported in HL7 RXA-21. Corresponds to HL7 table 0323 (guide page 225) |
-| `AdministrationRoute` | [VaccineAdministrationRoute](enums.md#vaccineadministrationroute) | Exported in HL7 RXR-1. Corresponds to HL7 table 0162 (guide page 200) |
-| `AdministrationSite` | [VaccineAdministrationSite](enums.md#vaccineadministrationsite) | Exported in HL7 RXR-2. Corresponds to HL7 table 0163 (guide page 201) |
-
 ### VaccinePatList
 
 | Field | Type | Notes |
@@ -773,28 +650,3 @@ Fields for a new VaccinePat.
 | `Items` | array of [VaccinePat](health-records.md#vaccinepat) | **required** |
 | `Next` | [NextLink](health-records.md#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](health-records.md#serverdatetime) | **required** |
-
-### VaccinePatUpdate
-
-The VaccinePat fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
-| `VaccineDefNum` | integer (int64), or null | refers to `vaccinedef.VaccineDefNum` · FK to vaccinedef.VaccineDefNum. Can be 0 if and only if CompletionStatus=NotAdministered, in which case CVX code is assumed to be 998 (not administered) and there is no manufacturer |
-| `DateTimeStart` | string (date-time), or null | The datetime that the vaccine was administered |
-| `DateTimeEnd` | string (date-time), or null | Typically set to the same as DateTimeStart. User can change |
-| `AdministeredAmt` | number | Size of the dose of the vaccine. 0 indicates unknown and gets converted to 999 on HL7 output |
-| `DrugUnitNum` | integer (int64), or null | refers to `drugunit.DrugUnitNum` · FK to drugunit.DrugUnitNum. Unit of measurement of the AdministeredAmt. 0 represents null. When going out in HL7 RXA-7, the units must be valid UCUM or the export will be blocked. Sometime in the future, we may want to convert this column to a string and name it "UcumCode". For now left alone for backwards compatibility |
-| `LotNumber` | string, at most 255 characters | Optional. Used in HL7 RXA-9.1 |
-| `Note` | string, at most 65,535 bytes | Documentation sometimes required |
-| `FilledCity` | string, at most 255 characters | The city where the vaccine was filled. This can be different than the practice office city for historical vaccine information. Exported in HL7 ORC-3 |
-| `FilledST` | string, at most 255 characters | The state where the vaccine was filled. This can be different than the practice office state for historical vaccine infromation. Exported in HL7 ORC-3 |
-| `CompletionStatus` | [VaccineCompletionStatus](enums.md#vaccinecompletionstatus) | Exported in HL7 RXA-20. Corresponds to HL7 table 0322 (guide page 225) |
-| `AdministrationNoteCode` | [VaccineAdministrationNote](enums.md#vaccineadministrationnote) | Exported in HL7 RXA-9. Corresponds to CDC code set NIP001 (http://hl7v2-iz-testing.nist.gov/mu-immunization/) |
-| `ProvNumOrdering` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum. The provider who ordered the vaccine. Exported in HL7 ORD-12 |
-| `ProvNumAdminister` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum. The provider who administered the vaccine. Exported in HL7 RXA-10 |
-| `DateExpire` | string (date), or null | The date that the vaccine expires. Exported in HL7 RXA-16 |
-| `RefusalReason` | [VaccineRefusalReason](enums.md#vaccinerefusalreason) | Exported in HL7 RXA-18. Corresponds to CDC code set NIP002 (http://hl7v2-iz-testing.nist.gov/mu-immunization/) |
-| `ActionCode` | [VaccineAction](enums.md#vaccineaction) | Exported in HL7 RXA-21. Corresponds to HL7 table 0323 (guide page 225) |
-| `AdministrationRoute` | [VaccineAdministrationRoute](enums.md#vaccineadministrationroute) | Exported in HL7 RXR-1. Corresponds to HL7 table 0162 (guide page 200) |
-| `AdministrationSite` | [VaccineAdministrationSite](enums.md#vaccineadministrationsite) | Exported in HL7 RXR-2. Corresponds to HL7 table 0163 (guide page 201) |

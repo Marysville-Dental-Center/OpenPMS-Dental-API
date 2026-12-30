@@ -2,65 +2,19 @@
 
 # Audit
 
-Every write and every read of patient data through the API is recorded as an audit event, with the person, the client, the device, the session and the request ID; writes also go to the Open PMS security log under the real user. This part reads both: the API's own events and the security log (which also holds what the Open PMS client and other programs recorded), so a patient's request for the history of their record can be answered from one place.  **Nothing is ever changed or deleted** through the API, and only two operations enter lines here, of what a client did that no save has a line for: `logPrinting` and `logAuditLines`. Each audit event is chained to the one before it by a hash, and security log rows keep their own hash, so tampering can be detected (`GET /audit/events/Verify`). Reading the audit trail is itself audited.
+The practice's security log: what was done in the program, through the API and by other programs, each line under the user who did it. The server also keeps a record of its own of the requests it answers; no operation of this version reads that.  **Nothing is ever changed or deleted** through the API but what `deleteOldSecurityLogs` takes, and only two operations enter lines here, of what a client did that no save has a line for: `logPrinting` and `logAuditLines`.
 
 [Reference index](README.md) · Staff and security
 
-**Other operations:** [`listAuditEvents`](#get-auditevents) · [`getAuditTrail`](#get-audittrail) · [`getRecordAuditTrail`](#get-audittrailrecord) · [`logPrinting`](#post-audittrailprinting) · [`logAuditLines`](#post-audittraillines) · [`verifyAuditEvents`](#get-auditeventsverify) · [`getAuditEvent`](#get-auditeventsauditeventnum) · [`listAuditExports`](#get-auditexports) · [`createAuditExport`](#post-auditexports) · [`getAuditExport`](#get-auditexportsauditexportnum) · [`getAuditExportFile`](#get-auditexportsauditexportnumfile)
+**Other operations:** [`getAuditTrail`](#get-audittrail) · [`getRecordAuditTrail`](#get-audittrailrecord) · [`logPrinting`](#post-audittrailprinting) · [`logAuditLines`](#post-audittraillines)
 
 ## Operations
-
-### `GET /audit/events`
-
-**List audit events, filtered by patient, person, client, resource and date.**
-
-Newest first. `Source` chooses the API's own events, the Open PMS security log, or both (the
-default), merged by time. Filtering by `PatNum` includes patients merged into that patient.
-
-Each event names what was touched (resource, key, the patients concerned), never the data itself:
-a change lists the names of the fields that changed, not their values. Audit events of reads of
-lists name every patient the list returned.
-
-Appointment history alone (the events of one appointment) also needs only
-`ViewAppointmentAuditTrail` when filtered by `Resource=/appointments` and `Key`.
-
-Operation: `listAuditEvents` · since 1.0 · permission: `AuditTrail` or `ViewAppointmentAuditTrail`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `PatNum` | query | integer (int64) | Only items of this patient. |
-| `UserNum` | query | integer (int64) | Only events by this staff user. |
-| `ClientNum` | query | integer (int64) | Only events from this client. |
-| `DeviceNum` | query | integer (int64) | Only events from this shared device. |
-| `SessionNum` | query | integer (int64) |  |
-| `Resource` | query | string, at most 200 characters | Only events on this resource family, as a path prefix (`/appointments`, `/patient/me`, `/comm/calls`). |
-| `Key` | query | integer (int64) | Only events on this record (with `Resource`). |
-| `Action` | query | array of [AuditAction](enums.md#auditaction) |  |
-| `Outcome` | query | one of `Allowed`, `Denied`, `Failed` |  |
-| `PermType` | query | string | Only events checked against this permission (an `EnumPermType` name). |
-| `Actor` | query | one of `Staff`, `Service`, `Patient`, `DeviceStaff`, `DevicePatient`, `DeviceEmployee`, `Client` | Only events by this kind of caller. |
-| `Source` | query | one of `Api`, `SecurityLog`, `Imported`, `All` |  |
-| `LogSource` | query | string | Only security log rows from this source (the Open PMS `LogSources` name, such as `API`, `PatientPortal`, `WebSched`, or `ToldByClient`). |
-| `RequestId` | query | string, at most 64 characters |  |
-| `ClinicNum` | query | integer (int64) | Only items of this clinic. `0` is the practice's headquarters (no clinic). |
-| `From` | query | string (date-time) | Only events at or after this time. |
-| `To` | query | string (date-time) | Only events before this time. |
-| `Offset` | query | integer | Number of items to skip. |
-| `Limit` | query | integer | Maximum number of items to return. |
-
-| Response | Meaning |
-|---|---|
-| `200` | A page of events. (application/json: [AuditEventList](#auditeventlist)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `default` | An error. |
 
 ### `GET /audit/trail`
 
 **Get the audit trail as its window shows it, newest first.**
 
-The lines of the practice's security log with their text, the patient's name and the user's name, a page at a time. `listAuditEvents` never has a line's text; this
+The lines of the practice's security log with their text, the patient's name and the user's name, a page at a time. This
 operation is for the window in which a person reads it.
 
 A filter that is left out filters nothing: "all users" and "all sources" are the parameter left out, while `UserNum` `0` and `LogSource` `None` are the lines without a user and
@@ -487,219 +441,7 @@ Request body (`application/json`): [AuditLines](#auditlines)
 | `503` | A dependency is down (the database, the file store, an outside party). |
 | `default` | An error. |
 
-### `GET /audit/events/Verify`
-
-**Verify the hashes of the audit events and security log rows in a range.**
-
-Recomputes each API audit event's chained hash and each security log row's own hash in the range, and reports the rows that do not match or have no hash. A mismatch also emits `audit.chain.broken`. The range is limited to 31 days per call.
-
-Operation: `verifyAuditEvents` · since 1.0 · permission: `AuditTrail`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `From` | query | string (date-time) | **required** ·  |
-| `To` | query | string (date-time) | **required** ·  |
-| `Source` | query | one of `Api`, `SecurityLog`, `All` |  |
-
-| Response | Meaning |
-|---|---|
-| `200` | The result. (application/json: [AuditVerification](#auditverification)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `default` | An error. |
-
-### `GET /audit/events/{AuditEventNum}`
-
-**Get one audit event or security log row.**
-
-Operation: `getAuditEvent` · since 1.0 · permission: `AuditTrail`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `AuditEventNum` | path | integer (int64) | **required** · The API audit event's number. Security log rows are read with `Source=SecurityLog` and their own number. |
-| `Source` | query | one of `Api`, `SecurityLog` |  |
-
-| Response | Meaning |
-|---|---|
-| `200` | The event. (application/json: [AuditEvent](#auditevent)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `GET /audit/exports`
-
-**List audit exports.**
-
-Operation: `listAuditExports` · since 1.0 · permission: `AuditTrail`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `PatNum` | query | integer (int64) | Only items of this patient. |
-| `State` | query | one of `Queued`, `Running`, `Completed`, `Failed` |  |
-| `Offset` | query | integer | Number of items to skip. |
-| `Limit` | query | integer | Maximum number of items to return. |
-
-| Response | Meaning |
-|---|---|
-| `200` | A page of exports. (application/json: [AuditExportList](#auditexportlist)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `default` | An error. |
-
-### `POST /audit/exports`
-
-**Export the access history of a patient's record, for the patient's request.**
-
-Builds, in the background, the history of who viewed or changed the patient's record in a date
-range, from the API's audit events and the security log together: when, who (the staff member's
-name, or the patient themself, or a named program), from which client or device, what was viewed or
-changed (the kind of record and the field names, never other patients' data or field values).
-
-`Format: Pdf` is a readable report for the patient; `Csv` and `Json` are for the practice's own
-records. The export itself is recorded as an audit event (`Action: Export`) with its reason. When it
-is done, `audit.export.completed` is emitted and the file can be fetched; files are kept 30 days.
-
-Operation: `createAuditExport` · since 1.0 · permission: `AuditTrail`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-
-Request body (`application/json`): [AuditExportCreate](#auditexportcreate)
-
-| Response | Meaning |
-|---|---|
-| `202` | Queued. (application/json: [AuditExport](#auditexport)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `GET /audit/exports/{AuditExportNum}`
-
-**Get an audit export's state.**
-
-Operation: `getAuditExport` · since 1.0 · permission: `AuditTrail`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `AuditExportNum` | path | integer (int64) | **required** ·  |
-
-| Response | Meaning |
-|---|---|
-| `200` | The export. (application/json: [AuditExport](#auditexport)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `GET /audit/exports/{AuditExportNum}/file`
-
-**Download a completed audit export.**
-
-Streams the file in the export's format. Each download is audited.
-
-Operation: `getAuditExportFile` · since 1.0 · permission: `AuditTrail`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `AuditExportNum` | path | integer (int64) | **required** ·  |
-
-| Response | Meaning |
-|---|---|
-| `200` | The file. (application/pdf: string) (text/csv: string) (application/json: [AuditEventList](#auditeventlist)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `default` | An error. |
-
 ## Schemas
-
-### AuditEvent
-
-| Field | Type | Notes |
-|---|---|---|
-| `AuditEventNum` | integer (int64) | **required** · read-only · The event's number; for a security log row, its `SecurityLogNum`. |
-| `Source` | one of `Api`, `SecurityLog`, `Imported` | **required** · `Api`: recorded by the API. `SecurityLog`: an Open PMS security log row. `Imported`: brought in from the earlier audit log of a program that kept its own before it used the API, with its original time, so a patient's access history covers that time too. |
-| `ImportedFrom` | string, or null | For an imported event, which program's log it came from. |
-| `DateTime` | string (date-time) | **required** · When it happened (UTC for API events; the practice's offset for security log rows). |
-| `Action` | [AuditAction](enums.md#auditaction) | **required** |
-| `Outcome` | one of `Allowed`, `Denied`, `Failed` | **required** · `Denied`: refused by a permission or scope check; `Failed`: refused for another reason after the check. |
-| `Method` | one of `GET`, `POST`, `PUT`, `DELETE`, `None`, or null |  |
-| `Path` | string, or null | The operation's path template, for example `/patients/{PatNum}`. |
-| `OperationId` | string, or null |  |
-| `Resource` | string, or null | The resource family, for example `/patients`. |
-| `Key` | integer (int64), or null | The record's key. |
-| `PatNums` | array of integer (int64) | Every patient whose data was viewed or changed. |
-| `Fields` | array of string | For an update, the names of the fields that changed (never their values). |
-| `Actor` | one of `Staff`, `Service`, `Patient`, `DeviceStaff`, `DevicePatient`, `DeviceEmployee`, `Client`, `None`, or null |  |
-| `UserNum` | integer (int64), or null |  |
-| `UserName` | string, or null |  |
-| `PatientActor` | integer (int64), or null | For a patient token, the patient who acted (who may differ from the patient whose record it was). |
-| `EmployeeNum` | integer (int64), or null |  |
-| `ClientNum` | integer (int64), or null |  |
-| `ClientName` | string, or null |  |
-| `DeviceNum` | integer (int64), or null |  |
-| `SessionNum` | integer (int64), or null |  |
-| `RequestId` | string, or null | The request's ID (the `instance` of any error it returned). |
-| `RemoteAddress` | string, or null | The client's network address. |
-| `PermType` | string, or null | The permission checked (an `EnumPermType` name). |
-| `Reason` | string, or null | Why it was refused (`not_granted`, `date_limit`, `patient_scope`...), or the reason given for an export. |
-| `ClinicNum` | integer (int64), or null |  |
-| `SecurityLogNum` | integer (int64), or null | For an API write, the security log row it also wrote. |
-| `SecurityLog` | object, or null | For a security log row, its own fields. |
-| `HashValid` | boolean, or null | Whether the row's hash matches (null when it has none). |
-
-### AuditEventList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [AuditEvent](#auditevent) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
-### AuditExport
-
-| Field | Type | Notes |
-|---|---|---|
-| `AuditExportNum` | integer (int64) | **required** · read-only |
-| `PatNum` | integer (int64) | **required** |
-| `From` | string (date) | **required** |
-| `To` | string (date) | **required** |
-| `Format` | one of `Pdf`, `Csv`, `Json` | **required** |
-| `IncludeViews` | boolean |  |
-| `Reason` | string |  |
-| `State` | one of `Queued`, `Running`, `Completed`, `Failed` | **required** |
-| `EventCount` | integer, or null |  |
-| `Error` | string, or null |  |
-| `UserNum` | integer (int64) | **required** · Who asked for it. |
-| `DateTimeCreated` | string (date-time) | **required** |
-| `DateTimeCompleted` | string (date-time), or null |  |
-| `ExpiresAt` | string (date-time), or null | When the file is removed. |
-
-### AuditExportCreate
-
-| Field | Type | Notes |
-|---|---|---|
-| `PatNum` | integer (int64) | **required** |
-| `From` | string (date) | **required** |
-| `To` | string (date) | **required** |
-| `Format` | one of `Pdf`, `Csv`, `Json` | **required** |
-| `IncludeViews` | boolean | Include reads as well as changes. |
-| `Reason` | string, at most 255 characters | **required** · Why the export is made, for example "patient request of 2026-03-02". |
-
-### AuditExportList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [AuditExport](#auditexport) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
 
 ### AuditLines
 
@@ -797,20 +539,6 @@ What was printed. `logPrinting` says which members a `Kind` takes; another one i
 | `LogSource` | string | **required** · A `LogSources` name, or `ToldByClient` for a line that a client told with `logAuditLines`. A client must accept one that it does not know. |
 | `DateTPrevious` | string (date-time), or null | **required** · When the record was last changed before this, or null when that isn't known. |
 | `DateService` | string (date), or null | **required** · For a line of `OrthoChartEditFull`, the date of service that its text names; the window groups the lines by it. Null when the text names none, and for every other line. |
-
-### AuditVerification
-
-| Field | Type | Notes |
-|---|---|---|
-| `From` | string (date-time) | **required** |
-| `To` | string (date-time) | **required** |
-| `Checked` | integer | **required** · How many rows were checked. |
-| `Valid` | boolean | **required** |
-| `Problems` | array of object | **required** |
-
-### NextLink
-
-The URL of the next page, or null on the last page.
 
 ### ServerDateTime
 

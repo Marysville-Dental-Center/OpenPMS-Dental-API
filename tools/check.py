@@ -246,6 +246,26 @@ def members(doc, answer):
         parts += s.get("allOf", [])
     return names
 
+def check_taken_out(doc, op_ids, E):
+    """An operation that was taken out (tools/taken-out.tsv) doesn't come back under its name, and no text sends a reader to it."""
+    gone = {}
+    with open(os.path.join(ROOT, "tools", "taken-out.tsv"), encoding="utf-8") as fh:
+        for line in fh:
+            if line.startswith("#") or not line.strip(): continue
+            name, method, path, why, instead = line.rstrip("\n").split("\t")
+            if name in gone: E(f"tools/taken-out.tsv: {name} stands twice")
+            if why not in ("never served", "planned") or (why == "never served") != bool(instead): E(f"tools/taken-out.tsv: {name} needs `never served` with what does it instead, or `planned`")
+            gone[name] = f"{method} {path}"
+            for other in re.findall(r"\b[a-z]+[A-Z]\w*", instead):
+                if other not in op_ids: E(f"tools/taken-out.tsv: {name} names {other}, which is no operation")
+    for name in sorted(set(gone) & set(op_ids)): E(f"{name} was taken out (tools/taken-out.tsv): a new operation gets a name of its own")
+    names = re.compile(r"\b(" + "|".join(map(re.escape, gone)) + r")\b")
+    def chk(node, where):
+        for k, v in node.items():
+            if k in ("description", "summary", "Description") and isinstance(v, str):
+                for name in sorted(set(names.findall(v))): E(f"{where}: names {name}, which was taken out (tools/taken-out.tsv)")
+    walk(doc, chk)
+
 def check_subjects(doc, tags, E):
     """Each tag stands in exactly one subject (`x-tagGroups`), as the reference is ordered by them."""
     placed = [t for g in doc.get("x-tagGroups", []) for t in g["tags"]]
@@ -501,6 +521,8 @@ def main():
             if m in ("post", "put", "patch") and "requestBody" not in op and not op.get("x-no-body"):
                 W(f"{w}: no requestBody")
 
+    if not args.assume_core: check_taken_out(doc, op_ids, E)
+
     for oid in sorted(known - ungrantable):
         E(f"tools/ungrantable-known.txt: {oid} is right now, or gone: take it off the list")
 
@@ -523,7 +545,8 @@ def main():
     named = set(resolve(doc, "#/components/schemas/SystemPart/properties/Name/enum") or [])
     for p in sorted(of_files - in_order):
         E(f"openapi/openapi.yaml: x-parts lacks {p}, which has a file")
-    for p in sorted(of_files ^ named):
+    # "payments" is a part's name in answers of a released version; its operations are planned (docs/guide.md).
+    for p in sorted((of_files ^ named) - ({"payments"} - of_files)):
         E(f"schema SystemPart: Name {'has' if p in named else 'lacks'} {p}, {'which is no part' if p in named else 'a part of openapi/'}")
 
     # schemas

@@ -45,10 +45,7 @@ domains:
           and for a video the trimmed start and end. At most one per image; without one the image shows
           unfiltered. Brightness and contrast are on the document itself. An event names the patient whose image it is.
         ops: [list, get]
-        retired:
-          create: "Filters are saved with the image's brightness and contrast, as one change (`saveImageAdjustments`)."
-          update: "Filters are saved with the image's brightness and contrast, as one change (`saveImageAdjustments`)."
-          delete: "Neutral filters delete the row (`saveImageAdjustments`), and so does the image's delete."
+        also_emits: [created, updated, deleted]
         filters:
           - DocNum
           - name: DocNums
@@ -449,7 +446,8 @@ domains:
           One HL7 message sent or received (`MsgText`), with its state (`HL7Status`: waiting to go out, sent,
           received, or failed), the patient and appointment it is about, and a note. Messages to send are made
           when the records they carry change; the HL7 service sends them and sets their state.
-        ops: [list, get, create, update]
+        ops: [list, get]
+        also_emits: [created]
         filters:
           - HL7Status
           - AptNum
@@ -463,9 +461,6 @@ domains:
         field_descriptions:
           HL7Status: 'The message''s state, relative to this program: OutPending (waiting to be sent), OutSent, OutFailed, InProcessed or InFailed.'
         permissions: {read: [Setup], create: [], update: []}
-        descriptions:
-          create: Queues a message, as the client does when an appointment or procedure it carries changes. Any signed-in user may.
-          update: Sets the state and note, as the HL7 service does after sending or failing.
         actions:
           - name: Note
             method: PUT
@@ -489,7 +484,8 @@ domains:
         label_one: procedure sent by HL7
         event: hl7procattach
         description: That a procedure (`ProcNum`) was sent in an HL7 message, so it is not sent again.
-        ops: [list, get, create, delete]
+        ops: [list, get]
+        also_emits: [created, deleted]
         filters: [HL7MsgNum, ProcNum]
         create_required: [HL7MsgNum, ProcNum]
         permissions: {read: [Setup], create: [], delete: [Setup]}

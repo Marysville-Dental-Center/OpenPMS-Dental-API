@@ -17,8 +17,7 @@ domains:
         event: claimattach
         description: >-
           One image file attached to a claim: its name in the practice's file store (`ActualFileName`) and the
-          name shown (`DisplayedFileName`). Attachments sent electronically go through
-          `clearinghouse/attachments`, which gives the ID put in the claim.
+          name shown (`DisplayedFileName`).
         ops: [list, get, create, delete]
         filters: [ClaimNum, ClaimNums]
         create_required: [ClaimNum, ActualFileName]

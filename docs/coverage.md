@@ -366,7 +366,7 @@ serves, which are left out on purpose, and which are not decided yet.
 | `apikey` (APIKey) | removed: a copy of Open Dental's API customer keys; Open Dental's API is not part of Open PMS - Dental. |
 | `activeinstance` (ActiveInstance) | internal: tracks the running client sessions on each workstation. |
 | `address` (Address) | removed: a second, physical address of a patient for sales tax; nothing in the program reads or writes it. |
-| `apisubscription` (ApiSubscription) | superseded: Open Dental's API Service subscriptions; the API's own events and webhook subscriptions replace them. |
+| `apisubscription` (ApiSubscription) | superseded: Open Dental's API Service subscriptions; the API's own events replace them. |
 | `apptgeneralmessagesent` (ApptGeneralMessageSent) | removed: eServices automated messaging send log; automated messages are the workflow part's sending. |
 | `apptnewpatthankyousent` (ApptNewPatThankYouSent) | removed: eServices automated messaging send log; automated messages are the workflow part's sending. |
 | `apptreminderrule` (ApptReminderRule) | removed: eServices automated messaging rules; the workflow part's job types and templates replace them. |
@@ -375,7 +375,7 @@ serves, which are left out on purpose, and which are not decided yet.
 | `autocommexcludedate` (AutoCommExcludeDate) | removed: holiday exclusions of eServices automated messaging; the workflow calendar replaces them. |
 | `branding` (Branding) | removed: branding of Open Dental's hosted patient apps; schema compatibility only, nothing reads it. |
 | `bugsubmission` (BugSubmission) | hq: crash reports sent to Open Dental's bugs database; telemetry is removed. |
-| `carecreditwebresponse` (CareCreditWebResponse) | superseded: a financing vendor's transaction records; payments through any processor are the payments part. |
+| `carecreditwebresponse` (CareCreditWebResponse) | superseded: a financing vendor's transaction records; payments through other processors are planned (docs/guide.md). |
 | `centralconnection` (CentralConnection) | credentials: the Central Manager's database connections, with database and user passwords. |
 | `chat` (Chat) | removed: intra-office chat is excluded (owner decision); schema compatibility only. |
 | `chatattach` (ChatAttach) | removed: intra-office chat is excluded (owner decision); schema compatibility only. |
@@ -394,7 +394,7 @@ serves, which are left out on purpose, and which are not decided yet.
 | `confirmationrequest` (ConfirmationRequest) | removed: eServices appointment confirmation requests; confirmations are the scheduling part's bookings/Confirm. |
 | `conngroupattach` (ConnGroupAttach) | internal: the Central Manager's own grouping of database connections, not practice data. |
 | `connectiongroup` (ConnectionGroup) | internal: the Central Manager's own grouping of database connections, not practice data. |
-| `creditcard` (CreditCard) | not a core resource of its own: `/creditcards` serves saved cards without their tokens; a patient-facing application's saved methods and schedules are the payments part's, and the program's recurring charges on its saved cards are the RecurringCharges workflow job (listDueRecurringCharges). |
+| `creditcard` (CreditCard) | not a core resource of its own: `/creditcards` serves saved cards without their tokens; a patient-facing application's saved methods and schedules are planned (docs/guide.md), and the program's recurring charges on its saved cards are the RecurringCharges workflow job (listDueRecurringCharges). |
 | `custrefentry` (CustRefEntry) | hq: Open Dental headquarters' customer reference tracking. |
 | `custreference` (CustReference) | hq: Open Dental headquarters' customer reference tracking (a row is made per patient but only headquarters uses it). |
 | `dashboardar` (DashboardAR) | internal: a cache of monthly receivables totals for the dashboard, refilled when cleared. |
@@ -421,7 +421,7 @@ serves, which are left out on purpose, and which are not decided yet.
 | `entrylog` (EntryLog) | superseded: an extra security log entry for appointment creation; the API's audit part records every change. |
 | `erxlog` (ErxLog) | internal: the raw requests the electronic prescribing bridge sent, kept to match prescriptions that come back. |
 | `fhircontactpoint` (FHIRContactPoint) | removed: part of Open Dental's FHIR API subscriptions, which Open PMS - Dental does not ship. |
-| `fhirsubscription` (FHIRSubscription) | removed: Open Dental's FHIR API subscriptions; the API's own subscriptions replace them. |
+| `fhirsubscription` (FHIRSubscription) | removed: Open Dental's FHIR API subscriptions; the API's own events replace them. |
 | `famaging` (FamAging) | internal: a scratch table for the aging calculation, emptied when it finishes. |
 | `forkreleasepart` (ForkReleasePart) | internal: the program's release channel, stored in the database for distributing the program. |
 | `glidewellacct` (GlidewellAcct) | credentials: a dental lab vendor's account numbers and API keys. |
@@ -446,7 +446,7 @@ serves, which are left out on purpose, and which are not decided yet.
 | `promotion` (Promotion) | removed: campaigns of the removed hosted mass e-mail service. |
 | `promotionlog` (PromotionLog) | removed: sends of the removed hosted mass e-mail service. |
 | `queryfilter` (QueryFilter) | internal: filters of the Query Monitor, a database tool that shows running SQL. |
-| `recurringcharge` (RecurringCharge) | superseded: the RecurringCharges workflow job writes them, and its runs and attempts show them (getBillingChargeRun, resolveRecurringChargeInDoubt); a patient-facing application's schedules are payments/schedules. |
+| `recurringcharge` (RecurringCharge) | superseded: the RecurringCharges workflow job writes them, and its runs and attempts show them (getBillingChargeRun, resolveRecurringChargeInDoubt); a patient-facing application's schedules are planned (docs/guide.md). |
 | `registrationkey` (RegistrationKey) | removed: registration keys and license checks were removed. |
 | `reseller` (Reseller) | hq: headquarters' reseller accounts, with reseller portal credentials. |
 | `resellerservice` (ResellerService) | hq: headquarters' price list for resellers. |
@@ -475,7 +475,7 @@ serves, which are left out on purpose, and which are not decided yet.
 | `utm` (Utm) | removed: campaign tracking codes of the removed hosted services; no code uses it. |
 | `webschedcarrierrule` (WebSchedCarrierRule) | removed: rules of the removed hosted online scheduling service. |
 | `webschedrecall` (WebSchedRecall) | removed: reminders of the removed hosted online scheduling service; online booking is the scheduling part. |
-| `xwebresponse` (XWebResponse) | superseded: one card gateway's responses; card processing is the processor-neutral payments part. |
+| `xwebresponse` (XWebResponse) | superseded: one card gateway's responses; card processing through other processors is planned (docs/guide.md). |
 
 ## Not decided
 

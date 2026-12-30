@@ -2,14 +2,14 @@
 
 # Events
 
-Every event type the server emits, on `GET /events` and to webhook subscriptions. [Reference index](README.md)
+Every event type the server emits, on `GET /events`. [Reference index](README.md)
 
 | Type | Resource | Meaning | Who may receive it |
 |---|---|---|---|
 | `system.changes_unknown` | `/events` | Something may have changed that no other event tells. `Types` names the families it may concern; without it, everything. The client reads again what it shows of them. With `Types` it comes after a save that changed more records than its events name (a fix of Database Maintenance, a merge of patients) or that ended with an error after it had changed some; without `Types` when nobody can know what changed: after the service was cut off, an event was lost, or a command changed the database beside it. An ordinary stop and start is none of these, and after a restored database the stream says `reset`. Only on a stream opened with `Position`, and there whatever its `Types` are. | any signed-in user |
 | `system.screens_changed` | `/events` | Something changed that a screen shows which the caller may read, and its own event needs a permission that the caller does not have. It says no more than that: `PatNum` is the patient's only where every such screen compares the hidden event by `PatNum` (`By` in its `x-changed-by`). If one of them compares it by `Day`, `ClinicNum` or `All`, or the event is of no patient, `PatNum` is null, and it concerns every screen that names this type. At most one for each patient of a save, with the number of the last event that it stands for. Only on a stream opened with `Position`, and there whatever its `Types` are; never for a patient's token. | any signed-in user |
 | `settings.updated` | `/settings/values` | Settings of a part changed (the part and the keys changed, never the values). | any signed-in user |
-| `subscription.failing` | `/subscriptions` | A webhook subscription stopped receiving deliveries after 3 days of retries. | `ApiSubscription` |
+| `subscription.failing` | `/subscriptions` | Never emitted; no operation of this version keeps subscriptions. | `ApiSubscription` |
 | `programlink.updated` | `/programlinks` | A program link's credentials were set or cleared, or a test was recorded (never a value). | `Setup` |
 | `carecredit.response.updated` | `/carecredit/responses` | A CareCredit transaction or QuickScreen row was made or changed. The event names the row and its patient. | `AccountModule` |
 | `auth.session.created` | `/auth/sessions` | A session was opened (staff sign-in, a patient token, a shared-device session). | `SecurityAdmin` |
@@ -22,9 +22,6 @@ Every event type the server emits, on `GET /events` and to webhook subscriptions
 | `grouppermission.created` | `/grouppermissions` | A group permission was created. `Resource` is the row's path with its key (`/grouppermissions/forkgrouppermission-12`); `Key` is null. | `SecurityAdmin` |
 | `grouppermission.updated` | `/grouppermissions` | A group permission was updated. `Resource` is the row's path with its key; `Key` is null. | `SecurityAdmin` |
 | `grouppermission.deleted` | `/grouppermissions` | A group permission was deleted. `Resource` is the row's path with its key; `Key` is null. | `SecurityAdmin` |
-| `audit.export.completed` | `/audit/exports` | An audit export finished and its file can be fetched. | `AuditTrail` |
-| `audit.export.failed` | `/audit/exports` | An audit export failed. | `AuditTrail` |
-| `audit.chain.broken` | `/audit/events` | A verification found an audit event or security log row whose hash does not match. A workflow alert is raised as well. | `AuditTrail`, `SecurityAdmin` |
 | `appointment.created` | `/appointments` | A appointment was created. | `AppointmentsModule` |
 | `appointment.updated` | `/appointments` | A appointment was updated. | `AppointmentsModule` |
 | `appointment.deleted` | `/appointments` | A appointment was deleted. | `AppointmentsModule` |
@@ -193,9 +190,9 @@ Every event type the server emits, on `GET /events` and to webhook subscriptions
 | `mountdef.created` | `/mountdefs` | A mount layout was created. | `ImagingModule` |
 | `mountdef.updated` | `/mountdefs` | A mount layout was updated. | `ImagingModule` |
 | `mountdef.deleted` | `/mountdefs` | A mount layout was deleted. | `ImagingModule` |
-| `sheet.created` | `/sheets` | A sheet was created. | `FamilyModule`, `ChartModule` |
 | `sheet.updated` | `/sheets` | A sheet was updated. | `FamilyModule`, `ChartModule` |
 | `sheet.deleted` | `/sheets` | A sheet was deleted. | `FamilyModule`, `ChartModule` |
+| `sheet.created` | `/sheets` | A sheet was created. | `FamilyModule`, `ChartModule` |
 | `sheetfield.created` | `/sheetfields` | A sheet field was created. | `FamilyModule`, `ChartModule` |
 | `sheetfield.updated` | `/sheetfields` | A sheet field was updated. | `FamilyModule`, `ChartModule` |
 | `sheetfield.deleted` | `/sheetfields` | A sheet field was deleted. | `FamilyModule`, `ChartModule` |
@@ -264,9 +261,9 @@ Every event type the server emits, on `GET /events` and to webhook subscriptions
 | `etrans.updated` | `/etranss` | A electronic transaction record was updated. | `ClaimView` |
 | `etrans.deleted` | `/etranss` | An electronic transaction record was deleted (an ERA, by `deleteEra`). | `ClaimView` |
 | `etrans.created` | `/etranss` | An electronic transaction record was created (an eligibility request and its answer, by `requestEligibility`). | `ClaimView` |
-| `eobattach.created` | `/eobattaches` | A EOB attachment was created. | `ClaimView` |
 | `eobattach.updated` | `/eobattaches` | A EOB attachment was updated. | `ClaimView` |
 | `eobattach.deleted` | `/eobattaches` | A EOB attachment was deleted. | `ClaimView` |
+| `eobattach.created` | `/eobattaches` | A EOB attachment was created. | `ClaimView` |
 | `discountplan.created` | `/discountplans` | A discount plan was created. | any signed-in user |
 | `discountplan.updated` | `/discountplans` | A discount plan was updated. | any signed-in user |
 | `discountplansub.created` | `/discountplansubs` | A discount plan subscription was created. | `FamilyModule`, `TPModule` |
@@ -862,9 +859,9 @@ Every event type the server emits, on `GET /events` and to webhook subscriptions
 | `employee.created` | `/employees` | A employee was created. | any signed-in user |
 | `employee.updated` | `/employees` | A employee was updated. | any signed-in user |
 | `employee.deleted` | `/employees` | A employee was deleted. | any signed-in user |
-| `clockevent.created` | `/clockevents` | A clock event was created. | any signed-in user |
 | `clockevent.updated` | `/clockevents` | A clock event was updated. | any signed-in user |
 | `clockevent.deleted` | `/clockevents` | A clock event was deleted. | any signed-in user |
+| `clockevent.created` | `/clockevents` | A clock event was created. | any signed-in user |
 | `timeadjust.created` | `/timeadjusts` | A time card adjustment was created. | any signed-in user |
 | `timeadjust.updated` | `/timeadjusts` | A time card adjustment was updated. | any signed-in user |
 | `timeadjust.deleted` | `/timeadjusts` | A time card adjustment was deleted. | any signed-in user |
@@ -955,7 +952,7 @@ Every event type the server emits, on `GET /events` and to webhook subscriptions
 | `clearinghouse.report.available` | `/clearinghouse/reports` | A reply is ready to pick up: an acknowledgement, a claim status, a remittance, or the 271 or 277 of an inquiry answered later. | `ClaimSend`, `ClaimView` |
 | `clearinghouse.report.acknowledged` | `/clearinghouse/reports` | A client acknowledged a report after importing it. | `ClaimSend`, `ClaimView` |
 | `clearinghouse.inquiry.completed` | `/clearinghouse/eligibility` | An eligibility or claim-status inquiry that was answered with `202` is now complete (or failed). | `InsuranceVerification`, `ClaimView` |
-| `clearinghouse.attachment.updated` | `/clearinghouse/attachments` | An attachment changed: an image was added or removed, it was submitted, or the payer accepted or refused it. | `ClaimSend` |
+| `clearinghouse.attachment.updated` | `/clearinghouse/attachments` | Never emitted; no operation of this version keeps attachments. | `ClaimSend` |
 | `clearinghouse.delivery.updated` | `/clearinghouse/deliveries` | A part of a claim's delivery changed state (held for a person, sent, confirmed, waiting to be mailed, mailed). | `ClaimSend` |
 | `clearinghouse.delivery.failed` | `/clearinghouse/deliveries` | A claim could not be delivered on any channel the payer offers; a workflow alert is raised too. | `ClaimSend` |
 | `clearinghouse.mailing.created` | `/clearinghouse/mailings` | Something must be printed and mailed. | `ClaimSend` |
@@ -998,17 +995,6 @@ Every event type the server emits, on `GET /events` and to webhook subscriptions
 | `speech.devices.updated` | `/speech/devices` | The providers' microphones and button devices, or what a button does, changed. | `SpeechDictate` |
 | `speech.consent.recorded` | `/speech/consents` | A patient's answer on recording a conversation was recorded. | `SpeechDictate` |
 | `speech.settings.updated` | `/speech/settings` | The speech settings changed. | any signed-in user |
-| `payments.intent.created` | `/payments/intents` | A payment was started. | `AccountModule` |
-| `payments.transaction.approved` | `/payments/transactions` | A charge was approved and waits to be posted. | `AccountModule` |
-| `payments.transaction.declined` | `/payments/transactions` | A charge was declined. | `AccountModule` |
-| `payments.transaction.failed` | `/payments/transactions` | A charge failed (the processor could not be reached or answered with an error). | `AccountModule` |
-| `payments.transaction.refunded` | `/payments/transactions` | A transaction was refunded in full or in part. | `AccountModule` |
-| `payments.transaction.voided` | `/payments/transactions` | A transaction was voided before settlement. | `AccountModule` |
-| `payments.transaction.posted` | `/payments/transactions` | A transaction was posted to the ledger. | `AccountModule` |
-| `payments.method.created` | `/payments/methods` | A payment method was saved. | `AccountModule` |
-| `payments.method.deleted` | `/payments/methods` | A saved payment method was removed. | `AccountModule` |
-| `payments.schedule.charged` | `/payments/schedules` | A recurring charge ran (approved or declined). | `AccountModule` |
-| `payments.schedule.updated` | `/payments/schedules` | A recurring charge was created or changed. | `AccountModule` |
 | `analytics.metric.refreshed` | `/analytics/metrics` | A metric's precomputed values were refreshed; clients showing it may re-read. | `Reports`, `GraphicalReports`, `ReportProdInc` |
 | `analytics.metric.refreshfailed` | `/analytics/metrics` | A metric's scheduled refresh failed; its values stay at the previous refresh. A workflow alert is raised as well. | `GraphicalReportSetup` |
 | `analytics.metric.targetchanged` | `/analytics/metrics` | The practice's target for a metric was set or removed. | `Reports`, `GraphicalReports`, `ReportProdInc`, `DashboardWidget` |

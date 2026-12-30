@@ -30,34 +30,6 @@ Operation: `getOrthoCase` · since 1.0 · permission: `AccountModule` or `ChartM
 
 Answer: [OrthoCase](orthodontics.md#orthocase)
 
-### `POST /orthocases`
-
-Not served by the reference implementation: a case is made whole, with its schedule and its banding procedure, by `saveOrthoCase`.
-
-Operation: `createOrthoCase` · since 1.0 · permission: `AccountModule` · can answer with `getAccountModule` (`Openpms-Screen`) · billing write (see the proposal, section 8)
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
-
-Request body (`application/json`): [OrthoCaseCreate](#orthocasecreate)
-
-Answer: [OrthoCase](orthodontics.md#orthocase)
-
-### `PUT /orthocases/{OrthoCaseNum}`
-
-Not served by the reference implementation: a case is saved with its schedule by `saveOrthoCase`, and made active by `activateOrthoCase`.
-
-Operation: `updateOrthoCase` · since 1.0 · permission: `AccountModule` · can answer with `getAccountModule` (`Openpms-Screen`) · billing write (see the proposal, section 8)
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
-
-Request body (`application/json`): [OrthoCaseUpdate](#orthocaseupdate)
-
-Answer: [OrthoCase](orthodontics.md#orthocase)
-
 ### `DELETE /orthocases/{OrthoCaseNum}`
 
 Deletes the case with its production schedule and its links to procedures and payment plans; the procedures and plans themselves stay, and so do their estimates. Only an active case is deleted (409 `inactive_case`).
@@ -96,28 +68,6 @@ Operation: `getOrthoChartRow` · since 1.0 · permission: `ChartModule`
 
 Answer: [OrthoChartRow](orthodontics.md#orthochartrow)
 
-### `POST /orthochartrows`
-
-Operation: `createOrthoChartRow` · since 1.0 · permission: `OrthoChartEditFull` or `OrthoChartEditUser`
-
-Request body (`application/json`): [OrthoChartRowCreate](#orthochartrowcreate)
-
-Answer: [OrthoChartRow](orthodontics.md#orthochartrow)
-
-### `PUT /orthochartrows/{OrthoChartRowNum}`
-
-Operation: `updateOrthoChartRow` · since 1.0 · permission: `OrthoChartEditFull` or `OrthoChartEditUser`
-
-Request body (`application/json`): [OrthoChartRowUpdate](#orthochartrowupdate)
-
-Answer: [OrthoChartRow](orthodontics.md#orthochartrow)
-
-### `DELETE /orthochartrows/{OrthoChartRowNum}`
-
-Deletes the row with its cells. `OrthoChartEditFull` with its date limit, by the row's date. Enters the security log.
-
-Operation: `deleteOrthoChartRow` · since 1.0 · permission: `OrthoChartEditFull`
-
 ## `/orthocharts`
 
 Better saved with [`saveOrthoChart`](orthodontics.md#post-orthochartssave).
@@ -142,28 +92,6 @@ Answer: [OrthoChartList](#orthochartlist)
 Operation: `getOrthoChart` · since 1.0 · permission: `ChartModule`
 
 Answer: [OrthoChart](orthodontics.md#orthochart)
-
-### `POST /orthocharts`
-
-Operation: `createOrthoChart` · since 1.0 · permission: `OrthoChartEditFull` or `OrthoChartEditUser`
-
-Request body (`application/json`): [OrthoChartCreate](#orthochartcreate)
-
-Answer: [OrthoChart](orthodontics.md#orthochart)
-
-### `PUT /orthocharts/{OrthoChartNum}`
-
-`OrthoChartEditUser` allows only the cells of rows the user entered, or that nobody signed; `OrthoChartEditFull` allows any. Both have their date limits, by the row's date. Entered in the security log. The program saves a chart with `saveOrthoChart`.
-
-Operation: `updateOrthoChart` · since 1.0 · permission: `OrthoChartEditFull` or `OrthoChartEditUser`
-
-Request body (`application/json`): [OrthoChartUpdate](#orthochartupdate)
-
-Answer: [OrthoChart](orthodontics.md#orthochart)
-
-### `DELETE /orthocharts/{OrthoChartNum}`
-
-Operation: `deleteOrthoChart` · since 1.0 · permission: `OrthoChartEditFull` or `OrthoChartEditUser`
 
 ## `/orthocharttablinks`
 
@@ -371,28 +299,6 @@ Operation: `getOrthoPlanLink` · since 1.0 · permission: `AccountModule`
 
 Answer: [OrthoPlanLink](#orthoplanlink)
 
-### `POST /orthoplanlinks`
-
-A case has at most one active link of each type (409). Linking a payment plan changes what it charges for, as `payplanlinks` does.
-
-Operation: `createOrthoPlanLink` · since 1.0 · permission: `PayPlanEdit` · billing write (see the proposal, section 8)
-
-Request body (`application/json`): [OrthoPlanLinkCreate](#orthoplanlinkcreate)
-
-Answer: [OrthoPlanLink](#orthoplanlink)
-
-### `PUT /orthoplanlinks/{OrthoPlanLinkNum}`
-
-Operation: `updateOrthoPlanLink` · since 1.0 · permission: `PayPlanEdit` · billing write (see the proposal, section 8)
-
-Request body (`application/json`): [OrthoPlanLinkUpdate](#orthoplanlinkupdate)
-
-Answer: [OrthoPlanLink](#orthoplanlink)
-
-### `DELETE /orthoplanlinks/{OrthoPlanLinkNum}`
-
-Operation: `deleteOrthoPlanLink` · since 1.0 · permission: `PayPlanEdit` · billing write (see the proposal, section 8)
-
 ## `/orthoproclinks`
 
 ### `GET /orthoproclinks`
@@ -413,22 +319,6 @@ Answer: [OrthoProcLinkList](#orthoproclinklist)
 Operation: `getOrthoProcLink` · since 1.0 · permission: `AccountModule` or `ChartModule`
 
 Answer: [OrthoProcLink](#orthoproclink)
-
-### `POST /orthoproclinks`
-
-The procedure must be the case's patient's and not already linked to a case (409). Sets the procedure's fee and estimate from the case and its schedule.
-
-Operation: `createOrthoProcLink` · since 1.0 · permission: `AccountModule` · billing write (see the proposal, section 8)
-
-Request body (`application/json`): [OrthoProcLinkCreate](#orthoproclinkcreate)
-
-Answer: [OrthoProcLink](#orthoproclink)
-
-### `DELETE /orthoproclinks/{OrthoProcLinkNum}`
-
-Detaches the procedure; its fee and estimate are computed again the ordinary way.
-
-Operation: `deleteOrthoProcLink` · since 1.0 · permission: `AccountModule` · billing write (see the proposal, section 8)
 
 ## `/orthorxs`
 
@@ -487,37 +377,7 @@ Operation: `getOrthoSchedule` · since 1.0 · permission: `AccountModule` or `Ch
 
 Answer: [OrthoSchedule](orthodontics.md#orthoschedule)
 
-### `PUT /orthoschedules/{OrthoScheduleNum}`
-
-Recomputes the fees and estimates of the case's linked procedures that are not complete.
-
-Operation: `updateOrthoSchedule` · since 1.0 · permission: `AccountModule` · billing write (see the proposal, section 8)
-
-Request body (`application/json`): [OrthoScheduleUpdate](#orthoscheduleupdate)
-
-Answer: [OrthoSchedule](orthodontics.md#orthoschedule)
-
 ## Schemas
-
-### OrthoCaseCreate
-
-Fields for a new OrthoCase.
-
-| Field | Type | Notes |
-|---|---|---|
-| `PatNum` | integer (int64), or null | **required** · set on create only · refers to `patient.PatNum` · FK to patient.PatNum. The patient on this ortho case |
-| `ProvNum` | integer (int64), or null | **required** · refers to `provider.ProvNum` · FK to provider.ProvNum |
-| `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum |
-| `Fee` | number, money | **required** · Total amount of procedure fees. Is editable by user |
-| `FeeInsPrimary` | number, money | The amount that primary insurance will cover for the entire ortho case |
-| `FeePat` | number, money | Calculated from Fee - FeeIns |
-| `BandingDate` | string (date), or null | **required** · Date of Banding |
-| `DebondDate` | string (date), or null | Date of Debond |
-| `DebondDateExpected` | string (date), or null | Date of expected Debond |
-| `IsTransfer` | boolean | Used to denote that the banding date is used as the transfer date instead |
-| `OrthoType` | integer (int64), or null | refers to `definition.DefNum` · The ortho case type, a definition number; null when none. |
-| `IsActive` | boolean | Determines whether or not this is an active ortho case |
-| `FeeInsSecondary` | number, money | The amount that secondary insurance will cover for the entire ortho case. Will be set to zero if patient doesn't have secondary insurance |
 
 ### OrthoCaseList
 
@@ -531,39 +391,6 @@ Fields for a new OrthoCase.
 
 The URL of the next page, or null on the last page.
 
-### OrthoCaseUpdate
-
-The OrthoCase fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
-| `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum |
-| `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum |
-| `Fee` | number, money | Total amount of procedure fees. Is editable by user |
-| `FeeInsPrimary` | number, money | The amount that primary insurance will cover for the entire ortho case |
-| `FeePat` | number, money | Calculated from Fee - FeeIns |
-| `BandingDate` | string (date), or null | Date of Banding |
-| `DebondDate` | string (date), or null | Date of Debond |
-| `DebondDateExpected` | string (date), or null | Date of expected Debond |
-| `IsTransfer` | boolean | Used to denote that the banding date is used as the transfer date instead |
-| `OrthoType` | integer (int64), or null | refers to `definition.DefNum` · The ortho case type, a definition number; null when none. |
-| `IsActive` | boolean | Determines whether or not this is an active ortho case |
-| `FeeInsSecondary` | number, money | The amount that secondary insurance will cover for the entire ortho case. Will be set to zero if patient doesn't have secondary insurance |
-
-### OrthoChartCreate
-
-Fields for a new OrthoChart.
-
-| Field | Type | Notes |
-|---|---|---|
-| `PatNum` | integer (int64), or null | **required** · set on create only · refers to `patient.PatNum` · Deprecated, FK to patient.PatNum |
-| `DateService` | string (date), or null | Deprecated, use orthochartrow table instead. Date of service |
-| `FieldName` | string, at most 255 characters | **required** · set on create only · Keyed to displayfield.Description |
-| `FieldValue` | string, at most 65,535 bytes | Stores the text that the user entered or picked |
-| `UserNum` | integer (int64), or null | refers to `userod.UserNum` · Deprecated, use orthochartrow table instead. FK to userod.UserNum. The user that created or last edited an ortho chart field |
-| `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · Deprecated, use orthochartrow table instead. FK to provider.ProvNum. Can be 0 |
-| `OrthoChartRowNum` | integer (int64), or null | **required** · set on create only · refers to `orthochartrow.OrthoChartRowNum` · FK to orthochartrow.OrthoChartRowNum |
-
 ### OrthoChartList
 
 | Field | Type | Notes |
@@ -572,17 +399,6 @@ Fields for a new OrthoChart.
 | `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
 
-### OrthoChartRowCreate
-
-Fields for a new OrthoChartRow.
-
-| Field | Type | Notes |
-|---|---|---|
-| `PatNum` | integer (int64), or null | **required** · set on create only · refers to `patient.PatNum` · FK to patient.PatNum |
-| `DateTimeService` | string (date-time), or null | **required** · DateTime of service |
-| `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum |
-| `Signature` | string, at most 65,535 bytes | The signature over the row's cells as the client stores it (a signature-pad or drawn signature encoded with the row's text); empty when unsigned. |
-
 ### OrthoChartRowList
 
 | Field | Type | Notes |
@@ -590,16 +406,6 @@ Fields for a new OrthoChartRow.
 | `Items` | array of [OrthoChartRow](orthodontics.md#orthochartrow) | **required** |
 | `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
-### OrthoChartRowUpdate
-
-The OrthoChartRow fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
-| `DateTimeService` | string (date-time), or null | DateTime of service |
-| `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum |
-| `Signature` | string, at most 65,535 bytes | The signature over the row's cells as the client stores it (a signature-pad or drawn signature encoded with the row's text); empty when unsigned. |
 
 ### OrthoChartTabCreate
 
@@ -670,17 +476,6 @@ The OrthoChartTab fields to change; fields left out keep their value.
 | `TabName` | string, at most 255 characters | The description of the tab which shows in the UI. User editable |
 | `ItemOrder` | integer (int32) | Item order of the tabs. This is how they will display within the Ortho Chart window |
 | `IsHidden` | boolean |  |
-
-### OrthoChartUpdate
-
-The OrthoChart fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
-| `DateService` | string (date), or null | Deprecated, use orthochartrow table instead. Date of service |
-| `FieldValue` | string, at most 65,535 bytes | Stores the text that the user entered or picked |
-| `UserNum` | integer (int64), or null | refers to `userod.UserNum` · Deprecated, use orthochartrow table instead. FK to userod.UserNum. The user that created or last edited an ortho chart field |
-| `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · Deprecated, use orthochartrow table instead. FK to provider.ProvNum. Can be 0 |
 
 ### OrthoHardwareCreate
 
@@ -774,17 +569,6 @@ Attaches a payment plan (a patient or insurance plan) or the production schedule
 | `SecDateTEntry` | string (date-time), or null | read-only · DateTime. Date plan link was added. Not editable by user |
 | `SecUserNumEntry` | integer (int64), or null | read-only · refers to `userod.UseNum` · FK to userod.UseNum. User that added the plan link |
 
-### OrthoPlanLinkCreate
-
-Fields for a new OrthoPlanLink.
-
-| Field | Type | Notes |
-|---|---|---|
-| `OrthoCaseNum` | integer (int64), or null | **required** · set on create only · refers to `orthocase.OrthoCaseNum` · FK to orthocase.OrthoCaseNum |
-| `LinkType` | [OrthoPlanLinkType](enums.md#orthoplanlinktype) | **required** · set on create only · Holds the type of object that is being linked |
-| `FKey` | integer (int64) | **required** · set on create only · Holds the FKey of the object from the LinkType |
-| `IsActive` | boolean | Denotes if plan link is active or not |
-
 ### OrthoPlanLinkList
 
 | Field | Type | Notes |
@@ -792,14 +576,6 @@ Fields for a new OrthoPlanLink.
 | `Items` | array of [OrthoPlanLink](#orthoplanlink) | **required** |
 | `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
-### OrthoPlanLinkUpdate
-
-The OrthoPlanLink fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
-| `IsActive` | boolean | Denotes if plan link is active or not |
 
 ### OrthoProcLink
 
@@ -813,16 +589,6 @@ A procedure attached to an ortho case, as its banding, a visit or the debond (`P
 | `SecDateTEntry` | string (date-time), or null | read-only · DateTime proclink was added. Not editable by user |
 | `SecUserNumEntry` | integer (int64), or null | read-only · refers to `userod.UserNum` · FK to userod.UserNum. User that added the proc link |
 | `ProcLinkType` | [OrthoProcType](enums.md#orthoproctype) | Indicates what type of procedure is being associated to Ortho Case in link |
-
-### OrthoProcLinkCreate
-
-Fields for a new OrthoProcLink.
-
-| Field | Type | Notes |
-|---|---|---|
-| `OrthoCaseNum` | integer (int64), or null | **required** · refers to `orthocase.OrthoCaseNum` · FK to orthocase.OrthoCaseNum |
-| `ProcNum` | integer (int64), or null | **required** · refers to `procedurelog.ProcNum` · FK to procedurelog.ProcNum |
-| `ProcLinkType` | [OrthoProcType](enums.md#orthoproctype) | **required** · Indicates what type of procedure is being associated to Ortho Case in link |
 
 ### OrthoProcLinkList
 
@@ -881,19 +647,6 @@ The OrthoRx fields to change; fields left out keep their value.
 | `Items` | array of [OrthoSchedule](orthodontics.md#orthoschedule) | **required** |
 | `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
-### OrthoScheduleUpdate
-
-The OrthoSchedule fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
-| `BandingDateOverride` | string (date), or null | Override for banding date |
-| `DebondDateOverride` | string (date), or null | Override for debond date |
-| `BandingAmount` | number, money | Amount to charge for banding procedure |
-| `VisitAmount` | number, money | Used every visit until the total off all visits+BandingAmount+DebondAmount=Fee of linked OrthoCase |
-| `DebondAmount` | number, money | Amount to charge for debond procedure |
-| `IsActive` | boolean | Is true if the ortho schedule is active |
 
 ### ServerDateTime
 

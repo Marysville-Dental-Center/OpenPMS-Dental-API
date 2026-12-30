@@ -25,39 +25,13 @@ Operation: `listJournalEntries` · since 1.0 · permission: `Accounting`
 | `DateTo` | query | string (date) | Only entries whose DateDisplayed is on or before this date. No index: use it beside another filter. |
 | `Uncleared` | query | boolean | true: only entries not attached to any reconciliation (with AccountNum, the ones a new reconciliation can take). No index: use it beside another filter. |
 
-Answer: [JournalEntryList](accounting.md#journalentrylist)
+Answer: [JournalEntryList](#journalentrylist)
 
 ### `GET /journalentries/{JournalEntryNum}`
 
 Operation: `getJournalEntry` · since 1.0 · permission: `Accounting`
 
 Answer: [JournalEntry](accounting.md#journalentry)
-
-### `POST /journalentries`
-
-**Deprecated** and never served: one entry alone cannot balance; `saveTransaction` saves them together. It stays in `v1` because `v1` changes only by addition.
-
-Operation: `createJournalEntry` · since 1.0 · permission: `AccountingCreate`
-
-Request body (`application/json`): [JournalEntryCreate](#journalentrycreate)
-
-Answer: [JournalEntry](accounting.md#journalentry)
-
-### `PUT /journalentries/{JournalEntryNum}`
-
-**Deprecated** and never served: one entry alone cannot balance; `saveTransaction` saves them together. It stays in `v1` because `v1` changes only by addition.
-
-Operation: `updateJournalEntry` · since 1.0 · permission: `AccountingEdit`
-
-Request body (`application/json`): [JournalEntryUpdate](#journalentryupdate)
-
-Answer: [JournalEntry](accounting.md#journalentry)
-
-### `DELETE /journalentries/{JournalEntryNum}`
-
-**Deprecated** and never served: one entry alone cannot balance; `saveTransaction` saves them together. It stays in `v1` because `v1` changes only by addition.
-
-Operation: `deleteJournalEntry` · since 1.0 · permission: `AccountingEdit`
 
 ## `/reconciles`
 
@@ -77,26 +51,6 @@ Answer: [ReconcileList](#reconcilelist)
 ### `GET /reconciles/{ReconcileNum}`
 
 Operation: `getReconcile` · since 1.0 · permission: `Accounting`
-
-Answer: [Reconcile](accounting.md#reconcile)
-
-### `POST /reconciles`
-
-**Deprecated** and never served: `saveReconcile` saves a reconciliation with its entries. It stays in `v1` because `v1` changes only by addition.
-
-Operation: `createReconcile` · since 1.0 · permission: `AccountingEdit`
-
-Request body (`application/json`): [ReconcileCreate](#reconcilecreate)
-
-Answer: [Reconcile](accounting.md#reconcile)
-
-### `PUT /reconciles/{ReconcileNum}`
-
-**Deprecated** and never served: `saveReconcile` saves a reconciliation with its entries. It stays in `v1` because `v1` changes only by addition.
-
-Operation: `updateReconcile` · since 1.0 · permission: `AccountingEdit`
-
-Request body (`application/json`): [ReconcileUpdate](#reconcileupdate)
 
 Answer: [Reconcile](accounting.md#reconcile)
 
@@ -131,22 +85,6 @@ Operation: `getTransactionInvoice` · since 1.0 · permission: `Accounting`
 
 Answer: [TransactionInvoice](#transactioninvoice)
 
-### `POST /transactioninvoices`
-
-**Deprecated** and never served: `saveTransaction` attaches the document with its transaction. It stays in `v1` because `v1` changes only by addition.
-
-Operation: `createTransactionInvoice` · since 1.0 · permission: `AccountingEdit`
-
-Request body (`application/json`): [TransactionInvoiceCreate](#transactioninvoicecreate)
-
-Answer: [TransactionInvoice](#transactioninvoice)
-
-### `DELETE /transactioninvoices/{TransactionInvoiceNum}`
-
-**Deprecated** and never served: `saveTransaction` detaches the document, and `deleteTransaction` deletes it with its transaction. It stays in `v1` because `v1` changes only by addition.
-
-Operation: `deleteTransactionInvoice` · since 1.0 · permission: `AccountingEdit`
-
 ## `/transactions`
 
 Better saved with [`saveTransaction`](accounting.md#post-transactionssave).
@@ -172,26 +110,6 @@ Operation: `getTransaction` · since 1.0 · permission: `Accounting`
 
 Answer: [Transaction](accounting.md#transaction)
 
-### `POST /transactions`
-
-**Deprecated** and never served: `saveTransaction` saves a transaction with its entries, so there is never one without them. It stays in `v1` because `v1` changes only by addition.
-
-Operation: `createTransaction` · since 1.0 · permission: `AccountingCreate`
-
-Request body (`application/json`): [TransactionCreate](#transactioncreate)
-
-Answer: [Transaction](accounting.md#transaction)
-
-### `PUT /transactions/{TransactionNum}`
-
-**Deprecated** and never served: `saveTransaction` saves a transaction with its entries. It stays in `v1` because `v1` changes only by addition.
-
-Operation: `updateTransaction` · since 1.0 · permission: `AccountingEdit`
-
-Request body (`application/json`): [TransactionUpdate](#transactionupdate)
-
-Answer: [Transaction](accounting.md#transaction)
-
 ### `DELETE /transactions/{TransactionNum}`
 
 Deletes the transaction with its journal entries and its document, also one that was made for a deposit or a payment: that is how staff free an older deposit or payment, which itself stays.
@@ -213,54 +131,13 @@ Operation: `deleteTransaction` · since 1.0 · permission: `AccountingEdit` · c
 
 ## Schemas
 
-### JournalEntryCreate
-
-Fields for a new JournalEntry.
+### JournalEntryList
 
 | Field | Type | Notes |
 |---|---|---|
-| `TransactionNum` | integer (int64), or null | **required** · set on create only · refers to `transaction.TransactionNum` · FK to transaction.TransactionNum |
-| `AccountNum` | integer (int64), or null | **required** · refers to `account.AccountNum` · FK to account.AccountNum |
-| `DateDisplayed` | string (date), or null | **required** · Always the same for all journal entries within one transaction |
-| `DebitAmt` | number, money | Negative numbers never allowed |
-| `CreditAmt` | number, money | Negative numbers never allowed |
-| `Memo` | string, at most 65,535 bytes |  |
-| `Splits` | string, at most 65,535 bytes | The other entries of the transaction as text, one line for each, for display; the server keeps it up to date. A line is the account's description and, with three entries or more, two blanks and the amount (`Supplies  1,250.00`). |
-| `CheckNumber` | string, at most 255 characters | Any user-defined string. Usually a check number, but can also be D for deposit, Adj, etc |
-| `ReconcileNum` | integer (int64), or null | refers to `reconcile.ReconcileNum` · FK to reconcile.ReconcileNum. 0 if not attached to a reconcile. Not allowed to alter amounts if attached |
-| `Payee` | string, at most 255 characters | Who the money went to, up to 255 characters. |
-| `Notes` | string, at most 65,535 bytes | Long free-text notes, separate from `Memo`. |
-| `NeedsReview` | boolean | Flags the entry for review; its only effect is to highlight it. |
-
-### JournalEntryUpdate
-
-The JournalEntry fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
-| `AccountNum` | integer (int64), or null | refers to `account.AccountNum` · FK to account.AccountNum |
-| `DateDisplayed` | string (date), or null | Always the same for all journal entries within one transaction |
-| `DebitAmt` | number, money | Negative numbers never allowed |
-| `CreditAmt` | number, money | Negative numbers never allowed |
-| `Memo` | string, at most 65,535 bytes |  |
-| `Splits` | string, at most 65,535 bytes | The other entries of the transaction as text, one line for each, for display; the server keeps it up to date. A line is the account's description and, with three entries or more, two blanks and the amount (`Supplies  1,250.00`). |
-| `CheckNumber` | string, at most 255 characters | Any user-defined string. Usually a check number, but can also be D for deposit, Adj, etc |
-| `ReconcileNum` | integer (int64), or null | refers to `reconcile.ReconcileNum` · FK to reconcile.ReconcileNum. 0 if not attached to a reconcile. Not allowed to alter amounts if attached |
-| `Payee` | string, at most 255 characters | Who the money went to, up to 255 characters. |
-| `Notes` | string, at most 65,535 bytes | Long free-text notes, separate from `Memo`. |
-| `NeedsReview` | boolean | Flags the entry for review; its only effect is to highlight it. |
-
-### ReconcileCreate
-
-Fields for a new Reconcile.
-
-| Field | Type | Notes |
-|---|---|---|
-| `AccountNum` | integer (int64), or null | **required** · set on create only · refers to `account.AccountNum` · FK to account.AccountNum |
-| `StartingBal` | number, money | User enters starting balance here |
-| `EndingBal` | number, money | User enters ending balance here |
-| `DateReconcile` | string (date), or null | **required** · The date that the reconcile was performed |
-| `IsLocked` | boolean | If StartingBal + sum of entries selected = EndingBal, then user can lock. Unlock requires special permission, which nobody will have by default |
+| `Items` | array of [JournalEntry](accounting.md#journalentry) | **required** |
+| `Next` | [NextLink](accounting.md#nextlink) | **required** |
+| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
 
 ### ReconcileList
 
@@ -268,29 +145,11 @@ Fields for a new Reconcile.
 |---|---|---|
 | `Items` | array of [Reconcile](accounting.md#reconcile) | **required** |
 | `Next` | [NextLink](accounting.md#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](accounting.md#serverdatetime) | **required** |
+| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
 
-### ReconcileUpdate
+### ServerDateTime
 
-The Reconcile fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
-| `StartingBal` | number, money | User enters starting balance here |
-| `EndingBal` | number, money | User enters ending balance here |
-| `DateReconcile` | string (date), or null | The date that the reconcile was performed |
-| `IsLocked` | boolean | If StartingBal + sum of entries selected = EndingBal, then user can lock. Unlock requires special permission, which nobody will have by default |
-
-### TransactionCreate
-
-Fields for a new Transaction.
-
-| Field | Type | Notes |
-|---|---|---|
-| `DepositNum` | integer (int64), or null | refers to `deposit.DepositNum` · FK to deposit.DepositNum. Will eventually be replaced by a source document table, and deposits will just be one of many types |
-| `PayNum` | integer (int64), or null | refers to `payment.PayNum` · FK to payment.PayNum. Like DepositNum, it will eventually be replaced by a source document table, and payments will just be one of many types |
-| `TransactionInvoiceNum` | integer (int64), or null | refers to `transactioninvoice.TransactionInvoiceNum` · FK to transactioninvoice.TransactionInvoiceNum. A document that can be attached to the transaction |
-| `NeedsReview` | boolean | Transaction-level review flag, kept for older data; new flags go on the journal entries (`journalentry.NeedsReview`). |
+The server's time when the response was produced; use it as the next `DateTStamp`.
 
 ### TransactionInvoice
 
@@ -303,23 +162,13 @@ A document (an invoice or a receipt) attached to an accounting transaction, eith
 | `InvoiceData` | string | The document's bytes, base64-encoded, when it is stored in the database. |
 | `FilePath` | string, at most 255 characters | The document's path in the practice's file store, when it is stored as a file. |
 
-### TransactionInvoiceCreate
-
-Fields for a new TransactionInvoice.
-
-| Field | Type | Notes |
-|---|---|---|
-| `FileName` | string, at most 255 characters | **required** · File name including the extension |
-| `InvoiceData` | string | The document's bytes, base64-encoded, when it is stored in the database. |
-| `FilePath` | string, at most 255 characters | The document's path in the practice's file store, when it is stored as a file. |
-
 ### TransactionInvoiceList
 
 | Field | Type | Notes |
 |---|---|---|
 | `Items` | array of [TransactionInvoice](#transactioninvoice) | **required** |
 | `Next` | [NextLink](accounting.md#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](accounting.md#serverdatetime) | **required** |
+| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
 
 ### TransactionList
 
@@ -327,15 +176,4 @@ Fields for a new TransactionInvoice.
 |---|---|---|
 | `Items` | array of [Transaction](accounting.md#transaction) | **required** |
 | `Next` | [NextLink](accounting.md#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](accounting.md#serverdatetime) | **required** |
-
-### TransactionUpdate
-
-The Transaction fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
-| `DepositNum` | integer (int64), or null | refers to `deposit.DepositNum` · FK to deposit.DepositNum. Will eventually be replaced by a source document table, and deposits will just be one of many types |
-| `PayNum` | integer (int64), or null | refers to `payment.PayNum` · FK to payment.PayNum. Like DepositNum, it will eventually be replaced by a source document table, and payments will just be one of many types |
-| `TransactionInvoiceNum` | integer (int64), or null | refers to `transactioninvoice.TransactionInvoiceNum` · FK to transactioninvoice.TransactionInvoiceNum. A document that can be attached to the transaction |
-| `NeedsReview` | boolean | Transaction-level review flag, kept for older data; new flags go on the journal entries (`journalentry.NeedsReview`). |
+| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |

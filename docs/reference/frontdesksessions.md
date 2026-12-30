@@ -2,11 +2,11 @@
 
 # FrontdeskSessions
 
-Short sessions on a shared device, each with its own idle timeout and ceiling (defaults; see `/frontdesk/settings`):  \| Session \| Opened by \| Idle \| Ceiling \| \|---\|---\|---\|---\| \| Staff \| a staff member's PIN \| 20 min \| 10 h \| \| Patient, self check-in \| `POST /frontdesk/checkins` \| 5 min \| 60 min \| \| Patient, chairside \| staff handing the device over \| 15 min \| 60 min \| \| Employee \| an employee's PIN, for the time clock (deprecated, not offered) \| 3 min \| 6 min \|  Keepalives extend only the idle time, never the ceiling. A request marked as a background refresh (`Openpms-Background: true`) is served without counting as activity. A patient session is a patient token for one patient (the patient part, forms, the patient's bookings); a self check-in session has no staff present, which some operations refuse. An employee session reaches only the time clock. Staff PINs and employee PINs are kept by the API (as a slow hash, Argon2id; a PIN an earlier system stored with a fast hash is re-hashed the first time it is used, so nobody has to set a new one), separate from passwords. Staff PINs are assigned by the API, never chosen (`assignFrontdeskPinMe`, `assignFrontdeskPin`).
+Short sessions on a shared device, each with its own idle timeout and ceiling (defaults; see `/frontdesk/settings`):  \| Session \| Opened by \| Idle \| Ceiling \| \|---\|---\|---\|---\| \| Staff \| a staff member's PIN \| 20 min \| 10 h \| \| Patient, self check-in \| `POST /frontdesk/checkins` \| 5 min \| 60 min \| \| Patient, chairside \| staff handing the device over \| 15 min \| 60 min \|  Keepalives extend only the idle time, never the ceiling. A request marked as a background refresh (`Openpms-Background: true`) is served without counting as activity. A patient session is a patient token for one patient (the patient part, forms, the patient's bookings); a self check-in session has no staff present, which some operations refuse. Staff PINs and employee PINs are kept by the API (as a slow hash, Argon2id; a PIN an earlier system stored with a fast hash is re-hashed the first time it is used, so nobody has to set a new one), separate from passwords. Staff PINs are assigned by the API, never chosen (`assignFrontdeskPinMe`, `assignFrontdeskPin`).
 
 [Reference index](README.md) · Forms and the front desk
 
-**Other operations:** [`listFrontdeskPins`](#get-frontdeskpins) · [`assignFrontdeskPin`](#post-frontdeskpins) · [`getFrontdeskPinMe`](#get-frontdeskpinsme) · [`assignFrontdeskPinMe`](#post-frontdeskpinsmenew) · [`disableFrontdeskPin`](#post-frontdeskpinspinnumdisable) · [`listFrontdeskSessions`](#get-frontdesksessions) · [`openFrontdeskStaffSession`](#post-frontdesksessionsstaff) · [`openFrontdeskEmployeeSession`](#post-frontdesksessionsemployee) · [`getFrontdeskSession`](#get-frontdesksessionssessionnum) · [`keepaliveFrontdeskSession`](#post-frontdesksessionssessionnumkeepalive) · [`endFrontdeskSession`](#post-frontdesksessionssessionnumend)
+**Other operations:** [`listFrontdeskPins`](#get-frontdeskpins) · [`assignFrontdeskPin`](#post-frontdeskpins) · [`getFrontdeskPinMe`](#get-frontdeskpinsme) · [`assignFrontdeskPinMe`](#post-frontdeskpinsmenew) · [`disableFrontdeskPin`](#post-frontdeskpinspinnumdisable) · [`listFrontdeskSessions`](#get-frontdesksessions) · [`openFrontdeskStaffSession`](#post-frontdesksessionsstaff) · [`getFrontdeskSession`](#get-frontdesksessionssessionnum) · [`keepaliveFrontdeskSession`](#post-frontdesksessionssessionnumkeepalive) · [`endFrontdeskSession`](#post-frontdesksessionssessionnumend)
 
 ## Operations
 
@@ -164,32 +164,6 @@ Request body (`application/json`): object
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `423` | The account or device is locked after repeated failures. |
-| `429` | Rate limited. |
-| `default` | An error. |
-
-### `POST /frontdesk/sessions/Employee`
-
-**Open an employee's time-clock session with their PIN.**
-
-**Deprecated; not offered** (2026-11-29): staff clock in and out in the Open PMS client's own time clock, so servers do not implement this operation or list it in their capabilities. It stays in `v1` because `v1` changes only by addition.
-With the device token; the device needs the `TimeClock` role. Only the chosen employee's PIN is compared. Failures count toward the device's lock as for staff PINs (an employee's correct PIN gives back that employee's own run of failures). The session (kind `DeviceEmployee`) reaches only `/frontdesk/timeclock`, ends after 3 minutes idle or 6 minutes in all, and ends after a recorded punch. Not replayed from an `Idempotency-Key`.
-
-Operation: `openFrontdeskEmployeeSession` · since 1.0 · permission: any signed-in user
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
-
-Request body (`application/json`): object
-
-| Response | Meaning |
-|---|---|
-| `201` | The session, with its token (shown once). (application/json: [FrontdeskSessionIssued](#frontdesksessionissued)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
 | `423` | The account or device is locked after repeated failures. |
 | `429` | Rate limited. |
 | `default` | An error. |

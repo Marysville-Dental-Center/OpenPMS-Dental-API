@@ -116,26 +116,6 @@ Operation: `getHL7Msg` · since 1.0 · permission: `Setup`
 
 Answer: [HL7Msg](hl7-interface.md#hl7msg)
 
-### `POST /hl7msgs`
-
-Queues a message, as the client does when an appointment or procedure it carries changes. Any signed-in user may.
-
-Operation: `createHL7Msg` · since 1.0 · permission: any signed-in user
-
-Request body (`application/json`): [HL7MsgCreate](#hl7msgcreate)
-
-Answer: [HL7Msg](hl7-interface.md#hl7msg)
-
-### `PUT /hl7msgs/{HL7MsgNum}`
-
-Sets the state and note, as the HL7 service does after sending or failing.
-
-Operation: `updateHL7Msg` · since 1.0 · permission: any signed-in user
-
-Request body (`application/json`): [HL7MsgUpdate](#hl7msgupdate)
-
-Answer: [HL7Msg](hl7-interface.md#hl7msg)
-
 ## `/hl7procattaches`
 
 ### `GET /hl7procattaches`
@@ -154,18 +134,6 @@ Answer: [HL7ProcAttachList](#hl7procattachlist)
 Operation: `getHL7ProcAttach` · since 1.0 · permission: `Setup`
 
 Answer: [HL7ProcAttach](#hl7procattach)
-
-### `POST /hl7procattaches`
-
-Operation: `createHL7ProcAttach` · since 1.0 · permission: any signed-in user
-
-Request body (`application/json`): [HL7ProcAttachCreate](#hl7procattachcreate)
-
-Answer: [HL7ProcAttach](#hl7procattach)
-
-### `DELETE /hl7procattaches/{HL7ProcAttachNum}`
-
-Operation: `deleteHL7ProcAttach` · since 1.0 · permission: `Setup`
 
 ## Schemas
 
@@ -201,18 +169,6 @@ Operation: `deleteHL7ProcAttach` · since 1.0 · permission: `Setup`
 | `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
 
-### HL7MsgCreate
-
-Fields for a new HL7Msg.
-
-| Field | Type | Notes |
-|---|---|---|
-| `HL7Status` | [HL7MessageStatus](enums.md#hl7messagestatus) | **required** · The message's state, relative to this program: OutPending (waiting to be sent), OutSent, OutFailed, InProcessed or InFailed. |
-| `MsgText` | string | **required** · The actual HL7 message in its entirity |
-| `AptNum` | integer (int64), or null | refers to `appointment.AptNum` · FK to appointment.AptNum. Many of the messages contain "Visit ID" which is equivalent to our AptNum |
-| `PatNum` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum |
-| `Note` | string, at most 65,535 bytes |  |
-
 ### HL7MsgList
 
 | Field | Type | Notes |
@@ -220,18 +176,6 @@ Fields for a new HL7Msg.
 | `Items` | array of [HL7Msg](hl7-interface.md#hl7msg) | **required** |
 | `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
-### HL7MsgUpdate
-
-The HL7Msg fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
-| `HL7Status` | [HL7MessageStatus](enums.md#hl7messagestatus) | The message's state, relative to this program: OutPending (waiting to be sent), OutSent, OutFailed, InProcessed or InFailed. |
-| `MsgText` | string | The actual HL7 message in its entirity |
-| `AptNum` | integer (int64), or null | refers to `appointment.AptNum` · FK to appointment.AptNum. Many of the messages contain "Visit ID" which is equivalent to our AptNum |
-| `PatNum` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum |
-| `Note` | string, at most 65,535 bytes |  |
 
 ### HL7ProcAttach
 
@@ -242,15 +186,6 @@ That a procedure (`ProcNum`) was sent in an HL7 message, so it is not sent again
 | `HL7ProcAttachNum` | integer (int64) | read-only · Primary key |
 | `HL7MsgNum` | integer (int64), or null | refers to `hl7msg.HL7MsgNum` · FK to hl7msg.HL7MsgNum |
 | `ProcNum` | integer (int64), or null | refers to `procedurelog.ProcNum` · FK to procedurelog.ProcNum |
-
-### HL7ProcAttachCreate
-
-Fields for a new HL7ProcAttach.
-
-| Field | Type | Notes |
-|---|---|---|
-| `HL7MsgNum` | integer (int64), or null | **required** · refers to `hl7msg.HL7MsgNum` · FK to hl7msg.HL7MsgNum |
-| `ProcNum` | integer (int64), or null | **required** · refers to `procedurelog.ProcNum` · FK to procedurelog.ProcNum |
 
 ### HL7ProcAttachList
 
