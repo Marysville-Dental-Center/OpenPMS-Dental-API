@@ -262,6 +262,9 @@ data: {"EventNum":81234,"Type":"appointment.updated","Resource":"/appointments/4
   number that is still open. So keep the events above the lowest N of what you show.
 - **One stream for everything.** With `Position=true` leave `Types` and `ClinicNum` out and sort the events yourself. If you add a type later and resume with
   `Last-Event-ID`, its events from before are never sent. `position`, `reset`, `system.changes_unknown` and `system.screens_changed` come whatever `Types` says.
+- **When nobody can name each change, two messages say so.** `reset`: events are missing (yours are too old, or a database was restored), so read again all you show. The event `system.changes_unknown`: something changed that no other event
+  names. Its `Types` are the families it may concern, after a save of many records such as a fix of Database Maintenance or a merge of patients: read again what you show of them. Without `Types`, as after the service was cut off, read again
+  all you show.
 - **A missing number means nothing.** Events you may not see are left out, and some numbers are never used. Only `position` says that nothing
   is missing up to there. When the user's permissions or clinics change, read again what depends on them: events from before the change are not sent afterwards.
 - Every type is listed in the [events reference](reference/events.md) and at `GET /events/types`.
