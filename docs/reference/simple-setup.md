@@ -87,7 +87,7 @@ Answer: [Computer](setup.md#computer)
 
 ### `DELETE /computers/{ComputerNum}`
 
-Deletes the workstation with its printer choices; its settings (`computerprefs`) stay.
+Deletes the workstation with its printer choices; its settings (`computerprefs`) stay. The alert of images that wait on it (`ImagesNotTaken` of `recordComputerHeartbeat`) is resolved.
 
 Operation: `deleteComputer` · since 1.0 · permission: `Setup`
 

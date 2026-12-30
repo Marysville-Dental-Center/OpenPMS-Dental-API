@@ -31466,7 +31466,24 @@ paths:
 
         **Told to close:** `workstation.shutdown` is never sent when older than a minute, so a program whose stream is closed,
         as nobody is signed in or whoever is signed in is away, learns it here: from `DateTimeShutdown` when all were told,
-        from `SessionsToldToClose` when chosen sessions were. It closes when that was after its own start.'
+        from `SessionsToldToClose` when chosen sessions were. It closes when that was after its own start.
+
+
+        **Images that wait on a computer** (`ImagesNotTaken`; feature `ImagesNotTaken` on `/computers`, decision 2026-12-29):
+        an image taken while the server could not be reached is sent later. One that the server then refuses for good (the
+        patient was deleted or merged, the user has no right to it, its category is gone) stays on the computer, where only
+        whoever is signed in there hears of it. So the program says with its heartbeats how many there are, and the server
+        keeps one workflow alert for each computer that has some: kind `NeedsPerson`, code `images_not_taken.<number>`, for
+        those with the permission `ImageCreate` (`RecipientPermission`), with the computer''s name, how many images there
+        are, and the first five of their patients, each with its reference (`References`). The computer is the one that has
+        the images: on a remote desktop all sessions share the folder of the computer they run on, so it is `CopyPrintersFrom`
+        when that is sent, else `CompName`. When sessions of one computer say different numbers, the last one counts.
+
+        The alert follows what is said. While the number and the patients stay the same, a heartbeat changes nothing but the
+        day on which the computer last said it. More images or another patient raise it again (`Occurrences`), also after
+        someone acknowledged it; fewer change its text. `Count` 0 resolves it, and so does `deleteComputer` for that computer.
+        A computer that is silent doesn''t: the images are still there. A person may resolve it (`resolveWorkflowAlert`);
+        then it comes back only when the number or the patients change.'
       security:
       - clientCertificate: []
         bearerToken: []
@@ -31502,8 +31519,40 @@ paths:
                   - string
                   - 'null'
                   maxLength: 255
-                  description: For a remote desktop client that is new, the name of the computer it runs on, whose printer
-                    choices it takes.
+                  description: 'For a remote desktop client, the name of the computer it runs on: a new one takes its printer
+                    choices, and the images of `ImagesNotTaken` are on it.'
+                ImagesNotTaken:
+                  type:
+                  - object
+                  - 'null'
+                  required:
+                  - Count
+                  description: 'The images on the computer that the server refused for good and nobody has filed or discarded
+                    there yet. Left out or `null`: nothing is said of them, and an alert stays as it is. The computer is `CopyPrintersFrom`
+                    when that is sent, else `CompName`. No names and no files, only the numbers. Added 2026-12-29 within `v1`;
+                    taken by a server that lists the feature `ImagesNotTaken` on `/computers` (`getCapabilities`), while one
+                    that does not list it refuses the member, and the heartbeat with it (400).'
+                  properties:
+                    Count:
+                      type: integer
+                      minimum: 0
+                      maximum: 1000000
+                      description: 'How many images there are. 0: none any more, which resolves the alert.'
+                    PatNums:
+                      type: array
+                      maxItems: 100
+                      items:
+                        type: integer
+                        format: int64
+                        minimum: 1
+                      description: The patients for whom they were taken, as many as fit. A number that no patient has is
+                        passed over, and the answer doesn't say so; that of a patient who was deleted or merged counts.
+                    Oldest:
+                      type:
+                      - string
+                      - 'null'
+                      format: date-time
+                      description: When the oldest of them was taken.
       responses:
         '200':
           description: The result.
@@ -31627,7 +31676,8 @@ paths:
         default:
           $ref: '#/components/responses/Problem'
       x-simple: delete
-      description: Deletes the workstation with its printer choices; its settings (`computerprefs`) stay.
+      description: Deletes the workstation with its printer choices; its settings (`computerprefs`) stay. The alert of images
+        that wait on it (`ImagesNotTaken` of `recordComputerHeartbeat`) is resolved.
     parameters:
     - name: ComputerNum
       in: path
