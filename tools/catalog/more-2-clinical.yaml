@@ -544,6 +544,21 @@ domains:
         create_required: [ScreenGroupNum]
         read_only: [ScreenGroupNum]
         permissions: {read: [], create: [], update: [], delete: []}
+        create_request: ScreenNew
+        update_request: ScreenChange
+        schemas:
+          ScreenNew:
+            allOf:
+              - {$ref: '#/components/schemas/ScreenCreate'}
+              - type: object
+                properties:
+                  BirthdateFromPatient: {type: boolean, description: '`true`: the server fills in the birth date from the chart of the person, `ScreenPatNum` (400 without one). `Birthdate` is not sent then (400). `Age` that is left out or 0 is the full years the birth date gives today; one that is sent stays. A chart without a birth date fills in nothing. From the version that serves `getTreatPlanModule`.'}
+          ScreenChange:
+            allOf:
+              - {$ref: '#/components/schemas/ScreenUpdate'}
+              - type: object
+                properties:
+                  BirthdateFromPatient: {type: boolean, description: '`true`: the server fills in the birth date from the chart of the person, `ScreenPatNum`, sent or stored (400 without one). `Birthdate` is not sent then (400). `Age` that is left out or 0 is the full years the birth date gives today; one that is sent stays. A chart without a birth date fills in nothing. From the version that serves `getTreatPlanModule`.'}
         actions:
           - name: FromSheet
             scope: collection
@@ -568,6 +583,7 @@ domains:
               properties:
                 SheetNum: {type: integer, format: int64, minimum: 1}
                 ScreenPatNum: {type: [integer, 'null'], format: int64, minimum: 1, description: 'Of a new screening: the person on the group''s list (422 when not of that group). Left out for somebody who is not on it.'}
+                BirthdateFromPatient: {type: boolean, description: '`true`: the server fills in the birth date from the chart of the person, `ScreenPatNum` or that of the screening that is there (400 without one). It goes before the birth date on the sheet; an age that is written on the sheet stays, and without one it is the full years the birth date gives today. Where the chart has no birth date, the sheet''s is taken as without this. From the version that serves `getTreatPlanModule`.'}
             response: self
             response_description: The screening.
             etag: true

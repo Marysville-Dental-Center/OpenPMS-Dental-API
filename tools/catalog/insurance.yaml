@@ -1125,6 +1125,7 @@ domains:
           - SubscriberID
           - {name: SecDateTEdit, description: 'Only subscribers changed at or after this time.', schema: {type: string, format: date-time}}
           - InsSubNums
+          - Subscribers
         create_required: [PlanNum, Subscriber, SubscriberID]
         read_only: [PlanNum]
         permissions: {read: [FamilyModule, ClaimView], create: [], update: [], delete: [InsPlanEdit]}

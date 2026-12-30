@@ -39,6 +39,13 @@ domains:
           has procedures, appointments, claims, payments or adjustments, or is the guarantor of others.
         field_descriptions:
           FamFinUrgNote: 'The family''s urgent financial note. Only stored with the guarantor, and shared by the family. A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. The member IDs and group numbers of the plans of everybody in the family stay.'
+        computed:
+          AgeYears:
+            type: [integer, 'null']
+            description: >-
+              The patient's age in full years as of today, or on the day they died. `null` without a birth date, and for one before 1880 or after that day. In the answers of `getPatient` and `listPatients` and wherever a `PatientFamily` is
+              answered, from the version that serves `getTreatPlanModule`, for every caller, also where `Birthdate` is left out. It isn't stored: a save of the patient that has it ignores it, and `If-Match` doesn't compare it, so a birthday refuses no save.
+          AgeMonths: {type: [integer, 'null'], description: 'The full months beyond `AgeYears`, 0 to 11: a child of 2 years and 3 months has 2 and 3. As `AgeYears` in everything else.'}
         more_events:
           - Type: patient.balances_updated
             Permission: [FamilyModule, AppointmentsModule, ChartModule, AccountModule, TPModule, Billing]
@@ -49,6 +56,15 @@ domains:
               A patient left or joined a family, or it has another guarantor. `PatNum` is a guarantor: one event for the family that was left, one for the family joined.
               When a family joins or leaves a super family, or it is disbanded, there is one for the super family too, with its head as `PatNum`. A new patient joins a family too
               (`savePatientEdit`, `addFamily`, a clone): the event names the guarantor, as nobody who shows the family knows the new number.
+        op_query:
+          get:
+            - name: ForPrint
+              description: >-
+                true: the patient is for a print, such as a heading with the birth date. The answer has the `SSN` and the `Birthdate` whole, for the paper alone: a client asks for it when it prints and for nothing else, and does not keep it.
+                When it has something that the caller is otherwise answered masked or without, the print is entered in the Audit Trail first (`Printing`, "Patient information printed", with the patient); when that can't be done the answer is 503
+                `audit_unavailable` and has nothing of the patient. It is entered under a user, so a client that acts as none is 403 `user_required`. The answer has `Cache-Control: no-store` and no `ETag`, and `Openpms-Screen` doesn't take the
+                parameter. From the version that serves `getTreatPlanModule`; one before it answers as without it and enters nothing.
+              schema: {type: boolean, default: false}
         ops: [list, get, create, update, delete]
         filters:
           - LName

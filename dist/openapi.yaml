@@ -63496,6 +63496,23 @@ paths:
           Column: InsSubNum
           Compare: In
           Key: PRIMARY
+      - name: Subscribers
+        in: query
+        description: Only items whose Subscriber is one of these (at most 1000).
+        style: form
+        explode: false
+        schema:
+          type: array
+          items:
+            type: integer
+            format: int64
+            minimum: 1
+          minItems: 1
+          maxItems: 1000
+        x-filter:
+          Column: Subscriber
+          Compare: In
+          Key: Subscriber
       responses:
         '200':
           description: A page of items.
@@ -80394,6 +80411,20 @@ paths:
         default:
           $ref: '#/components/responses/Problem'
       x-simple: get
+      parameters:
+      - name: ForPrint
+        in: query
+        description: 'true: the patient is for a print, such as a heading with the birth date. The answer has the `SSN` and
+          the `Birthdate` whole, for the paper alone: a client asks for it when it prints and for nothing else, and does not
+          keep it. When it has something that the caller is otherwise answered masked or without, the print is entered in
+          the Audit Trail first (`Printing`, "Patient information printed", with the patient); when that can''t be done the
+          answer is 503 `audit_unavailable` and has nothing of the patient. It is entered under a user, so a client that acts
+          as none is 403 `user_required`. The answer has `Cache-Control: no-store` and no `ETag`, and `Openpms-Screen` doesn''t
+          take the parameter. From the version that serves `getTreatPlanModule`; one before it answers as without it and enters
+          nothing.'
+        schema:
+          type: boolean
+          default: false
     put:
       operationId: updatePatient
       summary: 'Update a patient: only the fields sent change.'
@@ -110351,7 +110382,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/ScreenCreate'
+              $ref: '#/components/schemas/ScreenNew'
       responses:
         '201':
           description: Created.
@@ -110430,6 +110461,13 @@ paths:
                   minimum: 1
                   description: 'Of a new screening: the person on the group''s list (422 when not of that group). Left out
                     for somebody who is not on it.'
+                BirthdateFromPatient:
+                  type: boolean
+                  description: '`true`: the server fills in the birth date from the chart of the person, `ScreenPatNum` or
+                    that of the screening that is there (400 without one). It goes before the birth date on the sheet; an
+                    age that is written on the sheet stays, and without one it is the full years the birth date gives today.
+                    Where the chart has no birth date, the sheet''s is taken as without this. From the version that serves
+                    `getTreatPlanModule`.'
       responses:
         '200':
           description: The screening.
@@ -110495,7 +110533,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/ScreenUpdate'
+              $ref: '#/components/schemas/ScreenChange'
       responses:
         '200':
           description: The updated item.
@@ -110514,6 +110552,8 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
         '412':
           $ref: '#/components/responses/PreconditionFailed'
         '422':
@@ -198090,6 +198130,12 @@ components:
           items:
             $ref: '#/components/schemas/EFormField'
           description: In `ItemOrder`; without `EFormFieldNum` and `EFormNum`.
+        IsMinor:
+          type:
+          - boolean
+          - 'null'
+          description: Whether the patient is younger today than the forms settings' `MinorAge`, as `IsMinor` of `EFormWhole`
+            once the form is stored.
       x-core: true
     EFormImportRule:
       type: object
@@ -198332,6 +198378,14 @@ components:
         IsAutoImportDue:
           type: boolean
           description: This save made the form, and it has answers that import by themselves.
+        IsMinor:
+          type:
+          - boolean
+          - 'null'
+          description: 'Whether the patient was younger than the forms settings'' `MinorAge` on the day of the form (`DateTimeShown`;
+            today without one): what a field with the condition `{PatientIsMinor}` is shown by. `null` without a birth date,
+            and for one before 1880 or after that day: such a field isn''t shown then. From the version that serves `getTreatPlanModule`,
+            for every caller. The `ETag` for a save doesn''t cover it.'
       x-core: true
     EServiceTypes:
       type: string
@@ -237457,6 +237511,25 @@ components:
           allOf:
           - $ref: '#/components/schemas/YN'
           description: Indicates if the patient has opted in, out, or not yet to using Short Codes for Appointment Texts
+        AgeYears:
+          type:
+          - integer
+          - 'null'
+          description: 'The patient''s age in full years as of today, or on the day they died. `null` without a birth date,
+            and for one before 1880 or after that day. In the answers of `getPatient` and `listPatients` and wherever a `PatientFamily`
+            is answered, from the version that serves `getTreatPlanModule`, for every caller, also where `Birthdate` is left
+            out. It isn''t stored: a save of the patient that has it ignores it, and `If-Match` doesn''t compare it, so a
+            birthday refuses no save.'
+          readOnly: true
+          x-computed: true
+        AgeMonths:
+          type:
+          - integer
+          - 'null'
+          description: 'The full months beyond `AgeYears`, 0 to 11: a child of 2 years and 3 months has 2 and 3. As `AgeYears`
+            in everything else.'
+          readOnly: true
+          x-computed: true
       x-key: PatNum
       x-excluded-fields:
       - DiscountPlanNum
@@ -269300,6 +269373,18 @@ components:
           x-references: sheet.SheetNum
           description: FK to sheet.SheetNum
       x-key: ScreenNum
+    ScreenChange:
+      allOf:
+      - $ref: '#/components/schemas/ScreenUpdate'
+      - type: object
+        properties:
+          BirthdateFromPatient:
+            type: boolean
+            description: '`true`: the server fills in the birth date from the chart of the person, `ScreenPatNum`, sent or
+              stored (400 without one). `Birthdate` is not sent then (400). `Age` that is left out or 0 is the full years
+              the birth date gives today; one that is sent stays. A chart without a birth date fills in nothing. From the
+              version that serves `getTreatPlanModule`.'
+      x-core: true
     ScreenCreate:
       type: object
       description: Fields for a new Screen.
@@ -269685,6 +269770,17 @@ components:
           $ref: '#/components/schemas/NextLink'
         ServerDateTime:
           $ref: '#/components/schemas/ServerDateTime'
+    ScreenNew:
+      allOf:
+      - $ref: '#/components/schemas/ScreenCreate'
+      - type: object
+        properties:
+          BirthdateFromPatient:
+            type: boolean
+            description: '`true`: the server fills in the birth date from the chart of the person, `ScreenPatNum` (400 without
+              one). `Birthdate` is not sent then (400). `Age` that is left out or 0 is the full years the birth date gives
+              today; one that is sent stays. A chart without a birth date fills in nothing. From the version that serves `getTreatPlanModule`.'
+      x-core: true
     ScreenPat:
       type: object
       description: A patient expected at a screening group, entered before the screening, with the permission given (`PatScreenPerm`)
@@ -289248,6 +289344,23 @@ components:
           type: integer
           format: int32
           description: Recorded pulse of the patient. Stored in beats per minute
+        AgeYears:
+          type:
+          - integer
+          - 'null'
+          description: The patient's age in full years on `DateTaken`, which the percentile goes by. `null` without a birth
+            date, and for one before 1880 or after that day. In the answers of `listVitalsigns`, `getVitalsign`, `saveVitalsign`
+            and `getMedicalHistory`, from the version that serves `getTreatPlanModule`, for every caller. It isn't stored,
+            and `If-Match` doesn't compare it.
+          readOnly: true
+          x-computed: true
+        AgeMonths:
+          type:
+          - integer
+          - 'null'
+          description: The full months beyond `AgeYears`, 0 to 11. As `AgeYears` in everything else.
+          readOnly: true
+          x-computed: true
       x-key: VitalsignNum
       x-saved-by:
         create:
