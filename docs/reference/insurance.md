@@ -1079,6 +1079,7 @@ Feature `ClaimsLegacySending` on `/claims` (decision 2026-12-23). A claim never 
 **The API's own send of a claim**, from before the setting changed (decision 2026-12-24): while it is being entered at the payer or waits to be handed over, `409` `already_sent`, with `IsResend` too. Once it failed, electronically or by fax, with `MayBeWithPayer` `true`, `409` `may_be_with_payer`, looked for on the payer's site or not; the problem's `MayBeWithPayer` names each such delivery. A person asks the payer; when it does not have the claim, the same request goes with those deliveries in `SendAnyway`, and the claim's `ClaimSend` security log entry names the delivery. Software never sets it by itself.
 Without `WithFiles` the data a connection's own format needs is the program's to check before it calls.
 **The finished file** (feature `ClaimsLegacyFiles` on `/claims`, 2026-12-28). With `WithFiles` the answer has in `Files` what the program hands over, so it needs no data of the claims to make it: an X12 5010 batch, dental, professional or institutional, with what the clearinghouse's receiver (`ISA08`) wants otherwise than the standard. The other formats, X12 4010 among them, are `422` `format_not_made`, with nothing written, until a later version of the server makes them; one that writes a file for each claim, or several, then answers them all in the same list. The program transports the file: folder, file name, the line ends a connection does not take, and the upload are its own. The files are made once, before the send stands as `Sending`, with its batch number and with the claims as they are then. A repeat with the same `Idempotency-Key` answers the same ones, byte for byte, as long as the send is `Sending`; no other operation answers them. They are patient data: the implementation keeps them with the send only, no longer than the send's record, and never past the transaction text (`etransmessagetext`) that is written from them; they are in no log, no trace and no event, and a client keeps them no longer than the hand-over needs.
+**The sign-in** (feature `ClaimsLegacyFiles` on `/claims`, 2026-12-29). With `WithSignIn` the answer has in `SignIn` what the program signs in with at the clearinghouse for this send: that of the claims' clinic, and the practice's where the clinic has none. It is read from the settings at each answer. A repeat with the same `Idempotency-Key` answers it too, as they are then, while the send is `Sending` and for `Workflow.LegacySend.SignInMinutes` after the begin; after that the send goes on without it. Only a client that is registered as the practice's own program gets it, else `403` `client_not_trusted_for_sign_in` with nothing written, in words for staff. No other operation answers it; it is in no log, no trace, no event and no answer kept for a key, and a client keeps it in memory only, no longer than the transfer needs.
 **Writes:** the send's own record; the clearinghouse's next batch number, in one statement; each claim's fee as the sum of its rows, and its `CorrectionType` when `AsReplacement`; an `etrans` for each claim (`ClaimSent`, or `Claim_Ren` or `Claim_Ramq` by the format), with the note "Being sent". `ClaimStatus` and the dates sent do not change. The claims' ETags change. Emits `claim.updated` for each.
 **A repeat** with the same `Idempotency-Key` gives the send it began, as it is now, also after the implementation stopped in between: once the send stands as `Sending` it stays, whether or not the answer arrived. A begin that failed or stopped before that cannot have been answered, so nothing went: it is closed as `NotSent` (`Interrupted`), its rows removed, and the same request begins anew. The key with another request is `422` `idempotency_mismatch`, and the problem's `LegacySendNum` names the send it began. A field left out and one with its default are the same request.
 
@@ -2367,7 +2368,7 @@ Request body (`application/json`): object
 
 **Record a request the program is about to make through one of its own connections, that is not a claim's send.**
 
-Feature `ClaimsLegacySending` on `/claims` (decision 2026-12-23), refused as `beginLegacyClaimSend` is while the program does not send, and for Canada's format. Gives the clearinghouse's next batch number, for the kinds that use one, and writes the request's row; `finishLegacyRequest` completes it. Nothing waits on a request and a claim is not held by one: it may be asked twice without harm. One without its finish is closed as failed at `DateTimeExpected`.
+Feature `ClaimsLegacySending` on `/claims` (decision 2026-12-23), refused as `beginLegacyClaimSend` is while the program does not send, and for Canada's format. Gives the clearinghouse's next batch number, for the kinds that use one, and writes the request's row; `finishLegacyRequest` completes it. Nothing waits on a request and a claim is not held by one: it may be asked twice without harm, also while an earlier one has no finish yet. One without its finish is closed as failed at `DateTimeExpected`.
 - `ClaimValidation`: a claim checked by its clearinghouse before it is sent (ClaimConnect's validation; XConnect's).
   `ClaimNum` is required. Nothing is written until the finish, as in the program. With `WithFiles` the answer has the 837
   to be checked in `Files`, made like that of `beginLegacyClaimSend` with this request's batch number and refused
@@ -2389,6 +2390,14 @@ Feature `ClaimsLegacySending` on `/claims` (decision 2026-12-23), refused as `be
   or for `NeedsBatchNumber` false. Whether the connection answers a 270 is the program's to check before. The text may hold the connection's sign-in,
   where the receiver wants it there. What is said of a repeat and of keeping the text holds here too
   (added 2026-12-29 within `v1`; a server before the version that serves `getTreatPlanModule` refuses `WithFiles` there with `400`).
+
+Four kinds record only that the program signs in at a clearinghouse, for whom and on which computer: no `etrans`, no batch number and no file, so `WithFiles` is `400` for them (added 2026-12-29 within `v1`; a server before the version that serves `getTreatPlanModule` refuses them with `400`). What they bring is recorded by the operation for it. The program's own call may take long, so `DateTimeExpected` is a day after the begin.
+- `ReportFetch`: the reports and ERAs of a connection are fetched, by a person or by the program itself; each goes through `importLegacyReport`. One begin
+  for a run. `ClinicNum` says whose connection it is.
+- `ClaimAttachments`: attachments of a claim are sent to its clearinghouse. `ClaimNum` is required. - `AttachmentCheck`: a clearinghouse is asked whether a claim needs attachments. `ClaimNum` is required. - `BenefitsPage`: the clearinghouse's page about a patient's benefits, which is shown and not recorded. `ClinicNum` says whose connection it is;
+  `PatNum`, `PlanNum` and `InsSubNum` where the window has them.
+
+**The sign-in** (feature `ClaimsLegacyFiles` on `/claims`, 2026-12-29). With `WithSignIn` the answer of every kind has in `SignIn` what the program signs in with at the clearinghouse for this request, by the rules of `beginLegacyClaimSend`: read at each answer, for the claim's clinic or `ClinicNum`, answered again to the same request with the same `Idempotency-Key` while the request is `Waiting` and for `Workflow.LegacySend.SignInMinutes`, and only to the practice's own program (`403` `client_not_trusted_for_sign_in`). Only the sign-in ends then: the request goes on, and its finish is taken.
 
 Operation: `beginLegacyRequest` · since 1.0 · permission: any signed-in user · billing write (see the proposal, section 8)
 
@@ -2421,7 +2430,7 @@ Feature `ClaimsLegacySending`. The rows the program wrote:
 - `Eligibility270`: `MessageText` is the 270 (left out, it is the text that the begin answered `WithFiles`) and `ResponseText` its answer, recorded as `requestEligibility` records
   them: the answer's row by what it is (271, 997, 999, 277, 835, TA1), `AckEtransNum` and the note. `ResponseHtml` is the page some
   connections give beside the 271 (an `etrans` `HTML` the answer points to).
-
+- `ReportFetch`, `ClaimAttachments`, `AttachmentCheck` and `BenefitsPage`: nothing but the end of the request. A text sent with them is `400`.
 `Failed`, or an answer to a 270 that is not X12: the 270's row is removed, as the program removes it, and `Error` holds the reason. Repeated for a request already finished, it answers what was written. The limits of `finishLegacyClaimSend` hold for each text. Emits `etrans.created`.
 
 Operation: `finishLegacyRequest` · since 1.0 · permission: any signed-in user · billing write (see the proposal, section 8)
@@ -5909,6 +5918,7 @@ One batch the program sends through its own connection. Feature `ClaimsLegacySen
 | `NextInsuranceClaimNums` | array of integer (int64) | From `finishLegacyClaimSend` and `settleLegacyClaimSend`: the next insurance's claims set waiting for the answer `Send` or `Print`, which the client now sends or prints. Empty otherwise. |
 | `References` | array of [RecordReference](#recordreference) | The claims and their patients, named for the caller as alerts' references are. |
 | `Files` | array of [LegacyClaimFile](#legacyclaimfile) | Only from `beginLegacyClaimSend` with `WithFiles`, while the send is `Sending`: what the program hands over, in the order to write it. One for the batch, or for a format that writes a file for each claim one or more of each, in the batch's order. |
+| `SignIn` | [LegacySignIn](#legacysignin) |  |
 
 ### LegacyClaimFile
 
@@ -5943,6 +5953,18 @@ A request of one of the program's own connections, and what was recorded of it. 
 | `Note` | string, or null | The request's note, as recorded. |
 | `Error` | string, or null | What the program shows as the error; null for a good answer. |
 | `Files` | array of [LegacyClaimFile](#legacyclaimfile) | Only from `beginLegacyRequest` with `WithFiles`, while the request is `Waiting`: the 837 to be checked, XConnect's JSON, which names its `ClaimNum`, or the 270. |
+| `SignIn` | [LegacySignIn](#legacysignin) |  |
+
+### LegacySignIn
+
+What the program signs in with at a clearinghouse for one send or request of its own connections: the clinic's where it has its own, else the practice's. Feature `ClaimsLegacyFiles`. Only `beginLegacyClaimSend` and `beginLegacyRequest` answer it, asked with `WithSignIn`. It is never stored, logged or shown.
+
+| Field | Type | Notes |
+|---|---|---|
+| `LoginID` | string | **required** · Empty when none is set. |
+| `Password` | string | **required** · Empty when none is set. |
+| `LocationID` | string, or null | **required** · For ClaimConnect and EDS, empty when none is set; null for any other connection. |
+| `Partner` | object, or null | **required** · What names the practice's program to ClaimConnect beside the sign-in, from the practice's settings; null for any other connection. |
 
 ### NewClaimProcEditData
 
