@@ -591,7 +591,7 @@ domains:
               ProcessStatus: {$ref: '#/components/schemas/ProcessStat'}
           PaymentOnlineTransaction:
             type: object
-            description: The newest transaction of a payment on a processor's page. The rest of the processor's answer is not in it.
+            description: The first transaction of a payment on a processor's page, so the sale, also when a void or a return came after it. The rest of the processor's answer is not in it.
             required: [Processor, Number, TransType, Amount, DateTimeEntry, IsFromPortal, ClinicNum]
             properties:
               Processor: {type: string, enum: [XWeb, PayConnect, CareCredit]}

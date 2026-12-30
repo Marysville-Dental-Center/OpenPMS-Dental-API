@@ -13,8 +13,10 @@ confirmPaymentsIntent	POST	/payments/intents/{IntentNum}/Confirm	planned
 createAccountingAutoPay	POST	/accountingautopays	never served	saveAccountingSetup
 createAlertCategory	POST	/alertcategories	never served	saveAlertCategory
 createAlertSub	POST	/alertsubs	never served	replaceAlertSubs
+createApptView	POST	/apptviews	never served	saveApptView
 createAuditExport	POST	/audit/exports	planned	
 createCDSPermission	POST	/cdspermissions	never served	saveCdsPermissions
+createClaimFormItem	POST	/claimformitems	never served	saveClaimForm
 createClaimTracking	POST	/claimtrackings	never served	assignClaimTrackings
 createClearinghouseAttachment	POST	/clearinghouse/attachments	planned	
 createClinic	POST	/clinics	never served	saveClinic
@@ -47,13 +49,17 @@ createGradingScale	POST	/gradingscales	never served	saveGradingScale
 createGradingScaleItem	POST	/gradingscaleitems	never served	saveGradingScale
 createHL7Msg	POST	/hl7msgs	never served	the HL7 service writes its messages itself
 createHL7ProcAttach	POST	/hl7procattaches	never served	the HL7 service writes them itself
+createInsPlanPreference	POST	/insplanpreferences	never served	setInsPlanPreferences
 createJournalEntry	POST	/journalentries	never served	saveTransaction
+createLabCaseProduct	POST	/labcaseproducts	never served	saveLabCase
+createLabTurnaround	POST	/labturnarounds	never served	saveLaboratory
 createLanguagePat	POST	/languagepats	never served	setLanguagePat
 createMount	POST	/mounts	never served	createMountFromDef
 createMountItem	POST	/mountitems	never served	saveMount
 createOrthoCase	POST	/orthocases	never served	saveOrthoCase
 createOrthoChart	POST	/orthocharts	never served	saveOrthoChart
 createOrthoChartRow	POST	/orthochartrows	never served	saveOrthoChart
+createOrthoChartTab	POST	/orthocharttabs	never served	replaceOrthoChartTabs
 createOrthoPlanLink	POST	/orthoplanlinks	never served	saveOrthoCase
 createOrthoProcLink	POST	/orthoproclinks	never served	saveOrthoCase
 createPatientMeIntakeReferral	POST	/patient/intake/referrals	planned	
@@ -76,6 +82,7 @@ createSheetDef	POST	/sheetdefs	never served	saveSheetDef
 createSheetField	POST	/sheetfields	never served	saveSheet
 createSheetFieldDef	POST	/sheetfielddefs	never served	saveSheetDef
 createSubscription	POST	/subscriptions	planned	
+createSubstitutionLink	POST	/substitutionlinks	never served	replaceInsPlanSubstitutionLinks, saveInsPlanEdit
 createSupply	POST	/supplies	never served	saveSupply
 createSupplyCount	POST	/supplycounts	never served	saveSupplyCountLine
 createSupplyCountLine	POST	/supplycountlines	never served	saveSupplyCountLine
@@ -97,6 +104,7 @@ deleteAccountingAutoPay	DELETE	/accountingautopays/{AccountingAutoPayNum}	never 
 deleteAlertItem	DELETE	/alertitems/{AlertItemNum}	never served	deleteAlertItems
 deleteAlertSub	DELETE	/alertsubs/{AlertSubNum}	never served	replaceAlertSubs
 deleteClaim	DELETE	/claims/{ClaimNum}	never served	deleteClaimWithProcedures
+deleteClaimFormItem	DELETE	/claimformitems/{ClaimFormItemNum}	never served	saveClaimForm
 deleteClaimTracking	DELETE	/claimtrackings/{ClaimTrackingNum}	never served	assignClaimTrackings
 deleteClearinghouseAttachment	DELETE	/clearinghouse/attachments/{AttachmentNum}	planned	
 deleteClearinghouseAttachmentImage	DELETE	/clearinghouse/attachments/{AttachmentNum}/images/{ImageNum}	planned	
@@ -121,17 +129,22 @@ deleteEvaluationCriterion	DELETE	/evaluationcriterions/{EvaluationCriterionNum}	
 deleteEvaluationCriterionDef	DELETE	/evaluationcriteriondefs/{EvaluationCriterionDefNum}	never served	saveEvaluationDef
 deleteGradingScaleItem	DELETE	/gradingscaleitems/{GradingScaleItemNum}	never served	saveGradingScale
 deleteHL7ProcAttach	DELETE	/hl7procattaches/{HL7ProcAttachNum}	never served	the HL7 service writes them itself
+deleteInsPlanPreference	DELETE	/insplanpreferences/{InsPlanPrefNum}	never served	setInsPlanPreferences
 deleteJournalEntry	DELETE	/journalentries/{JournalEntryNum}	never served	saveTransaction
+deleteLabCaseProduct	DELETE	/labcaseproducts/{LabCaseProductNum}	never served	saveLabCase
+deleteLabTurnaround	DELETE	/labturnarounds/{LabTurnaroundNum}	never served	saveLaboratory
 deleteLanguagePat	DELETE	/languagepats/{LanguagePatNum}	never served	setLanguagePat
 deleteMountItem	DELETE	/mountitems/{MountItemNum}	never served	saveMount
 deleteOrthoChart	DELETE	/orthocharts/{OrthoChartNum}	never served	saveOrthoChart
 deleteOrthoChartRow	DELETE	/orthochartrows/{OrthoChartRowNum}	never served	saveOrthoChart
+deleteOrthoChartTab	DELETE	/orthocharttabs/{OrthoChartTabNum}	never served	replaceOrthoChartTabs
 deleteOrthoPlanLink	DELETE	/orthoplanlinks/{OrthoPlanLinkNum}	never served	saveOrthoCase
 deleteOrthoProcLink	DELETE	/orthoproclinks/{OrthoProcLinkNum}	never served	saveOrthoCase
 deletePayPlanCharge	DELETE	/payplancharges/{PayPlanChargeNum}	never served	saveStaticPayPlan
 deletePayPlanLink	DELETE	/payplanlinks/{PayPlanLinkNum}	never served	saveDynamicPayPlan
 deletePaymentsMethod	DELETE	/payments/methods/{PaymentMethodNum}	planned	
 deletePaymentsSchedule	DELETE	/payments/schedules/{ScheduleNum}	planned	
+deletePharmClinic	DELETE	/pharmclinics/{PharmClinicNum}	never served	savePharmacy
 deletePrinter	DELETE	/printers/{PrinterNum}	never served	setPrinter
 deleteProviderClinic	DELETE	/providerclinics/{ProviderClinicNum}	never served	saveProvider
 deleteProviderClinicLink	DELETE	/providercliniclinks/{ProviderClinicLinkNum}	never served	saveProvider
@@ -141,6 +154,7 @@ deleteScreenPat	DELETE	/screenpats/{ScreenPatNum}	never served	saveScreenGroup
 deleteSheetField	DELETE	/sheetfields/{SheetFieldNum}	never served	saveSheet
 deleteSheetFieldDef	DELETE	/sheetfielddefs/{SheetFieldDefNum}	never served	saveSheetDef
 deleteSubscription	DELETE	/subscriptions/{SubscriptionNum}	planned	
+deleteSubstitutionLink	DELETE	/substitutionlinks/{SubstitutionLinkNum}	never served	replaceInsPlanSubstitutionLinks, saveInsPlanEdit
 deleteSupplyProcCode	DELETE	/supplyproccodes/{SupplyProcCodeNum}	never served	replaceSupplyProcCodes
 deleteSupplySetting	DELETE	/supplysettings/{SupplySettingNum}	never served	saveSupply
 deleteTransactionInvoice	DELETE	/transactioninvoices/{TransactionInvoiceNum}	never served	saveTransaction
@@ -207,13 +221,16 @@ updateAccountingAutoPay	PUT	/accountingautopays/{AccountingAutoPayNum}	never ser
 updateAlertCategory	PUT	/alertcategories/{AlertCategoryNum}	never served	saveAlertCategory
 updateAlertItem	PUT	/alertitems/{AlertItemNum}	never served	markAlertItemsRead
 updateAlertSub	PUT	/alertsubs/{AlertSubNum}	never served	replaceAlertSubs
+updateApptView	PUT	/apptviews/{ApptViewNum}	never served	saveApptView
 updateCDSPermission	PUT	/cdspermissions/{CDSPermissionNum}	never served	saveCdsPermissions
 updateClaim	PUT	/claims/{ClaimNum}	never served	saveClaimEdit
+updateClaimFormItem	PUT	/claimformitems/{ClaimFormItemNum}	never served	saveClaimForm
 updateClearinghouseAttachment	PUT	/clearinghouse/attachments/{AttachmentNum}	planned	
 updateClinic	PUT	/clinics/{ClinicNum}	never served	saveClinic
 updateClinicPref	PUT	/clinicprefs/{ClinicPrefNum}	never served	setClinicPrefs
 updateDashboardLayout	PUT	/dashboardlayouts/{DashboardLayoutNum}	never served	setDashboardGroup
 updateDeposit	PUT	/deposits/{DepositNum}	never served	saveDeposit
+updateDiscountPlanSub	PUT	/discountplansubs/{DiscountSubNum}	never served	saveDiscountPlanSub
 updateDisplayField	PUT	/displayfields/{DisplayFieldNum}	never served	saveChartView, setDisplayFields
 updateDocumentAdjust	PUT	/documentadjusts/{DocumentAdjustNum}	never served	saveImageAdjustments
 updateEForm	PUT	/eforms/{EFormNum}	never served	saveEForm
@@ -237,13 +254,19 @@ updateEvaluationDef	PUT	/evaluationdefs/{EvaluationDefNum}	never served	saveEval
 updateGradingScale	PUT	/gradingscales/{GradingScaleNum}	never served	saveGradingScale
 updateGradingScaleItem	PUT	/gradingscaleitems/{GradingScaleItemNum}	never served	saveGradingScale
 updateHL7Msg	PUT	/hl7msgs/{HL7MsgNum}	never served	setHL7MsgNote
+updateInsPlanPreference	PUT	/insplanpreferences/{InsPlanPrefNum}	never served	setInsPlanPreferences
 updateJournalEntry	PUT	/journalentries/{JournalEntryNum}	never served	saveTransaction
+updateLabCase	PUT	/labcases/{LabCaseNum}	never served	saveLabCase
+updateLabCaseProduct	PUT	/labcaseproducts/{LabCaseProductNum}	never served	saveLabCase
+updateLabTurnaround	PUT	/labturnarounds/{LabTurnaroundNum}	never served	saveLaboratory
+updateLaboratory	PUT	/laboratories/{LaboratoryNum}	never served	saveLaboratory
 updateLanguagePat	PUT	/languagepats/{LanguagePatNum}	never served	setLanguagePat
 updateMountItem	PUT	/mountitems/{MountItemNum}	never served	saveMount
 updateOIDInternal	PUT	/oidinternals/{OIDInternalNum}	never served	saveOidInternals
 updateOrthoCase	PUT	/orthocases/{OrthoCaseNum}	never served	saveOrthoCase
 updateOrthoChart	PUT	/orthocharts/{OrthoChartNum}	never served	saveOrthoChart
 updateOrthoChartRow	PUT	/orthochartrows/{OrthoChartRowNum}	never served	saveOrthoChart
+updateOrthoChartTab	PUT	/orthocharttabs/{OrthoChartTabNum}	never served	replaceOrthoChartTabs
 updateOrthoPlanLink	PUT	/orthoplanlinks/{OrthoPlanLinkNum}	never served	saveOrthoCase
 updateOrthoSchedule	PUT	/orthoschedules/{OrthoScheduleNum}	never served	saveOrthoCase
 updatePatientMe	PUT	/patient/me	planned	
@@ -252,6 +275,7 @@ updatePayPlanLink	PUT	/payplanlinks/{PayPlanLinkNum}	never served	saveDynamicPay
 updatePaySplit	PUT	/paysplits/{SplitNum}	never served	savePayment
 updatePaymentsMethod	PUT	/payments/methods/{PaymentMethodNum}	planned	
 updatePaymentsSchedule	PUT	/payments/schedules/{ScheduleNum}	planned	
+updatePharmacy	PUT	/pharmacies/{PharmacyNum}	never served	savePharmacy
 updatePlannedAppt	PUT	/plannedappts/{PlannedApptNum}	never served	reorderPlannedAppointments
 updatePreference	PUT	/preferences/{PrefNum}	never served	savePreferences
 updatePrinter	PUT	/printers/{PrinterNum}	never served	setPrinter
@@ -267,6 +291,7 @@ updateSheetDef	PUT	/sheetdefs/{SheetDefNum}	never served	saveSheetDef
 updateSheetField	PUT	/sheetfields/{SheetFieldNum}	never served	saveSheet
 updateSheetFieldDef	PUT	/sheetfielddefs/{SheetFieldDefNum}	never served	saveSheetDef
 updateSubscription	PUT	/subscriptions/{SubscriptionNum}	planned	
+updateSubstitutionLink	PUT	/substitutionlinks/{SubstitutionLinkNum}	never served	replaceInsPlanSubstitutionLinks, saveInsPlanEdit
 updateSupplyCountLine	PUT	/supplycountlines/{SupplyCountLineNum}	never served	saveSupplyCountLine
 updateSupplyProcCode	PUT	/supplyproccodes/{SupplyProcCodeNum}	never served	replaceSupplyProcCodes
 updateSupplySetting	PUT	/supplysettings/{SupplySettingNum}	never served	saveSupply

@@ -1277,7 +1277,7 @@ paths:
           - {Types: [system.screens_changed], By: PatNum}
         Also: [NewRows, Rights]
       parameters:
-        - {name: DateFrom, in: query, required: true, description: 'On or after this day.', schema: {type: string, format: date}}
+        - {name: DateFrom, in: query, required: true, description: 'On or after this day. With 1880-01-01 or an earlier day the range has no beginning, and the rows without a date are in it too, as the oldest.', schema: {type: string, format: date}}
         - {name: DateTo, in: query, required: true, description: 'On or before this day, which counts whole.', schema: {type: string, format: date}}
         - {name: ClinicNums, in: query, description: 'Only those of these clinics (0 for the unassigned clinic); left out, all the user may see.', style: form, explode: false, schema: {type: array, items: {type: integer, format: int64, minimum: 0}, maxItems: 500}}
         - {name: FamilyOf, in: query, description: 'Only the rows of this patient''s family.', schema: {type: integer, format: int64, minimum: 1}}

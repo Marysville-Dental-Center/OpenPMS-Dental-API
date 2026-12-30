@@ -14,8 +14,8 @@ How they work: [simple operations](../simple-operations.md). What is a table's o
 
 | Table | Operations | Better saved with |
 |---|---|---|
-| `/insplanpreferences` | [list](simple-practice-lists.md#get-insplanpreferences) · [get](simple-practice-lists.md#get-insplanpreferencesinsplanprefnum) · [create](simple-practice-lists.md#post-insplanpreferences) · [update](simple-practice-lists.md#put-insplanpreferencesinsplanprefnum) · [delete](simple-practice-lists.md#delete-insplanpreferencesinsplanprefnum) | [`setInsPlanPreferences`](practice-lists.md#post-insplanpreferencesset) |
-| `/pharmclinics` | [list](simple-practice-lists.md#get-pharmclinics) · [get](simple-practice-lists.md#get-pharmclinicspharmclinicnum) · [create](simple-practice-lists.md#post-pharmclinics) · [delete](simple-practice-lists.md#delete-pharmclinicspharmclinicnum) | [`savePharmacy`](clinical.md#post-pharmaciessave) |
+| `/insplanpreferences` | [list](simple-practice-lists.md#get-insplanpreferences) · [get](simple-practice-lists.md#get-insplanpreferencesinsplanprefnum) | [`setInsPlanPreferences`](practice-lists.md#post-insplanpreferencesset) |
+| `/pharmclinics` | [list](simple-practice-lists.md#get-pharmclinics) · [get](simple-practice-lists.md#get-pharmclinicspharmclinicnum) · [create](simple-practice-lists.md#post-pharmclinics) | [`savePharmacy`](clinical.md#post-pharmaciessave) |
 | `/printers` | [list](simple-practice-lists.md#get-printers) · [get](simple-practice-lists.md#get-printersprinternum) | [`setPrinter`](practice-lists.md#post-printersset) |
 | `/providercliniclinks` | [list](simple-practice-lists.md#get-providercliniclinks) · [get](simple-practice-lists.md#get-providercliniclinksprovidercliniclinknum) | [`saveProvider`](schedule.md#post-providerssave) |
 | `/provideridents` | [list](simple-practice-lists.md#get-provideridents) · [get](simple-practice-lists.md#get-provideridentsprovideridentnum) | [`saveProvider`](schedule.md#post-providerssave) |

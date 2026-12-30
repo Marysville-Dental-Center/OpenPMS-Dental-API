@@ -25,26 +25,6 @@ Operation: `getLabCaseProduct` · since 1.0 · permission: `AppointmentsModule` 
 
 Answer: [LabCaseProduct](#labcaseproduct)
 
-### `POST /labcaseproducts`
-
-Operation: `createLabCaseProduct` · since 1.0 · permission: `AppointmentsModule` or `ChartModule` or `TPModule`
-
-Request body (`application/json`): [LabCaseProductCreate](#labcaseproductcreate)
-
-Answer: [LabCaseProduct](#labcaseproduct)
-
-### `PUT /labcaseproducts/{LabCaseProductNum}`
-
-Operation: `updateLabCaseProduct` · since 1.0 · permission: `AppointmentsModule` or `ChartModule` or `TPModule`
-
-Request body (`application/json`): [LabCaseProductUpdate](#labcaseproductupdate)
-
-Answer: [LabCaseProduct](#labcaseproduct)
-
-### `DELETE /labcaseproducts/{LabCaseProductNum}`
-
-Operation: `deleteLabCaseProduct` · since 1.0 · permission: `AppointmentsModule` or `ChartModule` or `TPModule`
-
 ## `/plannedappts`
 
 ### `GET /plannedappts`
@@ -155,7 +135,7 @@ Answer: [Question](#question)
 
 ### LabCaseProduct
 
-One product of a lab case (for example a crown or a night guard) with its material, shade, teeth and notes.
+One product of a lab case (for example a crown or a night guard) with its material, shade, teeth and notes. Written with its case (`saveLabCase`).
 
 | Field | Type | Notes |
 |---|---|---|
@@ -169,19 +149,6 @@ One product of a lab case (for example a crown or a night guard) with its materi
 
 Never returned: `GlidewellProduct`.
 
-### LabCaseProductCreate
-
-Fields for a new LabCaseProduct.
-
-| Field | Type | Notes |
-|---|---|---|
-| `LabCaseNum` | integer (int64), or null | **required** · set on create only · refers to `labcase.LabCaseNum` · FK to labcase.LabCaseNum |
-| `PatNum` | integer (int64), or null | **required** · set on create only · refers to `patient.PatNum` · FK to patient.PatNum |
-| `Material` | string, at most 255 characters | The material the product is made of, for example "BruxZir" |
-| `Shade` | string, at most 255 characters | The shade of the material, for example "A1" |
-| `ToothRange` | string, at most 255 characters | The teeth the product is for, from procedurelog.ToothRange, formatted for display |
-| `Notes` | string, at most 65,535 bytes | Notes about the product for the lab |
-
 ### LabCaseProductList
 
 | Field | Type | Notes |
@@ -189,17 +156,6 @@ Fields for a new LabCaseProduct.
 | `Items` | array of [LabCaseProduct](#labcaseproduct) | **required** |
 | `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
-### LabCaseProductUpdate
-
-The LabCaseProduct fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
-| `Material` | string, at most 255 characters | The material the product is made of, for example "BruxZir" |
-| `Shade` | string, at most 255 characters | The shade of the material, for example "A1" |
-| `ToothRange` | string, at most 255 characters | The teeth the product is for, from procedurelog.ToothRange, formatted for display |
-| `Notes` | string, at most 65,535 bytes | Notes about the product for the lab |
 
 ### NextLink
 

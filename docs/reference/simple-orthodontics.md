@@ -152,28 +152,6 @@ Operation: `getOrthoChartTab` · since 1.0 · permission: any signed-in user
 
 Answer: [OrthoChartTab](orthodontics.md#orthocharttab)
 
-### `POST /orthocharttabs`
-
-Operation: `createOrthoChartTab` · since 1.0 · permission: `Setup`
-
-Request body (`application/json`): [OrthoChartTabCreate](#orthocharttabcreate)
-
-Answer: [OrthoChartTab](orthodontics.md#orthocharttab)
-
-### `PUT /orthocharttabs/{OrthoChartTabNum}`
-
-Operation: `updateOrthoChartTab` · since 1.0 · permission: `Setup`
-
-Request body (`application/json`): [OrthoChartTabUpdate](#orthocharttabupdate)
-
-Answer: [OrthoChartTab](orthodontics.md#orthocharttab)
-
-### `DELETE /orthocharttabs/{OrthoChartTabNum}`
-
-409 `last_visible_tab` for the only tab that is not hidden. Its links go with it; the columns stay.
-
-Operation: `deleteOrthoChartTab` · since 1.0 · permission: `Setup`
-
 ## `/orthohardwares`
 
 Better saved with [`addOrthoHardwares`](orthodontics.md#post-orthohardwaresadd) (create), [`deleteOrthoHardwares`](orthodontics.md#post-orthohardwaresdelete) (delete).
@@ -407,16 +385,6 @@ The URL of the next page, or null on the last page.
 | `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
 
-### OrthoChartTabCreate
-
-Fields for a new OrthoChartTab.
-
-| Field | Type | Notes |
-|---|---|---|
-| `TabName` | string, at most 255 characters | **required** · The description of the tab which shows in the UI. User editable |
-| `ItemOrder` | integer (int32) | Item order of the tabs. This is how they will display within the Ortho Chart window |
-| `IsHidden` | boolean |  |
-
 ### OrthoChartTabLink
 
 Puts one ortho chart display field in one tab, in `ItemOrder`, with an optional column width for that tab. A field can be in several tabs.
@@ -466,16 +434,6 @@ The OrthoChartTabLink fields to change; fields left out keep their value.
 | `Items` | array of [OrthoChartTab](orthodontics.md#orthocharttab) | **required** |
 | `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
-### OrthoChartTabUpdate
-
-The OrthoChartTab fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
-| `TabName` | string, at most 255 characters | The description of the tab which shows in the UI. User editable |
-| `ItemOrder` | integer (int32) | Item order of the tabs. This is how they will display within the Ortho Chart window |
-| `IsHidden` | boolean |  |
 
 ### OrthoHardwareCreate
 

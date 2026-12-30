@@ -521,7 +521,7 @@ Stores the information for printing different types of claim forms. Each claimfo
 
 ### ClaimFormItem
 
-One field printed on a claim form (`ClaimFormNum`): which value (`FieldName`), its format, and where it goes on the page; or a background image (`ImageFileName`).
+One field printed on a claim form (`ClaimFormNum`): which value (`FieldName`), its format, and where it goes on the page; or a background image (`ImageFileName`). Written with its form (`saveClaimForm`).
 
 | Field | Type | Notes |
 |---|---|---|
