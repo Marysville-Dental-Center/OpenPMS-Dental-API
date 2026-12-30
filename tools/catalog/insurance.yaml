@@ -2322,13 +2322,13 @@ domains:
                   items: {$ref: '#/components/schemas/ClaimEditPart'}
             changed_by:
               Events:
-                - Types: [claim.*, claimproc.*, claimpayment.*, claimattach.*, claimtracking.*, claimcondcodelog.*, claimvalcodelog.*, etrans.*, etrans835attach.*, eobattach.*, procedure.*, patplan.*, inssub.*, toothinitial.*, payplan.*, patient.*, clearinghouse.delivery.*, clearinghouse.mailing.*]
+                - Types: [claim.*, claimproc.*, claimpayment.*, claimattach.*, claimtracking.*, claimcondcodelog.*, claimvalcodelog.*, etrans.*, etrans835attach.*, eobattach.*, procedure.*, patplan.*, inssub.*, toothinitial.*, payplan.*, patient.*, clearinghouse.delivery.*, clearinghouse.mailing.*, creditcard.*, refattache.*]
                   By: PatNum
                 - {Types: [procnote.*, procgroupitem.*], By: PatNum, When: [Parts]}
-                - {Types: [insplan.*, carrier.*, clearinghouse.created, clearinghouse.updated, clearinghouse.deleted, substitutionlink.*, procedurecode.*], By: All}
+                - {Types: [insplan.*, carrier.*, clearinghouse.created, clearinghouse.updated, clearinghouse.deleted, substitutionlink.*, procedurecode.*, provider.*, referral.*], By: All}
                 - {Types: [system.screens_changed], By: PatNum}
               Also: [Rights, Preferences]
-              Preferences: [LanguageAndRegion, ClearinghouseDefaultDent, ClearinghouseDefaultMed, AllowedFeeSchedsAutomate, OrthoPlacementProcsList, ClaimCheckForMedicalEOB]
+              Preferences: [LanguageAndRegion, ClearinghouseDefaultDent, ClearinghouseDefaultMed, AllowedFeeSchedsAutomate, OrthoPlacementProcsList, ClaimCheckForMedicalEOB, ClaimIdPrefix]
             response: ClaimEditData
             response_description: The claim's window.
           - name: EditLock
@@ -2425,7 +2425,15 @@ domains:
               Account and the Treatment Plan do. Like `getClaimEdit` it answers a claim whatever its clinic. One that is gone is left out, and `Covers` has the patients of those that are there.
 
 
-              **What a claim is missing** is not in it: `validateClaims` checks a claim. A client that keeps its result drops it when the claim's `SecDateTEdit` is another one.
+              **What a claim is missing** is not in it without `Parts`: `validateClaims` checks a claim. A client that keeps its result drops it when the claim's `SecDateTEdit` is another one.
+
+
+              **With `Parts` `Validation`** and `ClaimNums`, each claim that waits (`W` or `P`) has beside its row what `validateClaims` finds for it, asked with its number alone, as `Validation`. It is `null` for a claim that doesn't
+              wait, for a caller who may not ask `validateClaims`, and when the checks failed or took longer than a second and a half; then the client asks `validateClaims` itself. The rows come in every case. The findings are those of this
+              moment: what they go by beside the claim (a provider, a clinic, the connection) is not in `x-changed-by`. Asked only where the server lists the feature `ClaimsToSendValidation` on `/claims`.
+
+
+              **A save brings both with it:** `saveClaimEdit` with the header `Openpms-Screen: getClaimsToSend?ClaimNums=57&Parts=Validation`, where a window goes on to send the claim that it has just saved.
 
 
               **What is new** in the list comes when it is opened or refreshed, which always asks the server: whoever has it open is told of changes to its own rows only.
@@ -2440,6 +2448,11 @@ domains:
                 style: form
                 explode: false
                 schema: {type: array, minItems: 1, maxItems: 1000, items: {type: integer, format: int64, minimum: 1}}
+              - name: Parts
+                description: 'What comes with each claim besides: `Validation`, only with `ClaimNums` (400 without). Added 2026-12-30 within `v1`.'
+                style: form
+                explode: false
+                schema: {type: array, maxItems: 1, items: {type: string, enum: [Validation]}}
             changed_by:
               Events:
                 - {Types: [claim.*, claimproc.*, etrans.*, procedure.*, patient.*, patplan.*], By: PatNum}
@@ -2857,6 +2870,11 @@ domains:
               security log; `ClaimView`, the permission Edit Claim is opened with. Emits `claim.updated`. Feature `ClaimsArea` on `/claims`. **A claim waiting for its seat** (feature `ClaimSeatDate`): the save may change anything Edit Claim changes but the status, which stays as it is while the hold waits (`U` for the primary, `H` for a claim behind it): a `ClaimStatus` other than the stored one, whatever it is, is refused with `409` `claim_seat_held`; a person sends it without the seat with `releaseClaimSeatHold` `On` `PrepDate`. A row's `ProcDate` the window sends is saved as sent; the release dates every row again.
               Feature `ClaimsLegacySending`: `409` `claim_being_sent` for a claim the program is sending, or of which
               nobody knows whether it went (`LegacySend`).
+              From the version that serves `getTreatPlanModule`, the save ends by bringing the blue book's rows of the
+              claim up to date.
+              From the version that serves `getTreatPlanModule`, a `ClaimIdentifier` that is sent empty or as spaces is filled in (`Claims.ConvertClaimId`: the preference `ClaimIdPrefix`
+              with the patient's values, then the claim's number), whatever the claim's status; left out, the stored one stays. When it was filled in with a social security number or a birth date that the caller may not see, the answer comes without
+              `ClaimIdentifier`; its `ETag` is the claim's.
             permission: [ClaimView]
             billing_write: true
             if_match: true
@@ -2939,13 +2957,19 @@ domains:
               claim tracking entry `ClaimProcReceived` for the caller unless the claim has one by that user
               (`ClaimTrackings.InsertClaimProcReceived`), and each row's payment audit entry
               (`ClaimProcs.CreateAuditTrailEntryForClaimProcPayment`); then the rows written and the supplemental transfers
-              removed (`ClaimProcs.RemoveSupplementalTransfersForClaims`). The questions are asked before anything is
+              removed (`ClaimProcs.RemoveSupplementalTransfersForClaims`). From the version that serves
+              `getTreatPlanModule`, an `InPlace` save that receives no row, only
+              corrects received ones, has their audit entries alone: no fees, no snapshot, no tracking entry, and the
+              transfers stay. The questions are asked before anything is
               written. **The security logs per row** (decision 2026-12-17, S5), as the Claim Procedure window's save writes
               them (`FormClaimProc`): the payment entry (`MakeAuditTrailEntries`: `InsPayCreate` for a new payment and for a
               change made from Edit Claim, `InsWriteOffEdit` when the write-off or its estimate changed), the provider's
               change on a received, not received or capitation claim row (`ClaimProcClaimAttachedProvEdit`), the billed fields
               (`CreateAuditTrailEntryForBilledToIns`, `ClaimProcFieldsBilledToInsEdit`) and the overrides
-              (`CreateAuditTrailEntriesForOverrides`); the API writes them, the client writes none of its own. **The medical
+              (`CreateAuditTrailEntriesForOverrides`); the API writes them, the client writes none of its own. From the version that
+              serves `getTreatPlanModule`, beside the total row they are written for a row with a column that only that window sets, and tell what changed in it: an
+              amount typed in the payment window's grid is in the payment audit entry alone, and a `DateCP` alone gives no
+              entry. **The medical
               EOB is not asked here** (S4): no `medical_eob` or `medical_eob_files`; Edit Claim's OK asks it after this call
               and attaches through `createClaimAttach`, so it is never asked twice. **Permissions, by mode, as Edit Claim checks them:** `InsPayCreate` for every entry except a
               preauthorization's By Procedure (`ByProcedure` on a claim of type `PreAuth`), which the program lets
@@ -2960,12 +2984,18 @@ domains:
               **Somebody else was first:** where the rows carry
               `SecDateTEdit` and one of them has changed since or is gone, a payment refused with the window's words (`422`
               `payment_refused`) answers `412` `precondition_failed` in its place, its `detail` that the claim was changed on
-              another computer and then those words. A payment that can be entered is entered, whatever the times say.
+              another computer and then those words. A payment that can be entered is entered, whatever the times say, with one
+              exception from the version that serves `getTreatPlanModule`: a `Supplemental` payment is refused with the same `412` when
+              each received row that it follows has changed since its `SecDateTEdit` and a supplemental payment of the same amounts
+              is there since then, as after a request sent again with another `Idempotency-Key`; so a supplemental payment moves the time of the
+              row that it follows on. The same amounts entered from a new reading are another payment.
 
               **Whole or not at all** (docs/style.md, "Ledger saves"; decision 2026-12-25). Nothing rolls back, so the payment is a ledger save: the claim procedures, the claim's totals and status, the allowed fees, the log, then what
               follows (the income transfer, the other claims' estimates, the snapshot). Send an `Idempotency-Key`; the same request sent again finishes what stopped. Once the claim procedures are written the server finishes the rest by itself. `409`
               `record_busy` while the family's account is being written; `409` `record_changed` when somebody changed the claim's payment since the stop, and nothing is written over it; `409` `save_unfinished`, with
               `LedgerSaveNum`, while another payment on the claim is unfinished, and `409` `split_unfinished` while a split of it is.
+              From the version that serves `getTreatPlanModule`, the save ends by bringing the blue book's rows of the
+              claim up to date, in every `Mode`.
             permission: [InsPayCreate, ClaimView]
             billing_write: true
             if_match: true
@@ -2987,6 +3017,8 @@ domains:
               is on, the next insurance's claims recalculated (`CalculateAndUpdateSecondariesFromPrimaries`).
               Pre-authorizations are refused (`422` `preauth`), as in the program. Emits `claim.received` for each.
               Feature `ClaimsArea` on `/claims`.
+              From the version that serves `getTreatPlanModule`, it also brings the blue book's rows of the claims up to
+              date.
             permission: [SecurityAdmin]
             billing_write: true
             request:
@@ -3100,7 +3132,7 @@ domains:
                 ClaimNums: {type: array, minItems: 1, maxItems: 1000, items: {type: integer, format: int64}, description: 'The claims of one batch, in its order.'}
                 ClearinghouseNum: {type: integer, format: int64, minimum: 1, description: 'The practice''s clearinghouse (never a clinic''s own row) the claims go through.'}
                 Context: {type: string, enum: [SendClaims, EditClaim, Predetermination], description: 'Where the send was asked for; it decides the words of refusals and of the security log, and with `SendClaims` a claim that no longer waits to be sent is refused.'}
-                IsResend: {type: boolean, default: false, description: 'Edit Claim''s Resend: a claim already sent goes again. `DateResent` is written when it went, but for a replacement.'}
+                IsResend: {type: boolean, default: false, description: 'Edit Claim''s Resend: a claim already sent goes again. When it went, `DateSent` is written whatever the claim''s status, and `DateResent` too, but for a replacement.'}
                 AsReplacement: {type: boolean, default: false, description: 'The claims go as replacements (`CorrectionType` `Replacement`), written before the file is built. false leaves `CorrectionType` as the claim has it.'}
                 ComputerName: {type: string, minLength: 1, maxLength: 255, description: The computer that sends.}
                 Answers: {$ref: '#/components/schemas/ClaimAnswers'}
@@ -3542,7 +3574,7 @@ domains:
           ClaimEditData:
             type: object
             description: What the window for a claim shows.
-            required: [ClaimNum, PatNum, Claim, IsPlanGone, ConditionCodes, ValueCodes, Attachments, People, PatPlans, InvalidPatPlans, InsSubs, InsPlans, ClaimProcs, OtherClaimProcs, Procedures, Totals, Payments, Trackings, Sending, Delivery, DeliveryState, EraEtransNums, HasPreAuthEob, MissingTeeth, ExtractedTeeth, Covers]
+            required: [ClaimNum, PatNum, Claim, PreparedClaimIdentifier, IsPreparedClaimIdentifierWithheld, IsPlanGone, ConditionCodes, ValueCodes, Attachments, People, PatPlans, InvalidPatPlans, InsSubs, InsPlans, ClaimProcs, OtherClaimProcs, Procedures, Totals, Payments, Trackings, Sending, Delivery, DeliveryState, EraEtransNums, HasPreAuthEob, MissingTeeth, ExtractedTeeth, Covers]
             properties:
               ClaimNum: {type: integer, format: int64}
               PatNum: {type: integer, format: int64}
@@ -3554,6 +3586,15 @@ domains:
                     required: [ETag]
                     properties:
                       ETag: {type: string, description: 'The `ETag` that `getClaim` answers with, for the `If-Match` of `saveClaimEdit`.'}
+              PreparedClaimIdentifier:
+                type: [string, 'null']
+                description: >-
+                  The identifier that `saveClaimEdit` stores when `ClaimIdentifier` is sent empty: the preference `ClaimIdPrefix` with the patient's values filled in, then the claim's number. Also for a claim that has one of its own. Null when
+                  `IsPreparedClaimIdentifierWithheld`.
+              IsPreparedClaimIdentifierWithheld:
+                type: boolean
+                description: >-
+                  The prepared identifier has the patient's social security number or birth date, which the caller may not see. The save fills it in all the same.
               IsPlanGone: {type: boolean, description: 'The plan or the subscription of the claim does not exist any more.'}
               ConditionCodes:
                 description: An institutional claim's condition codes; null when it has none.
@@ -3796,6 +3837,9 @@ domains:
                 description: 'As in `Claim`: while its `State` is `Sending` or `Unknown` the claim is not sent.'
                 oneOf: [{$ref: '#/components/schemas/ClaimLegacySend'}, {type: 'null'}]
               SecDateTEdit: {type: [string, 'null'], format: date-time, description: The claim's last change.}
+              Validation:
+                description: 'Only with `Parts` `Validation`, for whom it was asked: the item of `validateClaims` for this claim. null: ask `validateClaims`, if the claim waits to be sent.'
+                oneOf: [{$ref: '#/components/schemas/ClaimValidation'}, {type: 'null'}]
           ClaimHistory:
             type: object
             required: [Items, ItemsNext]
@@ -4323,7 +4367,7 @@ domains:
                     WriteOffEstOverride: {type: [number, "null"], x-money: true, description: 'S1: left out: unchanged; -1 for none; needs `InsWriteOffEdit` within its date limit, as `saveClaimProc` checks it.'}
                     PayPlanNum: {type: [integer, "null"], format: int64, description: 'The insurance payment plan the row is paid on; 0 for none.'}
                     ClaimPaymentTracking: {type: [integer, "null"], format: int64, description: 'The pay tracking definition; 0 for none; left out: unchanged.'}
-                    SecDateTEdit: {type: [string, "null"], format: date-time, description: 'The row''s time as it was typed on (of a new `Supplemental` row, that of the row it follows). For `InPlace`: refused with `409` `row_changed` when somebody else changed the row. For the other modes of `receiveClaimPayment` it refuses nothing by itself; a payment that is refused anyway answers `412` when the row has changed.'}
+                    SecDateTEdit: {type: [string, "null"], format: date-time, description: 'The row''s time as it was typed on (of a new `Supplemental` row, that of the row it follows). For `InPlace`: refused with `409` `row_changed` when somebody else changed the row. For the other modes of `receiveClaimPayment` it refuses nothing by itself, but a `Supplemental` payment that is there already (its description); a payment that is refused anyway answers `412` when the row has changed.'}
                     InsPayAmt: {type: number, x-money: true}
                     WriteOff: {type: number, x-money: true}
                     DedApplied: {type: number, x-money: true}
@@ -4356,7 +4400,7 @@ domains:
               An amount that the payer did not pay, and why.
             required: [Group, Reason, Amount, IsDeductible, UnknownAmounts]
             properties:
-              Group: {allOf: [{$ref: '#/components/schemas/EraCode'}], description: 'Who bears it, for example `CO`, `PR`, `OA`.'}
+              Group: {allOf: [{$ref: '#/components/schemas/EraCode'}], description: 'Who bears it, for example `CO`, `PR`, `OA`. Reason 45 is `CO` whatever the message says, but for `PR`.'}
               Reason: {description: 'The claim adjustment reason code; null where the message has none.', oneOf: [{$ref: '#/components/schemas/EraCode'}, {type: 'null'}]}
               Amount: {type: number, x-money: true}
               IsDeductible: {type: boolean}
@@ -4536,7 +4580,7 @@ domains:
               UnknownAmounts: {type: array, items: {type: string}, description: 'The names of the members of this object whose value isn''t known, because something in the message can''t be read; sums included. The value of such a member is null where the member may be null, otherwise 0. Empty when all are known.'}
           EraSums:
             type: object
-            description: What was estimated and what was entered on the matched claims. The differences are the client's to take.
+            description: What was estimated and what was entered on the matched claims; in a list asked with `ClinicNums`, on those of these clinics. The differences are the client's to take.
             required: [InsPayEst, InsPayAmt, WriteOffEst, WriteOff]
             properties:
               InsPayEst: {type: number, x-money: true}
@@ -4777,7 +4821,7 @@ domains:
                       Words: {type: string, description: 'The sentence for staff about the first of it, which names its place in the message and quotes nothing.'}
                   DateTimeTrans: {type: string, format: date-time, description: 'When it was received.'}
                   Note: {type: string}
-                  ClinicNums: {type: array, items: {type: integer, format: int64, minimum: 0}, description: 'The clinics of the claims matched with it, each once, by number; 0 where one has none. Empty while none is matched.'}
+                  ClinicNums: {type: array, items: {type: integer, format: int64, minimum: 0}, description: 'The clinics of the claims matched with it, each once, by number; 0 where one has none. Empty while none is matched. With the parameter `ClinicNums` only those of them.'}
           EraListData:
             type: object
             required: [Items, ItemsNext]
@@ -5078,6 +5122,8 @@ domains:
             step beyond the procedure's own edit, which the window checked before. A row on a claim dated on its seat
             (feature `ClaimSeatDate`: its procedure's hold released `On` `Seat`) keeps its `ProcDate`, the seat's, and takes
             the provider and clinic.
+            From the version that serves `getTreatPlanModule`, the update of a row on a claim ends by bringing the blue
+            book's rows of the claim up to date.
           delete: >-
             Refused with 409 if the row is attached to an insurance payment, has supplemental payments, is the
             last procedure on its claim, or is an estimate the client manages (`estimate_managed`; the `Context` cases
@@ -5118,6 +5164,8 @@ domains:
             (`procedurelog.SecUserNumEntry` the API's acting user) today (`DateEntryC`, in the practice's time zone). Those
             are every row the window's Cancel deletes, so this is no deviation; no permission, as the window checks none at
             its Cancel.
+            From the version that serves `getTreatPlanModule`, the delete of a row on a claim ends by bringing the blue
+            book's rows of the claim up to date.
         actions:
           - name: EditData
             scope: item
@@ -5210,6 +5258,12 @@ domains:
               For money the payer sends after the claim was received: a new `Supplemental` row on the same
               procedure and claim, received now, with the amount given. Attach it to an insurance payment
               afterwards like any received row.
+              What Edit Claim refuses is `422` `supplemental_refused` with the program's words in `detail`, and nothing is written: a row
+              that is not received or not a procedure's (a payment entered as total gets another one with `receiveClaimPayment`), a
+              claim of nothing but the ortho auto procedure under consolidated ortho payments, and amounts that By Procedure's save
+              or the overpaid-procedure and write-off checks refuse.
+              From the version that serves `getTreatPlanModule`, it ends by bringing the blue book's rows of the claim
+              up to date.
             permission: [InsPayCreate]
             billing_write: true
             event: claimproc.created
@@ -5239,6 +5293,8 @@ domains:
               permissions are the ones some case needs; the operation checks the case's, `403` otherwise): `Context`
               `OverpaidUnderpaid`, the window's save and To Supplemental, needs only `ClaimView`, the permission Edit Claim is
               opened with, as the window checks none; without `Context`, `InsPayCreate` or `InsPayEdit`, as published.
+              From the version that serves `getTreatPlanModule`, it ends by bringing the blue book's rows of the claim
+              up to date.
             permission: [InsPayCreate, InsPayEdit, ClaimView]
             billing_write: true
             request:
@@ -5535,8 +5591,11 @@ domains:
               `ClaimProcReceivedEdit` for a received row, `InsWriteOffEdit` within its date limit for write-offs,
               `ClaimSentEdit` for a sent claim's row, `ClaimProcClaimAttachedProvEdit` for the provider,
               `ClaimProcFieldsBilledToInsEdit` for the billed amounts); the claim's totals recomputed; the security log.
+              What the window refuses is `422` `claimproc_refused` with the program's words in `detail`, and nothing is written: a
+              payment dated in the future unless the practice allows it, a negative write-off that is not on a supplemental
+              payment or that makes the procedure's write-offs negative in sum, and a changed estimate of a procedure on an ortho case.
               The overpaid-procedure and write-off checks (`ClaimL.AreCreditsGreaterThanProcFee`, for a row of a procedure):
-              refused with `422` and the program's words, or, when `ClaimProcAllowCreditsGreaterThanProcFee` is `Warn`, the
+              refused in the same way, or, when `ClaimProcAllowCreditsGreaterThanProcFee` is `Warn`, the
               `409` `question` `overpaid_procedures` (`Yes` or `No`) before anything is written, answered in `Answers`
               (decision 2026-12-17). `Context` `ProcEdit`: the window opened from Edit Procedure's insurance grid, which
               gives it `NoPermissionProc` when the procedure is locked or the caller may not edit it
@@ -5544,6 +5603,8 @@ domains:
               procedure is locked, or, for a procedure `C`, `EO` or `EC`, when the caller lacks `ProcCompleteEdit`
               (`ProcExistingEdit` for `EO` and `EC`) at the procedure's date for the check (`ProcDate`; `DateEntryC` for
               `EO` and `EC`), as the window then disables its Save. Emits `claimproc.updated`. Feature `ClaimsArea` on `/claims`.
+              From the version that serves `getTreatPlanModule`, the save of a row on a claim ends by bringing the blue
+              book's rows of the claim up to date.
             permission: [ClaimView, InsPayEdit, InsPayCreate]
             billing_write: true
             if_match: true
@@ -5577,6 +5638,8 @@ domains:
               (`Changed`), as `Procedures.Delete` updates the group after this step. Answers with the rows deleted. Emits
               `claimproc.deleted` for each. Feature `ClaimsArea` on `/claims` (decision 2026-12-16); `409`
               `claims_owned_by_program` while the program owns the area.
+              From the version that serves `getTreatPlanModule`, with `Force`, the blue book's rows of the claims that
+              the procedure was on are brought up to date.
             permission: [ProcDelete, ProcCompleteStatusEdit, ChartModule, TPModule]
             billing_write: true
             request:
@@ -5641,6 +5704,8 @@ domains:
               comment: by the payment permission, though the rows are insurance supplementals). The Family Balancer's
               transfer is the API's own (`runFamilyBalancer`). Feature `ClaimsArea` on `/claims` (decision 2026-12-16);
               `409` `claims_owned_by_program` while the program owns the area.
+              From the version that serves `getTreatPlanModule`, it ends by bringing the blue book's rows of the claims
+              up to date.
             permission: [PaymentCreate]
             billing_write: true
             request:
@@ -5675,6 +5740,8 @@ domains:
               `PaymentCreate` and `LogText`. Nothing is written when there is nothing to move. The family balancer's job and
               window runs (`runFamilyBalancer`, `Overpayment`) do the same. Feature `ClaimsArea` on `/claims` (decision
               2026-12-16); `409` `claims_owned_by_program` while the program owns the area.
+              From the version that serves `getTreatPlanModule`, it ends by bringing the blue book's rows of the claims
+              up to date.
             permission: [SecurityAdmin]
             billing_write: true
             request:
@@ -6664,11 +6731,11 @@ domains:
                 came, the answer (`ClaimAck_XConnect`) it points to; a `MessageText` left out is the text that the begin answered (`WithFiles`). Without an answer, the request's note says "No response from
                 DentalXChange.".
               - `Eligibility270`: `MessageText` is the 270 (left out, it is the text that the begin answered `WithFiles`) and `ResponseText` its answer, recorded as `requestEligibility` records
-                them: the answer's row by what it is (271, 997, 999, 277, 835, TA1), `AckEtransNum` and the note. `ResponseHtml` is the page some
+                them: the answer's row by what it is (271, 997, 999, TA1), `AckEtransNum` and the note. `ResponseHtml` is the page some
                 connections give beside the 271 (an `etrans` `HTML` the answer points to).
               - `ReportFetch`, `ClaimAttachments`, `AttachmentCheck` and `BenefitsPage`: nothing but the end of the request. A text sent with them is `400`.
 
-              `Failed`, or an answer to a 270 that is not X12: the 270's row is removed, as the program removes it, and `Error` holds
+              `Failed`, or an answer to a 270 that is none of these (a 277, an 835, or not X12): nothing of it is kept, the 270's row is removed, and `Error` holds
               the reason. Repeated for a request already finished, it answers what was written. The limits of
               `finishLegacyClaimSend` hold for each text. Emits `etrans.created`.
             permission: []
@@ -6919,11 +6986,12 @@ domains:
               answered `IsSupplemental` and `ByProcedure` otherwise: a row it made (the supplemental rows, the total row)
               is named by its `RowKey` with `ClaimProcNum` 0 and is inserted now (`409` `era_claim_changed` when the
               preview would no longer make it). Only what the request names is written: a row the preview made that is not in `Payment` is neither written nor
-              counted in the claim's totals, and a stored row of the claim that is left out counts with the values the window has for it (2026-12-26). **What the window's save writes** (`FormEtrans835ClaimPay.butSave_Click`,
+              counted in the claim's totals, and a stored row of the claim that is left out counts with the values the window has for it (2026-12-26); from the version that serves
+              `getTreatPlanModule`, a supplemental transfer, which this save removes, counts in none of the claim's totals. **What the window's save writes** (`FormEtrans835ClaimPay.butSave_Click`,
               decision 2026-12-16), in the program's order: the overpaid-procedure and write-off checks on the window's rows
-              (`ClaimL.AreCreditsGreaterThanProcFee`: refused with `422` and the program's words, or, when
+              (`ClaimL.AreCreditsGreaterThanProcFee`: refused with `422` `era_claim_refused` and the program's words in `detail`, or, when
               `ClaimProcAllowCreditsGreaterThanProcFee` is `Warn`, the question `overpaid_procedures`, `Yes` or `No`, as
-              `splitEraClaim` asks it; decision 2026-12-17); refused with `422` and the program's words when
+              `splitEraClaim` asks it; decision 2026-12-17); refused with `422` `era_claim_refused` and the program's words when
               `EraAllowTotalPayments` is off and a total row still holds an amount ("Please allocate all InsPay,
               Deductible, and Writeoff amounts from Total Payment rows to a procedure before continuing."); the question
               `era_eob_totals`, "Some of the EOB totals do not match the totals entered.  Continue?", `Yes` or `No` (`No`
@@ -6936,7 +7004,9 @@ domains:
               `AllowFeeEditWhileReceivingClaim`, the plan has an allowed fee schedule that is not hidden and a row has an
               allowed amount: after the question `save_allowed_fees`, "Save the allowed amounts to the allowed fee
               schedule?", `Yes` or `No`, each procedure's fee in that schedule inserted or updated, with the security log
-              `ProcFeeEdit` and `LogFeeEdit` for each); the receive (`Etranss.ReceiveEraPayment`: each row inserted or
+              `ProcFeeEdit` and `LogFeeEdit` for each; from the version that serves `getTreatPlanModule`, the allowed amounts that count,
+              for the question and for the fees, are those of rows with a procedure that are no transfers (`IsTransfer`), and not below 0;
+              0 is one; of two rows with one code the later one's fee stays); the receive (`Etranss.ReceiveEraPayment`: each row inserted or
               updated, a preauthorization row's estimate as its total override, the claim's paid, deductible and write-off
               totals, the write-offs of a category percentage or flat copay plan left out unless `IncludeWriteOffPercCoPay`,
               the claim `R` with the ERA claim's received date once every row is received (not for a supplemental
@@ -6959,7 +7029,7 @@ domains:
               overrides' entry of those rows is the save's own above (`CreateAuditTrailEntriesForOverrides`), not a second
               one. The API writes them; the client writes none of its own. The questions are asked
               before anything is written. What the window cannot enter is refused (decision 2026-12-17): a `Payment.Mode`
-              other than its own (above) is `422`; `Payment`'s `DateCP` and its `ByTotal` amounts (`InsPayAmt`, `WriteOff`,
+              other than its own (above) is `422` `era_claim_refused`; `Payment`'s `DateCP` and its `ByTotal` amounts (`InsPayAmt`, `WriteOff`,
               `DedApplied`), and a row's `NewRow`, `FromClaimProcNum`, `Status`, `PayPlanNum` and `SecDateTEdit` are `400`; a
               row (its `ClaimProcNum`, or `RowKey` for a row the preview makes) or an `InsPayPlanNum` that `previewEraClaim`
               would no longer answer is `409` `era_claim_changed`. Emits `claim.received`. Feature `ClaimsArea` on `/claims`; `409`
@@ -6993,7 +7063,7 @@ domains:
               `Claims.InsertSplitClaimForEra`): the rows listed in `Split` (rows of the window, as `previewEraClaim` answers them) leave `ClaimNum` for a new
               claim. `409` `not_attached` when the ERA claim is not matched to `ClaimNum` yet, but only found by its number (no
               `etrans835attach` row): match it first with `attachEraClaim`, as the window does when it opens; nothing is written.
-              Refused as the window refuses, in its order, with `422` and the program's words: no row listed
+              Refused as the window refuses, in its order, with `422` `era_split_refused` and the program's words in `detail`: no row listed
               ("Please use the Split column to select at least one procedure."); the overpaid-procedure and write-off
               checks on the window's rows (`ClaimL.AreCreditsGreaterThanProcFee`; its Continue question, when
               `ClaimProcAllowCreditsGreaterThanProcFee` is `Warn`, as `409` `question` `overpaid_procedures`, `Yes` or
@@ -7073,7 +7143,9 @@ domains:
               (`ProcNum` 0) with what the lines did not place, unless all of it is zero or the claim is a preauthorization
               or capitation. The program inserts the supplemental rows before the window and deletes them on Cancel; here
               nothing is written: a row the preview makes has `ClaimProcNum` 0 and a `RowKey`, by which
-              `receiveEraClaim`'s `Payment` names it. Feature `ClaimsArea` on `/claims` (decision 2026-12-16); `409`
+              `receiveEraClaim`'s `Payment` names it. From the version that serves `getTreatPlanModule`, the rows stand in the window's order,
+              in which `receiveEraClaim` saves them too: the total row that the preview makes, the claim's rows by `LineNumber`
+              (those of line 0, a total payment and transfers, first) and then as they were entered, the new supplemental rows. Feature `ClaimsArea` on `/claims` (decision 2026-12-16); `409`
               `claims_owned_by_program` while the program owns the area.
 
 
@@ -7569,7 +7641,7 @@ domains:
               `multipart/form-data` with an `Eob` JSON part and a `File` part. The API writes the file, reads it back and compares it, and only then makes the record: there is no EOB without its file.
 
               It belongs to one insurance payment or to one pre-authorization, never both or neither (422 `one_owner`; `not_a_preauth` for another claim). 422 `empty_file` without content, `file_too_large` above `MaxFileBytes` (`getDocumentStore`), or above 48 KB where the practice keeps its images in the database, `hash_mismatch` when the bytes that came are not those of `Sha256`; 503 `store_unavailable` when the store does not answer, and nothing is made.
-              `FileKey` makes the call safe to repeat: the same key and content are answered with the EOB that was made (409 `file_key_used` for another content or owner). A pre-authorization's is entered in the security log (`ImageCreate`), a payment's is not.
+              `FileKey` makes the call safe to repeat: the same key and content are answered with the EOB that was made (409 `file_key_used` for another content or owner). A pre-authorization's is entered in the security log (`ImageCreate`); from the version that serves `getTreatPlanModule` a payment's is too (`InsPayEdit`).
             permission: [ClaimView, InsPayCreate, InsPayEdit]
             store: true
             multipart: {part: Eob, types: '*/*'}
@@ -7675,14 +7747,14 @@ domains:
 
       - path: discountplansubs
         saved_by: {create: [saveDiscountPlanSub], update: [saveDiscountPlanSub]}
-        screens: {create: [getFamilyModule, getTreatPlanModule], update: [getFamilyModule, getTreatPlanModule], delete: [getFamilyModule, getTreatPlanModule]}
+        screens: {create: [getFamilyModule, getTreatPlanModule], delete: [getFamilyModule, getTreatPlanModule]}
         table: DiscountPlanSub
         key: DiscountSubNum
         noun: DiscountPlanSub
         label: discount plan subscriptions
         label_one: discount plan subscription
         event: discountplansub
-        ops: [list, get, create, update, delete]
+        ops: [list, get, create, delete]
         filters: [DiscountPlanNum]
         create_required: [DiscountPlanNum, PatNum]
         read_only: [PatNum]
@@ -7699,9 +7771,6 @@ domains:
             A patient has at most one discount plan, and not together with insurance. `DateEffective` `null` is stored as no
             date, `DateTerm` `null` means no end. The discounts of the patient's treatment planned procedures are worked out again
             after every write. 409: `has_insurance`, or `exists` when the patient has a discount plan.
-          update: >-
-            The client saves with `saveDiscountPlanSub`, which finds the patient's row. Of several any one can be named; the discounts
-            go by the one made first.
           delete: As `dropDiscountPlanSub`, with the subscriber note not kept.
         actions:
           - name: Save
@@ -7760,14 +7829,13 @@ domains:
         label: procedure substitutions
         label_one: procedure substitution
         event: substitutionlink
-        ops: [list, get, create, update, delete]
+        ops: [list, get]
+        also_emits: [created, updated, deleted]
         filters: [PlanNum, CodeNum, PlanNums]
         create_required: [PlanNum, CodeNum, SubstitutionCode, SubstOnlyIf]
         read_only: [PlanNum, CodeNum]
         permissions: {read: [FamilyModule, TPModule], create: [InsPlanEdit], update: [InsPlanEdit], delete: [InsPlanEdit]}
-        descriptions:
-          create: >-
-            For this plan, estimate the procedure (`CodeNum`) as if it were `SubstitutionCode` (a procedure code,
-            case-sensitive; stored as it is typed, and one that is no procedure code substitutes nothing) when `SubstOnlyIf` holds (always, molars, second molars, posterior teeth, or never to
-            turn off the code's own substitution). The program's window saves a plan's substitutions with the plan
-            (`saveInsPlanEdit`).
+        description: >-
+          For this plan, estimate the procedure (`CodeNum`) as if it were `SubstitutionCode` (a procedure code,
+          case-sensitive; stored as it is typed, and one that is no procedure code substitutes nothing) when `SubstOnlyIf` holds (always, molars, second molars, posterior teeth, or never to
+          turn off the code's own substitution). Written with the plan (`saveInsPlanEdit`, `replaceInsPlanSubstitutionLinks`).

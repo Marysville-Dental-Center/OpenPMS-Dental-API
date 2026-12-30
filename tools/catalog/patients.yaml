@@ -1257,11 +1257,11 @@ domains:
             scope: item
             method: GET
             operationId: getImagesToChoose
-            summary: Get the images of a patient that somebody can choose from for a sheet, an e-mail, a task, a claim, the medications or a lab order.
+            summary: Get the images of a patient that somebody can choose from for a sheet, an e-mail, a task, a claim, a procedure, the medications or a lab order.
             description: |
               For a window in which somebody picks one of the patient's images, without the images screen: one row for each document that is not in a mount and for each mount. All rows, without pages. It is the list `Images` of `getImagesModule`: chart letters are left out, and a category is its number as it is stored, also one that is hidden or gone.
 
-              With `Claim`, `Medications` and `LabOrder` each document is a row of its own, also one in a mount (`MountItemNum`) and a chart letter (`IsChartLetter`). `Claim` has the mounts besides, and of each document its teeth (`ToothNumbers`); `Medications` and `LabOrder` have no mounts. `LabOrder` has only documents whose file is a picture by its extension (such as `.jpg`, `.png`, `.tif`; no PDF and no DICOM file).
+              With `Claim`, `Procedure`, `Medications` and `LabOrder` each document is a row of its own, also one in a mount (`MountItemNum`) and a chart letter (`IsChartLetter`). `Claim` and `Procedure` have the same rows: the mounts besides, and of each document its teeth (`ToothNumbers`); `Medications` and `LabOrder` have no mounts. `LabOrder` has only documents whose file is a picture by its extension (such as `.jpg`, `.png`, `.tif`, and a DICOM file, `.dcm`; no PDF), without the original of a pair (`DocumentPair`), whose display image is there.
 
               **`For` says what the image is chosen for, and that decides who may choose.** Exactly this:
               - `Sheet` with `SheetNum`: a `PatImage` field of a stored sheet. Whoever may save this sheet now: `SheetEdit` with its date limit, or the user who made the sheet within the hour, as in `saveSheet`. 404 when the sheet is of another patient or is gone.
@@ -1269,6 +1269,7 @@ domains:
               - `Email`: an attachment of an e-mail. `EmailSend`.
               - `Task`: an attachment of a task. The permission of any module. With `TaskNum`, a stored task: 404 when it is not about this patient.
               - `Claim`: an attachment of a claim or a pre-authorization. `ClaimView`. With `ClaimNum`, a stored one: 404 when it is another patient's.
+              - `Procedure`: an attachment that is kept for a procedure, for its claims (`putProcedureAttachments`). `ChartModule`, `ClaimView` or `ClaimSend`, as for `getProcedureAttachments`. The procedure is not named: the permission doesn't depend on it, and `SheetNum`, `TaskNum` or `ClaimNum` with it is 400. A client asks with it only where the server lists the feature `ProcedureImages` on `/patients` (`getCapabilities`); an earlier one answers 400.
               - `Medications`: a list of medications to compare with the chart's. `ChartModule`.
               - `LabOrder`: an image of a laboratory order (`setEhrLabImages`). `ChartModule`.
 
@@ -1277,7 +1278,7 @@ domains:
               **The images themselves** open with the same words: `For` and `PatNum`, with `SheetNum`, `TaskNum` or `ClaimNum` where the list was asked with it, in `getDocumentThumbnail`, `getMountThumbnail`, `getDocumentView`, `getMountView` and `getDocumentFile`. They open what this list has at that moment and what lies in its mounts, and nothing else. Listing, changing and exporting images elsewhere ask for their own permission as before.
 
               Reading is no entry in the security log. 404 for a number that is no patient. An archived patient is refused to a caller without `ArchivedPatientSelect` (403 `patient_archived`). A deleted or merged patient is answered, as is one of another clinic, as in `getImagesModule`.
-            permission: [AppointmentsModule, FamilyModule, AccountModule, TPModule, ChartModule, ImagingModule, ManageModule, SheetEdit, EmailSend, ClaimView]
+            permission: [AppointmentsModule, FamilyModule, AccountModule, TPModule, ChartModule, ImagingModule, ManageModule, SheetEdit, EmailSend, ClaimView, ClaimSend]
             query:
               - {name: For, required: true, description: What the image is chosen for., schema: {$ref: '#/components/schemas/ImageChosenFor'}}
               - {name: SheetNum, description: 'With `Sheet`: the stored sheet. Not with another (400).', schema: {type: integer, format: int64, minimum: 1}}
@@ -1312,6 +1313,7 @@ domains:
             changed_by:
               Events:
                 - {Types: [patient.*, procedure.*, toothinitial.*, orthohardware.*, system.screens_changed], By: PatNum}
+                - {Types: [procedurecode.*], By: All}
                 - {Types: [sheet.*], By: All, When: [SheetNum]}
                 - {Types: [sheetdef.*, sheetfielddef.*], By: All, When: [SheetDefNum]}
               Also: [Date, Rights]
@@ -1457,6 +1459,9 @@ domains:
               `save_in_doubt` the client looks whether the form counts as imported before it sends it again. Emits `sheet.updated` or `eform.updated`.
 
 
+              An eForm that imported by itself has one more line, for all of the import with what it left out: the client tells it last (`EFormImported` of `logAuditLines`).
+
+
               The import window has one line in the security log for all it imports. So the medical history can come with the patient (`Health`, saved
               last, as `importHealthHistory` saves it), and what the client saves itself is named in `OtherChanges`, to be in the same line.
 
@@ -1544,7 +1549,7 @@ domains:
           - name: ForProgramLink
             scope: item
             operationId: getPatientForProgramLink
-            summary: Get what a program link sends of a patient beyond the patient's own record.
+            summary: Get what a program link, or a document of the health record, holds of a patient beyond the patient's own record.
             description: >-
               A program link starts another program with a patient. Some links send the Social Security number or the birth date, which the answers made for
               screens mask or leave out. This answers the two for one patient and one link, and only what that link sends, with the link's own settings. The other
@@ -1561,16 +1566,23 @@ domains:
               not use that one (403), the client says that the cards were left out, and doesn't send a blank without a word.
 
 
+              **A document of the electronic health record.** With `HealthRecord` in place of `ProgramNum` this has, despite the operation's name, nothing to do with a link: it answers the same two values for a document
+              that the client makes of this patient. A document that goes to another office holds what it holds today: the birth date in each, and the Social Security number in `SummaryOfCare` when it has nine digits, in `Immunizations` and `Visits`
+              when there is one, and in `LabOrder` never. `SSN` is left out where the document has none, `Properties` is empty, and `PatNum` is always the patient that was asked for, a clone too. A patient without a birth date has `null`; whether the document can be made then is
+              the client's to say. The entry in the audit log names the document, one a day for the same user, patient and document, and all that is said above of the answer holds here too.
+
+
               Only for a signed-in member of the staff (403 `staff_only`). Refused with 409: `link_off` (the link is switched off); `link_discontinued` (its
               service no longer exists).
             permission: []
             request:
               type: object
-              required: [ProgramNum]
+              description: Exactly one of the two (400 otherwise).
               properties:
                 ProgramNum: {type: integer, format: int64, minimum: 1, description: 'The program link. It must be switched on.'}
+                HealthRecord: {type: string, enum: [SummaryOfCare, Immunizations, Visits, LabOrder], description: 'The document that the client makes: a summary of care (also a clinical summary and a patient''s export), a report of immunizations, a report of visits, or a lab order''s results.'}
             response: PatientForProgramLink
-            response_description: What the link sends.
+            response_description: What the link sends, or the document holds.
           - name: ForDemandForce
             scope: collection
             method: GET
@@ -1957,8 +1969,8 @@ domains:
               EmailsLeftOut: {type: array, items: {type: integer, format: int64}, description: The patients whose e-mail address another chart holds.}
           ImageChosenFor:
             type: string
-            enum: [Sheet, Email, Task, Claim, Medications, LabOrder]
-            description: What somebody chooses an image for; `getImagesToChoose` says who may.
+            enum: [Sheet, Email, Task, Claim, Medications, LabOrder, Procedure]
+            description: What somebody chooses an image for; `getImagesToChoose` says who may. `Procedure` is taken by a server that lists the feature `ProcedureImages` on `/patients`.
           ImagesToChoose:
             type: object
             required: [PatNum, Images, Covers]
@@ -2779,8 +2791,8 @@ domains:
             required: [PatNum, LeftOut, Properties]
             properties:
               PatNum: {type: integer, format: int64, description: 'The patient to send. It is another than the one asked for where that one is a clone and the practice uses clones (`ShowFeaturePatientClone`): then the original, whose other fields the client sends.'}
-              SSN: {type: string, description: 'The Social Security number as it is stored, blank where there is none. Only when the link sends it.'}
-              Birthdate: {type: [string, 'null'], format: date, description: 'Null where none is stored. Only when the link sends it.'}
+              SSN: {type: string, description: 'The Social Security number as it is stored, blank where there is none. Only when the link sends it, or the document holds it.'}
+              Birthdate: {type: [string, 'null'], format: date, description: 'Null where none is stored. Only when the link sends it, and for every document.'}
               LeftOut:
                 type: array
                 items: {type: string, enum: [SSN]}
@@ -3369,6 +3381,16 @@ domains:
         ops: [list, get]
         create_required: [PatNum, CdcrecCode]
         read_only: [Race]
+        computed:
+          Description:
+            type: string
+            description: >-
+              What the practice's list of the CDC's race and ethnicity codes calls `CdcrecCode`. Empty for a code that the list doesn't have, and for the program's own codes `ASKU-RACE`
+              and `ASKU-ETHNICITY` (the patient declined to tell the race, or the ethnicity) and `MULTI-RACE` (more than one race): for those three the client has words of its own.
+              Like the two members beside it in the answers of `listPatientRaces`, `getPatientRace` and `replacePatientRaces`. It isn't stored, `replacePatientRaces` doesn't take it, and
+              it is no part of the `ETag`.
+          HeirarchicalCode: {type: string, description: 'The place of `CdcrecCode` in the order of the codes, such as `R5` or `E1.06`, spelled as in the list. Empty where `Description` has no entry of the list.'}
+          IsEthnicity: {type: boolean, description: 'An ethnicity and no race: the code''s place begins with `E`, or it is `ASKU-ETHNICITY`. `false` for a code that the list doesn''t have.'}
         permissions:
           read: [FamilyModule]
         actions:
@@ -3499,10 +3521,6 @@ domains:
         key: PatNum
         label: family module views
         label_one: family module view
-        description: >-
-          What the family screen shows for a patient, read in one request: the family, notes, insurance coverage,
-          recalls, custom fields, referrals, relationships, restrictions, the super family, clones and more (`Parts`). Each part is
-          changed through its own resource.
         permissions:
           read: [FamilyModule]
         actions:

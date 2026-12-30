@@ -38,28 +38,6 @@ Operation: `getClaimFormItem` · since 1.0 · permission: any signed-in user
 
 Answer: [ClaimFormItem](#claimformitem)
 
-### `POST /claimformitems`
-
-The program's window saves a form with all its fields (`saveClaimForm`).
-
-Operation: `createClaimFormItem` · since 1.0 · permission: `Setup`
-
-Request body (`application/json`): [ClaimFormItemCreate](#claimformitemcreate)
-
-Answer: [ClaimFormItem](#claimformitem)
-
-### `PUT /claimformitems/{ClaimFormItemNum}`
-
-Operation: `updateClaimFormItem` · since 1.0 · permission: `Setup`
-
-Request body (`application/json`): [ClaimFormItemUpdate](#claimformitemupdate)
-
-Answer: [ClaimFormItem](#claimformitem)
-
-### `DELETE /claimformitems/{ClaimFormItemNum}`
-
-Operation: `deleteClaimFormItem` · since 1.0 · permission: `Setup`
-
 ## `/clearinghouses`
 
 Better saved with [`saveClearinghouse`](insurance-setup.md#post-clearinghousessave).
@@ -310,27 +288,12 @@ A network Canadian carriers are reached through, with its transaction prefix. Th
 
 ### ClaimFormItem
 
-One field printed on a claim form (`ClaimFormNum`): which value (`FieldName`), its format, and where it goes on the page; or a background image (`ImageFileName`).
+One field printed on a claim form (`ClaimFormNum`): which value (`FieldName`), its format, and where it goes on the page; or a background image (`ImageFileName`). Written with its form (`saveClaimForm`).
 
 | Field | Type | Notes |
 |---|---|---|
 | `ClaimFormItemNum` | integer (int64) | read-only |
 | `ClaimFormNum` | integer (int64) |  |
-| `ImageFileName` | string, at most 255 characters | If this item is an image. Usually only one per claimform. eg ADA2002.emf. Otherwise it MUST be left blank, or it will trigger an error that the image cannot be found |
-| `FieldName` | string, at most 255 characters | Must be one of the hardcoded available fieldnames for claims |
-| `FormatString` | string, at most 255 characters | For dates, the format string. ie MM/dd/yyyy or M d y among many other possibilities |
-| `XPos` | number | The x position of the item on the claim form. In pixels. 100 pixels per inch |
-| `YPos` | number | The y position of the item |
-| `Width` | number | Limits the printable area of the item. Set to zero to not limit |
-| `Height` | number | Limits the printable area of the item. Set to zero to not limit |
-
-### ClaimFormItemCreate
-
-Fields for a new ClaimFormItem.
-
-| Field | Type | Notes |
-|---|---|---|
-| `ClaimFormNum` | integer (int64) | **required** |
 | `ImageFileName` | string, at most 255 characters | If this item is an image. Usually only one per claimform. eg ADA2002.emf. Otherwise it MUST be left blank, or it will trigger an error that the image cannot be found |
 | `FieldName` | string, at most 255 characters | Must be one of the hardcoded available fieldnames for claims |
 | `FormatString` | string, at most 255 characters | For dates, the format string. ie MM/dd/yyyy or M d y among many other possibilities |
@@ -346,21 +309,6 @@ Fields for a new ClaimFormItem.
 | `Items` | array of [ClaimFormItem](#claimformitem) | **required** |
 | `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
-### ClaimFormItemUpdate
-
-The ClaimFormItem fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
-| `ClaimFormNum` | integer (int64) |  |
-| `ImageFileName` | string, at most 255 characters | If this item is an image. Usually only one per claimform. eg ADA2002.emf. Otherwise it MUST be left blank, or it will trigger an error that the image cannot be found |
-| `FieldName` | string, at most 255 characters | Must be one of the hardcoded available fieldnames for claims |
-| `FormatString` | string, at most 255 characters | For dates, the format string. ie MM/dd/yyyy or M d y among many other possibilities |
-| `XPos` | number | The x position of the item on the claim form. In pixels. 100 pixels per inch |
-| `YPos` | number | The y position of the item |
-| `Width` | number | Limits the printable area of the item. Set to zero to not limit |
-| `Height` | number | Limits the printable area of the item. Set to zero to not limit |
 
 ### Clearinghouse
 
@@ -399,7 +347,7 @@ A connection the client sends electronic claims and eligibility requests through
 | `HasISA02` | boolean | read-only · Whether the row has an `ISA02` that isn't blank. From the version that serves `getTreatPlanModule`. |
 | `HasISA04` | boolean | read-only · Whether the row has an `ISA04` that isn't blank. From the version that serves `getTreatPlanModule`. |
 
-Never returned: `ClientProgram`, `CommBridge`, `EnableXConnect`, `LoginID`, `ModemPort`, `Password`.
+Never returned: `ClientProgram`, `EnableXConnect`, `LoginID`, `ModemPort`, `Password`.
 
 ### ClearinghouseList
 
@@ -421,8 +369,8 @@ A payer's electronic ID (`PayorID`) with the payer's name, whether it is Medicai
 | `IsMedicaid` | boolean | True if medicaid. Then, the billing and treating providers will have their Medicaid ID's attached |
 | `ProviderTypes` | string, at most 255 characters | The supplemental provider ID types this payer requires, as integers separated by commas; used only to warn when one is missing. |
 | `Comments` | string, at most 65,535 bytes | Any comments. Usually includes enrollment requirements and descriptions of how to use the provider id's supplied by the carrier because they might call them by different names |
-
-Never returned: `Attributes`, `CommBridge`.
+| `Attributes` | string, at most 255 characters | read-only · What that connection does for the payer, as stored: its numbers separated by commas (`0,2,8`), which mean something else for each connection; empty for a row a person entered. |
+| `CommBridge` | [ClearinghouseBridge](enums.md#clearinghousebridge) | read-only · The clearinghouse connection whose payer list the row came from (`upsertElectIDs`), `OpenPmsApi` for one that `markElectIDsMedicaid` made; `None` for one a person entered. |
 
 ### ElectIDCreate
 

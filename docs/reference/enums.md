@@ -3368,7 +3368,7 @@ Stored as string. Sorted and displayed in the order they are present in this enu
 
 ## ImageChosenFor
 
-What somebody chooses an image for; `getImagesToChoose` says who may.
+What somebody chooses an image for; `getImagesToChoose` says who may. `Procedure` is taken by a server that lists the feature `ProcedureImages` on `/patients`.
 
 | Value | Stored as |
 |---|---|
@@ -3378,6 +3378,7 @@ What somebody chooses an image for; `getImagesToChoose` says who may.
 | `Claim` |  |
 | `Medications` |  |
 | `LabOrder` |  |
+| `Procedure` |  |
 
 ## ImageDrawType
 

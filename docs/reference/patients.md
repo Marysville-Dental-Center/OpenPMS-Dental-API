@@ -1334,11 +1334,13 @@ Operation: `getPatientFamily` · since 1.0 · permission: `FamilyModule`
 
 ### `POST /patients/{PatNum}/ForProgramLink`
 
-**Get what a program link sends of a patient beyond the patient's own record.**
+**Get what a program link, or a document of the health record, holds of a patient beyond the patient's own record.**
 
 A program link starts another program with a patient. Some links send the Social Security number or the birth date, which the answers made for screens mask or leave out. This answers the two for one patient and one link, and only what that link sends, with the link's own settings. The other fields come from the patient's own record. Whoever starts the link gets both. The audit log has an entry before anything is answered, one a day for the same user, patient and link; when that can't be done, the answer is 503 `audit_unavailable` and has nothing of the patient. It has `Cache-Control: no-store` and is not kept for its `Idempotency-Key`: a client asks each time it starts the link, hands the values to the other program and does not keep them. No log line, event or error has a value.
 
 **Which of the two a link gets** is the server's to say. A link that the program has a bridge for gets what that bridge sends. Any other link, one of the practice's own too, gets what its stored texts name (`[SSN]`, `[Birthdate]`, `[Birthdate_yyyyMMdd]`, in capitals or not): `CommandLine`, `Path`, the path of any computer, and `FileTemplate` where there is a `FilePath`. One that names neither gets neither, and so does a plug-in, which is given the patient's number only. What such a text names of the guarantor or the referring provider is not here: the client has it from their own records. The same for `[MonthlyCardsOnFile]`: the client fills it from `listCreditCards`, whose card numbers are masked. When the user may not use that one (403), the client says that the cards were left out, and doesn't send a blank without a word.
+
+**A document of the electronic health record.** With `HealthRecord` in place of `ProgramNum` this has, despite the operation's name, nothing to do with a link: it answers the same two values for a document that the client makes of this patient. A document that goes to another office holds what it holds today: the birth date in each, and the Social Security number in `SummaryOfCare` when it has nine digits, in `Immunizations` and `Visits` when there is one, and in `LabOrder` never. `SSN` is left out where the document has none, `Properties` is empty, and `PatNum` is always the patient that was asked for, a clone too. A patient without a birth date has `null`; whether the document can be made then is the client's to say. The entry in the audit log names the document, one a day for the same user, patient and document, and all that is said above of the answer holds here too.
 
 Only for a signed-in member of the staff (403 `staff_only`). Refused with 409: `link_off` (the link is switched off); `link_discontinued` (its service no longer exists).
 
@@ -1353,7 +1355,7 @@ Request body (`application/json`): object
 
 | Response | Meaning |
 |---|---|
-| `200` | What the link sends. (application/json: [PatientForProgramLink](#patientforprogramlink)) |
+| `200` | What the link sends, or the document holds. (application/json: [PatientForProgramLink](#patientforprogramlink)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
@@ -1460,11 +1462,11 @@ Operation: `ensurePatientImageFolder` · since 1.0 · permission: any signed-in 
 
 ### `GET /patients/{PatNum}/ImagesToChoose`
 
-**Get the images of a patient that somebody can choose from for a sheet, an e-mail, a task, a claim, the medications or a lab order.**
+**Get the images of a patient that somebody can choose from for a sheet, an e-mail, a task, a claim, a procedure, the medications or a lab order.**
 
 For a window in which somebody picks one of the patient's images, without the images screen: one row for each document that is not in a mount and for each mount. All rows, without pages. It is the list `Images` of `getImagesModule`: chart letters are left out, and a category is its number as it is stored, also one that is hidden or gone.
 
-With `Claim`, `Medications` and `LabOrder` each document is a row of its own, also one in a mount (`MountItemNum`) and a chart letter (`IsChartLetter`). `Claim` has the mounts besides, and of each document its teeth (`ToothNumbers`); `Medications` and `LabOrder` have no mounts. `LabOrder` has only documents whose file is a picture by its extension (such as `.jpg`, `.png`, `.tif`; no PDF and no DICOM file).
+With `Claim`, `Procedure`, `Medications` and `LabOrder` each document is a row of its own, also one in a mount (`MountItemNum`) and a chart letter (`IsChartLetter`). `Claim` and `Procedure` have the same rows: the mounts besides, and of each document its teeth (`ToothNumbers`); `Medications` and `LabOrder` have no mounts. `LabOrder` has only documents whose file is a picture by its extension (such as `.jpg`, `.png`, `.tif`, and a DICOM file, `.dcm`; no PDF), without the original of a pair (`DocumentPair`), whose display image is there.
 
 **`For` says what the image is chosen for, and that decides who may choose.** Exactly this:
 - `Sheet` with `SheetNum`: a `PatImage` field of a stored sheet. Whoever may save this sheet now: `SheetEdit` with its date limit, or the user who made the sheet within the hour, as in `saveSheet`. 404 when the sheet is of another patient or is gone.
@@ -1472,6 +1474,7 @@ With `Claim`, `Medications` and `LabOrder` each document is a row of its own, al
 - `Email`: an attachment of an e-mail. `EmailSend`.
 - `Task`: an attachment of a task. The permission of any module. With `TaskNum`, a stored task: 404 when it is not about this patient.
 - `Claim`: an attachment of a claim or a pre-authorization. `ClaimView`. With `ClaimNum`, a stored one: 404 when it is another patient's.
+- `Procedure`: an attachment that is kept for a procedure, for its claims (`putProcedureAttachments`). `ChartModule`, `ClaimView` or `ClaimSend`, as for `getProcedureAttachments`. The procedure is not named: the permission doesn't depend on it, and `SheetNum`, `TaskNum` or `ClaimNum` with it is 400. A client asks with it only where the server lists the feature `ProcedureImages` on `/patients` (`getCapabilities`); an earlier one answers 400.
 - `Medications`: a list of medications to compare with the chart's. `ChartModule`.
 - `LabOrder`: an image of a laboratory order (`setEhrLabImages`). `ChartModule`.
 
@@ -1481,7 +1484,7 @@ Without it the answer is 403, and nothing says then which numbers are patients, 
 
 Reading is no entry in the security log. 404 for a number that is no patient. An archived patient is refused to a caller without `ArchivedPatientSelect` (403 `patient_archived`). A deleted or merged patient is answered, as is one of another clinic, as in `getImagesModule`.
 
-Operation: `getImagesToChoose` · since 1.0 · permission: `AppointmentsModule` or `FamilyModule` or `AccountModule` or `TPModule` or `ChartModule` or `ImagingModule` or `ManageModule` or `SheetEdit` or `EmailSend` or `ClaimView`
+Operation: `getImagesToChoose` · since 1.0 · permission: `AppointmentsModule` or `FamilyModule` or `AccountModule` or `TPModule` or `ChartModule` or `ImagingModule` or `ManageModule` or `SheetEdit` or `EmailSend` or `ClaimView` or `ClaimSend`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -1514,6 +1517,8 @@ Operation: `getImagesToChoose` · since 1.0 · permission: `AppointmentsModule` 
 The patients' part of importing a form: the client reads the form and sends the values to take over. `Sheet` and `EForm` are what staff chose in the import window; `EFormAuto` is what an eForm imports by itself when it is first saved. The form must be the patient's. Everything is checked before the first write; insurance is saved with its own operations.
 
 **The form counts as imported** with `IsImported`, and the patient's list of forms then says so. The client sends it when all else is saved, also when nothing was changed: with the form alone, or with its last values. It is entered in the security log under the form, after everything this call saves. Sent again with the same `Idempotency-Key` it is one entry; a form that is imported once more gets another, and counts as imported since then. After 409 `save_in_doubt` the client looks whether the form counts as imported before it sends it again. Emits `sheet.updated` or `eform.updated`.
+
+An eForm that imported by itself has one more line, for all of the import with what it left out: the client tells it last (`EFormImported` of `logAuditLines`).
 
 The import window has one line in the security log for all it imports. So the medical history can come with the patient (`Health`, saved last, as `importHealthHistory` saves it), and what the client saves itself is named in `OtherChanges`, to be in the same line.
 
@@ -1628,6 +1633,7 @@ Operation: `getLetterToothChart` · since 1.0 · permission: `AppointmentsModule
 | May have changed after | Which |
 |---|---|
 | `patient.*`, `procedure.*`, `toothinitial.*`, `orthohardware.*`, `system.screens_changed` | of a patient in `Covers.PatNums` |
+| `procedurecode.*` | any |
 | `sheet.*` | any, only with `SheetNum` |
 | `sheetdef.*`, `sheetfielddef.*` | any, only with `SheetDefNum` |
 | without an event of its own | another day has begun |
@@ -2314,9 +2320,9 @@ A document or a mount. `IsSigned` is left out when it is `false`.
 | `IsSigned` | boolean | The document has a signature. Whether it is valid is asked when somebody opens it (`getDocumentSignature`). |
 | `HasSmallPicture` | boolean | There is a small picture that shows the item as it looks now. Left out when the file store did not say so in time: then a client asks for the picture itself, and 404 `no_thumbnail` says that there is none. |
 | `SmallPictureVersion` | string | With `HasSmallPicture`: changes with the picture. It is the `ETag` with which that is answered. |
-| `MountItemNum` | integer (int64) | Only in `getImagesToChoose` with `Claim`, `Medications` or `LabOrder`: the slot in which the document lies; left out for one that is in no mount. |
-| `IsChartLetter` | boolean | Only in `getImagesToChoose` with `Claim`, `Medications` or `LabOrder`: the document is a chart letter. Left out when it is `false`. |
-| `ToothNumbers` | string | Only in `getImagesToChoose` with `Claim`: the teeth of the document, or those of its slot when it has none of its own; comma-separated, in universal numbering. Left out without any. |
+| `MountItemNum` | integer (int64) | Only in `getImagesToChoose` with `Claim`, `Procedure`, `Medications` or `LabOrder`: the slot in which the document lies; left out for one that is in no mount. |
+| `IsChartLetter` | boolean | Only in `getImagesToChoose` with `Claim`, `Procedure`, `Medications` or `LabOrder`: the document is a chart letter. Left out when it is `false`. |
+| `ToothNumbers` | string | Only in `getImagesToChoose` with `Claim` or `Procedure`: the teeth of the document, or those of its slot when it has none of its own; comma-separated, in universal numbering. Left out without any. |
 
 ### InsPending
 
@@ -2935,8 +2941,8 @@ The one value that `showPatientField` was asked for; the other member is left ou
 | Field | Type | Notes |
 |---|---|---|
 | `PatNum` | integer (int64) | **required** · The patient to send. It is another than the one asked for where that one is a clone and the practice uses clones (`ShowFeaturePatientClone`): then the original, whose other fields the client sends. |
-| `SSN` | string | The Social Security number as it is stored, blank where there is none. Only when the link sends it. |
-| `Birthdate` | string (date), or null | Null where none is stored. Only when the link sends it. |
+| `SSN` | string | The Social Security number as it is stored, blank where there is none. Only when the link sends it, or the document holds it. |
+| `Birthdate` | string (date), or null | Null where none is stored. Only when the link sends it, and for every document. |
 | `LeftOut` | array of one of `SSN` | **required** · Empty: whoever starts a link gets all that it sends. Kept for clients that read it. |
 | `Properties` | array of [ProgramProperty](#programproperty) | **required** · The settings of this link by their number: all it has, for each clinic and each computer; the client takes the one of its clinic and its computer, as from the list. The value of one marked `IsHighSecurity` is here for whoever starts a link that the program has a bridge for; of any other link it is absent for a caller without `Setup`, as in the list. The `PropertyValue` of a credential is left out, as in every answer. Headquarters' `Location ID` of `XDR` is left out for a user restricted to clinics. Empty for a link that starts a plug-in. |
 
@@ -3270,6 +3276,9 @@ One race or ethnicity of a patient, as a CDC race and ethnicity code (`CdcrecCod
 | `PatNum` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum |
 | `Race` | [PatRace](enums.md#patrace) | read-only · Deprecated. CdcrecCode should be used exclusively |
 | `CdcrecCode` | string, at most 255 characters | FK to cdcrec.CdcrecCode. Example 2054-5. The value 'Declined to Specify' is stored as ASKU-ETHNICITY for ethnicity and ASKU-RACE as race |
+| `Description` | string | read-only · What the practice's list of the CDC's race and ethnicity codes calls `CdcrecCode`. Empty for a code that the list doesn't have, and for the program's own codes `ASKU-RACE` and `ASKU-ETHNICITY` (the patient declined to tell the race, or the ethnicity) and `MULTI-RACE` (more than one race): for those three the client has words of its own. Like the two members beside it in the answers of `listPatientRaces`, `getPatientRace` and `replacePatientRaces`. It isn't stored, `replacePatientRaces` doesn't take it, and it is no part of the `ETag`. |
+| `HeirarchicalCode` | string | read-only · The place of `CdcrecCode` in the order of the codes, such as `R5` or `E1.06`, spelled as in the list. Empty where `Description` has no entry of the list. |
+| `IsEthnicity` | boolean | read-only · An ethnicity and no race: the code's place begins with `E`, or it is `ASKU-ETHNICITY`. `false` for a code that the list doesn't have. |
 
 ### PatientReferrals
 

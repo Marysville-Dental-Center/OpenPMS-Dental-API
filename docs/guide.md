@@ -186,6 +186,10 @@ POST /api/v1/reports/Payments/Run
   on). After 15 seconds of waiting it is `409` `record_busy` with `Retry-After`: nothing was written, so send the same request again.
 - **A `POST` that only reads** is marked "only reads" (`x-reads-only`), for example `searchPatients`. It is a `POST` so that names and numbers stand in the body and not in a
   URL. It takes no `Idempotency-Key`; send it again whenever no answer came.
+- **A save's answer already has what its window shows next**, so don't read that again after the save: `moveAppointment` answers with the appointment as it is stored now, its
+  status among the rest, and with what became of its place, `saveClaimEdit` with the claim and its new totals, `transferClaimsPayAsTotal` with the rows it made (`Inserted`). Where the
+  whole screen is to be shown anew, ask for it with the save, in the header `Openpms-Screen: getClaimEdit?ClaimNum=<number>` (any GET that the save names in `x-screens`): it then stands in the
+  answer's `Screen`. Read it yourself only when `Result` there is not `There`, or `Screen` is missing. Section 7 says how to judge the other screens that are open.
 - **Retries:** send `Idempotency-Key: <unique value>` on every `POST`. A retry with the same key and the same
   request gets the first response again (`Idempotent-Replayed: true`); the same key with a different request
   is refused with `422`. Keys are kept 24 hours. `409` `save_in_doubt` means that the request was done, or may
@@ -291,6 +295,9 @@ or, while it moves onto the API, the database.
 The version is in the path (`/api/v1`). Within `v1` changes are additive only: new resources, new optional
 fields, new enum values (so treat unknown enum values gracefully). Each operation in the reference shows the
 version that added it.
+
+Look for a feature in `/capabilities` before you send a query parameter that is newer than its operation: an operation that a
+server adds from now on answers one that it doesn't know with `400`, code `unknown_parameter` and the parameter's name as `field`.
 
 ## 9. Patterns by client
 

@@ -1712,6 +1712,10 @@ domains:
             description: >-
               What the program's window for tracking referred procedures shows: the referrals of some days that belong to a procedure, with the patient and whom they were referred to. By day, then by number. `Count` is the number of rows on all pages. Nothing
               here is an opening of a patient's record.
+
+
+              **With `Opened`,** the security log gets the entry that the report was opened (`Reports`), before anything is answered; when that can't be done the answer is 503. A client sends it when the window opens and not when it
+              refreshes or asks for the next page.
             permission: [Reports]
             query:
               - {name: DateFrom, required: true, description: 'The first day (`RefDate`).', schema: {type: string, format: date}}
@@ -1719,6 +1723,7 @@ domains:
               - {name: WithCompleted, description: 'Also those whose procedure is done (`DateProcComplete`).', schema: {type: boolean, default: false}}
               - {name: Offset, description: Number of rows to skip., schema: {type: integer, minimum: 0, default: 0}}
               - {name: Limit, description: 'Maximum number of rows to return; 0 for the count alone.', schema: {type: integer, minimum: 0, maximum: 1000, default: 1000}}
+              - {name: Opened, description: 'true: the window is opened with this read; it is entered in the security log. Sent only to a server that lists the feature `OpenedReports` on `/procedurelogs`.', schema: {type: boolean, default: false}}
             changed_by:
               Events:
                 - {Types: [refattache.*, referral.*, procedure.*], By: All}

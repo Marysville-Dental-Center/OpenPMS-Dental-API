@@ -99,8 +99,11 @@ domains:
             another), `R` (referred out) or `Cn` (a condition). The code is `CodeNum` or `ProcCode`. Tooth, surface
             and range are validated against the code's treatment area (a tooth for tooth and surface codes, a
             surface, quadrant, sextant or arch where the area needs one, a range for range codes).
-            From the version that serves `getTreatPlanModule`, a member that is left out gets what the program's own entry gives,
-            and the answer has the row as it is stored.
+            A member that is left out gets what the program's own entry gives, and the answer has the row as it is stored. A server that fills in all of the following lists the
+            feature `NewProcedureDefaults` on `/procedurelogs` (`getCapabilities`; served by no release yet); without it a client sends them. Always sent are the code, `ProcStatus`
+            and the tooth, surface or range that the code needs.
+            A member that is sent counts as sent, with null, 0 and `""` too: with `ClinicNum` null no clinic is stored, and the fee and the place of service
+            go by none. Only `ProvNum` null or 0 is filled in as if it were left out (and `DateTP` null).
             `ProvNum`: the code's own provider (`ProvNumDefault`). Without one, that of the patient's first appointment today
             that is not a planned one, whatever its status, and for a hygiene code (`IsHygiene`) its hygienist; without such an appointment, the patient's
             primary provider, for a hygiene code the secondary one. A hygienist who is missing or hidden is passed over for the
@@ -195,6 +198,7 @@ domains:
               A signed note can be refused as in `saveProcedureNote` (409 `prompts_left`, 409 `sign_again`). 409 `no_category`: the first lab fee of a practice needs a category for its procedure code, and the practice has none; Setup adds one.
               409, each with the window's words: `code_missing` when the procedure's code is gone, and another one is picked; `treatment_area` when the new code has another treatment area than the old one; `setting_complete_off` when the practice doesn't let procedures be completed in their window or the chart (`AllowSettingProcsComplete`): the appointment is completed instead; `patient_paid` when a completed procedure with patient payments is to have another status: they are taken off first; `group_note` for a group note, which `updateProcedureGroupNote` saves.
               409 `ortho_procedure`: the status of a completed procedure of an ortho case, its code and its fee do not change until it is detached.
+              When the code, date, fee or quantity of a procedure that is paid on a claim changes, the blue book's rows of that claim are brought up to date.
             signer: 1
             permission: [ChartModule, TPModule, AppointmentsModule, AccountModule]
             billing_write: true
@@ -230,8 +234,10 @@ domains:
               One call for one entry of the chart: each procedure with its code, tooth and area, in order. Every entry is
               checked before any is written. A member that an entry leaves out is filled in as in `createProcedure`, alike for
               `Chart`, `TreatmentPlan`, `Dictation` and `Appointment`: a client may send the code, the tooth, surface or range, the date, the priority and the
-              status alone, and shows the row that is answered. The client of a dictation sends `ProvNum` too, the provider who speaks. The appointment's window sends the provider and the clinic it shows, as they
-              may not be saved yet. A completed one also
+              status alone, and shows the row that is answered. It may do so where the server lists the feature `NewProcedureDefaults` on `/procedurelogs`; the fee that is filled in is then the one that `lookupFee` answers.
+              The client of a dictation sends `ProvNum` too, the provider who speaks. For `Appointment` the client sends both `ProvNum` and `ClinicNum`, for
+              the appointment may not be saved yet: Quick Add sends the code's own provider, else for a hygiene code the hygienist chosen in the window, else the provider chosen there, and the appointment's clinic. It sends `AptDate` too. For `QuickCharge` the provider that is filled in is the code's own, else the patient's primary one, whatever their appointments; `SiteNum` is the patient's
+              where the practice shows sites, and the day is today, whatever is sent. Its client sends `Edited` or `EditedEntries`, and `BaseUnits` and `RevCode` as its window has them: left out, they are 0 and nothing, whatever the code has, as with `SalesTax`. A completed one also
               gets its discount, sales tax and group note, and is linked to the patient's active ortho case; a planned one
               goes on `TreatPlanNums`, else on the active plan, which is made when there is none. This is the chart's quick
               entry: whatever the status, the first visit is dated today when the patient has none and no completed
@@ -322,6 +328,7 @@ domains:
               needs: nothing for one not sent yet, `ClaimSentEdit` or `PreAuthSentEdit` at the day it was sent for another. It takes
               no other field; without it, those fields are refused, and one of `ChartModule`, `TPModule`, `AppointmentsModule` and
               `AccountModule` is needed.
+              When the date or fee of a procedure that is paid on a claim changes, the blue book's rows of that claim are brought up to date.
             permission: []
             billing_write: true
             event: procedure.updated
@@ -4848,17 +4855,16 @@ domains:
         label: pharmacies
         label_one: pharmacy
         event: pharmacy
-        ops: [list, get, create, update, delete]
+        ops: [list, get, create, delete]
         filters:
           - StoreName
           - {name: Phone, description: 'Only pharmacies with this phone or fax number (digits compared, formatting ignored).', schema: {type: string}}
         create_required: [StoreName]
-        keyed_update: true
         permissions: {read: [], create: [], update: [], delete: []}
         descriptions:
           delete: Deletes the pharmacy with its links to clinics. Prescriptions that named it keep its number; it is then shown as unknown.
         tree:
-          description: The pharmacy's own create and update leave its clinics as they are.
+          description: '`createPharmacy` makes a pharmacy without clinics.'
           exclude: [PharmID]
           children:
             - as: Clinics
@@ -4938,7 +4944,7 @@ domains:
         label: lab cases
         label_one: lab case
         event: labcase
-        ops: [list, get, create, update, delete]
+        ops: [list, get, create, delete]
         filters:
           - LaboratoryNum
           - AptNum
@@ -4948,7 +4954,7 @@ domains:
           - {name: DueTo, description: 'Only cases due on or before this time.', schema: {type: string, format: date-time}}
           - {name: Open, description: 'true: only cases not yet checked in; false: only finished ones.', schema: {type: boolean}}
         create_required: [PatNum, LaboratoryNum, ProvNum]
-        screens: {create: [getAppointmentEdit, listLabCasesShown], update: [getAppointmentEdit, listLabCasesShown, getLabCaseEdit], delete: [getAppointmentEdit, getChartModule, listLabCasesShown], save: [getAppointmentEdit, getChartModule, listLabCasesShown, getLabCaseEdit]}
+        screens: {create: [getAppointmentEdit, listLabCasesShown], delete: [getAppointmentEdit, getChartModule, listLabCasesShown], save: [getAppointmentEdit, getChartModule, listLabCasesShown, getLabCaseEdit]}
         read_only: [PatNum]
         permissions: {read: [AppointmentsModule, ChartModule, TPModule], create: [AppointmentsModule, ChartModule, TPModule], update: [AppointmentsModule, ChartModule, TPModule], delete: [AppointmentsModule, ChartModule, TPModule]}
         descriptions:
@@ -4956,15 +4962,13 @@ domains:
             As the program's Lab Case window. `DateTimeCreated` is now when it is not sent. `AptNum` must be an appointment
             of the patient that is not planned, and `PlannedAptNum` a planned one. The dates record when it was sent,
             received and checked. `LabFee` is for information; nothing posts.
-          update: >-
-            `AptNum` or `PlannedAptNum` `null` detaches it. An appointment sent must be one of the patient's, as on create.
           delete: >-
             Its products go with it. `409` `in_use` while a lab slip refers to the case, or when it was sent to the laboratory
             electronically.
         tree:
           description: >-
-            As the program's Edit Lab Case window does; its checks are those of `createLabCase` and `updateLabCase`. A product is of
-            the case's patient.
+            As the program's Edit Lab Case window does; its checks are those of `createLabCase`. `AptNum` or `PlannedAptNum` `null` detaches
+            the case. A product is of the case's patient.
           save:
             PatNum: {type: integer, format: int64, minimum: 1, x-references: patient.PatNum, description: The patient; required for a new case and not changed on one that is stored.}
           children:
@@ -5178,10 +5182,9 @@ domains:
         label: laboratories
         label_one: laboratory
         event: laboratory
-        ops: [list, get, create, update, delete]
+        ops: [list, get, create, delete]
         filters: [IsHidden]
         create_required: [Description]
-        keyed_update: true
         permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}
         descriptions:
           create: '`Slip` names the lab slip sheet definition (`null` for the built-in one).'
@@ -5198,7 +5201,8 @@ domains:
         label: lab turnaround times
         label_one: lab turnaround time
         event: labturnaround
-        ops: [list, get, create, update, delete]
+        ops: [list, get]
+        also_emits: [created, deleted]
         filters: [LaboratoryNum]
         create_required: [LaboratoryNum, Description, DaysActual]
         read_only: [LaboratoryNum]

@@ -246,7 +246,8 @@ For X-rays, camera photos, videos and scans, and for a 16-bit capture with its d
 taken. `Extra`: a new unmounted item of the mount; with `MountItemNum` as well, the slot the image was meant for, whose teeth and rotation it gets in the same way, with the
 description "Recovered:" and the slot. Neither, without `MountNum`: a single image, with its own `ToothNumbers` and `DegreesRotated`.
 
-**Checks, all before the first write.** The patient is there, and not deleted or merged into another (409 `patient_deleted`, `patient_merged`); the
+**Checks, all before the first write.** The patient is there, and not deleted or merged into another (409 `patient_deleted`, `patient_merged`; the
+second names in `references` the patient whose chart was kept, over every further merge: a client gives the files for that patient and files the image there, without asking first); the
 mount is this patient's (409 `mount_of_other_patient`; 404 when it is gone) and the slot is one of its slots for pictures (422 `not_a_slot`);
 the categories are image categories (422 `category_invalid`); every file was given for this patient and is in the store (409 `file_missing`) and no document of another call has it (409 `name_taken`); the slot is
 still empty (409 `slot_taken`).
@@ -3161,9 +3162,9 @@ A document or a mount. `IsSigned` is left out when it is `false`.
 | `IsSigned` | boolean | The document has a signature. Whether it is valid is asked when somebody opens it (`getDocumentSignature`). |
 | `HasSmallPicture` | boolean | There is a small picture that shows the item as it looks now. Left out when the file store did not say so in time: then a client asks for the picture itself, and 404 `no_thumbnail` says that there is none. |
 | `SmallPictureVersion` | string | With `HasSmallPicture`: changes with the picture. It is the `ETag` with which that is answered. |
-| `MountItemNum` | integer (int64) | Only in `getImagesToChoose` with `Claim`, `Medications` or `LabOrder`: the slot in which the document lies; left out for one that is in no mount. |
-| `IsChartLetter` | boolean | Only in `getImagesToChoose` with `Claim`, `Medications` or `LabOrder`: the document is a chart letter. Left out when it is `false`. |
-| `ToothNumbers` | string | Only in `getImagesToChoose` with `Claim`: the teeth of the document, or those of its slot when it has none of its own; comma-separated, in universal numbering. Left out without any. |
+| `MountItemNum` | integer (int64) | Only in `getImagesToChoose` with `Claim`, `Procedure`, `Medications` or `LabOrder`: the slot in which the document lies; left out for one that is in no mount. |
+| `IsChartLetter` | boolean | Only in `getImagesToChoose` with `Claim`, `Procedure`, `Medications` or `LabOrder`: the document is a chart letter. Left out when it is `false`. |
+| `ToothNumbers` | string | Only in `getImagesToChoose` with `Claim` or `Procedure`: the teeth of the document, or those of its slot when it has none of its own; comma-separated, in universal numbering. Left out without any. |
 
 ### ImagesMove
 

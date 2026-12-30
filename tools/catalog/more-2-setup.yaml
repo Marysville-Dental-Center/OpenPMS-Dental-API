@@ -579,6 +579,35 @@ domains:
             request: none
             response: ProgramLinkToken
             response_description: The token.
+          - name: PhoneCall
+            method: POST
+            operationId: callPhoneNumber
+            summary: Have the phone system of a program link call a number.
+            description: >-
+              For every place where a client shows a phone number that can be dialed. The link's phone system rings the user's own phone and connects it. `DentalTekSmartOfficePhone` alone does it, and any other link is refused
+              (409 `no_phone_calls`). The server makes the call with the link's token, which is in no answer.
+
+
+              **What goes out** is the digits of `PhoneNumber` and nothing else: no name, and nothing that says whose number it is.
+
+
+              **A call is never sent twice by itself.** `Placed`: the phone system took it. `Refused`: it answered that it did not. `Unknown`: it didn't answer within 10 seconds, or its answer can't be read, so it isn't known whether a phone rang. A
+              client tells the user so and doesn't try again without being asked. The same request with the same `Idempotency-Key` gets the first answer and calls nobody. 502 `link_unreachable`: the phone system could not be reached and nothing was sent.
+
+
+              **Two settings of the link need the user's computer**, and then the server sends nothing and the client calls itself: 409 `dialed_by_windows_user` when the link has no token, as the phone system then knows the caller by the name of the
+              Windows user, and 409 `dialed_with_local_token` when the link's token is the word `premise`, as the phone system's own program on that computer then gives a token for each call.
+
+
+              For any signed-in member of the staff (403 `staff_only`). Also refused: 409 `link_off`, and `not_configured` when the token can't be read; 422 without a digit. No log, trace, event or error has the number or the token.
+            permission: []
+            request:
+              type: object
+              required: [PhoneNumber]
+              properties:
+                PhoneNumber: {type: string, minLength: 1, maxLength: 255, description: 'As it is shown; only its digits count.'}
+            response: PhoneCallAnswer
+            response_description: What came of it.
           - name: AddressCheck
             scope: collection
             method: POST
@@ -803,6 +832,15 @@ domains:
             properties:
               Token: {type: string, x-secret: true, readOnly: true, description: 'As it goes into the address, not encoded yet.'}
               ExpiresAt: {type: string, format: date-time, readOnly: true}
+          PhoneCallAnswer:
+            type: object
+            required: [Result]
+            properties:
+              Result:
+                type: string
+                enum: [Placed, Refused, Unknown]
+                description: >-
+                  `Placed`: the phone system took the call. `Refused`: it did not, and nobody was called. `Unknown`: it isn't known whether a phone rang.
           PostalAddressCheck:
             type: object
             required: [Result, Address, Confirmation, Message]
@@ -1917,8 +1955,9 @@ domains:
         label: pharmacy clinics
         label_one: pharmacy clinic
         event: pharmclinic
-        description: Links a pharmacy to a clinic, so the clinic's prescriptions offer it.
-        ops: [list, get, create, delete]
+        description: Links a pharmacy to a clinic, so the clinic's prescriptions offer it. A link is taken away with `savePharmacy`.
+        ops: [list, get, create]
+        also_emits: [deleted]
         filters: [PharmacyNum]
         create_existing: The link was there already.
         create_required: [PharmacyNum, ClinicNum]
@@ -1983,14 +2022,13 @@ domains:
         description: >-
           An override of a setting for one insurance plan, for one item (`FKeyType`, `FKey`): today, whether
           procedures with a given procedure code are billed to that plan.
-        ops: [list, get, create, update, delete]
-        keyed_update: true
+        ops: [list, get]
+        also_emits: [created, deleted]
         filters: [PlanNum, FKeyType, FKey, PlanNums]
         create_required: [PlanNum, FKeyType, FKey, ValueString]
         read_only: [PlanNum, FKeyType, FKey]
         field_descriptions:
           ValueString: The override's value; for a no-bill-insurance override, `1` (do not bill) or `0`.
-        create_existing: The plan had an override for the item; its value is the one sent.
         permissions: {read: [], create: [ProcCodeEdit, InsPlanEdit], update: [ProcCodeEdit, InsPlanEdit], delete: [ProcCodeEdit, InsPlanEdit]}
         actions:
           - name: Set

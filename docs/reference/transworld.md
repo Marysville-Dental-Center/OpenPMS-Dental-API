@@ -82,7 +82,7 @@ Operation: `listTransworldHistory` · since 1.0 · permission: `Billing`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `DateFrom` | query | string (date) | **required** · On or after this day. |
+| `DateFrom` | query | string (date) | **required** · On or after this day. With 1880-01-01 or an earlier day the range has no beginning, and the rows without a date are in it too, as the oldest. |
 | `DateTo` | query | string (date) | **required** · On or before this day, which counts whole. |
 | `ClinicNums` | query | array of integer (int64) | Only those of these clinics (0 for the unassigned clinic); left out, all the user may see. |
 | `FamilyOf` | query | integer (int64) | Only the rows of this patient's family. |

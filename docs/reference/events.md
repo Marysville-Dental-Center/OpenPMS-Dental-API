@@ -71,7 +71,7 @@ Every event type the server emits, on `GET /events`. [Reference index](README.md
 | `feesched.created` | `/feescheds` | A fee schedule was created. | any signed-in user |
 | `feesched.updated` | `/feescheds` | A fee schedule was updated. | any signed-in user |
 | `feesched.deleted` | `/feescheds` | A fee schedule was deleted. | any signed-in user |
-| `procedure.created` | `/procedurelogs` | A procedure was created. | `ChartModule`, `TPModule`, `AppointmentsModule`, `AccountModule` |
+| `procedure.created` | `/procedurelogs` | A procedure was created (including group notes). | `ChartModule`, `TPModule`, `AppointmentsModule`, `AccountModule` |
 | `procedure.updated` | `/procedurelogs` | A procedure was updated. | `ChartModule`, `TPModule`, `AppointmentsModule`, `AccountModule` |
 | `procedure.deleted` | `/procedurelogs` | A procedure was deleted. | `ChartModule`, `TPModule`, `AppointmentsModule`, `AccountModule` |
 | `procedure.completed` | `/procedurelogs` | A procedure was set complete. | `ChartModule`, `TPModule`, `AppointmentsModule`, `AccountModule` |
@@ -82,7 +82,7 @@ Every event type the server emits, on `GET /events`. [Reference index](README.md
 | `codegroup.created` | `/codegroups` | A procedure code group was created. | any signed-in user |
 | `codegroup.updated` | `/codegroups` | A procedure code group was updated. | any signed-in user |
 | `codegroup.deleted` | `/codegroups` | A procedure code group was deleted. | any signed-in user |
-| `treatplan.created` | `/treatplans` | A treatment plan was created. | `TPModule`, `ChartModule` |
+| `treatplan.created` | `/treatplans` | A treatment plan was created (including saved copies). | `TPModule`, `ChartModule` |
 | `treatplan.updated` | `/treatplans` | A treatment plan was updated. | `TPModule`, `ChartModule` |
 | `treatplan.deleted` | `/treatplans` | A treatment plan was deleted. | `TPModule`, `ChartModule` |
 | `treatplan.signed` | `/treatplans` | A saved treatment plan was signed or its signature cleared. | `TPModule`, `ChartModule` |
@@ -94,7 +94,7 @@ Every event type the server emits, on `GET /events`. [Reference index](README.md
 | `treatplanattach.deleted` | `/treatplanattaches` | A treatment plan procedure was deleted. | `TPModule` |
 | `toothinitial.created` | `/toothinitials` | A tooth chart mark was created. | `ChartModule` |
 | `toothinitial.updated` | `/toothinitials` | A tooth chart mark was updated. | `ChartModule` |
-| `toothinitial.deleted` | `/toothinitials` | A tooth chart mark was deleted. | `ChartModule` |
+| `toothinitial.deleted` | `/toothinitials` | A tooth chart mark was removed. | `ChartModule` |
 | `perioexam.created` | `/perioexams` | A perio exam was created. | `ChartModule` |
 | `perioexam.updated` | `/perioexams` | A perio exam was updated. | `ChartModule` |
 | `perioexam.deleted` | `/perioexams` | A perio exam was deleted. | `ChartModule` |
@@ -182,7 +182,7 @@ Every event type the server emits, on `GET /events`. [Reference index](README.md
 | `documentimport.released` | `/documentimports` | A quarantined import was attached to a patient by staff. | `ImagingModule` |
 | `documentimport.discarded` | `/documentimports` | A quarantined import was discarded by staff. | `ImagingModule` |
 | `mount.created` | `/mounts` | A mount was created. | `ImagingModule` |
-| `mount.updated` | `/mounts` | A mount was updated. | `ImagingModule` |
+| `mount.updated` | `/mounts` | A mount was changed. | `ImagingModule` |
 | `mount.deleted` | `/mounts` | A mount was deleted. | `ImagingModule` |
 | `mountitem.created` | `/mountitems` | A mount position was created. | `ImagingModule` |
 | `mountitem.updated` | `/mountitems` | A mount position was updated. | `ImagingModule` |
@@ -190,26 +190,26 @@ Every event type the server emits, on `GET /events`. [Reference index](README.md
 | `mountdef.created` | `/mountdefs` | A mount layout was created. | `ImagingModule` |
 | `mountdef.updated` | `/mountdefs` | A mount layout was updated. | `ImagingModule` |
 | `mountdef.deleted` | `/mountdefs` | A mount layout was deleted. | `ImagingModule` |
-| `sheet.updated` | `/sheets` | A sheet was updated. | `FamilyModule`, `ChartModule` |
+| `sheet.updated` | `/sheets` | A sheet was saved. | `FamilyModule`, `ChartModule` |
 | `sheet.deleted` | `/sheets` | A sheet was deleted. | `FamilyModule`, `ChartModule` |
 | `sheet.created` | `/sheets` | A sheet was created. | `FamilyModule`, `ChartModule` |
 | `sheetfield.created` | `/sheetfields` | A sheet field was created. | `FamilyModule`, `ChartModule` |
 | `sheetfield.updated` | `/sheetfields` | A sheet field was updated. | `FamilyModule`, `ChartModule` |
 | `sheetfield.deleted` | `/sheetfields` | A sheet field was deleted. | `FamilyModule`, `ChartModule` |
 | `sheetdef.created` | `/sheetdefs` | A sheet definition was created. | any signed-in user |
-| `sheetdef.updated` | `/sheetdefs` | A sheet definition was updated. | any signed-in user |
+| `sheetdef.updated` | `/sheetdefs` | A sheet definition was saved. | any signed-in user |
 | `sheetdef.deleted` | `/sheetdefs` | A sheet definition was deleted. | any signed-in user |
 | `sheetfielddef.created` | `/sheetfielddefs` | A sheet field definition was created. | any signed-in user |
 | `sheetfielddef.updated` | `/sheetfielddefs` | A sheet field definition was updated. | any signed-in user |
 | `sheetfielddef.deleted` | `/sheetfielddefs` | A sheet field definition was deleted. | any signed-in user |
 | `eform.created` | `/eforms` | A eForm was created. | `FamilyModule`, `ChartModule` |
-| `eform.updated` | `/eforms` | A eForm was updated. | `FamilyModule`, `ChartModule` |
+| `eform.updated` | `/eforms` | An eForm was saved. | `FamilyModule`, `ChartModule` |
 | `eform.deleted` | `/eforms` | A eForm was deleted. | `FamilyModule`, `ChartModule` |
 | `eformfield.created` | `/eformfields` | A eForm field was created. | `FamilyModule`, `ChartModule` |
 | `eformfield.updated` | `/eformfields` | A eForm field was updated. | `FamilyModule`, `ChartModule` |
 | `eformfield.deleted` | `/eformfields` | A eForm field was deleted. | `FamilyModule`, `ChartModule` |
-| `eformdef.created` | `/eformdefs` | A eForm definition was created. | any signed-in user |
-| `eformdef.updated` | `/eformdefs` | A eForm definition was updated. | any signed-in user |
+| `eformdef.created` | `/eformdefs` | An eForm definition was created. | any signed-in user |
+| `eformdef.updated` | `/eformdefs` | An eForm definition was saved. | any signed-in user |
 | `eformdef.deleted` | `/eformdefs` | A eForm definition was deleted. | any signed-in user |
 | `eformfielddef.created` | `/eformfielddefs` | A eForm field definition was created. | any signed-in user |
 | `eformfielddef.updated` | `/eformfielddefs` | A eForm field definition was updated. | any signed-in user |
@@ -530,7 +530,7 @@ Every event type the server emits, on `GET /events`. [Reference index](README.md
 | `payterminal.deleted` | `/payterminals` | A payment terminal was deleted. | `AccountModule`, `PaymentCreate`, `PaymentEdit`, `InsPayCreate`, `InsPayEdit`, `Setup` |
 | `xchargetransaction.updated` | `/xchargetransactions` | A transaction of X-Charge's report was updated. | any signed-in user |
 | `statementprod.updated` | `/statementprods` | A statement production item was updated. | `AccountModule` |
-| `cardtransaction.recorded` | `/cardtransactions` | Have the server send a card transaction to the processor. | `AccountModule` |
+| `cardtransaction.recorded` | `/cardtransactions` | The result of a card transaction was recorded, or changed later. | `AccountModule` |
 | `creditcard.created` | `/creditcards` | A saved card was added. | `AccountModule` |
 | `creditcard.updated` | `/creditcards` | A saved card changed, or its recurring charge, its patient or its place in their order. | `AccountModule` |
 | `creditcard.deleted` | `/creditcards` | A saved card was deleted. | `AccountModule` |
@@ -568,7 +568,7 @@ Every event type the server emits, on `GET /events`. [Reference index](README.md
 | `screenpat.updated` | `/screenpats` | A screening patient was updated. | any signed-in user |
 | `screenpat.deleted` | `/screenpats` | A screening patient was deleted. | any signed-in user |
 | `screen.created` | `/screens` | A screening was created. | any signed-in user |
-| `screen.updated` | `/screens` | A screening was updated. | any signed-in user |
+| `screen.updated` | `/screens` | A screening was saved. | any signed-in user |
 | `screen.deleted` | `/screens` | A screening was deleted. | any signed-in user |
 | `payortype.created` | `/payortypes` | A payor type was created. | `FamilyModule`, `ChartModule` |
 | `payortype.updated` | `/payortypes` | A payor type was updated. | `FamilyModule`, `ChartModule` |

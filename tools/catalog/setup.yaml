@@ -271,11 +271,16 @@ domains:
                     Save is one save. Not `EhrValueSetRelease`, the record of an import.
                   items:
                     type: object
-                    required: [SettingKey, SettingValue, ValueOld]
+                    required: [SettingKey, SettingValue]
                     properties:
                       SettingKey: {type: string, maxLength: 64}
                       SettingValue: {type: string, maxLength: 4000}
-                      ValueOld: {type: [string, 'null'], description: 'The value as last read, `null` when there was none.'}
+                      ValueOld:
+                        type: [string, 'null']
+                        description: >-
+                          The value as last read, `null` when there was none. Required (`400` `required`), but for `DxcPartnerClient` and
+                          `DxcPartnerServiceID`, whose values no list tells: a client that has not read one leaves it out, the value sent is stored whatever was
+                          there, and `StoredValueReplaced` of the answer says whether it took the place of another.
             response: PreferencesSaved
           - name: UpdateProgramSettings
             scope: collection
@@ -306,7 +311,7 @@ domains:
                       SettingValue: {type: string, maxLength: 60000, description: 'At most 4,000 characters; `EhrValueSetRelease`, the record of an import of value sets, 60,000 bytes.'}
                       ValueOld:
                         type: [string, 'null']
-                        description: 'The value as last read, `null` when there was none: when the setting has another by now, nothing is written (`409` `changed_elsewhere`). Left out, the last save wins.'
+                        description: 'The value as last read, `null` when there was none: when the setting has another by now, nothing is written (`409` `changed_elsewhere`). Left out, the last save wins; for `DxcPartnerClient` and `DxcPartnerServiceID`, whose values no list tells, `StoredValueReplaced` of the answer then says whether another value was there.'
                       LogText:
                         type: string
                         maxLength: 4000
@@ -346,11 +351,17 @@ domains:
                     PrefName: {type: string}
                     ValueString: {type: [string, 'null'], description: '`null` for a credential, and for every other key that is never read here.'}
               ProgramSettingsChanged: {type: array, items: {type: string}, description: The names of the program's settings that changed.}
+              StoredValueReplaced: &stored_value_replaced
+                type: boolean
+                description: >-
+                  Whether `DxcPartnerClient` or `DxcPartnerServiceID`, sent without `ValueOld`, took the place of another value that was
+                  stored and not empty. Never the value. False for every other setting, and with `ValueOld`.
           ProgramSettingsChanged:
             type: object
             required: [Changed]
             properties:
               Changed: {type: array, items: {type: string}, description: The names of the settings whose value changed.}
+              StoredValueReplaced: *stored_value_replaced
 
       - path: clinicprefs
         saved_by: {create: [setClinicPrefs], update: [setClinicPrefs], delete: [setClinicPrefs]}
@@ -652,7 +663,7 @@ domains:
           UserNum: 'FK to userod.UserNum. Whose connection stored the key, or who accepted it; null for a service.'
           DateTStored: When the key was stored or accepted.
           DateTRefused: When a connection last refused the key in `RefusedFingerprintSha256`; null when none.
-        also_emits: [created, updated]
+        also_emits: [created]
         actions:
           - name: Record
             scope: collection

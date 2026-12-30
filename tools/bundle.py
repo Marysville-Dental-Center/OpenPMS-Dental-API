@@ -56,7 +56,7 @@ def reports():
                                    "MayBeEmpty": False, "Description": None}) for x in r["Options"]]
         for o in r["Options"]:
             if o["Conditions"]:
-                o["Conditions"] = [filled(x, {"Field": None, "Kind": None, "Values": None, "Category": None, "Description": None}) for x in o["Conditions"]]
+                o["Conditions"] = [filled(x, {"Field": None, "Kind": None, "Values": None, "Category": None, "TakesDates": False, "ValueKinds": None, "Description": None}) for x in o["Conditions"]]
         r["Tables"] = [filled(x, {"Key": None, "When": None, "Description": None, "Columns": [], "GroupBy": None, "Order": []}) for x in r["Tables"]]
         for t in r["Tables"]:
             t["Columns"] = [filled(x, {"Key": None, "Kind": None, "IsList": False, "IsSum": False, "When": None, "Description": None}) for x in t["Columns"]]

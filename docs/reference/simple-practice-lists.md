@@ -27,33 +27,6 @@ Operation: `getInsPlanPreference` · since 1.0 · permission: any signed-in user
 
 Answer: [InsPlanPreference](#insplanpreference)
 
-### `POST /insplanpreferences`
-
-Operation: `createInsPlanPreference` · since 1.0 · permission: `ProcCodeEdit` or `InsPlanEdit`
-
-Request body (`application/json`): [InsPlanPreferenceCreate](#insplanpreferencecreate)
-
-Answer: [InsPlanPreference](#insplanpreference)
-
-Answer: [InsPlanPreference](#insplanpreference)
-
-| Response | Meaning |
-|---|---|
-| `201` | Created. (application/json: [InsPlanPreference](#insplanpreference)) |
-| `200` | The plan had an override for the item; its value is the one sent. (application/json: [InsPlanPreference](#insplanpreference)) |
-
-### `PUT /insplanpreferences/{InsPlanPrefNum}`
-
-Operation: `updateInsPlanPreference` · since 1.0 · permission: `ProcCodeEdit` or `InsPlanEdit`
-
-Request body (`application/json`): [InsPlanPreferenceUpdate](#insplanpreferenceupdate)
-
-Answer: [InsPlanPreference](#insplanpreference)
-
-### `DELETE /insplanpreferences/{InsPlanPrefNum}`
-
-Operation: `deleteInsPlanPreference` · since 1.0 · permission: `ProcCodeEdit` or `InsPlanEdit`
-
 ## `/pharmclinics`
 
 Better saved with [`savePharmacy`](clinical.md#post-pharmaciessave).
@@ -89,10 +62,6 @@ Answer: [PharmClinic](#pharmclinic)
 |---|---|
 | `201` | Created. (application/json: [PharmClinic](#pharmclinic)) |
 | `200` | The link was there already. (application/json: [PharmClinic](#pharmclinic)) |
-
-### `DELETE /pharmclinics/{PharmClinicNum}`
-
-Operation: `deletePharmClinic` · since 1.0 · permission: any signed-in user
 
 ## `/printers`
 
@@ -386,17 +355,6 @@ An override of a setting for one insurance plan, for one item (`FKeyType`, `FKey
 | `FKeyType` | [InsPlanPrefFKeyType](enums.md#insplanpreffkeytype) | set on create only · ProcCodeNoBillIns |
 | `ValueString` | string, at most 65,535 bytes | The override's value; for a no-bill-insurance override, `1` (do not bill) or `0`. |
 
-### InsPlanPreferenceCreate
-
-Fields for a new InsPlanPreference.
-
-| Field | Type | Notes |
-|---|---|---|
-| `PlanNum` | integer (int64), or null | **required** · set on create only · refers to `insplan.PlanNum` · FK to insplan.PlanNum |
-| `FKey` | integer (int64), or null | **required** · set on create only · FK to to a table associated with FKeyType |
-| `FKeyType` | [InsPlanPrefFKeyType](enums.md#insplanpreffkeytype) | **required** · set on create only · ProcCodeNoBillIns |
-| `ValueString` | string, at most 65,535 bytes | **required** · The override's value; for a no-bill-insurance override, `1` (do not bill) or `0`. |
-
 ### InsPlanPreferenceList
 
 | Field | Type | Notes |
@@ -405,21 +363,13 @@ Fields for a new InsPlanPreference.
 | `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
 
-### InsPlanPreferenceUpdate
-
-The InsPlanPreference fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
-| `ValueString` | string, at most 65,535 bytes | The override's value; for a no-bill-insurance override, `1` (do not bill) or `0`. |
-
 ### NextLink
 
 The URL of the next page, or null on the last page.
 
 ### PharmClinic
 
-Links a pharmacy to a clinic, so the clinic's prescriptions offer it.
+Links a pharmacy to a clinic, so the clinic's prescriptions offer it. A link is taken away with `savePharmacy`.
 
 | Field | Type | Notes |
 |---|---|---|

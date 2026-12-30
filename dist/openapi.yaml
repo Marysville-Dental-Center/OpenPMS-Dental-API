@@ -3021,7 +3021,8 @@ paths:
       - name: DateFrom
         in: query
         required: true
-        description: On or after this day.
+        description: On or after this day. With 1880-01-01 or an earlier day the range has no beginning, and the rows without
+          a date are in it too, as the oldest.
         schema:
           type: string
           format: date
@@ -3372,7 +3373,7 @@ paths:
       description: 'Without `SecurityAdmin` only the caller''s own sessions are listed and `UserNum` must be the caller''s
         or absent. Whoever has `Setup` may also list the open sessions of all staff, with `Kind=Staff` and `State` `Active`
         or left out: who works on which computer (`SessionName`) and when last (`DateTimeLastUsed`), before the programs are
-        closed (`closeWorkstationSessions`). A session never shows its tokens.'
+        closed (`closeWorkstationSessions`). The newest session is first. A session never shows its tokens.'
       tags:
       - Auth
       x-since: '1.0'
@@ -5436,12 +5437,27 @@ paths:
         | `MaintenanceStep` | `Step`; `Count` for `RedundantIndexesDropped` | `SecurityAdmin` | | Database Maintenance: 3
         redundant indexes were dropped. |
 
+        | `EFormImported` | `EFormNum`, `Count`; `LeftOut` where something was | | `EFormImport` | Auto import from eForm
+        #12 (*description*): 3 change(s). |
+
 
         `CardVoidUnclear` is told when nothing was asked of the card company, and `CardOutcomeUnknown` when it was asked,
         no answer came that says yes or no, and the server doesn''t know of it (`recordCardTransactionResult` enters its own
         line). The payment
 
         of `CardVoidUnclear` may be gone by then, as one that is canceled is deleted.
+
+
+        `EFormImported` is told once for an eForm that imported by itself, after the last of its saves (`importPatientForm`
+        and `importHealthHistory` with the source `EFormAuto`, `createInsPending`), and not for one that staff
+
+        imported. `Count` is how many changes all of them made. `LeftOut` says what wasn''t taken over and what stays in the
+        chart for staff to look at: under the sentence, the line has a row for each `Reason` with its number, in the order
+        of
+
+        the list of reasons. No name is sent and none is in the line; the client shows staff which entries they are. The patient
+        is the eForm''s. An import without a change and with nothing left out has no line, so a `Count` of 0 without `LeftOut`
+        is `400`.
 
 
         **On this computer.** *Beside.*
@@ -5472,10 +5488,10 @@ paths:
         number *reference*, $120.00. |
 
 
-        **What a kind takes** is all required, but for `IsWithoutDrawings` and `IsPreFill` (false without them), and for what
-        is said to be only where it is known. `ImagePathChanged` is for the folder of the images that this computer alone
-        uses; the practice''s has its line from the save. A member that the kind doesn''t take is `400`, and so are a number
-        and a
+        **What a kind takes** is all required, but for `IsWithoutDrawings` and `IsPreFill` (false without them), and `LeftOut`,
+        and for what is said to be only where it is known. `ImagePathChanged` is for the folder of the images that this computer
+        alone uses; the practice''s has its line from the save. A member that the kind doesn''t take is `400`, and so are
+        a number and a
 
         patient that aren''t there.
 
@@ -5677,6 +5693,15 @@ paths:
                   Lines:
                   - Kind: ImageExported
                     DocNum: 4021
+              eForm:
+                value:
+                  Lines:
+                  - Kind: EFormImported
+                    EFormNum: 12
+                    Count: 3
+                    LeftOut:
+                    - Reason: AllergiesUnmatched
+                      Count: 2
       responses:
         '204':
           description: All lines are stored.
@@ -14350,49 +14375,6 @@ paths:
         default:
           $ref: '#/components/responses/Problem'
       x-simple: list
-    post:
-      operationId: createApptView
-      summary: Create a appointment view.
-      tags:
-      - Schedule
-      x-since: '1.0'
-      x-permission:
-      - Setup
-      parameters:
-      - $ref: '#/components/parameters/IdempotencyKey'
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/ApptViewCreate'
-      responses:
-        '201':
-          description: Created.
-          headers:
-            ETag:
-              $ref: '#/components/headers/ETag'
-            Location:
-              $ref: '#/components/headers/Location'
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ApptView'
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '409':
-          $ref: '#/components/responses/Conflict'
-        '422':
-          $ref: '#/components/responses/UnprocessableEntity'
-        default:
-          $ref: '#/components/responses/Problem'
-      x-simple: create
-      description: An empty view, last in its clinic's list when `ItemOrder` is not sent, with one row for each increment
-        and the schedule scrolled to 08:00.
   /apptviews/Reorder:
     post:
       operationId: reorderApptViews
@@ -14460,12 +14442,13 @@ paths:
         an appointment field, a patient field or an element of the program''s list (`ElementDesc`). A view has at least one
         operatory, one provider and one row in the main area, and nothing twice. A row''s place is its place among the items
         sent for its area (`ElementAlignment`). A clinic''s view shows that clinic''s operatories only. A view moved to another
-        clinic is no longer the one the user''s and the workstation''s Appointments module opens with. Items made for the
-        mobile app are neither answered nor changed. `ApptViewNum` 0 or left out makes a new one; otherwise `If-Match` is
-        the `ETag` of `getApptViewWhole`, or of the last save. Everything is checked before the first write, and an error
-        names its row by place (`Items[3].Name`). A field sent as it is served is neither checked nor written. The answer
-        is the record as stored. Should a save stop part-way, the record has changed: the same request is then refused with
-        `412`.'
+        clinic is no longer the one the user''s and the workstation''s Appointments module opens with. A new view is last
+        in its clinic''s list when `ItemOrder` is not sent, has one row for each increment when `RowsPerIncr` is not, and
+        the schedule scrolled to 08:00 when `ApptTimeScrollStart` is not. Items made for the mobile app are neither answered
+        nor changed. `ApptViewNum` 0 or left out makes a new one; otherwise `If-Match` is the `ETag` of `getApptViewWhole`,
+        or of the last save. Everything is checked before the first write, and an error names its row by place (`Items[3].Name`).
+        A field sent as it is served is neither checked nor written. The answer is the record as stored. Should a save stop
+        part-way, the record has changed: the same request is then refused with `412`.'
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
       - name: If-Match
@@ -14534,49 +14517,6 @@ paths:
         default:
           $ref: '#/components/responses/Problem'
       x-simple: get
-    put:
-      operationId: updateApptView
-      summary: 'Update a appointment view: only the fields sent change.'
-      tags:
-      - Schedule
-      x-since: '1.0'
-      x-permission:
-      - Setup
-      parameters:
-      - $ref: '#/components/parameters/IfMatch'
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/ApptViewUpdate'
-      responses:
-        '200':
-          description: The updated item.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ApptView'
-          headers:
-            ETag:
-              $ref: '#/components/headers/ETag'
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '404':
-          $ref: '#/components/responses/NotFound'
-        '412':
-          $ref: '#/components/responses/PreconditionFailed'
-        '422':
-          $ref: '#/components/responses/UnprocessableEntity'
-        default:
-          $ref: '#/components/responses/Problem'
-      x-simple: update
-      description: A view moved to another clinic is no longer the one the user's and the workstation's Appointments module
-        opens with.
     delete:
       operationId: deleteApptView
       summary: Delete a appointment view.
@@ -17013,6 +16953,19 @@ paths:
         There may be more later: a client goes by `RunBy`, never by this table.
 
 
+        **Which processors are switched over** is asked beforehand of `getCapabilities`: `/cardtransactions` lists beside
+        `CardCallsByServer` one more feature for each, `CardCallsByServer.` and its `Source`: `CardCallsByServer.XWeb`, `CardCallsByServer.PaySimple`
+        (for `PaySimpleACH` too),
+
+        `CardCallsByServer.PayConnect`, `CardCallsByServer.MeetInTheCloudTerminal` and `CardCallsByServer.EdgeExpressCNP`,
+        the last one only when changes and removals of its saved cards are the server''s too (`AtProcessor` of `updateCreditCard`
+        and `deleteCreditCard`). They say the same as `RunBy`, and there is none where the server may ask no processor.
+
+        A client that has no processor''s login of its own asks this as it starts, and tells staff of a processor in use that
+        isn''t listed. It compares whole names: `CardCallsByServer` alone says only that the server knows `CanRun`. An older
+        server lists none of them, which says nothing about its processors.
+
+
         **Whose account.** `ClinicNum` is the payment''s clinic, and stays it. For a transaction that the server sends, the
         account with the processor is found by the server: for a `Void`, and for a `Refund` that names what it gives back,
         the one that was charged, as its card transaction, the processor''s answers kept
@@ -17098,6 +17051,14 @@ paths:
 
         A `Refund` without an original has a `Payment` as before, and may have the number too, where the processor needs one:
         with `PaySimple` and `PayConnect` that the server sends it is required (422).
+
+        A `Refund` with `XWeb` that the server sends goes to a saved card. Without `CreditCardNum` the server finds the card
+        itself, by X-Web''s answer to the charge that is given back: the one that `OriginalTransactionNum`, `OriginalPayNum`
+        or `OriginalTransactionID` names. So a client that gives back a payment of the patient portal searches for no card.
+
+        When that is none of the patient''s saved cards, or more than one card is saved from it, nothing is started: 422 `not_runnable`
+        with `errors` on `CreditCardNum`, and `detail` tells staff why. `CardTransaction.CreditCardNum` of the answer names
+        the card that was found.
 
         A `Refund` with `PayConnect` that the server sends always tells PayConnect the amount: `Amount`, else the original''s
         as it is known here; without either it is 422 on `Amount`.
@@ -20921,48 +20882,6 @@ paths:
         default:
           $ref: '#/components/responses/Problem'
       x-simple: list
-    post:
-      operationId: createClaimFormItem
-      summary: Create a claim form field.
-      tags:
-      - Insurance Setup
-      x-since: '1.0'
-      x-permission:
-      - Setup
-      parameters:
-      - $ref: '#/components/parameters/IdempotencyKey'
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/ClaimFormItemCreate'
-      responses:
-        '201':
-          description: Created.
-          headers:
-            ETag:
-              $ref: '#/components/headers/ETag'
-            Location:
-              $ref: '#/components/headers/Location'
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ClaimFormItem'
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '409':
-          $ref: '#/components/responses/Conflict'
-        '422':
-          $ref: '#/components/responses/UnprocessableEntity'
-        default:
-          $ref: '#/components/responses/Problem'
-      x-simple: create
-      description: The program's window saves a form with all its fields (`saveClaimForm`).
   /claimformitems/{ClaimFormItemNum}:
     get:
       operationId: getClaimFormItem
@@ -20990,73 +20909,6 @@ paths:
         default:
           $ref: '#/components/responses/Problem'
       x-simple: get
-    put:
-      operationId: updateClaimFormItem
-      summary: 'Update a claim form field: only the fields sent change.'
-      tags:
-      - Insurance Setup
-      x-since: '1.0'
-      x-permission:
-      - Setup
-      parameters:
-      - $ref: '#/components/parameters/IfMatch'
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/ClaimFormItemUpdate'
-      responses:
-        '200':
-          description: The updated item.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ClaimFormItem'
-          headers:
-            ETag:
-              $ref: '#/components/headers/ETag'
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '404':
-          $ref: '#/components/responses/NotFound'
-        '412':
-          $ref: '#/components/responses/PreconditionFailed'
-        '422':
-          $ref: '#/components/responses/UnprocessableEntity'
-        default:
-          $ref: '#/components/responses/Problem'
-      x-simple: update
-    delete:
-      operationId: deleteClaimFormItem
-      summary: Delete a claim form field.
-      tags:
-      - Insurance Setup
-      x-since: '1.0'
-      x-permission:
-      - Setup
-      parameters:
-      - $ref: '#/components/parameters/IfMatch'
-      responses:
-        '204':
-          description: Deleted.
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '404':
-          $ref: '#/components/responses/NotFound'
-        '409':
-          $ref: '#/components/responses/Conflict'
-        '412':
-          $ref: '#/components/responses/PreconditionFailed'
-        default:
-          $ref: '#/components/responses/Problem'
-      x-simple: delete
     parameters:
     - name: ClaimFormItemNum
       in: path
@@ -22998,7 +22850,9 @@ paths:
         take back a procedure just added when its Edit Procedure is cancelled: no checks, every row deleted. The multi-visit
         group''s claims are then updated by `updateMultiVisitClaims` (`Changed`), as `Procedures.Delete` updates the group
         after this step. Answers with the rows deleted. Emits `claimproc.deleted` for each. Feature `ClaimsArea` on `/claims`
-        (decision 2026-12-16); `409` `claims_owned_by_program` while the program owns the area.'
+        (decision 2026-12-16); `409` `claims_owned_by_program` while the program owns the area. From the version that serves
+        `getTreatPlanModule`, with `Force`, the blue book''s rows of the claims that the procedure was on are brought up to
+        date.'
       x-billing-write: true
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
@@ -23706,7 +23560,8 @@ paths:
         the first insurance payment type, the rows'' date and clinic) with the rows attached; and the unearned patient payments
         with their splits, each with the security log `PaymentCreate` and `LogText`. Nothing is written when there is nothing
         to move. The family balancer''s job and window runs (`runFamilyBalancer`, `Overpayment`) do the same. Feature `ClaimsArea`
-        on `/claims` (decision 2026-12-16); `409` `claims_owned_by_program` while the program owns the area.'
+        on `/claims` (decision 2026-12-16); `409` `claims_owned_by_program` while the program owns the area. From the version
+        that serves `getTreatPlanModule`, it ends by bringing the blue book''s rows of the claims up to date.'
       x-billing-write: true
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
@@ -23818,7 +23673,8 @@ paths:
         made, the security log `ClaimProcReceivedEdit` with `LogText` under the caller. The program checks `PaymentCreate`
         for it (its own comment: by the payment permission, though the rows are insurance supplementals). The Family Balancer''s
         transfer is the API''s own (`runFamilyBalancer`). Feature `ClaimsArea` on `/claims` (decision 2026-12-16); `409` `claims_owned_by_program`
-        while the program owns the area.'
+        while the program owns the area. From the version that serves `getTreatPlanModule`, it ends by bringing the blue book''s
+        rows of the claims up to date.'
       x-billing-write: true
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
@@ -24025,7 +23881,8 @@ paths:
         and Edit All Procedures'' (`FormProcEditAll`): `ProcDate`, `ProvNum` and `ClinicNum`; none, as the program checks
         none at this step beyond the procedure''s own edit, which the window checked before. A row on a claim dated on its
         seat (feature `ClaimSeatDate`: its procedure''s hold released `On` `Seat`) keeps its `ProcDate`, the seat''s, and
-        takes the provider and clinic.'
+        takes the provider and clinic. From the version that serves `getTreatPlanModule`, the update of a row on a claim ends
+        by bringing the blue book''s rows of the claim up to date.'
       x-billing-write: true
       x-screens:
       - getAccountModule
@@ -24129,7 +23986,8 @@ paths:
         makes it there (`Estimate`, or `CapEstimate` for a capitation plan, `CapComplete` when the new procedure is complete);
         of a procedure the calling user entered (`procedurelog.SecUserNumEntry` the API''s acting user) today (`DateEntryC`,
         in the practice''s time zone). Those are every row the window''s Cancel deletes, so this is no deviation; no permission,
-        as the window checks none at its Cancel.'
+        as the window checks none at its Cancel. From the version that serves `getTreatPlanModule`, the delete of a row on
+        a claim ends by bringing the blue book''s rows of the claim up to date.'
       x-billing-write: true
       x-screens:
       - getAccountModule
@@ -24253,7 +24111,8 @@ paths:
         by case, as the program checks them** (the listed permissions are the ones some case needs; the operation checks the
         case''s, `403` otherwise): `Context` `OverpaidUnderpaid`, the window''s save and To Supplemental, needs only `ClaimView`,
         the permission Edit Claim is opened with, as the window checks none; without `Context`, `InsPayCreate` or `InsPayEdit`,
-        as published.'
+        as published. From the version that serves `getTreatPlanModule`, it ends by bringing the blue book''s rows of the
+        claim up to date.'
       x-billing-write: true
       parameters:
       - name: ClaimProcNum
@@ -24337,15 +24196,19 @@ paths:
         them, with the window''s checks and their permissions (`InsPayEdit` and `InsPayCreate` for payments, `ClaimProcReceivedEdit`
         for a received row, `InsWriteOffEdit` within its date limit for write-offs, `ClaimSentEdit` for a sent claim''s row,
         `ClaimProcClaimAttachedProvEdit` for the provider, `ClaimProcFieldsBilledToInsEdit` for the billed amounts); the claim''s
-        totals recomputed; the security log. The overpaid-procedure and write-off checks (`ClaimL.AreCreditsGreaterThanProcFee`,
-        for a row of a procedure): refused with `422` and the program''s words, or, when `ClaimProcAllowCreditsGreaterThanProcFee`
-        is `Warn`, the `409` `question` `overpaid_procedures` (`Yes` or `No`) before anything is written, answered in `Answers`
-        (decision 2026-12-17). `Context` `ProcEdit`: the window opened from Edit Procedure''s insurance grid, which gives
-        it `NoPermissionProc` when the procedure is locked or the caller may not edit it (`FormProcEdit.gridIns_CellDoubleClick`,
-        `Procedures.IsProcComplEditAuthorized`): refused (`403`) when the procedure is locked, or, for a procedure `C`, `EO`
-        or `EC`, when the caller lacks `ProcCompleteEdit` (`ProcExistingEdit` for `EO` and `EC`) at the procedure''s date
-        for the check (`ProcDate`; `DateEntryC` for `EO` and `EC`), as the window then disables its Save. Emits `claimproc.updated`.
-        Feature `ClaimsArea` on `/claims`.'
+        totals recomputed; the security log. What the window refuses is `422` `claimproc_refused` with the program''s words
+        in `detail`, and nothing is written: a payment dated in the future unless the practice allows it, a negative write-off
+        that is not on a supplemental payment or that makes the procedure''s write-offs negative in sum, and a changed estimate
+        of a procedure on an ortho case. The overpaid-procedure and write-off checks (`ClaimL.AreCreditsGreaterThanProcFee`,
+        for a row of a procedure): refused in the same way, or, when `ClaimProcAllowCreditsGreaterThanProcFee` is `Warn`,
+        the `409` `question` `overpaid_procedures` (`Yes` or `No`) before anything is written, answered in `Answers` (decision
+        2026-12-17). `Context` `ProcEdit`: the window opened from Edit Procedure''s insurance grid, which gives it `NoPermissionProc`
+        when the procedure is locked or the caller may not edit it (`FormProcEdit.gridIns_CellDoubleClick`, `Procedures.IsProcComplEditAuthorized`):
+        refused (`403`) when the procedure is locked, or, for a procedure `C`, `EO` or `EC`, when the caller lacks `ProcCompleteEdit`
+        (`ProcExistingEdit` for `EO` and `EC`) at the procedure''s date for the check (`ProcDate`; `DateEntryC` for `EO` and
+        `EC`), as the window then disables its Save. Emits `claimproc.updated`. Feature `ClaimsArea` on `/claims`. From the
+        version that serves `getTreatPlanModule`, the save of a row on a claim ends by bringing the blue book''s rows of the
+        claim up to date.'
       x-billing-write: true
       parameters:
       - name: ClaimProcNum
@@ -24417,7 +24280,12 @@ paths:
       x-permission:
       - InsPayCreate
       description: 'For money the payer sends after the claim was received: a new `Supplemental` row on the same procedure
-        and claim, received now, with the amount given. Attach it to an insurance payment afterwards like any received row.'
+        and claim, received now, with the amount given. Attach it to an insurance payment afterwards like any received row.
+        What Edit Claim refuses is `422` `supplemental_refused` with the program''s words in `detail`, and nothing is written:
+        a row that is not received or not a procedure''s (a payment entered as total gets another one with `receiveClaimPayment`),
+        a claim of nothing but the ortho auto procedure under consolidated ortho payments, and amounts that By Procedure''s
+        save or the overpaid-procedure and write-off checks refuse. From the version that serves `getTreatPlanModule`, it
+        ends by bringing the blue book''s rows of the claim up to date.'
       x-billing-write: true
       parameters:
       - name: ClaimProcNum
@@ -25362,8 +25230,8 @@ paths:
                 IsResend:
                   type: boolean
                   default: false
-                  description: 'Edit Claim''s Resend: a claim already sent goes again. `DateResent` is written when it went,
-                    but for a replacement.'
+                  description: 'Edit Claim''s Resend: a claim already sent goes again. When it went, `DateSent` is written
+                    whatever the claim''s status, and `DateResent` too, but for a replacement.'
                 AsReplacement:
                   type: boolean
                   default: false
@@ -25495,6 +25363,7 @@ paths:
           type: integer
           format: int64
           minimum: 1
+        description: The send `beginLegacyClaimSend` answered.
       responses:
         '200':
           description: The result.
@@ -25561,6 +25430,7 @@ paths:
           type: integer
           format: int64
           minimum: 1
+        description: The send `beginLegacyClaimSend` answered.
       - $ref: '#/components/parameters/IdempotencyKey'
       - $ref: '#/components/parameters/Screen'
       requestBody:
@@ -25682,6 +25552,7 @@ paths:
           type: integer
           format: int64
           minimum: 1
+        description: The send `beginLegacyClaimSend` answered.
       - $ref: '#/components/parameters/IdempotencyKey'
       - $ref: '#/components/parameters/Screen'
       requestBody:
@@ -26491,8 +26362,20 @@ paths:
         of those that are there.
 
 
-        **What a claim is missing** is not in it: `validateClaims` checks a claim. A client that keeps its result drops it
-        when the claim''s `SecDateTEdit` is another one.
+        **What a claim is missing** is not in it without `Parts`: `validateClaims` checks a claim. A client that keeps its
+        result drops it when the claim''s `SecDateTEdit` is another one.
+
+
+        **With `Parts` `Validation`** and `ClaimNums`, each claim that waits (`W` or `P`) has beside its row what `validateClaims`
+        finds for it, asked with its number alone, as `Validation`. It is `null` for a claim that doesn''t wait, for a caller
+        who may not ask `validateClaims`, and when the checks failed or took longer than a second and a half; then the client
+        asks `validateClaims` itself. The rows come in every case. The findings are those of this moment: what they go by
+        beside the claim (a provider, a clinic, the connection) is not in `x-changed-by`. Asked only where the server lists
+        the feature `ClaimsToSendValidation` on `/claims`.
+
+
+        **A save brings both with it:** `saveClaimEdit` with the header `Openpms-Screen: getClaimsToSend?ClaimNums=57&Parts=Validation`,
+        where a window goes on to send the claim that it has just saved.
 
 
         **What is new** in the list comes when it is opened or refreshed, which always asks the server: whoever has it open
@@ -26514,6 +26397,19 @@ paths:
             type: integer
             format: int64
             minimum: 1
+        style: form
+        explode: false
+      - name: Parts
+        in: query
+        description: 'What comes with each claim besides: `Validation`, only with `ClaimNums` (400 without). Added 2026-12-30
+          within `v1`.'
+        schema:
+          type: array
+          maxItems: 1
+          items:
+            type: string
+            enum:
+            - Validation
         style: form
         explode: false
       responses:
@@ -26712,7 +26608,8 @@ paths:
         the claim `R` with `DateReceived` today and its totals; one security log per claim, `ClaimSentEdit`, "Claim on Date
         Entry: {date} has been zeroed out." in the program''s words; then, when `ClaimPrimaryReceivedRecalcSecondary` is on,
         the next insurance''s claims recalculated (`CalculateAndUpdateSecondariesFromPrimaries`). Pre-authorizations are refused
-        (`422` `preauth`), as in the program. Emits `claim.received` for each. Feature `ClaimsArea` on `/claims`.'
+        (`422` `preauth`), as in the program. Emits `claim.received` for each. Feature `ClaimsArea` on `/claims`. From the
+        version that serves `getTreatPlanModule`, it also brings the blue book''s rows of the claims up to date.'
       x-billing-write: true
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
@@ -27001,6 +26898,8 @@ paths:
           - patient.*
           - clearinghouse.delivery.*
           - clearinghouse.mailing.*
+          - creditcard.*
+          - refattache.*
           By: PatNum
         - Types:
           - procnote.*
@@ -27016,6 +26915,8 @@ paths:
           - clearinghouse.deleted
           - substitutionlink.*
           - procedurecode.*
+          - provider.*
+          - referral.*
           By: All
         - Types:
           - system.screens_changed
@@ -27030,6 +26931,7 @@ paths:
         - AllowedFeeSchedsAutomate
         - OrthoPlacementProcsList
         - ClaimCheckForMedicalEOB
+        - ClaimIdPrefix
   /claims/{ClaimNum}/EditLock:
     get:
       operationId: getClaimEditLock
@@ -27278,27 +27180,35 @@ paths:
         it), the claim snapshot when `ClaimSnapshotEnabled` is on and the claim is not a preauthorization (`InsPayment`),
         the claim tracking entry `ClaimProcReceived` for the caller unless the claim has one by that user (`ClaimTrackings.InsertClaimProcReceived`),
         and each row''s payment audit entry (`ClaimProcs.CreateAuditTrailEntryForClaimProcPayment`); then the rows written
-        and the supplemental transfers removed (`ClaimProcs.RemoveSupplementalTransfersForClaims`). The questions are asked
-        before anything is written. **The security logs per row** (decision 2026-12-17, S5), as the Claim Procedure window''s
-        save writes them (`FormClaimProc`): the payment entry (`MakeAuditTrailEntries`: `InsPayCreate` for a new payment and
-        for a change made from Edit Claim, `InsWriteOffEdit` when the write-off or its estimate changed), the provider''s
-        change on a received, not received or capitation claim row (`ClaimProcClaimAttachedProvEdit`), the billed fields (`CreateAuditTrailEntryForBilledToIns`,
+        and the supplemental transfers removed (`ClaimProcs.RemoveSupplementalTransfersForClaims`). From the version that
+        serves `getTreatPlanModule`, an `InPlace` save that receives no row, only corrects received ones, has their audit
+        entries alone: no fees, no snapshot, no tracking entry, and the transfers stay. The questions are asked before anything
+        is written. **The security logs per row** (decision 2026-12-17, S5), as the Claim Procedure window''s save writes
+        them (`FormClaimProc`): the payment entry (`MakeAuditTrailEntries`: `InsPayCreate` for a new payment and for a change
+        made from Edit Claim, `InsWriteOffEdit` when the write-off or its estimate changed), the provider''s change on a received,
+        not received or capitation claim row (`ClaimProcClaimAttachedProvEdit`), the billed fields (`CreateAuditTrailEntryForBilledToIns`,
         `ClaimProcFieldsBilledToInsEdit`) and the overrides (`CreateAuditTrailEntriesForOverrides`); the API writes them,
-        the client writes none of its own. **The medical EOB is not asked here** (S4): no `medical_eob` or `medical_eob_files`;
-        Edit Claim''s OK asks it after this call and attaches through `createClaimAttach`, so it is never asked twice. **Permissions,
-        by mode, as Edit Claim checks them:** `InsPayCreate` for every entry except a preauthorization''s By Procedure (`ByProcedure`
-        on a claim of type `PreAuth`), which the program lets through without it (`butPayProc_Click`, `FormClaimPayPreAuth`)
-        and needs only `ClaimView`, the permission Edit Claim is opened with; and, as Edit Claim enables its payment buttons,
-        a sent or received claim also needs `ClaimSentEdit` at its date sent, a sent or received preauthorization `PreAuthSentEdit`
-        at its date sent. The listed permissions are the ones some mode needs; the operation checks the mode''s (`403` otherwise).
-        The answer is the claim as it is now, also when the same request is answered again. Emits `claim.received` when the
-        claim becomes received. Feature `ClaimsArea` on `/claims`; `409` `claims_owned_by_program` while the program owns
-        the area.
+        the client writes none of its own. From the version that serves `getTreatPlanModule`, beside the total row they are
+        written for a row with a column that only that window sets, and tell what changed in it: an amount typed in the payment
+        window''s grid is in the payment audit entry alone, and a `DateCP` alone gives no entry. **The medical EOB is not
+        asked here** (S4): no `medical_eob` or `medical_eob_files`; Edit Claim''s OK asks it after this call and attaches
+        through `createClaimAttach`, so it is never asked twice. **Permissions, by mode, as Edit Claim checks them:** `InsPayCreate`
+        for every entry except a preauthorization''s By Procedure (`ByProcedure` on a claim of type `PreAuth`), which the
+        program lets through without it (`butPayProc_Click`, `FormClaimPayPreAuth`) and needs only `ClaimView`, the permission
+        Edit Claim is opened with; and, as Edit Claim enables its payment buttons, a sent or received claim also needs `ClaimSentEdit`
+        at its date sent, a sent or received preauthorization `PreAuthSentEdit` at its date sent. The listed permissions are
+        the ones some mode needs; the operation checks the mode''s (`403` otherwise). The answer is the claim as it is now,
+        also when the same request is answered again. Emits `claim.received` when the claim becomes received. Feature `ClaimsArea`
+        on `/claims`; `409` `claims_owned_by_program` while the program owns the area.
 
         **Somebody else was first:** where the rows carry `SecDateTEdit` and one of them has changed since or is gone, a payment
         refused with the window''s words (`422` `payment_refused`) answers `412` `precondition_failed` in its place, its `detail`
         that the claim was changed on another computer and then those words. A payment that can be entered is entered, whatever
-        the times say.
+        the times say, with one exception from the version that serves `getTreatPlanModule`: a `Supplemental` payment is refused
+        with the same `412` when each received row that it follows has changed since its `SecDateTEdit` and a supplemental
+        payment of the same amounts is there since then, as after a request sent again with another `Idempotency-Key`; so
+        a supplemental payment moves the time of the row that it follows on. The same amounts entered from a new reading are
+        another payment.
 
         **Whole or not at all** (docs/style.md, "Ledger saves"; decision 2026-12-25). Nothing rolls back, so the payment is
         a ledger save: the claim procedures, the claim''s totals and status, the allowed fees, the log, then what follows
@@ -27306,7 +27216,8 @@ paths:
         again finishes what stopped. Once the claim procedures are written the server finishes the rest by itself. `409` `record_busy`
         while the family''s account is being written; `409` `record_changed` when somebody changed the claim''s payment since
         the stop, and nothing is written over it; `409` `save_unfinished`, with `LedgerSaveNum`, while another payment on
-        the claim is unfinished, and `409` `split_unfinished` while a split of it is.'
+        the claim is unfinished, and `409` `split_unfinished` while a split of it is. From the version that serves `getTreatPlanModule`,
+        the save ends by bringing the blue book''s rows of the claim up to date, in every `Mode`.'
       x-billing-write: true
       parameters:
       - name: ClaimNum
@@ -27711,7 +27622,12 @@ paths:
         a claim behind it): a `ClaimStatus` other than the stored one, whatever it is, is refused with `409` `claim_seat_held`;
         a person sends it without the seat with `releaseClaimSeatHold` `On` `PrepDate`. A row''s `ProcDate` the window sends
         is saved as sent; the release dates every row again. Feature `ClaimsLegacySending`: `409` `claim_being_sent` for a
-        claim the program is sending, or of which nobody knows whether it went (`LegacySend`).'
+        claim the program is sending, or of which nobody knows whether it went (`LegacySend`). From the version that serves
+        `getTreatPlanModule`, the save ends by bringing the blue book''s rows of the claim up to date. From the version that
+        serves `getTreatPlanModule`, a `ClaimIdentifier` that is sent empty or as spaces is filled in (`Claims.ConvertClaimId`:
+        the preference `ClaimIdPrefix` with the patient''s values, then the claim''s number), whatever the claim''s status;
+        left out, the stored one stays. When it was filled in with a social security number or a birth date that the caller
+        may not see, the answer comes without `ClaimIdentifier`; its `ETag` is the claim''s.'
       x-billing-write: true
       parameters:
       - name: ClaimNum
@@ -36595,52 +36511,6 @@ paths:
         default:
           $ref: '#/components/responses/Problem'
       x-simple: get
-    put:
-      operationId: updateDiscountPlanSub
-      summary: 'Update a discount plan subscription: only the fields sent change.'
-      tags:
-      - Insurance
-      x-since: '1.0'
-      x-permission: []
-      parameters:
-      - $ref: '#/components/parameters/IfMatch'
-      - $ref: '#/components/parameters/Screen'
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/DiscountPlanSubUpdate'
-      responses:
-        '200':
-          description: The updated item.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/DiscountPlanSub'
-          headers:
-            ETag:
-              $ref: '#/components/headers/ETag'
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '404':
-          $ref: '#/components/responses/NotFound'
-        '412':
-          $ref: '#/components/responses/PreconditionFailed'
-        '422':
-          $ref: '#/components/responses/UnprocessableEntity'
-        default:
-          $ref: '#/components/responses/Problem'
-      x-simple: update
-      description: The client saves with `saveDiscountPlanSub`, which finds the patient's row. Of several any one can be named;
-        the discounts go by the one made first.
-      x-screens:
-      - getFamilyModule
-      - getTreatPlanModule
     delete:
       operationId: deleteDiscountPlanSub
       summary: Delete a discount plan subscription.
@@ -39228,7 +39098,10 @@ paths:
 
 
         **Checks, all before the first write.** The patient is there, and not deleted or merged into another (409 `patient_deleted`,
-        `patient_merged`); the
+        `patient_merged`; the
+
+        second names in `references` the patient whose chart was kept, over every further merge: a client gives the files
+        for that patient and files the image there, without asking first); the
 
         mount is this patient''s (409 `mount_of_other_patient`; 404 when it is gone) and the slot is one of its slots for
         pictures (422 `not_a_slot`);
@@ -50815,8 +50688,8 @@ paths:
         those of `Sha256`; 503 `store_unavailable` when the store does not answer, and nothing is made.
 
         `FileKey` makes the call safe to repeat: the same key and content are answered with the EOB that was made (409 `file_key_used`
-        for another content or owner). A pre-authorization''s is entered in the security log (`ImageCreate`), a payment''s
-        is not.
+        for another content or owner). A pre-authorization''s is entered in the security log (`ImageCreate`); from the version
+        that serves `getTreatPlanModule` a payment''s is too (`InsPayEdit`).
 
         '
       parameters:
@@ -51478,7 +51351,11 @@ paths:
 
 
         **How many:** the newest 1,000 of the days asked, counted back by whole days. `ItemsNext` says that there are older
-        ones; they come with `ItemsBefore`. Without `ClinicNums`, all ERAs.'
+        ones; they come with `ItemsBefore`. Without `ClinicNums`, all ERAs.
+
+
+        **With `Opened`,** the security log gets the entry that the report was opened (`Reports`), before anything is answered;
+        when that can''t be done the answer is 503. A client sends it when the window opens and not when it refreshes.'
       parameters:
       - name: DateFrom
         in: query
@@ -51532,8 +51409,9 @@ paths:
           x-money: true
       - name: ClinicNums
         in: query
-        description: Only ERAs with a matched claim of these clinics; 0 is a claim without one. 403 `clinic_not_allowed` for
-          a clinic that the caller may not use.
+        description: Only ERAs with a matched claim of these clinics; 0 is a claim without one. Of each only these claims
+          count for its clinics, its sums and `AutomatableOnly`. 403 `clinic_not_allowed` for a clinic that the caller may
+          not use.
         schema:
           type: array
           minItems: 1
@@ -51587,6 +51465,13 @@ paths:
         schema:
           type: string
           format: date
+      - name: Opened
+        in: query
+        description: 'true: the window is opened with this read; it is entered in the security log. Sent only to a server
+          that lists the feature `OpenedReports` on `/procedurelogs`.'
+        schema:
+          type: boolean
+          default: false
       responses:
         '200':
           description: The ERAs.
@@ -51704,8 +51589,9 @@ paths:
           maxLength: 60
       - name: ClinicNums
         in: query
-        description: Only ERAs with a matched claim of these clinics; 0 is a claim without one. 403 `clinic_not_allowed` for
-          a clinic that the caller may not use.
+        description: Only ERAs with a matched claim of these clinics; 0 is a claim without one. Of each only these claims
+          count for its clinics, its sums and `AutomatableOnly`. 403 `clinic_not_allowed` for a clinic that the caller may
+          not use.
         schema:
           type: array
           minItems: 1
@@ -52682,12 +52568,12 @@ paths:
         \ it points to; a `MessageText` left out is the text that the begin answered (`WithFiles`). Without an answer, the\
         \ request's note says \"No response from\n  DentalXChange.\".\n- `Eligibility270`: `MessageText` is the 270 (left\
         \ out, it is the text that the begin answered `WithFiles`) and `ResponseText` its answer, recorded as `requestEligibility`\
-        \ records\n  them: the answer's row by what it is (271, 997, 999, 277, 835, TA1), `AckEtransNum` and the note. `ResponseHtml`\
+        \ records\n  them: the answer's row by what it is (271, 997, 999, TA1), `AckEtransNum` and the note. `ResponseHtml`\
         \ is the page some\n  connections give beside the 271 (an `etrans` `HTML` the answer points to).\n- `ReportFetch`,\
         \ `ClaimAttachments`, `AttachmentCheck` and `BenefitsPage`: nothing but the end of the request. A text sent with them\
-        \ is `400`.\n`Failed`, or an answer to a 270 that is not X12: the 270's row is removed, as the program removes it,\
-        \ and `Error` holds the reason. Repeated for a request already finished, it answers what was written. The limits of\
-        \ `finishLegacyClaimSend` hold for each text. Emits `etrans.created`."
+        \ is `400`.\n`Failed`, or an answer to a 270 that is none of these (a 277, an 835, or not X12): nothing of it is kept,\
+        \ the 270's row is removed, and `Error` holds the reason. Repeated for a request already finished, it answers what\
+        \ was written. The limits of `finishLegacyClaimSend` hold for each text. Emits `etrans.created`."
       x-billing-write: true
       parameters:
       - name: LegacyRequestNum
@@ -52697,6 +52583,7 @@ paths:
           type: integer
           format: int64
           minimum: 1
+        description: The request `beginLegacyRequest` answered.
       - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
         required: true
@@ -53901,8 +53788,11 @@ paths:
         `EraAutoPostWriteOff` allows it, remarks and adjustment reason codes, and its status; and the total row (`ProcNum`
         0) with what the lines did not place, unless all of it is zero or the claim is a preauthorization or capitation. The
         program inserts the supplemental rows before the window and deletes them on Cancel; here nothing is written: a row
-        the preview makes has `ClaimProcNum` 0 and a `RowKey`, by which `receiveEraClaim`''s `Payment` names it. Feature `ClaimsArea`
-        on `/claims` (decision 2026-12-16); `409` `claims_owned_by_program` while the program owns the area.
+        the preview makes has `ClaimProcNum` 0 and a `RowKey`, by which `receiveEraClaim`''s `Payment` names it. From the
+        version that serves `getTreatPlanModule`, the rows stand in the window''s order, in which `receiveEraClaim` saves
+        them too: the total row that the preview makes, the claim''s rows by `LineNumber` (those of line 0, a total payment
+        and transfers, first) and then as they were entered, the new supplemental rows. Feature `ClaimsArea` on `/claims`
+        (decision 2026-12-16); `409` `claims_owned_by_program` while the program owns the area.
 
 
         Nothing is written, so it may be asked again whenever no answer came. From the version that serves `getEraEdit`, the
@@ -53980,29 +53870,33 @@ paths:
         otherwise: a row it made (the supplemental rows, the total row) is named by its `RowKey` with `ClaimProcNum` 0 and
         is inserted now (`409` `era_claim_changed` when the preview would no longer make it). Only what the request names
         is written: a row the preview made that is not in `Payment` is neither written nor counted in the claim''s totals,
-        and a stored row of the claim that is left out counts with the values the window has for it (2026-12-26). **What the
-        window''s save writes** (`FormEtrans835ClaimPay.butSave_Click`, decision 2026-12-16), in the program''s order: the
-        overpaid-procedure and write-off checks on the window''s rows (`ClaimL.AreCreditsGreaterThanProcFee`: refused with
-        `422` and the program''s words, or, when `ClaimProcAllowCreditsGreaterThanProcFee` is `Warn`, the question `overpaid_procedures`,
-        `Yes` or `No`, as `splitEraClaim` asks it; decision 2026-12-17); refused with `422` and the program''s words when
-        `EraAllowTotalPayments` is off and a total row still holds an amount ("Please allocate all InsPay, Deductible, and
-        Writeoff amounts from Total Payment rows to a procedure before continuing."); the question `era_eob_totals`, "Some
-        of the EOB totals do not match the totals entered.  Continue?", `Yes` or `No` (`No` writes nothing), when the ERA''s
-        totals for the claim (the claim fee, 0 for a supplemental payment; the patient''s deductible; the allowed amount;
-        the amount paid, or a preauthorization''s estimate) differ at two decimals from the rows'' (fee billed, deductible,
-        allowed amount, paid), for a split claim from those of the rows new on this claim that are `Received` (`Supplemental`
-        for a supplemental payment) (`HasValidSplitClaimTotals`; decision 2026-12-17); the allowed fees (`FeeL.SaveAllowedFeesFromClaimPayment`,
-        when the caller has `FeeSchedEdit` or `AllowFeeEditWhileReceivingClaim`, the plan has an allowed fee schedule that
-        is not hidden and a row has an allowed amount: after the question `save_allowed_fees`, "Save the allowed amounts to
-        the allowed fee schedule?", `Yes` or `No`, each procedure''s fee in that schedule inserted or updated, with the security
-        log `ProcFeeEdit` and `LogFeeEdit` for each); the receive (`Etranss.ReceiveEraPayment`: each row inserted or updated,
-        a preauthorization row''s estimate as its total override, the claim''s paid, deductible and write-off totals, the
-        write-offs of a category percentage or flat copay plan left out unless `IncludeWriteOffPercCoPay`, the claim `R` with
-        the ERA claim''s received date once every row is received (not for a supplemental payment), the security log `InsPayCreate`
-        "ERA claim payment received", the supplemental transfers removed, blue book data, the next insurance''s claims recalculated
-        when `ClaimPrimaryReceivedRecalcSecondary` is on, and the income transfer for the claim''s procedures when the caller
-        has `PaymentCreate`); the audit entries of the allowed overrides against the rows as they were stored (`ClaimProcs.CreateAuditTrailEntriesForOverrides`);
-        when the caller has `ClaimSend`, the medical EOB (the questions `medical_eob.{ClaimNum}` and `medical_eob_files.{ClaimNum}`,
+        and a stored row of the claim that is left out counts with the values the window has for it (2026-12-26); from the
+        version that serves `getTreatPlanModule`, a supplemental transfer, which this save removes, counts in none of the
+        claim''s totals. **What the window''s save writes** (`FormEtrans835ClaimPay.butSave_Click`, decision 2026-12-16),
+        in the program''s order: the overpaid-procedure and write-off checks on the window''s rows (`ClaimL.AreCreditsGreaterThanProcFee`:
+        refused with `422` `era_claim_refused` and the program''s words in `detail`, or, when `ClaimProcAllowCreditsGreaterThanProcFee`
+        is `Warn`, the question `overpaid_procedures`, `Yes` or `No`, as `splitEraClaim` asks it; decision 2026-12-17); refused
+        with `422` `era_claim_refused` and the program''s words when `EraAllowTotalPayments` is off and a total row still
+        holds an amount ("Please allocate all InsPay, Deductible, and Writeoff amounts from Total Payment rows to a procedure
+        before continuing."); the question `era_eob_totals`, "Some of the EOB totals do not match the totals entered.  Continue?",
+        `Yes` or `No` (`No` writes nothing), when the ERA''s totals for the claim (the claim fee, 0 for a supplemental payment;
+        the patient''s deductible; the allowed amount; the amount paid, or a preauthorization''s estimate) differ at two decimals
+        from the rows'' (fee billed, deductible, allowed amount, paid), for a split claim from those of the rows new on this
+        claim that are `Received` (`Supplemental` for a supplemental payment) (`HasValidSplitClaimTotals`; decision 2026-12-17);
+        the allowed fees (`FeeL.SaveAllowedFeesFromClaimPayment`, when the caller has `FeeSchedEdit` or `AllowFeeEditWhileReceivingClaim`,
+        the plan has an allowed fee schedule that is not hidden and a row has an allowed amount: after the question `save_allowed_fees`,
+        "Save the allowed amounts to the allowed fee schedule?", `Yes` or `No`, each procedure''s fee in that schedule inserted
+        or updated, with the security log `ProcFeeEdit` and `LogFeeEdit` for each; from the version that serves `getTreatPlanModule`,
+        the allowed amounts that count, for the question and for the fees, are those of rows with a procedure that are no
+        transfers (`IsTransfer`), and not below 0; 0 is one; of two rows with one code the later one''s fee stays); the receive
+        (`Etranss.ReceiveEraPayment`: each row inserted or updated, a preauthorization row''s estimate as its total override,
+        the claim''s paid, deductible and write-off totals, the write-offs of a category percentage or flat copay plan left
+        out unless `IncludeWriteOffPercCoPay`, the claim `R` with the ERA claim''s received date once every row is received
+        (not for a supplemental payment), the security log `InsPayCreate` "ERA claim payment received", the supplemental transfers
+        removed, blue book data, the next insurance''s claims recalculated when `ClaimPrimaryReceivedRecalcSecondary` is on,
+        and the income transfer for the claim''s procedures when the caller has `PaymentCreate`); the audit entries of the
+        allowed overrides against the rows as they were stored (`ClaimProcs.CreateAuditTrailEntriesForOverrides`); when the
+        caller has `ClaimSend`, the medical EOB (the questions `medical_eob.{ClaimNum}` and `medical_eob_files.{ClaimNum}`,
         as `createClaimAttach` states them) and the next insurance''s claims (`next_insurance_claims`, or `primary_claims`
         after a medical claim, by `PromptForSecondaryClaim` and `ClaimMedReceivedPromptForPrimaryClaim`, as `sendClaims` describes
         them); the claim snapshot when `ClaimSnapshotEnabled` is on and the claim is not a preauthorization (`InsPayment`);
@@ -54015,11 +53909,11 @@ paths:
         billed fields (`CreateAuditTrailEntryForBilledToIns`); the overrides'' entry of those rows is the save''s own above
         (`CreateAuditTrailEntriesForOverrides`), not a second one. The API writes them; the client writes none of its own.
         The questions are asked before anything is written. What the window cannot enter is refused (decision 2026-12-17):
-        a `Payment.Mode` other than its own (above) is `422`; `Payment`''s `DateCP` and its `ByTotal` amounts (`InsPayAmt`,
-        `WriteOff`, `DedApplied`), and a row''s `NewRow`, `FromClaimProcNum`, `Status`, `PayPlanNum` and `SecDateTEdit` are
-        `400`; a row (its `ClaimProcNum`, or `RowKey` for a row the preview makes) or an `InsPayPlanNum` that `previewEraClaim`
-        would no longer answer is `409` `era_claim_changed`. Emits `claim.received`. Feature `ClaimsArea` on `/claims`; `409`
-        `claims_owned_by_program` while the program owns the area.
+        a `Payment.Mode` other than its own (above) is `422` `era_claim_refused`; `Payment`''s `DateCP` and its `ByTotal`
+        amounts (`InsPayAmt`, `WriteOff`, `DedApplied`), and a row''s `NewRow`, `FromClaimProcNum`, `Status`, `PayPlanNum`
+        and `SecDateTEdit` are `400`; a row (its `ClaimProcNum`, or `RowKey` for a row the preview makes) or an `InsPayPlanNum`
+        that `previewEraClaim` would no longer answer is `409` `era_claim_changed`. Emits `claim.received`. Feature `ClaimsArea`
+        on `/claims`; `409` `claims_owned_by_program` while the program owns the area.
 
         **Whole or not at all** (docs/style.md, "Ledger saves"; decision 2026-12-25). Nothing rolls back, so the payment is
         a ledger save: the claim procedures, the claim''s totals and status, the allowed fees, the log, then what follows
@@ -54108,34 +54002,34 @@ paths:
         the rows listed in `Split` (rows of the window, as `previewEraClaim` answers them) leave `ClaimNum` for a new claim.
         `409` `not_attached` when the ERA claim is not matched to `ClaimNum` yet, but only found by its number (no `etrans835attach`
         row): match it first with `attachEraClaim`, as the window does when it opens; nothing is written. Refused as the window
-        refuses, in its order, with `422` and the program''s words: no row listed ("Please use the Split column to select
-        at least one procedure."); the overpaid-procedure and write-off checks on the window''s rows (`ClaimL.AreCreditsGreaterThanProcFee`;
-        its Continue question, when `ClaimProcAllowCreditsGreaterThanProcFee` is `Warn`, as `409` `question` `overpaid_procedures`,
-        `Yes` or `No`); a listed row with a payment or a write-off, also one the window took from the ERA and has not saved
-        (2026-12-26): the payment is entered on the new claim after the split; the claim''s checks on the rows listed (`ClaimL.ClaimIsValid`:
-        the service date, the date sent, an ADDP plan''s ACN note under `ClaimsValidateACN`, the correction type with a type
-        of bill); a total row ("Only procedures can be selected.  No total payments allowed.  Deselect all total payments
-        before continuing."); every row of the window ("All procedures were selected.  At least one procedure must remain
-        on this claim after splitting.  Deselect at least one procedure before continuing."). For a preauthorization, the
-        rows listed that are not `Preauth` are set back to `Preauth` with their claim''s blue book rows deleted, and nothing
-        is split (`409` `claimprocs_changed`, "Status of procedures was changed back to preauth to match status of claim."),
-        as the program does. Then `Claims.InsertSplitClaim`: the new claim a copy of the claim with its own `ClaimIdentifier`
-        (the `ClaimIdPrefix` and its `ClaimNum`) and no custom tracking; each row moved keeps what is stored, its claim and
-        payment plan (none) changed, and a supplemental row the preview made is inserted there without amounts, its fee 0;
-        the two claims'' fee, deductible, estimate, paid and write-off totals are the sums of their own rows as they are stored
-        (2026-12-26); the claim''s tracking entries copied to the new claim, the supplemental transfers removed, blue book
-        data for both. Then an `etrans835attach` row tying the new claim to the same ERA claim (`EtransNum`, `ClpSegmentIndex`,
-        `Etrans835Attaches.Insert`), its `DateTimeEntry` one second behind the ERA claim''s other rows when it is not later
-        by itself (`Claims.MoveEraSplitAttachAfterOriginal`), so that the ERA still pays the claim of the first row. Then,
-        as the window does right after, inside this operation, for each row that was on the claim before the split (the split
-        rows included) whose procedure is in a multi-visit group, in the window''s order: `ProcMultiVisits.UpdateGroupForProc`
-        with the procedure''s own status, whose claim part is the one `updateMultiVisitClaims` `Changed` describes (each claim
-        of the group''s procedures that is `U`, `W`, `I` or `H` and not a preauthorization set `I` while a procedure of it
-        is in process, else `W` or `H`, with its rows'' `ProcDate` and its `DateService` when set `W` or `H`). Its `procmultivisit`
-        write is the procedure''s status, which the row already holds, so nothing is written there: that table stays the program''s
-        (G4). The client calls no `updateMultiVisitClaims` for the split. The other rows'' keys stay valid for `receiveEraClaim`.
-        Emits `claim.split`. Feature `ClaimsArea` on `/claims` (decision 2026-12-16); `409` `claims_owned_by_program` while
-        the program owns the area.
+        refuses, in its order, with `422` `era_split_refused` and the program''s words in `detail`: no row listed ("Please
+        use the Split column to select at least one procedure."); the overpaid-procedure and write-off checks on the window''s
+        rows (`ClaimL.AreCreditsGreaterThanProcFee`; its Continue question, when `ClaimProcAllowCreditsGreaterThanProcFee`
+        is `Warn`, as `409` `question` `overpaid_procedures`, `Yes` or `No`); a listed row with a payment or a write-off,
+        also one the window took from the ERA and has not saved (2026-12-26): the payment is entered on the new claim after
+        the split; the claim''s checks on the rows listed (`ClaimL.ClaimIsValid`: the service date, the date sent, an ADDP
+        plan''s ACN note under `ClaimsValidateACN`, the correction type with a type of bill); a total row ("Only procedures
+        can be selected.  No total payments allowed.  Deselect all total payments before continuing."); every row of the window
+        ("All procedures were selected.  At least one procedure must remain on this claim after splitting.  Deselect at least
+        one procedure before continuing."). For a preauthorization, the rows listed that are not `Preauth` are set back to
+        `Preauth` with their claim''s blue book rows deleted, and nothing is split (`409` `claimprocs_changed`, "Status of
+        procedures was changed back to preauth to match status of claim."), as the program does. Then `Claims.InsertSplitClaim`:
+        the new claim a copy of the claim with its own `ClaimIdentifier` (the `ClaimIdPrefix` and its `ClaimNum`) and no custom
+        tracking; each row moved keeps what is stored, its claim and payment plan (none) changed, and a supplemental row the
+        preview made is inserted there without amounts, its fee 0; the two claims'' fee, deductible, estimate, paid and write-off
+        totals are the sums of their own rows as they are stored (2026-12-26); the claim''s tracking entries copied to the
+        new claim, the supplemental transfers removed, blue book data for both. Then an `etrans835attach` row tying the new
+        claim to the same ERA claim (`EtransNum`, `ClpSegmentIndex`, `Etrans835Attaches.Insert`), its `DateTimeEntry` one
+        second behind the ERA claim''s other rows when it is not later by itself (`Claims.MoveEraSplitAttachAfterOriginal`),
+        so that the ERA still pays the claim of the first row. Then, as the window does right after, inside this operation,
+        for each row that was on the claim before the split (the split rows included) whose procedure is in a multi-visit
+        group, in the window''s order: `ProcMultiVisits.UpdateGroupForProc` with the procedure''s own status, whose claim
+        part is the one `updateMultiVisitClaims` `Changed` describes (each claim of the group''s procedures that is `U`, `W`,
+        `I` or `H` and not a preauthorization set `I` while a procedure of it is in process, else `W` or `H`, with its rows''
+        `ProcDate` and its `DateService` when set `W` or `H`). Its `procmultivisit` write is the procedure''s status, which
+        the row already holds, so nothing is written there: that table stays the program''s (G4). The client calls no `updateMultiVisitClaims`
+        for the split. The other rows'' keys stay valid for `receiveEraClaim`. Emits `claim.split`. Feature `ClaimsArea` on
+        `/claims` (decision 2026-12-16); `409` `claims_owned_by_program` while the program owns the area.
 
         **Whole, and never a third claim** (decision 2026-12-25). What is written is worked out first and kept as a ledger
         save. One that stopped part-way (`500`/`503` `save_stopped`, or no answer) is finished by the same request with the
@@ -55648,6 +55542,7 @@ paths:
           type: integer
           format: int64
           minimum: 1
+        description: The run `startFeeToolRun` answered.
       responses:
         '200':
           description: The result.
@@ -55684,6 +55579,7 @@ paths:
           type: integer
           format: int64
           minimum: 1
+        description: The run `startFeeToolRun` answered.
       - $ref: '#/components/parameters/IdempotencyKey'
       x-no-body: true
       responses:
@@ -59433,8 +59329,8 @@ paths:
         what the others are compared with too: all of them in one call.
 
 
-        It takes the place of what was there for the device, and for `SettingsSaved` for the device and the computer. A test
-        takes the place of an earlier one also when it did not come out well: a failed one replaces a good one. `LogText`
+        `SettingsSaved` takes the place of what was there for the device and the computer. A test is the last one from then
+        on, also when it did not come out well; the earlier ones are kept too (`Tests` of `getImagingDeviceSettings`). `LogText`
         is entered in the security log (`Setup`), unchanged and under the device. A computer says this only of itself (403
         `other_computer`).
 
@@ -59676,10 +59572,14 @@ paths:
         \ `Stored` = `1` the device has no shared settings**: each computer uses its own file, `DeviceSettingsSaved` is `null`,\
         \ and the device is opened.\n\n- `Test`: the test capture was made with this source, this version of its driver, these\
         \ image settings and these device settings, and was found good for the depth that is asked for. Else, or with none,\
-        \ 8 bits. Its\n  `Polarity` `Invert` too is used only when the test matches and was found good.\n\n\n**The hashes\
-        \ decide, never that something was saved.** In a copied or restored database there may be a record of settings that\
-        \ aren't there; then a hash differs, and they count as not checked. A test is compared by all that it names.\n\nWhat\
-        \ an older version wrote into the security log alone counts here only where it was taken over with the installation;\
+        \ 8 bits. Its\n  `Polarity` `Invert` too is used only when the test matches and was found good.\n\n- `Tests`, only\
+        \ when asked for by name: an image that waited on its computer is compared with the test of its time, the last one\
+        \ before it was taken, and not with `Test`. Each test is an entry of its own, the newest first by `LogDateTime`. One\n\
+        \  without facts (`Test` is `null`) vouches for nothing: an image of its time is filed with 8 bits, and no older test\
+        \ takes its place. At most the 1,000 newest are answered; an image older than all of them has no test.\n\n\n**The\
+        \ hashes decide, never that something was saved.** In a copied or restored database there may be a record of settings\
+        \ that aren't there; then a hash differs, and they count as not checked. A test is compared by all that it names.\n\
+        \nWhat an older version wrote into the security log alone counts here only where it was taken over with the installation;\
         \ else it is saved or tested again.\n\nWith `Checks` the `ETag` stands for both: the signature, a `-`, and what stands\
         \ for the checks. `saveImagingDeviceSettings` takes it too and compares the signature alone."
       parameters:
@@ -59702,6 +59602,12 @@ paths:
         schema:
           type: string
           maxLength: 100
+      - name: Tests
+        in: query
+        description: 'With `Checks`: every test of the device too, at most the 1,000 newest.'
+        schema:
+          type: boolean
+          default: false
       responses:
         '200':
           description: The result.
@@ -61200,57 +61106,6 @@ paths:
         default:
           $ref: '#/components/responses/Problem'
       x-simple: list
-    post:
-      operationId: createInsPlanPreference
-      summary: Create a insurance plan override.
-      tags:
-      - Practice Lists
-      x-since: '1.0'
-      x-permission:
-      - ProcCodeEdit
-      - InsPlanEdit
-      parameters:
-      - $ref: '#/components/parameters/IdempotencyKey'
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/InsPlanPreferenceCreate'
-      responses:
-        '201':
-          description: Created.
-          headers:
-            ETag:
-              $ref: '#/components/headers/ETag'
-            Location:
-              $ref: '#/components/headers/Location'
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/InsPlanPreference'
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '409':
-          $ref: '#/components/responses/Conflict'
-        '422':
-          $ref: '#/components/responses/UnprocessableEntity'
-        default:
-          $ref: '#/components/responses/Problem'
-        '200':
-          description: The plan had an override for the item; its value is the one sent.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/InsPlanPreference'
-          headers:
-            ETag:
-              $ref: '#/components/headers/ETag'
-      x-simple: create
   /insplanpreferences/Set:
     post:
       operationId: setInsPlanPreferences
@@ -61347,76 +61202,6 @@ paths:
         default:
           $ref: '#/components/responses/Problem'
       x-simple: get
-    put:
-      operationId: updateInsPlanPreference
-      summary: 'Update a insurance plan override: only the fields sent change.'
-      tags:
-      - Practice Lists
-      x-since: '1.0'
-      x-permission:
-      - ProcCodeEdit
-      - InsPlanEdit
-      parameters:
-      - $ref: '#/components/parameters/IfMatch'
-      - $ref: '#/components/parameters/IdempotencyKey'
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/InsPlanPreferenceUpdate'
-      responses:
-        '200':
-          description: The updated item.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/InsPlanPreference'
-          headers:
-            ETag:
-              $ref: '#/components/headers/ETag'
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '404':
-          $ref: '#/components/responses/NotFound'
-        '412':
-          $ref: '#/components/responses/PreconditionFailed'
-        '422':
-          $ref: '#/components/responses/UnprocessableEntity'
-        default:
-          $ref: '#/components/responses/Problem'
-      x-simple: update
-    delete:
-      operationId: deleteInsPlanPreference
-      summary: Delete a insurance plan override.
-      tags:
-      - Practice Lists
-      x-since: '1.0'
-      x-permission:
-      - ProcCodeEdit
-      - InsPlanEdit
-      parameters:
-      - $ref: '#/components/parameters/IfMatch'
-      responses:
-        '204':
-          description: Deleted.
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '404':
-          $ref: '#/components/responses/NotFound'
-        '409':
-          $ref: '#/components/responses/Conflict'
-        '412':
-          $ref: '#/components/responses/PreconditionFailed'
-        default:
-          $ref: '#/components/responses/Problem'
-      x-simple: delete
     parameters:
     - name: InsPlanPrefNum
       in: path
@@ -62116,6 +61901,7 @@ paths:
           type: integer
           format: int64
           minimum: 1
+        description: The run `moveInsPlanSubscribers` answered.
       responses:
         '200':
           description: The result.
@@ -65142,49 +64928,6 @@ paths:
         default:
           $ref: '#/components/responses/Problem'
       x-simple: list
-    post:
-      operationId: createLabCaseProduct
-      summary: Create a lab case product.
-      tags:
-      - Chart Records
-      x-since: '1.0'
-      x-permission:
-      - AppointmentsModule
-      - ChartModule
-      - TPModule
-      parameters:
-      - $ref: '#/components/parameters/IdempotencyKey'
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/LabCaseProductCreate'
-      responses:
-        '201':
-          description: Created.
-          headers:
-            ETag:
-              $ref: '#/components/headers/ETag'
-            Location:
-              $ref: '#/components/headers/Location'
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/LabCaseProduct'
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '409':
-          $ref: '#/components/responses/Conflict'
-        '422':
-          $ref: '#/components/responses/UnprocessableEntity'
-        default:
-          $ref: '#/components/responses/Problem'
-      x-simple: create
   /labcaseproducts/{LabCaseProductNum}:
     get:
       operationId: getLabCaseProduct
@@ -65215,77 +64958,6 @@ paths:
         default:
           $ref: '#/components/responses/Problem'
       x-simple: get
-    put:
-      operationId: updateLabCaseProduct
-      summary: 'Update a lab case product: only the fields sent change.'
-      tags:
-      - Chart Records
-      x-since: '1.0'
-      x-permission:
-      - AppointmentsModule
-      - ChartModule
-      - TPModule
-      parameters:
-      - $ref: '#/components/parameters/IfMatch'
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/LabCaseProductUpdate'
-      responses:
-        '200':
-          description: The updated item.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/LabCaseProduct'
-          headers:
-            ETag:
-              $ref: '#/components/headers/ETag'
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '404':
-          $ref: '#/components/responses/NotFound'
-        '412':
-          $ref: '#/components/responses/PreconditionFailed'
-        '422':
-          $ref: '#/components/responses/UnprocessableEntity'
-        default:
-          $ref: '#/components/responses/Problem'
-      x-simple: update
-    delete:
-      operationId: deleteLabCaseProduct
-      summary: Delete a lab case product.
-      tags:
-      - Chart Records
-      x-since: '1.0'
-      x-permission:
-      - AppointmentsModule
-      - ChartModule
-      - TPModule
-      parameters:
-      - $ref: '#/components/parameters/IfMatch'
-      responses:
-        '204':
-          description: Deleted.
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '404':
-          $ref: '#/components/responses/NotFound'
-        '409':
-          $ref: '#/components/responses/Conflict'
-        '412':
-          $ref: '#/components/responses/PreconditionFailed'
-        default:
-          $ref: '#/components/responses/Problem'
-      x-simple: delete
     parameters:
     - name: LabCaseProductNum
       in: path
@@ -65658,11 +65330,12 @@ paths:
       - AppointmentsModule
       - ChartModule
       - TPModule
-      description: 'As the program''s Edit Lab Case window does; its checks are those of `createLabCase` and `updateLabCase`.
-        A product is of the case''s patient. `LabCaseNum` 0 or left out makes a new one; otherwise `If-Match` is the `ETag`
-        of `getLabCaseWhole`, or of the last save. Everything is checked before the first write, and an error names its row
-        by place (`Items[3].Name`). A field sent as it is served is neither checked nor written. The answer is the record
-        as stored. Should a save stop part-way, the record has changed: the same request is then refused with `412`.'
+      description: 'As the program''s Edit Lab Case window does; its checks are those of `createLabCase`. `AptNum` or `PlannedAptNum`
+        `null` detaches the case. A product is of the case''s patient. `LabCaseNum` 0 or left out makes a new one; otherwise
+        `If-Match` is the `ETag` of `getLabCaseWhole`, or of the last save. Everything is checked before the first write,
+        and an error names its row by place (`Items[3].Name`). A field sent as it is served is neither checked nor written.
+        The answer is the record as stored. Should a save stop part-way, the record has changed: the same request is then
+        refused with `412`.'
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
       - name: If-Match
@@ -65740,56 +65413,6 @@ paths:
         default:
           $ref: '#/components/responses/Problem'
       x-simple: get
-    put:
-      operationId: updateLabCase
-      summary: 'Update a lab case: only the fields sent change.'
-      tags:
-      - Clinical
-      x-since: '1.0'
-      x-permission:
-      - AppointmentsModule
-      - ChartModule
-      - TPModule
-      parameters:
-      - $ref: '#/components/parameters/IfMatch'
-      - $ref: '#/components/parameters/Screen'
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/LabCaseUpdate'
-      responses:
-        '200':
-          description: The updated item.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/LabCase'
-          headers:
-            ETag:
-              $ref: '#/components/headers/ETag'
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '404':
-          $ref: '#/components/responses/NotFound'
-        '412':
-          $ref: '#/components/responses/PreconditionFailed'
-        '422':
-          $ref: '#/components/responses/UnprocessableEntity'
-        default:
-          $ref: '#/components/responses/Problem'
-      x-simple: update
-      description: '`AptNum` or `PlannedAptNum` `null` detaches it. An appointment sent must be one of the patient''s, as
-        on create.'
-      x-screens:
-      - getAppointmentEdit
-      - listLabCasesShown
-      - getLabCaseEdit
     delete:
       operationId: deleteLabCase
       summary: Delete a lab case.
@@ -66103,48 +65726,6 @@ paths:
         default:
           $ref: '#/components/responses/Problem'
       x-simple: get
-    put:
-      operationId: updateLaboratory
-      summary: 'Update a laboratory: only the fields sent change.'
-      tags:
-      - Clinical
-      x-since: '1.0'
-      x-permission:
-      - Setup
-      parameters:
-      - $ref: '#/components/parameters/IfMatch'
-      - $ref: '#/components/parameters/IdempotencyKey'
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/LaboratoryUpdate'
-      responses:
-        '200':
-          description: The updated item.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Laboratory'
-          headers:
-            ETag:
-              $ref: '#/components/headers/ETag'
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '404':
-          $ref: '#/components/responses/NotFound'
-        '412':
-          $ref: '#/components/responses/PreconditionFailed'
-        '422':
-          $ref: '#/components/responses/UnprocessableEntity'
-        default:
-          $ref: '#/components/responses/Problem'
-      x-simple: update
     delete:
       operationId: deleteLaboratory
       summary: Delete a laboratory.
@@ -66677,47 +66258,6 @@ paths:
         default:
           $ref: '#/components/responses/Problem'
       x-simple: list
-    post:
-      operationId: createLabTurnaround
-      summary: Create a lab turnaround time.
-      tags:
-      - Clinical
-      x-since: '1.0'
-      x-permission:
-      - Setup
-      parameters:
-      - $ref: '#/components/parameters/IdempotencyKey'
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/LabTurnaroundCreate'
-      responses:
-        '201':
-          description: Created.
-          headers:
-            ETag:
-              $ref: '#/components/headers/ETag'
-            Location:
-              $ref: '#/components/headers/Location'
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/LabTurnaround'
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '409':
-          $ref: '#/components/responses/Conflict'
-        '422':
-          $ref: '#/components/responses/UnprocessableEntity'
-        default:
-          $ref: '#/components/responses/Problem'
-      x-simple: create
   /labturnarounds/{LabTurnaroundNum}:
     get:
       operationId: getLabTurnaround
@@ -66745,73 +66285,6 @@ paths:
         default:
           $ref: '#/components/responses/Problem'
       x-simple: get
-    put:
-      operationId: updateLabTurnaround
-      summary: 'Update a lab turnaround time: only the fields sent change.'
-      tags:
-      - Clinical
-      x-since: '1.0'
-      x-permission:
-      - Setup
-      parameters:
-      - $ref: '#/components/parameters/IfMatch'
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/LabTurnaroundUpdate'
-      responses:
-        '200':
-          description: The updated item.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/LabTurnaround'
-          headers:
-            ETag:
-              $ref: '#/components/headers/ETag'
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '404':
-          $ref: '#/components/responses/NotFound'
-        '412':
-          $ref: '#/components/responses/PreconditionFailed'
-        '422':
-          $ref: '#/components/responses/UnprocessableEntity'
-        default:
-          $ref: '#/components/responses/Problem'
-      x-simple: update
-    delete:
-      operationId: deleteLabTurnaround
-      summary: Delete a lab turnaround time.
-      tags:
-      - Clinical
-      x-since: '1.0'
-      x-permission:
-      - Setup
-      parameters:
-      - $ref: '#/components/parameters/IfMatch'
-      responses:
-        '204':
-          description: Deleted.
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '404':
-          $ref: '#/components/responses/NotFound'
-        '409':
-          $ref: '#/components/responses/Conflict'
-        '412':
-          $ref: '#/components/responses/PreconditionFailed'
-        default:
-          $ref: '#/components/responses/Problem'
-      x-simple: delete
     parameters:
     - name: LabTurnaroundNum
       in: path
@@ -75300,47 +74773,6 @@ paths:
         default:
           $ref: '#/components/responses/Problem'
       x-simple: list
-    post:
-      operationId: createOrthoChartTab
-      summary: Create a ortho chart tab.
-      tags:
-      - Orthodontics
-      x-since: '1.0'
-      x-permission:
-      - Setup
-      parameters:
-      - $ref: '#/components/parameters/IdempotencyKey'
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/OrthoChartTabCreate'
-      responses:
-        '201':
-          description: Created.
-          headers:
-            ETag:
-              $ref: '#/components/headers/ETag'
-            Location:
-              $ref: '#/components/headers/Location'
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/OrthoChartTab'
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '409':
-          $ref: '#/components/responses/Conflict'
-        '422':
-          $ref: '#/components/responses/UnprocessableEntity'
-        default:
-          $ref: '#/components/responses/Problem'
-      x-simple: create
   /orthocharttabs/Replace:
     post:
       operationId: replaceOrthoChartTabs
@@ -75351,8 +74783,8 @@ paths:
       x-permission:
       - Setup
       description: 'The tabs become those sent, in order: one with a key is changed, one without is added, one left out is
-        deleted. At least one must not be hidden (422 `no_visible_tab`). `Known` are the tabs the client read: when the list
-        has another, 409 `list_changed`.'
+        deleted with its links; the columns stay. At least one must not be hidden (422 `no_visible_tab`). `Known` are the
+        tabs the client read: when the list has another, 409 `list_changed`.'
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
@@ -75578,74 +75010,6 @@ paths:
         default:
           $ref: '#/components/responses/Problem'
       x-simple: get
-    put:
-      operationId: updateOrthoChartTab
-      summary: 'Update a ortho chart tab: only the fields sent change.'
-      tags:
-      - Orthodontics
-      x-since: '1.0'
-      x-permission:
-      - Setup
-      parameters:
-      - $ref: '#/components/parameters/IfMatch'
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/OrthoChartTabUpdate'
-      responses:
-        '200':
-          description: The updated item.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/OrthoChartTab'
-          headers:
-            ETag:
-              $ref: '#/components/headers/ETag'
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '404':
-          $ref: '#/components/responses/NotFound'
-        '412':
-          $ref: '#/components/responses/PreconditionFailed'
-        '422':
-          $ref: '#/components/responses/UnprocessableEntity'
-        default:
-          $ref: '#/components/responses/Problem'
-      x-simple: update
-    delete:
-      operationId: deleteOrthoChartTab
-      summary: Delete a ortho chart tab.
-      tags:
-      - Orthodontics
-      x-since: '1.0'
-      x-permission:
-      - Setup
-      parameters:
-      - $ref: '#/components/parameters/IfMatch'
-      responses:
-        '204':
-          description: Deleted.
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '404':
-          $ref: '#/components/responses/NotFound'
-        '409':
-          $ref: '#/components/responses/Conflict'
-        '412':
-          $ref: '#/components/responses/PreconditionFailed'
-        default:
-          $ref: '#/components/responses/Problem'
-      x-simple: delete
-      description: 409 `last_visible_tab` for the only tab that is not hidden. Its links go with it; the columns stay.
     parameters:
     - name: OrthoChartTabNum
       in: path
@@ -81149,7 +80513,7 @@ paths:
   /patients/{PatNum}/ForProgramLink:
     post:
       operationId: getPatientForProgramLink
-      summary: Get what a program link sends of a patient beyond the patient's own record.
+      summary: Get what a program link, or a document of the health record, holds of a patient beyond the patient's own record.
       tags:
       - Patients
       x-since: '1.0'
@@ -81173,6 +80537,16 @@ paths:
         a blank without a word.
 
 
+        **A document of the electronic health record.** With `HealthRecord` in place of `ProgramNum` this has, despite the
+        operation''s name, nothing to do with a link: it answers the same two values for a document that the client makes
+        of this patient. A document that goes to another office holds what it holds today: the birth date in each, and the
+        Social Security number in `SummaryOfCare` when it has nine digits, in `Immunizations` and `Visits` when there is one,
+        and in `LabOrder` never. `SSN` is left out where the document has none, `Properties` is empty, and `PatNum` is always
+        the patient that was asked for, a clone too. A patient without a birth date has `null`; whether the document can be
+        made then is the client''s to say. The entry in the audit log names the document, one a day for the same user, patient
+        and document, and all that is said above of the answer holds here too.
+
+
         Only for a signed-in member of the staff (403 `staff_only`). Refused with 409: `link_off` (the link is switched off);
         `link_discontinued` (its service no longer exists).'
       parameters:
@@ -81190,17 +80564,25 @@ paths:
           application/json:
             schema:
               type: object
-              required:
-              - ProgramNum
+              description: Exactly one of the two (400 otherwise).
               properties:
                 ProgramNum:
                   type: integer
                   format: int64
                   minimum: 1
                   description: The program link. It must be switched on.
+                HealthRecord:
+                  type: string
+                  enum:
+                  - SummaryOfCare
+                  - Immunizations
+                  - Visits
+                  - LabOrder
+                  description: 'The document that the client makes: a summary of care (also a clinical summary and a patient''s
+                    export), a report of immunizations, a report of visits, or a lab order''s results.'
       responses:
         '200':
-          description: What the link sends.
+          description: What the link sends, or the document holds.
           content:
             application/json:
               schema:
@@ -81452,8 +80834,8 @@ paths:
   /patients/{PatNum}/ImagesToChoose:
     get:
       operationId: getImagesToChoose
-      summary: Get the images of a patient that somebody can choose from for a sheet, an e-mail, a task, a claim, the medications
-        or a lab order.
+      summary: Get the images of a patient that somebody can choose from for a sheet, an e-mail, a task, a claim, a procedure,
+        the medications or a lab order.
       tags:
       - Patients
       x-since: '1.0'
@@ -81468,15 +80850,17 @@ paths:
       - SheetEdit
       - EmailSend
       - ClaimView
+      - ClaimSend
       description: 'For a window in which somebody picks one of the patient''s images, without the images screen: one row
         for each document that is not in a mount and for each mount. All rows, without pages. It is the list `Images` of `getImagesModule`:
         chart letters are left out, and a category is its number as it is stored, also one that is hidden or gone.
 
 
-        With `Claim`, `Medications` and `LabOrder` each document is a row of its own, also one in a mount (`MountItemNum`)
-        and a chart letter (`IsChartLetter`). `Claim` has the mounts besides, and of each document its teeth (`ToothNumbers`);
-        `Medications` and `LabOrder` have no mounts. `LabOrder` has only documents whose file is a picture by its extension
-        (such as `.jpg`, `.png`, `.tif`; no PDF and no DICOM file).
+        With `Claim`, `Procedure`, `Medications` and `LabOrder` each document is a row of its own, also one in a mount (`MountItemNum`)
+        and a chart letter (`IsChartLetter`). `Claim` and `Procedure` have the same rows: the mounts besides, and of each
+        document its teeth (`ToothNumbers`); `Medications` and `LabOrder` have no mounts. `LabOrder` has only documents whose
+        file is a picture by its extension (such as `.jpg`, `.png`, `.tif`, and a DICOM file, `.dcm`; no PDF), without the
+        original of a pair (`DocumentPair`), whose display image is there.
 
 
         **`For` says what the image is chosen for, and that decides who may choose.** Exactly this:
@@ -81494,6 +80878,11 @@ paths:
 
         - `Claim`: an attachment of a claim or a pre-authorization. `ClaimView`. With `ClaimNum`, a stored one: 404 when it
         is another patient''s.
+
+        - `Procedure`: an attachment that is kept for a procedure, for its claims (`putProcedureAttachments`). `ChartModule`,
+        `ClaimView` or `ClaimSend`, as for `getProcedureAttachments`. The procedure is not named: the permission doesn''t
+        depend on it, and `SheetNum`, `TaskNum` or `ClaimNum` with it is 400. A client asks with it only where the server
+        lists the feature `ProcedureImages` on `/patients` (`getCapabilities`); an earlier one answers 400.
 
         - `Medications`: a list of medications to compare with the chart''s. `ChartModule`.
 
@@ -81601,6 +80990,10 @@ paths:
         in the security log under the form, after everything this call saves. Sent again with the same `Idempotency-Key` it
         is one entry; a form that is imported once more gets another, and counts as imported since then. After 409 `save_in_doubt`
         the client looks whether the form counts as imported before it sends it again. Emits `sheet.updated` or `eform.updated`.
+
+
+        An eForm that imported by itself has one more line, for all of the import with what it left out: the client tells
+        it last (`EFormImported` of `logAuditLines`).
 
 
         The import window has one line in the security log for all it imports. So the medical history can come with the patient
@@ -81879,6 +81272,9 @@ paths:
           - orthohardware.*
           - system.screens_changed
           By: PatNum
+        - Types:
+          - procedurecode.*
+          By: All
         - Types:
           - sheet.*
           By: All
@@ -89254,11 +88650,11 @@ paths:
       - Clinical
       x-since: '1.0'
       x-permission: []
-      description: 'The pharmacy''s own create and update leave its clinics as they are. `PharmacyNum` 0 or left out makes
-        a new one; otherwise `If-Match` is the `ETag` of `getPharmacyWhole`, or of the last save. Everything is checked before
-        the first write, and an error names its row by place (`Items[3].Name`). A field sent as it is served is neither checked
-        nor written. The answer is the record as stored. Should a save stop part-way, the record has changed: the same request
-        is then refused with `412`.'
+      description: '`createPharmacy` makes a pharmacy without clinics. `PharmacyNum` 0 or left out makes a new one; otherwise
+        `If-Match` is the `ETag` of `getPharmacyWhole`, or of the last save. Everything is checked before the first write,
+        and an error names its row by place (`Items[3].Name`). A field sent as it is served is neither checked nor written.
+        The answer is the record as stored. Should a save stop part-way, the record has changed: the same request is then
+        refused with `412`.'
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
       - name: If-Match
@@ -89327,47 +88723,6 @@ paths:
         default:
           $ref: '#/components/responses/Problem'
       x-simple: get
-    put:
-      operationId: updatePharmacy
-      summary: 'Update a pharmacy: only the fields sent change.'
-      tags:
-      - Clinical
-      x-since: '1.0'
-      x-permission: []
-      parameters:
-      - $ref: '#/components/parameters/IfMatch'
-      - $ref: '#/components/parameters/IdempotencyKey'
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/PharmacyUpdate'
-      responses:
-        '200':
-          description: The updated item.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Pharmacy'
-          headers:
-            ETag:
-              $ref: '#/components/headers/ETag'
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '404':
-          $ref: '#/components/responses/NotFound'
-        '412':
-          $ref: '#/components/responses/PreconditionFailed'
-        '422':
-          $ref: '#/components/responses/UnprocessableEntity'
-        default:
-          $ref: '#/components/responses/Problem'
-      x-simple: update
     delete:
       operationId: deletePharmacy
       summary: Delete a pharmacy.
@@ -89562,31 +88917,6 @@ paths:
         default:
           $ref: '#/components/responses/Problem'
       x-simple: get
-    delete:
-      operationId: deletePharmClinic
-      summary: Delete a pharmacy clinic.
-      tags:
-      - Practice Lists
-      x-since: '1.0'
-      x-permission: []
-      parameters:
-      - $ref: '#/components/parameters/IfMatch'
-      responses:
-        '204':
-          description: Deleted.
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '404':
-          $ref: '#/components/responses/NotFound'
-        '409':
-          $ref: '#/components/responses/Conflict'
-        '412':
-          $ref: '#/components/responses/PreconditionFailed'
-        default:
-          $ref: '#/components/responses/Problem'
-      x-simple: delete
     parameters:
     - name: PharmClinicNum
       in: path
@@ -90955,7 +90285,6 @@ paths:
                     required:
                     - SettingKey
                     - SettingValue
-                    - ValueOld
                     properties:
                       SettingKey:
                         type: string
@@ -90967,7 +90296,10 @@ paths:
                         type:
                         - string
                         - 'null'
-                        description: The value as last read, `null` when there was none.
+                        description: 'The value as last read, `null` when there was none. Required (`400` `required`), but
+                          for `DxcPartnerClient` and `DxcPartnerServiceID`, whose values no list tells: a client that has
+                          not read one leaves it out, the value sent is stored whatever was there, and `StoredValueReplaced`
+                          of the answer says whether it took the place of another.'
       responses:
         '200':
           description: The result.
@@ -91040,7 +90372,9 @@ paths:
                         - string
                         - 'null'
                         description: 'The value as last read, `null` when there was none: when the setting has another by
-                          now, nothing is written (`409` `changed_elsewhere`). Left out, the last save wins.'
+                          now, nothing is written (`409` `changed_elsewhere`). Left out, the last save wins; for `DxcPartnerClient`
+                          and `DxcPartnerServiceID`, whose values no list tells, `StoredValueReplaced` of the answer then
+                          says whether another value was there.'
                       LogText:
                         type: string
                         maxLength: 4000
@@ -92992,18 +92326,22 @@ paths:
       description: '`ProcStatus` may be `TP` (planned), `C` (completed), `EC` or `EO` (existing work, by this office or another),
         `R` (referred out) or `Cn` (a condition). The code is `CodeNum` or `ProcCode`. Tooth, surface and range are validated
         against the code''s treatment area (a tooth for tooth and surface codes, a surface, quadrant, sextant or arch where
-        the area needs one, a range for range codes). From the version that serves `getTreatPlanModule`, a member that is
-        left out gets what the program''s own entry gives, and the answer has the row as it is stored. `ProvNum`: the code''s
-        own provider (`ProvNumDefault`). Without one, that of the patient''s first appointment today that is not a planned
-        one, whatever its status, and for a hygiene code (`IsHygiene`) its hygienist; without such an appointment, the patient''s
-        primary provider, for a hygiene code the secondary one. A hygienist who is missing or hidden is passed over for the
-        other. When that other one is missing or hidden too, it is the default provider of the patient''s clinic (with clinics
-        on), also a hidden one; else, or when that one is missing, the practice''s. One that is sent stays, also a hidden
-        one: a window sends the provider that it shows. `ClinicNum`: the patient''s; with clinics on that of the appointment,
-        where the provider was looked for there (the code has none of its own), also when `ProvNum` is sent. `PlaceService`:
-        that of the clinic the procedure then has, else the practice''s. `ProcFee`: 0 for `EC`, `EO` and `R`; else by the
-        fee schedule of the first insurance, the patient or the procedure''s provider, the first that is set, as `fees/Lookup`
-        finds it: for a completed procedure the fee in effect on its date, else today''s. With the preference `MedicalFeeUsedForNewProcs`
+        the area needs one, a range for range codes). A member that is left out gets what the program''s own entry gives,
+        and the answer has the row as it is stored. A server that fills in all of the following lists the feature `NewProcedureDefaults`
+        on `/procedurelogs` (`getCapabilities`; served by no release yet); without it a client sends them. Always sent are
+        the code, `ProcStatus` and the tooth, surface or range that the code needs. A member that is sent counts as sent,
+        with null, 0 and `""` too: with `ClinicNum` null no clinic is stored, and the fee and the place of service go by none.
+        Only `ProvNum` null or 0 is filled in as if it were left out (and `DateTP` null). `ProvNum`: the code''s own provider
+        (`ProvNumDefault`). Without one, that of the patient''s first appointment today that is not a planned one, whatever
+        its status, and for a hygiene code (`IsHygiene`) its hygienist; without such an appointment, the patient''s primary
+        provider, for a hygiene code the secondary one. A hygienist who is missing or hidden is passed over for the other.
+        When that other one is missing or hidden too, it is the default provider of the patient''s clinic (with clinics on),
+        also a hidden one; else, or when that one is missing, the practice''s. One that is sent stays, also a hidden one:
+        a window sends the provider that it shows. `ClinicNum`: the patient''s; with clinics on that of the appointment, where
+        the provider was looked for there (the code has none of its own), also when `ProvNum` is sent. `PlaceService`: that
+        of the clinic the procedure then has, else the practice''s. `ProcFee`: 0 for `EC`, `EO` and `R`; else by the fee schedule
+        of the first insurance, the patient or the procedure''s provider, the first that is set, as `fees/Lookup` finds it:
+        for a completed procedure the fee in effect on its date, else today''s. With the preference `MedicalFeeUsedForNewProcs`
         it is the fee of the medical code, by the medical plan first. With a PPO it is never below the fee of the patient''s
         primary provider, which is always the fee with the preference `InsPpoAlwaysUseUcrFee`, and also where the plan excludes
         the code and has the office''s fee for that. A discount plan leaves `ProcFee` as it is and fills in `DiscountPlanAmt`:
@@ -93119,53 +92457,59 @@ paths:
       description: 'One call for one entry of the chart: each procedure with its code, tooth and area, in order. Every entry
         is checked before any is written. A member that an entry leaves out is filled in as in `createProcedure`, alike for
         `Chart`, `TreatmentPlan`, `Dictation` and `Appointment`: a client may send the code, the tooth, surface or range,
-        the date, the priority and the status alone, and shows the row that is answered. The client of a dictation sends `ProvNum`
-        too, the provider who speaks. The appointment''s window sends the provider and the clinic it shows, as they may not
-        be saved yet. A completed one also gets its discount, sales tax and group note, and is linked to the patient''s active
-        ortho case; a planned one goes on `TreatPlanNums`, else on the active plan, which is made when there is none. This
-        is the chart''s quick entry: whatever the status, the first visit is dated today when the patient has none and no
-        completed procedure (never by `D9986` or `D9987`). A new procedure that went through the Edit Procedure window is
-        sent once, at its Save, as the one entry with `Edited`: it is then checked, asked about, dated and logged as `saveProcedure`
-        does, and nothing is written before; cancelling the window sends nothing. When a practice''s auto code suggests another
-        code, `409` `question` `auto_code` names the entry (`Entry`) and the code (`CodeNum`), answered with the entry''s
-        `AutoCode` (with `Edited`, in its `Answers`). `Source` says who enters them and what goes with it. `Dictation`: the
-        chart''s entry, each with a line that it was entered from dictation. `QuickCharge` and `SalesTax` (needs `AccountProcsQuickAdd`):
-        the account''s, one entry with `Edited`, with the account''s line; a quick charge of several codes sends them in one
-        call, with `EditedEntries`, and is one line that names them all, in order: each is checked as with `Edited`, a refusal
-        or question names its `Entry`, and nothing is written until none is left; the sales tax''s fee is worked out here
-        from `SalesTaxProcNums`, its provider is the practice''s for sales tax, and `409` `question` `sales_tax_exists` is
-        asked when one of them has a sales tax adjustment (`409` `no_sales_tax_code`, `none_taxable` or `no_sales_tax` when
-        there is nothing to add). `Screening`: planned or completed as a school screening does, with its line and no first
-        visit. `RepeatingCharge`: the manual charge of a repeating charge''s window, completed, with the charge''s code, fee
-        and note unless others are sent, and no log. `Hl7`: a procedure of an inbound message (PR1), its completion logged
-        with the source HL7 and the first visit dated on its own day; one with an `ExternalId` taken already is `409` `external_id_taken`.
-        `OrthoAuto`: the procedure of an automatic ortho claim, one entry, completed, with nothing but its code, `ProcDate`
-        (the day the claim was due), `ProvNum` and `ClinicNum`; its fee is 0. It gets no estimate, no first visit and no line
-        in the log: `createClaimsFromProcedures` with `OrthoAuto` makes the claim and its estimate next. `Appointment`: the
-        quick add of the appointment window, planned only; the first visit is dated on `AptDate`, not today, and not at all
-        without it. It is put on the appointment when the window is saved, not here. `Screening`, `RepeatingCharge`, `Hl7`
-        and `OrthoAuto` do not look at the setting to complete from the chart; they, `Dictation` and `Appointment` suggest
-        no code. A completed entry needs `ProcComplCreate`, within its date limit; a message''s (`Hl7`) without the limit;
-        `OrthoAuto`''s needs `ClaimView` alone, as the claim that follows. Every other source needs one of the module permissions.
-        `Openpms-Signer` is taken with `Edited` or `EditedEntries` only. When the user was changed in some of the windows
-        of a quick charge, or to different persons, the header has each of them, and an entry says whose it is with `SignerUserNum`:
-        whoever signs, it is one request and one line. Nobody''s signature is guessed: as soon as the header has more than
-        one person, or any entry names its signer, every entry with a `Signature` or `DeviceSignature` names its own (400
-        `signer_required` at the entry''s field), one without either is the signed-in user''s, and a person of the header
-        whom no entry names is refused (400 `signer_not_named`). Nothing is stored then. A signature that a device or the
-        practice''s digital signature made goes with its entry too (`DeviceSignature` in place of `Signature`), so that a
-        window signed so waits for the others like any other: it is stored on the note''s row, and locks with it (`IsLocked`).
-        It is made before the note is stored. What it is bound to is known then: the entry''s `Note` with every line end a
-        line feed, and after it the `UserNum` of who signs. The client encrypts under the 16 bytes of the MD5 of that text
-        in UTF-8, as the program''s signature box does. The same digest with every byte from 0x80 up as `?` are the 16 characters,
-        as in `getProcedureNoteSignatureKey`''s `KeyText`: they say which text was signed, and the client sends them in `ExpectedKeyText`.
-        When the note would be stored with another text, or the signature does not open with them, it is 409 `signature_stale`,
-        and nothing of the request is stored (what a signature pad encrypted cannot be opened here: for it the 16 characters
-        decide). An entry with a `DeviceSignature` has its `Note`, the whole text that was signed: without it 400 `required`
-        at the entry''s `Note`. The server adds nothing to that note: no default note of the code or the provider, no prompt
-        filled in, nothing of another rule (the default notes of a completed procedure go to the visit''s group note, as always).
-        409 `setting_complete_off` for a completed one and 409 `group_note` for the code `~GRP~` as in `saveProcedure`; `createProcedureGroupNote`
-        makes a group note.'
+        the date, the priority and the status alone, and shows the row that is answered. It may do so where the server lists
+        the feature `NewProcedureDefaults` on `/procedurelogs`; the fee that is filled in is then the one that `lookupFee`
+        answers. The client of a dictation sends `ProvNum` too, the provider who speaks. For `Appointment` the client sends
+        both `ProvNum` and `ClinicNum`, for the appointment may not be saved yet: Quick Add sends the code''s own provider,
+        else for a hygiene code the hygienist chosen in the window, else the provider chosen there, and the appointment''s
+        clinic. It sends `AptDate` too. For `QuickCharge` the provider that is filled in is the code''s own, else the patient''s
+        primary one, whatever their appointments; `SiteNum` is the patient''s where the practice shows sites, and the day
+        is today, whatever is sent. Its client sends `Edited` or `EditedEntries`, and `BaseUnits` and `RevCode` as its window
+        has them: left out, they are 0 and nothing, whatever the code has, as with `SalesTax`. A completed one also gets its
+        discount, sales tax and group note, and is linked to the patient''s active ortho case; a planned one goes on `TreatPlanNums`,
+        else on the active plan, which is made when there is none. This is the chart''s quick entry: whatever the status,
+        the first visit is dated today when the patient has none and no completed procedure (never by `D9986` or `D9987`).
+        A new procedure that went through the Edit Procedure window is sent once, at its Save, as the one entry with `Edited`:
+        it is then checked, asked about, dated and logged as `saveProcedure` does, and nothing is written before; cancelling
+        the window sends nothing. When a practice''s auto code suggests another code, `409` `question` `auto_code` names the
+        entry (`Entry`) and the code (`CodeNum`), answered with the entry''s `AutoCode` (with `Edited`, in its `Answers`).
+        `Source` says who enters them and what goes with it. `Dictation`: the chart''s entry, each with a line that it was
+        entered from dictation. `QuickCharge` and `SalesTax` (needs `AccountProcsQuickAdd`): the account''s, one entry with
+        `Edited`, with the account''s line; a quick charge of several codes sends them in one call, with `EditedEntries`,
+        and is one line that names them all, in order: each is checked as with `Edited`, a refusal or question names its `Entry`,
+        and nothing is written until none is left; the sales tax''s fee is worked out here from `SalesTaxProcNums`, its provider
+        is the practice''s for sales tax, and `409` `question` `sales_tax_exists` is asked when one of them has a sales tax
+        adjustment (`409` `no_sales_tax_code`, `none_taxable` or `no_sales_tax` when there is nothing to add). `Screening`:
+        planned or completed as a school screening does, with its line and no first visit. `RepeatingCharge`: the manual charge
+        of a repeating charge''s window, completed, with the charge''s code, fee and note unless others are sent, and no log.
+        `Hl7`: a procedure of an inbound message (PR1), its completion logged with the source HL7 and the first visit dated
+        on its own day; one with an `ExternalId` taken already is `409` `external_id_taken`. `OrthoAuto`: the procedure of
+        an automatic ortho claim, one entry, completed, with nothing but its code, `ProcDate` (the day the claim was due),
+        `ProvNum` and `ClinicNum`; its fee is 0. It gets no estimate, no first visit and no line in the log: `createClaimsFromProcedures`
+        with `OrthoAuto` makes the claim and its estimate next. `Appointment`: the quick add of the appointment window, planned
+        only; the first visit is dated on `AptDate`, not today, and not at all without it. It is put on the appointment when
+        the window is saved, not here. `Screening`, `RepeatingCharge`, `Hl7` and `OrthoAuto` do not look at the setting to
+        complete from the chart; they, `Dictation` and `Appointment` suggest no code. A completed entry needs `ProcComplCreate`,
+        within its date limit; a message''s (`Hl7`) without the limit; `OrthoAuto`''s needs `ClaimView` alone, as the claim
+        that follows. Every other source needs one of the module permissions. `Openpms-Signer` is taken with `Edited` or `EditedEntries`
+        only. When the user was changed in some of the windows of a quick charge, or to different persons, the header has
+        each of them, and an entry says whose it is with `SignerUserNum`: whoever signs, it is one request and one line. Nobody''s
+        signature is guessed: as soon as the header has more than one person, or any entry names its signer, every entry with
+        a `Signature` or `DeviceSignature` names its own (400 `signer_required` at the entry''s field), one without either
+        is the signed-in user''s, and a person of the header whom no entry names is refused (400 `signer_not_named`). Nothing
+        is stored then. A signature that a device or the practice''s digital signature made goes with its entry too (`DeviceSignature`
+        in place of `Signature`), so that a window signed so waits for the others like any other: it is stored on the note''s
+        row, and locks with it (`IsLocked`). It is made before the note is stored. What it is bound to is known then: the
+        entry''s `Note` with every line end a line feed, and after it the `UserNum` of who signs. The client encrypts under
+        the 16 bytes of the MD5 of that text in UTF-8, as the program''s signature box does. The same digest with every byte
+        from 0x80 up as `?` are the 16 characters, as in `getProcedureNoteSignatureKey`''s `KeyText`: they say which text
+        was signed, and the client sends them in `ExpectedKeyText`. When the note would be stored with another text, or the
+        signature does not open with them, it is 409 `signature_stale`, and nothing of the request is stored (what a signature
+        pad encrypted cannot be opened here: for it the 16 characters decide). An entry with a `DeviceSignature` has its `Note`,
+        the whole text that was signed: without it 400 `required` at the entry''s `Note`. The server adds nothing to that
+        note: no default note of the code or the provider, no prompt filled in, nothing of another rule (the default notes
+        of a completed procedure go to the visit''s group note, as always). 409 `setting_complete_off` for a completed one
+        and 409 `group_note` for the code `~GRP~` as in `saveProcedure`; `createProcedureGroupNote` makes a group note.'
       x-billing-write: true
       x-signer: many
       parameters:
@@ -93543,7 +92887,8 @@ paths:
         and the prosthesis (`Prosthesis`, `DateOriginalProsth`) with a line for each procedure. It needs what changing the
         claim needs: nothing for one not sent yet, `ClaimSentEdit` or `PreAuthSentEdit` at the day it was sent for another.
         It takes no other field; without it, those fields are refused, and one of `ChartModule`, `TPModule`, `AppointmentsModule`
-        and `AccountModule` is needed.'
+        and `AccountModule` is needed. When the date or fee of a procedure that is paid on a claim changes, the blue book''s
+        rows of that claim are brought up to date.'
       x-billing-write: true
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
@@ -95407,7 +94752,8 @@ paths:
         procedures be completed in their window or the chart (`AllowSettingProcsComplete`): the appointment is completed instead;
         `patient_paid` when a completed procedure with patient payments is to have another status: they are taken off first;
         `group_note` for a group note, which `updateProcedureGroupNote` saves. 409 `ortho_procedure`: the status of a completed
-        procedure of an ortho case, its code and its fee do not change until it is detached.'
+        procedure of an ortho case, its code and its fee do not change until it is detached. When the code, date, fee or quantity
+        of a procedure that is paid on a claim changes, the blue book''s rows of that claim are brought up to date.'
       x-billing-write: true
       x-signer: 1
       parameters:
@@ -97407,6 +96753,82 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProgramLinkCredentials'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
+  /programs/{ProgramNum}/PhoneCall:
+    post:
+      operationId: callPhoneNumber
+      summary: Have the phone system of a program link call a number.
+      tags:
+      - Program Links
+      x-since: '1.0'
+      x-permission: []
+      description: 'For every place where a client shows a phone number that can be dialed. The link''s phone system rings
+        the user''s own phone and connects it. `DentalTekSmartOfficePhone` alone does it, and any other link is refused (409
+        `no_phone_calls`). The server makes the call with the link''s token, which is in no answer.
+
+
+        **What goes out** is the digits of `PhoneNumber` and nothing else: no name, and nothing that says whose number it
+        is.
+
+
+        **A call is never sent twice by itself.** `Placed`: the phone system took it. `Refused`: it answered that it did not.
+        `Unknown`: it didn''t answer within 10 seconds, or its answer can''t be read, so it isn''t known whether a phone rang.
+        A client tells the user so and doesn''t try again without being asked. The same request with the same `Idempotency-Key`
+        gets the first answer and calls nobody. 502 `link_unreachable`: the phone system could not be reached and nothing
+        was sent.
+
+
+        **Two settings of the link need the user''s computer**, and then the server sends nothing and the client calls itself:
+        409 `dialed_by_windows_user` when the link has no token, as the phone system then knows the caller by the name of
+        the Windows user, and 409 `dialed_with_local_token` when the link''s token is the word `premise`, as the phone system''s
+        own program on that computer then gives a token for each call.
+
+
+        For any signed-in member of the staff (403 `staff_only`). Also refused: 409 `link_off`, and `not_configured` when
+        the token can''t be read; 422 without a digit. No log, trace, event or error has the number or the token.'
+      parameters:
+      - name: ProgramNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - PhoneNumber
+              properties:
+                PhoneNumber:
+                  type: string
+                  minLength: 1
+                  maxLength: 255
+                  description: As it is shown; only its digits count.
+      responses:
+        '200':
+          description: What came of it.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PhoneCallAnswer'
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
@@ -102728,7 +102150,12 @@ paths:
       - Reports
       description: 'What the program''s window for tracking referred procedures shows: the referrals of some days that belong
         to a procedure, with the patient and whom they were referred to. By day, then by number. `Count` is the number of
-        rows on all pages. Nothing here is an opening of a patient''s record.'
+        rows on all pages. Nothing here is an opening of a patient''s record.
+
+
+        **With `Opened`,** the security log gets the entry that the report was opened (`Reports`), before anything is answered;
+        when that can''t be done the answer is 503. A client sends it when the window opens and not when it refreshes or asks
+        for the next page.'
       parameters:
       - name: DateFrom
         in: query
@@ -102765,6 +102192,13 @@ paths:
           minimum: 0
           maximum: 1000
           default: 1000
+      - name: Opened
+        in: query
+        description: 'true: the window is opened with this read; it is entered in the security log. Sent only to a server
+          that lists the feature `OpenedReports` on `/procedurelogs`.'
+        schema:
+          type: boolean
+          default: false
       responses:
         '200':
           description: The referrals.
@@ -103559,7 +102993,27 @@ paths:
       x-since: '1.0'
       x-permission:
       - ChartModule
-      description: The reminder rules whose criterion the patient matches today, as the client shows them in the chart.
+      description: 'The reminder rules whose criterion the patient meets today, in the order of their numbers, all in one
+        answer (`Next` is always null). A client shows the `Message` of each.
+
+
+        - `Problem`, `Medication` and `Allergy`: the patient''s list has the record that `CriterionFK` names, whatever its
+        status: resolved and inactive ones count too, and so do medications that were stopped. A medication that is known
+        only by its text is no match.
+
+        - `Age`: the age in whole years on the practice''s day is below (`<18`) or above (`>65`) the number, never the number
+        itself. Without a birth date, or before it, no such rule is met.
+
+        - `Gender`: the patient''s `Gender` is the word in `CriterionValue`.
+
+        - `LabResult`: `CriterionValue` is a part of a test''s name (`TestName`) in the patient''s `labresults`; the value
+        of the result says nothing.
+
+
+        Upper and lower case are the same. A rule that names no record, or whose `CriterionValue` is empty or can''t be read,
+        is never met. A patient without a record has no reminders. 400 without `PatNum`.
+
+        '
       parameters:
       - name: PatNum
         in: query
@@ -103586,6 +103040,23 @@ paths:
           $ref: '#/components/responses/NotFound'
         default:
           $ref: '#/components/responses/Problem'
+      x-changed-by:
+        Events:
+        - Types:
+          - reminderrule.*
+          - medication.*
+          By: All
+        - Types:
+          - patient.updated
+          - patient.deleted
+          - disease.*
+          - medicationpat.*
+          - allergy.*
+          - labpanel.*
+          - labresult.*
+          By: PatNum
+        Also:
+        - Date
   /reminderrules/{ReminderRuleNum}:
     get:
       operationId: getReminderRule
@@ -115036,51 +114507,6 @@ paths:
         default:
           $ref: '#/components/responses/Problem'
       x-simple: list
-    post:
-      operationId: createSubstitutionLink
-      summary: Create a procedure substitution.
-      tags:
-      - Insurance
-      x-since: '1.0'
-      x-permission:
-      - InsPlanEdit
-      parameters:
-      - $ref: '#/components/parameters/IdempotencyKey'
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/SubstitutionLinkCreate'
-      responses:
-        '201':
-          description: Created.
-          headers:
-            ETag:
-              $ref: '#/components/headers/ETag'
-            Location:
-              $ref: '#/components/headers/Location'
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/SubstitutionLink'
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '409':
-          $ref: '#/components/responses/Conflict'
-        '422':
-          $ref: '#/components/responses/UnprocessableEntity'
-        default:
-          $ref: '#/components/responses/Problem'
-      x-simple: create
-      description: For this plan, estimate the procedure (`CodeNum`) as if it were `SubstitutionCode` (a procedure code, case-sensitive;
-        stored as it is typed, and one that is no procedure code substitutes nothing) when `SubstOnlyIf` holds (always, molars,
-        second molars, posterior teeth, or never to turn off the code's own substitution). The program's window saves a plan's
-        substitutions with the plan (`saveInsPlanEdit`).
   /substitutionlinks/{SubstitutionLinkNum}:
     get:
       operationId: getSubstitutionLink
@@ -115110,73 +114536,6 @@ paths:
         default:
           $ref: '#/components/responses/Problem'
       x-simple: get
-    put:
-      operationId: updateSubstitutionLink
-      summary: 'Update a procedure substitution: only the fields sent change.'
-      tags:
-      - Insurance
-      x-since: '1.0'
-      x-permission:
-      - InsPlanEdit
-      parameters:
-      - $ref: '#/components/parameters/IfMatch'
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/SubstitutionLinkUpdate'
-      responses:
-        '200':
-          description: The updated item.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/SubstitutionLink'
-          headers:
-            ETag:
-              $ref: '#/components/headers/ETag'
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '404':
-          $ref: '#/components/responses/NotFound'
-        '412':
-          $ref: '#/components/responses/PreconditionFailed'
-        '422':
-          $ref: '#/components/responses/UnprocessableEntity'
-        default:
-          $ref: '#/components/responses/Problem'
-      x-simple: update
-    delete:
-      operationId: deleteSubstitutionLink
-      summary: Delete a procedure substitution.
-      tags:
-      - Insurance
-      x-since: '1.0'
-      x-permission:
-      - InsPlanEdit
-      parameters:
-      - $ref: '#/components/parameters/IfMatch'
-      responses:
-        '204':
-          description: Deleted.
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '404':
-          $ref: '#/components/responses/NotFound'
-        '409':
-          $ref: '#/components/responses/Conflict'
-        '412':
-          $ref: '#/components/responses/PreconditionFailed'
-        default:
-          $ref: '#/components/responses/Problem'
-      x-simple: delete
     parameters:
     - name: SubstitutionLinkNum
       in: path
@@ -147074,6 +146433,7 @@ paths:
       - GraphicalReports
       - UserQuery
       - Accounting
+      - ChartModule
       x-as-of: none
       x-reports:
       - Report: ActivePatients
@@ -149362,6 +148722,198 @@ paths:
           - PayPlanNum
           - LinkType
           - FKey
+        Totals: []
+        Notes: []
+        Cut: None
+      - Report: EhrPatientList
+        Description: The patients who meet every one of the user's own conditions on their age, problems, medications, allergies,
+          lab results and other facts, with the date or the value by which they meet each. It is opened from the Chart.
+        Permissions:
+        - ChartModule
+        Entries: []
+        IsLogged: false
+        AllProviders: null
+        Fields: []
+        Options:
+        - Name: Where
+          Kind: Conditions
+          Values: null
+          Category: null
+          Conditions:
+          - Field: Birthdate
+            Kind: Number
+            Values: null
+            Category: null
+            TakesDates: false
+            ValueKinds: null
+            Description: Their age today, in years. A patient without a birth date is never in it. Its columns are `Birthdate`
+              and `Age`.
+          - Field: Gender
+            Kind: Choice
+            Values:
+            - Male
+            - Female
+            - Unknown
+            - Other
+            Category: null
+            TakesDates: false
+            ValueKinds: null
+            Description: With `Equals` and all of them it leaves nobody out, and only adds the column.
+          - Field: CommPref
+            Kind: Choice
+            Values:
+            - None
+            - DoNotCall
+            - HmPhone
+            - WkPhone
+            - WirelessPh
+            - Email
+            - SeeNotes
+            - Mail
+            - TextMessage
+            Category: null
+            TakesDates: false
+            ValueKinds: null
+            Description: How they want to be reached about what is confidential (the patient's `PreferContactConfidential`).
+          - Field: Problem
+            Kind: Text
+            Values: null
+            Category: null
+            TakesDates: true
+            ValueKinds: null
+            Description: The ICD-9 or the SNOMED CT code of a problem, whole. Only with `Equals`. The dates are those on which
+              the problem began.
+          - Field: Medication
+            Kind: Text
+            Values: null
+            Category: null
+            TakesDates: true
+            ValueKinds: null
+            Description: A part of the name of a medication, that of the practice's list, or, for one without an entry there,
+              the name that it was recorded with; hidden ones too. Only with `Contains`. The dates are those on which it was
+              started.
+          - Field: Allergy
+            Kind: Text
+            Values: null
+            Category: null
+            TakesDates: true
+            ValueKinds: null
+            Description: The name of an allergy in the practice's list, whole. Only with `Equals`. The dates are those of
+              the adverse reaction.
+          - Field: LabResult
+            Kind: Text
+            Values: null
+            Category: null
+            TakesDates: true
+            ValueKinds:
+            - CE
+            - CWE
+            - DT
+            - FT
+            - NM
+            - SN
+            - ST
+            - TM
+            - TS
+            - TX
+            Description: The LOINC code of a lab result, whole and only one, which the result has as its identifier or as
+              the alternate one. `ValueKind` says which of the results with this code are meant, and `Compare` with `Value`
+              what their value must be. The dates are those of the observation.
+          Default: null
+          DefaultPreference: null
+          MayBeEmpty: false
+          Description: 'Who is in it: 1 to 20 conditions, and all must hold; without one it is `400`. Each condition adds
+            its own columns to the table, in the order in which the conditions are sent. A field may stand in several conditions.'
+        Tables:
+        - Key: Patients
+          When: null
+          Description: 'A row for each patient, of every status, deleted ones too. When something of a patient meets a condition
+            several times, for example two dates of the same problem, there is a row for each, and with several such conditions
+            one for each combination. After `FName` come the columns of the conditions, in the order of the conditions. In
+            the answer the `Key` of such a column has the place of its condition behind it, from 0: `ProblemDate_2` is that
+            of the third condition. Rows with the same name and patient are sorted by these columns, from the first on.'
+          Columns:
+          - Key: PatNum
+            Kind: Patient
+            IsList: false
+            IsSum: false
+            When: null
+            Description: The patient.
+          - Key: LName
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: Their last name.
+          - Key: FName
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: null
+            Description: Their first name.
+          - Key: Birthdate
+            Kind: Date
+            IsList: false
+            IsSum: false
+            When: For each condition on `Birthdate`.
+            Description: Their birth date, masked for who may not see it.
+          - Key: Age
+            Kind: Age
+            IsList: false
+            IsSum: false
+            When: For each condition on `Birthdate`, after it.
+            Description: Their age today, for every user.
+          - Key: Gender
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: For each condition on `Gender`.
+            Description: The patient's `Gender`.
+          - Key: CommPref
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: For each condition on `CommPref`.
+            Description: The patient's `PreferContactConfidential`.
+          - Key: ProblemDate
+            Kind: Date
+            IsList: false
+            IsSum: false
+            When: For each condition on `Problem`.
+            Description: The day on which the problem began, or null for none.
+          - Key: MedicationDate
+            Kind: Date
+            IsList: false
+            IsSum: false
+            When: For each condition on `Medication`.
+            Description: The day on which the medication was started, or null for none.
+          - Key: AllergyDate
+            Kind: Date
+            IsList: false
+            IsSum: false
+            When: For each condition on `Allergy`.
+            Description: The day of the adverse reaction, or null for none.
+          - Key: LabValue
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: For each condition on `LabResult`.
+            Description: 'The value as a text, whatever its kind: the code, or the alternate one where there is none (`CE`,
+              `CWE`); the date or time as it is stored, `YYYY[MM[DD]]` or `YYYYMMDDHHMMSS` (`DT`, `TS`); `10:30:00` (`TM`);
+              the number (`NM`); the comparator, the first number, the separator and the second number, joined without blanks
+              (`SN`); the text (`FT`, `ST`, `TX`).'
+          - Key: LabDate
+            Kind: Text
+            IsList: false
+            IsSum: false
+            When: For each condition on `LabResult`, after it.
+            Description: The time of the observation as it is stored, `YYYYMMDD[HH[MM[SS]]]` with an offset behind it where
+              it has one, or null for none.
+          GroupBy: null
+          Order:
+          - LName
+          - FName
+          - PatNum
         Totals: []
         Notes: []
         Cut: None
@@ -152907,99 +152459,137 @@ paths:
             Kind: Text
             Values: null
             Category: null
+            TakesDates: false
+            ValueKinds: null
             Description: null
           - Field: Address2
             Kind: Text
             Values: null
             Category: null
+            TakesDates: false
+            ValueKinds: null
             Description: null
           - Field: Age
             Kind: Number
             Values: null
             Category: null
+            TakesDates: false
+            ValueKinds: null
             Description: Their age today. A patient without a birth date is never in it.
           - Field: ApptModNote
             Kind: Text
             Values: null
             Category: null
+            TakesDates: false
+            ValueKinds: null
             Description: null
           - Field: BillingType
             Kind: Definition
             Values: null
             Category: BillingTypes
+            TakesDates: false
+            ValueKinds: null
             Description: null
           - Field: PatientBirthdate
             Kind: Date
             Values: null
             Category: null
+            TakesDates: false
+            ValueKinds: null
             Description: Their birth date. A patient without one is never in it, except that `Equals` with `0001-01-01` finds
               exactly these. It needs `PatientDOBView`, otherwise `403`.
           - Field: Birthday
             Kind: Text
             Values: null
             Category: null
+            TakesDates: false
+            ValueKinds: null
             Description: Month and day of their birth, `12-31`. `Contains` is `400` for it. A patient without a birth date
               is never in it. It needs `PatientDOBView`, otherwise `403`.
           - Field: BirthMonth
             Kind: Number
             Values: null
             Category: null
+            TakesDates: false
+            ValueKinds: null
             Description: The month of their birth, 1 to 12. A patient without a birth date is never in it. It needs `PatientDOBView`,
               otherwise `403`.
           - Field: City
             Kind: Text
             Values: null
             Category: null
+            TakesDates: false
+            ValueKinds: null
             Description: null
           - Field: ChartNumber
             Kind: Text
             Values: null
             Category: null
+            TakesDates: false
+            ValueKinds: null
             Description: null
           - Field: CreditType
             Kind: Text
             Values: null
             Category: null
+            TakesDates: false
+            ValueKinds: null
             Description: null
           - Field: Email
             Kind: Text
             Values: null
             Category: null
+            TakesDates: false
+            ValueKinds: null
             Description: null
           - Field: EstBalance
             Kind: Number
             Values: null
             Category: null
+            TakesDates: false
+            ValueKinds: null
             Description: null
           - Field: AddrNote
             Kind: Text
             Values: null
             Category: null
+            TakesDates: false
+            ValueKinds: null
             Description: null
           - Field: FamFinUrgNote
             Kind: Text
             Values: null
             Category: null
+            TakesDates: false
+            ValueKinds: null
             Description: null
           - Field: FeeSched
             Kind: FeeSchedule
             Values: null
             Category: null
+            TakesDates: false
+            ValueKinds: null
             Description: null
           - Field: FirstCompleteProc
             Kind: Date
             Values: null
             Category: null
+            TakesDates: false
+            ValueKinds: null
             Description: null
           - Field: FirstVisit
             Kind: Date
             Values: null
             Category: null
+            TakesDates: false
+            ValueKinds: null
             Description: The first day of a procedure of theirs in any state but deleted, also a planned one.
           - Field: FName
             Kind: Text
             Values: null
             Category: null
+            TakesDates: false
+            ValueKinds: null
             Description: null
           - Field: Gender
             Kind: Choice
@@ -153009,41 +152599,57 @@ paths:
             - Unknown
             - Other
             Category: null
+            TakesDates: false
+            ValueKinds: null
             Description: null
           - Field: HmPhone
             Kind: Text
             Values: null
             Category: null
+            TakesDates: false
+            ValueKinds: null
             Description: null
           - Field: LastCompleteProc
             Kind: Date
             Values: null
             Category: null
+            TakesDates: false
+            ValueKinds: null
             Description: null
           - Field: LastVisit
             Kind: Date
             Values: null
             Category: null
+            TakesDates: false
+            ValueKinds: null
             Description: The last such day.
           - Field: LName
             Kind: Text
             Values: null
             Category: null
+            TakesDates: false
+            ValueKinds: null
             Description: null
           - Field: MedUrgNote
             Kind: Text
             Values: null
             Category: null
+            TakesDates: false
+            ValueKinds: null
             Description: null
           - Field: MiddleI
             Kind: Text
             Values: null
             Category: null
+            TakesDates: false
+            ValueKinds: null
             Description: null
           - Field: PatNum
             Kind: Number
             Values: null
             Category: null
+            TakesDates: false
+            ValueKinds: null
             Description: The patient's number.
           - Field: PatStatus
             Kind: Choice
@@ -153056,6 +152662,8 @@ paths:
             - Deceased
             - Prospective
             Category: null
+            TakesDates: false
+            ValueKinds: null
             Description: null
           - Field: Position
             Kind: Choice
@@ -153066,76 +152674,106 @@ paths:
             - Widowed
             - Divorced
             Category: null
+            TakesDates: false
+            ValueKinds: null
             Description: null
           - Field: Preferred
             Kind: Text
             Values: null
             Category: null
+            TakesDates: false
+            ValueKinds: null
             Description: null
           - Field: PriProv
             Kind: Provider
             Values: null
             Category: null
+            TakesDates: false
+            ValueKinds: null
             Description: null
           - Field: RecallStatus
             Kind: Definition
             Values: null
             Category: RecallUnschedStatus
+            TakesDates: false
+            ValueKinds: null
             Description: Only patients with a recall are in it.
           - Field: ReferredByProvider
             Kind: Text
             Values: null
             Category: null
+            TakesDates: false
+            ValueKinds: null
             Description: The last name of a referral that is no patient. Only patients with one are in it.
           - Field: ReferredByPatient
             Kind: Text
             Values: null
             Category: null
+            TakesDates: false
+            ValueKinds: null
             Description: The last name of a referral that is a patient. Only patients with one are in it.
           - Field: Salutation
             Kind: Text
             Values: null
             Category: null
+            TakesDates: false
+            ValueKinds: null
             Description: null
           - Field: SecProv
             Kind: Provider
             Values: null
             Category: null
+            TakesDates: false
+            ValueKinds: null
             Description: null
           - Field: SchoolName
             Kind: Text
             Values: null
             Category: null
+            TakesDates: false
+            ValueKinds: null
             Description: null
           - Field: SSN
             Kind: Text
             Values: null
             Category: null
+            TakesDates: false
+            ValueKinds: null
             Description: The Social Security number, only its digits. It needs `PatientSSNView`, otherwise `403`.
           - Field: State
             Kind: Text
             Values: null
             Category: null
+            TakesDates: false
+            ValueKinds: null
             Description: null
           - Field: StudentStatus
             Kind: Text
             Values: null
             Category: null
+            TakesDates: false
+            ValueKinds: null
             Description: null
           - Field: WirelessPhone
             Kind: Text
             Values: null
             Category: null
+            TakesDates: false
+            ValueKinds: null
             Description: null
           - Field: WkPhone
             Kind: Text
             Values: null
             Category: null
+            TakesDates: false
+            ValueKinds: null
             Description: null
           - Field: Zip
             Kind: Text
             Values: null
             Category: null
+            TakesDates: false
+            ValueKinds: null
             Description: null
           Default: null
           DefaultPreference: null
@@ -157298,97 +156936,135 @@ paths:
             Kind: Text
             Values: null
             Category: null
+            TakesDates: false
+            ValueKinds: null
             Description: null
           - Field: Address2
             Kind: Text
             Values: null
             Category: null
+            TakesDates: false
+            ValueKinds: null
             Description: null
           - Field: City
             Kind: Text
             Values: null
             Category: null
+            TakesDates: false
+            ValueKinds: null
             Description: null
           - Field: Email
             Kind: Text
             Values: null
             Category: null
+            TakesDates: false
+            ValueKinds: null
             Description: null
           - Field: FName
             Kind: Text
             Values: null
             Category: null
+            TakesDates: false
+            ValueKinds: null
             Description: null
           - Field: IsHidden
             Kind: YesNo
             Values: null
             Category: null
+            TakesDates: false
+            ValueKinds: null
             Description: null
           - Field: LName
             Kind: Text
             Values: null
             Category: null
+            TakesDates: false
+            ValueKinds: null
             Description: null
           - Field: MName
             Kind: Text
             Values: null
             Category: null
+            TakesDates: false
+            ValueKinds: null
             Description: null
           - Field: Note
             Kind: Text
             Values: null
             Category: null
+            TakesDates: false
+            ValueKinds: null
             Description: null
           - Field: NotPerson
             Kind: YesNo
             Values: null
             Category: null
+            TakesDates: false
+            ValueKinds: null
             Description: null
           - Field: Phone2
             Kind: Text
             Values: null
             Category: null
+            TakesDates: false
+            ValueKinds: null
             Description: null
           - Field: ReferralNum
             Kind: Number
             Values: null
             Category: null
+            TakesDates: false
+            ValueKinds: null
             Description: The referral's number.
           - Field: Specialty
             Kind: Definition
             Values: null
             Category: ProviderSpecialties
+            TakesDates: false
+            ValueKinds: null
             Description: null
           - Field: SSN
             Kind: Text
             Values: null
             Category: null
+            TakesDates: false
+            ValueKinds: null
             Description: The Social Security number or tax ID, only its digits. It needs `ReferralEdit` and `PatientSSNView`,
               otherwise `403`.
           - Field: ST
             Kind: Text
             Values: null
             Category: null
+            TakesDates: false
+            ValueKinds: null
             Description: null
           - Field: Telephone
             Kind: Text
             Values: null
             Category: null
+            TakesDates: false
+            ValueKinds: null
             Description: null
           - Field: Title
             Kind: Text
             Values: null
             Category: null
+            TakesDates: false
+            ValueKinds: null
             Description: null
           - Field: UsingTIN
             Kind: YesNo
             Values: null
             Category: null
+            TakesDates: false
+            ValueKinds: null
             Description: null
           - Field: Zip
             Kind: Text
             Values: null
             Category: null
+            TakesDates: false
+            ValueKinds: null
             Description: null
           Default: null
           DefaultPreference: null
@@ -158850,9 +158526,10 @@ paths:
         **Who may run it.** The report''s definition says so, and nothing else does: the user needs all of its `Permissions`.
         `Reports` is asked only where the definition names it, and then
 
-        for one of the report''s `Entries`, or, for a report without entries, for any report. An entry that the administrator
-        has hidden counts the same: hiding takes it out of the Reports menu, and other windows still open it. An entry may
-        allow fewer choices than the report takes (its `Only`); a user with that entry alone gets `403` for any other.
+        for one of the report''s `Entries`, or, for a report without entries, for any report. `ChartModule` alone opens `EhrPatientList`
+        and no other report. An entry that the administrator has hidden counts the same: hiding takes it out of the Reports
+        menu, and other windows still open it. An entry may allow fewer choices than the report takes (its `Only`); a user
+        with that entry alone gets `403` for any other.
 
 
         **All providers, all clinics.** Without `ProvNums` and `ClinicNums` a report counts everything that the user may see:
@@ -158918,6 +158595,7 @@ paths:
       - GraphicalReports
       - UserQuery
       - Accounting
+      - ChartModule
       x-reads-only: true
       x-as-of: none
       requestBody:
@@ -168740,6 +168418,64 @@ components:
         Expired: 9
         Failed: 10
         DeclinedStopComm: 11
+    AuditLeftOut:
+      type: object
+      description: One reason for which an eForm's own import left something out, and how often.
+      additionalProperties: false
+      required:
+      - Reason
+      - Count
+      properties:
+        Reason:
+          type: string
+          enum:
+          - EmailOnOtherChart
+          - PatientRefused
+          - AllergiesNotStopped
+          - ProblemsNotStopped
+          - AllergiesUnmatched
+          - ProblemsUnmatched
+          - HealthRefused
+          - AllergyNames
+          - ProblemNames
+          - AllergiesNoneAndNamed
+          - ProblemsNoneAndNamed
+          - AllergiesTakenOff
+          - ProblemsTakenOff
+          - MedicationsTakenOff
+          - MedicationsNotShown
+          description: 'Why, in the order in which the line has them.
+
+            - `EmailOnOtherChart`: the e-mail address is on another patient''s chart already.
+
+            - `PatientRefused`: the save of the patient''s own part was refused.
+
+            - `AllergiesNotStopped`, `ProblemsNotStopped`: the answer to "Other" is No, and the patient has several, so none
+            was stopped.
+
+            - `AllergiesUnmatched`, `ProblemsUnmatched`: what was typed matches nothing in the list, and the practice doesn''t
+            take it over as "Other".
+
+            - `HealthRefused`: the save of the allergies and problems was refused.
+
+            - `AllergyNames`, `ProblemNames`: a name looks almost like another one and should be checked, whether it was taken
+            over or not.
+
+            - `AllergiesNoneAndNamed`, `ProblemsNoneAndNamed`: the form says both None and an entry.
+
+            - `AllergiesTakenOff`, `ProblemsTakenOff`, `MedicationsTakenOff`: the patient took them off the form, and they
+            stay in the chart.
+
+            - `MedicationsNotShown`: the form didn''t show them to the patient, they aren''t on it, and they stay in the chart.
+
+            '
+        Count:
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 1000000
+          description: How many entries; 1 for what is there once, as the e-mail address, a save that was refused, or a form
+            that says both.
     AuditLine:
       type: object
       description: One line. `logAuditLines` says which members a `Kind` takes; another one is `400`.
@@ -168778,6 +168514,7 @@ components:
           - CardVoidUnclear
           - CardOutcomeUnknown
           - ImagePathChanged
+          - EFormImported
         Window:
           type: string
           description: The window that was opened.
@@ -168904,6 +168641,17 @@ components:
           format: int64
           minimum: 1
           description: The sheet that was copied, not the new one.
+        EFormNum:
+          type: integer
+          format: int64
+          minimum: 1
+          description: The eForm that imported by itself.
+        LeftOut:
+          type: array
+          maxItems: 15
+          description: What an eForm's own import left out, each reason once.
+          items:
+            $ref: '#/components/schemas/AuditLeftOut'
         ProgramNum:
           type: integer
           format: int64
@@ -172513,6 +172261,13 @@ components:
             - $ref: '#/components/schemas/CaptureTest'
             - $ref: '#/components/schemas/CaptureCheckEntry'
           - type: 'null'
+        Tests:
+          type: array
+          maxItems: 1000
+          description: Every test of the device, whatever computer made it, the newest first by `LogDateTime`; at most the
+            1,000 newest. Only with `Tests`, else left out.
+          items:
+            $ref: '#/components/schemas/CaptureTestOfItsTime'
       x-core: true
     CaptureChecksSaved:
       type: object
@@ -172781,6 +172536,37 @@ components:
           - integer
           - 'null'
           description: The largest sample that was measured.
+      x-core: true
+    CaptureTestOfItsTime:
+      type: object
+      description: A test capture of a device with its entry of the security log.
+      required:
+      - SecurityLogNum
+      - LogDateTime
+      - UserNum
+      - Test
+      properties:
+        SecurityLogNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: '`null` only while its save is not over.'
+        LogDateTime:
+          type: string
+          format: date-time
+          description: When it was made. It counts for the images taken from then until the next entry.
+        UserNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+        Test:
+          description: 'What was measured and confirmed. `null`: this entry vouches for nothing. Its record can''t be read,
+            or is of the old form without the driver''s version, or its save is not over.'
+          oneOf:
+          - $ref: '#/components/schemas/CaptureTest'
+          - type: 'null'
       x-core: true
     CapturesFound:
       type: object
@@ -173470,7 +173256,8 @@ components:
           - integer
           - 'null'
           format: int64
-          description: A saved card to charge, or whose token `SaveCard` renews. It must be the patient's.
+          description: A saved card to charge, or whose token `SaveCard` renews. It must be the patient's. A `Refund` with
+            `XWeb` that the server sends may leave it out beside its original.
         Payment:
           $ref: '#/components/schemas/PaymentDraft'
         OriginalTransactionNum:
@@ -177199,6 +176986,8 @@ components:
       - ClaimNum
       - PatNum
       - Claim
+      - PreparedClaimIdentifier
+      - IsPreparedClaimIdentifierWithheld
       - IsPlanGone
       - ConditionCodes
       - ValueCodes
@@ -177240,6 +177029,17 @@ components:
               ETag:
                 type: string
                 description: The `ETag` that `getClaim` answers with, for the `If-Match` of `saveClaimEdit`.
+        PreparedClaimIdentifier:
+          type:
+          - string
+          - 'null'
+          description: 'The identifier that `saveClaimEdit` stores when `ClaimIdentifier` is sent empty: the preference `ClaimIdPrefix`
+            with the patient''s values filled in, then the claim''s number. Also for a claim that has one of its own. Null
+            when `IsPreparedClaimIdentifierWithheld`.'
+        IsPreparedClaimIdentifierWithheld:
+          type: boolean
+          description: The prepared identifier has the patient's social security number or birth date, which the caller may
+            not see. The save fills it in all the same.
         IsPlanGone:
           type: boolean
           description: The plan or the subscription of the claim does not exist any more.
@@ -178165,7 +177965,7 @@ components:
     ClaimFormItem:
       type: object
       description: 'One field printed on a claim form (`ClaimFormNum`): which value (`FieldName`), its format, and where it
-        goes on the page; or a background image (`ImageFileName`).'
+        goes on the page; or a background image (`ImageFileName`). Written with its form (`saveClaimForm`).'
       x-table: claimformitem
       properties:
         ClaimFormItemNum:
@@ -179251,8 +179051,8 @@ components:
                 format: date-time
                 description: 'The row''s time as it was typed on (of a new `Supplemental` row, that of the row it follows).
                   For `InPlace`: refused with `409` `row_changed` when somebody else changed the row. For the other modes
-                  of `receiveClaimPayment` it refuses nothing by itself; a payment that is refused anyway answers `412` when
-                  the row has changed.'
+                  of `receiveClaimPayment` it refuses nothing by itself, but a `Supplemental` payment that is there already
+                  (its description); a payment that is refused anyway answers `412` when the row has changed.'
               InsPayAmt:
                 type: number
                 x-money: true
@@ -180899,6 +180699,12 @@ components:
           - 'null'
           format: date-time
           description: The claim's last change.
+        Validation:
+          description: 'Only with `Parts` `Validation`, for whom it was asked: the item of `validateClaims` for this claim.
+            null: ask `validateClaims`, if the claim waits to be sent.'
+          oneOf:
+          - $ref: '#/components/schemas/ClaimValidation'
+          - type: 'null'
       x-core: true
     ClaimTracking:
       type: object
@@ -182011,7 +181817,6 @@ components:
       x-key: ClearinghouseNum
       x-excluded-fields:
       - ClientProgram
-      - CommBridge
       - EnableXConnect
       - LoginID
       - ModemPort
@@ -204182,10 +203987,20 @@ components:
           x-max-bytes: 65535
           description: Any comments. Usually includes enrollment requirements and descriptions of how to use the provider
             id's supplied by the carrier because they might call them by different names
+        Attributes:
+          type: string
+          maxLength: 255
+          description: 'What that connection does for the payer, as stored: its numbers separated by commas (`0,2,8`), which
+            mean something else for each connection; empty for a row a person entered.'
+          readOnly: true
+        CommBridge:
+          allOf:
+          - $ref: '#/components/schemas/ClearinghouseBridge'
+          description: The clearinghouse connection whose payer list the row came from (`upsertElectIDs`), `OpenPmsApi` for
+            one that `markElectIDsMedicaid` made; `None` for one a person entered.
+          readOnly: true
+          x-computed: true
       x-key: ElectIDNum
-      x-excluded-fields:
-      - Attributes
-      - CommBridge
     ElectIDCreate:
       type: object
       description: Fields for a new ElectID.
@@ -208040,7 +207855,7 @@ components:
         Group:
           allOf:
           - $ref: '#/components/schemas/EraCode'
-          description: Who bears it, for example `CO`, `PR`, `OA`.
+          description: Who bears it, for example `CO`, `PR`, `OA`. Reason 45 is `CO` whatever the message says, but for `PR`.
         Reason:
           description: The claim adjustment reason code; null where the message has none.
           oneOf:
@@ -208985,7 +208800,7 @@ components:
               format: int64
               minimum: 0
             description: The clinics of the claims matched with it, each once, by number; 0 where one has none. Empty while
-              none is matched.
+              none is matched. With the parameter `ClinicNums` only those of them.
       x-core: true
     EraMatchKind:
       type: string
@@ -209434,7 +209249,8 @@ components:
       x-core: true
     EraSums:
       type: object
-      description: What was estimated and what was entered on the matched claims. The differences are the client's to take.
+      description: What was estimated and what was entered on the matched claims; in a list asked with `ClinicNums`, on those
+        of these clinics. The differences are the client's to take.
       required:
       - InsPayEst
       - InsPayAmt
@@ -210140,7 +209956,8 @@ components:
         InsPaid:
           type: number
           x-money: true
-          description: Corresponds to X835.InsPaid, a read-only field
+          description: 'What the payer paid. 0 can also mean that the amount isn''t known, because the message hasn''t been
+            read yet or the amount in it can''t be read: `getEraList` says which.'
           readOnly: true
         ControlId:
           type: string
@@ -219107,7 +218924,9 @@ components:
       - Claim
       - Medications
       - LabOrder
-      description: What somebody chooses an image for; `getImagesToChoose` says who may.
+      - Procedure
+      description: What somebody chooses an image for; `getImagesToChoose` says who may. `Procedure` is taken by a server
+        that lists the feature `ProcedureImages` on `/patients`.
       x-core: true
     ImageDraw:
       type: object
@@ -219675,16 +219494,16 @@ components:
         MountItemNum:
           type: integer
           format: int64
-          description: 'Only in `getImagesToChoose` with `Claim`, `Medications` or `LabOrder`: the slot in which the document
-            lies; left out for one that is in no mount.'
+          description: 'Only in `getImagesToChoose` with `Claim`, `Procedure`, `Medications` or `LabOrder`: the slot in which
+            the document lies; left out for one that is in no mount.'
         IsChartLetter:
           type: boolean
-          description: 'Only in `getImagesToChoose` with `Claim`, `Medications` or `LabOrder`: the document is a chart letter.
-            Left out when it is `false`.'
+          description: 'Only in `getImagesToChoose` with `Claim`, `Procedure`, `Medications` or `LabOrder`: the document is
+            a chart letter. Left out when it is `false`.'
         ToothNumbers:
           type: string
-          description: 'Only in `getImagesToChoose` with `Claim`: the teeth of the document, or those of its slot when it
-            has none of its own; comma-separated, in universal numbering. Left out without any.'
+          description: 'Only in `getImagesToChoose` with `Claim` or `Procedure`: the teeth of the document, or those of its
+            slot when it has none of its own; comma-separated, in universal numbering. Left out without any.'
       x-core: true
     ImagesMove:
       type: object
@@ -225102,6 +224921,7 @@ components:
     LabCaseProduct:
       type: object
       description: One product of a lab case (for example a crown or a night guard) with its material, shade, teeth and notes.
+        Written with its case (`saveLabCase`).
       x-table: labcaseproduct
       properties:
         LabCaseProductNum:
@@ -239057,13 +238877,14 @@ components:
             uses clones (`ShowFeaturePatientClone`): then the original, whose other fields the client sends.'
         SSN:
           type: string
-          description: The Social Security number as it is stored, blank where there is none. Only when the link sends it.
+          description: The Social Security number as it is stored, blank where there is none. Only when the link sends it,
+            or the document holds it.
         Birthdate:
           type:
           - string
           - 'null'
           format: date
-          description: Null where none is stored. Only when the link sends it.
+          description: Null where none is stored. Only when the link sends it, and for every document.
         LeftOut:
           type: array
           items:
@@ -242561,6 +242382,27 @@ components:
           maxLength: 255
           description: FK to cdcrec.CdcrecCode. Example 2054-5. The value 'Declined to Specify' is stored as ASKU-ETHNICITY
             for ethnicity and ASKU-RACE as race
+        Description:
+          type: string
+          description: 'What the practice''s list of the CDC''s race and ethnicity codes calls `CdcrecCode`. Empty for a code
+            that the list doesn''t have, and for the program''s own codes `ASKU-RACE` and `ASKU-ETHNICITY` (the patient declined
+            to tell the race, or the ethnicity) and `MULTI-RACE` (more than one race): for those three the client has words
+            of its own. Like the two members beside it in the answers of `listPatientRaces`, `getPatientRace` and `replacePatientRaces`.
+            It isn''t stored, `replacePatientRaces` doesn''t take it, and it is no part of the `ETag`.'
+          readOnly: true
+          x-computed: true
+        HeirarchicalCode:
+          type: string
+          description: The place of `CdcrecCode` in the order of the codes, such as `R5` or `E1.06`, spelled as in the list.
+            Empty where `Description` has no entry of the list.
+          readOnly: true
+          x-computed: true
+        IsEthnicity:
+          type: boolean
+          description: 'An ethnicity and no race: the code''s place begins with `E`, or it is `ASKU-ETHNICITY`. `false` for
+            a code that the list doesn''t have.'
+          readOnly: true
+          x-computed: true
       x-key: PatientRaceNum
       x-saved-by:
         create:
@@ -247250,8 +247092,8 @@ components:
           description: The patients asked for (`PatNum`, `PatNums`); left out without them.
     PaymentOnlineTransaction:
       type: object
-      description: The newest transaction of a payment on a processor's page. The rest of the processor's answer is not in
-        it.
+      description: The first transaction of a payment on a processor's page, so the sale, also when a void or a return came
+        after it. The rest of the processor's answer is not in it.
       required:
       - Processor
       - Number
@@ -248233,7 +248075,7 @@ components:
       description: In perio, the type of measurements for a given row.
     PharmClinic:
       type: object
-      description: Links a pharmacy to a clinic, so the clinic's prescriptions offer it.
+      description: Links a pharmacy to a clinic, so the clinic's prescriptions offer it. A link is taken away with `savePharmacy`.
       x-table: pharmclinic
       properties:
         PharmClinicNum:
@@ -248561,6 +248403,20 @@ components:
             items:
               $ref: '#/components/schemas/PharmClinic'
             description: By `PharmClinicNum`.
+    PhoneCallAnswer:
+      type: object
+      required:
+      - Result
+      properties:
+        Result:
+          type: string
+          enum:
+          - Placed
+          - Refused
+          - Unknown
+          description: '`Placed`: the phone system took the call. `Refused`: it did not, and nobody was called. `Unknown`:
+            it isn''t known whether a phone rang.'
+      x-core: true
     PhoneNumbersReformatted:
       type: object
       x-table: patient
@@ -252085,6 +251941,10 @@ components:
           items:
             type: string
           description: The names of the program's settings that changed.
+        StoredValueReplaced:
+          type: boolean
+          description: Whether `DxcPartnerClient` or `DxcPartnerServiceID`, sent without `ValueOld`, took the place of another
+            value that was stored and not empty. Never the value. False for every other setting, and with `ValueOld`.
       x-core: true
     PrintSituation:
       type: string
@@ -257972,6 +257832,10 @@ components:
           items:
             type: string
           description: The names of the settings whose value changed.
+        StoredValueReplaced:
+          type: boolean
+          description: Whether `DxcPartnerClient` or `DxcPartnerServiceID`, sent without `ValueOld`, took the place of another
+            value that was stored and not empty. Never the value. False for every other setting, and with `ValueOld`.
       x-core: true
     ProgramUpdate:
       type: object
@@ -263834,6 +263698,48 @@ components:
             - boolean
           description: What the field is compared with. Several are only for `Equals` (any of them) and `NotEquals` (none
             of them), and otherwise `400`. In a text for `Contains`, `%` stands for any text and `_` for any one character.
+        DateFrom:
+          type: string
+          format: date
+          description: 'For a field with `TakesDates`: the first day of what is found. Left out, no first day.'
+        DateTo:
+          type: string
+          format: date
+          description: The last day, which is in it whole; not before `DateFrom`. What has no date, or a text that is none,
+            is in no period, whichever end is sent, and is found without one.
+        ValueKind:
+          type: string
+          maxLength: 3
+          description: 'For a field with `ValueKinds`, where it is required: the kind of the stored value (HL7, table 0125).
+            It says which `Value` is sent and which `Compare` it takes; anything else is `400`.
+
+
+            | `ValueKind` | What is found | `Value` | `Compare` |
+
+            |---|---|---|---|
+
+            | `CE`, `CWE` | coded values, both kinds | the code, which is the value''s first or alternate one | `Equals` |
+
+            | `DT` | dates; of a year or a month alone its first day counts | a date, `2026-12-31` | all but `Contains` |
+
+            | `TS` | times | a text in the stored form, `YYYYMMDDHHMMSS`, compared as text | all but `Contains` |
+
+            | `TM` | times of day | `14:30` or `14:30:00` | all but `Contains` |
+
+            | `NM` | numbers | a number | all but `Contains` |
+
+            | `SN` | structured numbers, whatever they are | none | `Equals` |
+
+            | `FT`, `ST`, `TX` | texts, all three kinds, whatever they are | none | `Equals` |
+
+            '
+        Value:
+          type:
+          - string
+          - number
+          maxLength: 255
+          description: What the stored value is compared with (`ValueKind` says what it is). It is required where that kind
+            has one.
     ReportConditionField:
       type: object
       required:
@@ -263841,6 +263747,8 @@ components:
       - Kind
       - Values
       - Category
+      - TakesDates
+      - ValueKinds
       - Description
       properties:
         Field:
@@ -263890,6 +263798,18 @@ components:
           - string
           - 'null'
           description: The category of a `Definition`.
+        TakesDates:
+          type: boolean
+          description: Whether a condition on it may have `DateFrom` and `DateTo`; with another field they are `400`.
+        ValueKinds:
+          type:
+          - array
+          - 'null'
+          items:
+            type: string
+          description: 'For a field that is the code of something with a value: which `ValueKind` a condition on it may name.
+            It needs one, `Values` has the one code, and `Compare` is for `Value`. Null for every other field, where `ValueKind`
+            and `Value` are `400`.'
         Description:
           type:
           - string
@@ -264421,7 +264341,8 @@ components:
             and the clinic''s name, of which the table has the number. `AccountOrder` is none either: the account''s place
             by its type (assets, liabilities, equity, income, expenses) and then its description; nor is `Birthday`: the month
             and day of the birth, from the first day of the period on. What is null, such as no clinic or no provider, is
-            first, also in `ClinicOrder` and `ProviderOrder`. In `ClinicOrder` the hidden clinics come after the others, both
+            first, also in `ClinicOrder` and `ProviderOrder`. In an answer without the column `ClinicNum` the rows aren''t
+            sorted by `ClinicName` or `ClinicOrder` either. In `ClinicOrder` the hidden clinics come after the others, both
             in the order of the practice''s list, and then those that are not in the database any more. In `ProviderOrder`
             who is hidden in reports has their place in the list, and who is deleted comes after it, by abbreviation. False
             comes before true. Rows are never sorted by a column that is masked for the user.'
@@ -277009,8 +276930,10 @@ components:
       description: Used for insurance substitutions conditions of procedurecodes. Mostly for posterior composites.
     SubstitutionLink:
       type: object
-      description: Entries in this table will represent procedurecodes that the insurance plan wants to SKIP when considering
-        substitution codes.
+      description: For this plan, estimate the procedure (`CodeNum`) as if it were `SubstitutionCode` (a procedure code, case-sensitive;
+        stored as it is typed, and one that is no procedure code substitutes nothing) when `SubstOnlyIf` holds (always, molars,
+        second molars, posterior teeth, or never to turn off the code's own substitution). Written with the plan (`saveInsPlanEdit`,
+        `replaceInsPlanSubstitutionLinks`).
       x-table: substitutionlink
       properties:
         SubstitutionLinkNum:
@@ -296025,7 +295948,7 @@ x-events:
   Permission: []
 - Type: procedure.created
   Resource: /procedurelogs
-  Description: A procedure was created.
+  Description: A procedure was created (including group notes).
   Permission:
   - ChartModule
   - TPModule
@@ -296094,7 +296017,7 @@ x-events:
   Permission: []
 - Type: treatplan.created
   Resource: /treatplans
-  Description: A treatment plan was created.
+  Description: A treatment plan was created (including saved copies).
   Permission:
   - TPModule
   - ChartModule
@@ -296158,7 +296081,7 @@ x-events:
   - ChartModule
 - Type: toothinitial.deleted
   Resource: /toothinitials
-  Description: A tooth chart mark was deleted.
+  Description: A tooth chart mark was removed.
   Permission:
   - ChartModule
 - Type: perioexam.created
@@ -296588,7 +296511,7 @@ x-events:
   - ImagingModule
 - Type: mount.updated
   Resource: /mounts
-  Description: A mount was updated.
+  Description: A mount was changed.
   Permission:
   - ImagingModule
 - Type: mount.deleted
@@ -296628,7 +296551,7 @@ x-events:
   - ImagingModule
 - Type: sheet.updated
   Resource: /sheets
-  Description: A sheet was updated.
+  Description: A sheet was saved.
   Permission:
   - FamilyModule
   - ChartModule
@@ -296668,7 +296591,7 @@ x-events:
   Permission: []
 - Type: sheetdef.updated
   Resource: /sheetdefs
-  Description: A sheet definition was updated.
+  Description: A sheet definition was saved.
   Permission: []
 - Type: sheetdef.deleted
   Resource: /sheetdefs
@@ -296694,7 +296617,7 @@ x-events:
   - ChartModule
 - Type: eform.updated
   Resource: /eforms
-  Description: A eForm was updated.
+  Description: An eForm was saved.
   Permission:
   - FamilyModule
   - ChartModule
@@ -296724,11 +296647,11 @@ x-events:
   - ChartModule
 - Type: eformdef.created
   Resource: /eformdefs
-  Description: A eForm definition was created.
+  Description: An eForm definition was created.
   Permission: []
 - Type: eformdef.updated
   Resource: /eformdefs
-  Description: A eForm definition was updated.
+  Description: An eForm definition was saved.
   Permission: []
 - Type: eformdef.deleted
   Resource: /eformdefs
@@ -298246,7 +298169,7 @@ x-events:
   - AccountModule
 - Type: cardtransaction.recorded
   Resource: /cardtransactions
-  Description: Have the server send a card transaction to the processor.
+  Description: The result of a card transaction was recorded, or changed later.
   Permission:
   - AccountModule
 - Type: creditcard.created
@@ -298420,7 +298343,7 @@ x-events:
   Permission: []
 - Type: screen.updated
   Resource: /screens
-  Description: A screening was updated.
+  Description: A screening was saved.
   Permission: []
 - Type: screen.deleted
   Resource: /screens

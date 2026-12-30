@@ -271,20 +271,6 @@ Request body (`application/json`): [LabCaseCreate](#labcasecreate)
 
 Answer: [LabCase](clinical.md#labcase)
 
-### `PUT /labcases/{LabCaseNum}`
-
-`AptNum` or `PlannedAptNum` `null` detaches it. An appointment sent must be one of the patient's, as on create.
-
-Operation: `updateLabCase` · since 1.0 · permission: `AppointmentsModule` or `ChartModule` or `TPModule` · can answer with `getAppointmentEdit` or `listLabCasesShown` or `getLabCaseEdit` (`Openpms-Screen`)
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
-
-Request body (`application/json`): [LabCaseUpdate](#labcaseupdate)
-
-Answer: [LabCase](clinical.md#labcase)
-
 ### `DELETE /labcases/{LabCaseNum}`
 
 Its products go with it. `409` `in_use` while a lab slip refers to the case, or when it was sent to the laboratory electronically. Its rows go with it. `If-Match` is the `ETag` of `getLabCaseWhole` or of the lab case alone.
@@ -330,14 +316,6 @@ Request body (`application/json`): [LaboratoryCreate](#laboratorycreate)
 
 Answer: [Laboratory](clinical.md#laboratory)
 
-### `PUT /laboratories/{LaboratoryNum}`
-
-Operation: `updateLaboratory` · since 1.0 · permission: `Setup`
-
-Request body (`application/json`): [LaboratoryUpdate](#laboratoryupdate)
-
-Answer: [Laboratory](clinical.md#laboratory)
-
 ### `DELETE /laboratories/{LaboratoryNum}`
 
 Its turnaround times go with it. `409` `in_use` while any lab case uses it; hide it instead. Its rows go with it. `If-Match` is the `ETag` of `getLaboratoryWhole` or of the laboratory alone.
@@ -363,26 +341,6 @@ Answer: [LabTurnaroundList](#labturnaroundlist)
 Operation: `getLabTurnaround` · since 1.0 · permission: any signed-in user
 
 Answer: [LabTurnaround](clinical.md#labturnaround)
-
-### `POST /labturnarounds`
-
-Operation: `createLabTurnaround` · since 1.0 · permission: `Setup`
-
-Request body (`application/json`): [LabTurnaroundCreate](#labturnaroundcreate)
-
-Answer: [LabTurnaround](clinical.md#labturnaround)
-
-### `PUT /labturnarounds/{LabTurnaroundNum}`
-
-Operation: `updateLabTurnaround` · since 1.0 · permission: `Setup`
-
-Request body (`application/json`): [LabTurnaroundUpdate](#labturnaroundupdate)
-
-Answer: [LabTurnaround](clinical.md#labturnaround)
-
-### `DELETE /labturnarounds/{LabTurnaroundNum}`
-
-Operation: `deleteLabTurnaround` · since 1.0 · permission: `Setup`
 
 ## `/medicationpats`
 
@@ -524,14 +482,6 @@ Answer: [Pharmacy](clinical.md#pharmacy)
 Operation: `createPharmacy` · since 1.0 · permission: any signed-in user
 
 Request body (`application/json`): [PharmacyCreate](#pharmacycreate)
-
-Answer: [Pharmacy](clinical.md#pharmacy)
-
-### `PUT /pharmacies/{PharmacyNum}`
-
-Operation: `updatePharmacy` · since 1.0 · permission: any signed-in user
-
-Request body (`application/json`): [PharmacyUpdate](#pharmacyupdate)
 
 Answer: [Pharmacy](clinical.md#pharmacy)
 
@@ -822,36 +772,6 @@ Fields for a new LabCase.
 | `Next` | [NextLink](clinical.md#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](clinical.md#serverdatetime) | **required** |
 
-### LabCaseUpdate
-
-The LabCase fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
-| `LaboratoryNum` | integer (int64), or null | refers to `laboratory.LaboratoryNum` · FK to laboratory.LaboratoryNum. The lab that the case gets sent to. Required |
-| `AptNum` | integer (int64), or null | refers to `appointment.AptNum` · FK to appointment.AptNum. This is how a lab case is attached to a scheduled appointment. Multiple labcases can be attached to any appointment. Labcase can exist without being attached to any appointments at all, making this zero |
-| `PlannedAptNum` | integer (int64), or null | refers to `appointment.AptNum` · FK to appointment.AptNum. This is how a lab case is attached to a planned appointment in addition to the scheduled appointment |
-| `DateTimeDue` | string (date-time), or null | The due date that is put on the labslip. NOT when you really need the labcase back, which is usually a day or two later and is the date of the appointment this case is attached to |
-| `DateTimeCreated` | string (date-time), or null | When this lab case was created. User can edit |
-| `DateTimeSent` | string (date-time), or null | Time that it actually went out to the lab |
-| `DateTimeRecd` | string (date-time), or null | Date/time received back from the lab. If this is filled, then the case is considered received |
-| `DateTimeChecked` | string (date-time), or null | Date/time that quality was checked. It is now completely ready for the patient |
-| `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum |
-| `Instructions` | string, at most 65,535 bytes | The text instructions for this labcase |
-| `LabFee` | number, money | This is used for tracking and informational purposes only. The fee is not used in any calculation |
-| `InvoiceNum` | string, at most 255 characters | Optional invoice number |
-
-### LabTurnaroundCreate
-
-Fields for a new LabTurnaround.
-
-| Field | Type | Notes |
-|---|---|---|
-| `LaboratoryNum` | integer (int64), or null | **required** · set on create only · refers to `laboratory.LaboratoryNum` · FK to laboratory.LaboratoryNum. The lab that this item is attached to |
-| `Description` | string, at most 255 characters | **required** · The description of the service that the lab is performing |
-| `DaysPublished` | integer (int32) | The number of days that the lab publishes as the turnaround time for the service |
-| `DaysActual` | integer (int32) | **required** · The actual number of days. Might be longer than DaysPublished due to travel time. This is what the actual calculations will be done on |
-
 ### LabTurnaroundList
 
 | Field | Type | Notes |
@@ -859,16 +779,6 @@ Fields for a new LabTurnaround.
 | `Items` | array of [LabTurnaround](clinical.md#labturnaround) | **required** |
 | `Next` | [NextLink](clinical.md#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](clinical.md#serverdatetime) | **required** |
-
-### LabTurnaroundUpdate
-
-The LabTurnaround fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
-| `Description` | string, at most 255 characters | The description of the service that the lab is performing |
-| `DaysPublished` | integer (int32) | The number of days that the lab publishes as the turnaround time for the service |
-| `DaysActual` | integer (int32) | The actual number of days. Might be longer than DaysPublished due to travel time. This is what the actual calculations will be done on |
 
 ### LaboratoryCreate
 
@@ -895,24 +805,6 @@ Fields for a new Laboratory.
 | `Items` | array of [Laboratory](clinical.md#laboratory) | **required** |
 | `Next` | [NextLink](clinical.md#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](clinical.md#serverdatetime) | **required** |
-
-### LaboratoryUpdate
-
-The Laboratory fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
-| `Description` | string, at most 255 characters | Description of lab |
-| `Phone` | string, at most 255 characters | Freeform text includes punctuation |
-| `Notes` | string, at most 65,535 bytes | Any notes. No practical limit to amount of text |
-| `Slip` | integer (int64), or null | refers to `sheetdef.SheetDefNum` · FK to sheetdef.SheetDefNum. Lab slips can be set for individual laboratories. If zero, then the default internal lab slip will be used instead of a custom lab slip |
-| `Address` | string, at most 255 characters |  |
-| `City` | string, at most 255 characters |  |
-| `State` | string, at most 255 characters |  |
-| `Zip` | string, at most 255 characters |  |
-| `Email` | string, at most 255 characters |  |
-| `WirelessPhone` | string, at most 255 characters |  |
-| `IsHidden` | boolean |  |
 
 ### MedicationCreate
 
@@ -1009,23 +901,6 @@ Fields for a new Pharmacy.
 | `Items` | array of [Pharmacy](clinical.md#pharmacy) | **required** |
 | `Next` | [NextLink](clinical.md#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](clinical.md#serverdatetime) | **required** |
-
-### PharmacyUpdate
-
-The Pharmacy fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
-| `PharmID` | string, at most 255 characters | NCPDPID assigned by NCPDP. Not used yet |
-| `StoreName` | string, at most 255 characters | For now, it can just be a common description. Later, it might have to be an official designation |
-| `Phone` | string, at most 255 characters | Includes all punctuation |
-| `Fax` | string, at most 255 characters | Includes all punctuation |
-| `Address` | string, at most 255 characters |  |
-| `Address2` | string, at most 255 characters | Optional |
-| `City` | string, at most 255 characters |  |
-| `State` | string, at most 255 characters | Two char, uppercase |
-| `Zip` | string, at most 255 characters |  |
-| `Note` | string, at most 65,535 bytes | A freeform note for any info that is needed about the pharmacy, such as hours |
 
 ### RxPatList
 

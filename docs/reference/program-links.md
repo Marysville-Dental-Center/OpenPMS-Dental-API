@@ -10,7 +10,7 @@ Links from the client to other programs (imaging programs and other bridges, bui
 
 **Saves:** [`saveProgramLink`](#post-programssave)
 
-**Other operations:** [`getPostcards`](#get-postcards) · [`openPostcardDesign`](#post-postcardsdesigneditor) · [`listPostcardDesigns`](#get-postcardsdesigns) · [`estimatePostcards`](#post-postcardsestimate) · [`cancelPostcardOrder`](#post-postcardsordercancel) · [`resolvePostcardOrder`](#post-postcardsorderresolve) · [`listPostcardOrders`](#get-postcardsorders) · [`orderPostcards`](#post-postcardsorders) · [`getPostcardCheck`](#get-postcardsrecipientcheck) · [`checkPostcardRecipients`](#post-postcardsrecipients) · [`testPostcardAccount`](#post-postcardstest) · [`checkPostalAddress`](#post-programsaddresscheck) · [`testPostalAddressCheck`](#post-programsaddresschecktest) · [`copyProgramPropertiesToClinics`](#post-programscopytoclinics) · [`ensureProgramLinks`](#post-programsensure) · [`runProgramLinksMaintenanceCheck`](#post-programsmaintenancecheck) · [`importPdmpCertificate`](#post-programspdmpcertificate) · [`testPdmpSetup`](#post-programspdmpsetuptest) · [`showProgramLinkCredentials`](#post-programsprogramnumcredentials) · [`rotateProgramLinkSecret`](#post-programsprogramnumrotatesecret) · [`setProgramLinkHiddenClinics`](#post-programsprogramnumsethiddenclinics) · [`getProgramLinkToken`](#post-programsprogramnumtoken) · [`setProviderErxEnabled`](#post-providererxssetenabled)
+**Other operations:** [`getPostcards`](#get-postcards) · [`openPostcardDesign`](#post-postcardsdesigneditor) · [`listPostcardDesigns`](#get-postcardsdesigns) · [`estimatePostcards`](#post-postcardsestimate) · [`cancelPostcardOrder`](#post-postcardsordercancel) · [`resolvePostcardOrder`](#post-postcardsorderresolve) · [`listPostcardOrders`](#get-postcardsorders) · [`orderPostcards`](#post-postcardsorders) · [`getPostcardCheck`](#get-postcardsrecipientcheck) · [`checkPostcardRecipients`](#post-postcardsrecipients) · [`testPostcardAccount`](#post-postcardstest) · [`checkPostalAddress`](#post-programsaddresscheck) · [`testPostalAddressCheck`](#post-programsaddresschecktest) · [`copyProgramPropertiesToClinics`](#post-programscopytoclinics) · [`ensureProgramLinks`](#post-programsensure) · [`runProgramLinksMaintenanceCheck`](#post-programsmaintenancecheck) · [`importPdmpCertificate`](#post-programspdmpcertificate) · [`testPdmpSetup`](#post-programspdmpsetuptest) · [`showProgramLinkCredentials`](#post-programsprogramnumcredentials) · [`callPhoneNumber`](#post-programsprogramnumphonecall) · [`rotateProgramLinkSecret`](#post-programsprogramnumrotatesecret) · [`setProgramLinkHiddenClinics`](#post-programsprogramnumsethiddenclinics) · [`getProgramLinkToken`](#post-programsprogramnumtoken) · [`setProviderErxEnabled`](#post-providererxssetenabled)
 
 ## Simple operations
 
@@ -552,6 +552,40 @@ Request body (`application/json`): object
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
+### `POST /programs/{ProgramNum}/PhoneCall`
+
+**Have the phone system of a program link call a number.**
+
+For every place where a client shows a phone number that can be dialed. The link's phone system rings the user's own phone and connects it. `DentalTekSmartOfficePhone` alone does it, and any other link is refused (409 `no_phone_calls`). The server makes the call with the link's token, which is in no answer.
+
+**What goes out** is the digits of `PhoneNumber` and nothing else: no name, and nothing that says whose number it is.
+
+**A call is never sent twice by itself.** `Placed`: the phone system took it. `Refused`: it answered that it did not. `Unknown`: it didn't answer within 10 seconds, or its answer can't be read, so it isn't known whether a phone rang. A client tells the user so and doesn't try again without being asked. The same request with the same `Idempotency-Key` gets the first answer and calls nobody. 502 `link_unreachable`: the phone system could not be reached and nothing was sent.
+
+**Two settings of the link need the user's computer**, and then the server sends nothing and the client calls itself: 409 `dialed_by_windows_user` when the link has no token, as the phone system then knows the caller by the name of the Windows user, and 409 `dialed_with_local_token` when the link's token is the word `premise`, as the phone system's own program on that computer then gives a token for each call.
+
+For any signed-in member of the staff (403 `staff_only`). Also refused: 409 `link_off`, and `not_configured` when the token can't be read; 422 without a digit. No log, trace, event or error has the number or the token.
+
+Operation: `callPhoneNumber` · since 1.0 · permission: any signed-in user
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `ProgramNum` | path | integer (int64) | **required** ·  |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | What came of it. (application/json: [PhoneCallAnswer](#phonecallanswer)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
 ### `POST /programs/{ProgramNum}/RotateSecret`
 
 **Store the next refresh token of a program link, if the last one is still the one read.**
@@ -689,6 +723,12 @@ Request body (`application/json`): object
 | Field | Type | Notes |
 |---|---|---|
 | `Items` | array of object | **required** |
+
+### PhoneCallAnswer
+
+| Field | Type | Notes |
+|---|---|---|
+| `Result` | one of `Placed`, `Refused`, `Unknown` | **required** · `Placed`: the phone system took the call. `Refused`: it did not, and nobody was called. `Unknown`: it isn't known whether a phone rang. |
 
 ### PostalAddressCheck
 

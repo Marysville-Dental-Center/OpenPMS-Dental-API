@@ -231,7 +231,6 @@ domains:
             screens: [getSupplyStock, listSuppliesShown]
             permission: [InventoryAdjust]
             event: supplyledger.created
-            event_description: A stock movement was recorded for a supply.
             request:
               type: object
               required: [Quantity, Reason]

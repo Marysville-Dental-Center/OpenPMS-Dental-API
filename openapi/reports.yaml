@@ -19,7 +19,7 @@ paths:
         The reports of this specification stand below. A server that doesn't run one of them yet leaves it out.
       tags: [Reports]
       x-since: "1.0"
-      x-permission: [Reports, GraphicalReports, UserQuery, Accounting]
+      x-permission: [Reports, GraphicalReports, UserQuery, Accounting, ChartModule]
       x-as-of: none
       x-reports: true
       responses:
@@ -55,7 +55,7 @@ paths:
         `Used.IsCopy` says that the report was read from a copy of the database, which can be some seconds behind.
 
         **Who may run it.** The report's definition says so, and nothing else does: the user needs all of its `Permissions`. `Reports` is asked only where the definition names it, and then
-        for one of the report's `Entries`, or, for a report without entries, for any report. An entry that the administrator has hidden counts the same: hiding takes it out of the Reports menu, and other windows still open it. An entry may allow fewer choices than the report takes (its `Only`); a user with that entry alone gets `403` for any other.
+        for one of the report's `Entries`, or, for a report without entries, for any report. `ChartModule` alone opens `EhrPatientList` and no other report. An entry that the administrator has hidden counts the same: hiding takes it out of the Reports menu, and other windows still open it. An entry may allow fewer choices than the report takes (its `Only`); a user with that entry alone gets `403` for any other.
 
         **All providers, all clinics.** Without `ProvNums` and `ClinicNums` a report counts everything that the user may see: also what has no provider or no clinic, and what belongs
         to one who is hidden, deleted or not in the database any more. So a client with "All" chosen leaves them out and doesn't send a list.
@@ -81,7 +81,7 @@ paths:
         another is `429` `too_many_runs`. Both numbers are settings of the server. The second is never below 12, so a page may start ten reports at once.
       tags: [Reports]
       x-since: "1.0"
-      x-permission: [Reports, GraphicalReports, UserQuery, Accounting]
+      x-permission: [Reports, GraphicalReports, UserQuery, Accounting, ChartModule]
       x-reads-only: true
       x-as-of: none
       requestBody:
@@ -502,7 +502,7 @@ components:
         Description: {type: string}
     ReportConditionField:
       type: object
-      required: [Field, Kind, Values, Category, Description]
+      required: [Field, Kind, Values, Category, TakesDates, ValueKinds, Description]
       properties:
         Field: {type: string}
         Kind:
@@ -522,6 +522,11 @@ components:
             A client must accept one that it does not know, and leaves that field out.
         Values: {type: [array, 'null'], items: {type: string}, description: 'The texts of a `Choice`.'}
         Category: {type: [string, 'null'], description: The category of a `Definition`.}
+        TakesDates: {type: boolean, description: 'Whether a condition on it may have `DateFrom` and `DateTo`; with another field they are `400`.'}
+        ValueKinds:
+          type: [array, 'null']
+          items: {type: string}
+          description: 'For a field that is the code of something with a value: which `ValueKind` a condition on it may name. It needs one, `Values` has the one code, and `Compare` is for `Value`. Null for every other field, where `ValueKind` and `Value` are `400`.'
         Description: {type: [string, 'null'], description: What else there is to know; null when the name says it.}
     ReportCondition:
       type: object
@@ -539,6 +544,24 @@ components:
           maxItems: 1000
           items: {type: [string, number, boolean]}
           description: 'What the field is compared with. Several are only for `Equals` (any of them) and `NotEquals` (none of them), and otherwise `400`. In a text for `Contains`, `%` stands for any text and `_` for any one character.'
+        DateFrom: {type: string, format: date, description: 'For a field with `TakesDates`: the first day of what is found. Left out, no first day.'}
+        DateTo: {type: string, format: date, description: 'The last day, which is in it whole; not before `DateFrom`. What has no date, or a text that is none, is in no period, whichever end is sent, and is found without one.'}
+        ValueKind:
+          type: string
+          maxLength: 3
+          description: |
+            For a field with `ValueKinds`, where it is required: the kind of the stored value (HL7, table 0125). It says which `Value` is sent and which `Compare` it takes; anything else is `400`.
+
+            | `ValueKind` | What is found | `Value` | `Compare` |
+            |---|---|---|---|
+            | `CE`, `CWE` | coded values, both kinds | the code, which is the value's first or alternate one | `Equals` |
+            | `DT` | dates; of a year or a month alone its first day counts | a date, `2026-12-31` | all but `Contains` |
+            | `TS` | times | a text in the stored form, `YYYYMMDDHHMMSS`, compared as text | all but `Contains` |
+            | `TM` | times of day | `14:30` or `14:30:00` | all but `Contains` |
+            | `NM` | numbers | a number | all but `Contains` |
+            | `SN` | structured numbers, whatever they are | none | `Equals` |
+            | `FT`, `ST`, `TX` | texts, all three kinds, whatever they are | none | `Equals` |
+        Value: {type: [string, number], maxLength: 255, description: 'What the stored value is compared with (`ValueKind` says what it is). It is required where that kind has one.'}
     ReportTableDefinition:
       type: object
       required: [Key, When, Description, Columns, GroupBy, Order]
@@ -559,7 +582,7 @@ components:
               When: {type: [string, 'null'], description: 'In words, when the column is in the answer; null for always.'}
               Description: {type: string}
         GroupBy: {type: [string, 'null'], description: 'The column by whose value the table is cut. In an answer without that column (its `When`) the table isn''t cut: `GroupBy` is null there, and the rows are sorted by the rest of `Order`.'}
-        Order: {type: array, items: {type: string}, description: 'The columns by which the rows are sorted. The last ones make the order the same in every run. One with a `-` before it goes from the largest to the smallest. `LastName`, `FirstName`, `CategoryOrder`, `ProviderAbbr`, `ProviderOrder`, `ClinicName` and `ClinicOrder` are no columns: the parts of the patient''s name, which the table has as one text, the place of the category, the provider or the clinic in its list, and the provider''s abbreviation and the clinic''s name, of which the table has the number. `AccountOrder` is none either: the account''s place by its type (assets, liabilities, equity, income, expenses) and then its description; nor is `Birthday`: the month and day of the birth, from the first day of the period on. What is null, such as no clinic or no provider, is first, also in `ClinicOrder` and `ProviderOrder`. In `ClinicOrder` the hidden clinics come after the others, both in the order of the practice''s list, and then those that are not in the database any more. In `ProviderOrder` who is hidden in reports has their place in the list, and who is deleted comes after it, by abbreviation. False comes before true. Rows are never sorted by a column that is masked for the user.'}
+        Order: {type: array, items: {type: string}, description: 'The columns by which the rows are sorted. The last ones make the order the same in every run. One with a `-` before it goes from the largest to the smallest. `LastName`, `FirstName`, `CategoryOrder`, `ProviderAbbr`, `ProviderOrder`, `ClinicName` and `ClinicOrder` are no columns: the parts of the patient''s name, which the table has as one text, the place of the category, the provider or the clinic in its list, and the provider''s abbreviation and the clinic''s name, of which the table has the number. `AccountOrder` is none either: the account''s place by its type (assets, liabilities, equity, income, expenses) and then its description; nor is `Birthday`: the month and day of the birth, from the first day of the period on. What is null, such as no clinic or no provider, is first, also in `ClinicOrder` and `ProviderOrder`. In an answer without the column `ClinicNum` the rows aren''t sorted by `ClinicName` or `ClinicOrder` either. In `ClinicOrder` the hidden clinics come after the others, both in the order of the practice''s list, and then those that are not in the database any more. In `ProviderOrder` who is hidden in reports has their place in the list, and who is deleted comes after it, by abbreviation. False comes before true. Rows are never sorted by a column that is masked for the user.'}
     ReportTotalDefinition:
       type: object
       required: [Key, Kind, When, Description, Of, Less]

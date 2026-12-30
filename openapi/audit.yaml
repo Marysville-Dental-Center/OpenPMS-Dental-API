@@ -325,9 +325,14 @@ paths:
         | `CardVoidUnclear` | `PatNum`, `PayNum`, `Unclear` | | `CreditCardTerminal` | No card transaction was voided: the note of the payment does not say which one it is. |
         | `CardOutcomeUnknown` | `PatNum`, `Transaction`, `Amount`; `CardTransactionNum`, `PayNum` or `Reference`, one of them, where one is known | | `CreditCardTerminal` | X-Web gave no result for a card void of $120.00, transaction *reference*. It may or may not have gone through. |
         | `MaintenanceStep` | `Step`; `Count` for `RedundantIndexesDropped` | `SecurityAdmin` | | Database Maintenance: 3 redundant indexes were dropped. |
+        | `EFormImported` | `EFormNum`, `Count`; `LeftOut` where something was | | `EFormImport` | Auto import from eForm #12 (*description*): 3 change(s). |
 
         `CardVoidUnclear` is told when nothing was asked of the card company, and `CardOutcomeUnknown` when it was asked, no answer came that says yes or no, and the server doesn't know of it (`recordCardTransactionResult` enters its own line). The payment
         of `CardVoidUnclear` may be gone by then, as one that is canceled is deleted.
+
+        `EFormImported` is told once for an eForm that imported by itself, after the last of its saves (`importPatientForm` and `importHealthHistory` with the source `EFormAuto`, `createInsPending`), and not for one that staff
+        imported. `Count` is how many changes all of them made. `LeftOut` says what wasn't taken over and what stays in the chart for staff to look at: under the sentence, the line has a row for each `Reason` with its number, in the order of
+        the list of reasons. No name is sent and none is in the line; the client shows staff which entries they are. The patient is the eForm's. An import without a change and with nothing left out has no line, so a `Count` of 0 without `LeftOut` is `400`.
 
         **On this computer.** *Beside.*
 
@@ -342,7 +347,7 @@ paths:
         | `ClockSet` | `DateTimeFrom`, `DateTimeTo` | `Setup` | | This computer's clock (*computer*) was set from 2026-01-05 15:04:05.120 UTC to 2026-01-05 15:04:09.480 UTC (Time Synchronization window). |
         | `CardResultRemoved` | `CardTransactionNum`; `Reference` and `Amount` where they are known | `PaymentCreate` | | card transaction #*number*: the card company's answer was taken off computer *computer* as entered by hand. *Processor*, number *reference*, $120.00. |
 
-        **What a kind takes** is all required, but for `IsWithoutDrawings` and `IsPreFill` (false without them), and for what is said to be only where it is known. `ImagePathChanged` is for the folder of the images that this computer alone uses; the practice's has its line from the save. A member that the kind doesn't take is `400`, and so are a number and a
+        **What a kind takes** is all required, but for `IsWithoutDrawings` and `IsPreFill` (false without them), and `LeftOut`, and for what is said to be only where it is known. `ImagePathChanged` is for the folder of the images that this computer alone uses; the practice's has its line from the save. A member that the kind doesn't take is `400`, and so are a number and a
         patient that aren't there.
 
         **The windows.** `WindowOpened` with one of these:
@@ -441,6 +446,7 @@ paths:
               window: {value: {Lines: [{Kind: WindowOpened, Window: Operatories}]}}
               module: {value: {Lines: [{Kind: PatientSelected, PatNum: 10234}, {Kind: ModuleOpened, Module: Chart, PatNum: 10234}]}}
               export: {value: {Lines: [{Kind: ImageExported, DocNum: 4021}]}}
+              eForm: {value: {Lines: [{Kind: EFormImported, EFormNum: 12, Count: 3, LeftOut: [{Reason: AllergiesUnmatched, Count: 2}]}]}}
       responses:
         "204": {description: All lines are stored.}
         "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
@@ -510,6 +516,29 @@ components:
       required: [Lines]
       properties:
         Lines: {type: array, minItems: 1, maxItems: 100, items: {$ref: '#/components/schemas/AuditLine'}, description: 'In the order in which they happened.'}
+    AuditLeftOut:
+      type: object
+      description: One reason for which an eForm's own import left something out, and how often.
+      additionalProperties: false
+      required: [Reason, Count]
+      properties:
+        Reason:
+          type: string
+          enum: [
+            EmailOnOtherChart, PatientRefused, AllergiesNotStopped, ProblemsNotStopped, AllergiesUnmatched, ProblemsUnmatched, HealthRefused, AllergyNames, ProblemNames, AllergiesNoneAndNamed,
+            ProblemsNoneAndNamed, AllergiesTakenOff, ProblemsTakenOff, MedicationsTakenOff, MedicationsNotShown]
+          description: |
+            Why, in the order in which the line has them.
+            - `EmailOnOtherChart`: the e-mail address is on another patient's chart already.
+            - `PatientRefused`: the save of the patient's own part was refused.
+            - `AllergiesNotStopped`, `ProblemsNotStopped`: the answer to "Other" is No, and the patient has several, so none was stopped.
+            - `AllergiesUnmatched`, `ProblemsUnmatched`: what was typed matches nothing in the list, and the practice doesn't take it over as "Other".
+            - `HealthRefused`: the save of the allergies and problems was refused.
+            - `AllergyNames`, `ProblemNames`: a name looks almost like another one and should be checked, whether it was taken over or not.
+            - `AllergiesNoneAndNamed`, `ProblemsNoneAndNamed`: the form says both None and an entry.
+            - `AllergiesTakenOff`, `ProblemsTakenOff`, `MedicationsTakenOff`: the patient took them off the form, and they stay in the chart.
+            - `MedicationsNotShown`: the form didn't show them to the patient, they aren't on it, and they stay in the chart.
+        Count: {type: integer, format: int32, minimum: 1, maximum: 1000000, description: 'How many entries; 1 for what is there once, as the e-mail address, a save that was refused, or a form that says both.'}
     AuditLine:
       type: object
       description: One line. `logAuditLines` says which members a `Kind` takes; another one is `400`.
@@ -522,7 +551,8 @@ components:
           enum: [
             WindowOpened, ModuleOpened, PatientSelected, PayPlanChargeOpened, ComputerGraphicsOpened, ImageCopied, ImageExported, CcdCreated, AutoNotesExported, MedicationsExported,
             SheetCopied, EmailsSent, ScheduleCopied, SubscriberMoveCanceled, PatientSchedulingBlocked, ProgramLinkFailed, MaintenanceStep, CameraButtonLearned, CameraSettingsChanged,
-            ImageFolderCreated, ScannerChoiceChanged, SoftphoneSettingsChanged, ClockSet, CardResultRemoved, CardVoidUnclear, CardOutcomeUnknown, ImagePathChanged]
+            ImageFolderCreated, ScannerChoiceChanged, SoftphoneSettingsChanged, ClockSet, CardResultRemoved, CardVoidUnclear, CardOutcomeUnknown, ImagePathChanged,
+            EFormImported]
         Window:
           type: string
           description: The window that was opened.
@@ -545,6 +575,12 @@ components:
         EhrAmendmentNum: {type: integer, format: int64, minimum: 1, description: 'The amendment whose file it is.'}
         EobAttachNum: {type: integer, format: int64, minimum: 1, description: 'The scanned EOB. Its line has no patient, as an EOB can be of several.'}
         SheetNum: {type: integer, format: int64, minimum: 1, description: 'The sheet that was copied, not the new one.'}
+        EFormNum: {type: integer, format: int64, minimum: 1, description: 'The eForm that imported by itself.'}
+        LeftOut:
+          type: array
+          maxItems: 15
+          description: 'What an eForm''s own import left out, each reason once.'
+          items: {$ref: '#/components/schemas/AuditLeftOut'}
         ProgramNum: {type: integer, format: int64, minimum: 1, description: 'The program link.'}
         CardTransactionNum: {type: integer, format: int64, minimum: 1, description: 'The card transaction: whose answer was still kept on the computer (its patient is the line''s), or whose outcome isn''t known (it has to be the patient''s).'}
         PayNum: {type: integer, format: int64, minimum: 1, description: 'The payment whose card transaction was to be voided or refunded.'}
