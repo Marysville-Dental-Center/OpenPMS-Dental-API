@@ -25144,6 +25144,8 @@ paths:
           - patient.*
           - clearinghouse.delivery.*
           - clearinghouse.mailing.*
+          - creditcard.*
+          - refattache.*
           By: PatNum
         - Types:
           - procnote.*
@@ -25159,6 +25161,8 @@ paths:
           - clearinghouse.deleted
           - substitutionlink.*
           - procedurecode.*
+          - provider.*
+          - referral.*
           By: All
         - Types:
           - system.screens_changed
@@ -25173,6 +25177,7 @@ paths:
         - AllowedFeeSchedsAutomate
         - OrthoPlacementProcsList
         - ClaimCheckForMedicalEOB
+        - ClaimIdPrefix
   /claims/{ClaimNum}/EditLock:
     get:
       operationId: getClaimEditLock
@@ -25856,7 +25861,11 @@ paths:
         a person sends it without the seat with `releaseClaimSeatHold` `On` `PrepDate`. A row''s `ProcDate` the window sends
         is saved as sent; the release dates every row again. Feature `ClaimsLegacySending`: `409` `claim_being_sent` for a
         claim the program is sending, or of which nobody knows whether it went (`LegacySend`). From the version that serves
-        `getTreatPlanModule`, the save ends by bringing the blue book''s rows of the claim up to date.'
+        `getTreatPlanModule`, the save ends by bringing the blue book''s rows of the claim up to date. From the version that
+        serves `getTreatPlanModule`, a `ClaimIdentifier` that is sent empty or as spaces is filled in (`Claims.ConvertClaimId`:
+        the preference `ClaimIdPrefix` with the patient''s values, then the claim''s number), whatever the claim''s status;
+        left out, the stored one stays. When it was filled in with a social security number or a birth date that the caller
+        may not see, the answer comes without `ClaimIdentifier`; its `ETag` is the claim''s.'
       x-billing-write: true
       parameters:
       - name: ClaimNum
@@ -137865,6 +137874,8 @@ components:
       - ClaimNum
       - PatNum
       - Claim
+      - PreparedClaimIdentifier
+      - IsPreparedClaimIdentifierWithheld
       - IsPlanGone
       - ConditionCodes
       - ValueCodes
@@ -137906,6 +137917,17 @@ components:
               ETag:
                 type: string
                 description: The `ETag` that `getClaim` answers with, for the `If-Match` of `saveClaimEdit`.
+        PreparedClaimIdentifier:
+          type:
+          - string
+          - 'null'
+          description: 'The identifier that `saveClaimEdit` stores when `ClaimIdentifier` is sent empty: the preference `ClaimIdPrefix`
+            with the patient''s values filled in, then the claim''s number. Also for a claim that has one of its own. Null
+            when `IsPreparedClaimIdentifierWithheld`.'
+        IsPreparedClaimIdentifierWithheld:
+          type: boolean
+          description: The prepared identifier has the patient's social security number or birth date, which the caller may
+            not see. The save fills it in all the same.
         IsPlanGone:
           type: boolean
           description: The plan or the subscription of the claim does not exist any more.
