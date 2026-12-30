@@ -23272,7 +23272,9 @@ paths:
         after that the send goes on without it. Only a client that is registered as the practice''s own program gets it, else
         `403` `client_not_trusted_for_sign_in` with nothing written, in words for staff. No other operation answers it; it
         is in no log, no trace, no event and no answer kept for a key, and a client keeps it in memory only, no longer than
-        the transfer needs.
+        the transfer needs. `Connection` stands beside it for as long: the settings of that clearinghouse which the program
+        needs for the transfer, the clinic''s where it has its own, and nothing secret. A connection by a folder alone has
+        an empty `SignIn` and its `Connection`.
 
         **Writes:** the send''s own record; the clearinghouse''s next batch number, in one statement; each claim''s fee as
         the sum of its rows, and its `CorrectionType` when `AsReplacement`; an `etrans` for each claim (`ClaimSent`, or `Claim_Ren`
@@ -24879,8 +24881,8 @@ paths:
 
         **With `Parts`** comes what only some buttons need: `PaymentEntry`, for entering a payment; `OrthoBanding`, the claim
         that an ortho payment goes to; `SeatProcedures`, to date a claim that waits for its seat on one of them (`releaseClaimSeatHold`);
-        and `MedicalEob`, for the question after a medical claim was received. A server that does not know a part refuses
-        it with 400.
+        `MedicalEob`, for the question after a medical claim was received; and `ProcedureNotes`, for a narrative. A server
+        that does not know a part refuses it with 400.
 
 
         It changes nothing, is no opening of the patient''s record, and does not take the window for this person: that is
@@ -24942,6 +24944,12 @@ paths:
           - clearinghouse.delivery.*
           - clearinghouse.mailing.*
           By: PatNum
+        - Types:
+          - procnote.*
+          - procgroupitem.*
+          By: PatNum
+          When:
+          - Parts
         - Types:
           - insplan.*
           - carrier.*
@@ -29551,7 +29559,24 @@ paths:
 
         **Told to close:** `workstation.shutdown` is never sent when older than a minute, so a program whose stream is closed,
         as nobody is signed in or whoever is signed in is away, learns it here: from `DateTimeShutdown` when all were told,
-        from `SessionsToldToClose` when chosen sessions were. It closes when that was after its own start.'
+        from `SessionsToldToClose` when chosen sessions were. It closes when that was after its own start.
+
+
+        **Images that wait on a computer** (`ImagesNotTaken`; feature `ImagesNotTaken` on `/computers`, decision 2026-12-29):
+        an image taken while the server could not be reached is sent later. One that the server then refuses for good (the
+        patient was deleted or merged, the user has no right to it, its category is gone) stays on the computer, where only
+        whoever is signed in there hears of it. So the program says with its heartbeats how many there are, and the server
+        keeps one workflow alert for each computer that has some: kind `NeedsPerson`, code `images_not_taken.<number>`, for
+        those with the permission `ImageCreate` (`RecipientPermission`), with the computer''s name, how many images there
+        are, and the first five of their patients, each with its reference (`References`). The computer is the one that has
+        the images: on a remote desktop all sessions share the folder of the computer they run on, so it is `CopyPrintersFrom`
+        when that is sent, else `CompName`. When sessions of one computer say different numbers, the last one counts.
+
+        The alert follows what is said. While the number and the patients stay the same, a heartbeat changes nothing but the
+        day on which the computer last said it. More images or another patient raise it again (`Occurrences`), also after
+        someone acknowledged it; fewer change its text. `Count` 0 resolves it, and so does `deleteComputer` for that computer.
+        A computer that is silent doesn''t: the images are still there. A person may resolve it (`resolveWorkflowAlert`);
+        then it comes back only when the number or the patients change.'
       security:
       - clientCertificate: []
         bearerToken: []
@@ -29587,8 +29612,40 @@ paths:
                   - string
                   - 'null'
                   maxLength: 255
-                  description: For a remote desktop client that is new, the name of the computer it runs on, whose printer
-                    choices it takes.
+                  description: 'For a remote desktop client, the name of the computer it runs on: a new one takes its printer
+                    choices, and the images of `ImagesNotTaken` are on it.'
+                ImagesNotTaken:
+                  type:
+                  - object
+                  - 'null'
+                  required:
+                  - Count
+                  description: 'The images on the computer that the server refused for good and nobody has filed or discarded
+                    there yet. Left out or `null`: nothing is said of them, and an alert stays as it is. The computer is `CopyPrintersFrom`
+                    when that is sent, else `CompName`. No names and no files, only the numbers. Added 2026-12-29 within `v1`;
+                    taken by a server that lists the feature `ImagesNotTaken` on `/computers` (`getCapabilities`), while one
+                    that does not list it refuses the member, and the heartbeat with it (400).'
+                  properties:
+                    Count:
+                      type: integer
+                      minimum: 0
+                      maximum: 1000000
+                      description: 'How many images there are. 0: none any more, which resolves the alert.'
+                    PatNums:
+                      type: array
+                      maxItems: 100
+                      items:
+                        type: integer
+                        format: int64
+                        minimum: 1
+                      description: The patients for whom they were taken, as many as fit. A number that no patient has is
+                        passed over, and the answer doesn't say so; that of a patient who was deleted or merged counts.
+                    Oldest:
+                      type:
+                      - string
+                      - 'null'
+                      format: date-time
+                      description: When the oldest of them was taken.
       responses:
         '200':
           description: The result.
@@ -29712,7 +29769,8 @@ paths:
         default:
           $ref: common.yaml#/components/responses/Problem
       x-simple: delete
-      description: Deletes the workstation with its printer choices; its settings (`computerprefs`) stay.
+      description: Deletes the workstation with its printer choices; its settings (`computerprefs`) stay. The alert of images
+        that wait on it (`ImagesNotTaken` of `recordComputerHeartbeat`) is resolved.
     parameters:
     - name: ComputerNum
       in: path
@@ -50282,7 +50340,7 @@ paths:
         \ the rules of `beginLegacyClaimSend`: read at each answer, for the claim's clinic or `ClinicNum`, answered again\
         \ to the same request with the same `Idempotency-Key` while the request is `Waiting` and for `Workflow.LegacySend.SignInMinutes`,\
         \ and only to the practice's own program (`403` `client_not_trusted_for_sign_in`). Only the sign-in ends then: the\
-        \ request goes on, and its finish is taken."
+        \ request goes on, and its finish is taken. `Connection` stands beside it, as there."
       x-billing-write: true
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
@@ -75888,7 +75946,9 @@ paths:
         x-personal: true
       - name: PatNums
         in: query
-        description: Only these patients (at most 1000).
+        description: 'Only these patients (at most 1000). Without `PatStatus` and `PatStatuses` the deleted ones are there
+          too, with their `PatStatus`, as an old claim, a payment or an entry of the audit trail can name one: from the version
+          that serves `getTreatPlanModule`; one before it leaves them out.'
         schema:
           type: array
           items:
@@ -90303,8 +90363,38 @@ paths:
         default:
           $ref: common.yaml#/components/responses/Problem
       x-simple: list
-      description: Deleted procedures are left out unless `D` is asked for. Group-note procedures (code `~GRP~`) are included;
-        `GroupNotes` gives them with their members.
+      description: 'Deleted procedures are left out unless `D` is asked for. Asked by `ProcNums` without a status, the deleted
+        ones are there too, with `ProcStatus` `D`: an old claim, a payment or an entry of the audit trail can name one. Group-note
+        procedures (code `~GRP~`) are included; `GroupNotes` gives them with their members. Asked by `ProcNums`, each procedure
+        also says whether a payment is attached and whether the insurance has answered (`HasPaySplits`, `HasReceivedClaimProc`);
+        otherwise the two are left out. Both from the version that serves `getTreatPlanModule`.'
+      x-changed-by:
+        Events:
+        - Types:
+          - procedure.*
+          By: PatNum
+        - Types:
+          - claimproc.*
+          - paysplit.*
+          By: PatNum
+          When:
+          - ProcNums
+        - Types:
+          - appointment.*
+          By: PatNum
+          When:
+          - Scheduled
+        - Types:
+          - procnote.*
+          By: PatNum
+          When:
+          - HasNote
+        - Types:
+          - system.screens_changed
+          By: PatNum
+          When:
+          - ProcNums
+          - Scheduled
     post:
       operationId: createProcedure
       summary: Create a procedure.
@@ -90357,25 +90447,28 @@ paths:
         own provider (`ProvNumDefault`). Without one, that of the patient''s first appointment today that is not a planned
         one, whatever its status, and for a hygiene code (`IsHygiene`) its hygienist; without such an appointment, the patient''s
         primary provider, for a hygiene code the secondary one. A hygienist who is missing or hidden is passed over for the
-        other. When that other one is hidden, it is the default provider of the patient''s clinic (with clinics on), else
-        the practice''s. `ClinicNum`: the patient''s; with clinics on that of the appointment, where the provider was looked
-        for there (the code has none of its own), also when `ProvNum` is sent. `PlaceService`: that of the clinic the procedure
-        then has, else the practice''s. `ProcFee`: 0 for `EC`, `EO` and `R`; else by the fee schedule of the first insurance,
-        the patient or the procedure''s provider, the first that is set, as `fees/Lookup` finds it: for a completed procedure
-        the fee in effect on its date, else today''s. With the preference `MedicalFeeUsedForNewProcs` it is the fee of the
-        medical code, by the medical plan first. With a PPO it is never below the fee of the patient''s primary provider,
-        which is also the fee where the plan excludes the code and has the office''s fee for that. A discount plan leaves
-        `ProcFee` as it is and fills in `DiscountPlanAmt`. `MedicalCode` (not for `EC`, `EO` and `R`), `BaseUnits`, `RevCode`
-        and the diagnostic codes are the code''s; a code without diagnostic codes has the practice''s default (`ICD9DefaultForNewProcs`).
-        `UnitQty` is 1, `IcdVersion` the practice''s, `SiteNum` the patient''s; `IsCpoe` is true when the user is a provider
-        with a key for EHR reports. `DateTP` is `ProcDate` or today, and `ProcDate` is `DateTP`; for `EO` it stays empty.
-        `Priority`, `Dx`, `Prognosis` and the note stay empty: they are what a person chose. The rest is empty too. A planned
-        procedure''s own fee needs `ProcTPEditFee`, one that is left out needs nothing. A planned procedure is attached to
-        the patient''s active treatment plan, which is made when there is none; it is not a billing write. Its insurance estimates
-        are computed. A completed procedure needs `ProcComplCreate` within its date limit and the practice''s setting to complete
-        procedures from the chart; its code''s default note goes to the visit''s group note, and it gets its discount and
-        tax adjustments; it is a billing write. `Note` becomes the first procedure note. No other code is suggested here (`createProcedures`);
-        where the practice requires the suggested one, `409` `auto_code_required`.'
+        other. When that other one is missing or hidden too, it is the default provider of the patient''s clinic (with clinics
+        on), also a hidden one; else, or when that one is missing, the practice''s. One that is sent stays, also a hidden
+        one: a window sends the provider that it shows. `ClinicNum`: the patient''s; with clinics on that of the appointment,
+        where the provider was looked for there (the code has none of its own), also when `ProvNum` is sent. `PlaceService`:
+        that of the clinic the procedure then has, else the practice''s. `ProcFee`: 0 for `EC`, `EO` and `R`; else by the
+        fee schedule of the first insurance, the patient or the procedure''s provider, the first that is set, as `fees/Lookup`
+        finds it: for a completed procedure the fee in effect on its date, else today''s. With the preference `MedicalFeeUsedForNewProcs`
+        it is the fee of the medical code, by the medical plan first. With a PPO it is never below the fee of the patient''s
+        primary provider, which is always the fee with the preference `InsPpoAlwaysUseUcrFee`, and also where the plan excludes
+        the code and has the office''s fee for that. A discount plan leaves `ProcFee` as it is and fills in `DiscountPlanAmt`:
+        by its dates and limits on `ProcDate`, with its fee of today, for a completed procedure that of `ProcDate`. `MedicalCode`
+        (not for `EC`, `EO` and `R`), `BaseUnits`, `RevCode` and the diagnostic codes are the code''s; a code without diagnostic
+        codes has the practice''s default (`ICD9DefaultForNewProcs`). `UnitQty` is 1, `IcdVersion` the practice''s, `SiteNum`
+        the patient''s; `IsCpoe` is true when the user is a provider with a key for EHR reports. `DateTP` is `ProcDate` or
+        today, and `ProcDate` is `DateTP`; for `EO` it stays empty. `Priority`, `Dx`, `Prognosis` and the note stay empty:
+        they are what a person chose. The rest is empty too. A planned procedure''s own fee needs `ProcTPEditFee`, one that
+        is left out needs nothing. A planned procedure is attached to the patient''s active treatment plan, which is made
+        when there is none; it is not a billing write. Its insurance estimates are computed. A completed procedure needs `ProcComplCreate`
+        within its date limit and the practice''s setting to complete procedures from the chart; its code''s default note
+        goes to the visit''s group note, and it gets its discount and tax adjustments; it is a billing write. `Note` becomes
+        the first procedure note. No other code is suggested here (`createProcedures`); where the practice requires the suggested
+        one, `409` `auto_code_required`.'
       x-billing-write: true
       x-billing-write-when: when ProcStatus is C (completed)
       x-screens:
@@ -92368,6 +92461,7 @@ paths:
           - patplan.*
           - inssub.*
           - toothinitial.*
+          - appointment.*
           By: PatNum
         - Types:
           - insplan.*
@@ -137660,6 +137754,45 @@ components:
                 - integer
                 - 'null'
                 format: int64
+        ProcedureNotes:
+          type: array
+          description: 'With `Parts` `ProcedureNotes`: what a narrative for the claim is written from. The notes of the claim''s
+            procedures as they are now, by date and number, then those of the group notes that one of these procedures is
+            in, each once. A deleted procedure and a note without a text are left out.'
+          items:
+            type: object
+            required:
+            - ProcNum
+            - IsGroupNote
+            - ProcDate
+            - Note
+            - UserNum
+            - EntryDateTime
+            properties:
+              ProcNum:
+                type: integer
+                format: int64
+                description: The procedure, or the group note.
+              IsGroupNote:
+                type: boolean
+              ProcDate:
+                type:
+                - string
+                - 'null'
+                format: date
+              Note:
+                type: string
+              UserNum:
+                type:
+                - integer
+                - 'null'
+                format: int64
+                description: Who wrote it.
+              EntryDateTime:
+                type:
+                - string
+                - 'null'
+                format: date-time
         MedicalEob:
           type: object
           description: 'With `Parts` `MedicalEob`: what the question is about whether to attach a medical claim''s EOB to
@@ -137792,7 +137925,8 @@ components:
       - OrthoBanding
       - SeatProcedures
       - MedicalEob
-      description: A part of `getClaimEdit` that only some buttons need.
+      - ProcedureNotes
+      description: A part of `getClaimEdit` that only some buttons need. `ProcedureNotes` from the version that serves `getTreatPlanModule`.
       x-core: true
     ClaimEditSave:
       type: object
@@ -139822,6 +139956,14 @@ components:
         IsOrthoLinked:
           type: boolean
           description: Its procedure belongs to an ortho case.
+        AptProvNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: 'The provider (`ProvNum`) of its procedure''s appointment, or of the planned one when it is on no other:
+            the fee of hygiene work can be that provider''s (`EnterpriseHygProcUsePriProvFee`). Null without an appointment.
+            From the version that serves `getTreatPlanModule`.'
         Covers:
           $ref: '#/components/schemas/Covers'
       x-core: true
@@ -169548,6 +169690,9 @@ components:
           $ref: '#/components/schemas/LegacySignIn'
           description: Only from `beginLegacyClaimSend` with `WithSignIn`, while the send is `Sending` and the time for it
             isn't over.
+        Connection:
+          $ref: '#/components/schemas/LegacyConnection'
+          description: With `SignIn`, and only with it.
       x-core: true
     LegacyClaimSendList:
       type: object
@@ -169561,6 +169706,65 @@ components:
             $ref: '#/components/schemas/LegacyClaimSend'
         ServerDateTime:
           $ref: common.yaml#/components/schemas/ServerDateTime
+      x-core: true
+    LegacyConnection:
+      type: object
+      description: The settings of a clearinghouse that the program needs to transfer finished files over one of its own connections.
+        The folders, `ClientProgram` and the four switches are the clinic's where it has its own row (a blank folder or `ClientProgram`
+        there is the practice's), the others the practice's. Feature `ClaimsLegacyFiles`. Nothing secret is in it.
+      required:
+      - Description
+      - CommBridge
+      - Eformat
+      - ExportPath
+      - ResponsePath
+      - ClientProgram
+      - ISA08
+      - ISA15
+      - IsClaimExportAllowed
+      - IsEraDownloadAllowed
+      - IsAttachmentSendAllowed
+      - EnableXConnect
+      properties:
+        Description:
+          type: string
+        CommBridge:
+          oneOf:
+          - $ref: '#/components/schemas/ClearinghouseBridge'
+          - type: 'null'
+          description: How the files reach the clearinghouse; null for a stored value that has no name.
+        Eformat:
+          oneOf:
+          - $ref: '#/components/schemas/ElectronicClaimFormat'
+          - type: 'null'
+          description: null for a stored value that has no name.
+        ExportPath:
+          type: string
+          description: The folder that the files are written to, as a workstation names it. Empty when none is set, as the
+            next two.
+        ResponsePath:
+          type: string
+          description: The folder of the reports.
+        ClientProgram:
+          type: string
+          description: The clearinghouse's own program on the workstation.
+        ISA08:
+          type: string
+          description: Receiver ID.
+        ISA15:
+          type: string
+          description: '`T` for test claims, `P` for claims that count.'
+        IsClaimExportAllowed:
+          type: boolean
+        IsEraDownloadAllowed:
+          oneOf:
+          - $ref: '#/components/schemas/EraBehaviors'
+          - type: 'null'
+          description: null for a stored value that has no name.
+        IsAttachmentSendAllowed:
+          type: boolean
+        EnableXConnect:
+          type: boolean
       x-core: true
     LegacyRequest:
       type: object
@@ -169626,6 +169830,9 @@ components:
           $ref: '#/components/schemas/LegacySignIn'
           description: Only from `beginLegacyRequest` with `WithSignIn`, while the request is `Waiting` and the time for it
             isn't over.
+        Connection:
+          $ref: '#/components/schemas/LegacyConnection'
+          description: With `SignIn`, and only with it.
       x-core: true
     LegacyRequestKind:
       type: string
@@ -174099,6 +174306,14 @@ components:
         IsOrthoLinked:
           type: boolean
           description: Its procedure belongs to an ortho case.
+        AptProvNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: 'The provider (`ProvNum`) of its procedure''s appointment, or of the planned one when it is on no other:
+            the fee of hygiene work can be that provider''s (`EnterpriseHygProcUsePriProvFee`). Null without an appointment.
+            From the version that serves `getTreatPlanModule`.'
         Covers:
           $ref: '#/components/schemas/Covers'
       x-core: true
@@ -176968,25 +177183,25 @@ components:
     Patient:
       type: object
       description: 'One patient, including prospective, inactive, archived and deceased ones. A patient whose `PatStatus`
-        is `Deleted` is hidden from lists unless `PatStatus=Deleted` is asked for, and cannot be changed. The family is every
-        patient with the same `Guarantor`; a new patient sent without `Guarantor` becomes their own guarantor (a family of
-        one), and one sent with a `Guarantor` joins that family. `PriProv` defaults to the clinic''s, then the practice''s
-        default provider, and `BillingType` to the practice''s default billing type. The family''s aging (`Bal_0_30` to `BalOver90`,
-        `BalTotal`, `InsEst`, `PayPlanDue`) is stored on the guarantor only and is computed by the ledger, as are `EstBalance`
-        and `HasIns`: they are read-only. Changing `Guarantor` with `PUT` moves only this patient; use `Move` and `SetGuarantor`
-        for family changes. Every write is entered in the security log. A new patient with the same first name, last name
-        and birth date as an existing one is refused with 409 `duplicate_patient`; search with `Simple` first. As in the program,
-        `SSN` is sent only to callers with `PatientSSNView` (others get it masked, all but the last four characters as `x`)
-        and `Birthdate` only to callers with `PatientDOBView` (others get no `Birthdate` field, and may not filter on it);
-        writing either needs the same permission (a masked `SSN` sent back unchanged is ignored), and `HasSuperBilling` needs
-        `PatientBillingEdit`. A client masks both on screen when the practice''s `PatientSSNMasked` or `PatientDOBMasked`
-        is on, until the user asks to see them (`logPatientFieldView`). The answers made for a screen, as `searchPatients`,
-        are masked by the server in that case too, and `showPatientField` answers the value. A mask never replaces what is
-        stored: the masked `SSN` of a patient, sent back by anybody in any save of the patient, is no change, and a `Birthdate`
-        that was left out is left out of the save too. `Guarantor` and `SuperFamily` must name the head of a family (a patient
-        who is their own guarantor; 422 `not_a_guarantor`). Deleting a patient is a soft delete (`PatStatus` becomes `Deleted`
-        and the patient their own guarantor), refused with 409 while the patient has procedures, appointments, claims, payments
-        or adjustments, or is the guarantor of others.'
+        is `Deleted` is hidden from lists unless `PatStatus=Deleted` is asked for, or the patient by number (`PatNums` of
+        `listPatients`), and cannot be changed. The family is every patient with the same `Guarantor`; a new patient sent
+        without `Guarantor` becomes their own guarantor (a family of one), and one sent with a `Guarantor` joins that family.
+        `PriProv` defaults to the clinic''s, then the practice''s default provider, and `BillingType` to the practice''s default
+        billing type. The family''s aging (`Bal_0_30` to `BalOver90`, `BalTotal`, `InsEst`, `PayPlanDue`) is stored on the
+        guarantor only and is computed by the ledger, as are `EstBalance` and `HasIns`: they are read-only. Changing `Guarantor`
+        with `PUT` moves only this patient; use `Move` and `SetGuarantor` for family changes. Every write is entered in the
+        security log. A new patient with the same first name, last name and birth date as an existing one is refused with
+        409 `duplicate_patient`; search with `Simple` first. As in the program, `SSN` is sent only to callers with `PatientSSNView`
+        (others get it masked, all but the last four characters as `x`) and `Birthdate` only to callers with `PatientDOBView`
+        (others get no `Birthdate` field, and may not filter on it); writing either needs the same permission (a masked `SSN`
+        sent back unchanged is ignored), and `HasSuperBilling` needs `PatientBillingEdit`. A client masks both on screen when
+        the practice''s `PatientSSNMasked` or `PatientDOBMasked` is on, until the user asks to see them (`logPatientFieldView`).
+        The answers made for a screen, as `searchPatients`, are masked by the server in that case too, and `showPatientField`
+        answers the value. A mask never replaces what is stored: the masked `SSN` of a patient, sent back by anybody in any
+        save of the patient, is no change, and a `Birthdate` that was left out is left out of the save too. `Guarantor` and
+        `SuperFamily` must name the head of a family (a patient who is their own guarantor; 422 `not_a_guarantor`). Deleting
+        a patient is a soft delete (`PatStatus` becomes `Deleted` and the patient their own guarantor), refused with 409 while
+        the patient has procedures, appointments, claims, payments or adjustments, or is the guarantor of others.'
       x-table: patient
       properties:
         PatNum:
@@ -189708,6 +189923,20 @@ components:
           type: boolean
           description: 'Added in Open Dental 25.4: the "Do Not Bill Insurance" decision for this procedure, which its claimprocs
             copy when they are estimated. False on rows made before 25.4'
+        HasPaySplits:
+          type: boolean
+          description: A part of a payment is attached to it, whatever its amount and kind, transfers of income among them,
+            as `getChartModule` says it. Only in the answer of `listProcedures` with `ProcNums`, like `HasReceivedClaimProc`;
+            both say yes or no, so that a client need not read claims and payments. From the version that serves `getTreatPlanModule`.
+          readOnly: true
+          x-computed: true
+        HasReceivedClaimProc:
+          type: boolean
+          description: 'The insurance has answered for it: one of its claim procedures is `Received`, `Supplemental` or `CapClaim`;
+            one that is only sent doesn''t count. The provider of such a procedure can''t be changed where the preference
+            `ProcProvChangesClaimProcWithClaim` is on. Only as `HasPaySplits`.'
+          readOnly: true
+          x-computed: true
         IsLingualClassV: &id2677
           type:
           - boolean
@@ -190561,6 +190790,17 @@ components:
           oneOf:
           - $ref: '#/components/schemas/ChartModuleProcNote'
           - type: 'null'
+        AptDateTime:
+          type:
+          - string
+          - 'null'
+          format: date-time
+          description: 'When its appointment is (`Procedure.AptNum`), which dates a procedure that is set complete: null without
+            an appointment, for one that has no time, and for one that is gone. With `IsAptGone` from the version that serves
+            `getTreatPlanModule`.'
+        IsAptGone:
+          type: boolean
+          description: The appointment that `Procedure.AptNum` names is gone.
         MultiVisit:
           description: One of the visits of a treatment that takes several; null for any other procedure.
           oneOf:
@@ -191256,6 +191496,10 @@ components:
           $ref: common.yaml#/components/schemas/NextLink
         ServerDateTime:
           $ref: common.yaml#/components/schemas/ServerDateTime
+        Covers:
+          $ref: common.yaml#/components/schemas/Covers
+          description: The patient asked for (`PatNum`), or with `ProcNums` the patients of the procedures in `Items`; left
+            out without either.
     ProcedureMultiVisit:
       type: object
       description: One of the visits of a treatment that takes several.

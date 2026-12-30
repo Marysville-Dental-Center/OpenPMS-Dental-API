@@ -22,6 +22,14 @@ domains:
         more_events:
           - {Type: procedure.completed, Description: A procedure was set complete.}
         ops: [list, get, create, update, delete]
+        list_changed_by:
+          Events:
+            - {Types: [procedure.*], By: PatNum}
+            - {Types: [claimproc.*, paysplit.*], By: PatNum, When: [ProcNums]}
+            - {Types: [appointment.*], By: PatNum, When: [Scheduled]}
+            - {Types: [procnote.*], By: PatNum, When: [HasNote]}
+            - {Types: [system.screens_changed], By: PatNum, When: [ProcNums, Scheduled]}
+        list_covers: The patient asked for (`PatNum`), or with `ProcNums` the patients of the procedures in `Items`; left out without either.
         update_conflict: true
         screens: {create: [getChartModule, getTreatPlanModule, getAccountModule], update: [getChartModule, getTreatPlanModule, getAccountModule], delete: [getAppointmentEdit, getNewAppointmentEdit, getChartModule, getTreatPlanModule, getAccountModule]}
         filters:
@@ -44,6 +52,16 @@ domains:
           - ProcNumLabs
           - ClinicNums
           - {name: AptNums, description: 'Only procedures attached to one of these appointments, planned or not (`AptNum` or `PlannedAptNum`; at most 1000).', style: form, explode: false, schema: {type: array, items: {type: integer, format: int64, minimum: 1}, maxItems: 1000}}
+        computed:
+          HasPaySplits:
+            type: boolean
+            description: >-
+              A part of a payment is attached to it, whatever its amount and kind, transfers of income among them, as `getChartModule` says it. Only in the answer of `listProcedures` with `ProcNums`, like `HasReceivedClaimProc`; both say yes or no, so that a client need not read claims and payments.
+              From the version that serves `getTreatPlanModule`.
+          HasReceivedClaimProc:
+            type: boolean
+            description: >-
+              The insurance has answered for it: one of its claim procedures is `Received`, `Supplemental` or `CapClaim`; one that is only sent doesn't count. The provider of such a procedure can't be changed where the preference `ProcProvChangesClaimProcWithClaim` is on. Only as `HasPaySplits`.
         create_required: [PatNum, ProcStatus]
         read_as: {ProcStatus: {as: none, why: Null in an old row that holds no status.}}
         create_request: ProcedureNew
@@ -71,8 +89,11 @@ domains:
           delete: when the procedure is completed
         descriptions:
           list: >-
-            Deleted procedures are left out unless `D` is asked for. Group-note procedures (code `~GRP~`) are
-            included; `GroupNotes` gives them with their members.
+            Deleted procedures are left out unless `D` is asked for. Asked by `ProcNums` without a status, the deleted ones are there
+            too, with `ProcStatus` `D`: an old claim, a payment or an entry of the audit trail can name one. Group-note procedures (code `~GRP~`) are
+            included; `GroupNotes` gives them with their members. Asked by `ProcNums`, each procedure also says whether
+            a payment is attached and whether the insurance has answered (`HasPaySplits`, `HasReceivedClaimProc`); otherwise
+            the two are left out. Both from the version that serves `getTreatPlanModule`.
           create: >-
             `ProcStatus` may be `TP` (planned), `C` (completed), `EC` or `EO` (existing work, by this office or
             another), `R` (referred out) or `Cn` (a condition). The code is `CodeNum` or `ProcCode`. Tooth, surface
@@ -83,16 +104,18 @@ domains:
             `ProvNum`: the code's own provider (`ProvNumDefault`). Without one, that of the patient's first appointment today
             that is not a planned one, whatever its status, and for a hygiene code (`IsHygiene`) its hygienist; without such an appointment, the patient's
             primary provider, for a hygiene code the secondary one. A hygienist who is missing or hidden is passed over for the
-            other. When that other one is hidden, it is the default provider of the patient's clinic (with clinics on), else the
-            practice's.
+            other. When that other one is missing or hidden too, it is the default provider of the patient's clinic (with clinics on), also
+            a hidden one; else, or when that one is missing, the practice's. One that is sent stays, also a hidden one: a window sends the provider that it shows.
             `ClinicNum`: the patient's; with clinics on that of the appointment, where the provider was looked for there (the code has none of its own),
             also when `ProvNum` is sent.
             `PlaceService`: that of the clinic the procedure then has, else the practice's.
             `ProcFee`: 0 for `EC`, `EO` and `R`; else by the fee schedule of the first insurance, the patient or the
             procedure's provider, the first that is set, as `fees/Lookup` finds it: for a completed procedure the fee in effect on its date, else
             today's. With the preference `MedicalFeeUsedForNewProcs` it is the fee of the medical code, by the medical plan first. With a PPO it is
-            never below the fee of the patient's primary provider, which is also the fee where the plan excludes the code and has the office's fee for that.
-            A discount plan leaves `ProcFee` as it is and fills in `DiscountPlanAmt`.
+            never below the fee of the patient's primary provider, which is always the fee with the preference `InsPpoAlwaysUseUcrFee`, and also
+            where the plan excludes the code and has the office's fee for that.
+            A discount plan leaves `ProcFee` as it is and fills in `DiscountPlanAmt`: by its dates and limits on `ProcDate`, with its
+            fee of today, for a completed procedure that of `ProcDate`.
             `MedicalCode` (not for `EC`, `EO` and `R`), `BaseUnits`, `RevCode` and the diagnostic codes are the code's; a code
             without diagnostic codes has the practice's default (`ICD9DefaultForNewProcs`). `UnitQty` is 1, `IcdVersion` the
             practice's, `SiteNum` the patient's; `IsCpoe` is true when the user is a provider with a key for EHR reports. `DateTP` is `ProcDate` or today, and `ProcDate` is `DateTP`; for `EO` it stays
@@ -551,7 +574,7 @@ domains:
             permission: [ChartModule, TPModule, AccountModule, AppointmentsModule]
             changed_by:
               Events:
-                - Types: [procedure.*, procnote.*, procmultivisit.*, claimproc.*, claim.*, paysplit.*, payment.*, adjustment.*, refattache.*, orthoproclink.*, patplan.*, inssub.*, toothinitial.*]
+                - Types: [procedure.*, procnote.*, procmultivisit.*, claimproc.*, claim.*, paysplit.*, payment.*, adjustment.*, refattache.*, orthoproclink.*, patplan.*, inssub.*, toothinitial.*, appointment.*]
                   By: PatNum
                 - {Types: [insplan.*, benefit.*, substitutionlink.*, referral.*, supplyledger.*, supplylot.*, supplysetting.*], By: All}
                 - {Types: [system.screens_changed], By: PatNum}
@@ -1160,6 +1183,12 @@ domains:
               Note:
                 description: The newest note; null when it has none.
                 oneOf: [{$ref: '#/components/schemas/ChartModuleProcNote'}, {type: 'null'}]
+              AptDateTime:
+                type: [string, 'null']
+                format: date-time
+                description: >-
+                  When its appointment is (`Procedure.AptNum`), which dates a procedure that is set complete: null without an appointment, for one that has no time, and for one that is gone. With `IsAptGone` from the version that serves `getTreatPlanModule`.
+              IsAptGone: {type: boolean, description: 'The appointment that `Procedure.AptNum` names is gone.'}
               MultiVisit:
                 description: One of the visits of a treatment that takes several; null for any other procedure.
                 oneOf: [{$ref: '#/components/schemas/ProcedureMultiVisit'}, {type: 'null'}]
