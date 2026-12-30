@@ -412,7 +412,7 @@ Answer: [ToothInitial](procedures.md#toothinitial)
 
 ### `POST /toothinitials`
 
-`ToothNum` is one tooth (1 to 32, or A to T). Setting a type already set for the tooth replaces it. Movements need `Movement` (millimetres or degrees). A drawing or a text belongs to no tooth: there may be any number. Tooth marks enter no security log.
+`ToothNum` is one tooth (1 to 32, or A to T). Setting a type already set for the tooth replaces it. Movements need `Movement` (millimetres or degrees). A drawing or a text belongs to no tooth: there may be any number. Tooth marks enter no security log, but for a missing tooth that was dictated (`setToothMarks` `IsDictated`).
 
 Operation: `createToothInitial` · since 1.0 · permission: `ChartModule` · can answer with `getChartModule` (`Openpms-Screen`)
 

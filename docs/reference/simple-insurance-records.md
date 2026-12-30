@@ -111,11 +111,11 @@ Answer: [InsPending](#inspending)
 
 ### `POST /inspendings`
 
-Any signed-in user may, as importing a form does. An entry the same as one the patient already has returns 409. Texts are trimmed, and dashes and spaces taken out of `SubscriberID`. The patient, the subscriber and the member ID are needed, and `Relationship` is `Self` exactly when the patient is the subscriber.
+Any signed-in user may, as importing a form does. An entry the same as one the patient already has returns 409. Texts are trimmed, and dashes and spaces taken out of `SubscriberID`. The patient, the subscriber and the member ID are needed, and `Relationship` is `Self` exactly when the patient is the subscriber. With `EFormNum` the security log names the eForm it was taken from.
 
 Operation: `createInsPending` · since 1.0 · permission: any signed-in user
 
-Request body (`application/json`): [InsPendingCreate](#inspendingcreate)
+Request body (`application/json`): [InsPendingToCreate](#inspendingtocreate)
 
 Answer: [InsPending](#inspending)
 
@@ -266,6 +266,24 @@ Insurance a patient entered on a form (carrier, phone, group name and number, em
 | `Phone` | string, at most 255 characters | Carrier phone as the patient entered it |
 | `CarrierName` | string, at most 255 characters | Carrier name as the patient entered it |
 
+### InsPendingList
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [InsPending](#inspending) | **required** |
+| `Next` | [NextLink](#nextlink) | **required** |
+| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
+
+### InsPendingToCreate
+
+A new pending insurance entry, and the form it comes from.
+
+All of: [InsPendingCreate](#inspendingcreate), the fields below.
+
+| Field | Type | Notes |
+|---|---|---|
+| `EFormNum` | integer (int64) | The eForm that was imported. It isn't stored with the entry; the security log of the form's patient names it. `400` when it isn't there. |
+
 ### InsPendingCreate
 
 Fields for a new InsPending.
@@ -282,14 +300,6 @@ Fields for a new InsPending.
 | `SubscriberID` | string, at most 255 characters | Subscriber ID as the patient entered it |
 | `Phone` | string, at most 255 characters | Carrier phone as the patient entered it |
 | `CarrierName` | string, at most 255 characters | Carrier name as the patient entered it |
-
-### InsPendingList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [InsPending](#inspending) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
 
 ### InsPendingUpdate
 

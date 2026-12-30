@@ -370,6 +370,7 @@ Operation: `getLabCaseEdit` · since 1.0 · permission: `AppointmentsModule` or 
 |---|---|
 | `labcase.*` | of this record |
 | `appointment.*`, `patient.updated`, `patient.deleted`, `sheet.*` | of a patient in `Covers.PatNums` |
+| `program.*`, `provider.*` | any |
 | `system.screens_changed` | of a patient in `Covers.PatNums` |
 | without an event of its own | the caller's permissions or clinics changed |
 
@@ -1281,6 +1282,7 @@ What the window for a lab case shows.
 | `Appointment` | [LabCaseAppointment](#labcaseappointment) or null | **required** · The appointment of `AptNum`; `null` without one, or when it is gone. |
 | `PlannedAppointment` | [LabCaseAppointment](#labcaseappointment) or null | **required** · The same of `PlannedAptNum`. |
 | `LabSlipSheetNum` | integer (int64), or null | **required** · The lab slip made for the case, a sheet of the patient that is not deleted; of several the first by number. `null` without one. `deleteLabCase` refuses a case that has one. |
+| `Glidewell` | [LabCaseGlidewell](#labcaseglidewell) or null | **required** · What the window shows for cases that go to Glidewell electronically. `null` unless the program link `Glidewell` is on. |
 | `Covers` | [Covers](#covers) | **required** |
 
 ### Covers
@@ -1301,6 +1303,15 @@ An appointment that a lab case is for.
 | `AptStatus` | [ApptStatus](enums.md#apptstatus) | **required** |
 | `AptDateTime` | string (date-time), or null | **required** · Of a planned one, only its day means anything. |
 | `ProcDescript` | string | **required** |
+
+### LabCaseGlidewell
+
+The accounts at Glidewell, and what is stored of the case when it was sent there. It only shows; the API sends nothing to the laboratory.
+
+| Field | Type | Notes |
+|---|---|---|
+| `Accounts` | array of object | **required** · By `AccountNumber`. |
+| `Sent` | object or null | **required** · `null` for a case that was not sent. |
 
 ### LabCaseSave
 

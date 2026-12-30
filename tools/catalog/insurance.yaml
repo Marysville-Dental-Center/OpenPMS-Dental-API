@@ -2241,6 +2241,13 @@ domains:
                   enum: [Account, TreatPlan, ProcNotBilled, OrthoAuto, RepeatCharge]
                   default: Account
                   description: Which of the program's windows makes it, for the steps that differ by window.
+                IsTickedByProvider:
+                  type: boolean
+                  default: false
+                  description: >-
+                    For `PreAuth` with `Source` `TreatPlan`: the pre-authorization is made for the procedures that the provider ticked for one, without somebody at the button.
+                    The security log says so on the claim. With another `ClaimType` or `Source` it is `400`.
+                    From the version that serves `getTreatPlanModule`; one before it refuses the member with `400`.
                 PatPlanNum: {type: [integer, "null"], format: int64, description: 'For `OrthoAuto`: the coverage the automatic ortho claim is for (the window''s row).'}
                 OrthoDateBanding: {type: [string, "null"], format: date, description: 'For `OrthoAuto`: the banding date the window''s row shows.'}
                 OrthoMonthsTreat: {type: [integer, "null"], minimum: 0, maximum: 255, description: 'For `OrthoAuto`: the months of treatment the window''s row shows.'}
@@ -6032,6 +6039,7 @@ domains:
               - type: object
                 properties:
                   AutoDeposit: {$ref: '#/components/schemas/ClaimPaymentAutoDeposit'}
+                  SavedWithRequiredFieldsMissing: {type: boolean, default: false, description: 'Staff saved although fields the practice requires are missing, which the security log says. From the version that serves `getTreatPlanModule`; one before it refuses the member with `400`.'}
           ClaimPaymentToUpdate:
             description: The fields of an insurance payment to change, and its automatic deposit.
             allOf:
@@ -6039,6 +6047,7 @@ domains:
               - type: object
                 properties:
                   AutoDeposit: {$ref: '#/components/schemas/ClaimPaymentAutoDeposit'}
+                  SavedWithRequiredFieldsMissing: {type: boolean, default: false, description: 'Staff saved although fields the practice requires are missing, which the security log says, also when nothing else changed. From the version that serves `getTreatPlanModule`; one before it refuses the member with `400`.'}
           ClaimPaymentAutoDeposit:
             type: object
             description: The automatic deposit of an insurance payment. Only with the feature `AutoDeposit` on `/claimpayments`.

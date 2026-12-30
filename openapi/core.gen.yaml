@@ -23150,6 +23150,13 @@ paths:
                   - RepeatCharge
                   default: Account
                   description: Which of the program's windows makes it, for the steps that differ by window.
+                IsTickedByProvider:
+                  type: boolean
+                  default: false
+                  description: 'For `PreAuth` with `Source` `TreatPlan`: the pre-authorization is made for the procedures
+                    that the provider ticked for one, without somebody at the button. The security log says so on the claim.
+                    With another `ClaimType` or `Source` it is `400`. From the version that serves `getTreatPlanModule`; one
+                    before it refuses the member with `400`.'
                 PatPlanNum:
                   type:
                   - integer
@@ -58999,7 +59006,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/InsPendingCreate'
+              $ref: '#/components/schemas/InsPendingToCreate'
       responses:
         '201':
           description: Created.
@@ -59027,7 +59034,8 @@ paths:
       x-simple: create
       description: Any signed-in user may, as importing a form does. An entry the same as one the patient already has returns
         409. Texts are trimmed, and dashes and spaces taken out of `SubscriberID`. The patient, the subscriber and the member
-        ID are needed, and `Relationship` is `Self` exactly when the patient is the subscriber.
+        ID are needed, and `Relationship` is `Self` exactly when the patient is the subscriber. With `EFormNum` the security
+        log names the eForm it was taken from.
   /inspendings/{InsPendingNum}:
     get:
       operationId: getInsPending
@@ -63950,6 +63958,10 @@ paths:
           - patient.deleted
           - sheet.*
           By: PatNum
+        - Types:
+          - program.*
+          - provider.*
+          By: All
         - Types:
           - system.screens_changed
           By: PatNum
@@ -120399,7 +120411,7 @@ paths:
       x-simple: create
       description: '`ToothNum` is one tooth (1 to 32, or A to T). Setting a type already set for the tooth replaces it. Movements
         need `Movement` (millimetres or degrees). A drawing or a text belongs to no tooth: there may be any number. Tooth
-        marks enter no security log.'
+        marks enter no security log, but for a missing tooth that was dictated (`setToothMarks` `IsDictated`).'
       x-screens:
       - getChartModule
   /toothinitials/ClearMovements:
@@ -120488,6 +120500,11 @@ paths:
                   type: integer
                   format: int64
                   minimum: 1
+                IsDictated:
+                  type: boolean
+                  default: false
+                  description: The marks come from a dictation, and the security log names each tooth. Only for `Changes`
+                    that `Set` `Missing`, without `ClearTypes`; anything else is `400`.
                 ClearTypes:
                   type: array
                   maxItems: 9
@@ -139977,6 +139994,11 @@ components:
         properties:
           AutoDeposit:
             $ref: '#/components/schemas/ClaimPaymentAutoDeposit'
+          SavedWithRequiredFieldsMissing:
+            type: boolean
+            default: false
+            description: Staff saved although fields the practice requires are missing, which the security log says. From
+              the version that serves `getTreatPlanModule`; one before it refuses the member with `400`.
       x-core: true
     ClaimPaymentToUpdate:
       description: The fields of an insurance payment to change, and its automatic deposit.
@@ -139986,6 +140008,12 @@ components:
         properties:
           AutoDeposit:
             $ref: '#/components/schemas/ClaimPaymentAutoDeposit'
+          SavedWithRequiredFieldsMissing:
+            type: boolean
+            default: false
+            description: Staff saved although fields the practice requires are missing, which the security log says, also
+              when nothing else changed. From the version that serves `getTreatPlanModule`; one before it refuses the member
+              with `400`.
       x-core: true
     ClaimPaymentUpdate:
       type: object
@@ -165978,6 +166006,19 @@ components:
           type: string
           description: As stored.
       x-core: true
+    InsPendingToCreate:
+      description: A new pending insurance entry, and the form it comes from.
+      allOf:
+      - $ref: '#/components/schemas/InsPendingCreate'
+      - type: object
+        properties:
+          EFormNum:
+            type: integer
+            format: int64
+            minimum: 1
+            description: The eForm that was imported. It isn't stored with the entry; the security log of the form's patient
+              names it. `400` when it isn't there.
+      x-core: true
     InsPendingUpdate:
       type: object
       description: The InsPending fields to change; fields left out keep their value.
@@ -168741,6 +168782,7 @@ components:
       - Appointment
       - PlannedAppointment
       - LabSlipSheetNum
+      - Glidewell
       - Covers
       properties:
         LabCase:
@@ -168794,8 +168836,110 @@ components:
           format: int64
           description: The lab slip made for the case, a sheet of the patient that is not deleted; of several the first by
             number. `null` without one. `deleteLabCase` refuses a case that has one.
+        Glidewell:
+          oneOf:
+          - $ref: '#/components/schemas/LabCaseGlidewell'
+          - type: 'null'
+          description: What the window shows for cases that go to Glidewell electronically. `null` unless the program link
+            `Glidewell` is on.
         Covers:
           $ref: common.yaml#/components/schemas/Covers
+      x-core: true
+    LabCaseGlidewell:
+      type: object
+      description: The accounts at Glidewell, and what is stored of the case when it was sent there. It only shows; the API
+        sends nothing to the laboratory.
+      required:
+      - Accounts
+      - Sent
+      properties:
+        Accounts:
+          type: array
+          description: By `AccountNumber`.
+          items:
+            type: object
+            required:
+            - GlidewellAcctNum
+            - AccountNumber
+            - ProvNums
+            properties:
+              GlidewellAcctNum:
+                type: integer
+                format: int64
+              AccountNumber:
+                type: string
+              ProvNums:
+                type: array
+                items:
+                  type: integer
+                  format: int64
+                description: The providers whose default account it is.
+        Sent:
+          description: '`null` for a case that was not sent.'
+          oneOf:
+          - type: object
+            required:
+            - GlidewellAcctNum
+            - Scanner
+            - OrderStatus
+            - VendorRxId
+            - IsAnswerReadable
+            - VendorOrderId
+            - OutboundCarrier
+            - OutboundTrackingNumber
+            - Products
+            - Shade
+            - ToothRange
+            - Notes
+            properties:
+              GlidewellAcctNum:
+                type: integer
+                format: int64
+                description: The account it was sent with, which can be gone from `Accounts`.
+              Scanner:
+                type: string
+                enum:
+                - ITero
+                - Medit
+                description: The scanner it was sent for.
+              OrderStatus:
+                type:
+                - string
+                - 'null'
+                enum:
+                - Initialized
+                - Received
+                - InProgress
+                - OnHold
+                - Shipped
+                - Cancelled
+                - CreditPending
+                - Credited
+                - null
+                description: The last status that the laboratory gave; `null` for one that the program doesn't know.
+              VendorRxId:
+                type: string
+                description: The laboratory's number of the case; empty without one.
+              IsAnswerReadable:
+                type: boolean
+                description: The laboratory's last answer could be read. Without it the members below are empty.
+              VendorOrderId:
+                type: string
+                description: The scanner's order.
+              OutboundCarrier:
+                type: string
+              OutboundTrackingNumber:
+                type: string
+              Products:
+                type: string
+              Shade:
+                type: string
+              ToothRange:
+                type: string
+              Notes:
+                type: string
+                description: The laboratory's notes.
+          - type: 'null'
       x-core: true
     LabCaseList:
       type: object

@@ -1186,6 +1186,7 @@ All of: [ClaimPaymentCreate](#claimpaymentcreate), the fields below.
 | Field | Type | Notes |
 |---|---|---|
 | `AutoDeposit` | [ClaimPaymentAutoDeposit](#claimpaymentautodeposit) |  |
+| `SavedWithRequiredFieldsMissing` | boolean | Staff saved although fields the practice requires are missing, which the security log says. From the version that serves `getTreatPlanModule`; one before it refuses the member with `400`. |
 
 ### ClaimPaymentAutoDeposit
 
@@ -1224,6 +1225,7 @@ All of: [ClaimPaymentUpdate](#claimpaymentupdate), the fields below.
 | Field | Type | Notes |
 |---|---|---|
 | `AutoDeposit` | [ClaimPaymentAutoDeposit](#claimpaymentautodeposit) |  |
+| `SavedWithRequiredFieldsMissing` | boolean | Staff saved although fields the practice requires are missing, which the security log says, also when nothing else changed. From the version that serves `getTreatPlanModule`; one before it refuses the member with `400`. |
 
 ### ClaimPaymentUpdate
 
