@@ -1442,7 +1442,11 @@ Every claim that is waiting to be sent (`W`) or probably sent (`P`), of all clin
 
 **Chosen claims** (`ClaimNums`): exactly these, whatever their status, with the same members and in the same order. For a window that sends or prints claims which it has already, as Edit Claim, the Account and the Treatment Plan do. Like `getClaimEdit` it answers a claim whatever its clinic. One that is gone is left out, and `Covers` has the patients of those that are there.
 
-**What a claim is missing** is not in it: `validateClaims` checks a claim. A client that keeps its result drops it when the claim's `SecDateTEdit` is another one.
+**What a claim is missing** is not in it without `Parts`: `validateClaims` checks a claim. A client that keeps its result drops it when the claim's `SecDateTEdit` is another one.
+
+**With `Parts` `Validation`** and `ClaimNums`, each claim that waits (`W` or `P`) has beside its row what `validateClaims` finds for it, asked with its number alone, as `Validation`. It is `null` for a claim that doesn't wait, for a caller who may not ask `validateClaims`, and when the checks failed or took longer than a second and a half; then the client asks `validateClaims` itself. The rows come in every case. The findings are those of this moment: what they go by beside the claim (a provider, a clinic, the connection) is not in `x-changed-by`. Asked only where the server lists the feature `ClaimsToSendValidation` on `/claims`.
+
+**A save brings both with it:** `saveClaimEdit` with the header `Openpms-Screen: getClaimsToSend?ClaimNums=57&Parts=Validation`, where a window goes on to send the claim that it has just saved.
 
 **What is new** in the list comes when it is opened or refreshed, which always asks the server: whoever has it open is told of changes to its own rows only. Without `ClaimNums`, a `claim.created` of a patient who is not in `Covers` may be a newer claim for this list.
 
@@ -1453,6 +1457,7 @@ Operation: `getClaimsToSend` · since 1.0 · permission: `ClaimSend`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `ClaimNums` | query | array of integer (int64) | Exactly these claims, whatever their status and clinic. One that is gone is left out. Left out, every claim that waits. Added 2026-12-30 within `v1`. |
+| `Parts` | query | array of one of `Validation` | What comes with each claim besides: `Validation`, only with `ClaimNums` (400 without). Added 2026-12-30 within `v1`. |
 
 | May have changed after | Which |
 |---|---|
@@ -4962,6 +4967,7 @@ One claim that waits to be sent, or one of `ClaimNums`.
 | `UnconfirmedSend` | string (date-time), or null | **required** · When the program last tried to send it without learning whether it went, as its history says (a note that begins with "May have been sent"); null when there is no such doubt, and for a claim that does not wait to be sent. |
 | `LegacySend` | [ClaimLegacySend](#claimlegacysend) or null | **required** · As in `Claim`: while its `State` is `Sending` or `Unknown` the claim is not sent. |
 | `SecDateTEdit` | string (date-time), or null | **required** · The claim's last change. |
+| `Validation` | [ClaimValidation](#claimvalidation) or null | Only with `Parts` `Validation`, for whom it was asked: the item of `validateClaims` for this claim. null: ask `validateClaims`, if the claim waits to be sent. |
 
 ### ClearinghouseDelivery
 
