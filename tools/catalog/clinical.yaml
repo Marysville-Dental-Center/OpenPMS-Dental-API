@@ -2708,7 +2708,7 @@ domains:
           create: >-
             `ToothNum` is one tooth (1 to 32, or A to T). Setting a type already set for the tooth replaces it.
             Movements need `Movement` (millimetres or degrees). A drawing or a text belongs to no tooth: there may be any number.
-            Tooth marks enter no security log.
+            Tooth marks enter no security log, but for a missing tooth that was dictated (`setToothMarks` `IsDictated`).
         actions:
           - name: SetMarks
             scope: collection
@@ -2728,6 +2728,7 @@ domains:
               required: [PatNum]
               properties:
                 PatNum: {type: integer, format: int64, minimum: 1}
+                IsDictated: {type: boolean, default: false, description: 'The marks come from a dictation, and the security log names each tooth. Only for `Changes` that `Set` `Missing`, without `ClearTypes`; anything else is `400`.'}
                 ClearTypes: {type: array, maxItems: 9, items: {$ref: '#/components/schemas/ToothMarkType'}}
                 Changes:
                   type: array

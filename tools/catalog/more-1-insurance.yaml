@@ -784,12 +784,14 @@ domains:
         ops: [list, get, create, update, delete]
         filters: [PatNumSubscriber, PatNums]
         create_required: [PatNum]
+        create_request: InsPendingToCreate
         permissions: {read: [FamilyModule], create: [], update: [InsPlanEdit], delete: [InsPlanEdit]}
         descriptions:
           create: >-
             Any signed-in user may, as importing a form does. An entry the same as one the patient already has
             returns 409. Texts are trimmed, and dashes and spaces taken out of `SubscriberID`. The patient, the subscriber and the
             member ID are needed, and `Relationship` is `Self` exactly when the patient is the subscriber.
+            With `EFormNum` the security log names the eForm it was taken from.
         actions:
           - name: Convert
             screens: [getFamilyModule]
@@ -818,6 +820,13 @@ domains:
                   maxItems: 50
             response: InsPendingConvertResult
         schemas:
+          InsPendingToCreate:
+            description: A new pending insurance entry, and the form it comes from.
+            allOf:
+              - {$ref: '#/components/schemas/InsPendingCreate'}
+              - type: object
+                properties:
+                  EFormNum: {type: integer, format: int64, minimum: 1, description: 'The eForm that was imported. It isn''t stored with the entry; the security log of the form''s patient names it. `400` when it isn''t there.'}
           InsPendingConvertResult:
             type: object
             description: What converting pending insurance made.
