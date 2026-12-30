@@ -3847,7 +3847,7 @@ One try to charge, refund, void or save a card at the desk. No token and no card
 
 ### PaymentOnlineTransaction
 
-The newest transaction of a payment on a processor's page. The rest of the processor's answer is not in it.
+The first transaction of a payment on a processor's page, so the sale, also when a void or a return came after it. The rest of the processor's answer is not in it.
 
 | Field | Type | Notes |
 |---|---|---|

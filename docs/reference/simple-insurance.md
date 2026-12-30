@@ -584,20 +584,6 @@ Request body (`application/json`): [DiscountPlanSubCreate](#discountplansubcreat
 
 Answer: [DiscountPlanSub](insurance.md#discountplansub)
 
-### `PUT /discountplansubs/{DiscountSubNum}`
-
-The client saves with `saveDiscountPlanSub`, which finds the patient's row. Of several any one can be named; the discounts go by the one made first.
-
-Operation: `updateDiscountPlanSub` · since 1.0 · permission: any signed-in user · can answer with `getFamilyModule` or `getTreatPlanModule` (`Openpms-Screen`)
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`, or a read by POST (`x-reads-only`) that it names there: the members of its body are then written in the same way, a list with commas, but none that is personal (`x-personal`), such as what is searched for. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have, or that is personal, or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
-
-Request body (`application/json`): [DiscountPlanSubUpdate](#discountplansubupdate)
-
-Answer: [DiscountPlanSub](insurance.md#discountplansub)
-
 ### `DELETE /discountplansubs/{DiscountSubNum}`
 
 As `dropDiscountPlanSub`, with the subscriber note not kept.
@@ -979,28 +965,6 @@ Answer: [SubstitutionLinkList](#substitutionlinklist)
 Operation: `getSubstitutionLink` · since 1.0 · permission: `FamilyModule` or `TPModule`
 
 Answer: [SubstitutionLink](insurance.md#substitutionlink)
-
-### `POST /substitutionlinks`
-
-For this plan, estimate the procedure (`CodeNum`) as if it were `SubstitutionCode` (a procedure code, case-sensitive; stored as it is typed, and one that is no procedure code substitutes nothing) when `SubstOnlyIf` holds (always, molars, second molars, posterior teeth, or never to turn off the code's own substitution). The program's window saves a plan's substitutions with the plan (`saveInsPlanEdit`).
-
-Operation: `createSubstitutionLink` · since 1.0 · permission: `InsPlanEdit`
-
-Request body (`application/json`): [SubstitutionLinkCreate](#substitutionlinkcreate)
-
-Answer: [SubstitutionLink](insurance.md#substitutionlink)
-
-### `PUT /substitutionlinks/{SubstitutionLinkNum}`
-
-Operation: `updateSubstitutionLink` · since 1.0 · permission: `InsPlanEdit`
-
-Request body (`application/json`): [SubstitutionLinkUpdate](#substitutionlinkupdate)
-
-Answer: [SubstitutionLink](insurance.md#substitutionlink)
-
-### `DELETE /substitutionlinks/{SubstitutionLinkNum}`
-
-Operation: `deleteSubstitutionLink` · since 1.0 · permission: `InsPlanEdit`
 
 ## Schemas
 
@@ -1449,17 +1413,6 @@ Fields for a new DiscountPlanSub.
 | `Next` | [NextLink](insurance.md#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](insurance.md#serverdatetime) | **required** |
 
-### DiscountPlanSubUpdate
-
-The DiscountPlanSub fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
-| `DiscountPlanNum` | integer (int64), or null | refers to `discountplan.DiscountPlanNum` · FK to discountplan.DiscountPlanNum, represents which plan the patient is subscribed to |
-| `DateEffective` | string (date), or null | When the discount plan should start to impact procedure fees |
-| `DateTerm` | string (date), or null | When the discount plan should no longer impact procedure fees |
-| `SubNote` | string, at most 65,535 bytes | Note for this sub |
-
 ### DiscountPlanUpdate
 
 The DiscountPlan fields to change; fields left out keep their value.
@@ -1739,17 +1692,6 @@ The PatPlan fields to change; fields left out keep their value.
 | `OrthoAutoFeeBilledOverride` | number, money | Only for Ortho practices. The fee that will be charged out by the auto procedureto insurance each period. Overrides insplan.OrthoAutoFeeBilled. -1 to use insplan default. Instantiated to -1 in the program so that it defaults to the insplan default |
 | `OrthoAutoNextClaimDate` | string (date), or null | Only for Ortho practices. The date before which the next automatic ortho procedure/claim cannot be automatically generated. If blank, this patient's ortho treatment has been stopped |
 
-### SubstitutionLinkCreate
-
-Fields for a new SubstitutionLink.
-
-| Field | Type | Notes |
-|---|---|---|
-| `PlanNum` | integer (int64), or null | **required** · set on create only · refers to `insplan.PlanNum` · FK to insplan.PlanNum |
-| `CodeNum` | integer (int64), or null | **required** · set on create only · refers to `procedurecode.CodeNum` · FK to procedurecode.CodeNum |
-| `SubstitutionCode` | string, at most 25 characters | **required** · FK to procedurecode.ProcCode |
-| `SubstOnlyIf` | [SubstitutionCondition](enums.md#substitutioncondition) | **required** |
-
 ### SubstitutionLinkList
 
 | Field | Type | Notes |
@@ -1757,12 +1699,3 @@ Fields for a new SubstitutionLink.
 | `Items` | array of [SubstitutionLink](insurance.md#substitutionlink) | **required** |
 | `Next` | [NextLink](insurance.md#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](insurance.md#serverdatetime) | **required** |
-
-### SubstitutionLinkUpdate
-
-The SubstitutionLink fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
-| `SubstitutionCode` | string, at most 25 characters | FK to procedurecode.ProcCode |
-| `SubstOnlyIf` | [SubstitutionCondition](enums.md#substitutioncondition) |  |

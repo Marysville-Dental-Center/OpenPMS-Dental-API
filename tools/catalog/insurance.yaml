@@ -7716,14 +7716,14 @@ domains:
 
       - path: discountplansubs
         saved_by: {create: [saveDiscountPlanSub], update: [saveDiscountPlanSub]}
-        screens: {create: [getFamilyModule, getTreatPlanModule], update: [getFamilyModule, getTreatPlanModule], delete: [getFamilyModule, getTreatPlanModule]}
+        screens: {create: [getFamilyModule, getTreatPlanModule], delete: [getFamilyModule, getTreatPlanModule]}
         table: DiscountPlanSub
         key: DiscountSubNum
         noun: DiscountPlanSub
         label: discount plan subscriptions
         label_one: discount plan subscription
         event: discountplansub
-        ops: [list, get, create, update, delete]
+        ops: [list, get, create, delete]
         filters: [DiscountPlanNum]
         create_required: [DiscountPlanNum, PatNum]
         read_only: [PatNum]
@@ -7740,9 +7740,6 @@ domains:
             A patient has at most one discount plan, and not together with insurance. `DateEffective` `null` is stored as no
             date, `DateTerm` `null` means no end. The discounts of the patient's treatment planned procedures are worked out again
             after every write. 409: `has_insurance`, or `exists` when the patient has a discount plan.
-          update: >-
-            The client saves with `saveDiscountPlanSub`, which finds the patient's row. Of several any one can be named; the discounts
-            go by the one made first.
           delete: As `dropDiscountPlanSub`, with the subscriber note not kept.
         actions:
           - name: Save
@@ -7801,14 +7798,13 @@ domains:
         label: procedure substitutions
         label_one: procedure substitution
         event: substitutionlink
-        ops: [list, get, create, update, delete]
+        ops: [list, get]
+        also_emits: [created, updated, deleted]
         filters: [PlanNum, CodeNum, PlanNums]
         create_required: [PlanNum, CodeNum, SubstitutionCode, SubstOnlyIf]
         read_only: [PlanNum, CodeNum]
         permissions: {read: [FamilyModule, TPModule], create: [InsPlanEdit], update: [InsPlanEdit], delete: [InsPlanEdit]}
-        descriptions:
-          create: >-
-            For this plan, estimate the procedure (`CodeNum`) as if it were `SubstitutionCode` (a procedure code,
-            case-sensitive; stored as it is typed, and one that is no procedure code substitutes nothing) when `SubstOnlyIf` holds (always, molars, second molars, posterior teeth, or never to
-            turn off the code's own substitution). The program's window saves a plan's substitutions with the plan
-            (`saveInsPlanEdit`).
+        description: >-
+          For this plan, estimate the procedure (`CodeNum`) as if it were `SubstitutionCode` (a procedure code,
+          case-sensitive; stored as it is typed, and one that is no procedure code substitutes nothing) when `SubstOnlyIf` holds (always, molars, second molars, posterior teeth, or never to
+          turn off the code's own substitution). Written with the plan (`saveInsPlanEdit`, `replaceInsPlanSubstitutionLinks`).
