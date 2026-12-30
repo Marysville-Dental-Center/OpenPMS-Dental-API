@@ -16,7 +16,7 @@ STANDARD_LOWER = {"Problem", "FieldError"}  # RFC 9457 member names stay lowerca
 FORBIDDEN_FIELD = re.compile(r"^(Password|PasswordHash|.*PassHash|.*PrivateKey|ApiKey|APIKeyHash|XChargeToken|PayConnectToken|PaySimpleToken)$", re.I)
 # Members that are never logged or shown by a client, in a request or an answer: x-secret (docs/style.md).
 SECRET_FIELD = re.compile(r"^(.*Password|.*Secret|.*Token|ApiKey|AuthKey|ClientKey|ClinicKey|SubscriptionKey|Pin)$")
-# The only answers that carry a credential (docs/decisions.md, 2026-12-24, 2026-12-27 and 2026-12-28): the schema, its field, and
+# The only answers that carry a credential (docs/decisions.md, 2026-12-24 to 2026-12-30): the schema, its field, and
 # the one operation that may answer it. Nothing else may refer to that schema. Where two operations answer it inside a schema of
 # their own (2026-12-29), these schemas are named, and the text of the member says that no other answer has it.
 SHOWN_CREDENTIALS = (
@@ -26,6 +26,7 @@ SHOWN_CREDENTIALS = (
     ("ProgramLinkCredentials", "Password", "showProgramLinkCredentials"),
     ("ProgramLinkCredentials", "ApiKey", "showProgramLinkCredentials"),
     ("ProgramLinkCredentials", "CardToken", "showProgramLinkCredentials"),
+    ("ProgramLinkToken", "Token", "getProgramLinkToken"),
     ("LegacySignIn", "Password", ("LegacyClaimSend", "LegacyRequest")),
 )
 PASCAL = re.compile(r"^[A-Z][A-Za-z0-9]*$")
