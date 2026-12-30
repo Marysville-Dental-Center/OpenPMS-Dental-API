@@ -1334,11 +1334,13 @@ Operation: `getPatientFamily` · since 1.0 · permission: `FamilyModule`
 
 ### `POST /patients/{PatNum}/ForProgramLink`
 
-**Get what a program link sends of a patient beyond the patient's own record.**
+**Get what a program link, or a document of the health record, holds of a patient beyond the patient's own record.**
 
 A program link starts another program with a patient. Some links send the Social Security number or the birth date, which the answers made for screens mask or leave out. This answers the two for one patient and one link, and only what that link sends, with the link's own settings. The other fields come from the patient's own record. Whoever starts the link gets both. The audit log has an entry before anything is answered, one a day for the same user, patient and link; when that can't be done, the answer is 503 `audit_unavailable` and has nothing of the patient. It has `Cache-Control: no-store` and is not kept for its `Idempotency-Key`: a client asks each time it starts the link, hands the values to the other program and does not keep them. No log line, event or error has a value.
 
 **Which of the two a link gets** is the server's to say. A link that the program has a bridge for gets what that bridge sends. Any other link, one of the practice's own too, gets what its stored texts name (`[SSN]`, `[Birthdate]`, `[Birthdate_yyyyMMdd]`, in capitals or not): `CommandLine`, `Path`, the path of any computer, and `FileTemplate` where there is a `FilePath`. One that names neither gets neither, and so does a plug-in, which is given the patient's number only. What such a text names of the guarantor or the referring provider is not here: the client has it from their own records. The same for `[MonthlyCardsOnFile]`: the client fills it from `listCreditCards`, whose card numbers are masked. When the user may not use that one (403), the client says that the cards were left out, and doesn't send a blank without a word.
+
+**A document of the electronic health record.** With `HealthRecord` in place of `ProgramNum` this has, despite the operation's name, nothing to do with a link: it answers the same two values for a document that the client makes of this patient. A document that goes to another office holds what it holds today: the birth date in each, and the Social Security number in `SummaryOfCare` when it has nine digits, in `Immunizations` and `Visits` when there is one, and in `LabOrder` never. `SSN` is left out where the document has none, `Properties` is empty, and `PatNum` is always the patient that was asked for, a clone too. A patient without a birth date has `null`; whether the document can be made then is the client's to say. The entry in the audit log names the document, one a day for the same user, patient and document, and all that is said above of the answer holds here too.
 
 Only for a signed-in member of the staff (403 `staff_only`). Refused with 409: `link_off` (the link is switched off); `link_discontinued` (its service no longer exists).
 
@@ -1353,7 +1355,7 @@ Request body (`application/json`): object
 
 | Response | Meaning |
 |---|---|
-| `200` | What the link sends. (application/json: [PatientForProgramLink](#patientforprogramlink)) |
+| `200` | What the link sends, or the document holds. (application/json: [PatientForProgramLink](#patientforprogramlink)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
@@ -2935,8 +2937,8 @@ The one value that `showPatientField` was asked for; the other member is left ou
 | Field | Type | Notes |
 |---|---|---|
 | `PatNum` | integer (int64) | **required** · The patient to send. It is another than the one asked for where that one is a clone and the practice uses clones (`ShowFeaturePatientClone`): then the original, whose other fields the client sends. |
-| `SSN` | string | The Social Security number as it is stored, blank where there is none. Only when the link sends it. |
-| `Birthdate` | string (date), or null | Null where none is stored. Only when the link sends it. |
+| `SSN` | string | The Social Security number as it is stored, blank where there is none. Only when the link sends it, or the document holds it. |
+| `Birthdate` | string (date), or null | Null where none is stored. Only when the link sends it, and for every document. |
 | `LeftOut` | array of one of `SSN` | **required** · Empty: whoever starts a link gets all that it sends. Kept for clients that read it. |
 | `Properties` | array of [ProgramProperty](#programproperty) | **required** · The settings of this link by their number: all it has, for each clinic and each computer; the client takes the one of its clinic and its computer, as from the list. The value of one marked `IsHighSecurity` is here for whoever starts a link that the program has a bridge for; of any other link it is absent for a caller without `Setup`, as in the list. The `PropertyValue` of a credential is left out, as in every answer. Headquarters' `Location ID` of `XDR` is left out for a user restricted to clinics. Empty for a link that starts a plug-in. |
 
