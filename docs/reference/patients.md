@@ -3270,6 +3270,9 @@ One race or ethnicity of a patient, as a CDC race and ethnicity code (`CdcrecCod
 | `PatNum` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum |
 | `Race` | [PatRace](enums.md#patrace) | read-only · Deprecated. CdcrecCode should be used exclusively |
 | `CdcrecCode` | string, at most 255 characters | FK to cdcrec.CdcrecCode. Example 2054-5. The value 'Declined to Specify' is stored as ASKU-ETHNICITY for ethnicity and ASKU-RACE as race |
+| `Description` | string | read-only · What the practice's list of the CDC's race and ethnicity codes calls `CdcrecCode`. Empty for a code that the list doesn't have, and for the program's own codes `ASKU-RACE` and `ASKU-ETHNICITY` (the patient declined to tell the race, or the ethnicity) and `MULTI-RACE` (more than one race): for those three the client has words of its own. Like the two members beside it in the answers of `listPatientRaces`, `getPatientRace` and `replacePatientRaces`. It isn't stored, `replacePatientRaces` doesn't take it, and it is no part of the `ETag`. |
+| `HeirarchicalCode` | string | read-only · The place of `CdcrecCode` in the order of the codes, such as `R5` or `E1.06`, spelled as in the list. Empty where `Description` has no entry of the list. |
+| `IsEthnicity` | boolean | read-only · An ethnicity and no race: the code's place begins with `E`, or it is `ASKU-ETHNICITY`. `false` for a code that the list doesn't have. |
 
 ### PatientReferrals
 

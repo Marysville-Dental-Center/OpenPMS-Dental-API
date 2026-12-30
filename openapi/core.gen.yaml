@@ -21108,7 +21108,9 @@ paths:
         take back a procedure just added when its Edit Procedure is cancelled: no checks, every row deleted. The multi-visit
         group''s claims are then updated by `updateMultiVisitClaims` (`Changed`), as `Procedures.Delete` updates the group
         after this step. Answers with the rows deleted. Emits `claimproc.deleted` for each. Feature `ClaimsArea` on `/claims`
-        (decision 2026-12-16); `409` `claims_owned_by_program` while the program owns the area.'
+        (decision 2026-12-16); `409` `claims_owned_by_program` while the program owns the area. From the version that serves
+        `getTreatPlanModule`, with `Force`, the blue book''s rows of the claims that the procedure was on are brought up to
+        date.'
       x-billing-write: true
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
@@ -21816,7 +21818,8 @@ paths:
         the first insurance payment type, the rows'' date and clinic) with the rows attached; and the unearned patient payments
         with their splits, each with the security log `PaymentCreate` and `LogText`. Nothing is written when there is nothing
         to move. The family balancer''s job and window runs (`runFamilyBalancer`, `Overpayment`) do the same. Feature `ClaimsArea`
-        on `/claims` (decision 2026-12-16); `409` `claims_owned_by_program` while the program owns the area.'
+        on `/claims` (decision 2026-12-16); `409` `claims_owned_by_program` while the program owns the area. From the version
+        that serves `getTreatPlanModule`, it ends by bringing the blue book''s rows of the claims up to date.'
       x-billing-write: true
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
@@ -21928,7 +21931,8 @@ paths:
         made, the security log `ClaimProcReceivedEdit` with `LogText` under the caller. The program checks `PaymentCreate`
         for it (its own comment: by the payment permission, though the rows are insurance supplementals). The Family Balancer''s
         transfer is the API''s own (`runFamilyBalancer`). Feature `ClaimsArea` on `/claims` (decision 2026-12-16); `409` `claims_owned_by_program`
-        while the program owns the area.'
+        while the program owns the area. From the version that serves `getTreatPlanModule`, it ends by bringing the blue book''s
+        rows of the claims up to date.'
       x-billing-write: true
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
@@ -22132,7 +22136,8 @@ paths:
         and Edit All Procedures'' (`FormProcEditAll`): `ProcDate`, `ProvNum` and `ClinicNum`; none, as the program checks
         none at this step beyond the procedure''s own edit, which the window checked before. A row on a claim dated on its
         seat (feature `ClaimSeatDate`: its procedure''s hold released `On` `Seat`) keeps its `ProcDate`, the seat''s, and
-        takes the provider and clinic.'
+        takes the provider and clinic. From the version that serves `getTreatPlanModule`, the update of a row on a claim ends
+        by bringing the blue book''s rows of the claim up to date.'
       x-billing-write: true
       x-screens:
       - getAccountModule
@@ -22236,7 +22241,8 @@ paths:
         makes it there (`Estimate`, or `CapEstimate` for a capitation plan, `CapComplete` when the new procedure is complete);
         of a procedure the calling user entered (`procedurelog.SecUserNumEntry` the API''s acting user) today (`DateEntryC`,
         in the practice''s time zone). Those are every row the window''s Cancel deletes, so this is no deviation; no permission,
-        as the window checks none at its Cancel.'
+        as the window checks none at its Cancel. From the version that serves `getTreatPlanModule`, the delete of a row on
+        a claim ends by bringing the blue book''s rows of the claim up to date.'
       x-billing-write: true
       x-screens:
       - getAccountModule
@@ -22360,7 +22366,8 @@ paths:
         by case, as the program checks them** (the listed permissions are the ones some case needs; the operation checks the
         case''s, `403` otherwise): `Context` `OverpaidUnderpaid`, the window''s save and To Supplemental, needs only `ClaimView`,
         the permission Edit Claim is opened with, as the window checks none; without `Context`, `InsPayCreate` or `InsPayEdit`,
-        as published.'
+        as published. From the version that serves `getTreatPlanModule`, it ends by bringing the blue book''s rows of the
+        claim up to date.'
       x-billing-write: true
       parameters:
       - name: ClaimProcNum
@@ -22452,7 +22459,8 @@ paths:
         `Procedures.IsProcComplEditAuthorized`): refused (`403`) when the procedure is locked, or, for a procedure `C`, `EO`
         or `EC`, when the caller lacks `ProcCompleteEdit` (`ProcExistingEdit` for `EO` and `EC`) at the procedure''s date
         for the check (`ProcDate`; `DateEntryC` for `EO` and `EC`), as the window then disables its Save. Emits `claimproc.updated`.
-        Feature `ClaimsArea` on `/claims`.'
+        Feature `ClaimsArea` on `/claims`. From the version that serves `getTreatPlanModule`, the save of a row on a claim
+        ends by bringing the blue book''s rows of the claim up to date.'
       x-billing-write: true
       parameters:
       - name: ClaimProcNum
@@ -22524,7 +22532,8 @@ paths:
       x-permission:
       - InsPayCreate
       description: 'For money the payer sends after the claim was received: a new `Supplemental` row on the same procedure
-        and claim, received now, with the amount given. Attach it to an insurance payment afterwards like any received row.'
+        and claim, received now, with the amount given. Attach it to an insurance payment afterwards like any received row.
+        From the version that serves `getTreatPlanModule`, it ends by bringing the blue book''s rows of the claim up to date.'
       x-billing-write: true
       parameters:
       - name: ClaimProcNum
@@ -24818,7 +24827,8 @@ paths:
         the claim `R` with `DateReceived` today and its totals; one security log per claim, `ClaimSentEdit`, "Claim on Date
         Entry: {date} has been zeroed out." in the program''s words; then, when `ClaimPrimaryReceivedRecalcSecondary` is on,
         the next insurance''s claims recalculated (`CalculateAndUpdateSecondariesFromPrimaries`). Pre-authorizations are refused
-        (`422` `preauth`), as in the program. Emits `claim.received` for each. Feature `ClaimsArea` on `/claims`.'
+        (`422` `preauth`), as in the program. Emits `claim.received` for each. Feature `ClaimsArea` on `/claims`. From the
+        version that serves `getTreatPlanModule`, it also brings the blue book''s rows of the claims up to date.'
       x-billing-write: true
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
@@ -25411,7 +25421,8 @@ paths:
         again finishes what stopped. Once the claim procedures are written the server finishes the rest by itself. `409` `record_busy`
         while the family''s account is being written; `409` `record_changed` when somebody changed the claim''s payment since
         the stop, and nothing is written over it; `409` `save_unfinished`, with `LedgerSaveNum`, while another payment on
-        the claim is unfinished, and `409` `split_unfinished` while a split of it is.'
+        the claim is unfinished, and `409` `split_unfinished` while a split of it is. From the version that serves `getTreatPlanModule`,
+        the save ends by bringing the blue book''s rows of the claim up to date, in every `Mode`.'
       x-billing-write: true
       parameters:
       - name: ClaimNum
@@ -25816,7 +25827,8 @@ paths:
         a claim behind it): a `ClaimStatus` other than the stored one, whatever it is, is refused with `409` `claim_seat_held`;
         a person sends it without the seat with `releaseClaimSeatHold` `On` `PrepDate`. A row''s `ProcDate` the window sends
         is saved as sent; the release dates every row again. Feature `ClaimsLegacySending`: `409` `claim_being_sent` for a
-        claim the program is sending, or of which nobody knows whether it went (`LegacySend`).'
+        claim the program is sending, or of which nobody knows whether it went (`LegacySend`). From the version that serves
+        `getTreatPlanModule`, the save ends by bringing the blue book''s rows of the claim up to date.'
       x-billing-write: true
       parameters:
       - name: ClaimNum
@@ -91246,7 +91258,8 @@ paths:
         and the prosthesis (`Prosthesis`, `DateOriginalProsth`) with a line for each procedure. It needs what changing the
         claim needs: nothing for one not sent yet, `ClaimSentEdit` or `PreAuthSentEdit` at the day it was sent for another.
         It takes no other field; without it, those fields are refused, and one of `ChartModule`, `TPModule`, `AppointmentsModule`
-        and `AccountModule` is needed.'
+        and `AccountModule` is needed. When the date or fee of a procedure that is paid on a claim changes, the blue book''s
+        rows of that claim are brought up to date.'
       x-billing-write: true
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
@@ -93106,7 +93119,8 @@ paths:
         procedures be completed in their window or the chart (`AllowSettingProcsComplete`): the appointment is completed instead;
         `patient_paid` when a completed procedure with patient payments is to have another status: they are taken off first;
         `group_note` for a group note, which `updateProcedureGroupNote` saves. 409 `ortho_procedure`: the status of a completed
-        procedure of an ortho case, its code and its fee do not change until it is detached.'
+        procedure of an ortho case, its code and its fee do not change until it is detached. When the code, date, fee or quantity
+        of a procedure that is paid on a claim changes, the blue book''s rows of that claim are brought up to date.'
       x-billing-write: true
       x-signer: 1
       parameters:
@@ -180662,6 +180676,27 @@ components:
           maxLength: 255
           description: FK to cdcrec.CdcrecCode. Example 2054-5. The value 'Declined to Specify' is stored as ASKU-ETHNICITY
             for ethnicity and ASKU-RACE as race
+        Description:
+          type: string
+          description: 'What the practice''s list of the CDC''s race and ethnicity codes calls `CdcrecCode`. Empty for a code
+            that the list doesn''t have, and for the program''s own codes `ASKU-RACE` and `ASKU-ETHNICITY` (the patient declined
+            to tell the race, or the ethnicity) and `MULTI-RACE` (more than one race): for those three the client has words
+            of its own. Like the two members beside it in the answers of `listPatientRaces`, `getPatientRace` and `replacePatientRaces`.
+            It isn''t stored, `replacePatientRaces` doesn''t take it, and it is no part of the `ETag`.'
+          readOnly: true
+          x-computed: true
+        HeirarchicalCode:
+          type: string
+          description: The place of `CdcrecCode` in the order of the codes, such as `R5` or `E1.06`, spelled as in the list.
+            Empty where `Description` has no entry of the list.
+          readOnly: true
+          x-computed: true
+        IsEthnicity:
+          type: boolean
+          description: 'An ethnicity and no race: the code''s place begins with `E`, or it is `ASKU-ETHNICITY`. `false` for
+            a code that the list doesn''t have.'
+          readOnly: true
+          x-computed: true
       x-key: PatientRaceNum
       x-saved-by:
         create:
