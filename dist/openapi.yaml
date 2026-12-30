@@ -23882,7 +23882,9 @@ paths:
         none at this step beyond the procedure''s own edit, which the window checked before. A row on a claim dated on its
         seat (feature `ClaimSeatDate`: its procedure''s hold released `On` `Seat`) keeps its `ProcDate`, the seat''s, and
         takes the provider and clinic. From the version that serves `getTreatPlanModule`, the update of a row on a claim ends
-        by bringing the blue book''s rows of the claim up to date.'
+        by bringing the blue book''s rows of the claim up to date. From the version that serves `getTreatPlanModule`, `MarkAllReceived`
+        answers a row that is `Received` already as it is and writes nothing; a `Supplemental` row that is not a lab''s changed
+        since it was read and is refused with `409` `row_changed` and its `ClaimProcNum`.'
       x-billing-write: true
       x-screens:
       - getAccountModule
@@ -27627,7 +27629,12 @@ paths:
         serves `getTreatPlanModule`, a `ClaimIdentifier` that is sent empty or as spaces is filled in (`Claims.ConvertClaimId`:
         the preference `ClaimIdPrefix` with the patient''s values, then the claim''s number), whatever the claim''s status;
         left out, the stored one stays. When it was filled in with a social security number or a birth date that the caller
-        may not see, the answer comes without `ClaimIdentifier`; its `ETag` is the claim''s.'
+        may not see, the answer comes without `ClaimIdentifier`; its `ETag` is the claim''s. From the version that serves
+        `getTreatPlanModule`, a row that changed since it was read is refused before anything is written, with `409` `row_changed`
+        and its `ClaimProcNum`: one with another `SecDateTEdit` than was sent; one that is `Received` or `Supplemental` and
+        is sent with a status before that, or with another `InsPayAmt`, `WriteOff`, `DedApplied` or `ClaimPaymentNum`; and
+        any row with an `InsPayAmt` that is sent with another one. A payment is corrected with `saveClaimProc`. A member that
+        is left out is not compared. The client reads the claim again.'
       x-billing-write: true
       parameters:
       - name: ClaimNum
@@ -177508,6 +177515,13 @@ components:
                 ClaimProcNum:
                   type: integer
                   format: int64
+                SecDateTEdit:
+                  type:
+                  - string
+                  - 'null'
+                  format: date-time
+                  description: 'The row''s time as the client last read it: refused with `409` `row_changed` when the row
+                    has another one now. Left out or null: not compared. From the version that serves `getTreatPlanModule`.'
         Attachments:
           type:
           - array
@@ -252388,7 +252402,8 @@ components:
           type: integer
           format: int64
           description: 'For `400` with `code` `validation_failed` (`saveClaimEdit`): the row of `ClaimProcs` that is not of
-            the claim. Added 2026-12-29 within `v1`.'
+            the claim. Added 2026-12-29 within `v1`. For `409` with `code` `row_changed` (`saveClaimEdit`, `updateClaimProc`):
+            the row that changed since it was read. Added 2026-12-30 within `v1`.'
         CodeNum:
           type: integer
           format: int64

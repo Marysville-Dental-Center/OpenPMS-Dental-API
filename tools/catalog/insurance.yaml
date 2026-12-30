@@ -2875,6 +2875,9 @@ domains:
               From the version that serves `getTreatPlanModule`, a `ClaimIdentifier` that is sent empty or as spaces is filled in (`Claims.ConvertClaimId`: the preference `ClaimIdPrefix`
               with the patient's values, then the claim's number), whatever the claim's status; left out, the stored one stays. When it was filled in with a social security number or a birth date that the caller may not see, the answer comes without
               `ClaimIdentifier`; its `ETag` is the claim's.
+              From the version that serves `getTreatPlanModule`, a row that changed since it was read is refused before anything is written, with `409` `row_changed` and its `ClaimProcNum`: one with another
+              `SecDateTEdit` than was sent; one that is `Received` or `Supplemental` and is sent with a status before that, or with another `InsPayAmt`, `WriteOff`, `DedApplied` or `ClaimPaymentNum`; and any row with an
+              `InsPayAmt` that is sent with another one. A payment is corrected with `saveClaimProc`. A member that is left out is not compared. The client reads the claim again.
             permission: [ClaimView]
             billing_write: true
             if_match: true
@@ -4266,6 +4269,7 @@ domains:
                       required: [ClaimProcNum]
                       properties:
                         ClaimProcNum: {type: integer, format: int64}
+                        SecDateTEdit: {type: [string, "null"], format: date-time, description: 'The row''s time as the client last read it: refused with `409` `row_changed` when the row has another one now. Left out or null: not compared. From the version that serves `getTreatPlanModule`.'}
               Attachments:
                 type: [array, "null"]
                 description: The claim's attached images, all of them (written again as the program writes them); null leaves them unchanged.
@@ -5124,6 +5128,8 @@ domains:
             the provider and clinic.
             From the version that serves `getTreatPlanModule`, the update of a row on a claim ends by bringing the blue
             book's rows of the claim up to date.
+            From the version that serves `getTreatPlanModule`, `MarkAllReceived` answers a row that is `Received` already as it is and writes nothing; a `Supplemental` row that is not a lab's changed since it was read and is
+            refused with `409` `row_changed` and its `ClaimProcNum`.
           delete: >-
             Refused with 409 if the row is attached to an insurance payment, has supplemental payments, is the
             last procedure on its claim, or is an estimate the client manages (`estimate_managed`; the `Context` cases
