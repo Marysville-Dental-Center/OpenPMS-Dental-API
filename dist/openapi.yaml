@@ -96686,11 +96686,12 @@ paths:
         and `PaySimple` or `PaySimpleACH` for `PaySimple`, there only for a number that is typed: a void, a refund and a saved
         card are the server''s own calls (409 `by_server`), as are those of the sources `XWeb` and `EdgeExpressCNP`. `Xcharge`
         also with `CreditCardNum`, a saved card that X-Charge''s gateway holds, whatever its `CCSource`, to change or remove
-        it there (`AccountModule`) or to check it in Database Maintenance (`Setup`): the answer then also has `CardToken`,
-        the token under which that card is held, with one entry in the security log for both. With `CardTransactionNum` it
-        has none, as `startCardTransaction` answers the token. `PreXionViewer`, `DentalStudio` and `Clerri`: any member of
-        the staff who may start the link, by the rule of `getPatientForProgramLink`; so also `DemandForce`, for the file that
-        its program on the computer reads. No other link has any here (409 `by_server`).
+        it there (`AccountModule`); with `Setup` alone, to check it in Database Maintenance, only a card of `listCreditCardsStoredAtXCharge`,
+        and any other is refused as one that isn''t there. The answer then also has `CardToken`, the token under which that
+        card is held, with one entry in the security log for both. With `CardTransactionNum` it has none, as `startCardTransaction`
+        answers the token. `PreXionViewer`, `DentalStudio` and `Clerri`: any member of the staff who may start the link, by
+        the rule of `getPatientForProgramLink`; so also `DemandForce`, for the file that its program on the computer reads.
+        No other link has any here (409 `by_server`).
 
 
         **Whose they are.** The clinic''s own for `Xcharge` and `EdgeExpress`, and none is taken from another clinic or the
