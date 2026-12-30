@@ -513,13 +513,14 @@ domains:
                 - {Types: [treatplan.*], By: PatNum, When: [Texts, ToothChart]}
                 - {Types: [toothinitial.*, orthohardware.*], By: PatNum, When: [ToothChart]}
                 - {Types: [patplan.*, inssub.*, claimproc.*, claim.*], By: PatNum, When: [Texts, Coverages]}
+                - {Types: [sheet.*], By: PatNum, When: [Texts]}
                 - {Types: [document.*, mount.*, mountitem.*], By: PatNum, When: [Pictures]}
                 - {Types: [sheetdef.*, sheetfielddef.*], By: All}
                 - {Types: [insplan.*, benefit.*, covcat.*, covspan.*, codegroup.*, procedurecode.*], By: All, When: [Texts, Coverages]}
                 - {Types: [carrier.*, employer.*, feesched.*, definition.*, provider.*, clinic.*, site.*, recalltype.*, diseasedef.*, allergydef.*, medication.*, referral.*], By: All, When: [Texts]}
                 - {Types: [system.screens_changed], By: PatNum}
               Also: [Date, Rights, Preferences]
-              Preferences: [PatientDOBMasked, PatientSSNMasked, PracticeTitle, PracticeAddress, PracticeAddress2, PracticeCity, PracticeST, PracticeZip, PracticePhone, PracticeDefaultProv, EasyHideDentalSchools, EasyNoClinics, ShowPreferredPronounsForPats, UseInternationalToothNumbers, RecallTypeSpecialProphy, RecallTypeSpecialPerio]
+              Preferences: [PatientDOBMasked, PatientSSNMasked, PracticeTitle, PracticeAddress, PracticeAddress2, PracticeCity, PracticeST, PracticeZip, PracticePhone, PracticeDefaultProv, EasyHideDentalSchools, EasyNoClinics, ShowPreferredPronounsForPats, UseInternationalToothNumbers, RecallTypeSpecialProphy, RecallTypeSpecialPerio, TreatPlanSortByTooth]
             response: PatientDashboard
             response_description: What the dashboard shows of the patient.
           - name: SetGuarantor

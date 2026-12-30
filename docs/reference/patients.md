@@ -2006,6 +2006,7 @@ Operation: `getPatientDashboard` · since 1.0 · permission: `DashboardWidget`
 | `treatplan.*` | of a patient in `Covers.PatNums`, only with `Texts`, `ToothChart` |
 | `toothinitial.*`, `orthohardware.*` | of a patient in `Covers.PatNums`, only with `ToothChart` |
 | `patplan.*`, `inssub.*`, `claimproc.*`, `claim.*` | of a patient in `Covers.PatNums`, only with `Texts`, `Coverages` |
+| `sheet.*` | of a patient in `Covers.PatNums`, only with `Texts` |
 | `document.*`, `mount.*`, `mountitem.*` | of a patient in `Covers.PatNums`, only with `Pictures` |
 | `sheetdef.*`, `sheetfielddef.*` | any |
 | `insplan.*`, `benefit.*`, `covcat.*`, `covspan.*`, `codegroup.*`, `procedurecode.*` | any, only with `Texts`, `Coverages` |
@@ -2013,7 +2014,7 @@ Operation: `getPatientDashboard` · since 1.0 · permission: `DashboardWidget`
 | `system.screens_changed` | of a patient in `Covers.PatNums` |
 | without an event of its own | another day has begun |
 | without an event of its own | the caller's permissions or clinics changed |
-| without an event of its own | a preference changed: `PatientDOBMasked`, `PatientSSNMasked`, `PracticeTitle`, `PracticeAddress`, `PracticeAddress2`, `PracticeCity`, `PracticeST`, `PracticeZip`, `PracticePhone`, `PracticeDefaultProv`, `EasyHideDentalSchools`, `EasyNoClinics`, `ShowPreferredPronounsForPats`, `UseInternationalToothNumbers`, `RecallTypeSpecialProphy`, `RecallTypeSpecialPerio` |
+| without an event of its own | a preference changed: `PatientDOBMasked`, `PatientSSNMasked`, `PracticeTitle`, `PracticeAddress`, `PracticeAddress2`, `PracticeCity`, `PracticeST`, `PracticeZip`, `PracticePhone`, `PracticeDefaultProv`, `EasyHideDentalSchools`, `EasyNoClinics`, `ShowPreferredPronounsForPats`, `UseInternationalToothNumbers`, `RecallTypeSpecialProphy`, `RecallTypeSpecialPerio`, `TreatPlanSortByTooth` |
 
 | Response | Meaning |
 |---|---|

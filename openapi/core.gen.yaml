@@ -82613,6 +82613,11 @@ paths:
           - Texts
           - Coverages
         - Types:
+          - sheet.*
+          By: PatNum
+          When:
+          - Texts
+        - Types:
           - document.*
           - mount.*
           - mountitem.*
@@ -82674,6 +82679,7 @@ paths:
         - UseInternationalToothNumbers
         - RecallTypeSpecialProphy
         - RecallTypeSpecialPerio
+        - TreatPlanSortByTooth
   /patients/{PatNum}/DisbandSuperFamily:
     post:
       operationId: disbandSuperFamily
