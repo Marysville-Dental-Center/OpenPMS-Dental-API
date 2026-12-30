@@ -5109,7 +5109,7 @@ domains:
           - {name: DueTo, description: 'Only cases due on or before this time.', schema: {type: string, format: date-time}}
           - {name: Open, description: 'true: only cases not yet checked in; false: only finished ones.', schema: {type: boolean}}
         create_required: [PatNum, LaboratoryNum, ProvNum]
-        screens: {create: [getAppointmentEdit, listLabCasesShown], update: [getAppointmentEdit, listLabCasesShown], delete: [getAppointmentEdit, getChartModule, listLabCasesShown], save: [getAppointmentEdit, getChartModule, listLabCasesShown]}
+        screens: {create: [getAppointmentEdit, listLabCasesShown], update: [getAppointmentEdit, listLabCasesShown, getLabCaseEdit], delete: [getAppointmentEdit, getChartModule, listLabCasesShown], save: [getAppointmentEdit, getChartModule, listLabCasesShown, getLabCaseEdit]}
         read_only: [PatNum]
         permissions: {read: [AppointmentsModule, ChartModule, TPModule], create: [AppointmentsModule, ChartModule, TPModule], update: [AppointmentsModule, ChartModule, TPModule], delete: [AppointmentsModule, ChartModule, TPModule]}
         descriptions:
@@ -5131,6 +5131,30 @@ domains:
           children:
             - {as: Products, table: LabCaseProduct, parent: LabCaseNum, order: By `LabCaseProductNum`.}
         actions:
+          - name: Edit
+            scope: item
+            method: GET
+            operationId: getLabCaseEdit
+            summary: Get a lab case with all its edit window shows.
+            description: >-
+              What the program's Edit Lab Case window shows, in one answer: the lab case with its products, the patient, its appointment and its planned one, and whether there is a lab slip.
+              The laboratories and their turnaround times are `listLaboratories` and `listLabTurnarounds`.
+
+
+              **`LabCase`** has the `ETag` of `getLabCaseWhole`, so a client sends it as `If-Match` with `saveLabCase` or `deleteLabCase` without reading again. The answer's own `ETag` is
+              the whole window's.
+
+
+              A patient or an appointment that is gone is `null`; without its patient the program only shows and deletes the case. It changes nothing, and is no opening of the patient's record.
+            permission: [AppointmentsModule, ChartModule, TPModule]
+            changed_by:
+              Events:
+                - {Types: [labcase.*], By: Key}
+                - {Types: [appointment.*, patient.updated, patient.deleted, sheet.*], By: PatNum}
+                - {Types: [system.screens_changed], By: PatNum}
+              Also: [Rights]
+            response: LabCaseEditWindow
+            response_description: The lab case's window.
           - name: Attach
             scope: collection
             operationId: attachLabCases
@@ -5196,6 +5220,45 @@ domains:
             response: LabCasesShown
             response_description: The lab cases.
         schemas:
+          LabCaseEditWindow:
+            type: object
+            description: What the window for a lab case shows.
+            required: [LabCase, Patient, Appointment, PlannedAppointment, LabSlipSheetNum, Covers]
+            properties:
+              LabCase:
+                description: The lab case with its products, as `getLabCaseWhole` has it.
+                allOf:
+                  - {$ref: '#/components/schemas/LabCaseWhole'}
+                  - type: object
+                    required: [ETag]
+                    properties:
+                      ETag: {type: string, description: 'The `ETag` that `getLabCaseWhole` answers with.'}
+              Patient:
+                description: '`null` when the patient is gone.'
+                oneOf:
+                  - type: object
+                    required: [PatNum, LName, FName, MiddleI, Preferred]
+                    properties:
+                      PatNum: {type: integer, format: int64}
+                      LName: {type: string}
+                      FName: {type: string}
+                      MiddleI: {type: string}
+                      Preferred: {type: string}
+                  - {type: 'null'}
+              Appointment: {oneOf: [{$ref: '#/components/schemas/LabCaseAppointment'}, {type: 'null'}], description: 'The appointment of `AptNum`; `null` without one, or when it is gone.'}
+              PlannedAppointment: {oneOf: [{$ref: '#/components/schemas/LabCaseAppointment'}, {type: 'null'}], description: The same of `PlannedAptNum`.}
+              LabSlipSheetNum: {type: [integer, 'null'], format: int64, description: 'The lab slip made for the case, a sheet of the patient that is not deleted; of several the first by number. `null` without one. `deleteLabCase` refuses a case that has one.'}
+              Covers: {$ref: 'common.yaml#/components/schemas/Covers'}
+          LabCaseAppointment:
+            type: object
+            x-table: appointment
+            description: An appointment that a lab case is for.
+            required: [AptNum, AptStatus, AptDateTime, ProcDescript]
+            properties:
+              AptNum: {type: integer, format: int64}
+              AptStatus: {$ref: '#/components/schemas/ApptStatus'}
+              AptDateTime: {type: [string, 'null'], format: date-time, description: 'Of a planned one, only its day means anything.'}
+              ProcDescript: {type: string}
           LabCaseShown:
             type: object
             x-table: labcase

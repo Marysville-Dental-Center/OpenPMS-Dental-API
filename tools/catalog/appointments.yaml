@@ -72,7 +72,7 @@ domains:
           - ClinicNums
         create_required: [PatNum, AptStatus]
         read_only: [ProcDescript, ProcsColored, InsPlan1, InsPlan2, ItemOrderPlanned]
-        screens: {create: [getAppointmentPeriod], delete: [getAppointmentPeriod, getChartModule]}
+        screens: {create: [getAppointmentPeriod, getPatientAppointments], delete: [getAppointmentPeriod, getChartModule, getPatientAppointments]}
         permissions:
           read: [AppointmentsModule]
           get: [AppointmentsModule, ChartModule]
@@ -453,20 +453,23 @@ domains:
             permission: [AppointmentsModule, FamilyModule, AccountModule, TPModule, ChartModule, ImagingModule, ManageModule]
             query:
               - name: Parts
-                description: What the answer has of the parts that a window may hide. Left out, all but `Requirements`, which only a dental school has.
+                description: >-
+                  What the answer has of the parts that a window may hide. Left out, all but `Requirements`, which only a dental school has, and `Prepaid`, which only the
+                  question about a broken appointment needs.
                 style: form
                 explode: false
                 schema:
                   type: array
-                  items: {type: string, enum: [Comms, LabCases, Requirements, Balances, EstPatientPortion]}
+                  items: {type: string, enum: [Comms, LabCases, Requirements, Balances, EstPatientPortion, Prepaid]}
             changed_by:
               Events:
                 - Types: [appointment.*, apptfield.*, procedure.*, procnote.*, claimproc.*, claim.created, claim.updated, claim.received, claim.deleted, adjustment.*, patplan.*, inssub.*, discountplansub.*, patient.*, commlog.*, emailmessage.*, labcase.*, reqstudent.*, hl7msg.*]
                   By: PatNum
                 - {Types: [insplan.*, carrier.*, discountplan.*, procedurecode.*, laboratory.*, apptfielddef.*, fielddeflink.*], By: All}
+                - {Types: [paysplit.*], By: PatNum, When: [Parts]}
                 - {Types: [system.screens_changed], By: PatNum}
               Also: [Date, Rights, Preferences]
-              Preferences: [LanguageAndRegion, PatientDOBMasked]
+              Preferences: [LanguageAndRegion, PatientDOBMasked, PrePayAllowedForTpProcs]
             response: AppointmentEditWindow
             response_description: The appointment's window.
           - name: NewEdit
@@ -503,7 +506,7 @@ domains:
           - name: Planned
             scope: collection
             operationId: createPlannedAppointment
-            screens: [getChartModule, getTreatPlanModule]
+            screens: [getChartModule, getTreatPlanModule, getPatientAppointments]
             summary: Create a planned appointment from treatment-planned procedures or an appointment type.
             description: >-
               A planned appointment records the next visit the patient needs, before it is scheduled. Send
@@ -536,7 +539,7 @@ domains:
           - name: SchedulePlanned
             scope: item
             operationId: schedulePlannedAppointment
-            screens: [getAppointmentPeriod, getChartModule]
+            screens: [getAppointmentPeriod, getChartModule, getPatientAppointments]
             summary: Schedule a planned appointment at a time and operatory.
             description: >-
               Copies the planned appointment into a new scheduled one (its `NextAptNum` pointing at the planned one), with
@@ -566,7 +569,7 @@ domains:
           - name: Move
             scope: item
             operationId: moveAppointment
-            screens: [getAppointmentPeriod]
+            screens: [getAppointmentPeriod, getPatientAppointments]
             summary: Move an appointment to another time, operatory or provider, or put one from the pinboard on the schedule.
             description: >-
               An unscheduled or broken appointment becomes scheduled. The clinic becomes the operatory's, else the patient's,
@@ -615,7 +618,7 @@ domains:
           - name: Break
             scope: item
             operationId: breakAppointment
-            screens: [getAppointmentPeriod, getChartModule]
+            screens: [getAppointmentPeriod, getChartModule, getPatientAppointments]
             summary: Break an appointment, as missed or cancelled.
             description: >-
               Sets the appointment `Broken`, whatever its status but a patient note's (`409` `patient_note`), and records a
@@ -649,7 +652,7 @@ domains:
           - name: Unschedule
             scope: item
             operationId: unscheduleAppointment
-            screens: [getAppointmentPeriod, getChartModule]
+            screens: [getAppointmentPeriod, getChartModule, getPatientAppointments]
             summary: Take an appointment off the schedule and put it on the unscheduled list.
             description: >-
               Sets `AptStatus` to `UnschedList` and clears `Op`; the procedures stay attached. A complete one needs
@@ -670,7 +673,7 @@ domains:
           - name: Complete
             scope: item
             operationId: completeAppointment
-            screens: [getAppointmentPeriod, getChartModule]
+            screens: [getAppointmentPeriod, getChartModule, getPatientAppointments]
             summary: Set an appointment complete, with its procedures.
             description: >-
               The one Set Complete, of the Appointments module and of the chart. The appointment becomes `Complete`, with the
@@ -801,7 +804,7 @@ domains:
             scope: collection
             method: POST
             operationId: saveAppointmentEdit
-            screens: [getAppointmentPeriod, getAppointmentEdit, getChartModule, getTreatPlanModule, listConfirmations, listAppointmentWorklist]
+            screens: [getAppointmentPeriod, getAppointmentEdit, getChartModule, getTreatPlanModule, listConfirmations, listAppointmentWorklist, getPatientAppointments]
             summary: Save an appointment as the Edit Appointment window does.
             description: >-
               Saves a new appointment, or an existing one (`AptNum`, with `If-Match`), with everything that goes with it, in one call: the
@@ -875,7 +878,7 @@ domains:
           - name: CancelNew
             scope: item
             operationId: cancelNewAppointment
-            screens: [getAppointmentPeriod, getChartModule, getTreatPlanModule]
+            screens: [getAppointmentPeriod, getChartModule, getTreatPlanModule, getPatientAppointments]
             summary: Take back a new appointment whose window was cancelled.
             description: >-
               Deletes an appointment made with `IsDraft` or by `schedulePlannedAppointment` with `ProcNumsElsewhere`, or left on the pinboard without ever having a date, as `deleteAppointments` does, and
@@ -904,7 +907,7 @@ domains:
             scope: collection
             method: POST
             operationId: createRecallAppointment
-            screens: [getAppointmentPeriod, listRecallList]
+            screens: [getAppointmentPeriod, listRecallList, getPatientAppointments]
             summary: Make the appointment of a patient's recall.
             description: >-
               With the recall's length, procedures (planned, priced and estimated) and hygienist, for the recall named or the one that is due.
@@ -928,7 +931,7 @@ domains:
             scope: collection
             method: POST
             operationId: createFamilyRecallAppointments
-            screens: [getAppointmentPeriod, listRecallList]
+            screens: [getAppointmentPeriod, listRecallList, getPatientAppointments]
             summary: Make the recall appointments of a whole family.
             description: >-
               The Recall List's button for a family. For each member the appointment that `createRecallAppointment` makes without a `RecallNum`: for the prophy or perio recall, on the unscheduled list. A
@@ -949,7 +952,7 @@ domains:
             scope: collection
             method: POST
             operationId: deleteAppointments
-            screens: [getAppointmentPeriod, getChartModule, listAppointmentWorklist]
+            screens: [getAppointmentPeriod, getChartModule, listAppointmentWorklist, getPatientAppointments]
             summary: Delete appointments, as the place they are deleted from does.
             description: >-
               Each as `deleteAppointment` does, with the entry of its place. The procedures and lab cases are detached, never deleted, and a
@@ -980,7 +983,7 @@ domains:
             scope: collection
             method: POST
             operationId: setPlannedAppointmentsDone
-            screens: [getChartModule]
+            screens: [getChartModule, getPatientAppointments]
             summary: Say that a patient's planned appointments are done.
             description: >-
               With `IsDone`, deletes every planned appointment of the patient as `deleteAppointments` does from the `Chart` (it needs `AppointmentDelete` when there
@@ -1002,7 +1005,7 @@ domains:
             scope: collection
             method: POST
             operationId: reorderPlannedAppointments
-            screens: [getChartModule]
+            screens: [getChartModule, getPatientAppointments]
             summary: Put a patient's planned appointments in order.
             description: >-
               `AptNums` names every planned appointment of the patient, first to last; `409` `list_changed` when there are others now.
@@ -1799,6 +1802,12 @@ domains:
                 type: number
                 x-money: true
                 description: 'With `EstPatientPortion`: what the patient is expected to pay for the appointment as stored, by the rule of `PatientPortion` in `getAppointmentPeriod`; never below 0.'
+              PrepaidAmount:
+                type: number
+                x-money: true
+                description: >-
+                  With `Prepaid`, only for a stored appointment: what was prepaid for the procedures on it that are not complete, which `breakAppointment` can put to the procedure of a broken
+                  appointment. Parts of a payment plan's charge don't count. 0 while the preference `PrePayAllowedForTpProcs` is off.
               Procedures: {type: array, items: {$ref: '#/components/schemas/AppointmentEditProcedure'}, description: 'By number. The program shows them by status, priority and tooth, a Canadian lab procedure below its own.'}
               OtherAppointments:
                 type: array

@@ -989,7 +989,7 @@ domains:
           delete: [ProviderEdit]
 
       - path: recalls
-        screens: {create: [getFamilyModule], update: [getFamilyModule, listRecallList], delete: [getFamilyModule]}
+        screens: {create: [getFamilyModule, getPatientAppointments], update: [getFamilyModule, listRecallList, getPatientAppointments], delete: [getFamilyModule, getPatientAppointments]}
         table: Recall
         label: recalls
         label_one: recall
