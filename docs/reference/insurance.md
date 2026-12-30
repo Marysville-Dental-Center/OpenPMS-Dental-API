@@ -5272,7 +5272,7 @@ A client shows no number for a member that `UnknownAmounts` names, and works out
 
 | Field | Type | Notes |
 |---|---|---|
-| `Group` | [EraCode](#eracode) | **required** · Who bears it, for example `CO`, `PR`, `OA`. |
+| `Group` | [EraCode](#eracode) | **required** · Who bears it, for example `CO`, `PR`, `OA`. Reason 45 is `CO` whatever the message says, but for `PR`. |
 | `Reason` | [EraCode](#eracode) or null | **required** · The claim adjustment reason code; null where the message has none. |
 | `Amount` | number, money | **required** |
 | `IsDeductible` | boolean | **required** |
