@@ -10957,6 +10957,7 @@ paths:
           - carrier.*
           - discountplan.*
           - procedurecode.*
+          - recalltrigger.*
           - provider.*
           - operatory.*
           - apptview.*
@@ -11004,6 +11005,8 @@ paths:
         - ProblemsIndicateNone
         - RecallTypeSpecialPerio
         - RecallTypeSpecialProphy
+        - RecallTypesShowingInList
+        - UnscheduledListNoRecalls
   /appointments/Planned:
     post:
       operationId: createPlannedAppointment
@@ -12830,6 +12833,7 @@ paths:
           - inssub.*
           - discountplansub.*
           - patient.*
+          - recall.*
           - commlog.*
           - emailmessage.*
           - labcase.*
@@ -12841,6 +12845,7 @@ paths:
           - carrier.*
           - discountplan.*
           - procedurecode.*
+          - recalltrigger.*
           - laboratory.*
           - apptfielddef.*
           - fielddeflink.*
@@ -12861,6 +12866,8 @@ paths:
         - LanguageAndRegion
         - PatientDOBMasked
         - PrePayAllowedForTpProcs
+        - RecallTypesShowingInList
+        - UnscheduledListNoRecalls
   /appointments/{AptNum}/Move:
     post:
       operationId: moveAppointment
@@ -79974,10 +79981,13 @@ paths:
       x-simple: delete
       description: 'A soft delete: `PatStatus` becomes `Deleted` and the patient their own guarantor, in no super family and
         without a chart number, clinic and fee schedule; the record is kept. Pending insurance is deleted, and family pop-ups
-        stay with the family. Refused with 409 `in_use` while the patient has anything the program asks to delete first (procedures,
-        appointments, claims, payments, insurance, images, eForms and the rest), all of it in `Kinds` (each with `Kind` and
-        `Count`; a mount is one image), and with 409 `guarantor_has_family` for a guarantor with other members. Entered in
-        the security log.'
+        stay with the family. Refused with 409 `guarantor_has_family` for a guarantor with other members, and with 409 `in_use`
+        while the patient has anything the program asks to delete first: all of it is in `Kinds`, each with `Kind` and `Count`,
+        and in one line in `detail`, for a person to read (eForms and images with their number). The words of `Kind` are `Procedures`,
+        `Appointments`, `Claims`, `Adjustments`, `Payments`, `Procedures attached to claims`, `Commlog entries`, `Payment
+        plans`, `Insurance plans`, `Referrals`, `Medications`, `Attached Super Family`, `Sheets`, `eForms`, `Images`, `Repeating
+        Charges`, `Credit Cards`, `Registration Keys`, `Perio Chart`, `Attached Clones`, `Discount Plan`, `Allergies`, `Problems`.
+        A new one may come, and a client shows it as it is. A mount is one image. Entered in the security log.'
       x-screens:
       - getFamilyModule
     parameters:
@@ -87142,6 +87152,7 @@ paths:
         - AllowPrepayProvider
         - SalesTaxDoAutomate
         - SalesTaxPercentage
+        - UseInternationalToothNumbers
   /payplans/{PayPlanNum}/IssueCharges:
     post:
       operationId: issueDynamicPayPlanCharges
@@ -159944,6 +159955,8 @@ components:
               type: string
             Descript:
               type: string
+              description: The code's own description. Where a window names the procedure with its place and short name, a
+                client has them from `ToothNum`, `Surf` and the code.
             Fee:
               type: number
               x-money: true
@@ -165070,11 +165083,18 @@ components:
           - type: object
             required:
             - ETag
+            - IsRecallAppointment
             properties:
               ETag:
                 type: string
                 description: The `ETag` that `getAppointment` answers with, so a client can send `If-Match` without reading
                   it again.
+              IsRecallAppointment:
+                type:
+                - boolean
+                - 'null'
+                description: As in `getAppointmentPeriod`, of the appointment with the procedures that are stored on it. `saveAppointmentEdit`
+                  goes by those it is sent, and asks its question (`recall_unscheduled`) then.
         ApptInsPlan1:
           oneOf:
           - $ref: '#/components/schemas/AppointmentEditPlan'
@@ -165442,6 +165462,7 @@ components:
         - ApptFields
         - IsProphyOrPerioPastDue
         - IsRecallPastDue
+        - IsRecallAppointment
         - PreAuths
         properties:
           ETag:
@@ -165542,6 +165563,14 @@ components:
           IsRecallPastDue:
             type: boolean
             description: The same for a recall of another type.
+          IsRecallAppointment:
+            type:
+            - boolean
+            - 'null'
+            description: 'With the preference `UnscheduledListNoRecalls`: whether it is a recall appointment, one that the
+              practice deletes instead of sending it to the Unscheduled List. A recall of the patient that isn''t disabled,
+              of a type in `RecallTypesShowingInList` (every type when that is empty), is scheduled for its day, and one of
+              its procedures triggers the type (`recalltriggers`). `null` while the preference is off.'
           IsInsuranceToVerify:
             type: boolean
             description: With `VerifyInsurance` only. The benefits of `InsPlan1` or `InsPlan2`, or the patient's enrollment
@@ -244572,7 +244601,10 @@ components:
           description: Of a procedure; empty for an adjustment.
         Descript:
           type: string
-          description: The procedure's description; empty for an adjustment, which is told by its type.
+          description: 'What the window calls the procedure: its tooth and surfaces, quadrant, sextant or arch by the code''s
+            treatment area, in the practice''s tooth numbering, and the code''s short name, as in `#14-MO filling`. Without
+            a place it begins with a space; a range of teeth isn''t named. The code and the status that the window writes
+            around it are `CodeNum` and `ProcStatus`. Empty for an adjustment, which is told by its type.'
         AdjType:
           type:
           - integer

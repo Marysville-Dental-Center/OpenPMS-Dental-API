@@ -1721,7 +1721,7 @@ Operation: `getPayPlanEdit` · since 1.0 · permission: `AccountModule`
 | `system.screens_changed` | of a patient in `Covers.PatNums` |
 | without an event of its own | another day has begun |
 | without an event of its own | the caller's permissions or clinics changed |
-| without an event of its own | a preference changed: `PayPlanItemDateShowProc`, `PayPlansVersion`, `DynamicPayPlanPrepaymentUnearnedType`, `PrepaymentUnearnedType`, `AllowPrepayProvider`, `SalesTaxDoAutomate`, `SalesTaxPercentage` |
+| without an event of its own | a preference changed: `PayPlanItemDateShowProc`, `PayPlansVersion`, `DynamicPayPlanPrepaymentUnearnedType`, `PrepaymentUnearnedType`, `AllowPrepayProvider`, `SalesTaxDoAutomate`, `SalesTaxPercentage`, `UseInternationalToothNumbers` |
 
 | Response | Meaning |
 |---|---|
@@ -3458,7 +3458,7 @@ A procedure or an adjustment on a dynamic plan.
 | `CodeNum` | integer (int64), or null | **required** · Of a procedure. |
 | `ProcStatus` | [ProcStatOfRow](enums.md#procstatofrow) or null | Of a procedure; `null` for an adjustment. A plan with `DynamicPayPlanTPOption` `AwaitComplete` charges nothing but a down payment for a procedure that is still planned. |
 | `ToothNum` | string | **required** · Of a procedure; empty for an adjustment. |
-| `Descript` | string | **required** · The procedure's description; empty for an adjustment, which is told by its type. |
+| `Descript` | string | **required** · What the window calls the procedure: its tooth and surfaces, quadrant, sextant or arch by the code's treatment area, in the practice's tooth numbering, and the code's short name, as in `#14-MO filling`. Without a place it begins with a space; a range of teeth isn't named. The code and the status that the window writes around it are `CodeNum` and `ProcStatus`. Empty for an adjustment, which is told by its type. |
 | `AdjType` | integer (int64), or null | **required** · Of an adjustment. |
 | `Amount` | number, money | **required** · What of it could be on the plan. |
 | `AmountOverride` | number, money, or null | **required** · Only this much of it is; `null` for all of it. |
