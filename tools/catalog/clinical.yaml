@@ -99,8 +99,9 @@ domains:
             another), `R` (referred out) or `Cn` (a condition). The code is `CodeNum` or `ProcCode`. Tooth, surface
             and range are validated against the code's treatment area (a tooth for tooth and surface codes, a
             surface, quadrant, sextant or arch where the area needs one, a range for range codes).
-            From the version that serves `getTreatPlanModule`, a member that is left out gets what the program's own entry gives,
-            and the answer has the row as it is stored.
+            A member that is left out gets what the program's own entry gives, and the answer has the row as it is stored. A server that fills in all of the following lists the
+            feature `NewProcedureDefaults` on `/procedurelogs` (`getCapabilities`; served by no release yet); without it a client sends them. Always sent are the code, `ProcStatus`
+            and the tooth, surface or range that the code needs.
             `ProvNum`: the code's own provider (`ProvNumDefault`). Without one, that of the patient's first appointment today
             that is not a planned one, whatever its status, and for a hygiene code (`IsHygiene`) its hygienist; without such an appointment, the patient's
             primary provider, for a hygiene code the secondary one. A hygienist who is missing or hidden is passed over for the
@@ -231,8 +232,10 @@ domains:
               One call for one entry of the chart: each procedure with its code, tooth and area, in order. Every entry is
               checked before any is written. A member that an entry leaves out is filled in as in `createProcedure`, alike for
               `Chart`, `TreatmentPlan`, `Dictation` and `Appointment`: a client may send the code, the tooth, surface or range, the date, the priority and the
-              status alone, and shows the row that is answered. The client of a dictation sends `ProvNum` too, the provider who speaks. The appointment's window sends the provider and the clinic it shows, as they
-              may not be saved yet. A completed one also
+              status alone, and shows the row that is answered. It may do so where the server lists the feature `NewProcedureDefaults` on `/procedurelogs`; the fee that is filled in is then the one that `lookupFee` answers.
+              The client of a dictation sends `ProvNum` too, the provider who speaks. The appointment's window sends the provider and the clinic it shows, as they
+              may not be saved yet, and `AptDate`. For `QuickCharge` the provider that is filled in is the code's own, else the patient's primary one, whatever their appointments; `SiteNum` is the patient's
+              where the practice shows sites, and the day is today, whatever is sent. Its client sends `Edited` or `EditedEntries`, and `BaseUnits` and `RevCode` as its window has them: left out, they are the code's. A completed one also
               gets its discount, sales tax and group note, and is linked to the patient's active ortho case; a planned one
               goes on `TreatPlanNums`, else on the active plan, which is made when there is none. This is the chart's quick
               entry: whatever the status, the first visit is dated today when the patient has none and no completed
