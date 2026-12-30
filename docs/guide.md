@@ -292,6 +292,9 @@ The version is in the path (`/api/v1`). Within `v1` changes are additive only: n
 fields, new enum values (so treat unknown enum values gracefully). Each operation in the reference shows the
 version that added it.
 
+Look for a feature in `/capabilities` before you send a query parameter that is newer than its operation: an operation that a
+server adds from now on answers one that it doesn't know with `400`, code `unknown_parameter` and the parameter's name as `field`.
+
 ## 9. Patterns by client
 
 **The Open PMS client.** Signs in staff with `/auth/sessions`, reads `/capabilities` at start, and for each
