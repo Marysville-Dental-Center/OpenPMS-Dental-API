@@ -3373,7 +3373,7 @@ paths:
       description: 'Without `SecurityAdmin` only the caller''s own sessions are listed and `UserNum` must be the caller''s
         or absent. Whoever has `Setup` may also list the open sessions of all staff, with `Kind=Staff` and `State` `Active`
         or left out: who works on which computer (`SessionName`) and when last (`DateTimeLastUsed`), before the programs are
-        closed (`closeWorkstationSessions`). A session never shows its tokens.'
+        closed (`closeWorkstationSessions`). The newest session is first. A session never shows its tokens.'
       tags:
       - Auth
       x-since: '1.0'
