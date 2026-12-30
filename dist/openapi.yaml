@@ -27156,22 +27156,26 @@ paths:
         it), the claim snapshot when `ClaimSnapshotEnabled` is on and the claim is not a preauthorization (`InsPayment`),
         the claim tracking entry `ClaimProcReceived` for the caller unless the claim has one by that user (`ClaimTrackings.InsertClaimProcReceived`),
         and each row''s payment audit entry (`ClaimProcs.CreateAuditTrailEntryForClaimProcPayment`); then the rows written
-        and the supplemental transfers removed (`ClaimProcs.RemoveSupplementalTransfersForClaims`). The questions are asked
-        before anything is written. **The security logs per row** (decision 2026-12-17, S5), as the Claim Procedure window''s
-        save writes them (`FormClaimProc`): the payment entry (`MakeAuditTrailEntries`: `InsPayCreate` for a new payment and
-        for a change made from Edit Claim, `InsWriteOffEdit` when the write-off or its estimate changed), the provider''s
-        change on a received, not received or capitation claim row (`ClaimProcClaimAttachedProvEdit`), the billed fields (`CreateAuditTrailEntryForBilledToIns`,
+        and the supplemental transfers removed (`ClaimProcs.RemoveSupplementalTransfersForClaims`). From the version that
+        serves `getTreatPlanModule`, an `InPlace` save that receives no row, only corrects received ones, has their audit
+        entries alone: no fees, no snapshot, no tracking entry, and the transfers stay. The questions are asked before anything
+        is written. **The security logs per row** (decision 2026-12-17, S5), as the Claim Procedure window''s save writes
+        them (`FormClaimProc`): the payment entry (`MakeAuditTrailEntries`: `InsPayCreate` for a new payment and for a change
+        made from Edit Claim, `InsWriteOffEdit` when the write-off or its estimate changed), the provider''s change on a received,
+        not received or capitation claim row (`ClaimProcClaimAttachedProvEdit`), the billed fields (`CreateAuditTrailEntryForBilledToIns`,
         `ClaimProcFieldsBilledToInsEdit`) and the overrides (`CreateAuditTrailEntriesForOverrides`); the API writes them,
-        the client writes none of its own. **The medical EOB is not asked here** (S4): no `medical_eob` or `medical_eob_files`;
-        Edit Claim''s OK asks it after this call and attaches through `createClaimAttach`, so it is never asked twice. **Permissions,
-        by mode, as Edit Claim checks them:** `InsPayCreate` for every entry except a preauthorization''s By Procedure (`ByProcedure`
-        on a claim of type `PreAuth`), which the program lets through without it (`butPayProc_Click`, `FormClaimPayPreAuth`)
-        and needs only `ClaimView`, the permission Edit Claim is opened with; and, as Edit Claim enables its payment buttons,
-        a sent or received claim also needs `ClaimSentEdit` at its date sent, a sent or received preauthorization `PreAuthSentEdit`
-        at its date sent. The listed permissions are the ones some mode needs; the operation checks the mode''s (`403` otherwise).
-        The answer is the claim as it is now, also when the same request is answered again. Emits `claim.received` when the
-        claim becomes received. Feature `ClaimsArea` on `/claims`; `409` `claims_owned_by_program` while the program owns
-        the area.
+        the client writes none of its own. From the version that serves `getTreatPlanModule`, beside the total row they are
+        written for a row with a column that only that window sets, and tell what changed in it: an amount typed in the payment
+        window''s grid is in the payment audit entry alone, and a `DateCP` alone gives no entry. **The medical EOB is not
+        asked here** (S4): no `medical_eob` or `medical_eob_files`; Edit Claim''s OK asks it after this call and attaches
+        through `createClaimAttach`, so it is never asked twice. **Permissions, by mode, as Edit Claim checks them:** `InsPayCreate`
+        for every entry except a preauthorization''s By Procedure (`ByProcedure` on a claim of type `PreAuth`), which the
+        program lets through without it (`butPayProc_Click`, `FormClaimPayPreAuth`) and needs only `ClaimView`, the permission
+        Edit Claim is opened with; and, as Edit Claim enables its payment buttons, a sent or received claim also needs `ClaimSentEdit`
+        at its date sent, a sent or received preauthorization `PreAuthSentEdit` at its date sent. The listed permissions are
+        the ones some mode needs; the operation checks the mode''s (`403` otherwise). The answer is the claim as it is now,
+        also when the same request is answered again. Emits `claim.received` when the claim becomes received. Feature `ClaimsArea`
+        on `/claims`; `409` `claims_owned_by_program` while the program owns the area.
 
         **Somebody else was first:** where the rows carry `SecDateTEdit` and one of them has changed since or is gone, a payment
         refused with the window''s words (`422` `payment_refused`) answers `412` `precondition_failed` in its place, its `detail`
