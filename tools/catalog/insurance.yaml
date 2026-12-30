@@ -4029,6 +4029,7 @@ domains:
               MissingData: {type: array, items: {type: string}, description: 'What keeps it from being sent, in the program''s words.'}
               Warnings: {type: array, items: {type: string}, description: 'What the program warns of but sends anyway.'}
               AttachmentsIncompleteProcNums: {type: array, items: {type: integer, format: int64}, description: 'Its procedures whose attachments wait for their provider.'}
+              References: {type: array, items: {$ref: 'common.yaml#/components/schemas/RecordReference'}, description: 'The records `MissingData` names by number, with the words that name them and, for who may see it, the name. Absent when it names none (added 2026-12-29 within `v1`).'}
           ClaimValidationList:
             type: object
             required: [Items]

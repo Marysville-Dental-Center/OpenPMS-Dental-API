@@ -6974,6 +6974,7 @@ One value code with its amount on an institutional claim (up to twelve per claim
 | `MissingData` | array of string | **required** · What keeps it from being sent, in the program's words. |
 | `Warnings` | array of string | **required** · What the program warns of but sends anyway. |
 | `AttachmentsIncompleteProcNums` | array of integer (int64) | Its procedures whose attachments wait for their provider. |
+| `References` | array of [RecordReference](#recordreference) | The records `MissingData` names by number, with the words that name them and, for who may see it, the name. Absent when it names none (added 2026-12-29 within `v1`). |
 
 ### ClaimWindowPerson
 
