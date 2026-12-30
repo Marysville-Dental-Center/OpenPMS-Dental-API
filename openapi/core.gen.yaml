@@ -78619,7 +78619,8 @@ paths:
         With `Claim`, `Procedure`, `Medications` and `LabOrder` each document is a row of its own, also one in a mount (`MountItemNum`)
         and a chart letter (`IsChartLetter`). `Claim` and `Procedure` have the same rows: the mounts besides, and of each
         document its teeth (`ToothNumbers`); `Medications` and `LabOrder` have no mounts. `LabOrder` has only documents whose
-        file is a picture by its extension (such as `.jpg`, `.png`, `.tif`; no PDF and no DICOM file).
+        file is a picture by its extension (such as `.jpg`, `.png`, `.tif`, and a DICOM file, `.dcm`; no PDF), without the
+        original of a pair (`DocumentPair`), whose display image is there.
 
 
         **`For` says what the image is chosen for, and that decides who may choose.** Exactly this:
