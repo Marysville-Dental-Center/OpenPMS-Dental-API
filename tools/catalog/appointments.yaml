@@ -191,12 +191,12 @@ domains:
                 - {Types: [appointment.*, schedule.*, scheduleop.*], By: Day}
                 - Types: [appointment.*, patient.*, procedure.*, claimproc.*, adjustment.*, apptfield.*, patfield.*, patplan.*, inssub.*, discountplansub.*, guardian.*, recall.*, refattache.*, disease.*, allergy.*, insverify.*, patrestriction.*, claim.created, claim.updated, claim.received, claim.deleted]
                   By: PatNum
-                - {Types: [labcase.*, laboratory.*, insplan.*, carrier.*, discountplan.*, procedurecode.*, provider.*, operatory.*, apptview.*, apptfielddef.*, patfielddef.*, clinic.*, employee.*, providercliniclink.*, userod.*, userclinic.*, referencedata.forksettings.changed], By: All}
+                - {Types: [labcase.*, laboratory.*, insplan.*, carrier.*, discountplan.*, procedurecode.*, recalltrigger.*, provider.*, operatory.*, apptview.*, apptfielddef.*, patfielddef.*, clinic.*, employee.*, providercliniclink.*, userod.*, userclinic.*, referencedata.forksettings.changed], By: All}
                 - {Types: [document.*], By: PatNum, When: [Parts]}
                 - {Types: [definition.*, allergydef.*, diseasedef.*], By: All, When: [Parts]}
                 - {Types: [system.screens_changed], By: PatNum}
               Also: [Date, Rights, Preferences]
-              Preferences: [AllergiesIndicateNone, ApptExclamationShowForUnsentIns, ApptModuleAdjustmentsInProd, ApptModuleProductionUsesOps, EasyNoClinics, InsVerifyBenefitEligibilityDays, InsVerifyBenefitEligibilityDaysMedicaid, InsVerifyExcludePatVerify, InsVerifyMedicaidFilingCodes, InsVerifyPatientEnrollmentDays, InsVerifyPatientEnrollmentDaysMedicaid, LanguageAndRegion, ProblemsIndicateNone, RecallTypeSpecialPerio, RecallTypeSpecialProphy]
+              Preferences: [AllergiesIndicateNone, ApptExclamationShowForUnsentIns, ApptModuleAdjustmentsInProd, ApptModuleProductionUsesOps, EasyNoClinics, InsVerifyBenefitEligibilityDays, InsVerifyBenefitEligibilityDaysMedicaid, InsVerifyExcludePatVerify, InsVerifyMedicaidFilingCodes, InsVerifyPatientEnrollmentDays, InsVerifyPatientEnrollmentDaysMedicaid, LanguageAndRegion, ProblemsIndicateNone, RecallTypeSpecialPerio, RecallTypeSpecialProphy, RecallTypesShowingInList, UnscheduledListNoRecalls]
             response: AppointmentPeriod
             response_description: The days.
           - name: SearchOpenings
@@ -494,13 +494,13 @@ domains:
                   items: {type: string, enum: [Comms, LabCases, Requirements, Balances, EstPatientPortion, Prepaid]}
             changed_by:
               Events:
-                - Types: [appointment.*, apptfield.*, procedure.*, procnote.*, claimproc.*, claim.created, claim.updated, claim.received, claim.deleted, adjustment.*, patplan.*, inssub.*, discountplansub.*, patient.*, commlog.*, emailmessage.*, labcase.*, reqstudent.*, hl7msg.*]
+                - Types: [appointment.*, apptfield.*, procedure.*, procnote.*, claimproc.*, claim.created, claim.updated, claim.received, claim.deleted, adjustment.*, patplan.*, inssub.*, discountplansub.*, patient.*, recall.*, commlog.*, emailmessage.*, labcase.*, reqstudent.*, hl7msg.*]
                   By: PatNum
-                - {Types: [insplan.*, carrier.*, discountplan.*, procedurecode.*, laboratory.*, apptfielddef.*, fielddeflink.*], By: All}
+                - {Types: [insplan.*, carrier.*, discountplan.*, procedurecode.*, recalltrigger.*, laboratory.*, apptfielddef.*, fielddeflink.*], By: All}
                 - {Types: [paysplit.*], By: PatNum, When: [Parts]}
                 - {Types: [system.screens_changed], By: PatNum}
               Also: [Date, Rights, Preferences]
-              Preferences: [LanguageAndRegion, PatientDOBMasked, PrePayAllowedForTpProcs]
+              Preferences: [LanguageAndRegion, PatientDOBMasked, PrePayAllowedForTpProcs, RecallTypesShowingInList, UnscheduledListNoRecalls]
             response: AppointmentEditWindow
             response_description: The appointment's window.
           - name: NewEdit
@@ -1605,7 +1605,7 @@ domains:
             allOf:
               - {$ref: '#/components/schemas/Appointment'}
               - type: object
-                required: [ETag, CodeNums, CarrierNum1, CarrierNum2, Production, NetProduction, PatientPortion, LabCases, ApptFields, IsProphyOrPerioPastDue, IsRecallPastDue, PreAuths]
+                required: [ETag, CodeNums, CarrierNum1, CarrierNum2, Production, NetProduction, PatientPortion, LabCases, ApptFields, IsProphyOrPerioPastDue, IsRecallPastDue, IsRecallAppointment, PreAuths]
                 properties:
                   ETag: {type: string, description: 'The `ETag` that `getAppointment` answers with, so a client can send `If-Match` without reading it again.'}
                   CodeNums: {type: array, items: {type: integer, format: int64}, description: 'The code of each of its procedures, by `ProcNum`; of a planned one, those planned on it. With them a client works out the length for another provider before it moves the appointment.'}
@@ -1649,6 +1649,7 @@ domains:
                     items: {$ref: '#/components/schemas/AppointmentPeriodField'}
                   IsProphyOrPerioPastDue: {type: boolean, description: 'A cleaning or periodontal recall of the patient was due before today, and it is not scheduled or only on a later day than this appointment''s. One that was disabled counts too, as in the program.'}
                   IsRecallPastDue: {type: boolean, description: 'The same for a recall of another type.'}
+                  IsRecallAppointment: {type: [boolean, 'null'], description: 'With the preference `UnscheduledListNoRecalls`: whether it is a recall appointment, one that the practice deletes instead of sending it to the Unscheduled List. A recall of the patient that isn''t disabled, of a type in `RecallTypesShowingInList` (every type when that is empty), is scheduled for its day, and one of its procedures triggers the type (`recalltriggers`). `null` while the preference is off.'}
                   IsInsuranceToVerify:
                     type: boolean
                     description: >-
@@ -1799,9 +1800,10 @@ domains:
                 allOf:
                   - {$ref: '#/components/schemas/Appointment'}
                   - type: object
-                    required: [ETag]
+                    required: [ETag, IsRecallAppointment]
                     properties:
                       ETag: {type: string, description: 'The `ETag` that `getAppointment` answers with, so a client can send `If-Match` without reading it again.'}
+                      IsRecallAppointment: {type: [boolean, 'null'], description: 'As in `getAppointmentPeriod`, of the appointment with the procedures that are stored on it. `saveAppointmentEdit` goes by those it is sent, and asks its question (`recall_unscheduled`) then.'}
               ApptInsPlan1: {oneOf: [{$ref: '#/components/schemas/AppointmentEditPlan'}, {type: 'null'}], description: 'The plan of its `InsPlan1`, which the window shows for one that is complete, broken or a patient note; `null` without one.'}
               ApptInsPlan2: {oneOf: [{$ref: '#/components/schemas/AppointmentEditPlan'}, {type: 'null'}], description: 'The same of `InsPlan2`.'}
               PatInsPlan1: {oneOf: [{$ref: '#/components/schemas/AppointmentEditPlan'}, {type: 'null'}], description: 'The patient''s first dental plan of today, which the window shows for every other appointment: by `Ordinal`, medical plans passed over. `null` without one.'}
