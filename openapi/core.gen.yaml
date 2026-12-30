@@ -25285,7 +25285,11 @@ paths:
         **Somebody else was first:** where the rows carry `SecDateTEdit` and one of them has changed since or is gone, a payment
         refused with the window''s words (`422` `payment_refused`) answers `412` `precondition_failed` in its place, its `detail`
         that the claim was changed on another computer and then those words. A payment that can be entered is entered, whatever
-        the times say.
+        the times say, with one exception from the version that serves `getTreatPlanModule`: a `Supplemental` payment is refused
+        with the same `412` when each received row that it follows has changed since its `SecDateTEdit` and a supplemental
+        payment of the same amounts is there since then, as after a request sent again with another `Idempotency-Key`; so
+        a supplemental payment moves the time of the row that it follows on. The same amounts entered from a new reading are
+        another payment.
 
         **Whole or not at all** (docs/style.md, "Ledger saves"; decision 2026-12-25). Nothing rolls back, so the payment is
         a ledger save: the claim procedures, the claim''s totals and status, the allowed fees, the log, then what follows
@@ -51814,10 +51818,11 @@ paths:
         otherwise: a row it made (the supplemental rows, the total row) is named by its `RowKey` with `ClaimProcNum` 0 and
         is inserted now (`409` `era_claim_changed` when the preview would no longer make it). Only what the request names
         is written: a row the preview made that is not in `Payment` is neither written nor counted in the claim''s totals,
-        and a stored row of the claim that is left out counts with the values the window has for it (2026-12-26). **What the
-        window''s save writes** (`FormEtrans835ClaimPay.butSave_Click`, decision 2026-12-16), in the program''s order: the
-        overpaid-procedure and write-off checks on the window''s rows (`ClaimL.AreCreditsGreaterThanProcFee`: refused with
-        `422` `era_claim_refused` and the program''s words in `detail`, or, when `ClaimProcAllowCreditsGreaterThanProcFee`
+        and a stored row of the claim that is left out counts with the values the window has for it (2026-12-26); from the
+        version that serves `getTreatPlanModule`, a supplemental transfer, which this save removes, counts in none of the
+        claim''s totals. **What the window''s save writes** (`FormEtrans835ClaimPay.butSave_Click`, decision 2026-12-16),
+        in the program''s order: the overpaid-procedure and write-off checks on the window''s rows (`ClaimL.AreCreditsGreaterThanProcFee`:
+        refused with `422` `era_claim_refused` and the program''s words in `detail`, or, when `ClaimProcAllowCreditsGreaterThanProcFee`
         is `Warn`, the question `overpaid_procedures`, `Yes` or `No`, as `splitEraClaim` asks it; decision 2026-12-17); refused
         with `422` `era_claim_refused` and the program''s words when `EraAllowTotalPayments` is off and a total row still
         holds an amount ("Please allocate all InsPay, Deductible, and Writeoff amounts from Total Payment rows to a procedure
@@ -139007,8 +139012,8 @@ components:
                 format: date-time
                 description: 'The row''s time as it was typed on (of a new `Supplemental` row, that of the row it follows).
                   For `InPlace`: refused with `409` `row_changed` when somebody else changed the row. For the other modes
-                  of `receiveClaimPayment` it refuses nothing by itself; a payment that is refused anyway answers `412` when
-                  the row has changed.'
+                  of `receiveClaimPayment` it refuses nothing by itself, but a `Supplemental` payment that is there already
+                  (its description); a payment that is refused anyway answers `412` when the row has changed.'
               InsPayAmt:
                 type: number
                 x-money: true
