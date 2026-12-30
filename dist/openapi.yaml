@@ -90190,7 +90190,6 @@ paths:
                     required:
                     - SettingKey
                     - SettingValue
-                    - ValueOld
                     properties:
                       SettingKey:
                         type: string
@@ -90202,7 +90201,10 @@ paths:
                         type:
                         - string
                         - 'null'
-                        description: The value as last read, `null` when there was none.
+                        description: 'The value as last read, `null` when there was none. Required (`400` `required`), but
+                          for `DxcPartnerClient` and `DxcPartnerServiceID`, whose values no list tells: a client that has
+                          not read one leaves it out, the value sent is stored whatever was there, and `StoredValueReplaced`
+                          of the answer says whether it took the place of another.'
       responses:
         '200':
           description: The result.
@@ -90275,7 +90277,9 @@ paths:
                         - string
                         - 'null'
                         description: 'The value as last read, `null` when there was none: when the setting has another by
-                          now, nothing is written (`409` `changed_elsewhere`). Left out, the last save wins.'
+                          now, nothing is written (`409` `changed_elsewhere`). Left out, the last save wins; for `DxcPartnerClient`
+                          and `DxcPartnerServiceID`, whose values no list tells, `StoredValueReplaced` of the answer then
+                          says whether another value was there.'
                       LogText:
                         type: string
                         maxLength: 4000
@@ -181551,7 +181555,6 @@ components:
       x-key: ClearinghouseNum
       x-excluded-fields:
       - ClientProgram
-      - CommBridge
       - EnableXConnect
       - LoginID
       - ModemPort
@@ -203722,10 +203725,20 @@ components:
           x-max-bytes: 65535
           description: Any comments. Usually includes enrollment requirements and descriptions of how to use the provider
             id's supplied by the carrier because they might call them by different names
+        Attributes:
+          type: string
+          maxLength: 255
+          description: 'What that connection does for the payer, as stored: its numbers separated by commas (`0,2,8`), which
+            mean something else for each connection; empty for a row a person entered.'
+          readOnly: true
+        CommBridge:
+          allOf:
+          - $ref: '#/components/schemas/ClearinghouseBridge'
+          description: The clearinghouse connection whose payer list the row came from (`upsertElectIDs`); `None` for one
+            a person entered.
+          readOnly: true
+          x-computed: true
       x-key: ElectIDNum
-      x-excluded-fields:
-      - Attributes
-      - CommBridge
     ElectIDCreate:
       type: object
       description: Fields for a new ElectID.
@@ -251650,6 +251663,10 @@ components:
           items:
             type: string
           description: The names of the program's settings that changed.
+        StoredValueReplaced:
+          type: boolean
+          description: Whether `DxcPartnerClient` or `DxcPartnerServiceID`, sent without `ValueOld`, took the place of another
+            value that was stored and not empty. Never the value. False for every other setting, and with `ValueOld`.
       x-core: true
     PrintSituation:
       type: string
@@ -257532,6 +257549,10 @@ components:
           items:
             type: string
           description: The names of the settings whose value changed.
+        StoredValueReplaced:
+          type: boolean
+          description: Whether `DxcPartnerClient` or `DxcPartnerServiceID`, sent without `ValueOld`, took the place of another
+            value that was stored and not empty. Never the value. False for every other setting, and with `ValueOld`.
       x-core: true
     ProgramUpdate:
       type: object
