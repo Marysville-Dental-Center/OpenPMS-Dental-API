@@ -625,6 +625,9 @@ def build(catalog, tables, enums):
             if res.get("list_changed_by"):
                 coll["get"]["x-changed-by"] = res["list_changed_by"]
                 schemas[page]["properties"]["Covers"] = {"$ref": f"{COMMON}/schemas/Covers", "description": res.get("list_covers") or "The patients asked for (`PatNum`, `PatNums`); left out without them."}
+            # get_changed_by: the plain get is a screen (`x-changed-by`) for a client that asks for a part of it (`op_query`), which each of its entries then names in `When`.
+            if res.get("get_changed_by"):
+                item["get"]["x-changed-by"] = res["get_changed_by"]
             # store: [create|update|delete]: the operation reads or writes the file store, which may be away (an action says `store: true`).
             for verb, op in (("create", coll.get("post")), ("update", item.get("put")), ("delete", item.get("delete"))):
                 if op and verb in (res.get("store") or []):

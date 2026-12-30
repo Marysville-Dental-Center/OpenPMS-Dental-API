@@ -124,7 +124,7 @@ domains:
               of every clinic.
 
               **Checked, in this order,** all before the first write:
-              1. A new user has a `PasswordHash` (see the member for its refusals) and a `UserName`, which does not end with white space.
+              1. A new user has a `PasswordHash`, unless this server takes no passwords (see the member for its refusals), and a `UserName`, which does not end with white space.
               2. In a practice with clinics a new user's `ClinicNum` is sent, `null` for none.
               3. At least one of `UserGroupNums`.
               4. `LogOffAfterMinutes` is not below 0.
@@ -161,11 +161,11 @@ domains:
             permission: [SecurityAdmin]
             request:
               type: object
-              required: [UserName, PasswordHash, IsStrong]
+              required: [UserName]
               properties:
                 UserName: {type: string, minLength: 1, maxLength: 255}
                 PasswordHash: {$ref: '#/components/schemas/UserodPasswordHash', writeOnly: true, x-secret: true}
-                IsStrong: {type: boolean, description: Whether the program found the password strong.}
+                IsStrong: {type: boolean, description: 'Whether the program found the password strong; required with `PasswordHash`.'}
                 IsPasswordResetRequired: {type: boolean, default: false}
             response: UserodSaved
             etag: true
@@ -238,7 +238,7 @@ domains:
 
 
               The users are made one after another, each with their groups. A stop leaves some of them made: the same request, with
-              the same hashes, answers those it made and makes the rest. Entered in the security log under `AddNewUser`, a line for
+              the same hashes, answers those it made and makes the rest; one that was made without a hash is `409` `provider_has_user` then. Entered in the security log under `AddNewUser`, a line for
               each.
             permission: [SecurityAdmin]
             event: userod.created
@@ -253,11 +253,11 @@ domains:
                   maxItems: 200
                   items:
                     type: object
-                    required: [ProvNum, PasswordHash, IsStrong]
+                    required: [ProvNum]
                     properties:
                       ProvNum: {type: integer, format: int64, minimum: 1}
                       PasswordHash: {$ref: '#/components/schemas/UserodPasswordHash', writeOnly: true, x-secret: true}
-                      IsStrong: {type: boolean}
+                      IsStrong: {type: boolean, description: 'Whether the program found the password strong; required with `PasswordHash`.'}
             response: ProviderUsersCreated
           - name: MaintenanceCheck
             scope: collection
@@ -298,7 +298,7 @@ domains:
             writeOnly: true
             description: >-
               The salted hash of the new password, in the form in which the program stores a new password; the password itself is never
-              sent. A blank one is `422` `password_blank`, one of any other form `422` `invalid_hash`, one that is not strong (`IsStrong`)
+              sent. For a new user: required, unless this server takes no passwords (`422` `password_blank`); left out, `IsStrong` is left out too (`400`). A blank one is `422` `password_blank`, one of any other form `422` `invalid_hash`, one that is not strong (`IsStrong`)
               where the practice requires it (`PasswordsMustBeStrong`) `422` `password_not_strong`, and the user's own name as the
               password `422` `password_is_user_name`. From the hash the server can tell only some forms of the name: as given, without the white space
               around it, and that one in lower case, in upper case and with a capital first letter alone. The client that sees the password compares
