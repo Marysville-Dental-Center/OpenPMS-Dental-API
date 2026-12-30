@@ -23272,7 +23272,9 @@ paths:
         after that the send goes on without it. Only a client that is registered as the practice''s own program gets it, else
         `403` `client_not_trusted_for_sign_in` with nothing written, in words for staff. No other operation answers it; it
         is in no log, no trace, no event and no answer kept for a key, and a client keeps it in memory only, no longer than
-        the transfer needs.
+        the transfer needs. `Connection` stands beside it for as long: the settings of that clearinghouse which the program
+        needs for the transfer, the clinic''s where it has its own, and nothing secret. A connection by a folder alone has
+        an empty `SignIn` and its `Connection`.
 
         **Writes:** the send''s own record; the clearinghouse''s next batch number, in one statement; each claim''s fee as
         the sum of its rows, and its `CorrectionType` when `AsReplacement`; an `etrans` for each claim (`ClaimSent`, or `Claim_Ren`
@@ -50282,7 +50284,7 @@ paths:
         \ the rules of `beginLegacyClaimSend`: read at each answer, for the claim's clinic or `ClinicNum`, answered again\
         \ to the same request with the same `Idempotency-Key` while the request is `Waiting` and for `Workflow.LegacySend.SignInMinutes`,\
         \ and only to the practice's own program (`403` `client_not_trusted_for_sign_in`). Only the sign-in ends then: the\
-        \ request goes on, and its finish is taken."
+        \ request goes on, and its finish is taken. `Connection` stands beside it, as there."
       x-billing-write: true
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
@@ -169548,6 +169550,9 @@ components:
           $ref: '#/components/schemas/LegacySignIn'
           description: Only from `beginLegacyClaimSend` with `WithSignIn`, while the send is `Sending` and the time for it
             isn't over.
+        Connection:
+          $ref: '#/components/schemas/LegacyConnection'
+          description: With `SignIn`, and only with it.
       x-core: true
     LegacyClaimSendList:
       type: object
@@ -169561,6 +169566,65 @@ components:
             $ref: '#/components/schemas/LegacyClaimSend'
         ServerDateTime:
           $ref: common.yaml#/components/schemas/ServerDateTime
+      x-core: true
+    LegacyConnection:
+      type: object
+      description: The settings of a clearinghouse that the program needs to transfer finished files over one of its own connections.
+        The folders, `ClientProgram` and the four switches are the clinic's where it has its own row (a blank folder or `ClientProgram`
+        there is the practice's), the others the practice's. Feature `ClaimsLegacyFiles`. Nothing secret is in it.
+      required:
+      - Description
+      - CommBridge
+      - Eformat
+      - ExportPath
+      - ResponsePath
+      - ClientProgram
+      - ISA08
+      - ISA15
+      - IsClaimExportAllowed
+      - IsEraDownloadAllowed
+      - IsAttachmentSendAllowed
+      - EnableXConnect
+      properties:
+        Description:
+          type: string
+        CommBridge:
+          oneOf:
+          - $ref: '#/components/schemas/ClearinghouseBridge'
+          - type: 'null'
+          description: How the files reach the clearinghouse; null for a stored value that has no name.
+        Eformat:
+          oneOf:
+          - $ref: '#/components/schemas/ElectronicClaimFormat'
+          - type: 'null'
+          description: null for a stored value that has no name.
+        ExportPath:
+          type: string
+          description: The folder that the files are written to, as a workstation names it. Empty when none is set, as the
+            next two.
+        ResponsePath:
+          type: string
+          description: The folder of the reports.
+        ClientProgram:
+          type: string
+          description: The clearinghouse's own program on the workstation.
+        ISA08:
+          type: string
+          description: Receiver ID.
+        ISA15:
+          type: string
+          description: '`T` for test claims, `P` for claims that count.'
+        IsClaimExportAllowed:
+          type: boolean
+        IsEraDownloadAllowed:
+          oneOf:
+          - $ref: '#/components/schemas/EraBehaviors'
+          - type: 'null'
+          description: null for a stored value that has no name.
+        IsAttachmentSendAllowed:
+          type: boolean
+        EnableXConnect:
+          type: boolean
       x-core: true
     LegacyRequest:
       type: object
@@ -169626,6 +169690,9 @@ components:
           $ref: '#/components/schemas/LegacySignIn'
           description: Only from `beginLegacyRequest` with `WithSignIn`, while the request is `Waiting` and the time for it
             isn't over.
+        Connection:
+          $ref: '#/components/schemas/LegacyConnection'
+          description: With `SignIn`, and only with it.
       x-core: true
     LegacyRequestKind:
       type: string
