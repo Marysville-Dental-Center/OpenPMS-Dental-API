@@ -15147,6 +15147,19 @@ paths:
         There may be more later: a client goes by `RunBy`, never by this table.
 
 
+        **Which processors are switched over** is asked beforehand of `getCapabilities`: `/cardtransactions` lists beside
+        `CardCallsByServer` one more feature for each, `CardCallsByServer.` and its `Source`: `CardCallsByServer.XWeb`, `CardCallsByServer.PaySimple`
+        (for `PaySimpleACH` too),
+
+        `CardCallsByServer.PayConnect`, `CardCallsByServer.MeetInTheCloudTerminal` and `CardCallsByServer.EdgeExpressCNP`,
+        the last one only when changes and removals of its saved cards are the server''s too (`AtProcessor` of `updateCreditCard`
+        and `deleteCreditCard`). They say the same as `RunBy`, and there is none where the server may ask no processor.
+
+        A client that has no processor''s login of its own asks this as it starts, and tells staff of a processor in use that
+        isn''t listed. It compares whole names: `CardCallsByServer` alone says only that the server knows `CanRun`. An older
+        server lists none of them, which says nothing about its processors.
+
+
         **Whose account.** `ClinicNum` is the payment''s clinic, and stays it. For a transaction that the server sends, the
         account with the processor is found by the server: for a `Void`, and for a `Refund` that names what it gives back,
         the one that was charged, as its card transaction, the processor''s answers kept
@@ -15232,6 +15245,14 @@ paths:
 
         A `Refund` without an original has a `Payment` as before, and may have the number too, where the processor needs one:
         with `PaySimple` and `PayConnect` that the server sends it is required (422).
+
+        A `Refund` with `XWeb` that the server sends goes to a saved card. Without `CreditCardNum` the server finds the card
+        itself, by X-Web''s answer to the charge that is given back: the one that `OriginalTransactionNum`, `OriginalPayNum`
+        or `OriginalTransactionID` names. So a client that gives back a payment of the patient portal searches for no card.
+
+        When that is none of the patient''s saved cards, or more than one card is saved from it, nothing is started: 422 `not_runnable`
+        with `errors` on `CreditCardNum`, and `detail` tells staff why. `CardTransaction.CreditCardNum` of the answer names
+        the card that was found.
 
         A `Refund` with `PayConnect` that the server sends always tells PayConnect the amount: `Amount`, else the original''s
         as it is known here; without either it is 422 on `Amount`.
@@ -22451,16 +22472,19 @@ paths:
         them, with the window''s checks and their permissions (`InsPayEdit` and `InsPayCreate` for payments, `ClaimProcReceivedEdit`
         for a received row, `InsWriteOffEdit` within its date limit for write-offs, `ClaimSentEdit` for a sent claim''s row,
         `ClaimProcClaimAttachedProvEdit` for the provider, `ClaimProcFieldsBilledToInsEdit` for the billed amounts); the claim''s
-        totals recomputed; the security log. The overpaid-procedure and write-off checks (`ClaimL.AreCreditsGreaterThanProcFee`,
-        for a row of a procedure): refused with `422` and the program''s words, or, when `ClaimProcAllowCreditsGreaterThanProcFee`
-        is `Warn`, the `409` `question` `overpaid_procedures` (`Yes` or `No`) before anything is written, answered in `Answers`
-        (decision 2026-12-17). `Context` `ProcEdit`: the window opened from Edit Procedure''s insurance grid, which gives
-        it `NoPermissionProc` when the procedure is locked or the caller may not edit it (`FormProcEdit.gridIns_CellDoubleClick`,
-        `Procedures.IsProcComplEditAuthorized`): refused (`403`) when the procedure is locked, or, for a procedure `C`, `EO`
-        or `EC`, when the caller lacks `ProcCompleteEdit` (`ProcExistingEdit` for `EO` and `EC`) at the procedure''s date
-        for the check (`ProcDate`; `DateEntryC` for `EO` and `EC`), as the window then disables its Save. Emits `claimproc.updated`.
-        Feature `ClaimsArea` on `/claims`. From the version that serves `getTreatPlanModule`, the save of a row on a claim
-        ends by bringing the blue book''s rows of the claim up to date.'
+        totals recomputed; the security log. What the window refuses is `422` `claimproc_refused` with the program''s words
+        in `detail`, and nothing is written: a payment dated in the future unless the practice allows it, a negative write-off
+        that is not on a supplemental payment or that makes the procedure''s write-offs negative in sum, and a changed estimate
+        of a procedure on an ortho case. The overpaid-procedure and write-off checks (`ClaimL.AreCreditsGreaterThanProcFee`,
+        for a row of a procedure): refused in the same way, or, when `ClaimProcAllowCreditsGreaterThanProcFee` is `Warn`,
+        the `409` `question` `overpaid_procedures` (`Yes` or `No`) before anything is written, answered in `Answers` (decision
+        2026-12-17). `Context` `ProcEdit`: the window opened from Edit Procedure''s insurance grid, which gives it `NoPermissionProc`
+        when the procedure is locked or the caller may not edit it (`FormProcEdit.gridIns_CellDoubleClick`, `Procedures.IsProcComplEditAuthorized`):
+        refused (`403`) when the procedure is locked, or, for a procedure `C`, `EO` or `EC`, when the caller lacks `ProcCompleteEdit`
+        (`ProcExistingEdit` for `EO` and `EC`) at the procedure''s date for the check (`ProcDate`; `DateEntryC` for `EO` and
+        `EC`), as the window then disables its Save. Emits `claimproc.updated`. Feature `ClaimsArea` on `/claims`. From the
+        version that serves `getTreatPlanModule`, the save of a row on a claim ends by bringing the blue book''s rows of the
+        claim up to date.'
       x-billing-write: true
       parameters:
       - name: ClaimProcNum
@@ -22533,7 +22557,11 @@ paths:
       - InsPayCreate
       description: 'For money the payer sends after the claim was received: a new `Supplemental` row on the same procedure
         and claim, received now, with the amount given. Attach it to an insurance payment afterwards like any received row.
-        From the version that serves `getTreatPlanModule`, it ends by bringing the blue book''s rows of the claim up to date.'
+        What Edit Claim refuses is `422` `supplemental_refused` with the program''s words in `detail`, and nothing is written:
+        a row that is not received or not a procedure''s (a payment entered as total gets another one with `receiveClaimPayment`),
+        a claim of nothing but the ortho auto procedure under consolidated ortho payments, and amounts that By Procedure''s
+        save or the overpaid-procedure and write-off checks refuse. From the version that serves `getTreatPlanModule`, it
+        ends by bringing the blue book''s rows of the claim up to date.'
       x-billing-write: true
       parameters:
       - name: ClaimProcNum
@@ -23477,8 +23505,8 @@ paths:
                 IsResend:
                   type: boolean
                   default: false
-                  description: 'Edit Claim''s Resend: a claim already sent goes again. `DateResent` is written when it went,
-                    but for a replacement.'
+                  description: 'Edit Claim''s Resend: a claim already sent goes again. When it went, `DateSent` is written
+                    whatever the claim''s status, and `DateResent` too, but for a replacement.'
                 AsReplacement:
                   type: boolean
                   default: false
@@ -51967,43 +51995,43 @@ paths:
         and a stored row of the claim that is left out counts with the values the window has for it (2026-12-26). **What the
         window''s save writes** (`FormEtrans835ClaimPay.butSave_Click`, decision 2026-12-16), in the program''s order: the
         overpaid-procedure and write-off checks on the window''s rows (`ClaimL.AreCreditsGreaterThanProcFee`: refused with
-        `422` and the program''s words, or, when `ClaimProcAllowCreditsGreaterThanProcFee` is `Warn`, the question `overpaid_procedures`,
-        `Yes` or `No`, as `splitEraClaim` asks it; decision 2026-12-17); refused with `422` and the program''s words when
-        `EraAllowTotalPayments` is off and a total row still holds an amount ("Please allocate all InsPay, Deductible, and
-        Writeoff amounts from Total Payment rows to a procedure before continuing."); the question `era_eob_totals`, "Some
-        of the EOB totals do not match the totals entered.  Continue?", `Yes` or `No` (`No` writes nothing), when the ERA''s
-        totals for the claim (the claim fee, 0 for a supplemental payment; the patient''s deductible; the allowed amount;
-        the amount paid, or a preauthorization''s estimate) differ at two decimals from the rows'' (fee billed, deductible,
-        allowed amount, paid), for a split claim from those of the rows new on this claim that are `Received` (`Supplemental`
-        for a supplemental payment) (`HasValidSplitClaimTotals`; decision 2026-12-17); the allowed fees (`FeeL.SaveAllowedFeesFromClaimPayment`,
-        when the caller has `FeeSchedEdit` or `AllowFeeEditWhileReceivingClaim`, the plan has an allowed fee schedule that
-        is not hidden and a row has an allowed amount: after the question `save_allowed_fees`, "Save the allowed amounts to
-        the allowed fee schedule?", `Yes` or `No`, each procedure''s fee in that schedule inserted or updated, with the security
-        log `ProcFeeEdit` and `LogFeeEdit` for each); the receive (`Etranss.ReceiveEraPayment`: each row inserted or updated,
-        a preauthorization row''s estimate as its total override, the claim''s paid, deductible and write-off totals, the
-        write-offs of a category percentage or flat copay plan left out unless `IncludeWriteOffPercCoPay`, the claim `R` with
-        the ERA claim''s received date once every row is received (not for a supplemental payment), the security log `InsPayCreate`
-        "ERA claim payment received", the supplemental transfers removed, blue book data, the next insurance''s claims recalculated
-        when `ClaimPrimaryReceivedRecalcSecondary` is on, and the income transfer for the claim''s procedures when the caller
-        has `PaymentCreate`); the audit entries of the allowed overrides against the rows as they were stored (`ClaimProcs.CreateAuditTrailEntriesForOverrides`);
-        when the caller has `ClaimSend`, the medical EOB (the questions `medical_eob.{ClaimNum}` and `medical_eob_files.{ClaimNum}`,
-        as `createClaimAttach` states them) and the next insurance''s claims (`next_insurance_claims`, or `primary_claims`
-        after a medical claim, by `PromptForSecondaryClaim` and `ClaimMedReceivedPromptForPrimaryClaim`, as `sendClaims` describes
-        them); the claim snapshot when `ClaimSnapshotEnabled` is on and the claim is not a preauthorization (`InsPayment`);
-        and each row''s payment audit entry, from the ERA (`ClaimProcs.CreateAuditTrailEntryForClaimProcPayment`); and, for
-        each row the user changed in the Claim Procedure window the ERA window opens on a row (`FormClaimProc`, not saving;
-        decision 2026-12-17), the logs that window writes at its OK: the payment entry''s (`MakeAuditTrailEntries`: `InsPayCreate`
-        for a new payment, `InsPayEdit` for a change, the window not being Edit Claim''s; `InsWriteOffEdit` when the write-off
-        or its estimate changed), `InsPayEdit` "Date and amount not changed." for a row on an insurance payment, `ClaimProcClaimAttachedProvEdit`
-        for a provider changed on a received, not received or capitation row, and `ClaimProcFieldsBilledToInsEdit` for the
-        billed fields (`CreateAuditTrailEntryForBilledToIns`); the overrides'' entry of those rows is the save''s own above
-        (`CreateAuditTrailEntriesForOverrides`), not a second one. The API writes them; the client writes none of its own.
-        The questions are asked before anything is written. What the window cannot enter is refused (decision 2026-12-17):
-        a `Payment.Mode` other than its own (above) is `422`; `Payment`''s `DateCP` and its `ByTotal` amounts (`InsPayAmt`,
-        `WriteOff`, `DedApplied`), and a row''s `NewRow`, `FromClaimProcNum`, `Status`, `PayPlanNum` and `SecDateTEdit` are
-        `400`; a row (its `ClaimProcNum`, or `RowKey` for a row the preview makes) or an `InsPayPlanNum` that `previewEraClaim`
-        would no longer answer is `409` `era_claim_changed`. Emits `claim.received`. Feature `ClaimsArea` on `/claims`; `409`
-        `claims_owned_by_program` while the program owns the area.
+        `422` `era_claim_refused` and the program''s words in `detail`, or, when `ClaimProcAllowCreditsGreaterThanProcFee`
+        is `Warn`, the question `overpaid_procedures`, `Yes` or `No`, as `splitEraClaim` asks it; decision 2026-12-17); refused
+        with `422` `era_claim_refused` and the program''s words when `EraAllowTotalPayments` is off and a total row still
+        holds an amount ("Please allocate all InsPay, Deductible, and Writeoff amounts from Total Payment rows to a procedure
+        before continuing."); the question `era_eob_totals`, "Some of the EOB totals do not match the totals entered.  Continue?",
+        `Yes` or `No` (`No` writes nothing), when the ERA''s totals for the claim (the claim fee, 0 for a supplemental payment;
+        the patient''s deductible; the allowed amount; the amount paid, or a preauthorization''s estimate) differ at two decimals
+        from the rows'' (fee billed, deductible, allowed amount, paid), for a split claim from those of the rows new on this
+        claim that are `Received` (`Supplemental` for a supplemental payment) (`HasValidSplitClaimTotals`; decision 2026-12-17);
+        the allowed fees (`FeeL.SaveAllowedFeesFromClaimPayment`, when the caller has `FeeSchedEdit` or `AllowFeeEditWhileReceivingClaim`,
+        the plan has an allowed fee schedule that is not hidden and a row has an allowed amount: after the question `save_allowed_fees`,
+        "Save the allowed amounts to the allowed fee schedule?", `Yes` or `No`, each procedure''s fee in that schedule inserted
+        or updated, with the security log `ProcFeeEdit` and `LogFeeEdit` for each); the receive (`Etranss.ReceiveEraPayment`:
+        each row inserted or updated, a preauthorization row''s estimate as its total override, the claim''s paid, deductible
+        and write-off totals, the write-offs of a category percentage or flat copay plan left out unless `IncludeWriteOffPercCoPay`,
+        the claim `R` with the ERA claim''s received date once every row is received (not for a supplemental payment), the
+        security log `InsPayCreate` "ERA claim payment received", the supplemental transfers removed, blue book data, the
+        next insurance''s claims recalculated when `ClaimPrimaryReceivedRecalcSecondary` is on, and the income transfer for
+        the claim''s procedures when the caller has `PaymentCreate`); the audit entries of the allowed overrides against the
+        rows as they were stored (`ClaimProcs.CreateAuditTrailEntriesForOverrides`); when the caller has `ClaimSend`, the
+        medical EOB (the questions `medical_eob.{ClaimNum}` and `medical_eob_files.{ClaimNum}`, as `createClaimAttach` states
+        them) and the next insurance''s claims (`next_insurance_claims`, or `primary_claims` after a medical claim, by `PromptForSecondaryClaim`
+        and `ClaimMedReceivedPromptForPrimaryClaim`, as `sendClaims` describes them); the claim snapshot when `ClaimSnapshotEnabled`
+        is on and the claim is not a preauthorization (`InsPayment`); and each row''s payment audit entry, from the ERA (`ClaimProcs.CreateAuditTrailEntryForClaimProcPayment`);
+        and, for each row the user changed in the Claim Procedure window the ERA window opens on a row (`FormClaimProc`, not
+        saving; decision 2026-12-17), the logs that window writes at its OK: the payment entry''s (`MakeAuditTrailEntries`:
+        `InsPayCreate` for a new payment, `InsPayEdit` for a change, the window not being Edit Claim''s; `InsWriteOffEdit`
+        when the write-off or its estimate changed), `InsPayEdit` "Date and amount not changed." for a row on an insurance
+        payment, `ClaimProcClaimAttachedProvEdit` for a provider changed on a received, not received or capitation row, and
+        `ClaimProcFieldsBilledToInsEdit` for the billed fields (`CreateAuditTrailEntryForBilledToIns`); the overrides'' entry
+        of those rows is the save''s own above (`CreateAuditTrailEntriesForOverrides`), not a second one. The API writes them;
+        the client writes none of its own. The questions are asked before anything is written. What the window cannot enter
+        is refused (decision 2026-12-17): a `Payment.Mode` other than its own (above) is `422` `era_claim_refused`; `Payment`''s
+        `DateCP` and its `ByTotal` amounts (`InsPayAmt`, `WriteOff`, `DedApplied`), and a row''s `NewRow`, `FromClaimProcNum`,
+        `Status`, `PayPlanNum` and `SecDateTEdit` are `400`; a row (its `ClaimProcNum`, or `RowKey` for a row the preview
+        makes) or an `InsPayPlanNum` that `previewEraClaim` would no longer answer is `409` `era_claim_changed`. Emits `claim.received`.
+        Feature `ClaimsArea` on `/claims`; `409` `claims_owned_by_program` while the program owns the area.
 
         **Whole or not at all** (docs/style.md, "Ledger saves"; decision 2026-12-25). Nothing rolls back, so the payment is
         a ledger save: the claim procedures, the claim''s totals and status, the allowed fees, the log, then what follows
@@ -52092,34 +52120,34 @@ paths:
         the rows listed in `Split` (rows of the window, as `previewEraClaim` answers them) leave `ClaimNum` for a new claim.
         `409` `not_attached` when the ERA claim is not matched to `ClaimNum` yet, but only found by its number (no `etrans835attach`
         row): match it first with `attachEraClaim`, as the window does when it opens; nothing is written. Refused as the window
-        refuses, in its order, with `422` and the program''s words: no row listed ("Please use the Split column to select
-        at least one procedure."); the overpaid-procedure and write-off checks on the window''s rows (`ClaimL.AreCreditsGreaterThanProcFee`;
-        its Continue question, when `ClaimProcAllowCreditsGreaterThanProcFee` is `Warn`, as `409` `question` `overpaid_procedures`,
-        `Yes` or `No`); a listed row with a payment or a write-off, also one the window took from the ERA and has not saved
-        (2026-12-26): the payment is entered on the new claim after the split; the claim''s checks on the rows listed (`ClaimL.ClaimIsValid`:
-        the service date, the date sent, an ADDP plan''s ACN note under `ClaimsValidateACN`, the correction type with a type
-        of bill); a total row ("Only procedures can be selected.  No total payments allowed.  Deselect all total payments
-        before continuing."); every row of the window ("All procedures were selected.  At least one procedure must remain
-        on this claim after splitting.  Deselect at least one procedure before continuing."). For a preauthorization, the
-        rows listed that are not `Preauth` are set back to `Preauth` with their claim''s blue book rows deleted, and nothing
-        is split (`409` `claimprocs_changed`, "Status of procedures was changed back to preauth to match status of claim."),
-        as the program does. Then `Claims.InsertSplitClaim`: the new claim a copy of the claim with its own `ClaimIdentifier`
-        (the `ClaimIdPrefix` and its `ClaimNum`) and no custom tracking; each row moved keeps what is stored, its claim and
-        payment plan (none) changed, and a supplemental row the preview made is inserted there without amounts, its fee 0;
-        the two claims'' fee, deductible, estimate, paid and write-off totals are the sums of their own rows as they are stored
-        (2026-12-26); the claim''s tracking entries copied to the new claim, the supplemental transfers removed, blue book
-        data for both. Then an `etrans835attach` row tying the new claim to the same ERA claim (`EtransNum`, `ClpSegmentIndex`,
-        `Etrans835Attaches.Insert`), its `DateTimeEntry` one second behind the ERA claim''s other rows when it is not later
-        by itself (`Claims.MoveEraSplitAttachAfterOriginal`), so that the ERA still pays the claim of the first row. Then,
-        as the window does right after, inside this operation, for each row that was on the claim before the split (the split
-        rows included) whose procedure is in a multi-visit group, in the window''s order: `ProcMultiVisits.UpdateGroupForProc`
-        with the procedure''s own status, whose claim part is the one `updateMultiVisitClaims` `Changed` describes (each claim
-        of the group''s procedures that is `U`, `W`, `I` or `H` and not a preauthorization set `I` while a procedure of it
-        is in process, else `W` or `H`, with its rows'' `ProcDate` and its `DateService` when set `W` or `H`). Its `procmultivisit`
-        write is the procedure''s status, which the row already holds, so nothing is written there: that table stays the program''s
-        (G4). The client calls no `updateMultiVisitClaims` for the split. The other rows'' keys stay valid for `receiveEraClaim`.
-        Emits `claim.split`. Feature `ClaimsArea` on `/claims` (decision 2026-12-16); `409` `claims_owned_by_program` while
-        the program owns the area.
+        refuses, in its order, with `422` `era_split_refused` and the program''s words in `detail`: no row listed ("Please
+        use the Split column to select at least one procedure."); the overpaid-procedure and write-off checks on the window''s
+        rows (`ClaimL.AreCreditsGreaterThanProcFee`; its Continue question, when `ClaimProcAllowCreditsGreaterThanProcFee`
+        is `Warn`, as `409` `question` `overpaid_procedures`, `Yes` or `No`); a listed row with a payment or a write-off,
+        also one the window took from the ERA and has not saved (2026-12-26): the payment is entered on the new claim after
+        the split; the claim''s checks on the rows listed (`ClaimL.ClaimIsValid`: the service date, the date sent, an ADDP
+        plan''s ACN note under `ClaimsValidateACN`, the correction type with a type of bill); a total row ("Only procedures
+        can be selected.  No total payments allowed.  Deselect all total payments before continuing."); every row of the window
+        ("All procedures were selected.  At least one procedure must remain on this claim after splitting.  Deselect at least
+        one procedure before continuing."). For a preauthorization, the rows listed that are not `Preauth` are set back to
+        `Preauth` with their claim''s blue book rows deleted, and nothing is split (`409` `claimprocs_changed`, "Status of
+        procedures was changed back to preauth to match status of claim."), as the program does. Then `Claims.InsertSplitClaim`:
+        the new claim a copy of the claim with its own `ClaimIdentifier` (the `ClaimIdPrefix` and its `ClaimNum`) and no custom
+        tracking; each row moved keeps what is stored, its claim and payment plan (none) changed, and a supplemental row the
+        preview made is inserted there without amounts, its fee 0; the two claims'' fee, deductible, estimate, paid and write-off
+        totals are the sums of their own rows as they are stored (2026-12-26); the claim''s tracking entries copied to the
+        new claim, the supplemental transfers removed, blue book data for both. Then an `etrans835attach` row tying the new
+        claim to the same ERA claim (`EtransNum`, `ClpSegmentIndex`, `Etrans835Attaches.Insert`), its `DateTimeEntry` one
+        second behind the ERA claim''s other rows when it is not later by itself (`Claims.MoveEraSplitAttachAfterOriginal`),
+        so that the ERA still pays the claim of the first row. Then, as the window does right after, inside this operation,
+        for each row that was on the claim before the split (the split rows included) whose procedure is in a multi-visit
+        group, in the window''s order: `ProcMultiVisits.UpdateGroupForProc` with the procedure''s own status, whose claim
+        part is the one `updateMultiVisitClaims` `Changed` describes (each claim of the group''s procedures that is `U`, `W`,
+        `I` or `H` and not a preauthorization set `I` while a procedure of it is in process, else `W` or `H`, with its rows''
+        `ProcDate` and its `DateService` when set `W` or `H`). Its `procmultivisit` write is the procedure''s status, which
+        the row already holds, so nothing is written there: that table stays the program''s (G4). The client calls no `updateMultiVisitClaims`
+        for the split. The other rows'' keys stay valid for `receiveEraClaim`. Emits `claim.split`. Feature `ClaimsArea` on
+        `/claims` (decision 2026-12-16); `409` `claims_owned_by_program` while the program owns the area.
 
         **Whole, and never a third claim** (decision 2026-12-25). What is written is worked out first and kept as a ledger
         save. One that stopped part-way (`500`/`503` `save_stopped`, or no answer) is finished by the same request with the
@@ -78979,7 +79007,7 @@ paths:
   /patients/{PatNum}/ForProgramLink:
     post:
       operationId: getPatientForProgramLink
-      summary: Get what a program link sends of a patient beyond the patient's own record.
+      summary: Get what a program link, or a document of the health record, holds of a patient beyond the patient's own record.
       tags:
       - Patients
       x-since: '1.0'
@@ -79003,6 +79031,16 @@ paths:
         a blank without a word.
 
 
+        **A document of the electronic health record.** With `HealthRecord` in place of `ProgramNum` this has, despite the
+        operation''s name, nothing to do with a link: it answers the same two values for a document that the client makes
+        of this patient. A document that goes to another office holds what it holds today: the birth date in each, and the
+        Social Security number in `SummaryOfCare` when it has nine digits, in `Immunizations` and `Visits` when there is one,
+        and in `LabOrder` never. `SSN` is left out where the document has none, `Properties` is empty, and `PatNum` is always
+        the patient that was asked for, a clone too. A patient without a birth date has `null`; whether the document can be
+        made then is the client''s to say. The entry in the audit log names the document, one a day for the same user, patient
+        and document, and all that is said above of the answer holds here too.
+
+
         Only for a signed-in member of the staff (403 `staff_only`). Refused with 409: `link_off` (the link is switched off);
         `link_discontinued` (its service no longer exists).'
       parameters:
@@ -79020,17 +79058,25 @@ paths:
           application/json:
             schema:
               type: object
-              required:
-              - ProgramNum
+              description: Exactly one of the two (400 otherwise).
               properties:
                 ProgramNum:
                   type: integer
                   format: int64
                   minimum: 1
                   description: The program link. It must be switched on.
+                HealthRecord:
+                  type: string
+                  enum:
+                  - SummaryOfCare
+                  - Immunizations
+                  - Visits
+                  - LabOrder
+                  description: 'The document that the client makes: a summary of care (also a clinical summary and a patient''s
+                    export), a report of immunizations, a report of visits, or a lab order''s results.'
       responses:
         '200':
-          description: What the link sends.
+          description: What the link sends, or the document holds.
           content:
             application/json:
               schema:
@@ -90707,23 +90753,25 @@ paths:
       description: '`ProcStatus` may be `TP` (planned), `C` (completed), `EC` or `EO` (existing work, by this office or another),
         `R` (referred out) or `Cn` (a condition). The code is `CodeNum` or `ProcCode`. Tooth, surface and range are validated
         against the code''s treatment area (a tooth for tooth and surface codes, a surface, quadrant, sextant or arch where
-        the area needs one, a range for range codes). From the version that serves `getTreatPlanModule`, a member that is
-        left out gets what the program''s own entry gives, and the answer has the row as it is stored. `ProvNum`: the code''s
-        own provider (`ProvNumDefault`). Without one, that of the patient''s first appointment today that is not a planned
-        one, whatever its status, and for a hygiene code (`IsHygiene`) its hygienist; without such an appointment, the patient''s
-        primary provider, for a hygiene code the secondary one. A hygienist who is missing or hidden is passed over for the
-        other. When that other one is missing or hidden too, it is the default provider of the patient''s clinic (with clinics
-        on), also a hidden one; else, or when that one is missing, the practice''s. One that is sent stays, also a hidden
-        one: a window sends the provider that it shows. `ClinicNum`: the patient''s; with clinics on that of the appointment,
-        where the provider was looked for there (the code has none of its own), also when `ProvNum` is sent. `PlaceService`:
-        that of the clinic the procedure then has, else the practice''s. `ProcFee`: 0 for `EC`, `EO` and `R`; else by the
-        fee schedule of the first insurance, the patient or the procedure''s provider, the first that is set, as `fees/Lookup`
-        finds it: for a completed procedure the fee in effect on its date, else today''s. With the preference `MedicalFeeUsedForNewProcs`
-        it is the fee of the medical code, by the medical plan first. With a PPO it is never below the fee of the patient''s
-        primary provider, which is always the fee with the preference `InsPpoAlwaysUseUcrFee`, and also where the plan excludes
-        the code and has the office''s fee for that. A discount plan leaves `ProcFee` as it is and fills in `DiscountPlanAmt`:
-        by its dates and limits on `ProcDate`, with its fee of today, for a completed procedure that of `ProcDate`. `MedicalCode`
-        (not for `EC`, `EO` and `R`), `BaseUnits`, `RevCode` and the diagnostic codes are the code''s; a code without diagnostic
+        the area needs one, a range for range codes). A member that is left out gets what the program''s own entry gives,
+        and the answer has the row as it is stored. A server that fills in all of the following lists the feature `NewProcedureDefaults`
+        on `/procedurelogs` (`getCapabilities`; served by no release yet); without it a client sends them. Always sent are
+        the code, `ProcStatus` and the tooth, surface or range that the code needs. `ProvNum`: the code''s own provider (`ProvNumDefault`).
+        Without one, that of the patient''s first appointment today that is not a planned one, whatever its status, and for
+        a hygiene code (`IsHygiene`) its hygienist; without such an appointment, the patient''s primary provider, for a hygiene
+        code the secondary one. A hygienist who is missing or hidden is passed over for the other. When that other one is
+        missing or hidden too, it is the default provider of the patient''s clinic (with clinics on), also a hidden one; else,
+        or when that one is missing, the practice''s. One that is sent stays, also a hidden one: a window sends the provider
+        that it shows. `ClinicNum`: the patient''s; with clinics on that of the appointment, where the provider was looked
+        for there (the code has none of its own), also when `ProvNum` is sent. `PlaceService`: that of the clinic the procedure
+        then has, else the practice''s. `ProcFee`: 0 for `EC`, `EO` and `R`; else by the fee schedule of the first insurance,
+        the patient or the procedure''s provider, the first that is set, as `fees/Lookup` finds it: for a completed procedure
+        the fee in effect on its date, else today''s. With the preference `MedicalFeeUsedForNewProcs` it is the fee of the
+        medical code, by the medical plan first. With a PPO it is never below the fee of the patient''s primary provider,
+        which is always the fee with the preference `InsPpoAlwaysUseUcrFee`, and also where the plan excludes the code and
+        has the office''s fee for that. A discount plan leaves `ProcFee` as it is and fills in `DiscountPlanAmt`: by its dates
+        and limits on `ProcDate`, with its fee of today, for a completed procedure that of `ProcDate`. `MedicalCode` (not
+        for `EC`, `EO` and `R`), `BaseUnits`, `RevCode` and the diagnostic codes are the code''s; a code without diagnostic
         codes has the practice''s default (`ICD9DefaultForNewProcs`). `UnitQty` is 1, `IcdVersion` the practice''s, `SiteNum`
         the patient''s; `IsCpoe` is true when the user is a provider with a key for EHR reports. `DateTP` is `ProcDate` or
         today, and `ProcDate` is `DateTP`; for `EO` it stays empty. `Priority`, `Dx`, `Prognosis` and the note stay empty:
@@ -90834,53 +90882,57 @@ paths:
       description: 'One call for one entry of the chart: each procedure with its code, tooth and area, in order. Every entry
         is checked before any is written. A member that an entry leaves out is filled in as in `createProcedure`, alike for
         `Chart`, `TreatmentPlan`, `Dictation` and `Appointment`: a client may send the code, the tooth, surface or range,
-        the date, the priority and the status alone, and shows the row that is answered. The client of a dictation sends `ProvNum`
-        too, the provider who speaks. The appointment''s window sends the provider and the clinic it shows, as they may not
-        be saved yet. A completed one also gets its discount, sales tax and group note, and is linked to the patient''s active
-        ortho case; a planned one goes on `TreatPlanNums`, else on the active plan, which is made when there is none. This
-        is the chart''s quick entry: whatever the status, the first visit is dated today when the patient has none and no
-        completed procedure (never by `D9986` or `D9987`). A new procedure that went through the Edit Procedure window is
-        sent once, at its Save, as the one entry with `Edited`: it is then checked, asked about, dated and logged as `saveProcedure`
-        does, and nothing is written before; cancelling the window sends nothing. When a practice''s auto code suggests another
-        code, `409` `question` `auto_code` names the entry (`Entry`) and the code (`CodeNum`), answered with the entry''s
-        `AutoCode` (with `Edited`, in its `Answers`). `Source` says who enters them and what goes with it. `Dictation`: the
-        chart''s entry, each with a line that it was entered from dictation. `QuickCharge` and `SalesTax` (needs `AccountProcsQuickAdd`):
-        the account''s, one entry with `Edited`, with the account''s line; a quick charge of several codes sends them in one
-        call, with `EditedEntries`, and is one line that names them all, in order: each is checked as with `Edited`, a refusal
-        or question names its `Entry`, and nothing is written until none is left; the sales tax''s fee is worked out here
-        from `SalesTaxProcNums`, its provider is the practice''s for sales tax, and `409` `question` `sales_tax_exists` is
-        asked when one of them has a sales tax adjustment (`409` `no_sales_tax_code`, `none_taxable` or `no_sales_tax` when
-        there is nothing to add). `Screening`: planned or completed as a school screening does, with its line and no first
-        visit. `RepeatingCharge`: the manual charge of a repeating charge''s window, completed, with the charge''s code, fee
-        and note unless others are sent, and no log. `Hl7`: a procedure of an inbound message (PR1), its completion logged
-        with the source HL7 and the first visit dated on its own day; one with an `ExternalId` taken already is `409` `external_id_taken`.
-        `OrthoAuto`: the procedure of an automatic ortho claim, one entry, completed, with nothing but its code, `ProcDate`
-        (the day the claim was due), `ProvNum` and `ClinicNum`; its fee is 0. It gets no estimate, no first visit and no line
-        in the log: `createClaimsFromProcedures` with `OrthoAuto` makes the claim and its estimate next. `Appointment`: the
-        quick add of the appointment window, planned only; the first visit is dated on `AptDate`, not today, and not at all
-        without it. It is put on the appointment when the window is saved, not here. `Screening`, `RepeatingCharge`, `Hl7`
-        and `OrthoAuto` do not look at the setting to complete from the chart; they, `Dictation` and `Appointment` suggest
-        no code. A completed entry needs `ProcComplCreate`, within its date limit; a message''s (`Hl7`) without the limit;
-        `OrthoAuto`''s needs `ClaimView` alone, as the claim that follows. Every other source needs one of the module permissions.
-        `Openpms-Signer` is taken with `Edited` or `EditedEntries` only. When the user was changed in some of the windows
-        of a quick charge, or to different persons, the header has each of them, and an entry says whose it is with `SignerUserNum`:
-        whoever signs, it is one request and one line. Nobody''s signature is guessed: as soon as the header has more than
-        one person, or any entry names its signer, every entry with a `Signature` or `DeviceSignature` names its own (400
-        `signer_required` at the entry''s field), one without either is the signed-in user''s, and a person of the header
-        whom no entry names is refused (400 `signer_not_named`). Nothing is stored then. A signature that a device or the
-        practice''s digital signature made goes with its entry too (`DeviceSignature` in place of `Signature`), so that a
-        window signed so waits for the others like any other: it is stored on the note''s row, and locks with it (`IsLocked`).
-        It is made before the note is stored. What it is bound to is known then: the entry''s `Note` with every line end a
-        line feed, and after it the `UserNum` of who signs. The client encrypts under the 16 bytes of the MD5 of that text
-        in UTF-8, as the program''s signature box does. The same digest with every byte from 0x80 up as `?` are the 16 characters,
-        as in `getProcedureNoteSignatureKey`''s `KeyText`: they say which text was signed, and the client sends them in `ExpectedKeyText`.
-        When the note would be stored with another text, or the signature does not open with them, it is 409 `signature_stale`,
-        and nothing of the request is stored (what a signature pad encrypted cannot be opened here: for it the 16 characters
-        decide). An entry with a `DeviceSignature` has its `Note`, the whole text that was signed: without it 400 `required`
-        at the entry''s `Note`. The server adds nothing to that note: no default note of the code or the provider, no prompt
-        filled in, nothing of another rule (the default notes of a completed procedure go to the visit''s group note, as always).
-        409 `setting_complete_off` for a completed one and 409 `group_note` for the code `~GRP~` as in `saveProcedure`; `createProcedureGroupNote`
-        makes a group note.'
+        the date, the priority and the status alone, and shows the row that is answered. It may do so where the server lists
+        the feature `NewProcedureDefaults` on `/procedurelogs`; the fee that is filled in is then the one that `lookupFee`
+        answers. The client of a dictation sends `ProvNum` too, the provider who speaks. The appointment''s window sends the
+        provider and the clinic it shows, as they may not be saved yet, and `AptDate`. For `QuickCharge` the provider that
+        is filled in is the code''s own, else the patient''s primary one, whatever their appointments; `SiteNum` is the patient''s
+        where the practice shows sites, and the day is today, whatever is sent. Its client sends `Edited` or `EditedEntries`,
+        and `BaseUnits` and `RevCode` as its window has them: left out, they are the code''s. A completed one also gets its
+        discount, sales tax and group note, and is linked to the patient''s active ortho case; a planned one goes on `TreatPlanNums`,
+        else on the active plan, which is made when there is none. This is the chart''s quick entry: whatever the status,
+        the first visit is dated today when the patient has none and no completed procedure (never by `D9986` or `D9987`).
+        A new procedure that went through the Edit Procedure window is sent once, at its Save, as the one entry with `Edited`:
+        it is then checked, asked about, dated and logged as `saveProcedure` does, and nothing is written before; cancelling
+        the window sends nothing. When a practice''s auto code suggests another code, `409` `question` `auto_code` names the
+        entry (`Entry`) and the code (`CodeNum`), answered with the entry''s `AutoCode` (with `Edited`, in its `Answers`).
+        `Source` says who enters them and what goes with it. `Dictation`: the chart''s entry, each with a line that it was
+        entered from dictation. `QuickCharge` and `SalesTax` (needs `AccountProcsQuickAdd`): the account''s, one entry with
+        `Edited`, with the account''s line; a quick charge of several codes sends them in one call, with `EditedEntries`,
+        and is one line that names them all, in order: each is checked as with `Edited`, a refusal or question names its `Entry`,
+        and nothing is written until none is left; the sales tax''s fee is worked out here from `SalesTaxProcNums`, its provider
+        is the practice''s for sales tax, and `409` `question` `sales_tax_exists` is asked when one of them has a sales tax
+        adjustment (`409` `no_sales_tax_code`, `none_taxable` or `no_sales_tax` when there is nothing to add). `Screening`:
+        planned or completed as a school screening does, with its line and no first visit. `RepeatingCharge`: the manual charge
+        of a repeating charge''s window, completed, with the charge''s code, fee and note unless others are sent, and no log.
+        `Hl7`: a procedure of an inbound message (PR1), its completion logged with the source HL7 and the first visit dated
+        on its own day; one with an `ExternalId` taken already is `409` `external_id_taken`. `OrthoAuto`: the procedure of
+        an automatic ortho claim, one entry, completed, with nothing but its code, `ProcDate` (the day the claim was due),
+        `ProvNum` and `ClinicNum`; its fee is 0. It gets no estimate, no first visit and no line in the log: `createClaimsFromProcedures`
+        with `OrthoAuto` makes the claim and its estimate next. `Appointment`: the quick add of the appointment window, planned
+        only; the first visit is dated on `AptDate`, not today, and not at all without it. It is put on the appointment when
+        the window is saved, not here. `Screening`, `RepeatingCharge`, `Hl7` and `OrthoAuto` do not look at the setting to
+        complete from the chart; they, `Dictation` and `Appointment` suggest no code. A completed entry needs `ProcComplCreate`,
+        within its date limit; a message''s (`Hl7`) without the limit; `OrthoAuto`''s needs `ClaimView` alone, as the claim
+        that follows. Every other source needs one of the module permissions. `Openpms-Signer` is taken with `Edited` or `EditedEntries`
+        only. When the user was changed in some of the windows of a quick charge, or to different persons, the header has
+        each of them, and an entry says whose it is with `SignerUserNum`: whoever signs, it is one request and one line. Nobody''s
+        signature is guessed: as soon as the header has more than one person, or any entry names its signer, every entry with
+        a `Signature` or `DeviceSignature` names its own (400 `signer_required` at the entry''s field), one without either
+        is the signed-in user''s, and a person of the header whom no entry names is refused (400 `signer_not_named`). Nothing
+        is stored then. A signature that a device or the practice''s digital signature made goes with its entry too (`DeviceSignature`
+        in place of `Signature`), so that a window signed so waits for the others like any other: it is stored on the note''s
+        row, and locks with it (`IsLocked`). It is made before the note is stored. What it is bound to is known then: the
+        entry''s `Note` with every line end a line feed, and after it the `UserNum` of who signs. The client encrypts under
+        the 16 bytes of the MD5 of that text in UTF-8, as the program''s signature box does. The same digest with every byte
+        from 0x80 up as `?` are the 16 characters, as in `getProcedureNoteSignatureKey`''s `KeyText`: they say which text
+        was signed, and the client sends them in `ExpectedKeyText`. When the note would be stored with another text, or the
+        signature does not open with them, it is 409 `signature_stale`, and nothing of the request is stored (what a signature
+        pad encrypted cannot be opened here: for it the 16 characters decide). An entry with a `DeviceSignature` has its `Note`,
+        the whole text that was signed: without it 400 `required` at the entry''s `Note`. The server adds nothing to that
+        note: no default note of the code or the provider, no prompt filled in, nothing of another rule (the default notes
+        of a completed procedure go to the visit''s group note, as always). 409 `setting_complete_off` for a completed one
+        and 409 `group_note` for the code `~GRP~` as in `saveProcedure`; `createProcedureGroupNote` makes a group note.'
       x-billing-write: true
       x-signer: many
       parameters:
@@ -134881,7 +134933,8 @@ components:
           - integer
           - 'null'
           format: int64
-          description: A saved card to charge, or whose token `SaveCard` renews. It must be the patient's.
+          description: A saved card to charge, or whose token `SaveCard` renews. It must be the patient's. A `Refund` with
+            `XWeb` that the server sends may leave it out beside its original.
         Payment:
           $ref: '#/components/schemas/PaymentDraft'
         OriginalTransactionNum:
@@ -179236,13 +179289,14 @@ components:
             uses clones (`ShowFeaturePatientClone`): then the original, whose other fields the client sends.'
         SSN:
           type: string
-          description: The Social Security number as it is stored, blank where there is none. Only when the link sends it.
+          description: The Social Security number as it is stored, blank where there is none. Only when the link sends it,
+            or the document holds it.
         Birthdate:
           type:
           - string
           - 'null'
           format: date
-          description: Null where none is stored. Only when the link sends it.
+          description: Null where none is stored. Only when the link sends it, and for every document.
         LeftOut:
           type: array
           items:
