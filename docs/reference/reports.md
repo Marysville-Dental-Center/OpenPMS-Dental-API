@@ -600,7 +600,7 @@ A condition of `Options.Where` compares one of these:
 | `Gender` | one of `Male`, `Female`, `Unknown`, `Other` | With `Equals` and all of them it leaves nobody out, and only adds the column. |
 | `CommPref` | one of `None`, `DoNotCall`, `HmPhone`, `WkPhone`, `WirelessPh`, `Email`, `SeeNotes`, `Mail`, `TextMessage` | How they want to be reached about what is confidential (the patient's `PreferContactConfidential`). |
 | `Problem` | Text | The ICD-9 or the SNOMED CT code of a problem, whole. Only with `Equals`. The dates are those on which the problem began. Takes `DateFrom`, `DateTo`. |
-| `Medication` | Text | A part of the name of a medication in the practice's list, hidden ones too. Only with `Contains`. The dates are those on which it was started. Takes `DateFrom`, `DateTo`. |
+| `Medication` | Text | A part of the name of a medication, that of the practice's list, or, for one without an entry there, the name that it was recorded with; hidden ones too. Only with `Contains`. The dates are those on which it was started. Takes `DateFrom`, `DateTo`. |
 | `Allergy` | Text | The name of an allergy in the practice's list, whole. Only with `Equals`. The dates are those of the adverse reaction. Takes `DateFrom`, `DateTo`. |
 | `LabResult` | Text | The LOINC code of a lab result, whole and only one, which the result has as its identifier or as the alternate one. `ValueKind` says which of the results with this code are meant, and `Compare` with `Value` what their value must be. The dates are those of the observation. Takes `DateFrom`, `DateTo` and `ValueKind`. |
 

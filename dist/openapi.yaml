@@ -149516,8 +149516,9 @@ paths:
             Category: null
             TakesDates: true
             ValueKinds: null
-            Description: A part of the name of a medication in the practice's list, hidden ones too. Only with `Contains`.
-              The dates are those on which it was started.
+            Description: A part of the name of a medication, that of the practice's list, or, for one without an entry there,
+              the name that it was recorded with; hidden ones too. Only with `Contains`. The dates are those on which it was
+              started.
           - Field: Allergy
             Kind: Text
             Values: null
