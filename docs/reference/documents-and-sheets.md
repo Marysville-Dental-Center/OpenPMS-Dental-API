@@ -926,7 +926,7 @@ Operation: `deleteImageAnalysis` · since 1.0 · permission: `ImageEdit` · can 
 
 **Get a chart letter, and whether its file and signature are still as saved.**
 
-The API reads the file. `File` is `Changed` when it no longer gives the stored hash, so that somebody changed it outside the program (a client then calls `logChartLetterMismatch`), and `Missing` when it is not in the store. 404 for a document that is no chart letter; 503 `store_unavailable` when the store does not answer.
+The API reads the file. `File` is `Changed` when it no longer gives the stored hash, so that somebody changed it outside the program (a client then calls `logChartLetterMismatch`), and `Missing` when it is not in the store. `Signature`, `SigIsTopaz` and `Note` are as in `getDocument`, for the letter's Properties, which show the signature itself. The `ETag` changes with each of them, but not with the file. 404 for a document that is no chart letter; 503 `store_unavailable` when the store does not answer.
 
 Operation: `getChartLetter` · since 1.0 · permission: `ChartModule`
 
@@ -3800,6 +3800,9 @@ All of: [ChartLetter](#chartletter), the fields below.
 | `File` | one of `Match`, `Changed`, `Missing` | **required** |
 | `FileHash` | string, or null | **required** · Of the file as it is now. |
 | `Valid` | boolean, or null | **required** · Whether the signature belongs to this content. Null without one, and for a signature pad's, which only the client can open, with `FileHash` as its key text. |
+| `Signature` | string, at most 65,535 bytes | **required** · As stored; empty without one. Its key text is `FileHash`; an older one may have been made with that of an image instead, the MD5 of the file's bytes followed by `Note`. |
+| `SigIsTopaz` | boolean | **required** · It was made by a pad that encrypts by itself. |
+| `Note` | string | **required** · The note stored with the document, which the key text of an older signature contains. |
 
 ### Document
 
