@@ -612,7 +612,7 @@ Request body (`application/json`): [ProcedureGroupNoteNew](#proceduregroupnotene
 
 **List a patient's group notes with the procedures they cover.**
 
-Every group note of the patient that isn't deleted, by number, with its newest text; with `ProcDateFrom` and `ProcDateTo` only those of these days. `MayChange` is the caller's own answer, for now: the save checks it again. From the version that serves `getTreatPlanModule`: `ProcDateFrom`, `ProcDateTo` and `MayChange`.
+Every group note of the patient that isn't deleted, by number, with its newest text; with `ProcDateFrom` and `ProcDateTo` only those of these days. `MayChange` and `MayAppend` are the caller's own answers, for now: the save checks them again. A note is never both: one that isn't locked is changed, a locked one is added to. From the version that serves `getTreatPlanModule`: `ProcDateFrom`, `ProcDateTo`, `MayChange` and `MayAppend`.
 
 Operation: `listProcedureGroupNotes` · since 1.0 · permission: `ChartModule`
 
