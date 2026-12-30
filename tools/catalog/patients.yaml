@@ -47,6 +47,9 @@ domains:
               The patient's age in full years as of today, or on the day they died. `null` without a birth date, and for one before 1880 or after that day. In the answers of `getPatient` and `listPatients` and wherever a `PatientFamily` is
               answered, from the version that serves `getTreatPlanModule`, for every caller, also where `Birthdate` is left out. It isn't stored: a save of the patient that has it ignores it, and `If-Match` doesn't compare it, so a birthday refuses no save.
           AgeMonths: {type: [integer, 'null'], description: 'The full months beyond `AgeYears`, 0 to 11: a child of 2 years and 3 months has 2 and 3. As `AgeYears` in everything else.'}
+          MessageFacts:
+            allOf: [{$ref: '#/components/schemas/PatientMessageFacts'}]
+            description: Only in the answer of `getPatient` with `Parts=MessageFacts`. It isn't stored, and `ETag` doesn't count it.
         more_events:
           - Type: patient.balances_updated
             Permission: [FamilyModule, AppointmentsModule, ChartModule, AccountModule, TPModule, Billing]
@@ -57,8 +60,20 @@ domains:
               A patient left or joined a family, or it has another guarantor. `PatNum` is a guarantor: one event for the family that was left, one for the family joined.
               When a family joins or leaves a super family, or it is disbanded, there is one for the super family too, with its head as `PatNum`. A new patient joins a family too
               (`savePatientEdit`, `addFamily`, a clone): the event names the guarantor, as nobody who shows the family knows the new number.
+        get_changed_by:
+          Events:
+            - {Types: [appointment.*, procedure.*, recall.*, creditcard.*, refattache.*, system.screens_changed], By: PatNum, When: [Parts]}
+            - {Types: [patient.*, referral.*, procedurecode.*], By: All, When: [Parts]}
+          Also: [Date, Rights]
         op_query:
           get:
+            - name: Parts
+              description: >-
+                What the answer has beside the patient. `MessageFacts`: what the templates of e-mails and texts fill in that is not of the patient's own record, the next appointment, the recall's due date and others (`PatientMessageFacts`). They are
+                facts, and the client writes the words. Left out, nothing is looked up. Not together with `ForPrint` (400). From the version that serves `getTreatPlanModule`; one before it answers without `MessageFacts`.
+              style: form
+              explode: false
+              schema: {type: array, maxItems: 1, items: {type: string, enum: [MessageFacts]}}
             - name: ForPrint
               description: >-
                 true: the patient is for a print, such as a heading with the birth date. The answer has the `SSN` and the `Birthdate` whole, for the paper alone: a client asks for it when it prints and for nothing else, and does not keep it.
@@ -1651,6 +1666,103 @@ domains:
 
               Its other fields need nothing of the patient.
             enum: [Texts, Pictures, Appointments, ToothChart, Coverages]
+          PatientMessageFacts:
+            type: object
+            x-table: patient
+            description: >-
+              What the templates of e-mails and texts fill in about a patient beyond the patient's own record. Names of providers are in `getReferenceData`. The patient's own `SSN` and `Birthdate` are not here: they are those of `getPatient`, by its rules.
+            required: [NextAppointment, RecallDateDue, MonthlyCardsOnFile, Guarantor, Family, ReferredFrom]
+            properties:
+              NextAppointment:
+                anyOf: [{$ref: '#/components/schemas/MessageAppointment'}, {type: 'null'}]
+                description: The patient's first appointment after now with the status `Scheduled`, whatever its clinic; `null` without one. It fills the tags of the date, the time, the provider and the procedures.
+              RecallDateDue:
+                type: [string, 'null']
+                format: date
+                description: The latest `DateDue` of the patient's recalls of any type, also of a recall that is disabled (`[DueDate]`). `null` without a recall, and when none has a date.
+              MonthlyCardsOnFile:
+                type: string
+                description: 'The credit cards that are charged regularly and have not ended, as a finished text (`[MonthlyCardsOnFile]`): each number masked, with its expiration, such as `XXXXXXXXXXXX1111 exp:09/28`, separated by commas. Empty without any. Cards that a patient entered in the portal are not among them.'
+              Guarantor:
+                anyOf: [{$ref: '#/components/schemas/MessageGuarantor'}, {type: 'null'}]
+                description: The head of the family, who can be the patient; `null` where the record is gone.
+              Family:
+                type: array
+                items: {$ref: '#/components/schemas/MessageFamilyMember'}
+                description: Everybody with the same guarantor, the patient too, the guarantor first and then by birth date (`[FamilyList]`).
+              ReferredFrom:
+                type: array
+                items: {$ref: '#/components/schemas/MessageReferral'}
+                description: Who referred the patient, in the order of the patient's referrals. One tag takes the first of all, the others the first and the last with `IsDoctor`. A source that is gone is left out.
+          MessageAppointment:
+            type: object
+            x-table: appointment
+            description: An appointment as a message names it.
+            required: [AptNum, AptDateTime, DateTimeAskedToArrive, ProvNum, Procedures]
+            properties:
+              AptNum: {type: integer, format: int64}
+              AptDateTime: {type: string, format: date-time}
+              DateTimeAskedToArrive: {type: [string, 'null'], format: date-time, description: '`null`: the time of the appointment itself.'}
+              ProvNum: {type: [integer, 'null'], format: int64}
+              Procedures:
+                type: array
+                items: {$ref: '#/components/schemas/MessageProcedure'}
+                description: The procedures that are attached to it, by their number.
+          MessageProcedure:
+            type: object
+            x-table: procedurelog
+            description: A procedure as a message names it.
+            required: [ProcNum, ProcDate, ProcCode, Descript]
+            properties:
+              ProcNum: {type: integer, format: int64}
+              ProcDate: {type: [string, 'null'], format: date}
+              ProcCode: {type: string}
+              Descript: {type: string, description: "The code's `LaymanTerm`, or its description where it has none."}
+          MessageGuarantor:
+            type: object
+            x-table: patient
+            description: The head of a family as a message names them.
+            required: [PatNum, Title, FName, LName, MiddleI, HmPhone, WkPhone, Address, Address2, City, State, Zip]
+            properties:
+              PatNum: {type: integer, format: int64}
+              Title: {type: string}
+              FName: {type: string}
+              LName: {type: string}
+              MiddleI: {type: string}
+              HmPhone: {type: string}
+              WkPhone: {type: string}
+              Address: {type: string}
+              Address2: {type: string}
+              City: {type: string}
+              State: {type: string}
+              Zip: {type: string}
+          MessageFamilyMember:
+            type: object
+            x-table: patient
+            description: One of a family as a message names them.
+            required: [PatNum, LName, FName, MiddleI, Preferred]
+            properties:
+              PatNum: {type: integer, format: int64}
+              LName: {type: string}
+              FName: {type: string}
+              MiddleI: {type: string}
+              Preferred: {type: string}
+          MessageReferral:
+            type: object
+            x-table: referral
+            description: The source of a referral as a message names it.
+            required: [ReferralNum, IsDoctor, FName, LName, Telephone, Address, Address2, City, ST, Zip]
+            properties:
+              ReferralNum: {type: integer, format: int64}
+              IsDoctor: {type: boolean}
+              FName: {type: string}
+              LName: {type: string}
+              Telephone: {type: string}
+              Address: {type: string}
+              Address2: {type: string}
+              City: {type: string}
+              ST: {type: string}
+              Zip: {type: string}
           PatientDashboard:
             type: object
             x-table: patient
